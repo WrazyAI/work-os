@@ -716,6 +716,12 @@
       "summary": "Payroll Audits lists every retained audit across pay dates, with employee, period and status filters, instead of only the selected period.",
       "verification": "Work OS #276 / Agent OS #118. Full Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; payroll reads 6/6, payroll UI 23/23 and Companion payroll 9/9. work-os:typecheck, web build, Companion tsc and Vite build passed. Rendered 1280px and 390px checks show multiple pay dates, filters and a narrow table without clipped actions; the production read-only query returns 4 retained audits across Dec 16, Dec 1 (two windows) and Nov 16.",
       "macosSpecific": false
+    },
+    {
+      "id": "brief-goal-modal-and-focus-scroll",
+      "type": "feature",
+      "summary": "Plan your day is a calm daily brief with the day's date and one clear question, and long Workday focus records scroll cleanly with their actions always in view.",
+      "verification": "Full Work OS suite: 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 250 files / 2,194 tests passed; work-os:typecheck and Companion production build passed. Rendered 1000px dark/light compose and review, plus current and historical focus dialogs with long plans, pinned footers, and the scroll fade. CodeRabbit findings fixed: saved-state remeasure and prototype toggle/non-modal semantics."
     }
   ],
   "emergency": null,

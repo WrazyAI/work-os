@@ -372,7 +372,7 @@ describe("operational visualizations", () => {
     expect(workspaceStyles).toContain(".pending-indicator");
     expect(workspaceStyles).toContain(".pending-retry");
     expect(workspaceStyles).toContain(".goal-retry");
-    expect(planningSession).toContain("Review commitments");
+    expect(planningSession).toContain("Here is the day, shaped.");
     expect(planningSession).toContain('className="planning-back"');
     expect(planningSession).toContain("Review draft");
     expect(planningSession).toContain("Remove the Loom source");

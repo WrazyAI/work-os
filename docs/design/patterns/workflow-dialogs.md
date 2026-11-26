@@ -22,9 +22,12 @@ its own view, so the drafted document never stacks under the input and never
 forces a scroll to reach it. The planning session (`Plan your day`) is the
 reference implementation.
 
-- **Input view** — the intent field, any attached source (such as a Loom
-  recording), and the one primary action that produces the draft (`Build my
-  plan`).
+- **Input view** — the day's date rail, the question `What is today for?`, the
+  intent field, any attached source (such as a Loom recording), and the one
+  primary action that produces the draft (`Build my plan`). The rail carries the
+  day number and month, and the review view swaps it for the draft's commitment
+  count. A short footer hint carries the next move; the mechanical "confirming
+  unlocks" explanation is not repeated on the input view.
 - **Loom source** — a recording link, a pasted transcript, or both. A pasted
   link is read automatically when Build is used, so reading it is never a
   separate prerequisite; if Loom says the recording is not usable for the day,
@@ -49,8 +52,9 @@ reference implementation.
   input view and clears the draft.
 - **Footer** — exactly one primary forward action per view: `Build` on the
   input view without a draft, `Review draft` on the input view with a kept
-  draft, and `Confirm`/`Save` on the drafted view. Close and the secondary
-  actions stay available in both views.
+  draft, and `Confirm`/`Save` on the drafted view. `Close` stays available in
+  both views; `Refine` appears with the drafted review, where it has a draft to
+  act on. The footer keeps the hint on the left and the decisions on the right.
 - **Copy** — the modal ships only copy the surface cannot carry itself. Helper
   lines that explain mechanics ("your words stay attached", "nothing is filed
   until…") are omitted; the input, the readback card, and the review document

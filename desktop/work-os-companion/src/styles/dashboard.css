@@ -1840,3 +1840,52 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .task-focus-plan-chevron { grid-area: chevron; }
   .task-focus-subtask-more { margin-left: 12px; }
 }
+
+/* ============================================================================
+   Focus dialog — pinned header and footer, body-only scroll
+   A long plan must never run flush into the rounded bottom edge. The dialog
+   owns the height; the body is the single scroll region; historical days keep
+   a quiet footer so the record ends on a deliberate edge instead of mid-row.
+   ========================================================================== */
+.task-focus-dialog {
+  max-height: min(86vh, 800px);
+  max-height: min(86dvh, 800px);
+}
+.task-focus-dialog > header { padding: 22px 28px 16px; }
+.task-focus-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 28px 26px;
+}
+.task-focus-statement { padding: 20px 22px; }
+.task-focus-statement p { margin: 14px 0 12px; font-size: 18px; }
+.task-focus-target {
+  border: 1px solid var(--dash-line);
+  background: var(--dash-card-solid);
+}
+.task-focus-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 28px 18px;
+}
+.task-focus-dialog footer button {
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+}
+
+/* A short fade at the scrollport edge makes the cut row read as "more below"
+   instead of a clipped record. It sits above the pinned footer and never
+   blocks the plan's own controls. */
+.task-focus-dialog-body { position: relative; }
+.task-focus-dialog-body::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 16px;
+  margin: 0 -28px -26px;
+  background: linear-gradient(transparent, var(--dash-card-solid));
+  pointer-events: none;
+}
