@@ -28,6 +28,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Recaps filter instantly, the filter notice stays visible, and the in-app Recaps header has the same filter.
 - Payroll Audits now lists every audit you have run across pay periods, with filters for employee, period and status.
 - Plan your day is a calmer daily brief, and long Workday focus records now scroll cleanly with their actions always in view.
+- Otto asks before switching workspaces for a notification. You can dismiss EOD, recap, and goal reminders and return to them later.
 
 ## 0.5.53 — 2026-12-02
 

@@ -535,7 +535,7 @@ describe("interval recap scheduler", () => {
        deps, or the interval recap is never requested and the generic check-in
        stands in for it. */
     expect(app).toContain("promptNudgeDue(facts, now)");
-    expect(app).toMatch(/eodAlertNow, clockInAlertNow, promptDueNow, promptDismissals\]/);
+    expect(app).toMatch(/eodAlertNow, clockInAlertNow, promptDueNow(?:,|\])/);
   });
 });
 

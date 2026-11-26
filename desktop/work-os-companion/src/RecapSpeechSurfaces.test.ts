@@ -173,7 +173,7 @@ describe("the floating companion surfaces the latest recap and the remaining que
     expect(avatar).toContain("recapSurfaceDecision");
     expect(avatar).toContain("RecapQueueBubble");
     expect(avatar).toContain("avatarUnapprovedRecapsFixtureRequested");
-    expect(read("./RecapQueueBubble.tsx")).toContain("You have unapproved recaps");
+    expect(read("./RecapQueueBubble.tsx")).toContain("Recaps to review");
     expect(read("./RecapQueueBubble.tsx")).toContain("View recaps");
   });
 });

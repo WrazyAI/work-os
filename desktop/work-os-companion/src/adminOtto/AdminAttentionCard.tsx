@@ -1,4 +1,4 @@
-import { ArrowUpRight, X } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { adminAttentionActionLabel, type AdminAttentionItem } from "./attention";
 
 /** The expanded Administration card. It sits above the thread or the inbox and
@@ -23,9 +23,7 @@ export function AdminAttentionCard({
           {adminAttentionActionLabel(item)}
           <ArrowUpRight size={13} aria-hidden="true" />
         </button>
-        <button type="button" className="admin-otto-attention-dismiss" aria-label="Dismiss admin reminder" title="Dismiss" onClick={onDismiss}>
-          <X size={14} aria-hidden="true" />
-        </button>
+        <button type="button" className="admin-otto-attention-dismiss" aria-label="Dismiss admin reminder" onClick={onDismiss}>Dismiss</button>
       </div>
     </section>
   );

@@ -20,11 +20,13 @@ describe("application notification flyouts", () => {
 
   it("renders the post-approval unapproved-recaps message with its queue action", () => {
     const markup = renderToStaticMarkup(createElement(NotificationFlyouts, {
-      notifications: [{ id: "recap-queue", tone: "info", title: "You have unapproved recaps", message: "Other recaps are still waiting for your review.", actions: [{ label: "View recaps", kind: "primary", onClick: () => undefined }] }],
+      notifications: [{ id: "recap-queue", tone: "info", title: "You have unapproved recaps", message: "Other recaps are still waiting for your review.", dismissAsAction: true, actions: [{ label: "View recaps", kind: "primary", onClick: () => undefined }] }],
       onDismiss: () => undefined,
     }));
     expect(markup).toContain("You have unapproved recaps");
     expect(markup).toContain("View recaps");
+    expect(markup).toContain(">Dismiss</button>");
+    expect(markup).not.toContain('class="notification-dismiss"');
   });
 
   it("keeps persistent flyouts until dismissal and reserves stack capacity", () => {

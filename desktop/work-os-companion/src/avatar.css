@@ -176,7 +176,8 @@ body.avatar-window {
   left: 6px;
   right: 6px;
   z-index: 3;
-  padding: 9px 11px 10px;
+  max-width: 228px;
+  padding: 6px 8px 3px;
   border: 1px solid #344535;
   border-radius: 15px 15px 15px 5px;
   background: #202421;
@@ -189,30 +190,21 @@ body.avatar-window {
 .avatar-prompt-bubble strong, .avatar-prompt-bubble span { position: relative; z-index: 1; display: block; }
 .avatar-prompt-bubble strong { font-size: 12px; line-height: 1.3; letter-spacing: -.01em; }
 .avatar-prompt-bubble span { margin-top: 4px; color: #c8cec4; font-size: 11px; line-height: 1.4; }
-.avatar-unapproved-bubble { cursor: default; padding-right: 28px; }
-.avatar-unapproved-bubble .avatar-bubble-more { width: 100%; margin-top: 8px; }
-
-/* The corner control silences the reminder for the workday; the record behind
-   it (recaps, EOD draft, goal) stays reachable in its tab and the bell. */
-.avatar-prompt-dismiss {
-  position: absolute;
-  top: 5px;
-  right: 5px;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  width: 22px;
-  height: 22px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: #c8cec4;
-  cursor: pointer;
+.avatar-unapproved-bubble, .avatar-workspace-reminder { cursor: default; }
+.avatar-workspace-reminder::after, .avatar-admin-attention-bubble::after { left: 50%; margin-left: -6px; }
+.avatar-workspace-notice {
+  margin-bottom: 8px;
+  padding: 8px 9px 5px;
+  border: 1px solid var(--conversation-line);
+  border-radius: 10px;
+  background: var(--conversation-surface);
+  color: var(--conversation-ink);
 }
-.avatar-prompt-dismiss:hover { background: rgba(255, 255, 255, 0.12); color: #fff; }
-.avatar-prompt-dismiss:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
-.avatar-prompt-bubble.has-dismiss { padding-right: 32px; }
+.avatar-workspace-notice strong, .avatar-workspace-notice span { display: block; }
+.avatar-workspace-notice strong { font-size: 12px; line-height: 1.3; }
+.avatar-workspace-notice span { margin-top: 3px; font-size: 11px; line-height: 1.35; }
+.avatar-prompt-bubble.avatar-workspace-reminder span,
+.avatar-prompt-bubble.avatar-admin-attention-bubble span { -webkit-line-clamp: 2; }
 /* Every compact bubble clamps to the space above a figure that never moves, so
    the mascot and the elapsed pill keep their default positions and the bubble
    never reaches the head. The headline keeps two lines where it has room (the
@@ -243,40 +235,62 @@ body.avatar-window {
   text-align: left;
   cursor: pointer;
 }
-.avatar-prompt-open:focus-visible, .avatar-prompt-action:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 2px; border-radius: 8px; }
-.avatar-prompt-action {
+.avatar-prompt-open:focus-visible, .avatar-prompt-action:focus-visible, .avatar-reminder-dismiss:focus-visible {
+  outline: 2px solid var(--conversation-focus);
+  outline-offset: 1px;
+}
+.avatar-reminder-actions {
   position: relative;
   z-index: 1;
-  display: block;
-  width: 100%;
-  margin-top: 8px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--signal, #a8f15b);
-  color: var(--ink-on-signal, #182018);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px 3px;
+  margin-top: 3px;
+}
+.avatar-reminder-actions .avatar-prompt-action, .avatar-reminder-actions .avatar-reminder-dismiss {
+  min-height: max(34px, 2.6em);
+  padding: .25em .24em;
+  margin: 0;
+  border: 0;
+  border-block: 5px solid transparent;
+  border-radius: 8px;
   font: inherit;
   font-size: 11px;
+  line-height: 1.25;
   font-weight: 650;
   cursor: pointer;
 }
+.avatar-reminder-actions .avatar-prompt-action {
+  background: var(--signal, #a8f15b) padding-box;
+  color: var(--ink-on-signal, #182018);
+}
+.avatar-reminder-actions .avatar-reminder-dismiss { background: transparent; color: inherit; }
+.avatar-reminder-actions .avatar-reminder-dismiss:hover { text-decoration: underline; }
 .avatar-prompt-action:hover { filter: brightness(1.03); }
+@media (pointer: coarse) {
+  .avatar-reminder-actions .avatar-prompt-action, .avatar-reminder-actions .avatar-reminder-dismiss {
+    min-height: max(40px, 2.6em);
+    border-block-width: 8px;
+  }
+}
 
 /* Administration arrivals use the gold workspace accent, not the employee
    signal green: the bubble is still Otto, but the mode is legible at a glance. */
 .avatar-admin-attention-bubble { border-color: #b08a42; background: #26231b; }
 .avatar-admin-attention-bubble::after { background: #26231b; border-color: #b08a42; }
-.avatar-admin-attention-bubble .avatar-prompt-action {
-  border-color: #b08a42;
-  background: #f3e7c8;
+.avatar-workspace-notice.avatar-admin-attention-bubble { color: #f4f5ee; }
+.avatar-admin-attention-bubble .avatar-reminder-actions .avatar-prompt-action {
+  background-color: #f3e7c8;
   color: #4a3a18;
 }
-.avatar-admin-attention-bubble .avatar-prompt-action:hover,
-.avatar-admin-attention-bubble .avatar-prompt-action:focus-visible { background: #fff4d9; }
+.avatar-admin-attention-bubble .avatar-reminder-actions .avatar-prompt-action:hover,
+.avatar-admin-attention-bubble .avatar-reminder-actions .avatar-prompt-action:focus-visible { background-color: #fff4d9; }
 .avatar-admin-attention-bubble .avatar-prompt-open span { -webkit-line-clamp: 2; }
 /* A ready recap floats above the figure like every other bubble. The figure
    never moves, so the copy clamps to the space above the visible head: the
-   headline keeps two lines, the detail one, and View more stays reachable. */
+   summary keeps one line and the actions stay inside the bubble. */
 .avatar-recap-bubble {
   top: 2px;
   bottom: auto;
@@ -288,7 +302,7 @@ body.avatar-window {
 .avatar-recap-bubble::after { left: 50%; margin-left: -6px; }
 .avatar-recap-bubble strong {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
@@ -300,7 +314,7 @@ body.avatar-window {
 }
 .avatar-recap-bubble .avatar-bubble-more { margin-top: 6px; padding: 3px 10px; }
 /* A ready recap is a result, not a prompt: the bubble is not itself clickable,
-   so the summary stays readable and View more is the only action. */
+   so the summary stays readable and the actions stay separate. */
 .avatar-recap-bubble { cursor: default; }
 .avatar-bubble-more {
   position: relative;
@@ -317,18 +331,12 @@ body.avatar-window {
 .avatar-bubble-more:hover { filter: brightness(1.04); }
 .avatar-bubble-more:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
 
-/* Listening to a recap: one quiet offer beside View more, and the reading state
+/* Listening to a recap: one quiet offer beside View, and the reading state
    that replaces the preview. The palette is the bubble's own dark surface; the
    reading waveform is the companion's cream dots, never the recorder's lime
    bars, so "Otto is talking" and "you are recording" never share a shape. */
-.avatar-bubble-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin-top: 8px;
-}
-.avatar-bubble-actions .avatar-bubble-more { margin-top: 0; }
+.avatar-recap-bubble .avatar-reminder-actions .avatar-bubble-more { margin-top: 0; padding-inline: 5px; }
+.avatar-recap-bubble .avatar-reminder-actions .avatar-bubble-listen { padding-inline: 5px; }
 .avatar-bubble-listen {
   display: inline-flex;
   align-items: center;
@@ -675,26 +683,7 @@ body.avatar-window {
 }
 .avatar-context button:hover, .avatar-context button:focus-visible { background: var(--inset); }
 
-/* The expanded attention card carries the same dismissal as the bubble. */
-.avatar-context.is-dismissible { position: relative; padding-right: 38px; }
-.avatar-context-dismiss {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  display: grid;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-.avatar-context-dismiss:hover { background: var(--inset); color: var(--ink); }
-.avatar-context.eod .avatar-context-dismiss { color: var(--warning-ink); }
-.avatar-context-dismiss:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
+.avatar-context .avatar-reminder-actions .avatar-reminder-dismiss:hover { background: transparent; }
 
 .chat-entry { display: flex; }
 .chat-entry.user { justify-content: flex-end; }
@@ -1143,6 +1132,7 @@ body.avatar-window {
 .avatar-shell:is([data-recap-reading="true"], [data-next-steps]) .avatar-compact .avatar-prompt-bubble {
   position: static;
   width: 100%;
+  max-width: none;
   /* The resting clamp exists because the figure must never move; while the
      bubble is grown the figure has room, so the surface gets the leftover box
      and clips only what genuinely cannot fit. */

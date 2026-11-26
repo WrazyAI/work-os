@@ -729,6 +729,12 @@
       "type": "feature",
       "summary": "Plan your day is a calm daily brief with the day's date and one clear question, and long Workday focus records scroll cleanly with their actions always in view.",
       "verification": "Full Work OS suite: 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 250 files / 2,194 tests passed; work-os:typecheck and Companion production build passed. Rendered 1000px dark/light compose and review, plus current and historical focus dialogs with long plans, pinned footers, and the scroll fade. CodeRabbit findings fixed: saved-state remeasure and prototype toggle/non-modal semantics."
+    },
+    {
+      "id": "otto-notifications-keep-workspace",
+      "type": "fix",
+      "summary": "Otto offers to open the other workspace instead of switching automatically, and EOD, recap, and goal reminders have a compact Dismiss action.",
+      "verification": "Full Work OS suite: 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 250 files / 2,196 tests passed; focused companion checks 84 passed; work-os:typecheck passed. Chromium fixtures at 200px and 320px verified explicit switching in both directions, EOD and recap reminders, text scaling, keyboard dismissal and focus restoration. CodeRabbit findings fixed: the recap opener selects Day before opening, and the expanded reminder shows the documented visible Dismiss."
     }
   ],
   "emergency": null,

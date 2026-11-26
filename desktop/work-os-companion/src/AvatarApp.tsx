@@ -40,7 +40,7 @@ import { PLAN_INTERPRET_TIMEOUT_MS } from "@wrazy/work-os-shared/plan-timeouts";
 import { personalBootstrapAccess, type PersonalBootstrapRole } from "./adminOtto/personalBootstrap";
 import { deliveryOwnershipKey, startDeliveryOwnership } from "./adminOtto/ownership";
 import { startAuthorizedAdminRecapDelivery, type AdminRecapDeliveryHandle } from "./adminOtto/delivery";
-import { ADMIN_ATTENTION_DISMISSED_KEY, OTTO_ADMIN_ATTENTION_EVENT, OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent, dismissAdminAttention, isAdminAttentionDismissed, parseAdminAttentionDismissals, parseAdminAttentionEvent, shouldAutoSwitchWorkspace, type AdminAttentionDismissals, type AdminAttentionItem } from "./adminOtto/attention";
+import { ADMIN_ATTENTION_DISMISSED_KEY, OTTO_ADMIN_ATTENTION_DISMISS_EVENT, OTTO_ADMIN_ATTENTION_EVENT, OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent, dismissAdminAttention, isAdminAttentionDismissed, parseAdminAttentionDismissals, parseAdminAttentionEvent, type AdminAttentionDismissals, type AdminAttentionEvent, type AdminAttentionItem } from "./adminOtto/attention";
 import { AdminAttentionBubble } from "./adminOtto/AdminAttentionBubble";
 import { createOttoAudioRequester, installOttoAudioRequester, onOttoAudioStop, onOttoSpeechStop, requestOttoAudio, requestOttoAudioStop, requestOttoSpeechStop, tauriAudioBus, type OttoAudioLease } from "./adminOtto/audioOwner";
 import { DAY_STALE_MS, ONBOARDING_STALE_MS, workOsKeys, workOsQueryClient } from "./queryClient";
@@ -74,6 +74,7 @@ import { formatWorkOsDate } from "./dateFormat";
 import type { WorkSession, ActivityIntervalCard as ActivityIntervalCardData, RecapNextStepItem } from "./types";
 import { RecapNextStepsCard, type RecapNextStepState, type RecapNextStepsMoment } from "./RecapNextStepsCard";
 import { AvatarPromptBubble } from "./AvatarPromptBubble";
+import { AvatarReminderActions } from "./AvatarReminderActions";
 import { MascotPet } from "./MascotPet";
 import { type MascotAgentActivity, type MascotWorkdayState } from "./mascotState";
 import { useMascotRuntime, useMascotScenarioMirror } from "./useMascotRuntime";
@@ -351,8 +352,6 @@ export default function AvatarApp(): React.ReactElement {
   const recapAnnouncedIds = useRef<Set<string>>(new Set());
   const recapSurfaceWatermark = useRef<RecapWatermark | null>(null);
   const [recapOwnerScope, setRecapOwnerScope] = useState<string | null>(avatarFixture ? "fixture" : null);
-  const autoSwitchRecapIdRef = useRef<string | null>(null);
-  const agendaAutoSwitchRef = useRef<{ initialized: boolean; token: string | null }>({ initialized: false, token: null });
   const recapAccountRef = useRef<string | null>(null);
   const celebrationSeen = useRef(false);
   const [recapEditMode, setRecapEditMode] = useState(false);
@@ -911,19 +910,14 @@ export default function AvatarApp(): React.ReactElement {
     void listen<Record<string, unknown>>(OTTO_ADMIN_ATTENTION_EVENT, (event) => {
       const parsed = parseAdminAttentionEvent(event.payload);
       if (!parsed) return;
-      const current = adminOttoContextRef.current;
+      const current = avatarViewStateRef.current ?? adminOttoContextRef.current;
       if (current && (parsed.scope.userId !== current.scope.userId
         || parsed.scope.organizationId !== current.scope.organizationId
         || parsed.epoch < current.epoch)) return;
-      setAdminAttention(parsed.item);
+      setAdminAttentionEvent(parsed);
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
   }, []);
-
-  useEffect(() => {
-    if (avatarAdminAttentionFixture) return;
-    setAdminAttention(null);
-  }, [adminOttoContext?.scope.userId, adminOttoContext?.scope.organizationId, avatarAdminAttentionFixture]);
 
   /* A local midnight retires yesterday's arrival; an empty-to-loaded shift
      date during boot must never clear one that just landed. */
@@ -932,7 +926,7 @@ export default function AvatarApp(): React.ReactElement {
   useEffect(() => {
     if (adminAttentionLocalDayRef.current === adminAttentionLocalDay) return;
     adminAttentionLocalDayRef.current = adminAttentionLocalDay;
-    setAdminAttention(null);
+    setAdminAttentionEvent(null);
   }, [adminAttentionLocalDay]);
 
   /* A saved follow filter changes which reviewed arrivals the existing delivery
@@ -1198,33 +1192,56 @@ export default function AvatarApp(): React.ReactElement {
   });
   const [snoozeReplayId, setSnoozeReplayId] = useState(0);
   const [promptDismissals, setPromptDismissals] = useState<PromptDismissals>(() => readJson<PromptDismissals>(PROMPT_DISMISSALS_KEY, {}));
-  const [adminAttention, setAdminAttention] = useState<AdminAttentionItem | null>(() =>
-    avatarAdminAttentionFixture ? createAdminAttentionFixture(avatarAdminAttentionFixture) : null);
+  const [adminAttentionArrival, setAdminAttentionEvent] = useState<AdminAttentionEvent | null>(() =>
+    avatarAdminAttentionFixture && avatarViewFixture
+      ? adminAttentionEvent(avatarViewFixture.initial.scope, avatarViewFixture.initial.epoch, createAdminAttentionFixture(avatarAdminAttentionFixture))
+      : null);
+  const adminAttentionScope = avatarViewState?.scope ?? adminOttoContext?.scope;
+  const adminAttention = adminAttentionArrival
+    && adminAttentionArrival.scope.userId === adminAttentionScope?.userId
+    && adminAttentionArrival.scope.organizationId === adminAttentionScope.organizationId
+    ? adminAttentionArrival.item : null;
   const [adminAttentionDismissals, setAdminAttentionDismissals] = useState<AdminAttentionDismissals | null>(() => parseAdminAttentionDismissals(readJson(ADMIN_ATTENTION_DISMISSED_KEY, null)));
   const adminAttentionDay = facts.shiftDate || adminAttentionLocalDay;
-  const adminAttentionVisible = workspaceView === "admin" && adminAttention !== null
+  const adminAttentionVisible = (avatarViewState?.role ?? avatarRole) === "admin" && adminAttention !== null
     && !isAdminAttentionDismissed(adminAttentionDismissals, adminAttention, adminAttentionDay);
-  const dismissAdminAttentionPrompt = useCallback((item: AdminAttentionItem) => {
+  const rememberAdminAttentionDismissal = useCallback((item: AdminAttentionItem) => {
     setAdminAttentionDismissals((current) => {
+      if (current && isAdminAttentionDismissed(current, item, adminAttentionDay)) return current;
       const next = dismissAdminAttention(current, item, adminAttentionDay);
       writeJson(ADMIN_ATTENTION_DISMISSED_KEY, next);
       return next;
     });
   }, [adminAttentionDay]);
-  const openAdminAttention = useCallback((item: AdminAttentionItem) => {
-    const context = adminOttoContextRef.current;
-    const epoch = avatarViewStateRef.current?.epoch ?? context?.epoch ?? 1;
-    if (context) {
-      void emit(OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent({ ...context.scope, mode: "admin" }, epoch, item));
+  const dismissAdminAttentionPrompt = useCallback((item: AdminAttentionItem) => {
+    rememberAdminAttentionDismissal(item);
+    const context = avatarViewStateRef.current ?? adminOttoContextRef.current;
+    if (context && !avatarViewFixture) {
+      void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, adminAttentionEvent(context.scope, context.epoch, item)).catch(() => undefined);
     }
-    setAdminAttentionDismissals((current) => {
-      const next = dismissAdminAttention(current, item, adminAttentionDay);
-      writeJson(ADMIN_ATTENTION_DISMISSED_KEY, next);
-      return next;
-    });
-    setAdminAttention(null);
-    if (workspaceViewRef.current !== "admin") void requestView("admin");
-  }, [adminAttentionDay, requestView]);
+  }, [avatarViewFixture, rememberAdminAttentionDismissal]);
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void listen(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, (event) => {
+      const parsed = parseAdminAttentionEvent(event.payload);
+      const current = avatarViewStateRef.current ?? adminOttoContextRef.current;
+      if (!parsed?.item || !current || parsed.scope.userId !== current.scope.userId
+        || parsed.scope.organizationId !== current.scope.organizationId || parsed.epoch > current.epoch) return;
+      rememberAdminAttentionDismissal(parsed.item);
+    }).then((off) => { if (cancelled) off(); else unlisten = off; }).catch(() => undefined);
+    return () => { cancelled = true; unlisten?.(); };
+  }, [rememberAdminAttentionDismissal]);
+  const openAdminAttention = useCallback((item: AdminAttentionItem) => {
+    const context = avatarViewStateRef.current ?? adminOttoContextRef.current;
+    if (avatarViewFixture) {
+      void requestView("admin");
+      rememberAdminAttentionDismissal(item);
+    } else if (context) {
+      void emit(OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent(context.scope, context.epoch, item)).catch(() => undefined);
+    }
+  }, [avatarViewFixture, rememberAdminAttentionDismissal, requestView]);
   const [missed, setMissed] = useState(false);
   const notifiedKeys = useRef<Set<string>>(new Set(readJson<string[]>(NOTIFIED_KEY, [])));
   const deliveryKeys = useRef<Set<string>>(new Set());
@@ -1870,11 +1887,6 @@ export default function AvatarApp(): React.ReactElement {
             writeJson(NOTIFIED_KEY, [...notifiedKeys.current].slice(-80));
             if (recap) {
               void workOsQueryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervalLatest() });
-              if (shouldAutoSwitchWorkspace({
-                current: workspaceViewRef.current,
-                target: "employee",
-                available: avatarViewStateRef.current?.employeeAvailable === true,
-              })) void requestView("employee");
             } else {
               fireNotification(nudge, notificationPermission.current);
             }
@@ -1892,17 +1904,8 @@ export default function AvatarApp(): React.ReactElement {
       notifiedKeys.current.add(nudge.key);
       writeJson(NOTIFIED_KEY, [...notifiedKeys.current].slice(-80));
       fireNotification(nudge, notificationPermission.current);
-      // The EOD wrap-up is an employee arrival; a check-in keeps its snooze
-      // and does not yank the administrator out of Administration.
-      const eodDay = facts.shiftDate || new Date().toLocaleDateString("en-CA");
-      const eodDismissed = isPromptDismissed(promptDismissals, "eod", promptDismissalToken("eod", { day: eodDay }), eodDay);
-      if (!eodDismissed && nudge.kind === "eod" && shouldAutoSwitchWorkspace({
-        current: workspaceViewRef.current,
-        target: "employee",
-        available: avatarViewStateRef.current?.employeeAvailable === true,
-      })) void requestView("employee");
     }
-  }, [facts.loaded, facts.promptRequired, facts.nextPromptAt, facts.shiftDate, facts.promptKind, facts.sessionState, facts.shiftEndsAt, facts.eodSubmitted, connected, eodAlertNow, clockInAlertNow, promptDueNow, promptDismissals]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [facts.loaded, facts.promptRequired, facts.nextPromptAt, facts.shiftDate, facts.promptKind, facts.sessionState, facts.shiftEndsAt, facts.eodSubmitted, connected, eodAlertNow, clockInAlertNow, promptDueNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // ── Goal-question hold: the first recap takes over when it expires ──
   // While the day has no goal the planning prompt holds the day, so the
@@ -1927,11 +1930,6 @@ export default function AvatarApp(): React.ReactElement {
       }
       if (recap) {
         void workOsQueryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervalLatest() });
-        if (shouldAutoSwitchWorkspace({
-          current: workspaceViewRef.current,
-          target: "employee",
-          available: avatarViewStateRef.current?.employeeAvailable === true,
-        })) void requestView("employee");
       }
       void loadDay();
       if (facts.shiftDate) void workOsQueryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervals(facts.shiftDate) });
@@ -2984,7 +2982,6 @@ export default function AvatarApp(): React.ReactElement {
     if (recapAccountRef.current === account) return;
     recapAccountRef.current = account;
     recapSurfaceWatermark.current = null;
-    autoSwitchRecapIdRef.current = null;
     recapAnnouncedIds.current.clear();
     setActivityPrompt(null);
     setRecapOwnerScope(null);
@@ -3015,13 +3012,6 @@ export default function AvatarApp(): React.ReactElement {
     }
     if (decision.reason === "not_newer" || latest.reviewStatus !== "inferred") return;
     setRecapSurfaceBlocked(false);
-    // A genuinely new recap is an employee arrival even when Administration is
-    // on screen. The first observation seeds the id: a recap already waiting
-    // when the app opens never yanks the person to the other workspace.
-    const previousRecapId = autoSwitchRecapIdRef.current;
-    const firstObservation = previousRecapId === null;
-    const recapChanged = previousRecapId !== latest.id;
-    autoSwitchRecapIdRef.current = latest.id;
     const recapDay = facts.shiftDate || new Date().toLocaleDateString("en-CA");
     const recapDismissed = isPromptDismissed(
       promptDismissals,
@@ -3029,13 +3019,7 @@ export default function AvatarApp(): React.ReactElement {
       promptDismissalToken("recap", { day: recapDay, recapWatermark: latest.windowStart }),
       recapDay,
     );
-    if (recapChanged && !recapDismissed && shouldAutoSwitchWorkspace({
-      current: workspaceViewRef.current,
-      target: "employee",
-      available: avatarViewStateRef.current?.employeeAvailable === true,
-      firstObservation,
-    })) void requestView("employee");
-    if ((decision.surface || decision.reason === "already_pending") && notificationPermission.current && !recapAnnouncedIds.current.has(latest.id)) {
+    if (!recapDismissed && (decision.surface || decision.reason === "already_pending") && notificationPermission.current && !recapAnnouncedIds.current.has(latest.id)) {
       recapAnnouncedIds.current.add(latest.id);
       fireNotification({
         kind: "hourly",
@@ -3048,7 +3032,7 @@ export default function AvatarApp(): React.ReactElement {
       setActivityPrompt(latest);
       setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "surfaced" }));
     }
-  }, [latestRecapQuery.data, pendingRecap, recapScope, requestView, promptDismissals, facts.shiftDate]);
+  }, [latestRecapQuery.data, pendingRecap, recapScope, promptDismissals, facts.shiftDate]);
 
   useEffect(() => {
     if (!latestRecapQuery.data) return;
@@ -3079,7 +3063,7 @@ export default function AvatarApp(): React.ReactElement {
   const bubble = avatarBubble({
     preparing: activityPreparing,
     eodDue,
-    recapReady: pendingRecap !== null,
+    recapReady: pendingRecap !== null && (!recapDismissed || recapSpeech.status !== "idle"),
     promptDue: attentionDue,
     nextSteps: nextStepsMoment !== null,
     promptDismissed,
@@ -3090,29 +3074,28 @@ export default function AvatarApp(): React.ReactElement {
   // screen. The prompt takes the pose back the moment the card closes.
   const nextStepsOpen = nextStepsMoment !== null;
   const promptLeads = attentionDue && !nextStepsOpen && !promptDismissed;
+  const employeeReminder = workspaceView === "admin" && avatarViewState?.employeeAvailable
+    ? eodDue && !promptDismissed
+      ? { copy: "Your end-of-day report is still open.", open: openEodReview, dismiss: dismissCurrentPrompt }
+      : !recapDismissed && (pendingRecap || pendingUnapprovedRecaps > 0)
+        ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: openFocusInApp, dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
+        : contextualPrompt.kind === "agenda" && !promptDismissed
+          ? { copy: "Your day still needs a goal.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
+          : null
+    : null;
+  const employeeReminderContent = employeeReminder && <>
+    <div role="status"><strong>Employee notifications</strong><span>{employeeReminder.copy}</span></div>
+    <AvatarReminderActions onDismiss={employeeReminder.dismiss}>
+      <button type="button" className="avatar-prompt-action" onClick={() => {
+        if (avatarViewFixture) void requestView("employee");
+        else void employeeReminder.open();
+      }}>Open My workspace</button>
+    </AvatarReminderActions>
+  </>;
+  const adminReminderInEmployee = workspaceView === "employee" && adminAttentionVisible;
+  const employeeBubbleVisible = workspaceView === "employee"
+    && (!adminReminderInEmployee || recapSpeech.status !== "idle" || bubble === "next-steps");
 
-  /* The day's goal is the third approved employee arrival. A plan prompt that
-     becomes due while Administration is on screen switches once; a prompt that
-     was already waiting at mount does not. */
-  useEffect(() => {
-    const token = contextualPrompt.kind === "agenda" && !promptDismissed
-      ? `${facts.shiftDate}:${facts.planRevision ?? ""}`
-      : null;
-    const state = agendaAutoSwitchRef.current;
-    if (!state.initialized) {
-      state.initialized = true;
-      state.token = token;
-      return;
-    }
-    if (state.token === token) return;
-    state.token = token;
-    if (!token) return;
-    if (shouldAutoSwitchWorkspace({
-      current: workspaceViewRef.current,
-      target: "employee",
-      available: avatarViewStateRef.current?.employeeAvailable === true,
-    })) void requestView("employee");
-  }, [contextualPrompt.kind, facts.shiftDate, facts.planRevision, promptDismissed, requestView]);
   /* The last read of this recap was cancelled while it was still preparing, or
      failed: the control offers another try instead of pretending it never ran. */
   const recapRetry = pendingRecap !== null && recapSpeech.retryIntervalId === pendingRecap.id;
@@ -3461,6 +3444,7 @@ export default function AvatarApp(): React.ReactElement {
         initialInbox={avatarAdminViewFixtureRequested ? fixtureInboxPage({ count: 1, total: 1, nextCursor: null, unread: 1 }) : null}
         initialRecap={avatarAdminViewFixtureRequested ? FIXTURE_REVIEWED_RECAP : null}
         attention={adminAttentionVisible ? adminAttention : null}
+        workspaceReminder={employeeReminderContent ? <div className="avatar-workspace-notice">{employeeReminderContent}</div> : null}
         onOpenAttention={openAdminAttention}
         onDismissAttention={dismissAdminAttentionPrompt}
         previewOnly={false}
@@ -3473,17 +3457,23 @@ export default function AvatarApp(): React.ReactElement {
     <div className={`avatar-shell ${expanded ? "expanded" : ""}${workspaceView === "admin" ? " avatar-admin-shell" : ""}`} data-recap-reading={recapSpeech.status !== "idle" || recapSpeech.retryIntervalId !== null ? "true" : undefined} data-next-steps={nextStepsMoment ? nextStepsMoment.status : undefined}>
       {!expanded && (
         <div className="avatar-compact">
-        {workspaceView === "employee" && bubble === "processing" && <button className="avatar-prompt-bubble" onClick={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}><strong>Reviewing your last hour…</strong><span>Otto is analyzing your recent frames.</span></button>}
-        {workspaceView === "employee" && !recapDismissed && unapprovedRecapsBubbleVisible(recapQueueBubble, pendingUnapprovedRecaps, bubble) && (
+        {employeeBubbleVisible && bubble === "processing" && <button className="avatar-prompt-bubble" onClick={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}><strong>Reviewing your last hour…</strong><span>Otto is analyzing your recent frames.</span></button>}
+        {employeeBubbleVisible && !recapDismissed && unapprovedRecapsBubbleVisible(recapQueueBubble, pendingUnapprovedRecaps, bubble) && (
           <RecapQueueBubble onViewRecaps={openUnapprovedRecaps} onDismiss={() => dismissPromptFor("recap", recapDismissalToken)} />
         )}
-        {workspaceView === "employee" && bubble === "recap" && pendingRecap && (
+        {employeeBubbleVisible && bubble === "recap" && pendingRecap && (
           <div className="avatar-prompt-bubble avatar-recap-bubble">
             {recapSpeech.status === "idle" ? <>
-              <strong>{pendingRecap.headline ?? "Your activity recap is ready"}</strong>
-              <span>{pendingRecap.detail ? `${pendingRecap.detail.slice(0, 140)}${pendingRecap.detail.length > 140 ? "…" : ""}` : "Review what your screenshots show."}</span>
-              <div className="avatar-bubble-actions">
-                <button type="button" className="avatar-bubble-more" onClick={openRecapInChat}>View more</button>
+              <strong>Your recap is ready</strong>
+              <span>{pendingRecap.headline ?? "Review your latest work interval."}</span>
+              <AvatarReminderActions onDismiss={() => {
+                if (recapRetry) {
+                  stopRecapRead();
+                  setRecapSpeech(IDLE_RECAP_SPEECH);
+                }
+                dismissPromptFor("recap", recapDismissalToken);
+              }} dismissLabel="Dismiss recap reminder">
+                <button type="button" className="avatar-bubble-more" aria-label="View recap" onClick={openRecapInChat}>View</button>
                 {facts.voiceAvailable && <button
                   type="button"
                   className="avatar-bubble-listen"
@@ -3493,7 +3483,7 @@ export default function AvatarApp(): React.ReactElement {
                     : `Listen to ${pendingRecap.label ?? "this recap"}`}
                   onClick={() => toggleRecapRead(pendingRecap.id, pendingRecap.revision ?? null)}
                 >{recapRetry ? <><RotateCcw size={13} aria-hidden="true" />Try again</> : "Listen"}</button>}
-              </div>
+              </AvatarReminderActions>
             </> : recapSpeech.status === "finished" ? <>
               {recapSpeech.lines.length > 0 && <RecapPrompter
                 lines={recapSpeech.lines}
@@ -3544,7 +3534,7 @@ export default function AvatarApp(): React.ReactElement {
             </>}
           </div>
         )}
-        {workspaceView === "employee" && bubble === "next-steps" && nextStepsMoment && nextStepsBubbleEntry && (
+        {employeeBubbleVisible && bubble === "next-steps" && nextStepsMoment && nextStepsBubbleEntry && (
           <NextStepsBubble
             moment={nextStepsMoment}
             busy={nextStepsBusyId === nextStepsBubbleEntry.id}
@@ -3562,7 +3552,7 @@ export default function AvatarApp(): React.ReactElement {
             }}
           />
         )}
-        {workspaceView === "employee" && bubble === "prompt" && (
+        {employeeBubbleVisible && bubble === "prompt" && (
           <AvatarPromptBubble
             kind={contextualPrompt.kind}
             heading={contextualPrompt.heading}
@@ -3572,14 +3562,16 @@ export default function AvatarApp(): React.ReactElement {
             onDismiss={dismissibleKind ? dismissCurrentPrompt : undefined}
           />
         )}
-        {workspaceView === "admin" && adminAttentionVisible && adminAttention && (
+        {adminAttentionVisible && adminAttention && (workspaceView === "admin" || !employeeBubbleVisible) && (
           <AdminAttentionBubble
             item={adminAttention}
-            onOpen={() => { void toggleExpanded(true); }}
+            otherWorkspace={workspaceView === "employee"}
+            onOpen={workspaceView === "admin" ? () => { void toggleExpanded(true); } : undefined}
             onAction={() => openAdminAttention(adminAttention)}
             onDismiss={() => dismissAdminAttentionPrompt(adminAttention)}
           />
         )}
+        {employeeReminderContent && !adminAttentionVisible && <div className="avatar-prompt-bubble avatar-workspace-reminder">{employeeReminderContent}</div>}
         <span className="avatar-drag-surface" data-tauri-drag-region title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
         <button
           className="avatar-orb"
@@ -3669,7 +3661,17 @@ export default function AvatarApp(): React.ReactElement {
           </header>
            <div className="conversation-scroll-region">
            <div className="avatar-chat" ref={chatScroll} data-view={avatarTab}>
-            {attentionDue && !promptDismissed && <section className={`avatar-context ${contextualPrompt.kind}${dismissibleKind ? " is-dismissible" : ""}`} aria-label={activityPreparing ? "Reviewing your last hour" : contextualPrompt.heading}>{dismissibleKind ? <button type="button" className="avatar-context-dismiss" aria-label="Dismiss reminder" title="Dismiss" onClick={dismissCurrentPrompt}><X size={14} aria-hidden="true" /></button> : null}<strong>{activityPreparing ? "Reviewing your last hour…" : contextualPrompt.heading}</strong><small>{activityPreparing ? "Otto is analyzing your recent Worktivity frames to summarize the interval." : contextualPrompt.body}</small>{!activityPreparing && contextualPrompt.action === "open_eod" && <button onClick={() => void openEodReview()}>Open EOD review</button>}</section>}
+            {adminReminderInEmployee && adminAttention && <AdminAttentionBubble
+              item={adminAttention}
+              otherWorkspace
+              compact={false}
+              onAction={() => openAdminAttention(adminAttention)}
+              onDismiss={() => dismissAdminAttentionPrompt(adminAttention)}
+            />}
+            {attentionDue && !promptDismissed && <section className={`avatar-context ${contextualPrompt.kind}${dismissibleKind ? " is-dismissible" : ""}`} aria-label={activityPreparing ? "Reviewing your last hour" : contextualPrompt.heading}>{dismissibleKind ? <button type="button" className="avatar-context-dismiss" aria-label="Dismiss reminder" title="Dismiss" onClick={dismissCurrentPrompt}><X size={14} aria-hidden="true" /></button> : null}<strong>{activityPreparing ? "Reviewing your last hour…" : contextualPrompt.heading}</strong><small>{activityPreparing ? "Otto is analyzing your recent Worktivity frames to summarize the interval." : contextualPrompt.body}</small>{!activityPreparing && (contextualPrompt.action === "open_eod" || contextualPrompt.kind === "agenda") && <AvatarReminderActions>
+              {contextualPrompt.action === "open_eod" && <button type="button" className="avatar-prompt-action" onClick={() => void openEodReview()}>Open EOD review</button>}
+              {contextualPrompt.kind === "agenda" && <button type="button" className="avatar-prompt-action" onClick={() => void openGoalPlan()}>Set today’s goal</button>}
+            </AvatarReminderActions>}</section>}
           {avatarTab === "tasks" ? (<>
             <TaskSelectionCard
               title="Open tasks"

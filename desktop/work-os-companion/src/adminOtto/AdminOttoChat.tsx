@@ -217,6 +217,7 @@ export type AdminOttoChatProps = {
   /** One grounded administration arrival (a submitted EOD or reviewed recap).
    * The compact bubble and this card are two views of the same event. */
   attention?: AdminAttentionItem | null;
+  workspaceReminder?: ReactNode;
   onOpenAttention?: (item: AdminAttentionItem) => void;
   onDismissAttention?: (item: AdminAttentionItem) => void;
   /** A saved follow filter changes the reviewed arrivals; the shell bumps this
@@ -270,6 +271,7 @@ export function AdminOttoChat({
   arrival = null,
   arrivalRevision = 0,
   attention = null,
+  workspaceReminder,
   onOpenAttention,
   onDismissAttention,
   followRevision = 0,
@@ -559,7 +561,7 @@ export function AdminOttoChat({
       onAction={() => onOpenAttention?.(attention)}
       onDismiss={() => onDismissAttention?.(attention)}
     />
-  ) : null;
+  ) : workspaceReminder;
 
   const tabs: ChatTab[] = [
     { id: "chat", label: "Chat" },

@@ -143,14 +143,16 @@ temporarily cover the drag handle until it is resolved.
 
 The collapsed companion's prompt bubble carries the day's current demand
 (check-in, agenda, or EOD). Tapping the copy opens the chat; when the demand
-has an obvious destination, a full-width action at the bottom of the bubble
+has an obvious destination, a compact action at the bottom of the bubble
 goes straight there instead of making the employee type first: the EOD prompt
 offers `Open EOD review` (the main window's EOD review page) and the agenda
 prompt offers `Set today's goal` (the SOD `Plan your day` modal). Check-in
 prompts keep the tap-to-expand behavior alone. The action never replaces the
 tap target — both are one click away.
 
-The prompt bubble and the expanded attention card each carry a dismiss control.
+The prompt bubble and the expanded attention card each carry a visible
+`Dismiss` action beside the destination action. Compact action labels follow
+the companion's text-size setting.
 Dismissing silences that prompt for the local workday without hiding the record
 behind it: the EOD draft, the focus editor, and the recaps tab stay reachable.
 It re-arms on a genuinely new event: the next workday, a new plan revision for
@@ -168,9 +170,11 @@ prompt in the same state it was left, including an undismissed recap or goal.
 The admin arrival uses the gold workspace accent in the compact bubble and a
 quiet card above the thread or inbox; an OS toast used while the window is
 hidden states only the count, never an employee name or record body. A new
-admin or employee arrival switches the visible workspace once, for the newly
-arrived event only; the state that was already waiting at launch never changes
-the workspace by itself.
+admin or employee arrival leaves the visible workspace in place. Otto shows a
+short reminder with `Open Admin` or `Open My workspace` and `Dismiss`; only an
+explicit open switches the view and opens the destination. EOD submissions
+notify admins in either workspace. A dismissed reminder leaves the record
+available in its own workspace and, where applicable, in the bell.
 
 ## Attention sequence
 
