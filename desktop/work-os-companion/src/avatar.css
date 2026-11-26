@@ -281,7 +281,10 @@ body.avatar-window {
 .avatar-admin-attention-bubble { border-color: #b08a42; background: #26231b; }
 .avatar-admin-attention-bubble::after { background: #26231b; border-color: #b08a42; }
 .avatar-workspace-notice.avatar-admin-attention-bubble { color: #f4f5ee; }
+.avatar-admin-attention-bubble .avatar-reminder-actions { column-gap: 7px; }
 .avatar-admin-attention-bubble .avatar-reminder-actions .avatar-prompt-action {
+  padding-inline: .65em;
+  border-block-width: 4px;
   background-color: #f3e7c8;
   color: #4a3a18;
 }
