@@ -1889,3 +1889,35 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   background: linear-gradient(transparent, var(--dash-card-solid));
   pointer-events: none;
 }
+
+/* The subtask state belongs to the subtask, not to the far edge of the list.
+   On a wide row it follows the title; on a phone it sits beneath the title,
+   matching the parent row's recorded-state placement. */
+.task-focus-subtask > span:nth-child(2) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.task-focus-subtask > small {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  .task-focus-subtask {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-areas: "mark copy" "mark state";
+    align-items: start;
+    column-gap: 9px;
+    row-gap: 1px;
+  }
+  .task-focus-subtask-mark {
+    grid-area: mark;
+    margin-top: 1px;
+  }
+  .task-focus-subtask > span:nth-child(2) {
+    grid-area: copy;
+  }
+  .task-focus-subtask > small {
+    grid-area: state;
+    justify-self: start;
+  }
+}
