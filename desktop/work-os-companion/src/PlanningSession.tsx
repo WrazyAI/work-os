@@ -326,13 +326,22 @@ export function PlanningSession({
   }, [open, view]);
 
   // The brief is one writing surface: let the field grow with the goal so a
-  // long brief scrolls the page, never a nested textarea.
+  // long brief scrolls the page, never a nested textarea. Reopening remounts
+  // the field with unchanged input, and a width change rewraps the same text,
+  // so measure on open and observe the body's width as well as the input.
   useDocumentLayoutEffect(() => {
     const element = intentRef.current;
     if (!element) return;
-    element.style.height = "auto";
-    element.style.height = `${Math.max(element.scrollHeight, 132)}px`;
-  }, [input, view]);
+    const measure = () => {
+      element.style.height = "auto";
+      element.style.height = `${Math.max(element.scrollHeight, 132)}px`;
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined" || !bodyRef.current) return;
+    const observer = new ResizeObserver(measure);
+    observer.observe(bodyRef.current);
+    return () => observer.disconnect();
+  }, [input, view, open]);
 
   useEffect(() => {
     if (!open) return;

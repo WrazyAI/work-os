@@ -56,6 +56,7 @@
     --shadow: 0 28px 80px rgba(18,27,17,.18), 0 2px 8px rgba(18,27,17,.08);
   }
   * { box-sizing: border-box; }
+  [data-focus-review]:focus { outline: none; }
   html, body { min-height: 100%; }
   body {
     margin: 0;
@@ -561,7 +562,6 @@
 (() => {
   const params = new URLSearchParams(location.search);
   const GOAL = "Today's focus is to ship Work OS Companion 0.5.45 while advancing the planned admin-dashboard auto-fix, onboarding specialty validation, and EOD report desktop/admin updates, then close small release-blocking fixes and repo plumbing.";
-  const SHORT_GOAL = "Ship Work OS Companion 0.5.45, close the release blockers, and advance the admin-dashboard auto-fix.";
   const REVIEW = {
     summary: "Ship the companion update and close the release blockers, while keeping the admin dashboard, onboarding validation, and EOD reporting moving.",
     commitments: [
@@ -579,7 +579,10 @@
     loom: params.has("loom"),
     stress: params.has("stress"),
     dir: "forward",
-    busy: false
+    busy: false,
+    input: GOAL,
+    loomUrl: "",
+    buildTimer: null
   };
   const app = document.getElementById("app");
   const icon = (id, size = 16) => `<svg width="${size}" height="${size}" aria-hidden="true"><use href="#i-${id}"></use></svg>`;
@@ -610,8 +613,8 @@
   function loomPanel(variant) {
     if (!state.loom) return "";
     const prefix = variant === "brief" ? "b" : variant === "instrument" ? "i" : "s";
-    if (variant === "brief") return `<div class="b-loom-panel"><label for="loom-url">Loom share link</label><input id="loom-url" placeholder="https://www.loom.com/share/…" /><p>A pasted link is read when you build. A transcript works too.</p></div>`;
-    return `<div class="${prefix}-loom-panel" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)"><label for="loom-url" style="display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:650">Loom share link</label><input id="loom-url" placeholder="https://www.loom.com/share/…" style="width:100%;min-height:38px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:12px" /><p style="margin-top:8px;color:var(--faint);font-size:10px;line-height:1.45">A pasted link is read when you build. A transcript works too.</p></div>`;
+    if (variant === "brief") return `<div class="b-loom-panel"><label for="loom-url">Loom share link</label><input id="loom-url" value="${esc(state.loomUrl)}" placeholder="https://www.loom.com/share/…" /><p>A pasted link is read when you build. A transcript works too.</p></div>`;
+    return `<div class="${prefix}-loom-panel" style="margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel-2)"><label for="loom-url" style="display:block;margin-bottom:7px;color:var(--muted);font-size:10px;font-weight:650">Loom share link</label><input id="loom-url" value="${esc(state.loomUrl)}" placeholder="https://www.loom.com/share/…" style="width:100%;min-height:38px;padding:0 11px;border:1px solid var(--line);border-radius:9px;background:var(--panel);color:var(--ink);font-size:12px" /><p style="margin-top:8px;color:var(--faint);font-size:10px;line-height:1.45">A pasted link is read when you build. A transcript works too.</p></div>`;
   }
 
   function brief() {
@@ -626,7 +629,7 @@
       <section class="b-main view">
         <div class="b-title-row"><h1 id="b-title">Plan your day</h1></div>
         <label class="b-prompt" for="goal">What is today for?</label>
-        <div class="b-field"><textarea id="goal" rows="6" aria-label="Today's focus">${esc(GOAL)}</textarea></div>
+        <div class="b-field"><textarea id="goal" rows="6" aria-label="Today's focus">${esc(state.input)}</textarea></div>
         <div class="b-suggest">
           <span class="b-suggest-label">Start from</span>
           <button type="button" class="b-chip">${icon("plus", 12)}Finish the release-blocking fixes <em>4 open</em></button>
@@ -647,7 +650,7 @@
       </aside>
       <section class="b-review view">
         <div class="b-review-head">
-          <div><h1 id="b-title">Here is the day, shaped.</h1></div>
+          <div><h1 id="b-title" tabindex="-1" data-focus-review>Here is the day, shaped.</h1></div>
           <div class="b-review-tools">
             <button type="button" class="icon-btn" aria-label="Edit the draft" title="Edit the draft">${icon("pencil", 16)}</button>
             <button type="button" class="icon-btn" aria-label="Delete the draft" title="Delete the draft">${icon("trash", 16)}</button>
@@ -679,7 +682,7 @@
     const body = state.view === "compose" ? `
       <section class="i-body view">
         <p class="i-prompt">Set the one direction the day should hold.</p>
-        <div class="i-field"><textarea id="goal" rows="5" aria-label="Today's focus">${esc(GOAL)}</textarea></div>
+        <div class="i-field"><textarea id="goal" rows="5" aria-label="Today's focus">${esc(state.input)}</textarea></div>
         <div class="i-signals">
           <button type="button" class="i-signal"><strong><b>4</b> open tasks</strong><small>Carry into the plan</small></button>
           <button type="button" class="i-signal"><strong><b>1</b> due today</strong><small>Ship the companion</small></button>
@@ -690,7 +693,7 @@
       </section>` : `
       <section class="i-review view">
         <div class="i-review-head">
-          <div><h1 id="i-title">Here is the day, shaped.</h1></div>
+          <div><h1 id="i-title" tabindex="-1" data-focus-review>Here is the day, shaped.</h1></div>
           <div class="i-review-tools"><button type="button" class="icon-btn" aria-label="Edit the draft">${icon("pencil", 16)}</button><button type="button" class="icon-btn" aria-label="Delete the draft">${icon("trash", 16)}</button></div>
         </div>
         <p class="i-summary">${esc(REVIEW.summary)}</p>
@@ -715,7 +718,7 @@
       <section class="s-body view">
         <div class="s-field">
           ${icon("spark", 18)}
-          <textarea id="goal" rows="4" aria-label="Today's focus">${esc(GOAL)}</textarea>
+          <textarea id="goal" rows="4" aria-label="Today's focus">${esc(state.input)}</textarea>
         </div>
         <div class="s-row">
           <button type="button" class="s-chip is-loom" data-loom-toggle>${icon("video", 13)} ${state.loom ? "Loom attached" : "Add a Loom"}</button>
@@ -725,7 +728,7 @@
       </section>` : `
       <section class="s-review view">
         <div class="s-review-head">
-          <div><h1 id="s-title">Here is the day, shaped.</h1></div>
+          <div><h1 id="s-title" tabindex="-1" data-focus-review>Here is the day, shaped.</h1></div>
           <div class="s-review-tools"><button type="button" class="icon-btn" aria-label="Edit the draft">${icon("pencil", 16)}</button><button type="button" class="icon-btn" aria-label="Delete the draft">${icon("trash", 16)}</button></div>
         </div>
         <p class="s-summary">${esc(REVIEW.summary)}</p>
@@ -764,11 +767,11 @@
       ${state.view === "review" ? `<p class="l-review-note">The goal above is the day's source. Otto will keep the plan attached to these commitments.</p>` : ""}
     </section>`;
     return `<article class="goal v-ledger" role="dialog" aria-modal="true" aria-labelledby="l-title" data-state="${state.view}">
-      <header class="l-head">${state.view === "review" ? `<button type="button" class="icon-btn" data-back aria-label="Back to plan input" title="Back">${icon("arrow-left", 17)}</button>` : ""}<div>${date}<h1 id="l-title">${state.view === "review" ? "Workday focus" : "Plan your day"}</h1></div>${closeBtn}</header>
+      <header class="l-head">${state.view === "review" ? `<button type="button" class="icon-btn" data-back aria-label="Back to plan input" title="Back">${icon("arrow-left", 17)}</button>` : ""}<div>${date}<h1 id="l-title" tabindex="-1" data-focus-review>${state.view === "review" ? "Workday focus" : "Plan your day"}</h1></div>${closeBtn}</header>
       <div class="goal-body l-body">
         <aside class="l-focus">
           <span class="l-focus-label">${icon("target", 13)}The focus</span>
-          ${state.view === "compose" ? `<div class="l-focus-field"><textarea id="goal" rows="3" aria-label="Today's focus">${esc(SHORT_GOAL)}</textarea></div>` : `<p>${esc(REVIEW.summary)}</p>`}
+          ${state.view === "compose" ? `<div class="l-focus-field"><textarea id="goal" rows="3" aria-label="Today's focus">${esc(state.input)}</textarea></div>` : `<p>${esc(REVIEW.summary)}</p>`}
           <button type="button" class="l-focus-edit">${icon("pencil", 12)}${state.view === "compose" ? "Save focus" : "Edit focus"}</button>
           <span class="l-focus-meta">${state.view === "compose" ? "Drafted with Otto" : "Written by you · updated today"}</span>
         </aside>
@@ -785,6 +788,7 @@
     document.querySelectorAll("[data-variant]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.variant === state.variant)));
     if (state.closed) {
       app.innerHTML = `<div class="reopen"><p>The planning surface is closed.</p><button type="button" class="btn" data-reopen>Reopen the prototype</button></div>`;
+      app.querySelector('[data-reopen]')?.focus();
       return;
     }
     if (state.confirm) {
@@ -792,8 +796,9 @@
         <span class="confirm-mark">${icon("check", 24)}</span>
         <h1 id="confirm-title">Plan confirmed</h1>
         <p>Your daily commitments are on the record.</p>
-        <button type="button" class="btn primary" data-reset>OK</button>
+        <button type="button" class="btn primary" data-reset data-confirm-ok>OK</button>
       </div>`;
+      app.querySelector('[data-confirm-ok]')?.focus();
       return;
     }
     app.innerHTML = state.variant === "instrument" ? instrument() : state.variant === "sheet" ? sheet() : state.variant === "ledger" ? ledger() : brief();
@@ -807,23 +812,35 @@
       const fit = () => { el.style.height = "auto"; el.style.height = Math.max(el.scrollHeight, 72) + "px"; };
       fit(); el.addEventListener("input", fit);
     });
+    if (state.view === "review") app.querySelector("[data-focus-review]")?.focus({ preventScroll: true });
+  }
+
+  function clearBuildTimer() {
+    if (state.buildTimer) { clearTimeout(state.buildTimer); state.buildTimer = null; }
   }
 
   function setVariant(v, push = true) {
+    clearBuildTimer();
     state.variant = v; state.view = "compose"; state.closed = false; state.confirm = false; state.dir = "forward";
     if (push) history.replaceState(null, "", `?v=${v}&theme=${state.theme}${state.stress ? "&stress" : ""}`);
     render();
   }
+
+  document.addEventListener("input", (event) => {
+    const target = event.target;
+    if (target instanceof HTMLTextAreaElement && target.id === "goal") state.input = target.value;
+    if (target instanceof HTMLInputElement && target.id === "loom-url") state.loomUrl = target.value;
+  });
 
   document.addEventListener("click", (event) => {
     const t = event.target instanceof Element ? event.target : null;
     if (!t) return;
     const variantBtn = t.closest("[data-variant]");
     if (variantBtn) { setVariant(variantBtn.dataset.variant); return; }
-    if (t.closest("[data-close]")) { state.closed = true; render(); return; }
+    if (t.closest("[data-close]")) { clearBuildTimer(); state.closed = true; render(); return; }
     if (t.closest("[data-reopen]")) { state.closed = false; state.confirm = false; render(); return; }
     if (t.closest("[data-back]")) { state.dir = "back"; state.view = "compose"; render(); return; }
-    if (t.closest("[data-build]")) { state.busy = true; const b = t.closest("[data-build]"); b.disabled = true; b.textContent = "Building…"; setTimeout(() => { state.busy = false; state.dir = "forward"; state.view = "review"; render(); }, 620); return; }
+    if (t.closest("[data-build]")) { clearBuildTimer(); state.busy = true; const b = t.closest("[data-build]"); b.disabled = true; b.textContent = "Building…"; state.buildTimer = setTimeout(() => { state.buildTimer = null; state.busy = false; state.dir = "forward"; state.view = "review"; render(); }, 620); return; }
     if (t.closest("[data-refine]")) { const b = t.closest("[data-refine]"); b.disabled = true; b.textContent = "Refining…"; setTimeout(() => { b.disabled = false; b.textContent = "Refine plan"; }, 800); return; }
     if (t.closest("[data-confirm]")) { state.confirm = true; render(); return; }
     if (t.closest("[data-reset]")) { state.confirm = false; state.view = "compose"; render(); return; }
@@ -831,7 +848,7 @@
     const group = t.closest("[data-group]");
     if (group) { const li = group.closest(".l-group"); li.classList.toggle("is-open"); group.setAttribute("aria-expanded", String(li.classList.contains("is-open"))); return; }
     const chip = t.closest(".b-chip, .i-suggest button");
-    if (chip) { const field = app.querySelector("textarea"); if (field) { field.value = chip.textContent.trim().replace(/\s+\d+ (open|tasks?)$/i, ""); field.dispatchEvent(new Event("input")); field.focus(); } return; }
+    if (chip) { const field = app.querySelector("textarea"); if (field) { field.value = chip.textContent.trim().replace(/\s+\d+ (open|tasks?)$/i, ""); state.input = field.value; field.dispatchEvent(new Event("input")); field.focus(); } return; }
   });
 
   document.getElementById("theme-toggle").addEventListener("click", () => {
@@ -844,10 +861,11 @@
     else render();
   });
   document.getElementById("reset-state").addEventListener("click", () => {
-    state.closed = false; state.confirm = false; state.view = "compose"; state.loom = false; state.busy = false; state.stress = false; render();
+    clearBuildTimer();
+    state.closed = false; state.confirm = false; state.view = "compose"; state.loom = false; state.busy = false; state.stress = false; state.input = GOAL; state.loomUrl = ""; render();
   });
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") { if (!state.closed) { state.closed = true; render(); } return; }
+    if (event.key === "Escape") { clearBuildTimer(); if (!state.closed) { state.closed = true; render(); } return; }
     if (event.target && /INPUT|TEXTAREA/.test(event.target.tagName)) return;
     const map = { "1": "brief", "2": "instrument", "3": "sheet", "4": "ledger" };
     if (map[event.key]) setVariant(map[event.key]);
