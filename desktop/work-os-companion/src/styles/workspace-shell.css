@@ -3798,7 +3798,7 @@
   background: color-mix(in srgb, var(--surface) 42%, var(--surface-raised));
 }
 .planning-brief-margin-label {
-  color: var(--faint);
+  color: var(--muted);
   font-size: 10px;
   font-weight: 650;
 }
@@ -3950,7 +3950,7 @@
   width: auto;
   height: auto;
   background: transparent;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 10.5px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -4013,7 +4013,7 @@
 }
 .planning-brief-hint {
   max-width: 340px;
-  color: var(--faint);
+  color: var(--muted);
   font-size: 10.5px;
   line-height: 1.45;
 }
