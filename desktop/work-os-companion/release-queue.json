@@ -639,6 +639,13 @@
       "summary": "The Windows taskbar icon switches to the Nightly pill when Nightly updates are selected.",
       "verification": "Full companion suite: 249 files / 2,172 tests passed; releaseChannelIcon: 7 passed; companion tsc and Vite build passed; the Windows WM_SETICON/ICON_BIG path compiled for x86_64-pc-windows-gnu against windows-sys 0.60; the next Windows release build exercises it in the packaged app.",
       "macosSpecific": false
+    },
+    {
+      "id": "nightly-taskbar-first-show-and-about-channel",
+      "type": "fix",
+      "summary": "Nightly builds now show the Nightly channel on About and start with the Nightly taskbar icon.",
+      "verification": "Companion Vitest: 249 files / 2,174 tests passed, including the About channel render and release-channel icon assertions; companion tsc and Vite build passed; cargo check --target x86_64-pc-windows-gnu passed with Rust 1.99.1; npm run work-os:typecheck passed; focused Work OS companion/desktop/release-policy tests: 44 tests, 43 passed, 1 Windows-only skipped. A Windows probe confirmed the taskbar reads the window icon when it first appears and ignores later WM_SETICON, DeleteTab/AddTab, and minimize/restore calls; the packaged build will confirm the reveal path end to end.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

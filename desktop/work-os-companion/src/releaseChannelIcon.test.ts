@@ -27,7 +27,19 @@ describe("release-channel app icon", () => {
 
   it("switches the live icon from the update channel state", () => {
     const hook = readFileSync(resolve(root, "src/app/hooks/useUpdaterFlow.ts"), "utf8");
-    expect(hook).toContain('invoke("set_update_channel_icon", { channel: updateChannel })');
+    expect(hook).toContain('invoke("set_update_channel_icon", { channel: updateChannel, reveal: false })');
+  });
+
+  it("keeps the main window hidden until the channel icon is applied", () => {
+    const config = JSON.parse(readFileSync(resolve(root, "src-tauri/tauri.conf.json"), "utf8"));
+    const main = config.app.windows.find((window: { label: string }) => window.label === "main");
+    expect(main.visible).toBe(false);
+    const rust = readFileSync(resolve(root, "src-tauri/src/lib.rs"), "utf8");
+    expect(rust).toContain("reveal: bool");
+    expect(rust).toContain("MAIN_WINDOW_REVEALED");
+    expect(rust).toContain("if reveal");
+    const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
+    expect(app).toContain('invoke("set_update_channel_icon", { channel: settings.updateChannel, reveal: true })');
   });
 
   it("ships a Nightly PNG with the NIGHTLY pill", () => {

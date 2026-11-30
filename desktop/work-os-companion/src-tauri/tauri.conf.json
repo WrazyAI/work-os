@@ -12,6 +12,7 @@
       {
         "label": "main",
         "title": "Work OS",
+        "visible": false,
         "width": 1000,
         "height": 960,
         "minWidth": 720,

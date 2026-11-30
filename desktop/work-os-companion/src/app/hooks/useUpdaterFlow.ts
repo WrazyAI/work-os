@@ -58,7 +58,9 @@ export function useUpdaterFlow({
     if (!isTauri()) return;
     // The bundle keeps the stable icon so Stable promotion can reuse the
     // Windows installer verbatim; swap the live window/tray/Dock icon instead.
-    void invoke("set_update_channel_icon", { channel: updateChannel }).catch(() => undefined);
+    // The main window reveals only after this has run, because Windows caches
+    // the taskbar icon when the window first appears.
+    void invoke("set_update_channel_icon", { channel: updateChannel, reveal: false }).catch(() => undefined);
   }, [updateChannel]);
 
   const applyUpdateChannel = useCallback((channel: UpdateChannel) => {
