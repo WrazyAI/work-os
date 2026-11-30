@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.49 — 2026-11-30
+
 - Nightly builds now show their release channel on About and start with the Nightly taskbar icon on Windows.
 
 ## 0.5.48 — 2026-11-28
