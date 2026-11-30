@@ -313,11 +313,11 @@ export async function listPersonTasks(userId: string, personId: string, opts: Om
     ? personResult.data.nifty_member_id.trim() || null
     : personResult.data?.nifty_member_id as string | null | undefined;
   if (opts.order === "created_desc" && opts.organizationId && opts.includeLedgerHistory === true &&
-    !opts.todayOnly && !opts.fromDate && !opts.toDate && !opts.providerProjectId && opts.includeAssignedBy !== false &&
-    !opts.rawCreatedBy && !opts.rawSubscriber && !opts.providerAssignee && !opts.assignedByPersonId) {
+    !opts.todayOnly && !opts.fromDate && !opts.toDate && !opts.providerProjectId && opts.includeAssignedBy !== false) {
     const completed = opts.completed === "true" ? true : opts.completed === "false" ? false : null;
     const { rows: page } = await getPool().query<Record<string, any> & { delegated_only: boolean }>(adminPersonTaskPageSql, [
       opts.organizationId, userId, personId, completed, opts.projectId ?? null, offset, limit, opts.taskIds ?? null,
+      opts.rawCreatedBy || null, opts.rawSubscriber || null, opts.providerAssignee || null, opts.assignedByPersonId || null,
     ]);
     // Membership and base task details come from the same statement snapshot.
     // The remaining hydration only decorates rows, so it can't shorten a page.

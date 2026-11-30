@@ -23,6 +23,10 @@ WITH person AS (
     AND ($4::boolean IS NULL OR t.completed = $4)
     AND ($5::uuid IS NULL OR t.project_id = $5)
     AND ($8::uuid[] IS NULL OR t.id = ANY($8))
+    AND ($9::text IS NULL OR t.raw ->> 'created_by' = $9)
+    AND ($10::text IS NULL OR t.raw -> 'subscribers' @> jsonb_build_array($10::text))
+    AND ($11::text IS NULL OR t.assignee_provider_ids @> ARRAY[$11::text])
+    AND ($12::uuid IS NULL OR t.assigned_by_person_id = $12)
 ), page AS (
   SELECT id, created_at, NOT directly_attributed AS delegated_only
   FROM candidates WHERE directly_attributed OR delegated

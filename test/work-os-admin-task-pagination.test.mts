@@ -45,8 +45,9 @@ test("admin person task pages extend past 1,000 without duplicate or cross-organ
         FROM generate_series(1, 1009) AS i;
     `);
     const args = ["00000000-0000-0000-0000-000000000010", "owner", "00000000-0000-0000-0000-000000000001", false, "00000000-0000-0000-0000-000000000030"];
-    const first = await pg.query<{ id: string }>(adminPersonTaskPageSql, [...args, 0, 1000, null]);
-    const last = await pg.query<{ id: string; delegated_only: boolean; title: string; project: unknown; evidence: unknown }>(adminPersonTaskPageSql, [...args, 1000, 100, null]);
+    const noAttributionFilters = [null, null, null, null];
+    const first = await pg.query<{ id: string }>(adminPersonTaskPageSql, [...args, 0, 1000, null, ...noAttributionFilters]);
+    const last = await pg.query<{ id: string; delegated_only: boolean; title: string; project: unknown; evidence: unknown }>(adminPersonTaskPageSql, [...args, 1000, 100, null, ...noAttributionFilters]);
     assert.equal(first.rows.length, 1000);
     assert.deepEqual(last.rows.map(({ id, delegated_only }) => ({ id, delegated_only })), [
       { id: taskId(4), delegated_only: false },
@@ -64,23 +65,23 @@ test("admin person task pages extend past 1,000 without duplicate or cross-organ
     ]);
     assert.deepEqual(last.rows[1].evidence, []);
     assert.equal(new Set([...first.rows, ...last.rows].map((row) => row.id)).size, 1005);
-    assert.deepEqual((await pg.query<{ id: string; delegated_only: boolean }>(adminPersonTaskPageSql, [...args.slice(0, 3), true, args[4], 0, 100, null])).rows.map(({ id, delegated_only }) => ({ id, delegated_only })),
+    assert.deepEqual((await pg.query<{ id: string; delegated_only: boolean }>(adminPersonTaskPageSql, [...args.slice(0, 3), true, args[4], 0, 100, null, ...noAttributionFilters])).rows.map(({ id, delegated_only }) => ({ id, delegated_only })),
       [{ id: taskId(1009), delegated_only: false }]);
-    assert.deepEqual((await pg.query(adminPersonTaskPageSql, [...args.slice(0, 4), "00000000-0000-0000-0000-000000000999", 0, 100, null])).rows, []);
+    assert.deepEqual((await pg.query(adminPersonTaskPageSql, [...args.slice(0, 4), "00000000-0000-0000-0000-000000000999", 0, 100, null, ...noAttributionFilters])).rows, []);
     const selectedIds = [1007, 5, 3, 2, 4, 1, 1006].map(taskId);
     // Filter before offset and order same-time tasks by ID, not by input order.
-    const filtered = await pg.query<{ id: string }>(adminPersonTaskPageSql, [...args, 1, 3, selectedIds]);
+    const filtered = await pg.query<{ id: string }>(adminPersonTaskPageSql, [...args, 1, 3, selectedIds, ...noAttributionFilters]);
     assert.deepEqual(filtered.rows.map(({ id }) => id), [5, 2, 3].map(taskId));
     const longSelection = [...first.rows.slice(1), ...last.rows].map(({ id }) => id);
-    const filteredTail = await pg.query<{ id: string }>(adminPersonTaskPageSql, [...args, 1000, 100, longSelection]);
+    const filteredTail = await pg.query<{ id: string }>(adminPersonTaskPageSql, [...args, 1000, 100, longSelection, ...noAttributionFilters]);
     assert.deepEqual(filteredTail.rows.map(({ id }) => id), [5, 2, 3, 1].map(taskId));
-    assert.deepEqual((await pg.query(adminPersonTaskPageSql, [...args, 0, 100, []])).rows, []);
+    assert.deepEqual((await pg.query(adminPersonTaskPageSql, [...args, 0, 100, [], ...noAttributionFilters])).rows, []);
   } finally {
     await pg.close();
   }
 });
 
-test("fallback person task scans retain an explicit creator filter", async () => {
+test("admin person task pagination retains explicit attribution filters and ordering", async () => {
   const f = await fixture();
   const explicitCreatorTask = taskId(3001), ownerCreatorTask = taskId(3002);
   try {
@@ -96,6 +97,22 @@ test("fallback person task scans retain an explicit creator filter", async () =>
     assert.deepEqual(filtered.map((task) => task.id), [explicitCreatorTask]);
     const sameCreator = await listPersonTasks(adminUser, personA, { ...options, rawCreatedBy: "provider-ada" });
     assert.deepEqual(sameCreator.map((task) => task.id), [ownerCreatorTask]);
+    await f.db.query(`
+      INSERT INTO work_tasks (id, user_id, organization_id, title, assignee_person_ids, raw, created_at)
+      SELECT ('10000000-0000-4000-8000-' || lpad((4000 + i)::text, 12, '0'))::uuid,
+        $1, $2, 'Assigned task', ARRAY[$3::uuid],
+        '{"created_by":"provider-bob","subscribers":["provider-ada"]}',
+        '2020-01-01T00:00Z'::timestamptz + i * interval '1 second'
+      FROM generate_series(1, 1002) AS i
+    `, [adminUser, org, personA]);
+    const tail = await listPersonTasks(adminUser, personA, {
+      ...options, rawCreatedBy: "provider-bob", offset: 1000, limit: 5,
+    });
+    assert.deepEqual(tail.map((task) => task.id), [4003, 4002, 4001].map(taskId));
+    const otherSubscriber = await listPersonTasks(adminUser, personA, {
+      ...options, rawSubscriber: "provider-bob",
+    });
+    assert.deepEqual(otherSubscriber, []);
   } finally {
     await f.close();
   }
