@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { AdminSettingsContent, adminSettingsPages, type AdminSettingsPageId } from "./AdminSettingsWorkspace";
-import { selectSettingsCardError, SettingsErrorNotices, type AdminSettingsCardId } from "./admin/SettingsPage";
+import { BlueprintHelp, selectSettingsCardError, SettingsErrorNotices, type AdminSettingsCardId } from "./admin/SettingsPage";
 import type { PersonalSettingsProps } from "./PersonalSettings";
 import { NotificationProvider } from "./NotificationFlyouts";
 
@@ -96,6 +96,21 @@ describe("administration settings takeover", () => {
     expect(markup).toContain('data-active-card="status"');
     expect(markup).toContain("Workspace status");
     expect(markup).toContain("Features");
+  });
+
+  it("keeps Blueprints visible with an explanation of the starter and the missing authoring half", () => {
+    const markup = render("blueprints");
+    expect(markup).toContain("Reusable task templates");
+    expect(markup).toContain('aria-label="What Blueprints are for"');
+    expect(markup).toContain('aria-expanded="false"');
+    expect(markup).not.toContain("Not built yet");
+
+    const help = renderToStaticMarkup(createElement(BlueprintHelp, { open: true }));
+    expect(help).toContain("What this is");
+    expect(help).toContain("Client Onboarding");
+    expect(help).toContain("5 phases and 9 tasks");
+    expect(help).toContain("Not built yet");
+    expect(help).toContain("read-only view");
   });
 
   it("renders the shared personal page on General", () => {

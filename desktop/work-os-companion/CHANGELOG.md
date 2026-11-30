@@ -25,6 +25,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Editing your profile now shows a pinned Save changes bar as soon as something changes, and asks before you leave with unsaved edits.
+- The Blueprints page now explains what its starter template is for and what is still to come, so the feature no longer looks finished but purposeless.
+
 ## 0.5.50 — 2026-11-30
 
 - Nightly Windows installs now carry the Nightly icon in the executable, Start menu, and taskbar.

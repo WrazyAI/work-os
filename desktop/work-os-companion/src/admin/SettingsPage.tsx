@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Cable, Gauge, KeyRound, PlugZap, ShieldCheck, Users, UsersRound } from "lucide-react";
+import { Cable, CircleHelp, Gauge, KeyRound, PlugZap, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { ADMIN_STATUS_DEGRADED_KEY, adminRoleLabel, workspaceDegradedNotice } from "./adminNotifications";
 import {
@@ -74,6 +74,27 @@ function formatResetSentTime(iso: string): string {
   return date.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 }
 
+/** The Blueprints page keeps the feature visible while its authoring half is
+ * still unbuilt. This disclosure is the honest contract: what a blueprint is,
+ * the one starter that exists, and the work that remains. */
+export function BlueprintHelp({ open, id }: { open: boolean; id?: string }) {
+  if (!open) return null;
+  return <div className="admin-blueprint-help" id={id}>
+    <section>
+      <h3>What this is</h3>
+      <p>A blueprint is a reusable task template for a repeated workflow. It holds phases, tasks, relative due dates, and the evidence each task should produce, so a client or project setup starts as a complete plan instead of a blank task list.</p>
+    </section>
+    <section>
+      <h3>The starter template</h3>
+      <p>“Client Onboarding” is seeded for every workspace: 5 phases and 9 tasks due 0–5 days from the start date. Generate its task set from the web admin settings, or ask Otto to import it. This desktop page is a read-only view.</p>
+    </section>
+    <section>
+      <h3>Not built yet</h3>
+      <p>Creating, editing, duplicating, or deleting templates; assigning different people or teams per phase; choosing a template while creating a task or project; and grouping generated tasks into a project.</p>
+    </section>
+  </div>;
+}
+
 export default function SettingsPage({ personalSettings, activeCard }: { personalSettings?: ReactNode; activeCard?: AdminSettingsCardId }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -88,6 +109,8 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
   const [teamId, setTeamId] = useState("");
   const [teamPersonId, setTeamPersonId] = useState("");
   const [teamManager, setTeamManager] = useState(false);
+  const [blueprintHelpOpen, setBlueprintHelpOpen] = useState(false);
+  const blueprintHelpId = useId();
 
   const organization = useQuery({ queryKey: adminKeys.organization(), queryFn: fetchOrganization, select: normalizeOrganization, staleTime: ADMIN_STALE_MS });
   const status = useQuery({ queryKey: adminKeys.status(), queryFn: fetchSystemStatus, select: normalizeSystemStatus, staleTime: ADMIN_STALE_MS });
@@ -512,7 +535,25 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         <p className="admin-quiet">{(connections.data?.accounts ?? []).length} mapped provider account{(connections.data?.accounts ?? []).length === 1 ? "" : "s"}.</p>
       </AdminCard>
 
-      <AdminCard className="admin-card-blueprints" icon={PlugZap} title="Blueprints" detail="Reusable task templates the workspace can generate from" padded={false}>
+      <AdminCard
+        className="admin-card-blueprints"
+        icon={PlugZap}
+        title="Blueprints"
+        detail="Reusable task templates. One seeded starter is included."
+        padded={false}
+        action={<button
+          type="button"
+          className="admin-card-help"
+          aria-label="What Blueprints are for"
+          title="What Blueprints are for"
+          aria-expanded={blueprintHelpOpen}
+          aria-controls={blueprintHelpOpen ? blueprintHelpId : undefined}
+          onClick={() => setBlueprintHelpOpen((open) => !open)}
+        >
+          <CircleHelp size={15} aria-hidden />
+          <span>What this is</span>
+        </button>}
+      >
         {blueprints.isLoading ? <AdminRowsSkeleton label="Loading blueprints" rows={3} /> : (blueprints.data?.blueprints ?? []).length ? (
           <div className="admin-table-wrap">
             <table className="admin-table">
@@ -531,6 +572,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         ) : (
           <div className="admin-card-body is-padded"><p className="admin-empty-note">No blueprints are configured yet.</p></div>
         )}
+        <BlueprintHelp open={blueprintHelpOpen} id={blueprintHelpId} />
       </AdminCard>
 
       <p className="admin-disclaimer">

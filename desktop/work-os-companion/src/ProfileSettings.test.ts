@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
-import { ProfileSettings } from "./ProfileSettings";
+import { ProfileSettings, profileFormFromData, profileFormIsDirty } from "./ProfileSettings";
 import type { OnboardingData, ProviderAccounts } from "./types";
 
 const providerAccounts: ProviderAccounts = {
@@ -112,11 +112,64 @@ describe("ProfileSettings work profile", () => {
   });
 });
 
+describe("ProfileSettings dirty fence", () => {
+  const baseline = profileFormFromData(data);
+
+  it("is clean only while the form matches its saved snapshot", () => {
+    expect(profileFormIsDirty(baseline, baseline)).toBe(false);
+    expect(profileFormIsDirty({ ...baseline, displayName: "Jamie M." }, baseline)).toBe(true);
+    expect(profileFormIsDirty({ ...baseline, schedule: { ...baseline.schedule, daysOfWeek: [1, 2] } }, baseline)).toBe(true);
+    expect(profileFormIsDirty({ ...baseline, items: [] }, baseline)).toBe(true);
+  });
+
+  it("does not treat an equivalent object with different key order as an edit", () => {
+    const reordered = {
+      voiceUpdatesEnabled: baseline.voiceUpdatesEnabled,
+      items: baseline.items,
+      specialtyIds: baseline.specialtyIds,
+      customRoleTitle: baseline.customRoleTitle,
+      archetypeId: baseline.archetypeId,
+      sensitiveAppExclusions: baseline.sensitiveAppExclusions,
+      desktopEnabled: baseline.desktopEnabled,
+      schedule: {
+        breaks: baseline.schedule.breaks,
+        shiftEnd: baseline.schedule.shiftEnd,
+        shiftStart: baseline.schedule.shiftStart,
+        daysOfWeek: baseline.schedule.daysOfWeek,
+        arrangement: baseline.schedule.arrangement,
+      },
+      timeFormat: baseline.timeFormat,
+      weekStart: baseline.weekStart,
+      language: baseline.language,
+      timezone: baseline.timezone,
+      displayName: baseline.displayName,
+    };
+    expect(profileFormIsDirty(reordered, baseline)).toBe(false);
+  });
+
+  it("counts a chosen or removed photo as a dirty draft", () => {
+    expect(profileFormIsDirty(baseline, baseline, true, false)).toBe(true);
+    expect(profileFormIsDirty(baseline, baseline, false, true)).toBe(true);
+  });
+
+  it("hides the page save bar until the form is dirty", () => {
+    const markup = renderToStaticMarkup(createElement(ProfileSettings, {
+      data,
+      mode: "page",
+      onSave: async () => undefined,
+      onNotify: () => undefined,
+    }));
+    expect(markup).not.toContain("Save changes");
+    expect(markup).not.toContain("You have unsaved changes.");
+    expect(markup).not.toContain("Unsaved changes");
+  });
+});
+
 describe("ProfileSettings source guards", () => {
   const source = readFileSync(resolve(import.meta.dirname, "ProfileSettings.tsx"), "utf8");
 
   it("saves the picked items without re-deriving them from text", () => {
-    expect(source).toContain("items: form.items");
+    expect(source).toMatch(/items: (?:submittedForm|form)\.items/);
     expect(source).not.toContain("form.responsibilities");
     expect(source).not.toContain("githubUsername");
   });
@@ -124,5 +177,21 @@ describe("ProfileSettings source guards", () => {
   it("keeps the connected accounts read-only and conditional on the payload", () => {
     expect(source).toContain("<ProviderAccountPills accounts={data.providerAccounts} />");
     expect(source).toMatch(/data\.providerAccounts \?/);
+  });
+
+  it("keeps the page save bar and leave dialog wired to the dirty draft", () => {
+    expect(source).toContain("UnsavedProfileChangesDialog");
+    expect(source).toContain('onLeaveResolved?.("stay")');
+    expect(source).toContain('onLeaveResolved?.("discard")');
+    expect(source).toContain('onLeaveResolved?.("saved")');
+    expect(source).toContain('`profile-editor-actions${mode === "page" ? " is-page" : ""}`');
+  });
+
+  it("preserves edits made while a save is in flight and ignores Escape during it", () => {
+    expect(source).toContain("lastSubmittedRef");
+    expect(source).toContain("savePendingRef");
+    expect(source).toContain("submittedAvatarRef");
+    expect(source).toContain("changedAfterSubmit");
+    expect(source).toContain("if (!saving) onKeepEditing()");
   });
 });

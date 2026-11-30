@@ -54,3 +54,15 @@ scoped inbox reads, and wakes the existing delivery/inbox feed in both windows
 through an ids-and-context-only signal; it never shares a settings object or
 narrows named on-demand queries. Following changes recap alerts, never record
 access.
+
+## Blueprints
+
+**Blueprints.** The page keeps the seeded `Client Onboarding` starter visible
+while the authoring half of the feature remains unbuilt. A `?` disclosure in
+the card header explains what a blueprint is, names the starter's 5 phases and
+9 tasks, says where its task set can be generated today (the web admin
+settings or an Otto import), and lists what is still missing: creating,
+editing, duplicating, or deleting templates; per-phase assignees; a template
+picker in task/project creation; and project grouping. The desktop table is a
+read-only view, and the disclosure says so instead of implying controls that do
+not exist.
