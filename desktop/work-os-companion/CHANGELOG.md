@@ -25,6 +25,10 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.50 — 2026-11-30
+
+- Nightly Windows installs now carry the Nightly icon in the executable, Start menu, and taskbar.
+
 ## 0.5.49 — 2026-11-30
 
 - Nightly builds now show their release channel on About and start with the Nightly taskbar icon on Windows.

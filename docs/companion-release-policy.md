@@ -23,12 +23,13 @@ Nightly and Stable share the same canonical version numbers (`0.5.46`, `0.5.47`,
   Stable channel without bumping the version number. For example, promoting
   Nightly `0.5.53` publishes Stable `0.5.53` (`work-os-companion-internal-v0.5.53`),
   even if Stable was previously on `0.5.45`.
-- Stable promotion **reuses the exact verified Windows installer and updater
-  artifacts** from the Nightly release verbatim (no Windows rebuild). If that
-  Nightly was Windows-only, the promotion workflow checks out that Nightly's
-  exact source commit, builds and verifies the universal macOS package,
-  combines both platforms into the immutable Stable release, and compiles
-  cumulative release notes for every version since the previous Stable release.
+- Stable promotion publishes that exact version with **Stable bundle branding**.
+  Windows packages are rebuilt from the Nightly's exact source commit with the
+  Stable executable/installer icon so Stable never inherits Nightly branding.
+  If that Nightly was Windows-only, CI also builds and verifies the universal
+  macOS package from the same commit. The workflow combines both platforms into
+  the immutable Stable release and compiles cumulative release notes for every
+  version since the previous Stable release.
 - Never auto-promote Nightly to Stable. Every Friday at 4:00 PM GMT, a GitHub
   Actions check-in workflow (`work-os-companion-friday-checkin.yml`) and the
   Antigravity scheduled check-in summarize Nightly releases since the last
@@ -179,13 +180,16 @@ When the operator decides to promote a specific Nightly version (for example
    - The free Linux promotion gate confirms `work-os-companion-nightly-v0.5.53`
      exists, resolves its exact source commit, and checks whether macOS assets
      are already attached.
+   - CI rebuilds and verifies the Windows packages from that exact commit with
+     Stable branding (Nightly Windows installers carry the Nightly icon and
+     cannot be reused verbatim).
    - If the Nightly was Windows-only, CI builds and verifies the universal
      macOS package from that exact commit.
-   - CI copies the verified Windows assets verbatim from Nightly, combines them
-     with the macOS assets, regenerates `latest-internal.json` and
-     `SHA256SUMS.txt` for `work-os-companion-internal-v0.5.53`, compiles
-     cumulative release notes since the previous Stable release, verifies every
-     SHA-256 checksum on readback, and publishes the immutable Stable release.
+   - CI combines the Stable-branded Windows assets with the macOS assets,
+     regenerates `latest-internal.json` and `SHA256SUMS.txt` for
+     `work-os-companion-internal-v0.5.53`, compiles cumulative release notes
+     since the previous Stable release, verifies every SHA-256 checksum on
+     readback, and publishes the immutable Stable release.
 4. Verify `/downloads/work-os/windows`, `/downloads/work-os/macos`, and the
    Stable updater response serve `0.5.53`.
 

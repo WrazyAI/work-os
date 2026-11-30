@@ -646,14 +646,21 @@
       "summary": "Nightly builds now show the Nightly channel on About and start with the Nightly taskbar icon.",
       "verification": "Companion Vitest: 249 files / 2,174 tests passed, including the About channel render and release-channel icon assertions; companion tsc and Vite build passed; cargo check --target x86_64-pc-windows-gnu passed with Rust 1.99.1; npm run work-os:typecheck passed; focused Work OS companion/desktop/release-policy tests: 44 tests, 43 passed, 1 Windows-only skipped. A Windows probe confirmed the taskbar reads the window icon when it first appears and ignores later WM_SETICON, DeleteTab/AddTab, and minimize/restore calls; the packaged build will confirm the reveal path end to end.",
       "macosSpecific": false
+    },
+    {
+      "id": "nightly-build-time-icon",
+      "type": "fix",
+      "summary": "Nightly Windows executables, Start menu shortcuts, and taskbar buttons carry the Nightly icon from installation.",
+      "verification": "Nightly Tauri config bundles icons/nightly-runtime.ico for the executable, NSIS installer, and uninstaller; the Windows workflow runs the nightly build script. Companion Vitest and installer-art/release-gate tests cover the channel-specific config and the Stable promotion Windows rebuild. Stable promotion now rebuilds Windows with the stable icon from the exact Nightly source commit instead of reusing Nightly-branded installers.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.49",
-    "updateId": "nightly-taskbar-first-show-and-about-channel",
+    "version": "0.5.50",
+    "updateId": "nightly-build-time-icon",
     "approvedBy": "operator",
-    "reason": "Operator requested an immediate Windows-only Nightly 0.5.49 build to test the taskbar first-show icon and Settings About channel fix.",
+    "reason": "Operator requested an immediate Windows-only Nightly 0.5.50 build to test the build-time Nightly executable, Start menu, and taskbar icon.",
     "approvedAt": "2026-11-30"
   }
 }

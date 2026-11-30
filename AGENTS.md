@@ -280,9 +280,10 @@ release.
     version parity — never an extra version bump.
 - **Platform build rules:**
   - **Stable** always ships both **Windows and macOS** universal packages.
-    Promoting a Windows-only Nightly reuses its verified Windows installers and
-    updater signatures verbatim without rebuilding Windows, and builds the
-    missing universal macOS package from that Nightly's exact commit.
+    Promoting a Nightly rebuilds the Windows packages from that Nightly's exact
+    commit with Stable branding (Nightly installers carry the Nightly icon) and
+    builds the missing universal macOS package from the same commit. Version
+    parity is preserved; the Windows binaries are not byte-identical.
   - **Nightly** ships **Windows-only by default** unless at least one pending
     update in the Nightly batch is **macOS-specific** (`"macosSpecific": true`
     in `release-queue.json`, e.g., a macOS compatibility fix, macOS chrome/UI

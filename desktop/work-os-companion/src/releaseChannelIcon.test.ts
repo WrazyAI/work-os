@@ -56,6 +56,19 @@ describe("release-channel app icon", () => {
     expect(config.bundle.windows.nsis.installerIcon).toBe("icons/icon.ico");
   });
 
+  it("bundles the Nightly icon in Nightly Windows executables and installers", () => {
+    const config = JSON.parse(readFileSync(resolve(root, "src-tauri/tauri.nightly.conf.json"), "utf8"));
+    expect(config.bundle.icon).toContain("icons/nightly-runtime.ico");
+    expect(config.bundle.icon).not.toContain("icons/icon.ico");
+    expect(config.bundle.windows.nsis.installerIcon).toBe("icons/nightly-runtime.ico");
+    expect(config.bundle.windows.nsis.uninstallerIcon).toBe("icons/nightly-runtime.ico");
+    const pkg = JSON.parse(readFileSync(resolve(root, "package.json"), "utf8"));
+    expect(pkg.scripts["tauri:build:nightly"]).toContain("--config src-tauri/tauri.nightly.conf.json");
+    const workflow = readFileSync(resolve(root, "../../.github/workflows/work-os-companion-windows.yml"), "utf8");
+    expect(workflow).toContain("npm run tauri:build:nightly");
+    expect(workflow).toContain("RELEASE_CHANNEL: ${{ steps.release.outputs.channel }}");
+  });
+
   it("ships a separate transparent moon for the menu bar and caption bar", () => {
     const tray = readFileSync(resolve(root, "src-tauri/icons/nightly-tray.png"));
     expect(tray.subarray(0, 8).toString("hex")).toBe("89504e470d0a1a0a");

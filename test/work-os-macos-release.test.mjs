@@ -285,7 +285,7 @@ test("rejects a stray Nightly macOS asset in a legacy Windows-only Nightly", (t)
   assert.throws(() => verifyWindowsOnlyRelease(stage, "1.2.3", tag, "WrazyAI/work-os"), /unexpected macOS assets/);
 });
 
-test("verifies Windows-only Nightlies and promotes verified Nightly assets to Stable without Windows rebuild", (t) => {
+test("verifies Windows-only Nightlies and stages their assets for Stable promotion", (t) => {
   const root = mkdtempSync(join(tmpdir(), "work-os-promote-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const nightly = join(root, "nightly");
@@ -318,6 +318,8 @@ test("verifies Windows-only Nightlies and promotes verified Nightly assets to St
   writeFileSync(join(nightly, nightlyNames.macInstaller), "stale-mac-dmg");
   assert.throws(() => verifyWindowsOnlyRelease(nightly, "0.5.53", nightlyTag, "WrazyAI/work-os"), /unexpected macOS assets/);
   rmSync(join(nightly, nightlyNames.macInstaller));
+  // These are the verified Nightly inputs for the draft. The promotion
+  // workflow's Stable Windows build overwrites them before publication.
   const result = preparePromotionStage(nightly, promoted, "0.5.53", stableTag, "WrazyAI/work-os");
   assert.equal(result.hasMacos, false);
   const stableManifest = JSON.parse(readFileSync(join(promoted, "latest-internal.json"), "utf8"));

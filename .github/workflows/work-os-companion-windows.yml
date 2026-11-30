@@ -221,14 +221,24 @@ jobs:
 
       - name: Clear cached installer outputs
         run: |
-          # Rust cache can retain installers from a previous version.
+          # The bundle and linked executable can carry the previous channel's
+          # icon. Both are cheap to regenerate; the Rust objects stay cached.
           Remove-Item "src-tauri/target/release/bundle" -Recurse -Force -ErrorAction SilentlyContinue
+          Remove-Item "src-tauri/target/release/work-os-companion.exe" -Force -ErrorAction SilentlyContinue
 
       - name: Build unsigned MSI, NSIS, and updater artifacts
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
-        run: npm run tauri:build
+          RELEASE_CHANNEL: ${{ steps.release.outputs.channel }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          if ($env:RELEASE_CHANNEL -eq "nightly") {
+            npm run tauri:build:nightly
+          } else {
+            npm run tauri:build
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Companion package build failed" }
 
       - name: Stage and verify explicitly unsigned assets
         id: assets
