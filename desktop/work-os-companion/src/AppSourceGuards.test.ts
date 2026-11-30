@@ -14,6 +14,16 @@ describe("App memory payload resilience", () => {
   });
 });
 
+describe("Profile settings navigation fence", () => {
+  it("reports the page draft and routes settings navigation through the fence", () => {
+    expect(app).toContain("onDirtyChange={setProfileDirty}");
+    expect(app).toContain("leaveRequestToken={profileLeaveRequest?.token ?? 0}");
+    expect(app).toContain("onSelect={selectSettingsPage}");
+    expect(app).toContain("onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}");
+    expect(app).toContain("requestNavigation={requestProfileLeave}");
+  });
+});
+
 describe("Tasks date ownership", () => {
   it("follows the live workday instead of a cached snapshot or a rollover", () => {
     // The cached day snapshot may describe yesterday. Letting it choose the

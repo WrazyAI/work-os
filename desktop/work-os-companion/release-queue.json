@@ -653,6 +653,13 @@
       "summary": "Nightly Windows executables, Start menu shortcuts, and taskbar buttons carry the Nightly icon from installation.",
       "verification": "Nightly Tauri config bundles icons/nightly-runtime.ico for the executable, NSIS installer, and uninstaller; the Windows workflow runs the nightly build script. Companion Vitest and installer-art/release-gate tests cover the channel-specific config and the Stable promotion Windows rebuild. Stable promotion now rebuilds Windows with the stable icon from the exact Nightly source commit instead of reusing Nightly-branded installers.",
       "macosSpecific": false
+    },
+    {
+      "id": "profile-save-fence-and-blueprints-help",
+      "type": "fix",
+      "summary": "Your profile keeps Save changes pinned while you have unsaved edits and asks before you leave; Blueprints explains its starter template and what is still to come.",
+      "verification": "Full Work OS suite: 1,713 tests, 1,697 passed, 0 failed, 16 skipped; companion Vitest: 249 files / 2,182 tests passed; work-os:typecheck, companion tsc and Vite build passed; rendered 1280px and 390px checks for the pinned save bar, save-first dialog, keyboard/Escape, reduced motion, and the Blueprints disclosure.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

@@ -579,10 +579,18 @@ export default function AdminSettingsPage() {
           <Skeleton className="mt-4 h-20 w-full" />
         ) : (
           <div className="mt-4">
-            <EmptyState icon={Layers3} title="No blueprints yet" body="Blueprints are stored per workspace owner. Add one from the workspace tooling to generate task sets." />
+            <EmptyState icon={Layers3} title="No blueprints yet" body="No blueprints are configured yet. A starter is seeded when the workspace reads this list." />
           </div>
         )}
         {generateBlueprint.isSuccess ? <div className="mt-3"><Notice tone="ok">Tasks were generated from the blueprint.</Notice></div> : null}
+        <details className="mt-4 border-t pt-3" style={{ borderColor: "var(--border-subtle)" }}>
+          <summary className="cursor-pointer text-[11.5px] font-semibold text-[var(--text-secondary)]">What Blueprints are for</summary>
+          <div className="mt-2 grid gap-2 text-[11px] leading-5 text-[var(--text-tertiary)]">
+            <p><strong className="text-[var(--text-secondary)]">What this is.</strong> A reusable task template for a repeated workflow. It holds phases, tasks, relative due dates, and the evidence each task should produce.</p>
+            <p><strong className="text-[var(--text-secondary)]">The starter template.</strong> “Client Onboarding” is seeded for every workspace: 5 phases and 9 tasks due 0–5 days from the start date. Generate its task set with the controls above, or ask Otto to import it.</p>
+            <p><strong className="text-[var(--text-secondary)]">Not built yet.</strong> Creating, editing, duplicating, or deleting templates; assigning different people or teams per phase; choosing a template while creating a task or project; and grouping generated tasks into a project.</p>
+          </div>
+        </details>
       </Group>
 
       <div className="mt-2 flex flex-wrap items-center justify-between gap-3 border-t pt-4 text-[10.5px] leading-5 text-[var(--text-tertiary)]" style={{ borderColor: "var(--border)" }}>

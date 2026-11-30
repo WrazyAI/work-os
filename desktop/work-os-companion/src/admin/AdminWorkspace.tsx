@@ -66,7 +66,7 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ session, notifications, profile, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps }: {
+export default function AdminWorkspace({ session, notifications, profile, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -103,6 +103,9 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
   personalSettings?: ReactNode;
   /** Settings props for the administration settings takeover. */
   personalSettingsProps?: PersonalSettingsProps;
+  /** The shell's navigation fence: a dirty personal settings page must resolve
+   * its draft before an administrator leaves it. */
+  requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
   const [settingsQuery, setSettingsQuery] = useState("");
@@ -127,8 +130,29 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
     ? settingsPage
     : visibleSettingsPages[0]?.id ?? "workspace-status";
   const navigate = (next: AdminSection, nextFocus?: Focus) => {
-    if (next !== "settings") lastNonSettingsSection.current = next;
-    onNavigate(next, nextFocus);
+    const run = () => {
+      if (next !== "settings") lastNonSettingsSection.current = next;
+      onNavigate(next, nextFocus);
+    };
+    if (requestNavigation) requestNavigation(run);
+    else run();
+  };
+  const selectSettingsPage = (page: AdminSettingsPageId) => {
+    if (page === activeSettingsPage) {
+      setSettingsQuery("");
+      return;
+    }
+    const run = () => {
+      setSettingsPage(page);
+      setSettingsQuery("");
+    };
+    if (requestNavigation) requestNavigation(run);
+    else run();
+  };
+  const switchToEmployee = () => {
+    if (!onSwitchToEmployee) return;
+    if (requestNavigation) requestNavigation(onSwitchToEmployee);
+    else onSwitchToEmployee();
   };
   // Ask Otto reopens the retained conversation. Only the explicit New chat
   // control (sidebar or sheet header) owns the durable discard.
@@ -188,7 +212,7 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
                     active={activeSettingsPage}
                     visiblePages={visibleSettingsPages}
                     query={settingsQuery}
-                    onSelect={(page) => { setSettingsPage(page); setSettingsQuery(""); }}
+                    onSelect={selectSettingsPage}
                     onQuery={setSettingsQuery}
                     personalSettingsProps={personalSettingsProps}
                   />
@@ -202,7 +226,7 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
         visiblePages={visibleSettingsPages}
         query={settingsQuery}
         onQuery={setSettingsQuery}
-        onSelect={(page) => { setSettingsPage(page); setSettingsQuery(""); }}
+        onSelect={selectSettingsPage}
         onBack={() => navigate(lastNonSettingsSection.current)}
         hasPersonalRecord={personalSettingsProps.hasPersonalRecord}
         displayName={profile?.name}
@@ -243,7 +267,7 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
             ) : null}
             {session.personId ? (
               onSwitchToEmployee ? (
-                <button type="button" className="admin-switch" onClick={onSwitchToEmployee} title="Open your own workday">
+                <button type="button" className="admin-switch" onClick={switchToEmployee} title="Open your own workday">
                   <ArrowLeftRight size={14} aria-hidden /> Switch to employee view
                 </button>
               ) : null

@@ -1042,6 +1042,145 @@ summary {
   margin-right: auto;
   color: var(--muted);
   font-size: 9.5px;
+}/* The inline profile page is taller than the viewport. Its save bar stays with
+   the viewport while there is form below the fold, then settles into the form's
+   own end; it is rendered only while the form is dirty. */.profile-editor-actions.is-page {
+  position: sticky;
+  z-index: 8;
+  bottom: 0;
+  padding: 12px 0 max(14px, env(safe-area-inset-bottom));
+  border-top: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  background: var(--paper);
+  box-shadow: 0 -16px 28px -22px rgba(18, 27, 17, 0.4);
+  animation: profileSaveBarRise 160ms var(--ease-product) both;
+}.profile-editor-actions.is-page .profile-save-state {
+  flex: 1 1 auto;
+}.profile-editor-actions.is-page .profile-discard {
+  min-height: 38px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  font: 650 11px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  cursor: pointer;
+}.profile-editor-actions.is-page .profile-discard:hover:not(:disabled) {
+  border-color: var(--line);
+  background: var(--inset);
+  color: var(--ink);
+}.profile-editor-actions.is-page .profile-discard:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}.profile-editor-actions.is-page .primary {
+  min-width: 128px;
+}.profile-editor-page :is(input, select, textarea) {
+  scroll-margin-bottom: 96px;
+}@keyframes profileSaveBarRise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}/* Keep editing is the safe first action; the native dialog supplies the focus
+   trap and Escape handling. */.profile-leave-dialog {
+  width: min(440px, calc(100vw - 32px));
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: 0 30px 90px rgba(18, 20, 16, 0.4);
+}.profile-leave-dialog::backdrop {
+  background: rgba(18, 20, 16, 0.62);
+  backdrop-filter: blur(10px);
+}.profile-leave-panel {
+  display: grid;
+  gap: 10px;
+  padding: 22px 24px 20px;
+}.profile-leave-eyebrow {
+  color: var(--muted);
+  font: 750 9.5px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: 0.11em;
+  text-transform: uppercase;
+}.profile-leave-panel h2 {
+  margin: 0;
+  font: 720 20px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: -0.025em;
+}.profile-leave-panel p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.55;
+}.profile-leave-panel .profile-leave-error {
+  color: var(--danger);
+  font-weight: 600;
+}.profile-leave-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}.profile-leave-actions button {
+  min-height: 38px;
+  border-radius: 10px;
+  font: 650 11.5px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}.profile-leave-actions .profile-leave-keep,
+.profile-leave-actions .profile-leave-discard {
+  padding: 0 13px;
+  border: 1px solid var(--line);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+}.profile-leave-actions .profile-leave-discard {
+  color: var(--danger);
+}.profile-leave-actions .profile-leave-keep:hover:not(:disabled),
+.profile-leave-actions .profile-leave-discard:hover:not(:disabled) {
+  background: var(--inset);
+  color: var(--ink);
+}.profile-leave-actions .profile-leave-discard:hover:not(:disabled) {
+  color: var(--danger);
+}.profile-leave-actions .primary {
+  min-width: 128px;
+  padding: 0 16px;
+}@media (max-width: 500px) {
+  .profile-editor-page > .profile-editor-actions.is-page {
+    align-items: center;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .profile-editor-page > .profile-editor-actions.is-page .profile-save-state {
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
+
+  .profile-editor-page > .profile-editor-actions.is-page .profile-discard {
+    flex: 0 0 auto;
+  }
+
+  .profile-editor-page > .profile-editor-actions.is-page .primary {
+    flex: 1 1 120px;
+    width: auto;
+  }
+
+  .profile-leave-actions {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .profile-leave-actions button {
+    width: 100%;
+  }
+}@media (prefers-reduced-motion: reduce) {
+  .profile-editor-actions.is-page {
+    animation: none;
+  }
 }.profile-avatar {
   width: 100%;
   height: 100%;

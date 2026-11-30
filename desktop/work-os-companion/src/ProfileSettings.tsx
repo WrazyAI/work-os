@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Camera, Check, Trash2, UserRound } from "lucide-react";
 import { WorkArrangementFields } from "@wrazy/work-os-shared/ui/WorkArrangementFields";
 import { apiRequestBlob } from "./api";
@@ -16,7 +16,7 @@ const LANGUAGE_OPTIONS = [
   ["de", "German"],
 ] as const;
 
-type ProfileFormState = {
+export type ProfileFormState = {
   displayName: string;
   timezone: string;
   language: string;
@@ -33,6 +33,30 @@ type ProfileFormState = {
   items: WorkProfileItem[];
   voiceUpdatesEnabled: boolean;
 };
+
+/** Form equality is structural because every edit creates a new field object;
+ * the profile payload is small enough that a key-sorted snapshot is cheaper
+ * and less error-prone than a hand-maintained comparator. Sorting also keeps
+ * a control that rebuilds an equivalent object from reading as an edit. */
+function profileFormSnapshot(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(profileFormSnapshot);
+  if (value && typeof value === "object") {
+    return Object.keys(value as Record<string, unknown>).sort().reduce<Record<string, unknown>>((snapshot, key) => {
+      snapshot[key] = profileFormSnapshot((value as Record<string, unknown>)[key]);
+      return snapshot;
+    }, {});
+  }
+  return value;
+}
+
+export function profileFormIsDirty(
+  form: ProfileFormState,
+  baseline: ProfileFormState,
+  hasPendingAvatar = false,
+  removeAvatar = false,
+) {
+  return hasPendingAvatar || removeAvatar || JSON.stringify(profileFormSnapshot(form)) !== JSON.stringify(profileFormSnapshot(baseline));
+}
 
 export type ProfileSettingsPatch = {
   displayName: string;
@@ -61,12 +85,18 @@ type ProfileSettingsProps = {
   busy?: boolean;
   onSave: (patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean) => Promise<void>;
   onNotify: (tone: "success" | "error" | "info", message: string, title?: string) => void;
+  /** Page mode reports its dirty state so the shell can guard navigation. */
+  onDirtyChange?: (dirty: boolean) => void;
+  /** A monotonically increasing token: each blocked navigation opens the
+   * save-first dialog once, without reusing a function as React state. */
+  leaveRequestToken?: number;
+  onLeaveResolved?: (decision: "stay" | "discard" | "saved") => void;
 };
 
 const initials = (value: string | null | undefined) => (value ?? "Work OS").trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "WO";
 const splitList = (value: string) => value.split(",").map((item) => item.trim()).filter(Boolean).slice(0, 30);
 
-function formFromData(data: OnboardingData): ProfileFormState {
+export function profileFormFromData(data: OnboardingData): ProfileFormState {
   const work = data.profile.workPreferences;
   return {
     displayName: data.profile.displayName,
@@ -134,24 +164,141 @@ function Section({ title, description, children }: { title: string; description?
   );
 }
 
-export function ProfileSettings({ data, mode, busy = false, onSave, onNotify }: ProfileSettingsProps) {
-  const [form, setForm] = useState(() => formFromData(data));
+/** The navigation fence for the inline profile page. It is deliberately a
+ * native dialog so the modal layer, focus trap, and Escape handling come from
+ * the platform; Keep editing is focused first so Enter can never discard. */
+function UnsavedProfileChangesDialog({ saving, busy, error, onKeepEditing, onDiscard, onSave }: {
+  saving: boolean;
+  busy: boolean;
+  error: string | null;
+  onKeepEditing: () => void;
+  onDiscard: () => void;
+  onSave: () => void;
+}) {
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
+  const keepRef = useRef<HTMLButtonElement | null>(null);
+  const titleId = useId();
+  const descriptionId = useId();
+
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (!dialog.open) {
+      dialog.showModal();
+      keepRef.current?.focus({ preventScroll: true });
+    }
+    return () => {
+      if (dialog.open) dialog.close();
+    };
+  }, []);
+
+  return <dialog
+    ref={dialogRef}
+    className="profile-leave-dialog"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby={titleId}
+    aria-describedby={descriptionId}
+    onCancel={(event) => { event.preventDefault(); if (!saving) onKeepEditing(); }}
+  >
+    <div className="profile-leave-panel">
+      <span className="profile-leave-eyebrow">Unsaved changes</span>
+      <h2 id={titleId}>Save your profile changes?</h2>
+      <p id={descriptionId}>You changed your profile. Save before leaving this page, or discard the changes.</p>
+      {error ? <p className="profile-leave-error" role="alert">{error}</p> : null}
+      <div className="profile-leave-actions">
+        <button ref={keepRef} type="button" className="profile-leave-keep" disabled={saving} onClick={onKeepEditing}>Keep editing</button>
+        <button type="button" className="profile-leave-discard" disabled={saving} onClick={onDiscard}>Discard changes</button>
+        <button type="button" className="primary" disabled={saving || busy} onClick={onSave}>{saving ? "Saving…" : "Save changes"}</button>
+      </div>
+    </div>
+  </dialog>;
+}
+
+export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, onDirtyChange, leaveRequestToken = 0, onLeaveResolved }: ProfileSettingsProps) {
+  const initialForm = useMemo(
+    () => profileFormFromData(data),
+    [data.draft.revision, data.profile.displayName, data.profile.avatarUrl],
+  );
+  const [form, setForm] = useState(initialForm);
+  const [baseline, setBaseline] = useState(initialForm);
   const [avatar, setAvatar] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const leaveTokenRef = useRef(0);
+  const saveButtonRef = useRef<HTMLButtonElement | null>(null);
+  const dirtyChangeRef = useRef(onDirtyChange);
+  dirtyChangeRef.current = onDirtyChange;
+  /* The form values most recently sent to the server. A response may arrive
+   * after the person edits another field; comparing against this snapshot
+   * lets the saved baseline rebase without replacing that newer draft. */
+  const lastSubmittedRef = useRef(initialForm);
+  const baselineRef = useRef(baseline);
+  baselineRef.current = baseline;
+  const savePendingRef = useRef(false);
+  const submittedAvatarRef = useRef<File | null>(null);
+  const submittedRemoveAvatarRef = useRef(false);
+  const formRef = useRef(form);
+  formRef.current = form;
+  const avatarRef = useRef(avatar);
+  avatarRef.current = avatar;
+  const removeAvatarRef = useRef(removeAvatar);
+  removeAvatarRef.current = removeAvatar;
   const avatarSource = useProfileAvatar(removeAvatar ? null : data.profile.avatarUrl);
   const previewSource = avatarPreview ?? avatarSource;
   const timezones = useMemo(() => supportedTimezones(), []);
   const selectedArchetype = data.catalog.archetypes.find((entry) => entry.id === form.archetypeId) ?? null;
+  const dirty = profileFormIsDirty(form, baseline, avatar !== null, removeAvatar);
 
   useEffect(() => {
-    setForm(formFromData(data));
+    // A save response can land after another field changed. Preserve that
+    // newer draft and rebase its baseline instead of replacing it with the
+    // server's acknowledgement. An external refresh must also never clobber a
+    // local draft or a failed save; only a clean form accepts the new data.
+    const localDraft = profileFormIsDirty(
+      formRef.current,
+      baselineRef.current,
+      avatarRef.current !== null,
+      removeAvatarRef.current,
+    );
+    const changedAfterSubmit = profileFormIsDirty(formRef.current, lastSubmittedRef.current)
+      || avatarRef.current !== submittedAvatarRef.current
+      || removeAvatarRef.current !== submittedRemoveAvatarRef.current;
+    if (localDraft && (!savePendingRef.current || changedAfterSubmit)) {
+      setBaseline(initialForm);
+      return;
+    }
+    setForm(initialForm);
+    setBaseline(initialForm);
     setAvatar(null);
     setRemoveAvatar(false);
     setSaved(false);
-  }, [data.draft.revision, data.profile.displayName, data.profile.avatarUrl]);
+    setSaveError(null);
+    lastSubmittedRef.current = initialForm;
+    submittedAvatarRef.current = null;
+    submittedRemoveAvatarRef.current = false;
+  }, [initialForm]);
+
+  useEffect(() => {
+    if (mode !== "page") return;
+    dirtyChangeRef.current?.(dirty);
+  }, [dirty, mode]);
+
+  useEffect(() => {
+    if (mode !== "page") return;
+    return () => dirtyChangeRef.current?.(false);
+  }, [mode]);
+
+  useEffect(() => {
+    if (mode !== "page" || !leaveRequestToken || leaveRequestToken === leaveTokenRef.current) return;
+    leaveTokenRef.current = leaveRequestToken;
+    setSaveError(null);
+    setLeaveOpen(true);
+  }, [leaveRequestToken, mode]);
 
   useEffect(() => {
     if (!avatar) {
@@ -166,11 +313,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify }: 
   function patchForm(patch: Partial<ProfileFormState>) {
     setForm((current) => ({ ...current, ...patch }));
     setSaved(false);
+    setSaveError(null);
   }
 
   function updateSchedule(patch: Partial<OnboardingSchedule>) {
     setForm((current) => ({ ...current, schedule: { ...current.schedule, ...patch } }));
     setSaved(false);
+    setSaveError(null);
   }
 
   function selectArchetype(archetypeId: string) {
@@ -193,52 +342,113 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify }: 
     setAvatar(file);
     setRemoveAvatar(false);
     setSaved(false);
+    setSaveError(null);
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  function discardForm(notify = true) {
+    savePendingRef.current = false;
+    setForm(baseline);
+    setAvatar(null);
+    setAvatarPreview(null);
+    setRemoveAvatar(false);
+    setSaved(false);
+    setSaveError(null);
+    lastSubmittedRef.current = baseline;
+    submittedAvatarRef.current = null;
+    submittedRemoveAvatarRef.current = false;
+    if (notify) onNotify("info", "Your unsaved profile changes were discarded.", "Changes discarded");
+  }
+
+  async function saveProfile(): Promise<boolean> {
     if (!form.displayName.trim()) {
-      onNotify("error", "Add a display name before saving.", "Profile not saved");
-      return;
+      const message = "Add a display name before saving.";
+      setSaveError(message);
+      onNotify("error", message, "Profile not saved");
+      return false;
     }
     if (!form.schedule.daysOfWeek.length) {
-      onNotify("error", "Choose at least one scheduled day.", "Settings not saved");
-      return;
+      const message = "Choose at least one scheduled day.";
+      setSaveError(message);
+      onNotify("error", message, "Settings not saved");
+      return false;
     }
+    // Capture the submitted values so an edit made while the request is in
+    // flight stays dirty instead of being mistaken for part of the save.
+    const submittedForm = form;
+    lastSubmittedRef.current = submittedForm;
+    submittedAvatarRef.current = avatar;
+    submittedRemoveAvatarRef.current = removeAvatar;
+    savePendingRef.current = true;
     setSaving(true);
+    setSaveError(null);
     try {
       await onSave({
-        displayName: form.displayName.trim(),
-        timezone: form.timezone,
-        language: form.language.trim() || "en",
-        weekStart: form.weekStart,
-        timeFormat: form.timeFormat || null,
-        schedule: form.schedule,
-        notifications: { desktopEnabled: form.desktopEnabled },
-        privacy: { sensitiveAppExclusions: splitList(form.sensitiveAppExclusions) },
+        displayName: submittedForm.displayName.trim(),
+        timezone: submittedForm.timezone,
+        language: submittedForm.language.trim() || "en",
+        weekStart: submittedForm.weekStart,
+        timeFormat: submittedForm.timeFormat || null,
+        schedule: submittedForm.schedule,
+        notifications: { desktopEnabled: submittedForm.desktopEnabled },
+        privacy: { sensitiveAppExclusions: splitList(submittedForm.sensitiveAppExclusions) },
         // github_username is seeded during onboarding and then managed with the
         // workspace's provider mappings, so this modal omits it from the patch
         // and the stored value stays untouched.
         workPreferences: {
-          archetypeId: form.archetypeId,
-          customRoleTitle: form.customRoleTitle.trim(),
-          specialtyIds: form.specialtyIds,
-          items: form.items,
-          voiceUpdatesEnabled: form.voiceUpdatesEnabled,
+          archetypeId: submittedForm.archetypeId,
+          customRoleTitle: submittedForm.customRoleTitle.trim(),
+          specialtyIds: submittedForm.specialtyIds,
+          items: submittedForm.items,
+          voiceUpdatesEnabled: submittedForm.voiceUpdatesEnabled,
         },
         revision: data.draft.revision,
         clientMutationKey: crypto.randomUUID(),
         source: "desktop",
       }, avatar, removeAvatar);
+      setBaseline(submittedForm);
       setAvatar(null);
       setAvatarPreview(null);
       setRemoveAvatar(false);
+      submittedAvatarRef.current = null;
+      submittedRemoveAvatarRef.current = false;
       setSaved(true);
+      setSaveError(null);
       onNotify("success", "Your profile and workspace preferences are synced.", "Settings saved");
+      return true;
     } catch (error) {
-      onNotify("error", error instanceof Error ? error.message : "Your settings could not be saved.", "Settings not saved");
+      const message = error instanceof Error && error.message ? error.message : "Your settings could not be saved.";
+      setSaveError(message);
+      onNotify("error", message, "Settings not saved");
+      return false;
     } finally {
+      savePendingRef.current = false;
       setSaving(false);
+    }
+  }
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    await saveProfile();
+  }
+
+  function keepEditing() {
+    setLeaveOpen(false);
+    onLeaveResolved?.("stay");
+    // The native dialog restores the nav button that opened this fence; move
+    // focus to the save bar so the next action is the one that resolves it.
+    window.setTimeout(() => saveButtonRef.current?.focus({ preventScroll: true }), 0);
+  }
+
+  function discardAndLeave() {
+    discardForm();
+    setLeaveOpen(false);
+    onLeaveResolved?.("discard");
+  }
+
+  async function saveAndLeave() {
+    if (await saveProfile()) {
+      setLeaveOpen(false);
+      onLeaveResolved?.("saved");
     }
   }
 
@@ -250,9 +460,9 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify }: 
           <div className="profile-photo-actions">
             <label className="profile-photo-button">
               <Camera size={14} /> Change photo
-              <input type="file" accept="image/jpeg,image/png,image/webp" onChange={selectAvatar} />
+              <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || saving} onChange={selectAvatar} />
             </label>
-            {(avatar || data.profile.avatarUrl) && <button type="button" className="profile-remove-photo" onClick={() => { setAvatar(null); setRemoveAvatar(true); setSaved(false); }}><Trash2 size={13} /> Remove</button>}
+            {(avatar || data.profile.avatarUrl) && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove</button>}
           </div>
         </div>
         <div className="profile-identity-fields">
@@ -297,9 +507,22 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify }: 
     </Section>
   </>;
 
-  const actions = <div className="profile-editor-actions"><span className="profile-save-state" role="status">{saving ? "Saving…" : saved ? <><Check size={14} /> Saved to your account</> : "Changes sync when you save."}</span><button type="submit" className="primary" disabled={busy || saving}>{saving ? "Saving…" : "Save changes"}</button></div>;
+  const actions = <div className={`profile-editor-actions${mode === "page" ? " is-page" : ""}`}>
+    <span className="profile-save-state" role="status">{saving ? "Saving…" : dirty ? "You have unsaved changes." : saved ? <><Check size={14} /> Saved to your account</> : "Changes sync when you save."}</span>
+    {mode === "page" ? <button type="button" className="profile-discard" disabled={busy || saving} onClick={() => discardForm()}>Discard</button> : null}
+    <button ref={saveButtonRef} type="submit" className="primary" disabled={busy || saving}>{saving ? "Saving…" : "Save changes"}</button>
+  </div>;
+  const showActions = mode === "modal" || dirty || saving;
+  const leaveDialog = mode === "page" && leaveOpen ? <UnsavedProfileChangesDialog
+    saving={saving}
+    busy={busy}
+    error={saveError}
+    onKeepEditing={keepEditing}
+    onDiscard={discardAndLeave}
+    onSave={() => void saveAndLeave()}
+  /> : null;
 
   return mode === "modal"
     ? <form className="profile-editor profile-editor-modal" onSubmit={submit}><div className="task-modal-body profile-editor-body">{content}</div>{actions}</form>
-    : <form className="profile-editor profile-editor-page" onSubmit={submit}>{content}{actions}</form>;
+    : <form className="profile-editor profile-editor-page" onSubmit={submit}>{content}{showActions ? actions : null}{leaveDialog}</form>;
 }
