@@ -21,8 +21,8 @@ const NIGHTLY_ASSET_NAMES = {
   windowsPortable: "Work-OS-Companion-Nightly-Portable-UNSIGNED.zip",
 };
 // The portable executable inside the archive keeps the channel-neutral name so
-// Stable promotion can reuse the verified Nightly ZIP verbatim without shipping
-// an executable named Nightly.
+// both channel packages carry a consistently named executable; the embedded
+// channel icon, not the filename, identifies the build.
 const PORTABLE_EXECUTABLE = "Work-OS-Companion-UNSIGNED.exe";
 
 /** Release asset names for one channel. Stable keeps the website/updater
@@ -243,8 +243,9 @@ export function combineRelease(stage, version, tag, repository) {
 }
 
 /** Verify downloaded Nightly assets against their checksums and stage them for
- * promotion into an immutable Stable release (reusing the exact Windows
- * binaries and, when present, the exact macOS binaries without rebuilding). */
+ * the Stable draft. The Stable workflow replaces the staged Windows assets
+ * with a Stable-branded rebuild from the same source commit; macOS assets are
+ * reused when present. */
 export function preparePromotionStage(nightlyDir, stageDir, version, stableTag, repository) {
   mkdirSync(stageDir, { recursive: true });
   // Promotion always starts from a Nightly release. Older Nightlies used the

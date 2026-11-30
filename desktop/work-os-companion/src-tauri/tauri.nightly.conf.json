@@ -1,0 +1,34 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "active": true,
+    "resources": [
+      "resources/worktivity-controller.ps1"
+    ],
+    "targets": [
+      "nsis",
+      "msi"
+    ],
+    "createUpdaterArtifacts": true,
+    "icon": [
+      "icons/nightly-runtime.png",
+      "icons/nightly-runtime.ico"
+    ],
+    "windows": {
+      "digestAlgorithm": "sha256",
+      "timestampUrl": "http://timestamp.digicert.com",
+      "nsis": {
+        "installerHooks": "installer-hooks.nsh",
+        "installerIcon": "icons/nightly-runtime.ico",
+        "uninstallerIcon": "icons/nightly-runtime.ico",
+        "headerImage": "installer-art/nsis-header.bmp",
+        "uninstallerHeaderImage": "installer-art/nsis-header.bmp",
+        "sidebarImage": "installer-art/nsis-sidebar.bmp"
+      },
+      "wix": {
+        "bannerPath": "installer-art/wix-banner.bmp",
+        "dialogImagePath": "installer-art/wix-dialog.bmp"
+      }
+    }
+  }
+}

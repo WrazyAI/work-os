@@ -450,6 +450,7 @@ function evalJobIf(rawCondition, context) {
     .replaceAll("needs.unsigned-windows-release", 'needs["unsigned-windows-release"]')
     .replaceAll("needs.unsigned-macos-release", 'needs["unsigned-macos-release"]')
     .replaceAll("needs.prepare-stable-draft", 'needs["prepare-stable-draft"]')
+    .replaceAll("needs.build-stable-windows", 'needs["build-stable-windows"]')
     .replaceAll("needs.build-missing-macos", 'needs["build-missing-macos"]');
   const upstreamOk = Object.values(context.needs ?? {}).every((dep) => !dep.result || dep.result === "success");
   const implicitSuccess = hasStatusFunc ? true : (!context._cancelled && upstreamOk);
@@ -579,16 +580,33 @@ test("Stable promotion workflow is manual-only and checks promotion gate before 
   assert.deepEqual(Object.keys(promote.on), ["workflow_dispatch"]);
   assert.equal(promote.concurrency.group, "work-os-companion-internal-release");
   assert.equal(promote.jobs["promotion-gate"]["runs-on"], "ubuntu-24.04");
+  const windowsBuild = promote.jobs["build-stable-windows"];
+  assert.equal(windowsBuild["runs-on"], "windows-latest");
+  assert.deepEqual(windowsBuild.needs, ["promotion-gate", "prepare-stable-draft"]);
+  assert.ok(windowsBuild.steps.some((step) => step.run?.includes("npm run tauri:build")));
+  const stableStaging = windowsBuild.steps.find((step) => step.name === "Stage and verify explicitly unsigned assets");
+  assert.ok(stableStaging);
+  for (const marker of ["dumpbin", "vertdll", "Get-AuthenticodeSignature", "Portable archive validation"]) {
+    assert.ok(stableStaging.run.includes(marker), `Stable staging is missing ${marker}`);
+  }
+  assert.ok(windowsBuild.steps.some((step) => step.name === "Upload Stable Windows assets to the Stable draft" && step.run?.includes("--clobber")));
+  assert.ok(windowsBuild.steps.some((step) => step.run?.includes('Remove-Item "src-tauri/target/release/work-os-companion.exe"')));
+  assert.ok(promote.jobs["prepare-stable-draft"].steps.some((step) => step.run?.includes('gh release upload "$STABLE_TAG" "$stage"/*')));
   assert.ok(promote.jobs["build-missing-macos"].if.includes("needs.promotion-gate.outputs.needs_macos_build == 'true'"));
   const finalizeJob = promote.jobs["finalize-stable-release"];
   assert.match(finalizeJob.if, /!cancelled\(\)/);
+  assert.ok(finalizeJob.needs.includes("build-stable-windows"));
   assert.equal(evalJobIf(finalizeJob.if, {
     github: { run_attempt: 1 },
-    needs: { "prepare-stable-draft": { result: "success" }, "build-missing-macos": { result: "skipped" } },
+    needs: { "prepare-stable-draft": { result: "success" }, "build-stable-windows": { result: "success" }, "build-missing-macos": { result: "skipped" } },
   }), true);
   assert.equal(evalJobIf(finalizeJob.if, {
     github: { run_attempt: 1 },
-    needs: { "prepare-stable-draft": { result: "success" }, "build-missing-macos": { result: "failure" } },
+    needs: { "prepare-stable-draft": { result: "success" }, "build-stable-windows": { result: "failure" }, "build-missing-macos": { result: "skipped" } },
+  }), false);
+  assert.equal(evalJobIf(finalizeJob.if, {
+    github: { run_attempt: 1 },
+    needs: { "prepare-stable-draft": { result: "success" }, "build-stable-windows": { result: "success" }, "build-missing-macos": { result: "failure" } },
   }), false);
   const finalize = finalizeJob.steps;
   const verifyIndex = finalize.findIndex((step) => step.run?.includes("work-os-companion-release-gate.mjs verify-promote"));

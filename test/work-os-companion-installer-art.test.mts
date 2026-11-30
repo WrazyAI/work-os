@@ -44,6 +44,23 @@ test("Windows installers use branded icons and native-size setup artwork", () =>
   assert.deepEqual(bmpInfo("installer-art/wix-dialog.bmp"), { width: 493, height: 312, bitsPerPixel: 24 });
 });
 
+test("Nightly Windows installers use the Nightly pill icon", () => {
+  const config = readJson("tauri.nightly.conf.json");
+  const windows = config.bundle.windows;
+  assert.equal(config.bundle.icon.includes("icons/nightly-runtime.ico"), true);
+  assert.equal(config.bundle.icon.includes("icons/icon.ico"), false);
+  assert.equal(windows.nsis.installerIcon, "icons/nightly-runtime.ico");
+  assert.equal(windows.nsis.uninstallerIcon, "icons/nightly-runtime.ico");
+  assert.equal(windows.nsis.headerImage, "installer-art/nsis-header.bmp");
+  assert.equal(windows.nsis.uninstallerHeaderImage, "installer-art/nsis-header.bmp");
+  assert.equal(windows.nsis.sidebarImage, "installer-art/nsis-sidebar.bmp");
+  assert.equal(windows.wix.bannerPath, "installer-art/wix-banner.bmp");
+  assert.equal(windows.wix.dialogImagePath, "installer-art/wix-dialog.bmp");
+  for (const file of ["icons/nightly-runtime.ico", "icons/nightly-runtime.png"]) {
+    assert.equal(existsSync(join(tauriDir, file)), true, `Missing Nightly icon: ${file}`);
+  }
+});
+
 test("macOS DMG uses a branded background aligned with its icon positions", () => {
   const config = readJson("tauri.macos.conf.json");
   const dmg = config.bundle.macOS.dmg;
