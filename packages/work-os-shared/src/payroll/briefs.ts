@@ -1,10 +1,15 @@
-const CITATION = /\[[^\]]*(?:interval|finding|approval|report|task):[^\]]*@\d+[^\]]*(?:\]|$)/gi;
+import { payrollFullDate } from "./dates";
 
-/** Removes model citation plumbing from prose. Structured citations remain in
- * the Sources disclosure; the inline tokens are not readable content. */
+const CITATION = /\[[^\]]*(?:interval|finding|approval|report|task):[^\]]*@\d+[^\]]*(?:\]|$)/gi;
+const ISO_DATE = /\b(\d{4})-(\d{2})-(\d{2})\b/g;
+
+/** Removes model citation plumbing from prose and reads any legacy ISO date in
+ * the generated words as a full letter-month date. Structured citations remain
+ * in the Sources disclosure; the inline tokens are not readable content. */
 export function payrollBriefText(value: string | null | undefined): string {
   return (value ?? "")
     .replace(CITATION, "")
+    .replace(ISO_DATE, (whole, year: string, month: string, day: string) => payrollFullDate(`${year}-${month}-${day}`, undefined, whole))
     .replace(/\s+([.,;:])/g, "$1")
     .replace(/\s{2,}/g, " ")
     .trim();

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { payrollBriefText } from "@wrazy/work-os-shared/payroll/briefs";
 import { payrollCorrectionOptions } from "@wrazy/work-os-shared/payroll/corrections";
 import { payrollDateRange, payrollFullDate, payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
 import { applyOptimisticFindingDecision } from "../src/modules/work-os/admin/payroll/optimistic";
@@ -25,6 +26,7 @@ test("payroll dates read as full letter months and ranges", () => {
   assert.equal(payrollFullDate("2027-10-22"), "October 22, 2027");
   assert.equal(payrollDateRange("2026-11-01", "2026-11-15"), "November 1, 2026 – November 15, 2026");
   assert.equal(payrollFullDateTime("2026-11-30T17:19:00.000Z", "UTC"), "November 30, 2026 at 5:19 PM");
+  assert.equal(payrollBriefText("Coverage for 2026-11-19 is incomplete."), "Coverage for November 19, 2026 is incomplete.");
 });
 
 test("structural corrections are chosen from the issue, not a free-form reason", () => {
