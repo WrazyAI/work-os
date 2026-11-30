@@ -1,4 +1,5 @@
 import type { PayrollWeek } from "./contracts";
+import { payrollFullDate } from "./dates";
 
 const DAY_MS = 86_400_000;
 
@@ -73,7 +74,7 @@ export function payrollIsStandardWindow(payDate: string, from: string, through: 
 }
 
 export function payrollPartialWindowBlocker(from: string, through: string): string {
-  return `This review covers a partial payroll window (${from} to ${through}). Analysis is allowed; approval requires the full pay period.`;
+  return `This review covers a partial payroll window (${payrollFullDate(from)} to ${payrollFullDate(through)}). Analysis is allowed; approval requires the full pay period.`;
 }
 
 /** A period ending today is still running; its pay date is the next day. */
