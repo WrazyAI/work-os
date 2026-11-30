@@ -179,7 +179,7 @@ export async function loadPayrollReview(access: WorkOsAccess, reviewId: string):
         autoApproved: Number(recapStatsRow?.auto_approved ?? 0),
         pending: Number(recapStatsRow?.pending ?? 0),
       },
-      sourceLabels: await loadPayrollSourceLabels(access, reviewId),
+      sourceLabels: await loadPayrollSourceLabels(access, reviewId, client),
       apps: Array.isArray(object(revisionToken?.apps_summary).items)
         ? object(revisionToken?.apps_summary) as unknown as PayrollReview["apps"]
         : null,

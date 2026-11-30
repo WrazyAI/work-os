@@ -35,7 +35,7 @@ test("structural corrections are chosen from the issue, not a free-form reason",
   const schedule = payrollCorrectionOptions("no_schedule").map((option) => option.code);
   assert.deepEqual(schedule, ["keep_recorded", "exclude_day", "mark_leave"]);
   const timezone = payrollCorrectionOptions("timezone_changed").map((option) => option.code);
-  assert.deepEqual(timezone, ["use_recorded_timezone", "use_profile_timezone"]);
+  assert.deepEqual(timezone, ["keep_recorded", "exclude_day"]);
 });
 
 test("an approved interval moves payable immediately and a rejected gap deducts immediately", () => {
@@ -84,6 +84,8 @@ test("an exclude-day correction clears the structural block and deducts in the s
       { span: { startMs: 0, endMs: 3_600_000 }, category: "payable", findingKey: null },
     ]),
     blockers: [structural.reason],
+    decisionState: { "prior-gap": "excluded" },
+    decisionAmounts: { "prior-gap": 900_000 },
   };
   const corrected = applyOptimisticFindingDecision(review, [blockedDay], [structural], {
     findingKey: structural.key, action: "corrected", correction: "exclude_day",
@@ -92,4 +94,8 @@ test("an exclude-day correction clears the structural block and deducts in the s
   assert.equal(corrected?.review.totals.recommended, 0);
   assert.equal(corrected?.review.totals.manualExcluded, 60);
   assert.equal(corrected?.findings[0]?.status, "resolved_excluded");
+  const second: PayrollFinding = { ...structural, id: "blocked-2", key: "no_session:aggregate:second", reason: "Second structural block" };
+  assert.throws(() => applyOptimisticFindingDecision(review, [{ ...corrected!.days[0], findings: [...corrected!.days[0].findings, second], blockers: [second.reason] }], [second], {
+    findingKey: second.key, action: "corrected", correction: "keep_recorded",
+  }), /excluded by a correction/i);
 });

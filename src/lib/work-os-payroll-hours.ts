@@ -16,6 +16,7 @@ const LOW_EVIDENCE_CONTINUOUS_MS = 30 * MINUTE;
 const INACTIVITY_THRESHOLD_MS = 180_000;
 const CONFIDENCE_FLOOR = 0.6;
 const MINUTE_ORDER: Category[] = ["payable", "break", "inactivity", "held", "manual", "outside"];
+const DAY_EXCLUDED_KEY = "__day_excluded__";
 export const LOW_EVIDENCE_REASON = "More than 20% of tracked time is unverified, or a single gap exceeds 30 minutes. Review the individual gaps to change payable time.";
 
 type Part = { span: Span; category: Category; findingKey: string | null };
@@ -331,9 +332,17 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
       if (!option) throw new Error("Unknown payroll correction");
       const nextState = option.effect === "exclude" ? "excluded" : "payable";
       if (state[finding.key] === nextState) continue;
+      if (state[DAY_EXCLUDED_KEY] === "excluded" && nextState === "payable") {
+        throw new Error("This day was excluded by a correction; re-analyze the period to restore it");
+      }
       if (option.effect === "exclude") {
         parts = compact(parts.map((part) => ["payable", "held"].includes(part.category)
           ? { ...part, category: "manual" as const } : part));
+        // A full-day exclusion subsumes any earlier unlocated debit on this
+        // day. Clearing those amounts prevents the same minutes being
+        // deducted twice when totals are reconciled below.
+        for (const key of Object.keys(amounts)) delete amounts[key];
+        state[DAY_EXCLUDED_KEY] = "excluded";
       }
       // A correction resolves the exact structural blocker it names. Other
       // blockers on the day stay open until they are corrected too.

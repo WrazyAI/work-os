@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db/pool";
 import { WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
 import { payrollFullDate, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
@@ -24,6 +25,16 @@ const dateKey = (value: unknown): string | null => {
 };
 const summaryKey = (citation: Pick<PayrollCitation, "type" | "id">) => `${citation.type}:${citation.id}`;
 const snippet = (value: string, max = 160) => value.replace(/\s+/g, " ").trim().slice(0, max);
+function safeHttpUrl(value: unknown): string | null {
+  const raw = text(value).trim();
+  if (!raw) return null;
+  try {
+    const url = new URL(raw);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 function reviewSource(value: unknown): "employee" | "admin" | "payroll_auto" | null {
   return value === "employee" || value === "admin" || value === "payroll_auto" ? value : null;
@@ -51,11 +62,11 @@ function intervalSummary(row: Row): PayrollCitationSummary {
   };
 }
 
-async function reviewContext(access: WorkOsAccess, reviewId: string): Promise<{
+async function reviewContext(access: WorkOsAccess, reviewId: string, client?: PoolClient): Promise<{
   personId: string; from: string; through: string; timezone: string; analysisRevision: number;
 } | null> {
   if (access.role !== "admin") throw new WorkOsValidationError("Payroll review is admin-only.");
-  const { rows } = await getPool().query(`SELECT person_id,period_start,period_end,timezone,analysis_revision
+  const { rows } = await (client ?? getPool()).query(`SELECT person_id,period_start,period_end,timezone,analysis_revision
     FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2`, [access.organizationId, reviewId]);
   const row = rows[0];
   if (!row) return null;
@@ -70,10 +81,10 @@ async function reviewContext(access: WorkOsAccess, reviewId: string): Promise<{
 
 /** Readable labels for every recap cited in a review period. The full card is
  * loaded on demand, so a long brief never carries raw recap sources. */
-export async function loadPayrollSourceLabels(access: WorkOsAccess, reviewId: string): Promise<Record<string, PayrollCitationSummary>> {
-  const context = await reviewContext(access, reviewId);
+export async function loadPayrollSourceLabels(access: WorkOsAccess, reviewId: string, client?: PoolClient): Promise<Record<string, PayrollCitationSummary>> {
+  const context = await reviewContext(access, reviewId, client);
   if (!context) return {};
-  const { rows } = await getPool().query(`SELECT i.id,i.headline,i.final_detail,i.ai_detail,i.local_date,i.window_start,i.window_end,
+  const { rows } = await (client ?? getPool()).query(`SELECT i.id,i.headline,i.final_detail,i.ai_detail,i.local_date,i.window_start,i.window_end,
       i.timezone,i.review_status,i.review_source,
       (SELECT max(r.version)::int FROM work_recap_reviews r
         WHERE r.organization_id=i.organization_id AND r.interval_id=i.id) AS review_version
@@ -135,7 +146,9 @@ async function intervalCard(access: WorkOsAccess, context: NonNullable<Awaited<R
       (SELECT max(r.version)::int FROM work_recap_reviews r
         WHERE r.organization_id=i.organization_id AND r.interval_id=i.id) AS review_version
     FROM work_activity_intervals i
-    WHERE i.organization_id=$1 AND i.person_id=$2 AND i.id=$3`, [access.organizationId, context.personId, citation.id]);
+    WHERE i.organization_id=$1 AND i.person_id=$2 AND i.id=$3
+      AND i.local_date::date BETWEEN $4::date AND $5::date`,
+  [access.organizationId, context.personId, citation.id, context.from, context.through]);
   const row = rows[0] as Row | undefined;
   if (!row) return null;
   const summary = intervalSummary(row);
@@ -229,7 +242,7 @@ async function outputCard(access: WorkOsAccess, citation: PayrollCitation): Prom
     kind: "output", citation, summary,
     output: {
       id: text(row.id), title: text(row.title), summary: text(row.summary), provider: text(row.provider),
-      occurredAt: iso(row.occurred_at) ?? "", artifactUrl: row.artifact_url ? text(row.artifact_url) : null,
+      occurredAt: iso(row.occurred_at) ?? "", artifactUrl: safeHttpUrl(row.artifact_url),
       evidenceClass: text(row.evidence_class),
     },
   };
@@ -323,6 +336,34 @@ async function approvalCard(access: WorkOsAccess, reviewId: string, citation: Pa
   return { kind: "approval", citation, summary, approval };
 }
 
+function collectCitationKeys(value: unknown, out: Set<string>): void {
+  if (Array.isArray(value)) {
+    for (const entry of value) collectCitationKeys(entry, out);
+    return;
+  }
+  if (!value || typeof value !== "object") return;
+  const row = value as Row;
+  if (typeof row.type === "string" && typeof row.id === "string") out.add(`${row.type}:${row.id}`);
+  for (const child of Object.values(row)) collectCitationKeys(child, out);
+}
+
+async function reviewCitationKeys(access: WorkOsAccess, reviewId: string, context: NonNullable<Awaited<ReturnType<typeof reviewContext>>>): Promise<Set<string>> {
+  const keys = new Set<string>();
+  const briefs = await getPool().query(`SELECT summary_citations,themes,open_items FROM work_payroll_week_briefs
+    WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3`,
+  [access.organizationId, reviewId, context.analysisRevision]);
+  for (const row of briefs.rows as Row[]) {
+    collectCitationKeys(row.summary_citations, keys);
+    collectCitationKeys(row.themes, keys);
+    collectCitationKeys(row.open_items, keys);
+  }
+  const findings = await getPool().query(`SELECT citations FROM work_payroll_findings
+    WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3`,
+  [access.organizationId, reviewId, context.analysisRevision]);
+  for (const row of findings.rows as Row[]) collectCitationKeys(row.citations, keys);
+  return keys;
+}
+
 /** Load one cited evidence card. Every path is scoped to the review's
  * organization and person; a missing or foreign source is unavailable rather
  * than synthesized. */
@@ -331,6 +372,21 @@ export async function loadPayrollEvidenceCard(access: WorkOsAccess, reviewId: st
   if (!context) throw new WorkOsValidationError("Payroll review not found");
   if (!citation.id || !Number.isSafeInteger(citation.revision) || citation.revision < 0) {
     throw new WorkOsValidationError("A valid payroll citation is required.");
+  }
+  if (citation.type === "task" || citation.type === "output") {
+    const keys = await reviewCitationKeys(access, reviewId, context);
+    if (!keys.has(`${citation.type}:${citation.id}`)) {
+      return {
+        kind: "unavailable", citation,
+        summary: {
+          type: citation.type, id: citation.id, revision: citation.revision,
+          label: `${citation.type === "task" ? "Task" : "Output"} · not cited by this review`,
+          title: "Source unavailable", subtitle: "This source is not part of this payroll review.",
+          status: "Unavailable",
+        },
+        reason: "This source is not part of this payroll review.",
+      };
+    }
   }
   let card: PayrollEvidenceCard | null = null;
   if (citation.type === "interval") card = await intervalCard(access, context, citation);

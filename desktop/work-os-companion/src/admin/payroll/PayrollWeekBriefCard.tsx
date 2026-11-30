@@ -51,7 +51,10 @@ export function PayrollWeekBriefCard({ organizationId, reviewId, brief, period, 
         <span className="payroll-brief-state" data-tone={state.tone}>{state.label}</span>
       </p>
     </header>
-    <p className="payroll-brief-summary">{summary || EMPTY_BRIEF_SUMMARY[brief.status]}</p>
+    {brief.status === "generating" ? <div className="payroll-native-skeleton" role="status" aria-label="Generating week brief">
+      <i className="payroll-native-skeleton-line" /><i className="payroll-native-skeleton-line short" />
+      <span className="sr-only">Generating this week&apos;s brief</span>
+    </div> : <p className="payroll-brief-summary">{summary || EMPTY_BRIEF_SUMMARY[brief.status]}</p>}
     <PayrollSources organizationId={organizationId} reviewId={reviewId} citations={brief.summaryCitations} labels={sourceLabels} />
     {brief.themes.length ? <section className="payroll-brief-section">
       <h4>Work observed</h4>

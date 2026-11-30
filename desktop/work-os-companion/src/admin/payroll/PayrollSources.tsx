@@ -27,6 +27,17 @@ function fallbackLabel(citation: PayrollCitation): string {
   return "Evidence source unavailable";
 }
 
+function safeHref(value: string | null | undefined): string | null {
+  if (!value) return null;
+  if (value.startsWith("/")) return value;
+  try {
+    const url = new URL(value);
+    return url.protocol === "http:" || url.protocol === "https:" ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
+
 function statusTone(value: string | null | undefined): "ok" | "warn" | "neutral" {
   if (!value) return "neutral";
   const text = value.toLowerCase();
@@ -90,17 +101,23 @@ export function PayrollEvidenceDrawer({ organizationId, reviewId, citation, onCl
 
 export function PayrollEvidenceCardView({ card }: { card: PayrollEvidenceCard }) {
   if (card.kind === "recap") return <RecapEvidenceCard recap={card.recap} />;
-  if (card.kind === "task") return <section className="payroll-evidence-card">
-    <h4>{card.task.title}</h4>
-    <p className="admin-quiet">{card.task.completed ? "Completed" : card.task.status} {card.task.dueDate ? `· due ${payrollFullDate(card.task.dueDate)}` : ""}</p>
-    {card.task.url ? <a className="payroll-source-link" href={card.task.url}>Open task</a> : null}
-  </section>;
-  if (card.kind === "output") return <section className="payroll-evidence-card">
-    <h4>{card.output.title}</h4>
-    <p className="admin-quiet">{card.output.provider} · {payrollFullDateTime(card.output.occurredAt)} · {card.output.evidenceClass.replaceAll("_", " ")}</p>
-    <p>{card.output.summary || "No summary was recorded for this output."}</p>
-    {card.output.artifactUrl ? <a className="payroll-source-link" href={card.output.artifactUrl} target="_blank" rel="noreferrer">Open output</a> : null}
-  </section>;
+  if (card.kind === "task") {
+    const href = safeHref(card.task.url);
+    return <section className="payroll-evidence-card">
+      <h4>{card.task.title}</h4>
+      <p className="admin-quiet">{card.task.completed ? "Completed" : card.task.status} {card.task.dueDate ? `· due ${payrollFullDate(card.task.dueDate)}` : ""}</p>
+      {href ? <a className="payroll-source-link" href={href} rel="noreferrer">Open task</a> : null}
+    </section>;
+  }
+  if (card.kind === "output") {
+    const href = safeHref(card.output.artifactUrl);
+    return <section className="payroll-evidence-card">
+      <h4>{card.output.title}</h4>
+      <p className="admin-quiet">{card.output.provider} · {payrollFullDateTime(card.output.occurredAt)} · {card.output.evidenceClass.replaceAll("_", " ")}</p>
+      <p>{card.output.summary || "No summary was recorded for this output."}</p>
+      {href ? <a className="payroll-source-link" href={href} target="_blank" rel="noreferrer">Open output</a> : null}
+    </section>;
+  }
   if (card.kind === "day") return <section className="payroll-evidence-card">
     <h4>{payrollFullDate(card.day.date)}</h4>
     <div className="payroll-evidence-grid">

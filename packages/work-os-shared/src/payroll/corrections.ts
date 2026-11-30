@@ -5,9 +5,7 @@ import type { PayrollFindingKind } from "./contracts";
 export type PayrollCorrectionCode =
   | "keep_recorded"
   | "exclude_day"
-  | "mark_leave"
-  | "use_recorded_timezone"
-  | "use_profile_timezone";
+  | "mark_leave";
 
 export type PayrollCorrectionOption = {
   code: PayrollCorrectionCode;
@@ -34,24 +32,10 @@ const MARK_LEAVE: PayrollCorrectionOption = {
   detail: "Treat the day as leave; recorded time is not payable.",
   effect: "exclude",
 };
-const USE_RECORDED_TIMEZONE: PayrollCorrectionOption = {
-  code: "use_recorded_timezone",
-  label: "Use the recorded timezone",
-  detail: "Keep the time as recorded and clear the timezone block.",
-  effect: "keep",
-};
-const USE_PROFILE_TIMEZONE: PayrollCorrectionOption = {
-  code: "use_profile_timezone",
-  label: "Use the employee profile timezone",
-  detail: "Keep the time payable using the profile timezone; the chosen correction is recorded.",
-  effect: "keep",
-};
-
 const BY_KIND: Partial<Record<PayrollFindingKind, PayrollCorrectionOption[]>> = {
   no_schedule: [KEEP_RECORDED, EXCLUDE_DAY, MARK_LEAVE],
   no_session: [KEEP_RECORDED, EXCLUDE_DAY],
   source_conflict: [KEEP_RECORDED, EXCLUDE_DAY],
-  timezone_changed: [USE_RECORDED_TIMEZONE, USE_PROFILE_TIMEZONE],
 };
 
 export function payrollCorrectionOptions(kind: PayrollFindingKind): PayrollCorrectionOption[] {

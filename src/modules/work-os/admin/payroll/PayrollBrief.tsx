@@ -50,7 +50,11 @@ export function PayrollBrief({ brief, period, reviewId, sourceLabels }: {
           <span className="payroll-brief-state" data-tone={state.tone}>{state.label}</span>
         </p>
       </header>
-      <p className="payroll-brief-summary">{summary || EMPTY_SUMMARY[brief.status]}</p>
+      {brief.status === "generating" ? <div className="payroll-skeleton" role="status" aria-label="Generating week brief">
+        <span className="payroll-skeleton-row"><i /><i /></span>
+        <span className="payroll-skeleton-row"><i /><i /></span>
+        <span className="sr-only">Generating this week&apos;s brief</span>
+      </div> : <p className="payroll-brief-summary">{summary || EMPTY_SUMMARY[brief.status]}</p>}
       <PayrollSources reviewId={reviewId} citations={brief.summaryCitations} labels={sourceLabels} />
       {brief.themes.length ? <section className="payroll-brief-section">
         <h4>Work observed</h4>

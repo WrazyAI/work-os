@@ -1,3 +1,5 @@
+"use client";
+
 import { applyPayrollDecisions } from "@/lib/work-os-payroll-hours";
 import type {
   FindingDecision, Page, PayrollDayResult, PayrollFinding, PayrollReview, PayrollTotals,
