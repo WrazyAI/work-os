@@ -5,8 +5,10 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
+import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollApi, payrollKeys } from "./api";
 import { PayrollOverviewView } from "./PayrollOverviewView";
+import { Skeleton } from "../ui";
 import { isPayrollDate, isPayrollPayDate, payrollDefaultWindow, payrollReviewHref, payrollWorkspaceHref } from "./paths";
 
 function duePayDate(now = new Date()): string {
@@ -89,7 +91,12 @@ export default function PayrollOverview({ tab, newAudit, initialPayDate }: {
         <button type="submit" disabled={busy || dateInput === payDate || !isPayrollPayDate(dateInput)}>Show period</button>
         <p id="payroll-date-help" className="payroll-footnote">Use the 1st or 16th of the month.</p>
       </form>
-      {roster.isPending ? <p className="payroll-panel" role="status">Loading payroll…</p> : null}
+      {roster.isPending ? <div className="payroll-panel payroll-roster-skeleton" role="status" aria-label="Loading payroll records">
+        <span className="sr-only">Loading payroll records</span>
+        {[0, 1, 2, 3, 4].map((row) => <div className="payroll-roster-skeleton-row" key={row}>
+          <Skeleton className="h-3 w-40" /><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-20" /><Skeleton className="h-8 w-24" />
+        </div>)}
+      </div> : null}
       {roster.error ? <div className="payroll-blocker" role="alert">{roster.error.message} <button type="button" onClick={() => void roster.refetch()}>Retry</button></div> : null}
       {page && newAudit ? (
         <form className="payroll-panel payroll-audit-form" onSubmit={(event) => void startAudit(event)}>
@@ -104,7 +111,7 @@ export default function PayrollOverview({ tab, newAudit, initialPayDate }: {
             <label>From <input type="date" value={fromInput} max={today} onChange={(event) => setFromInput(event.target.value)} disabled={busy} required /></label>
             <label>Through <input type="date" value={throughInput} max={today} onChange={(event) => setThroughInput(event.target.value)} disabled={busy} required /></label>
           </div>
-          <p className="payroll-footnote">Reviewing {fromInput || "…"} — {throughInput || "…"}{throughInput ? ` · pay date ${payrollPayDateForThrough(throughInput)}` : ""}</p>
+          <p className="payroll-footnote">Reviewing {fromInput ? payrollFullDate(fromInput) : "…"} – {throughInput ? payrollFullDate(throughInput) : "…"}{throughInput ? ` · pay date ${payrollFullDate(payrollPayDateForThrough(throughInput))}` : ""}</p>
           {windowError ? <p className="payroll-blocker" role="alert">{windowError}</p> : null}
           {!candidates.length && !roster.hasNextPage ? <p className="payroll-empty">No eligible employees with a verified mapping for this period.</p> : null}
           <div className="payroll-actions">

@@ -47,6 +47,6 @@ test("reconciliation keeps recorded, eligible and outside as separate lines", ()
 test("recap provenance is split and an exact expiry reminder is present", () => {
   const model = payrollReviewModel(payrollReviewFixture());
   assert.deepEqual(model.recapStats, { employeeReviewed: 3, autoApproved: 2, pending: 1 });
-  assert.match(model.retentionLabel, /2026-12-16/);
+  assert.match(model.retentionLabel, /December 16, 2026/);
   assert.match(model.retentionLabel, /export/i);
 });

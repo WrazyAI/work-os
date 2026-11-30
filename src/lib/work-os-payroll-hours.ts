@@ -1,3 +1,4 @@
+import { payrollCorrectionOption } from "@wrazy/work-os-shared/payroll/corrections";
 import {
   intersectSpans, subtractSpans, unionSpans,
 } from "@/lib/work-os-payroll-intervals";
@@ -15,6 +16,7 @@ const LOW_EVIDENCE_CONTINUOUS_MS = 30 * MINUTE;
 const INACTIVITY_THRESHOLD_MS = 180_000;
 const CONFIDENCE_FLOOR = 0.6;
 const MINUTE_ORDER: Category[] = ["payable", "break", "inactivity", "held", "manual", "outside"];
+const DAY_EXCLUDED_KEY = "__day_excluded__";
 export const LOW_EVIDENCE_REASON = "More than 20% of tracked time is unverified, or a single gap exceeds 30 minutes. Review the individual gaps to change payable time.";
 
 type Part = { span: Span; category: Category; findingKey: string | null };
@@ -318,17 +320,52 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
   const state = { ...(day.decisionState ?? {}) };
   const amounts = { ...(day.decisionAmounts ?? {}) };
   const keys = [...day.decisionKeys];
+  let blockers = [...day.blockers];
 
   for (const decision of decisions) {
     const finding = findings.find((item) => item.key === decision.findingKey);
     if (!finding) throw new Error("Unknown payroll finding");
-    if (!decision.note?.trim()) throw new Error("A payroll decision requires a reason");
     if (finding.sourceHash !== decision.sourceHash) throw new Error("Stale payroll decision: the source evidence changed");
+    if (decision.action === "corrected") {
+      if (finding.requiredAction !== "correct") throw new Error("Only structural findings accept a correction");
+      const option = payrollCorrectionOption(finding.kind, decision.correction);
+      if (!option) throw new Error("Unknown payroll correction");
+      const nextState = option.effect === "exclude" ? "excluded" : "payable";
+      if (state[finding.key] === nextState) continue;
+      if (state[DAY_EXCLUDED_KEY] === "excluded" && nextState === "payable") {
+        throw new Error("This day was excluded by a correction; re-analyze the period to restore it");
+      }
+      if (option.effect === "exclude") {
+        parts = compact(parts.map((part) => ["payable", "held"].includes(part.category)
+          ? { ...part, category: "manual" as const } : part));
+        // A full-day exclusion subsumes any earlier unlocated debit on this
+        // day. Clearing those amounts prevents the same minutes being
+        // deducted twice when totals are reconciled below.
+        for (const key of Object.keys(amounts)) delete amounts[key];
+        state[DAY_EXCLUDED_KEY] = "excluded";
+      } else {
+        // A no-schedule day starts with its recorded work outside the eligible
+        // window. Keeping recorded time payable means that recorded time now
+        // owns the payable partition.
+        parts = compact(parts.map((part) => part.category === "outside"
+          ? { ...part, category: "payable" as const } : part));
+      }
+      // A correction resolves the exact structural blocker it names. Other
+      // blockers on the day stay open until they are corrected too.
+      blockers = blockers.filter((blocker) => blocker !== finding.reason);
+      state[finding.key] = nextState;
+      finding.status = nextState === "payable" ? "resolved_payable" : "resolved_excluded";
+      if (!keys.includes(finding.key)) keys.push(finding.key);
+      continue;
+    }
     if (finding.kind === "low_evidence" && decision.action !== "acknowledged") throw new Error("Low evidence is informational; decide the individual gaps instead");
     if (finding.kind === "break") throw new Error("Break time is already excluded; use a manual adjustment to pay it");
     if (finding.kind === "outside_window") throw new Error("Outside-window time requires a schedule or session correction");
-    if (finding.requiredAction === "correct") throw new Error("Structural payroll findings require source correction");
+    if (finding.requiredAction === "correct") throw new Error("Structural payroll findings require a correction, not a payable or excluded decision");
     if (state[finding.key] === decision.action) continue;
+    if (state[DAY_EXCLUDED_KEY] === "excluded" && decision.action === "payable") {
+      throw new Error("This day was excluded by a correction; re-analyze the period to restore it");
+    }
 
     if (decision.action === "acknowledged") {
       if (finding.effect !== "acknowledge") throw new Error("A held or excluded interval cannot only be acknowledged");
@@ -370,7 +407,7 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
   }
   if (exactMs.payable < 0) throw new Error("Payroll manual exclusion exceeds the payable budget");
   return {
-    ...day, partition: parts, exactMs, minutes: totalsFrom(exactMs), findings, decisionKeys: keys,
+    ...day, partition: parts, exactMs, minutes: totalsFrom(exactMs), findings, blockers, decisionKeys: keys,
     decisionState: state, decisionAmounts: amounts,
   };
 }

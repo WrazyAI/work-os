@@ -1,21 +1,12 @@
-import type { PayrollCitation, PayrollPeriod, PayrollWeekBrief } from "@wrazy/work-os-shared/payroll/contracts";
+import type { PayrollCitationSummary, PayrollPeriod, PayrollWeekBrief } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollBriefText, payrollBriefTitle } from "@wrazy/work-os-shared/payroll/briefs";
-import { formatWorkOsFullDate } from "../../dateFormat";
+import { payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
+import { PayrollSources } from "./PayrollSources";
 import "./payroll.css";
-
-function BriefSources({ citations }: { citations: PayrollCitation[] }) {
-  if (!citations.length) return null;
-  return <details className="payroll-native-sources">
-    <summary>Sources ({citations.length})</summary>
-    <ul className="payroll-native-list">{citations.map((citation) => <li key={`${citation.type}:${citation.id}:${citation.revision}`}>
-      {citation.type === "interval" ? "Recap" : citation.type} {citation.id}, revision {citation.revision}
-    </li>)}</ul>
-  </details>;
-}
 
 function briefSourceCount(brief: PayrollWeekBrief): number {
   const keys = new Set<string>();
-  const add = (citations: PayrollCitation[]) => citations.forEach((citation) => keys.add(`${citation.type}:${citation.id}:${citation.revision}`));
+  const add = (citations: PayrollWeekBrief["summaryCitations"]) => citations.forEach((citation) => keys.add(`${citation.type}:${citation.id}:${citation.revision}`));
   add(brief.summaryCitations);
   brief.themes.forEach((theme) => add(theme.citations));
   brief.openItems.forEach((item) => add(item.citations));
@@ -43,7 +34,10 @@ const EMPTY_BRIEF_SUMMARY: Record<PayrollWeekBrief["status"], string> = {
   missing: "No recap text is available for these dates.",
 };
 
-export function PayrollWeekBriefCard({ brief, period }: { brief: PayrollWeekBrief; period: PayrollPeriod }) {
+export function PayrollWeekBriefCard({ organizationId, reviewId, brief, period, sourceLabels }: {
+  organizationId: string; reviewId: string; brief: PayrollWeekBrief; period: PayrollPeriod;
+  sourceLabels?: Record<string, PayrollCitationSummary>;
+}) {
   const dates = period.weeks.find((week) => week.week === brief.week);
   const state = briefState(brief);
   const title = payrollBriefTitle(brief.title, brief.week);
@@ -53,21 +47,24 @@ export function PayrollWeekBriefCard({ brief, period }: { brief: PayrollWeekBrie
       <p className="payroll-brief-week">Week {brief.week}</p>
       <h3>{title}</h3>
       <p className="payroll-brief-period">
-        {dates ? `${formatWorkOsFullDate(dates.from)} – ${formatWorkOsFullDate(dates.through)}` : "Dates unavailable"}
+        {dates ? payrollDateRange(dates.from, dates.through) : "Dates unavailable"}
         <span className="payroll-brief-state" data-tone={state.tone}>{state.label}</span>
       </p>
     </header>
-    <p className="payroll-brief-summary">{summary || EMPTY_BRIEF_SUMMARY[brief.status]}</p>
-    <BriefSources citations={brief.summaryCitations} />
+    {brief.status === "generating" ? <div className="payroll-native-skeleton" role="status" aria-label="Generating week brief">
+      <i className="payroll-native-skeleton-line" /><i className="payroll-native-skeleton-line short" />
+      <span className="sr-only">Generating this week&apos;s brief</span>
+    </div> : <p className="payroll-brief-summary">{summary || EMPTY_BRIEF_SUMMARY[brief.status]}</p>}
+    <PayrollSources organizationId={organizationId} reviewId={reviewId} citations={brief.summaryCitations} labels={sourceLabels} />
     {brief.themes.length ? <section className="payroll-brief-section">
       <h4>Work observed</h4>
       <ul className="payroll-brief-observations">{brief.themes.map((theme, i) => (
-        <li className="payroll-brief-observation" key={i}><strong>{payrollBriefText(theme.heading)}</strong><p>{payrollBriefText(theme.detail)}</p><BriefSources citations={theme.citations} /></li>
+        <li className="payroll-brief-observation" key={i}><strong>{payrollBriefText(theme.heading)}</strong><p>{payrollBriefText(theme.detail)}</p><PayrollSources organizationId={organizationId} reviewId={reviewId} citations={theme.citations} labels={sourceLabels} /></li>
       ))}</ul>
     </section> : null}
     {brief.openItems.length ? <section className="payroll-brief-section payroll-brief-open">
       <h4>Open items</h4>
-      <ul>{brief.openItems.map((item, i) => <li key={i}>{payrollBriefText(item.text)}<BriefSources citations={item.citations} /></li>)}</ul>
+      <ul>{brief.openItems.map((item, i) => <li key={i}>{payrollBriefText(item.text)}<PayrollSources organizationId={organizationId} reviewId={reviewId} citations={item.citations} labels={sourceLabels} /></li>)}</ul>
     </section> : null}
     {brief.gaps.length ? <section className="payroll-brief-section payroll-brief-limits">
       <h4>Limits and evidence gaps</h4>

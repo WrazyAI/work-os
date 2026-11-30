@@ -1,3 +1,4 @@
+import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollIsStandardWindow, payrollPartialWindowBlocker, payrollPeriodHasEnded } from "@wrazy/work-os-shared/payroll/window";
 import { recapReviewLabel } from "@/modules/work-os/recap-review";
 import type { PayrollReview, PayrollTotals } from "@/modules/work-os/payroll/contracts";
@@ -22,7 +23,7 @@ export function payrollReviewModel(review: PayrollReview, today = new Date().toI
   if (review.run && ["queued", "running"].includes(review.run.progress.status)) blockers.push("Analysis is still running.");
   const partialBlocker = payrollPartialWindowBlocker(review.period.from, review.period.through);
   if (partial && !blockers.includes(partialBlocker)) blockers.push(partialBlocker);
-  const endedBlocker = `This payroll period has not ended (${review.period.through}). Approval is available after it ends.`;
+  const endedBlocker = `This payroll period has not ended (${payrollFullDate(review.period.through)}). Approval is available after it ends.`;
   if (!partial && !payrollPeriodHasEnded(review.period.through, today) && !blockers.includes(endedBlocker)) blockers.push(endedBlocker);
   const totals = review.totals;
   const canApprove = review.status === "ready" && !review.approval && !stale && !partial
@@ -30,7 +31,7 @@ export function payrollReviewModel(review: PayrollReview, today = new Date().toI
     && totals.held === 0 && blockers.length === 0;
   const retention = Date.parse(review.retentionExpiresAt);
   const retentionLabel = Number.isFinite(retention)
-    ? `Expires ${new Date(retention).toISOString().slice(0, 10)} · export before then`
+    ? `Expires ${payrollFullDate(new Date(retention).toISOString())} · export before then`
     : "Expiry not recorded";
   return {
     canApprove, blockers, stale,

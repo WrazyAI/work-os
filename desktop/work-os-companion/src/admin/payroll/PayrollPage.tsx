@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollStandardWindow, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
-import { formatWorkOsFullDate } from "../../dateFormat";
+import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_STALE_MS, formatMinutes, statusLabel } from "../data";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, Segmented, SelectField, TextField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
@@ -53,7 +53,7 @@ export default function PayrollPage({ organizationId, userId }: { organizationId
     <div className="admin-grid payroll-native">
       <AdminCard
         title={tab === "records" ? "Records" : "Audits"}
-        detail={roster.data ? `${formatWorkOsFullDate(roster.data.period.from)} to ${formatWorkOsFullDate(roster.data.period.through)}` : "Select a pay date to see its records."}
+        detail={roster.data ? payrollDateRange(roster.data.period.from, roster.data.period.through) : "Select a pay date to see its records."}
         action={<AdminButton variant="primary" icon={Plus} onClick={() => setNewAudit(true)}>New audit</AdminButton>}
         controls={<AdminControls>
           <AdminControlsGroup>
@@ -177,7 +177,7 @@ function NewPayrollAudit({ organizationId, userId, payDate, onClose, onStarted }
     },
   });
   return (
-    <Drawer open onClose={() => { if (!start.isPending) onClose(); }} title="New audit" subtitle={through ? `Pay date ${formatWorkOsFullDate(effectivePayDate)}` : "Choose a review window"}
+    <Drawer open onClose={() => { if (!start.isPending) onClose(); }} title="New audit" subtitle={through ? `Pay date ${payrollFullDate(effectivePayDate)}` : "Choose a review window"}
       footer={<>
         <AdminButton onClick={onClose} disabled={start.isPending}>Cancel</AdminButton>
         <AdminButton variant="primary" disabled={!selected || start.isPending || Boolean(windowError)} onClick={() => { if (selected) start.mutate(selected); }}>
@@ -196,6 +196,7 @@ function NewPayrollAudit({ organizationId, userId, payDate, onClose, onStarted }
         <div className="admin-inline-fields">
           <TextField label="From" type="date" value={from} onChange={setFrom} />
           <TextField label="Through" type="date" value={through} onChange={setThrough} />
+          {from && through ? <p className="admin-quiet">Reviewing {payrollFullDate(from)} – {payrollFullDate(through)} · pay date {payrollFullDate(effectivePayDate)}</p> : null}
         </div>
         <p className="admin-quiet">Reviewing {from || "…"} to {through || "…"}. Pay date {through ? payrollPayDateForThrough(through) : "…"}.</p>
         {windowError ? <Notice tone="warn">{windowError}</Notice> : null}

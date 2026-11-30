@@ -2,8 +2,8 @@
 
 import { adminFetch } from "../api";
 import type {
-  Page, PayrollDayResult, PayrollFinding, PayrollReview, PayrollRosterPage,
-  PayrollRun,
+  Page, PayrollCitation, PayrollDayResult, PayrollEvidenceCard, PayrollFinding, PayrollReview,
+  PayrollRosterPage, PayrollRun,
 } from "@/modules/work-os/payroll/contracts";
 
 export const payrollKeys = {
@@ -20,7 +20,7 @@ export const payrollApi = {
     adminFetch<PayrollRosterPage>(`/api/work-os/admin/payroll?payDate=${encodeURIComponent(payDate)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${recordsOnly ? "&view=records" : ""}`),
   review: (reviewId: string) => adminFetch<PayrollReview>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}`),
   days: (reviewId: string, cursor: string | null = null) =>
-    adminFetch<Page<PayrollDayResult>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/days${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+    adminFetch<Page<PayrollDayResult>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/days?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
   findings: (reviewId: string, status: string, cursor: string | null, revision?: number, signal?: AbortSignal) => {
     const query = new URLSearchParams();
     if (status) query.set("status", status);
@@ -28,6 +28,10 @@ export const payrollApi = {
     if (revision !== undefined) query.set("revision", String(revision));
     query.set("limit", "100");
     return adminFetch<Page<PayrollFinding>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/findings?${query}`, { signal });
+  },
+  citation: (reviewId: string, citation: PayrollCitation, signal?: AbortSignal) => {
+    const query = new URLSearchParams({ type: citation.type, id: citation.id, revision: String(citation.revision) });
+    return adminFetch<PayrollEvidenceCard>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/citations?${query}`, { signal });
   },
   findingsAll: async (reviewId: string, revision?: number, signal?: AbortSignal) => {
     const items: PayrollFinding[] = [];

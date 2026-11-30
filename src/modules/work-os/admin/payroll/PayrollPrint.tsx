@@ -1,3 +1,5 @@
+import { payrollBriefText } from "@wrazy/work-os-shared/payroll/briefs";
+import { payrollDateRange, payrollFullDate, payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
 import type { PayrollApproval } from "@/modules/work-os/payroll/contracts";
 
 /** Frozen approval receipt for print. It never reads live people, recaps or
@@ -18,7 +20,7 @@ export function PayrollPrint({ approval, historical = false }: { approval: Payro
       <header>
         <h1>Payroll record — {approval.identity.displayName}</h1>
         <p className="muted">
-          {period.from} through {period.through} · paid {period.payDate} · {period.timezone}
+          {payrollDateRange(period.from, period.through)} · paid {payrollFullDate(period.payDate)} · {period.timezone}
           {historical ? " · historical approval (superseded)" : ""}
         </p>
       </header>
@@ -44,7 +46,7 @@ export function PayrollPrint({ approval, historical = false }: { approval: Payro
           <thead><tr><th>Date</th><th>Status</th><th>Recorded</th><th>Recommended</th><th>Approved</th></tr></thead>
           <tbody>
             {approval.days.map((day) => (
-              <tr key={day.date}><td>{day.date}</td><td>{day.status}</td><td className="num">{day.minutes.recorded}</td><td className="num">{day.minutes.recommended}</td><td className="num">{day.minutes.approved}</td></tr>
+              <tr key={day.date}><td>{payrollFullDate(day.date)}</td><td>{day.status}</td><td className="num">{day.minutes.recorded}</td><td className="num">{day.minutes.recommended}</td><td className="num">{day.minutes.approved}</td></tr>
             ))}
           </tbody>
         </table>
@@ -53,8 +55,8 @@ export function PayrollPrint({ approval, historical = false }: { approval: Payro
         <h2>Week briefs</h2>
         {approval.briefs.length ? approval.briefs.map((brief) => (
           <article key={brief.week}>
-            <h3>Week {brief.week}: {brief.title}</h3>
-            <p>{brief.summary}</p>
+            <h3>Week {brief.week}: {payrollBriefText(brief.title)}</h3>
+            <p>{payrollBriefText(brief.summary)}</p>
             {brief.status !== "ready" ? <p className="muted">Brief status: {brief.status}</p> : null}
           </article>
         )) : <p className="muted">No briefs recorded.</p>}
@@ -67,7 +69,7 @@ export function PayrollPrint({ approval, historical = false }: { approval: Payro
       </section>
       <footer className="receipt">
         <p><strong>Immutable approval receipt</strong></p>
-        <p>Approval {approval.id} · revision {approval.revision} · approved {approval.approvedAt}</p>
+        <p>Approval {approval.id} · revision {approval.revision} · approved {payrollFullDateTime(approval.approvedAt, approval.period.timezone)}</p>
         <p>Snapshot {approval.snapshotHash} · schema {approval.schemaVersion}</p>
         <p className="muted">This printout is the operator-archived payroll record. It is not an employee confirmation.</p>
       </footer>

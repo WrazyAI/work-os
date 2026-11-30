@@ -4,7 +4,7 @@ import type { PoolClient } from "pg";
 import { payrollFixture, org, person } from "./helpers/work-os-payroll-fixture.mts";
 import { adminAccess } from "./helpers/work-os-admin-otto-fixture.mts";
 import { loadPayrollSourceToken } from "../src/lib/work-os-payroll-freshness";
-import type { PayrollDayResult, PayrollCommand } from "../src/modules/work-os/payroll/contracts";
+import type { PayrollDayResult, PayrollCommand, PayrollFinding } from "../src/modules/work-os/payroll/contracts";
 
 // The break this catches: a decided span changing twice, approval before a
 // held finding is resolved, or a retry minting a second payroll receipt.
@@ -71,12 +71,13 @@ test("held minutes move to payable exactly once and an identical retry is inert"
     await seed(f);
     const before = await loadPayrollReview(adminAccess, reviewId);
     assert.equal(before.totals.recommended, 295);
-    const updated = await resolvePayrollFindings(adminAccess, reviewId, { ...command(), findingIds: [heldKey], action: "payable", note: "Checked the context" });
+    const updated = await resolvePayrollFindings(adminAccess, reviewId, { ...command(), findingIds: [heldKey], action: "payable" });
     assert.equal(updated.totals.recommended, 305);
     assert.equal(updated.totals.held, 0);
-    const retry = await resolvePayrollFindings(adminAccess, reviewId, { ...command(), findingIds: [heldKey], action: "payable", note: "Checked the context" });
+    const retry = await resolvePayrollFindings(adminAccess, reviewId, { ...command(), findingIds: [heldKey], action: "payable" });
     assert.equal(retry.totals.recommended, 305);
     assert.equal(await count(f, "select count(*)::int as n from work_payroll_decisions where review_id=$1", [reviewId]), 1);
+    assert.equal((await cell(f, "select reason from work_payroll_decisions where review_id=$1", [reviewId])).reason, "Approved from payroll review");
     assert.equal((await cell(f, "select review_status from work_activity_intervals where id='30000000-0000-4000-8000-000000000001'")).review_status, "inferred");
   } finally { await f.close(); }
 });
@@ -90,6 +91,40 @@ test("excluded moves held to inactivity without a second deduction", async () =>
     assert.equal(updated.totals.recommended, 295);
     assert.equal(updated.totals.held, 0);
     assert.equal(updated.totals.inactivity, 10);
+  } finally { await f.close(); }
+});
+
+test("a structural correction resolves the named blocker without a free-form reason", async () => {
+  const { resolvePayrollFindings, loadPayrollReview } = await decisions();
+  const f = await payrollFixture();
+  try {
+    const { dayId } = await seed(f);
+    const structuralKey = "no_session:aggregate:2026-11-05";
+    const reason = "Overlapping sessions require ownership reconciliation";
+    const stored = await cell(f, "select result from work_payroll_days where id=$1", [dayId]);
+    const day = stored.result as PayrollDayResult;
+    day.blockers = [reason];
+    day.findings.push({
+      id: structuralKey, key: structuralKey, scope: day.scope, dayId, date: day.date,
+      kind: "no_session", status: "needs_correction", effect: "acknowledge", span: null,
+      durationMs: 0, minutes: 0, sourceHash: "hash", blocksApproval: true,
+      requiredAction: "correct", reason, citations: [], frameSummaryIds: [],
+    } satisfies PayrollFinding);
+    await f.db.query("update work_payroll_days set result=$2::jsonb, partition=$3::jsonb where id=$1", [dayId, JSON.stringify(day), JSON.stringify(day.partition)]);
+    await f.db.query(`insert into work_payroll_findings
+      (organization_id,review_id,person_id,analysis_revision,day_id,finding_key,kind,status,effect,blocks_approval,required_action,
+       duration_ms,minutes,reason,citations,source_hash)
+      values($1,$2,$3,1,$4,$5,'no_session','needs_correction','acknowledge',true,'correct',0,0,$6,'[]','hash')`,
+    [org, reviewId, person, dayId, structuralKey, reason]);
+    const updated = await resolvePayrollFindings(adminAccess, reviewId, {
+      ...command({ requestKey: "correct-structure" }), findingIds: [structuralKey],
+      action: "corrected", correction: "keep_recorded",
+    });
+    assert.equal(updated.totals.recommended, 295);
+    assert.equal(updated.totals.held, 10);
+    assert.equal((await cell(f, "select reason from work_payroll_decisions where idempotency_key=$1", [`correct-structure:${structuralKey}`])).reason, "Correction: Keep recorded time payable");
+    const reread = await loadPayrollReview(adminAccess, reviewId);
+    assert.ok(!reread.blockers.some((line) => line.includes(reason)));
   } finally { await f.close(); }
 });
 

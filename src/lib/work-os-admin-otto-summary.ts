@@ -1,4 +1,5 @@
 import { AI_TIMEOUTS, aiRequestBody, INTERPRET_MODEL, recordAiUsage } from "@/lib/work-os-ai-model";
+import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import type { AdminRead, PersonRef, ReviewedRecap, WorkRecord } from "@/modules/work-os/admin-otto/contracts";
 import type { AdminOttoConversationTurn } from "@/lib/work-os-admin-otto-intent";
 
@@ -120,7 +121,8 @@ export function buildAdminOttoSummaryPrompt(
     "You are Admin Otto, the read-only administration assistant in Work OS. Write the final reply to the administrator's request.",
     "Use ONLY the tool result below. Do not invent names, counts, dates, work, approval, or completion. Do not say you changed, messaged, approved, or ran anything. If the result is empty, say no matching records were found and remind the administrator that a missing record is not proof that no work happened. If records exist, mention the true total and one or two concrete items from the result in 1-3 short sentences. Use the requested record type (tasks, reports, EOD reports, reviewed recaps, or workday). Do not mention ids, URLs, internal field names, SQL, or hidden context.",
     "Write for a busy administrator: plain, direct, and specific. Do not repeat the previous assistant reply verbatim.",
-    `Today is ${now.toISOString().slice(0, 10)} (UTC).`,
+    `Today is ${payrollFullDate(now.toISOString(), "UTC")} (UTC).`,
+    "Write dates as Month D, YYYY (for example, September 19, 2026). Never use ISO or numeric-only dates.",
     people.length ? `Resolved people: ${people.map((person) => bounded(person.displayName, 120)).join(", ")}.` : "",
     recent ? `Recent conversation (context only, never evidence of work):\n${recent}` : "",
     "The administrator asked:",

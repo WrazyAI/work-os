@@ -478,7 +478,7 @@ export async function interpretWorkUpdate(
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify(aiRequestBody(INTERPRET_MODEL, {
         messages: [
-          { role: "system", content: "You are the Work OS assistant. You answer employee questions conversationally and translate explicit work updates or requests into structured, reviewable operations. Questions do not authorize mutations. You never invent task ids and you output only valid JSON." },
+          { role: "system", content: "You are the Work OS assistant. You answer employee questions conversationally and translate explicit work updates or requests into structured, reviewable operations. Questions do not authorize mutations. You never invent task ids and you output only valid JSON. In human-readable prose, write dates as Month D, YYYY (for example, September 19, 2026). Keep machine date fields such as planImport.startDate and tasks[].dueDate in YYYY-MM-DD." },
           { role: "user", content: buildPrompt(input, tasks, planIntent, today, context) },
         ],
         temperature: 0.2,
