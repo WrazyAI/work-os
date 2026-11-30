@@ -660,6 +660,13 @@
       "summary": "Your profile keeps Save changes pinned while you have unsaved edits and asks before you leave; Blueprints explains its starter template and what is still to come.",
       "verification": "Full Work OS suite: 1,713 tests, 1,697 passed, 0 failed, 16 skipped; companion Vitest: 249 files / 2,182 tests passed; work-os:typecheck, companion tsc and Vite build passed; rendered 1280px and 390px checks for the pinned save bar, save-first dialog, keyboard/Escape, reduced motion, and the Blueprints disclosure.",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-review-immediate-evidence",
+      "type": "feature",
+      "summary": "Desktop Payroll decides findings in one click, offers bounded corrections for structural problems, opens readable recap evidence cards, and shows the audit phase while it loads.",
+      "verification": "Work OS #251/#252/#253 and Agent OS #106-#109; full Work OS suite 1,720 tests / 1,704 passed / 16 opt-in skipped / 0 failed; Work OS and Agent OS CI green; web and Companion builds; live signed-in review checked 34 readable recap sources, no raw ids, correction choices, no reason prompt, full-month dates, and an 880x674 evidence modal inside a 1264x749 viewport. No payroll decision or approval was saved.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
