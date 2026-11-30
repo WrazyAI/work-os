@@ -21,6 +21,8 @@ export function payrollBriefTitle(title: string | null | undefined, week: number
   let value = (title ?? "").replace(/\s+/g, " ").trim();
   value = value.replace(new RegExp(`^week\\s*${week}\\s*[·:—–-]?\\s*`, "i"), "");
   value = value.replace(/\s*[—–-]\s*\d{4}-\d{2}-\d{2}\s*(?:through|to|[—–-])\s*\d{4}-\d{2}-\d{2}\s*$/i, "");
+  value = value.replace(/\s*\(\s*\d{4}-\d{2}-\d{2}\s*(?:through|to|[—–-])\s*\d{4}-\d{2}-\d{2}\s*\)\s*$/i, "");
+  value = payrollBriefText(value);
   value = value.replace(/^(?:(?:weekly|week)\s+)?(?:progress\s+)?brief$/i, "Progress brief");
   if (!value) return "Progress brief";
   return value[0].toUpperCase() + value.slice(1);
