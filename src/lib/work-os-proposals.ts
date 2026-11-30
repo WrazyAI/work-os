@@ -8,7 +8,7 @@ import {
 } from "@/lib/work-os";
 import { addDaysIso } from "@/lib/work-os-dates";
 import { randomUUID } from "node:crypto";
-import { activeSession } from "@/lib/work-os-workday";
+import { activeSession, recordSubstantiveSessionUpdate } from "@/lib/work-os-workday";
 import {
   audit,
   db,
@@ -1120,13 +1120,7 @@ export async function reviewWorkOsProposal(access: WorkOsAccess, proposalId: str
       await db().from("work_check_ins").update({ substantive: true }).eq("id", proposal.check_in_id as string);
     }
     if (["log_progress", "add_blocker", "complete_task", "reopen_task", "create_task", "archive_task", "delete_task", "add_subtask", "update_task"].includes(String(proposal.operation))) {
-      const { error: sessionError } = await db().from("work_sessions").update({
-        state: "active",
-        last_substantive_update_at: new Date().toISOString(),
-        updated_at: new Date().toISOString(),
-      }).eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
-        .in("state", ["clocked_in", "active", "paused", "eod_due"]);
-      if (sessionError) throw new Error(`record substantive proposal response: ${sessionError.message}`);
+      await recordSubstantiveSessionUpdate(access, null, new Date().toISOString());
     }
     await audit(access, "proposal.applied", "task_proposal", proposalId, { operation: proposal.operation });
     return withOutcome(data);

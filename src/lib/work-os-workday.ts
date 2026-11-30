@@ -14,7 +14,8 @@ import { lateReasonRequired, PROLONGED_ABSENCE_MINUTES } from "@/lib/work-os-lat
 import { materializePlanLocalTasks, type PlanTaskMaterialization } from "@/lib/work-os-local-tasks";
 import type { AttendanceProjection } from "@/modules/work-os/attendance";
 import { worktivityClockInChanged, worktivityIntervalReopenCandidate, worktivityIsoInstant, worktivityProjectionClockOutBoundary, worktivityRestarted } from "@/modules/work-os/worktivity-control";
-import { recordInactivityGap } from "@/lib/work-os-inactivity";
+import { inactivityAction, recordInactivityGap } from "@/lib/work-os-inactivity";
+import { getPool } from "@/lib/db/pool";
 
 type Json = Record<string, unknown>;
 const db = () => createAdminClient();
@@ -119,6 +120,19 @@ export async function activeSession(access: WorkOsAccess) {
   return data;
 }
 
+/** A work update advances cadence without ending a provider break or EOD. */
+export async function recordSubstantiveSessionUpdate(access: WorkOsAccess, sessionId: string | null, at: string) {
+  await getPool().query(`
+    update work_sessions
+       set state = case when state = 'clocked_in' then 'active' else state end,
+           last_substantive_update_at = greatest(last_substantive_update_at, $3::timestamptz),
+           updated_at = greatest(updated_at, $3::timestamptz)
+     where organization_id = $1 and person_id = $2
+       and state in ('clocked_in', 'active', 'paused', 'eod_due')
+       and ($4::uuid is null or id = $4)
+  `, [access.organizationId, access.personId, at, sessionId]);
+}
+
 async function unscheduledSessionContext(access: WorkOsAccess, at: Date) {
   const official = await currentWorkArrangement(access, at);
   if (official) return { timezone: official.timezone, shiftDate: localDateForTimezone(at, official.timezone) };
@@ -151,15 +165,28 @@ async function localWorkDate(access: WorkOsAccess, at = new Date()) {
   return { shiftDate: context.shiftDate, shift };
 }
 
-async function transitionToEodIfDue(access: WorkOsAccess, session: Record<string, any>, at: Date) {
+async function transitionToEodIfDue(access: WorkOsAccess, session: Record<string, any>, at: Date, closing = false) {
   if (!["clocked_in", "active", "paused"].includes(String(session.state)) || !session.scheduled_ends_at) return session;
   const dueAt = eodDueAt(session.scheduled_ends_at as string);
   if (!dueAt || at.getTime() < Date.parse(dueAt)) return session;
-  const { data, error } = await db().from("work_sessions").update({
-    state: "eod_due",
-    updated_at: at.toISOString(),
-  }).eq("organization_id", access.organizationId).eq("id", session.id as string)
-    .in("state", ["clocked_in", "active", "paused"]).select(SESSION_CAS_SELECT).maybeSingle();
+  // Settle any open break from the row being updated. A resume followed by
+  // another pause can leave the same state with different break timestamps.
+  const { data, error } = closing
+    ? await getPool().query(`
+        update work_sessions
+           set state = $4, updated_at = $3,
+               paused_seconds = case when state = 'paused' and paused_at is not null
+                 then coalesce(paused_seconds, 0) + greatest(0, round(extract(epoch from ($3::timestamptz - paused_at))))::int
+                 else paused_seconds end,
+               paused_at = case when state = 'paused' then null else paused_at end
+         where organization_id = $1 and id = $2 and state in ('clocked_in', 'active', 'paused')
+           and scheduled_ends_at <= $3::timestamptz + $5::int * interval '1 millisecond'
+         returning ${SESSION_CAS_SELECT}
+      `, [access.organizationId, session.id, at.toISOString(), "eod_due", EOD_LEAD_TIME_MS])
+        .then(({ rows }) => ({ data: rows[0], error: null }))
+    : await db().from("work_sessions").update({ state: "eod_due", updated_at: at.toISOString() })
+        .eq("organization_id", access.organizationId).eq("id", session.id as string)
+        .in("state", ["clocked_in", "active", "paused"]).select(SESSION_CAS_SELECT).maybeSingle();
   if (error) throw new Error(`persist EOD session state: ${error.message}`);
   if (data) {
     await audit(access, session.id as string, "eod_due", session.state as string, "eod_due", `eod_due:${session.id}:${session.scheduled_ends_at}`, at.toISOString(), { dueAt }, "system");
@@ -511,30 +538,80 @@ export async function syncWorktivitySession(access: WorkOsAccess, projection: At
       // This is the SAME interval: keep real deliveries and employee updates.
       // A due slot remains due; actual late delivery rebases the next deadline
       // without inventing a delivery here or replaying every missed slot.
-      const { data: reopened, error: reopenError } = await db().from("work_sessions").update({
-        state: "clocked_in",
-        source: "worktivity",
-        clocked_out_at: null,
-        clock_out_idempotency_key: null,
-        paused_at: null,
-        attendance_status: projection.status,
-        attendance_observed_at: projection.observedAt,
-        ...(shift ? { schedule_id: shift.scheduleId, scheduled_starts_at: shift.startsAt, scheduled_ends_at: shift.endsAt } : {}),
-        updated_at: projection.observedAt,
-      }).eq("organization_id", access.organizationId).eq("id", replayed.data.id)
-        .eq("state", "clocked_out").select("*");
-      if (reopenError) {
+      const prior = replayed.data;
+      const previousExitAt = worktivityIsoInstant(prior.clocked_out_at);
+      const canCloseOpenGap = inactivityAction({
+        status: projection.status,
+        activityObservedAt: projection.activityObservedAt,
+        now: new Date(projection.observedAt),
+        open: true,
+      }) === "close";
+      // Persist the reopen and its audit together. A failure to record the
+      // return leaves the closed interval available for the next sync to retry.
+      const reopened = await getPool().query(`
+        with reopened as (
+          update work_sessions
+             set state = 'clocked_in', source = 'worktivity', clocked_out_at = null,
+                 clock_out_idempotency_key = null, paused_at = null,
+                 attendance_status = $5, attendance_observed_at = $4, updated_at = $4,
+                 schedule_id = coalesce($6, schedule_id),
+                 scheduled_starts_at = coalesce($7, scheduled_starts_at),
+                 scheduled_ends_at = coalesce($8, scheduled_ends_at)
+           where organization_id = $1 and person_id = $2 and id = $3
+             and state = 'clocked_out' and correction_status is distinct from 'needs_correction'
+             and clock_out_idempotency_key is not distinct from $14
+           returning *
+        ), reopen_audit as (
+          insert into work_session_events
+            (organization_id, person_id, session_id, event_type, from_state, to_state,
+             source, observed_at, actor_user_id, idempotency_key, metadata)
+          select organization_id, person_id, id, 'worktivity_reopened', 'clocked_out', 'clocked_in',
+                 'worktivity', $4, $9, $10, $11
+            from reopened
+          on conflict do nothing
+        ), latest_inactivity as (
+          select event_type
+            from work_session_events
+           where organization_id = $1 and person_id = $2 and session_id = $3
+             and event_type in ('no_activity', 'activity_resumed')
+           order by observed_at desc
+           limit 1
+        ), open_inactivity as (
+          select 1 from latest_inactivity where event_type = 'no_activity'
+        ), return_audit as (
+          insert into work_session_events
+            (organization_id, person_id, session_id, event_type, from_state, to_state,
+             source, observed_at, actor_user_id, idempotency_key, metadata)
+          select r.organization_id, r.person_id, r.id, 'activity_resumed', 'clocked_in', 'clocked_in',
+                 'worktivity', $4, $9, $12, case when exists (select 1 from open_inactivity)
+                   then '{}'::jsonb else jsonb_build_object('previousClockedOutAt', $13::timestamptz) end
+            from reopened r
+           where exists (
+             select 1 from work_session_events e
+              where e.organization_id = r.organization_id and e.person_id = r.person_id and e.session_id = r.id
+                and e.event_type = 'clock_out' and e.observed_at = $13
+                and e.from_state is distinct from 'eod_due'
+           )
+             and ($15::boolean or not exists (select 1 from open_inactivity))
+          on conflict do nothing
+        )
+        select * from reopened
+      `, [
+        access.organizationId, access.personId, prior.id, projection.observedAt, projection.status,
+        shift?.scheduleId ?? null, shift?.startsAt ?? null, shift?.endsAt ?? null,
+        workOsActorUserId(access), `worktivity:reopen:${prior.id}:${projection.observedAt}`,
+        { providerStatus: projection.status, clockedInAt: providerInterval, previousClockedOutAt: prior.clocked_out_at, scheduleAttached: !!shift },
+        `worktivity:reopen-activity:${prior.id}:${previousExitAt}`, previousExitAt,
+        prior.clock_out_idempotency_key ?? null, canCloseOpenGap,
+      ]).catch((error: unknown) => {
         // Another path (e.g. a manual clock-in) may have opened a session
-        // between the active check and this update; the provider sync never
-        // fights an active session.
-        if (/duplicate|unique/i.test(reopenError.message)) return activeSession(access);
-        throw new Error(`reopen Worktivity work session: ${reopenError.message}`);
-      }
-      const row = (reopened ?? [])[0] as Record<string, any> | undefined;
+        // between the active check and the update.
+        if (error instanceof Error && "code" in error && error.code === "23505") return null;
+        throw error;
+      });
+      if (!reopened) return activeSession(access);
+      const row = reopened.rows[0];
       if (row) {
-        await audit(access, String(row.id), "worktivity_reopened", "clocked_out", "clocked_in",
-          `worktivity:reopen:${row.id}:${projection.observedAt}`, projection.observedAt,
-          { providerStatus: projection.status, clockedInAt: providerInterval, previousClockedOutAt: replayed.data.clocked_out_at, scheduleAttached: !!shift }, "worktivity");
         const action = projection.state === "paused" ? "pause" : "mark_active";
         return (await transitionSession(access, { action, observed_at: projection.observedAt },
           `worktivity:${action}:${row.id}:${projection.observedAt}`, "worktivity", true)).session;
@@ -563,6 +640,11 @@ export async function syncWorktivitySession(access: WorkOsAccess, projection: At
       observedAt: projection.observedAt,
     });
     if (boundary) {
+      // A confirmed provider punch can arrive without a workday read in the
+      // final ten minutes. Use the punch time, not the later poll time.
+      if (projection.status === "clock_out" && !boundary.inferred) {
+        await transitionToEodIfDue(access, existing, new Date(boundary.at), true);
+      }
       return (await transitionSession(access, {
         action: "clock_out", observed_at: boundary.at, extended_acknowledged: true,
         worktivity_clock_out_inferred: boundary.inferred,
