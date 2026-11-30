@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { checkInCadenceOverridden, checkInIntervalMs, decideWorkdayPrompt, dedupePlanCandidates, firstFollowUpAt, firstFollowUpMinutes, MAX_DAILY_PLAN_ITEMS, nextFallbackAfterDelivery, nextSessionState, PLAN_ITEM_DRAFT_HEADROOM, planningPromptAnswered, prioritizePlanCandidates, promptInstant, suppressPromptForSubmittedEod } from "../src/modules/work-os/workday";
@@ -418,12 +419,12 @@ async function recapSessionFixture() {
       first_follow_up_at timestamptz, next_fallback_at timestamptz, last_prompt_kind text, last_prompt_at timestamptz,
       last_substantive_update_at timestamptz, check_in_interval_minutes int, snoozed_until timestamptz,
       late_acknowledged_at timestamptz, late_reason text, late_reason_provided_at timestamptz,
-      exception_acknowledged_at timestamptz, exception_reason text, created_by uuid,
+      exception_acknowledged_at timestamptz, exception_reason text, extended_acknowledged_at timestamptz, created_by uuid,
       created_at timestamptz default '2026-11-06T18:00Z', updated_at timestamptz
     );
     create unique index active_session on work_sessions(organization_id,person_id) where state in ('clocked_in','active','paused','eod_due');
     create table work_session_events (organization_id uuid,person_id uuid,session_id uuid,event_type text,from_state text,to_state text,
-      source text,observed_at timestamptz,actor_user_id uuid,idempotency_key text unique,metadata jsonb);
+      source text,observed_at timestamptz,recorded_at timestamptz default now(),actor_user_id uuid,idempotency_key text unique,metadata jsonb);
     create table work_employee_onboarding (organization_id uuid,person_id uuid,timezone text);
     create table work_schedules (organization_id uuid,person_id uuid,active boolean,effective_from date);
     create table work_schedule_exceptions (organization_id uuid,person_id uuid,exception_date date);
@@ -491,6 +492,120 @@ const resumedProjection = {
   source: "worktivity", stale: false, state: "active", status: "working",
   clockedInAt: "2026-11-06T15:32:12Z", observedAt: "2026-11-06T17:45:00Z",
 } as AttendanceProjection;
+
+test("returning to the same provider interval records an activity return after an early exit", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.exec(`create table work_people (id uuid primary key, display_name text not null);
+      alter table work_session_events add column id uuid primary key default gen_random_uuid();`);
+    await f.database.query("insert into work_people values ($1, 'David')", [planPerson]);
+    for (const name of [
+      "0075_work_cosmos_timebot_notifications", "0076_work_timebot_inactive",
+      "0077_work_timebot_no_activity", "0087_work_timebot_reopened_activity",
+    ]) {
+      await f.database.exec(await readFile(`supabase/migrations/${name}.sql`, "utf8"));
+    }
+    await f.database.query(`insert into work_session_events
+      (organization_id,person_id,session_id,event_type,from_state,to_state,observed_at)
+      values ($1,$2,$3,'clock_out','active','clocked_out','2026-11-06T15:45Z')`, [planOrg, planPerson, planSession]);
+    await f.database.exec(`alter table work_session_events add constraint fail_return check (event_type <> 'activity_resumed')`);
+    await assert.rejects(syncWorktivitySession(planAccess, resumedProjection), /fail_return/);
+    const unchanged = await f.database.query("select state from work_sessions where id=$1", [planSession]);
+    assert.deepEqual(unchanged.rows, [{ state: "clocked_out" }], "a failed event must leave the reopen retryable");
+    await f.database.exec("alter table work_session_events drop constraint fail_return");
+    await syncWorktivitySession(planAccess, resumedProjection);
+    await syncWorktivitySession(planAccess, resumedProjection);
+    const returns = await f.database.query(`select from_state,to_state from work_session_events where event_type='activity_resumed'`);
+    assert.deepEqual(returns.rows, [{ from_state: "clocked_in", to_state: "clocked_in" }]);
+    const outbox = await f.database.query<{ event_type: string; previous_observed_at: Date | null }>(
+      "select event_type,previous_observed_at from work_notification_outbox order by enqueue_seq",
+    );
+    assert.deepEqual(outbox.rows.map((row) => [row.event_type, promptInstant(row.previous_observed_at)]),
+      [["clock_out", null], ["activity_resumed", "2026-11-06T15:45:00.000Z"]]);
+  } finally { await f.close(); }
+});
+
+test("a provider clock-out during the EOD window advances the session before closing it", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.exec("update work_sessions set state='paused',paused_at='2026-11-06T20:50Z',clocked_out_at=null");
+    const closed = await syncWorktivitySession(planAccess, {
+      ...resumedProjection, state: "off_shift", status: "clock_out",
+      clockedOutAt: "2026-11-06T20:55Z", observedAt: "2026-11-06T20:56Z",
+    });
+    const exits = await f.database.query(`select from_state from work_session_events where event_type='clock_out'`);
+    assert.deepEqual(exits.rows, [{ from_state: "eod_due" }]);
+    assert.equal(closed.paused_seconds, 300, "closing through EOD must retain the final break");
+  } finally { await f.close(); }
+});
+
+test("reopening does not end an existing inactivity gap until a fresh sample arrives", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.query(`insert into work_session_events
+      (organization_id,person_id,session_id,event_type,from_state,to_state,observed_at)
+      values ($1,$2,$3,'no_activity','active','active','2026-11-06T15:40Z'),
+             ($1,$2,$3,'clock_out','active','clocked_out','2026-11-06T15:45Z')`, [planOrg, planPerson, planSession]);
+    await syncWorktivitySession(planAccess, { ...resumedProjection, activityObservedAt: "2026-11-06T15:35Z" });
+    const returns = "select observed_at from work_session_events where event_type='activity_resumed'";
+    assert.deepEqual((await f.database.query(returns)).rows, []);
+    await syncWorktivitySession(planAccess, { ...resumedProjection, observedAt: "2026-11-06T17:47Z", activityObservedAt: "2026-11-06T17:46Z" });
+    const actual = await f.database.query<{ observed_at: Date }>(returns);
+    assert.deepEqual(actual.rows.map((row) => promptInstant(row.observed_at)), ["2026-11-06T17:47:00.000Z"]);
+  } finally { await f.close(); }
+});
+
+test("EOD clock-out accounts for the latest break when a new pause raced the attendance read", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.exec("update work_sessions set state='paused',paused_at='2026-11-06T20:50Z',clocked_out_at=null");
+    const pool = globalThis.__workOsPgPool!;
+    let interleaved = false;
+    globalThis.__workOsPgPool = { query: async (sql: string, values?: unknown[]) => {
+      if (!interleaved && sql.trimStart().toLowerCase().startsWith("update") && values?.includes("eod_due")) {
+        interleaved = true;
+        await f.database.exec("update work_sessions set paused_at='2026-11-06T20:54Z',paused_seconds=120");
+      }
+      return pool.query(sql, values);
+    } } as never;
+    const closed = await syncWorktivitySession(planAccess, {
+      ...resumedProjection, state: "off_shift", status: "clock_out",
+      clockedOutAt: "2026-11-06T20:55Z", observedAt: "2026-11-06T20:56Z",
+    });
+    assert.equal(interleaved, true);
+    assert.equal(closed.paused_seconds, 180);
+  } finally { await f.close(); }
+});
+
+test("an inferred provider exit in the EOD window does not classify itself as end of day", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.exec("update work_sessions set state='active',clocked_out_at=null");
+    await syncWorktivitySession(planAccess, {
+      ...resumedProjection, state: "off_shift", status: "yet_to_start",
+      clockedOutAt: null, observedAt: "2026-11-06T20:56Z",
+    });
+    const exits = await f.database.query(`select from_state from work_session_events where event_type='clock_out'`);
+    assert.deepEqual(exits.rows, [{ from_state: "active" }]);
+  } finally { await f.close(); }
+});
+
+test("recording substantive work on break leaves one pause and one provider resume", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.exec("update work_sessions set state='active',clocked_out_at=null");
+    const paused = { ...resumedProjection, state: "paused", status: "break" } as const;
+    await syncWorktivitySession(planAccess, paused);
+    const workday = await import("../src/lib/work-os-workday");
+    await workday.recordSubstantiveSessionUpdate(planAccess, planSession, "2026-11-06T17:46:00Z");
+    const row = await syncWorktivitySession(planAccess, { ...paused, observedAt: "2026-11-06T17:47Z" });
+    assert.equal(promptInstant(row.last_substantive_update_at), "2026-11-06T17:46:00.000Z");
+    assert.equal(row.state, "paused");
+    await syncWorktivitySession(planAccess, { ...resumedProjection, observedAt: "2026-11-06T17:50Z" });
+    const events = await f.database.query("select event_type from work_session_events order by observed_at");
+    assert.deepEqual(events.rows, [{ event_type: "pause" }, { event_type: "resume" }]);
+  } finally { await f.close(); }
+});
 
 function sessionPrompt(row: Record<string, any>, at = "2026-11-06T17:46:00Z", planConfirmedAt: string | null = null) {
   return decideWorkdayPrompt({

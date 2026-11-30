@@ -11,6 +11,7 @@ const migrations = [
   readFileSync("supabase/migrations/0075_work_cosmos_timebot_notifications.sql", "utf8"),
   readFileSync("supabase/migrations/0076_work_timebot_inactive.sql", "utf8"),
   readFileSync("supabase/migrations/0077_work_timebot_no_activity.sql", "utf8"),
+  readFileSync("supabase/migrations/0087_work_timebot_reopened_activity.sql", "utf8"),
 ];
 
 const SCHEMA = `
@@ -26,6 +27,7 @@ const SCHEMA = `
       from_state text,
       source text not null default 'desktop',
       observed_at timestamptz not null,
+      metadata jsonb not null default '{}',
       recorded_at timestamptz not null default now()
     );
   `;
@@ -47,6 +49,35 @@ async function freshDbWithOrg() {
 }
 
 const ago = (minutes) => new Date(Date.now() - minutes * 60_000).toISOString();
+
+test("a reopened interval's activity return carries the early exit time on enqueue and recovery", async () => {
+  const db = await freshDb();
+  try {
+    const ids = await seed(db);
+    const exitAt = ago(10);
+    const exit = await addEvent(db, ids, "clock_out", exitAt, "active");
+    const resumed = await db.query(
+      `insert into work_session_events (organization_id, person_id, session_id, event_type, observed_at, metadata)
+       values ($1,$2,$3,'activity_resumed',$4,jsonb_build_object('previousClockedOutAt',$5::text)) returning id`,
+      [ids.organizationId, ids.personId, ids.sessionId, ago(5), exitAt],
+    );
+    const eventId = resumed.rows[0].id;
+    for (const recover of [false, true]) {
+      if (recover) {
+        await db.query("delete from work_notification_outbox where session_event_id = $1", [eventId]);
+        await db.query("select work_reconcile_timebot_outbox($1,50)", [ago(60)]);
+      }
+      const rows = await db.query(
+        "select event_type, previous_observed_at from work_notification_outbox where session_event_id in ($1,$2) order by enqueue_seq",
+        [exit, eventId],
+      );
+      assert.deepEqual(rows.rows.map((row) => row.event_type), ["clock_out", "activity_resumed"]);
+      assert.equal(rows.rows[1].previous_observed_at?.toISOString(), exitAt);
+    }
+  } finally {
+    await db.close();
+  }
+});
 
 async function seed(db) {
   const org = await db.query("insert into work_organizations (name, slug) values ('Wrazy', 'wrazy') returning id");

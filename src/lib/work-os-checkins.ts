@@ -15,6 +15,7 @@ import type { WorkOsAccess } from "@/lib/work-os-api";
 import { recordWorkMemory, buildMemoryPromptBlock, memoryEnabled } from "@/lib/work-memory";
 import { buildTodaySnapshot } from "@/lib/work-memory-today";
 import { AI_TIMEOUTS, AI_TOKEN_BUDGETS, aiRequestBody, CHECK_IN_MODEL, recordAiUsage } from "@/lib/work-os-ai-model";
+import { recordSubstantiveSessionUpdate } from "@/lib/work-os-workday";
 
 const OPENROUTER_URL = process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1/chat/completions";
 const CHECK_IN_TIMEOUT_MS = AI_TIMEOUTS.checkIn;
@@ -262,7 +263,7 @@ export async function createWorkOsCheckIn(access: WorkOsAccess, body: Json) {
     },
   );
   if (activeSession?.id && (input || confirmedExisting)) {
-    await db().from("work_sessions").update({ state: "active", last_substantive_update_at: now.toISOString(), updated_at: now.toISOString() }).eq("id", activeSession.id);
+    await recordSubstantiveSessionUpdate(access, String(activeSession.id), now.toISOString());
   }
   return { checkIn, proposals };
 }
