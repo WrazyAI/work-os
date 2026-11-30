@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { adminFetch } from "../api";
+import { PayrollSources } from "./PayrollSources";
 import type { PayrollQuestionTurn, PayrollReview } from "@/modules/work-os/payroll/contracts";
 
 export function PayrollQuestions({ review }: { review: PayrollReview }) {
@@ -43,7 +44,7 @@ export function PayrollQuestions({ review }: { review: PayrollReview }) {
       {history.data?.items.map((turn) => (
         <article key={turn.id}>
           <p><strong>{turn.question}</strong></p>
-          {turn.blocks.map((block, index) => <p key={index}>{block.text} {block.citations.length ? <small>({block.citations.map((citation) => `${citation.type}:${citation.id}`).join(", ")})</small> : null}</p>)}
+          {turn.blocks.map((block, index) => <div key={index}><p>{block.text}</p><PayrollSources reviewId={review.id} citations={block.citations} labels={review.sourceLabels} /></div>)}
           {turn.limitations.length ? <p className="payroll-muted">{turn.limitations.join(" ")}</p> : null}
         </article>
       ))}

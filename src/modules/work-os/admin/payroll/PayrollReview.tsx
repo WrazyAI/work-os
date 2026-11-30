@@ -7,9 +7,12 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { payrollPayDateForThrough } from "@wrazy/work-os-shared/payroll/window";
 import { Notice, Skeleton } from "../ui";
 import { payrollApi, payrollKeys } from "./api";
+import { applyOptimisticFindingDecision, pageOf } from "./optimistic";
 import { PayrollReviewView } from "./PayrollReviewView";
 import { payrollReviewHref, payrollWorkspaceHref } from "./paths";
-import type { PayrollReview as Review } from "@/modules/work-os/payroll/contracts";
+import type {
+  Page, PayrollDayResult, PayrollFinding, PayrollReview as Review,
+} from "@/modules/work-os/payroll/contracts";
 
 export default function PayrollReview({ personId, payDate, reviewId, displayName, initialFrom, initialThrough }: {
   personId: string; payDate: string; reviewId: string | null; displayName: string;
@@ -134,14 +137,31 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
           }
         }}
         onDecide={findings.isSuccess && !findings.isPlaceholderData && !running && !record.approval
-          && !record.evidenceChangedSinceApproval && record.status !== "approved" && record.status !== "stale" ? async (key, action, note, token) => {
-          if (busy) return;
-          setBusy(true);
+          && !record.evidenceChangedSinceApproval && record.status !== "approved" && record.status !== "stale" ? async (key, action, token, correction) => {
+          const reviewKey = payrollKeys.review(record.id);
+          const daysKey = [...payrollKeys.days(record.id), revision] as const;
+          const findingsKey = payrollKeys.findings(record.id, revision, "", null);
+          const currentReview = cache.getQueryData<Review>(reviewKey) ?? record;
+          const daysPage = cache.getQueryData<Page<PayrollDayResult>>(daysKey);
+          const findingsPage = cache.getQueryData<Page<PayrollFinding>>(findingsKey);
+          if (daysPage && findingsPage) {
+            const next = applyOptimisticFindingDecision(currentReview, daysPage.items, findingsPage.items, { findingKey: key, action, correction });
+            if (next) {
+              cache.setQueryData(reviewKey, next.review);
+              cache.setQueryData(daysKey, pageOf(next.days, daysPage));
+              cache.setQueryData(findingsKey, pageOf(next.findings, findingsPage));
+            }
+          }
           try {
-            const updated = await payrollApi.decide(record.id, { ...token, requestKey: crypto.randomUUID(), findingIds: [key], action, note });
-            cache.setQueryData(payrollKeys.review(record.id), updated);
+            const updated = await payrollApi.decide(record.id, {
+              ...token, requestKey: crypto.randomUUID(), findingIds: [key], action, correction,
+            });
+            cache.setQueryData(reviewKey, updated);
             await refresh();
-          } finally { setBusy(false); }
+          } catch (issue) {
+            await refresh();
+            throw issue;
+          }
         } : undefined}
       />
       {record.approval ? <div className="payroll-actions payroll-review-nav">

@@ -1,5 +1,6 @@
 import { AI_TIMEOUTS, AI_TOKEN_BUDGETS, aiRequestBody, recordAiUsage } from "@/lib/work-os-ai-model";
 import type { PayrollAiPolicy } from "@/lib/work-os-payroll-ai";
+import { PAYROLL_DATE_RULE, payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
 import type {
   PayrollCitation, PayrollScope, PayrollSourceManifest, PayrollWeekBrief, PayrollWeekSources,
 } from "@/modules/work-os/payroll/contracts";
@@ -218,9 +219,10 @@ export async function advancePayrollWeekBrief(
               "Never invent a source, person, date, task or completion.",
               "Every summary, theme and open item must cite at least one supplied source with its exact id and revision.",
               "Use at most five themes, four open items and four gaps. Keep the summary to two or three sentences.",
+              PAYROLL_DATE_RULE,
             ].join("\n"),
           },
-          { role: "user", content: `Week ${sources.week} (${sources.from} through ${sources.through}). Sources:\n\n${sourceText}` },
+          { role: "user", content: `Week ${sources.week} (${payrollDateRange(sources.from, sources.through)}). Sources:\n\n${sourceText}` },
         ],
         tools: [briefTool()],
         tool_choice: { type: "function", function: { name: "recordWeekBrief" } },

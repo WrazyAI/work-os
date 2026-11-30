@@ -18,6 +18,42 @@ export type PayrollCitation = {
   type: "interval" | "task" | "output" | "day" | "finding" | "brief" | "approval";
   id: string; revision: number;
 };
+export type PayrollCitationSummary = {
+  type: PayrollCitation["type"]; id: string; revision: number;
+  /** Readable source name, for example "Recap · November 19, 2026 · 2:07–3:12 PM". */
+  label: string;
+  title: string;
+  subtitle: string | null;
+  status: string | null;
+};
+export type PayrollRecapEvidence = {
+  id: string; windowStart: string; windowEnd: string; label: string; timezone: string;
+  generationStatus: string; reviewStatus: string; reviewSource: ReviewSource | null;
+  reviewVersion: number; payrollDate: string | null;
+  headline: string; detail: string; activities: string[]; workflow: string[]; uncertainties: string[];
+  employeeFeedback: string | null; failureReason: string | null; reviewedAt: string | null;
+  evidenceExpired: boolean;
+  coverage: { framesRecorded: number | null; framesAnalyzed: number | null } | null;
+  evidence: { summaryId: string | null; capturedAt: string; visibleApp: string | null;
+    frameSummary: string | null; usedInModel: boolean; retained: boolean }[];
+};
+export type PayrollTaskEvidence = {
+  id: string; title: string; status: string; completed: boolean;
+  dueDate: string | null; url: string | null;
+};
+export type PayrollOutputEvidence = {
+  id: string; title: string; summary: string; provider: string; occurredAt: string;
+  artifactUrl: string | null; evidenceClass: string;
+};
+export type PayrollEvidenceCard =
+  | { kind: "recap"; citation: PayrollCitation; summary: PayrollCitationSummary; recap: PayrollRecapEvidence }
+  | { kind: "task"; citation: PayrollCitation; summary: PayrollCitationSummary; task: PayrollTaskEvidence }
+  | { kind: "output"; citation: PayrollCitation; summary: PayrollCitationSummary; output: PayrollOutputEvidence }
+  | { kind: "day"; citation: PayrollCitation; summary: PayrollCitationSummary; day: PayrollDayResult }
+  | { kind: "finding"; citation: PayrollCitation; summary: PayrollCitationSummary; finding: PayrollFinding }
+  | { kind: "brief"; citation: PayrollCitation; summary: PayrollCitationSummary; brief: PayrollWeekBrief }
+  | { kind: "approval"; citation: PayrollCitation; summary: PayrollCitationSummary; approval: PayrollApproval }
+  | { kind: "unavailable"; citation: PayrollCitation; summary: PayrollCitationSummary; reason: string };
 export type ReviewSource = "employee" | "admin" | "payroll_auto";
 export type PayrollFeatureState = { enabled: boolean; autoApprove: boolean; providerReady: boolean; modelsReady: boolean };
 export type Page<T> = { items: T[]; total: number; nextCursor: string | null };
@@ -80,7 +116,9 @@ export type PayrollDayInput = {
 export type PayrollPartition = { span: Span; category: Category; findingKey: string | null }[];
 export type FindingDecision = {
   requestKey: string; findingKey: string; sourceHash: string;
-  action: "payable" | "excluded" | "acknowledged"; note: string;
+  action: "payable" | "excluded" | "acknowledged" | "corrected"; note: string;
+  /** A bounded correction chosen for a structural finding. */
+  correction?: string;
 };
 export type PayrollDayResult = {
   id: string | null; scope: PayrollScope; date: string; week: 1 | 2;
@@ -134,6 +172,9 @@ export type PayrollReview = {
   firstExportAt: string | null; evidenceChangedSinceApproval: boolean; providerVerifiedAt: string | null;
   /** Safe count context for the admin header; never raw recap sources. */
   recapStats?: { employeeReviewed: number; autoApproved: number; pending: number };
+  /** Readable names for cited evidence, keyed by `type:id`. The full card is
+   * read on demand through the citation route. */
+  sourceLabels?: Record<string, PayrollCitationSummary>;
   /** Provider app usage frozen with this analysis. Context only, never hours. */
   apps?: PayrollAppContext | null;
 };

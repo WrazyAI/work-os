@@ -486,6 +486,7 @@ const INTERVAL_SYSTEM_PROMPT = [
   "A merged pull request, a passing workflow, or a deployment is not task completion; never extend recorded activity to outcomes it does not record.",
   "The recap is useful to a manager later, so be concrete about apps, tools, artifacts, and the apparent work context.",
   "Write for scanning, never as one dense paragraph: a one-line headline, a short lead of one to three sentences, then short activity bullets. Keep every sentence and bullet brief.",
+  "Write dates as Month D, YYYY (for example, September 19, 2026). Never use ISO or numeric-only dates.",
 ].join("\n");
 
 /** Recall query for interval memory: the day's stated focus plus the interval's

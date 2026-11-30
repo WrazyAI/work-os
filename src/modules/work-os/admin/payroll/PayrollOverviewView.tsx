@@ -1,3 +1,4 @@
+import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import type { PayrollRosterPage } from "@/modules/work-os/payroll/contracts";
 import Link from "next/link";
 import { payrollReviewHref, payrollWorkspaceHref } from "./paths";
@@ -18,8 +19,8 @@ export function PayrollOverviewView({ page, payDate, tab = "records", filtered =
         <div className="payroll-actions"><Link className="primary" href={payrollWorkspaceHref("audits", payDate, true)}>New audit</Link></div>
       </header>
       <div className="payroll-meta">
-        <span>Period {page.period.from} — {page.period.through}</span>
-        <span>Pay date {payDate}</span>
+        <span>Period {payrollDateRange(page.period.from, page.period.through)}</span>
+        <span>Pay date {payrollFullDate(payDate)}</span>
         <span>Approved records {page.counts.approved ?? 0}</span>
       </div>
       <div className="payroll-panel">

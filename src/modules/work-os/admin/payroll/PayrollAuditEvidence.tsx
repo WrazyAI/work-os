@@ -1,5 +1,6 @@
-import type { PayrollDayResult, PayrollFinding, Span } from "@/modules/work-os/payroll/contracts";
-import { PayrollSources } from "./PayrollBrief";
+import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
+import type { PayrollCitationSummary, PayrollDayResult, PayrollFinding, Span } from "@/modules/work-os/payroll/contracts";
+import { PayrollSources } from "./PayrollSources";
 
 function spanLabel(span: Span | null, timezone: string) {
   if (!span || !Number.isFinite(span.startMs) || !Number.isFinite(span.endMs)) return "Unavailable";
@@ -16,7 +17,7 @@ export function PayrollAuditDays({ days, timezone }: { days: PayrollDayResult[];
       <p>Expand a day to see how its recorded time was reconciled. Missing activity coverage is not treated as inactivity.</p>
       {days.length ? days.map((day) => (
         <details className="payroll-day" key={day.date}>
-          <summary><strong>{day.date}</strong> · {day.minutes.recorded} min recorded · {day.minutes.recommended} min recommended
+          <summary><strong>{payrollFullDate(day.date)}</strong> · {day.minutes.recorded} min recorded · {day.minutes.recommended} min recommended
             {day.blockers.length ? " · correction needed" : day.minutes.held ? ` · ${day.minutes.held} min held` : ""}</summary>
           <dl className="payroll-day-totals">
             <div><dt>Eligible recorded</dt><dd>{day.minutes.eligibleTracked} min</dd></div>
@@ -55,9 +56,10 @@ const labels: Record<PayrollFinding["kind"], string> = {
   source_conflict: "Source conflict",
 };
 
-export function PayrollAuditFinding({ finding, timezone, busy, onDecide, onError }: {
-  finding: PayrollFinding; timezone: string; busy: boolean;
-  onDecide?: (key: string, action: PayrollFindingAction, note: string) => void;
+export function PayrollAuditFinding({ finding, timezone, busy, reviewId, sourceLabels, onDecide, onError }: {
+  finding: PayrollFinding; timezone: string; busy: boolean; reviewId: string;
+  sourceLabels?: Record<string, PayrollCitationSummary>;
+  onDecide?: (key: string, action: PayrollFindingAction) => void;
   onError?: string;
 }) {
   const actions: { action: PayrollFindingAction; label: string }[] = finding.requiredAction === "decide"
@@ -68,30 +70,19 @@ export function PayrollAuditFinding({ finding, timezone, busy, onDecide, onError
     <li className="payroll-finding">
       <div className="payroll-finding-heading">
         <strong>{labels[finding.kind]}</strong>
-        <span>{finding.date} · {finding.span ? `${spanLabel(finding.span, timezone)} · ` : ""}
+        <span>{payrollFullDate(finding.date)} · {finding.span ? `${spanLabel(finding.span, timezone)} · ` : ""}
           {finding.minutes === 0 && finding.durationMs > 0 ? "Under 1 min" : `${finding.minutes} min`}</span>
         <span>{finding.status.replaceAll("_", " ")}{open && finding.blocksApproval ? " · blocks approval" : ""}</span>
       </div>
       <p>{finding.reason}</p>
-      <PayrollSources citations={finding.citations} />
-      {open && finding.requiredAction === "correct" ? <p>Correct the source record, then re-analyze this period.</p> : null}
+      <PayrollSources reviewId={reviewId} citations={finding.citations} labels={sourceLabels} />
+      {open && finding.requiredAction === "correct" ? <p>Choose a correction on the payroll review to resolve this structural finding.</p> : null}
       {onDecide && open && actions.length ? (
-        <details>
-          <summary>Record decision</summary>
-          <form className="payroll-finding-form" onSubmit={(event) => {
-            event.preventDefault();
-            const action = (event.nativeEvent as SubmitEvent).submitter?.getAttribute("value");
-            const selected = actions.find((item) => item.action === action);
-            const note = String(new FormData(event.currentTarget).get("note") ?? "").trim();
-            if (selected && note) onDecide(finding.key, selected.action, note);
-          }}>
-            <label>Reason <input name="note" required pattern={".*\\S.*"} maxLength={500} disabled={busy} /></label>
-            <div className="payroll-actions">{actions.map(({ action, label }) => (
-              <button key={action} type="submit" value={action} disabled={busy}>{label}</button>
-            ))}</div>
-            {onError ? <p className="payroll-blocker" role="alert">{onError}</p> : null}
-          </form>
-        </details>
+        <div className="payroll-actions">{actions.map(({ action, label }) => (
+          <button key={action} type="button" disabled={busy} onClick={() => onDecide(finding.key, action)}>{label}</button>
+        ))}
+          {onError ? <p className="payroll-blocker" role="alert">{onError}</p> : null}
+        </div>
       ) : null}
     </li>
   );

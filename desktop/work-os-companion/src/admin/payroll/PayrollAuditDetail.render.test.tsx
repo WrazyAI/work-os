@@ -13,7 +13,7 @@ const period = {
 describe("native payroll week brief", () => {
   it("presents the week, dates, grounding and structured observations", () => {
     const markup = renderToStaticMarkup(createElement(PayrollWeekBriefCard, {
-      period,
+      organizationId: "org", reviewId: "review", period,
       brief: {
         week: 1, status: "ready", title: "Queue and review",
         summary: "Reviewed the support queue.", summaryCitations: [{ type: "interval", id: "recap-7", revision: 3 }],
@@ -23,7 +23,7 @@ describe("native payroll week brief", () => {
     }));
     expect(markup).toContain('class="payroll-brief-week"');
     expect(markup).toContain("Week 1");
-    expect(markup).toContain("Nov 1, 2026 – Nov 7, 2026");
+    expect(markup).toContain("November 1, 2026 – November 7, 2026");
     expect(markup).toContain("Grounded in 1 source");
     expect(markup).toContain('class="payroll-brief-observation"');
     expect(markup).toContain("Confirm staging.");
@@ -32,7 +32,7 @@ describe("native payroll week brief", () => {
 
   it("drops repeated week/date titles and inline citation plumbing", () => {
     const markup = renderToStaticMarkup(createElement(PayrollWeekBriefCard, {
-      period,
+      organizationId: "org", reviewId: "review", period,
       brief: {
         week: 1, status: "ready", title: "Week 1 progress brief — 2026-11-01 through 2026-11-07",
         summary: "Reviewed the queue [interval:recap-7@3; interval:recap-8@2] and documented the result.",

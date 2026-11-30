@@ -5,15 +5,18 @@ import { WorkOsConflictError, WorkOsValidationError, type WorkOsAccess } from "@
 import { loadPayrollSourceToken, readPayrollSourceToken, verifyPayrollSourceToken } from "@/lib/work-os-payroll-freshness";
 import { buildStoredPayrollPeriod } from "@/lib/work-os-payroll-period";
 import { payrollIsStandardWindow, payrollPartialWindowBlocker, payrollPeriodHasEnded } from "@wrazy/work-os-shared/payroll/window";
+import { payrollCorrectionOption } from "@wrazy/work-os-shared/payroll/corrections";
+import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { localDateForTimezone } from "@/modules/work-os/companion";
 import { applyPayrollDecisions } from "@/lib/work-os-payroll-hours";
+import { loadPayrollSourceLabels } from "@/lib/work-os-payroll-citations";
 import type {
   FindingDecision, PayrollApproval, PayrollCommand, PayrollDayResult, PayrollFinding,
   PayrollReview, PayrollScope, PayrollTotals, Span,
 } from "@/modules/work-os/payroll/contracts";
 
 type Row = Record<string, unknown>;
-type Action = "payable" | "excluded" | "acknowledged";
+type Action = "payable" | "excluded" | "acknowledged" | "corrected";
 
 export async function payrollFindingBlockers(client: PoolClient, scope: PayrollScope, review: Row) {
   const { rows: [row] } = await client.query(`SELECT
@@ -145,7 +148,7 @@ export async function loadPayrollReview(access: WorkOsAccess, reviewId: string):
     const blockers = payrollIsStandardWindow(period.payDate, period.from, period.through)
       ? (payrollPeriodHasEnded(period.through, localDateForTimezone(new Date(), String(review.timezone)))
         ? []
-        : [`This payroll period has not ended (${period.through}). Approval is available after it ends.`])
+        : [`This payroll period has not ended (${payrollFullDate(period.through)}). Approval is available after it ends.`])
       : [payrollPartialWindowBlocker(period.from, period.through)];
     if (findingBlockers?.legacyDeduction) blockers.push(LEGACY_LOW_EVIDENCE_BLOCKER);
     let status = review.status;
@@ -176,6 +179,7 @@ export async function loadPayrollReview(access: WorkOsAccess, reviewId: string):
         autoApproved: Number(recapStatsRow?.auto_approved ?? 0),
         pending: Number(recapStatsRow?.pending ?? 0),
       },
+      sourceLabels: await loadPayrollSourceLabels(access, reviewId),
       apps: Array.isArray(object(revisionToken?.apps_summary).items)
         ? object(revisionToken?.apps_summary) as unknown as PayrollReview["apps"]
         : null,
@@ -189,7 +193,7 @@ function verifyCommand(review: Row, command: PayrollCommand): void {
   if (String(review.source_hash ?? "") !== command.sourceHash) throw new WorkOsConflictError("The payroll source evidence changed.", "source_hash_conflict");
 }
 
-async function applyCommand(client: PoolClient, scope: PayrollScope, review: Row, findingKeys: string[], action: Action, note: string, requestKey: string, actor: string, decisionKind: "payable" | "excluded" | "acknowledged" | "adjusted"): Promise<void> {
+async function applyCommand(client: PoolClient, scope: PayrollScope, review: Row, findingKeys: string[], action: Action, note: string, requestKey: string, actor: string, decisionKind: "payable" | "excluded" | "acknowledged" | "corrected" | "adjusted", correction?: string): Promise<void> {
   const findings = (await client.query(`SELECT * FROM work_payroll_findings WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3 AND finding_key=ANY($4::text[])`,
     [scope.organizationId, review.id, review.analysis_revision, findingKeys])).rows as Row[];
   if (findings.length !== findingKeys.length) throw new WorkOsValidationError("One or more payroll findings no longer exist.");
@@ -197,14 +201,21 @@ async function applyCommand(client: PoolClient, scope: PayrollScope, review: Row
     [scope.organizationId, review.id, review.analysis_revision])).rows as Row[];
   const decisionsByDay = new Map<string, FindingDecision[]>();
   for (const finding of findings) {
-    if (finding.kind === "low_evidence" && action !== "acknowledged") throw new WorkOsConflictError("Low evidence is informational; decide the individual gaps instead.");
-    if (finding.kind === "break" || finding.kind === "outside_window") throw new WorkOsConflictError("Break and outside-window time require a manual adjustment, not a finding decision.");
-    if (finding.required_action === "correct") throw new WorkOsConflictError("Structural payroll findings require source correction.");
-    if (action === "acknowledged" && finding.effect !== "acknowledge") throw new WorkOsConflictError("A held interval cannot only be acknowledged.");
-    if (action === "payable" && finding.kind === "break") throw new WorkOsConflictError("Break time is already excluded.");
+    if (action === "corrected") {
+      if (finding.required_action !== "correct") throw new WorkOsConflictError("Only structural payroll findings accept a correction.");
+      if (!payrollCorrectionOption(finding.kind as PayrollFinding["kind"], correction)) {
+        throw new WorkOsConflictError("Choose a valid correction for this payroll finding.");
+      }
+    } else {
+      if (finding.kind === "low_evidence" && action !== "acknowledged") throw new WorkOsConflictError("Low evidence is informational; decide the individual gaps instead.");
+      if (finding.kind === "break" || finding.kind === "outside_window") throw new WorkOsConflictError("Break and outside-window time require a manual adjustment, not a finding decision.");
+      if (finding.required_action === "correct") throw new WorkOsConflictError("Structural payroll findings require a correction, not a payable or excluded decision.");
+      if (action === "acknowledged" && finding.effect !== "acknowledge") throw new WorkOsConflictError("A held interval cannot only be acknowledged.");
+      if (action === "payable" && finding.kind === "break") throw new WorkOsConflictError("Break time is already excluded.");
+    }
     const decision: FindingDecision = {
       requestKey: `${requestKey}:${String(finding.finding_key)}`, findingKey: String(finding.finding_key),
-      sourceHash: String(finding.source_hash), action, note,
+      sourceHash: String(finding.source_hash), action, note, correction,
     };
     const key = String(finding.day_id);
     decisionsByDay.set(key, [...(decisionsByDay.get(key) ?? []), decision]);
@@ -259,12 +270,17 @@ function dayNeedsReview(day: Partial<PayrollDayResult>): boolean {
 }
 
 export async function resolvePayrollFindings(access: WorkOsAccess, reviewId: string, input: PayrollCommand & {
-  findingIds: string[]; action: Action; note: string;
+  findingIds: string[]; action: Action; note?: string; correction?: string;
 }): Promise<PayrollReview> {
   requireAdmin(access);
   const scope = await reviewScope(access, reviewId);
   if (!input.findingIds.length) throw new WorkOsValidationError("At least one finding is required.");
-  if (!input.note.trim()) throw new WorkOsValidationError("A decision reason is required.");
+  const correction = input.action === "corrected" ? String(input.correction ?? "") : undefined;
+  const finding = input.action === "corrected" ? await loadFindingForCorrection(access, reviewId, input.findingIds[0]) : null;
+  const correctionOption = finding && correction ? payrollCorrectionOption(finding.kind, correction) : null;
+  if (input.action === "corrected" && !correctionOption) throw new WorkOsValidationError("Choose a valid correction for this payroll finding.");
+  const actionLabel = input.action === "payable" ? "Approved" : input.action === "excluded" ? "Rejected" : input.action === "corrected" ? "Corrected" : "Acknowledged";
+  const note = input.note?.trim() || (correctionOption ? `Correction: ${correctionOption.label}` : `${actionLabel} from payroll review`);
   await payrollTransaction(scope, async (client) => {
     const review = await loadPayrollReviewRow(client, scope, reviewId, true);
     if (String(review.status) === "approved" || review.current_approval_id) {
@@ -283,9 +299,23 @@ export async function resolvePayrollFindings(access: WorkOsAccess, reviewId: str
     if ((await payrollFindingBlockers(client, scope, review)).legacyDeduction) {
       throw new WorkOsConflictError(LEGACY_LOW_EVIDENCE_BLOCKER, "payroll_legacy_low_evidence");
     }
-    await applyCommand(client, scope, review, input.findingIds, input.action, input.note.trim(), input.requestKey, access.ctx.user.id, input.action);
+    await applyCommand(client, scope, review, input.findingIds, input.action, note, input.requestKey, access.ctx.user.id, input.action, correction);
   });
   return loadPayrollReview(access, reviewId);
+}
+
+async function loadFindingForCorrection(access: WorkOsAccess, reviewId: string, findingKey: string): Promise<PayrollFinding | null> {
+  const review = await getPool().query(`SELECT analysis_revision FROM work_payroll_reviews
+    WHERE organization_id=$1 AND id=$2`, [access.organizationId, reviewId]);
+  if (!review.rows.length) return null;
+  const { rows } = await getPool().query(`SELECT finding_key,kind,required_action FROM work_payroll_findings
+    WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3 AND finding_key=$4`,
+  [access.organizationId, reviewId, review.rows[0].analysis_revision, findingKey]);
+  const row = rows[0];
+  return row ? {
+    key: String(row.finding_key), kind: row.kind as PayrollFinding["kind"],
+    requiredAction: row.required_action as PayrollFinding["requiredAction"],
+  } as PayrollFinding : null;
 }
 
 export async function addPayrollAdjustment(access: WorkOsAccess, reviewId: string, command: PayrollCommand & {

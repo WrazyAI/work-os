@@ -321,7 +321,7 @@ test("no schedule, open sessions, leave work and no work are explicit blockers",
   assert.ok(none.findings.some((finding) => finding.kind === "no_work" && finding.blocksApproval));
 });
 
-test("decisions reject stale, structurally invalid and reasonless changes", async () => {
+test("decisions reject stale and structurally invalid changes without requiring a note", async () => {
   const { calculatePayrollDay, applyPayrollDecisions } = await hours();
   const start = t("09:00");
   const day = calculatePayrollDay(input({
@@ -332,8 +332,17 @@ test("decisions reject stale, structurally invalid and reasonless changes", asyn
   }));
   const decision = payHeld(day);
   assert.throws(() => applyPayrollDecisions(day, [{ ...decision, sourceHash: "old-source" }]), /stale|source/i);
-  assert.throws(() => applyPayrollDecisions(day, [{ ...decision, note: "" }]), /reason|note/i);
+  const reasonless = applyPayrollDecisions(day, [{ ...decision, note: "" }]);
+  assert.equal(reasonless.decisionState?.[decision.findingKey], "payable");
   assert.throws(() => applyPayrollDecisions(day, [{ ...decision, action: "acknowledged" }]), /acknowledge/i);
+  const structural = calculatePayrollDay(input({ sessions: [], blockers: ["Missing session"] }));
+  const correction = structural.findings.find((finding) => finding.requiredAction === "correct")!;
+  const corrected = applyPayrollDecisions(structural, [{
+    requestKey: "correct-structure", findingKey: correction.key, sourceHash: correction.sourceHash,
+    action: "corrected", note: "", correction: "keep_recorded",
+  }]);
+  assert.equal(corrected.blockers.length, 0);
+  assert.equal(corrected.findings.find((finding) => finding.key === correction.key)?.status, "resolved_payable");
   const breakDay = calculatePayrollDay(example370m());
   const breakFinding = breakDay.findings.find((finding) => finding.kind === "break")!;
   assert.throws(() => applyPayrollDecisions(breakDay, [{ requestKey: "pay-break", findingKey: breakFinding.key, sourceHash: breakFinding.sourceHash, action: "payable", note: "Pay it" }]), /break/i);

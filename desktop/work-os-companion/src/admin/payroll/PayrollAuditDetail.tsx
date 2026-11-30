@@ -2,12 +2,15 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowRight } from "lucide-react";
-import type { PayrollCitation, PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
-import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../../dateFormat";
+import type { PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
+import { payrollCorrectionOptions, type PayrollCorrectionCode } from "@wrazy/work-os-shared/payroll/corrections";
+import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
 import { AdminButton, AdminCard, AdminControls, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, SelectField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { groupBreakFindings } from "@wrazy/work-os-shared/payroll/break-groups";
+import { PayrollAuditSkeleton, PayrollProgress } from "./PayrollProgress";
+import { PayrollSources } from "./PayrollSources";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import "./payroll.css";
 
@@ -28,10 +31,8 @@ const FINDING_LABELS: Record<PayrollFinding["kind"], string> = {
   source_conflict: "Source conflict",
 };
 
-type Intent =
-  | { kind: "approve" }
-  | { kind: "reopen" }
-  | { kind: "finding"; finding: PayrollFinding; action: "payable" | "excluded" | "acknowledged" };
+type Intent = { kind: "approve" } | { kind: "reopen" };
+type FindingAction = "payable" | "excluded" | "acknowledged" | "corrected";
 
 export function PayrollAuditDetail({ organizationId, userId, reviewId, personId, name, payDate, onBack }: {
   organizationId: string; userId: string; reviewId: string; personId: string; name: string; payDate: string; onBack: () => void;
@@ -107,6 +108,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   record: PayrollReview; name: string; userId: string; writesDisabled: boolean; onRestart: () => void; restartError?: string;
 }) {
   const [pending, setPending] = useState<{ intent: Intent; reviewId: string; token: PayrollReview["token"] } | null>(null);
+  const [deciding, setDeciding] = useState<{ key: string; action: FindingAction } | null>(null);
   const [attentionPage, setAttentionPage] = useState(0);
   const setIntent = (intent: Intent) => setPending({ intent, reviewId: record.id, token: record.token });
   const [frameFinding, setFrameFinding] = useState<PayrollFinding | null>(null);
@@ -135,8 +137,50 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     mutationFn: () => api.cancel(record.run!.id, record.token.rowVersion),
     onSuccess: async () => { await cache.invalidateQueries({ queryKey: keys }); },
   });
+  const reviewKey = [...keys, "review", record.id] as const;
+  const findingsKey = [...keys, "findings", record.id, revision] as const;
+  const decide = useMutation({
+    mutationFn: ({ finding, action, correction }: { finding: PayrollFinding; action: FindingAction; correction?: string }) =>
+      api.decide(record.id, {
+        ...record.token, requestKey: crypto.randomUUID(), findingIds: [finding.key], action, correction,
+      }),
+    onMutate: ({ finding, action, correction }) => {
+      const previousReview = cache.getQueryData<PayrollReview>(reviewKey);
+      const previousFindings = cache.getQueryData<{ items: PayrollFinding[]; total: number; nextCursor: string | null }>(findingsKey);
+      if (previousReview) {
+        const totals = { ...previousReview.totals };
+        if (action === "payable" && finding.effect === "hold") {
+          totals.held = Math.max(0, totals.held - finding.minutes);
+          totals.recommended += finding.minutes;
+        } else if (action === "excluded" && finding.effect === "hold") {
+          totals.held = Math.max(0, totals.held - finding.minutes);
+        } else if (action === "excluded" && finding.effect === "acknowledge" && finding.status === "needs_review") {
+          totals.recommended = Math.max(0, totals.recommended - finding.minutes);
+        }
+        cache.setQueryData<PayrollReview>(reviewKey, { ...previousReview, totals, status: "needs_review" });
+      }
+      if (previousFindings) {
+        const status: PayrollFinding["status"] = action === "corrected"
+          ? (correction === "exclude_day" || correction === "mark_leave" ? "resolved_excluded" : "resolved_payable")
+          : action === "payable" ? "resolved_payable" : action === "excluded" ? "resolved_excluded" : "acknowledged";
+        cache.setQueryData(findingsKey, { ...previousFindings, items: previousFindings.items.map((item) => item.key === finding.key ? { ...item, status } : item) });
+      }
+      return { previousReview, previousFindings };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.previousReview) cache.setQueryData(reviewKey, context.previousReview);
+      if (context?.previousFindings) cache.setQueryData(findingsKey, context.previousFindings);
+    },
+    onSuccess: (updated) => { cache.setQueryData<PayrollReview>(reviewKey, updated); },
+    onSettled: async () => { setDeciding(null); await cache.invalidateQueries({ queryKey: keys }); },
+  });
+  const applyFinding = (finding: PayrollFinding, action: FindingAction, correction?: string) => {
+    if (decide.isPending) return;
+    setDeciding({ key: finding.key, action });
+    decide.mutate({ finding, action, correction });
+  };
   const time = (ms: number) => Number.isFinite(ms)
-    ? formatWorkOsTime(new Date(ms).toISOString(), record.period.timezone)
+    ? payrollTimeLabel(ms, record.period.timezone)
     : "Unavailable";
   const allFindings = findings.data?.items ?? [];
   const attention = allFindings.filter((finding) => finding.kind !== "low_evidence"
@@ -178,7 +222,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   ].filter((row) => row.minutes > 0);
 
   return <>
-    <AdminCard title={name} detail={`${formatWorkOsFullDate(record.period.from)} to ${formatWorkOsFullDate(record.period.through)}`}
+    <AdminCard title={name} detail={`${payrollFullDate(record.period.from)} to ${payrollFullDate(record.period.through)}`}
       action={running && record.run
         ? <AdminButton disabled={writesDisabled || cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? "Cancelling…" : "Cancel analysis"}</AdminButton>
         : !record.approval ? <AdminButton disabled={writesDisabled} onClick={onRestart}>{revision > 0 ? "Re-analyze" : "Run audit"}</AdminButton> : undefined}>
@@ -186,14 +230,12 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         <AdminControls>
           <div className="payroll-native-meta">
             <Pill tone={record.status === "approved" ? "ok" : record.status === "needs_review" ? "warn" : "neutral"}>{statusLabel(record.status)}</Pill>
-            <span className="admin-quiet">Pay date {formatWorkOsFullDate(record.period.payDate)}</span>
-            {record.providerVerifiedAt ? <span className="admin-quiet">Evidence checked {formatWorkOsDateTime(record.providerVerifiedAt, record.period.timezone)}</span> : null}
-            <span className="admin-quiet">Expires {formatWorkOsFullDate(record.retentionExpiresAt)}</span>
+            <span className="admin-quiet">Pay date {payrollFullDate(record.period.payDate)}</span>
+            {record.providerVerifiedAt ? <span className="admin-quiet">Evidence checked {payrollFullDateTime(record.providerVerifiedAt, record.period.timezone)}</span> : null}
+            <span className="admin-quiet">Expires {payrollFullDate(record.retentionExpiresAt)}</span>
           </div>
         </AdminControls>
-        {running && record.run ? <p role="status">{record.run.progress.message}
-          {record.run.progress.days ? ` · ${record.run.progress.daysDone}/${record.run.progress.days} days` : ""}
-        </p> : null}
+
         {failed ? <Notice tone="warn">{record.status === "ready"
           ? `The latest re-analysis did not finish. The published analysis is unchanged. ${record.run?.progress.message}`
           : `This audit did not finish. Re-analyze to try again. ${record.run?.progress.message}`}</Notice> : null}
@@ -209,12 +251,15 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         {record.blockers.length ? <ul className="payroll-native-list">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
         {canApprove ? <div><AdminButton variant="primary" onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</AdminButton></div> : null}
         {record.approval ? <div>
-          <p><strong>Approved receipt</strong> · {formatWorkOsDateTime(record.approval.approvedAt, record.period.timezone)}</p>
+          <p><strong>Approved receipt</strong> · {payrollFullDateTime(record.approval.approvedAt, record.period.timezone)}</p>
           <p className="admin-quiet">Receipt {record.approval.snapshotHash.slice(0, 12)}. Reopening does not change this receipt.</p>
           <AdminButton disabled={writesDisabled} onClick={() => setIntent({ kind: "reopen" })}>Reopen with reason</AdminButton>
         </div> : null}
       </div>
     </AdminCard>
+
+    {running ? <PayrollProgress record={record} /> : null}
+    {running && revision === 0 ? <PayrollAuditSkeleton /> : null}
 
     {revision > 0 ? <>
       <AdminCard title="Hours" detail="Recorded time reconciled against the schedule and evidence.">
@@ -255,19 +300,20 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
               <div className="payroll-finding-title"><h3>{FINDING_LABELS[finding.kind]}</h3>
                 <Pill tone={finding.requiredAction === "correct" ? "err" : "warn"}>{statusLabel(finding.status)}</Pill>
               </div>
-              <p className="admin-quiet">{formatWorkOsFullDate(finding.date)} · {range(finding)} · {amount(finding)}</p>
+              <p className="admin-quiet">{payrollFullDate(finding.date)} · {range(finding)} · {amount(finding)}</p>
               <p>{finding.reason}</p>
               {binaryDecision(finding) ? <p className="admin-quiet">Approve keeps this time payable; reject excludes it.</p> : null}
-              <Sources citations={finding.citations} />
+              <PayrollSources organizationId={org} reviewId={record.id} citations={finding.citations} labels={record.sourceLabels} />
             </div>
             <div className="payroll-attention-actions">
               {finding.kind !== "break" && (finding.frameSummaryIds?.length ?? 0) ? <AdminButton onClick={() => setFrameFinding(finding)}>{finding.frameSummaryIds?.length ?? 0} frame{(finding.frameSummaryIds?.length ?? 0) === 1 ? "" : "s"}</AdminButton> : null}
-              {finding.requiredAction === "correct" ? <span className="admin-quiet">Correct the source, then re-analyze.</span>
+              {finding.requiredAction === "correct"
+                ? <CorrectionPicker finding={finding} busy={deciding?.key === finding.key} onApply={(code) => applyFinding(finding, "corrected", code)} />
                 : canDecide ? (
                   binaryDecision(finding) ? <>
-                    <AdminButton onClick={() => setIntent({ kind: "finding", finding, action: "payable" })}>Approve</AdminButton>
-                    <AdminButton onClick={() => setIntent({ kind: "finding", finding, action: "excluded" })}>Reject</AdminButton>
-                  </> : <AdminButton onClick={() => setIntent({ kind: "finding", finding, action: "acknowledged" })}>Acknowledge</AdminButton>
+                    <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "payable")}>{deciding?.key === finding.key && deciding.action === "payable" ? "Saving…" : "Approve"}</AdminButton>
+                    <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "excluded")}>{deciding?.key === finding.key && deciding.action === "excluded" ? "Saving…" : "Reject"}</AdminButton>
+                  </> : <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "acknowledged")}>{deciding?.key === finding.key ? "Saving…" : "Acknowledge"}</AdminButton>
                 ) : null}
             </div>
           </section>)}
@@ -277,7 +323,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
           <span role="status">Showing {firstAttention + 1}–{lastAttention} of {attention.length} findings needing attention</span>
           <AdminButton disabled={lastAttention === attention.length} onClick={() => setAttentionPage(firstAttention / pageSize + 1)}>Next findings</AdminButton>
         </div> : null}
-        {lowEvidence.length ? <p className="admin-quiet">Low evidence on {lowEvidence.length} {lowEvidence.length === 1 ? "day" : "days"}: {lowEvidence.map((finding) => formatWorkOsFullDate(finding.date)).join(", ")}. Review the individual gaps to change payable time.</p> : null}
+        {lowEvidence.length ? <p className="admin-quiet">Low evidence on {lowEvidence.length} {lowEvidence.length === 1 ? "day" : "days"}: {lowEvidence.map((finding) => payrollFullDate(finding.date)).join(", ")}. Review the individual gaps to change payable time.</p> : null}
       </AdminCard>
 
       <AdminCard title="Excluded by rule" detail={`${excludedCount} intervals · ${formatMinutes(excludedMinutes)} removed from pay`}>
@@ -299,7 +345,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         <div className="payroll-shots">
           {framed.map((finding) => <button type="button" className="payroll-shot" key={finding.id} onClick={() => setFrameFinding(finding)}>
             <span className="payroll-shot-screen" aria-hidden="true"><span className="payroll-shot-body"><u /><span><em /><em /><em /><em /></span></span></span>
-            <span className="payroll-shot-meta"><b>{formatWorkOsFullDate(finding.date)}</b><span>{finding.frameSummaryIds?.length ?? 0} frames</span></span>
+            <span className="payroll-shot-meta"><b>{payrollFullDate(finding.date)}</b><span>{finding.frameSummaryIds?.length ?? 0} frames</span></span>
           </button>)}
         </div>
         <p className="admin-quiet">Opening frames records a reason and rechecks consent, expiry, and sensitive-content policy.</p>
@@ -311,7 +357,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         {days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>{days.error.message}</Notice> : null}
         {dayItems.length === 0 ? <p className="admin-quiet">No daily records were saved.</p> : null}
         {dayItems.map((day) => <details className="payroll-native-row" key={day.date}>
-          <summary>{formatWorkOsFullDate(day.date)} <small>{formatMinutes(day.minutes.recommended)} recommended</small></summary>
+          <summary>{payrollFullDate(day.date)} <small>{formatMinutes(day.minutes.recommended)} recommended</small></summary>
           <dl className="payroll-native-totals">
             <div><dt>Recorded</dt><dd>{formatMinutes(day.minutes.recorded)}</dd></div>
             <div><dt>Outside shift</dt><dd>{formatMinutes(day.minutes.outside)}</dd></div>
@@ -330,7 +376,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
 
       <AdminCard title="Weekly briefs" detail="Grounded in recaps and evidence. This is not a productivity score.">
         {record.briefs.length ? <div className="payroll-native-stack">{record.briefs.map((brief) => (
-          <PayrollWeekBriefCard key={brief.week} brief={brief} period={record.period} />
+          <PayrollWeekBriefCard key={brief.week} organizationId={org} reviewId={record.id} brief={brief} period={record.period} sourceLabels={record.sourceLabels} />
         ))}</div> : <p className="admin-quiet">No recap brief was recorded for this period.</p>}
       </AdminCard>
 
@@ -365,7 +411,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
 
     {frameFinding ? <PayrollFrameDialog record={record} finding={frameFinding} onClose={() => setFrameFinding(null)} /> : null}
 
-    {pending && pending.reviewId === record.id && (pending.intent.kind === "reopen" ? !writesDisabled && Boolean(record.approval) : pending.intent.kind === "approve" ? canApprove : canDecide) ? (
+    {pending && pending.reviewId === record.id && (pending.intent.kind === "reopen" ? !writesDisabled && Boolean(record.approval) : canApprove) ? (
       <PayrollDecision record={record} userId={userId} intent={pending.intent} token={pending.token} onClose={() => setPending(null)} />
     ) : null}
   </>;
@@ -380,7 +426,7 @@ function ExcludedGroup({ title, detail, findings, onFrame, formatTime, empty, co
   const body = findings.length ? <div className="payroll-rule-table">{findings.map((finding) => {
       const frames = finding.frameSummaryIds ?? [];
       return <div className="payroll-rule-row" key={finding.id}>
-        <span>{formatWorkOsFullDate(finding.date)}</span>
+        <span>{payrollFullDate(finding.date)}</span>
         <span>{finding.span ? `${formatTime(finding.span.startMs)}–${formatTime(finding.span.endMs)}` : "—"}</span>
         <span>{finding.minutes === 0 && finding.durationMs > 0 ? "Under 1 min" : formatMinutes(finding.minutes)}</span>
         <span>{finding.kind === "break" ? "No frames by policy" : finding.kind === "inactivity"
@@ -433,7 +479,7 @@ function PayrollFrameDialog({ record, finding, onClose }: { record: PayrollRevie
   return <Drawer open onClose={onClose} title={`Evidence · ${FINDING_LABELS[finding.kind]}`}
     footer={<AdminButton onClick={onClose} disabled={busy}>Close</AdminButton>}>
     <div className="admin-grid">
-      <p className="admin-quiet">{formatWorkOsFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "frame" : "frames"}. Representative evidence, not a complete gallery; access is logged.</p>
+      <p className="admin-quiet">{payrollFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "frame" : "frames"}. Representative evidence, not a complete gallery; access is logged.</p>
       <div className="payroll-frame-stage">
         {urls.length
           ? <img src={urls[index]} alt={`Evidence frame ${index + 1} of ${urls.length}`} />
@@ -454,14 +500,23 @@ function PayrollFrameDialog({ record, finding, onClose }: { record: PayrollRevie
   </Drawer>;
 }
 
-function Sources({ citations }: { citations: PayrollCitation[] }) {
-  if (!citations.length) return null;
-  return <details className="payroll-native-sources">
-    <summary>Sources ({citations.length})</summary>
-    <ul className="payroll-native-list">{citations.map((citation) => <li key={`${citation.type}:${citation.id}:${citation.revision}`}>
-      {citation.type === "interval" ? "Recap" : statusLabel(citation.type)} {citation.id}, revision {citation.revision}
-    </li>)}</ul>
-  </details>;
+function CorrectionPicker({ finding, busy, onApply }: {
+  finding: PayrollFinding; busy: boolean; onApply: (code: PayrollCorrectionCode) => void;
+}) {
+  const options = payrollCorrectionOptions(finding.kind);
+  const [code, setCode] = useState<PayrollCorrectionCode>(options[0]?.code ?? "keep_recorded");
+  const selected = options.find((option) => option.code === code) ?? options[0];
+  if (!selected) return null;
+  return <div className="payroll-native-correction">
+    <div className="payroll-native-corrections" role="radiogroup" aria-label={`Correction for ${FINDING_LABELS[finding.kind]}`}>
+      {options.map((option) => <label key={option.code}>
+        <input type="radio" name={`correction-${finding.key}`} value={option.code} checked={code === option.code} disabled={busy} onChange={() => setCode(option.code)} />
+        <span>{option.label}</span>
+      </label>)}
+    </div>
+    <p className="admin-quiet">{selected.detail}</p>
+    <AdminButton disabled={busy} onClick={() => onApply(selected.code)}>{busy ? "Applying…" : "Apply correction"}</AdminButton>
+  </div>;
 }
 
 function PayrollDecision({ record, userId, intent, token, onClose }: { record: PayrollReview; userId: string; intent: Intent; token: PayrollReview["token"]; onClose: () => void }) {
@@ -472,43 +527,27 @@ function PayrollDecision({ record, userId, intent, token, onClose }: { record: P
   const cache = useQueryClient();
   const changed = token.rowVersion !== record.token.rowVersion || token.sourceHash !== record.token.sourceHash
     || token.analysisRevision !== record.token.analysisRevision;
-  const title = intent.kind === "approve" ? "Approve payable hours" : intent.kind === "reopen" ? "Reopen payroll review"
-    : intent.action === "payable" ? "Approve finding" : intent.action === "excluded" ? "Reject finding" : "Acknowledge finding";
-  const confirm = intent.kind === "finding"
-    ? (intent.action === "payable" ? "Approve" : intent.action === "excluded" ? "Reject" : "Acknowledge")
-    : title;
-  const hasAmount = intent.kind === "finding" && (intent.finding.minutes > 0 || intent.finding.durationMs > 0);
-  const amount = intent.kind === "finding"
-    ? (intent.finding.minutes === 0 && intent.finding.durationMs > 0 ? "under 1 minute" : formatMinutes(intent.finding.minutes))
-    : "";
-  const consequence = intent.kind !== "finding" ? null
-    : intent.action === "payable"
-      ? (hasAmount ? `Approving keeps ${amount} payable.` : "Approving records your review without changing payable hours.")
-      : intent.action === "excluded"
-        ? (hasAmount ? `Rejecting removes ${amount} from payable hours.` : "Rejecting records your review without changing payable hours.")
-        : "Acknowledging records your review without changing payable hours.";
+  const title = intent.kind === "approve" ? "Approve payable hours" : "Reopen payroll review";
+  const needsReason = intent.kind === "reopen";
   const decision = useMutation({
     mutationFn: async (reason: string) => {
       if (request.current?.note !== reason) request.current = { note: reason, key: crypto.randomUUID() };
       const command = { ...token, requestKey: request.current.key };
       if (intent.kind === "approve") return api.approve(record.id, { ...command, note: reason });
-      if (intent.kind === "reopen") return api.reopen(record.id, { ...command, reason });
-      return api.decide(record.id, { ...command, findingIds: [intent.finding.key], action: intent.action, note: reason });
+      return api.reopen(record.id, { ...command, reason });
     },
     onSuccess: async () => { await cache.invalidateQueries({ queryKey: keys }); onClose(); },
   });
   return <Drawer open onClose={() => { if (!decision.isPending) onClose(); }} title={title}
     footer={<>
       <AdminButton disabled={decision.isPending} onClick={onClose}>Cancel</AdminButton>
-      <AdminButton variant="primary" disabled={decision.isPending || changed || !note.trim()} onClick={() => decision.mutate(note.trim())}>{decision.isPending ? "Saving…" : confirm}</AdminButton>
+      <AdminButton variant="primary" disabled={decision.isPending || changed || (needsReason && !note.trim())} onClick={() => decision.mutate(needsReason ? note.trim() : "")}>{decision.isPending ? "Saving…" : title}</AdminButton>
     </>}>
     <div className="admin-grid">
       <p>{intent.kind === "approve" ? `Approve ${formatMinutes(record.totals.recommended)} and create an immutable receipt.`
-        : intent.kind === "reopen" ? "The existing receipt is kept. The review will need a new approval."
-          : intent.finding.reason}</p>
-      {consequence ? <p className="admin-quiet">{consequence}</p> : null}
+        : "The existing receipt is kept. The review will need a new approval."}</p>
       {changed ? <Notice tone="warn">The review changed. Close this dialog and check the latest record before trying again.</Notice> : null}
-      <label className="admin-field"><span>Reason</span><input value={note} maxLength={500} disabled={decision.isPending} onChange={(event) => setNote(event.target.value)} /></label>
+      {needsReason ? <label className="admin-field"><span>Reason</span><input value={note} maxLength={500} disabled={decision.isPending} onChange={(event) => setNote(event.target.value)} /></label> : null}
       {decision.error ? <Notice tone="err">{decision.error.message}</Notice> : null}
     </div>
   </Drawer>;

@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PayrollOverviewView } from "../src/modules/work-os/admin/payroll/PayrollOverviewView";
 import { PayrollReviewView } from "../src/modules/work-os/admin/payroll/PayrollReviewView";
+import { PayrollEvidenceCardView } from "../src/modules/work-os/admin/payroll/PayrollSources";
 import { payrollDefaultWindow } from "../src/modules/work-os/admin/payroll/paths";
 import pageModule from "../src/app/work-os/admin/payroll/page";
 import { payrollRosterFixture, payrollReviewFixture, staleReview } from "./fixtures/work-os-payroll";
@@ -44,7 +45,7 @@ test("system_recaps_do_not_claim_employee_review", () => {
 
 test("overview shows exact period dates and both review states", () => {
   const markup = renderToStaticMarkup(createElement(PayrollOverviewView, { page: payrollRosterFixture, payDate: "2026-11-16" }));
-  assert.match(markup, /2026-11-01 — 2026-11-15/);
+  assert.match(markup, /November 1, 2026 – November 15, 2026/);
   assert.match(markup, /Ada Lovelace/);
   assert.match(markup, /Open review/);
 });
@@ -76,7 +77,7 @@ test("weekly briefs read as structured memos with dates, sources and observation
   const markup = renderToStaticMarkup(createElement(PayrollReviewView, { review }));
   assert.match(markup, /class="payroll-brief-head"/);
   assert.match(markup, /class="payroll-brief-week">Week 1</);
-  assert.match(markup, /class="payroll-brief-period">Nov 1 – Nov 7, 2026</);
+  assert.match(markup, /class="payroll-brief-period">November 1, 2026 – November 7, 2026</);
   assert.match(markup, /class="payroll-brief-state" data-tone="ok">Grounded in 1 source</);
   assert.match(markup, /class="payroll-brief-summary"/);
   assert.match(markup, /<h4>Work observed<\/h4>/);
@@ -163,10 +164,92 @@ test("audit presents saved themes, open work, limitations and source revisions",
     openItems: [{ text: "Confirm the staging result.", citations: [source] }],
     gaps: ["Friday capture coverage is incomplete."],
   };
+  review.sourceLabels = {
+    "interval:recap-42": {
+      type: "interval", id: "recap-42", revision: 7,
+      label: "Recap · November 4, 2026 · 9:00–10:00 AM",
+      title: "Queue and review", subtitle: "Reviewed the support queue.", status: "Employee confirmed",
+    },
+  };
   const markup = renderToStaticMarkup(createElement(PayrollReviewView, { review }));
-  for (const text of ["Release checks", "Confirm the staging result.", "Friday capture coverage is incomplete.", "recap-42"]) {
+  for (const text of ["Release checks", "Confirm the staging result.", "Friday capture coverage is incomplete.", "Recap · November 4, 2026 · 9:00–10:00 AM", "Queue and review"]) {
     assert.ok(markup.includes(text), text);
   }
+  assert.doesNotMatch(markup, /recap-42/);
+  assert.match(markup, /class="payroll-source-link"/);
+});
+
+test("structural findings offer bounded corrections instead of a dead end", () => {
+  const review = payrollReviewFixture();
+  review.status = "needs_review";
+  const finding = {
+    id: "f-correct", key: "no_session:aggregate:2026-11-04", scope: review.scope, dayId: "d1", date: "2026-11-04",
+    kind: "no_session" as const, status: "needs_correction" as const, effect: "acknowledge" as const,
+    span: null, durationMs: 0, minutes: 0, sourceHash: "s", blocksApproval: true, requiredAction: "correct" as const,
+    reason: "Overlapping sessions require ownership reconciliation", citations: [], frameSummaryIds: [],
+  };
+  const markup = renderToStaticMarkup(createElement(PayrollReviewView, { review, findings: [finding], onDecide: async () => {} }));
+  assert.match(markup, />Apply correction</);
+  assert.match(markup, /Keep recorded time payable/);
+  assert.match(markup, /Exclude this day from pay/);
+  assert.doesNotMatch(markup, /Correct the source, then re-analyze\./);
+  assert.doesNotMatch(markup, /Reason \(required\)/);
+});
+
+test("a running first analysis reserves the review shape and names its phase", () => {
+  const review = payrollReviewFixture();
+  review.status = "analyzing";
+  review.token.analysisRevision = 0;
+  review.run = {
+    id: "run-1", reviewId: review.id, scope: review.scope, targetRevision: 1, asOf: "2026-11-30T18:00:00.000Z",
+    rowVersion: "1",
+    progress: {
+      phase: "evidence", message: "Reading provider evidence pages.", daysDone: 3, days: 11,
+      framesClassified: 0, framesReused: 0, findings: 0, remaining: 0, status: "running", nextAttemptAt: null,
+    },
+  };
+  const markup = renderToStaticMarkup(createElement(PayrollReviewView, { review, findings: [] }));
+  assert.match(markup, /class="payroll-progress-card"/);
+  assert.match(markup, /Reading provider evidence pages\./);
+  assert.match(markup, /3\/11<\/b> days/);
+  assert.match(markup, /class="payroll-review-skeleton"/);
+  assert.match(markup, />Evidence</);
+});
+
+test("a recap source opens as the same detailed card used in recap review", () => {
+  const markup = renderToStaticMarkup(createElement(PayrollEvidenceCardView, {
+    card: {
+      kind: "recap",
+      citation: { type: "interval", id: "recap-42", revision: 7 },
+      summary: {
+        type: "interval", id: "recap-42", revision: 7,
+        label: "Recap · November 19, 2026 · 2:07–3:12 PM", title: "Queue and review",
+        subtitle: "Reviewed the payroll queue.", status: "Employee confirmed",
+      },
+      recap: {
+        id: "recap-42", windowStart: "2026-11-19T14:07:00.000Z", windowEnd: "2026-11-19T15:12:00.000Z",
+        label: "Recap · November 19, 2026 · 2:07–3:12 PM", timezone: "UTC",
+        generationStatus: "ready", reviewStatus: "confirmed", reviewSource: "employee",
+        reviewVersion: 7, payrollDate: "2026-11-16", headline: "Queue and review",
+        detail: "Reviewed the support queue and documented the reconciliation.",
+        activities: ["Reviewed the payroll queue"], workflow: ["Inspect", "Reconcile"],
+        uncertainties: ["The final export was not visible on screen."],
+        employeeFeedback: "Also checked the rollback steps.", failureReason: null,
+        reviewedAt: "2026-11-19T16:00:00.000Z", evidenceExpired: false,
+        coverage: { framesRecorded: 6, framesAnalyzed: 5 },
+        evidence: [{ summaryId: "frame-1", capturedAt: "2026-11-19T14:10:00.000Z", visibleApp: "Payroll",
+          frameSummary: "Open payroll review with a findings table.", usedInModel: true, retained: true }],
+      },
+    },
+  }));
+  assert.match(markup, /Queue and review/);
+  assert.match(markup, /Reviewed the support queue and documented the reconciliation\./);
+  assert.match(markup, /Reviewed the payroll queue/);
+  assert.match(markup, /Also checked the rollback steps\./);
+  assert.match(markup, /The final export was not visible on screen\./);
+  assert.match(markup, /Open payroll review with a findings table\./);
+  assert.match(markup, /5 of 6 frames analyzed/);
+  assert.match(markup, /Employee confirmed/);
 });
 
 test("attention findings stay actionable on a ready review and expose linked frames", () => {

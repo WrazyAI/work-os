@@ -1,6 +1,7 @@
 import { apiRequest, apiRequestRaw } from "../../api";
 import type {
-  Page, PayrollCommand, PayrollDayResult, PayrollFinding, PayrollReview, PayrollRosterPage, PayrollRun,
+  Page, PayrollCitation, PayrollCommand, PayrollDayResult, PayrollEvidenceCard, PayrollFinding,
+  PayrollReview, PayrollRosterPage, PayrollRun,
 } from "@wrazy/work-os-shared/payroll/contracts";
 
 const base = "/api/work-os/admin/payroll";
@@ -29,6 +30,10 @@ export function desktopPayroll(organizationId: string) {
     review: (id: string, signal?: AbortSignal) => get<PayrollReview>(reviewPath(id), signal),
     days: (id: string, signal?: AbortSignal) => get<Page<PayrollDayResult>>(`${reviewPath(id)}/days`, signal),
     findings: findingsPage,
+    citation: (id: string, citation: PayrollCitation, signal?: AbortSignal) =>
+      get<PayrollEvidenceCard>(pathWith(`${reviewPath(id)}/citations`, {
+        type: citation.type, id: citation.id, revision: String(citation.revision),
+      }), signal),
     findingsAll: async (id: string, signal?: AbortSignal, revision?: number) => {
       const items: PayrollFinding[] = [];
       let cursor: string | null = null;
@@ -47,7 +52,7 @@ export function desktopPayroll(organizationId: string) {
     start: (input: { personId: string; payDate: string; requestKey: string; from?: string; through?: string }) => post<PayrollRun>(base, input),
     advance: (runId: string) => post(`${base}/runs/${encodeURIComponent(runId)}`, { action: "advance" }, 60_000),
     cancel: (runId: string, rowVersion: string) => post(`${base}/runs/${encodeURIComponent(runId)}`, { action: "cancel", rowVersion }),
-    decide: (id: string, input: PayrollCommand & { findingIds: string[]; action: "payable" | "excluded" | "acknowledged"; note: string }) =>
+    decide: (id: string, input: PayrollCommand & { findingIds: string[]; action: "payable" | "excluded" | "acknowledged" | "corrected"; note?: string; correction?: string }) =>
       post<PayrollReview>(`${reviewPath(id)}/decisions`, input),
     approve: (id: string, input: PayrollCommand & { note: string }) =>
       post(`${reviewPath(id)}/approve`, input, 100_000),
