@@ -314,7 +314,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 @media(max-width:640px){.payroll-loading-hours{grid-template-columns:1fr}.payroll-loading-stats{grid-template-columns:1fr}.payroll-loading-row{flex-direction:column}.payroll-roster-skeleton-row{grid-template-columns:1fr auto}.payroll-roster-skeleton-row > :nth-child(2),.payroll-roster-skeleton-row > :nth-child(3){display:none}.payroll-correction{min-width:0;max-width:none}.payroll-evidence-dialog{width:100%;max-height:94vh}}
 
 /* Evidence source modal: body portal, fixed header, bounded scroll */
-.payroll-evidence-overlay{z-index:200;padding:clamp(12px,3vw,32px);overflow:hidden;background:rgba(10,14,10,.72)}
+.payroll-evidence-overlay{--payroll-green:#5e9d27;--payroll-sand:#c9b56a;--payroll-clay:#c8845a;--payroll-amber:#c88918;--inset:var(--bg-secondary,#f0f3ed);--border-subtle:var(--border);z-index:200;padding:clamp(12px,3vw,32px);overflow:hidden;background:rgba(10,14,10,.72)}
 .payroll-evidence-dialog{width:min(880px,100%);max-height:min(90vh,980px);padding:0;gap:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
 .payroll-evidence-dialog .payroll-dialog-head{position:sticky;top:0;z-index:2;flex:none;padding:16px 18px 12px;border-bottom:1px solid var(--border);background:var(--bg-card)}
 .payroll-evidence-dialog .payroll-dialog-head h3{font-size:15px;line-height:1.3}
