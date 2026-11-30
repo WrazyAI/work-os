@@ -468,6 +468,9 @@ export default function App() {
   const vaultAttemptRef = useRef<VaultAttempt | null>(null);
   /** The query cache hydrates only after the gate has opened the vault. */
   const queryCacheRestoredRef = useRef(false);
+  /** Windows caches the taskbar icon when a window first appears, so the main
+   * window stays hidden until the stored update channel has supplied its icon. */
+  const mainWindowRevealedRef = useRef(false);
   // The latest vault opener, kept behind a ref so the boot effect's starter can
   // stay identity-stable across the state churn of an ordinary session. It
   // rejects until the first render supplies the real opener, so an ordering
@@ -2588,6 +2591,12 @@ export default function App() {
       await secureState.clearSession().catch(() => undefined);
     }
     setSession(current); setQueueCount(queue.length); setQueueAttentionCount(queue.filter((item) => item.status === "needs_attention").length); setApiBase(settings.apiBase); setAutoStart(enabled); setAutoCheckUpdates(settings.autoCheckUpdates); setUpdateChannel(settings.updateChannel); setVoiceHotkeyEnabled(settings.voiceHotkey);
+    if (!mainWindowRevealedRef.current) {
+      mainWindowRevealedRef.current = true;
+      if (isTauri()) {
+        void invoke("set_update_channel_icon", { channel: settings.updateChannel, reveal: true }).catch(() => undefined);
+      }
+    }
     if (!authResolutionHandledRef.current) setAwaitingApproval(Boolean(pendingAuth));
     void applyVoiceHotkey(settings.voiceHotkey);
     const appearance = normalizeAppearance(settings); setTextSize(appearance.textSize); setMascotSize(appearance.mascotSize); setTheme(appearance.theme); setThemePreview(appearance.theme); setThemePromptSeen(settings.themePromptSeen === true); setThemeSettingsLoaded(true); confirmedThemeRef.current = appearance.theme; rememberTheme(appearance.theme); applyAppearance(appearance); setRecapVoice(normalizeRecapVoice(settings.recapVoice));

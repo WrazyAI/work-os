@@ -142,4 +142,14 @@ describe("settings sidebar takeover", () => {
     expect(markup).toContain("Appearance");
     expect(markup).not.toContain("Start with Windows");
   });
+
+  it("states the Nightly release channel on About", () => {
+    const markup = renderContent({
+      active: "about",
+      overrides: { updateChannel: "nightly", installedVersion: "0.5.48" },
+    });
+    expect(markup).toContain("Release channel");
+    expect(markup).toContain("Nightly");
+    expect(markup).not.toContain("Stable weekly builds");
+  });
 });

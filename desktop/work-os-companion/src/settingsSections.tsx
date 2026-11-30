@@ -96,7 +96,7 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   {
     id: "about", label: "About", group: "", icon: Info,
     description: "The installed build, updates, and what's new.",
-    keywords: ["about", "version", "what's new", "release"],
+    keywords: ["about", "version", "what's new", "release", "channel", "nightly", "stable"],
     blocks: ["about"],
   },
 ];
@@ -260,6 +260,14 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
         <header className="settings-group-head"><h3 id="settings-about-title">About Work OS</h3></header>
         <section className="settings-panel">
           <Setting title="Installed version" detail="The build running on this device."><span className="status-chip">{props.installedVersion ?? "Unavailable"}</span></Setting>
+          <Setting
+            title="Release channel"
+            detail={(props.updateChannel ?? "stable") === "nightly"
+              ? "Nightly developer builds arrive before weekly Stable promotion."
+              : "Stable receives weekly tested builds for Windows and macOS."}
+          >
+            <span className="status-chip">{props.updateChannel === "nightly" ? "Nightly" : "Stable"}</span>
+          </Setting>
           <Setting title="What's new" detail="Read the release notes for the installed build."><button type="button" className="quiet-action" disabled={!props.installedVersion} onClick={() => { if (props.installedVersion) props.onOpenWhatsNew(props.installedVersion); }}>Open</button></Setting>
         </section>
       </section>;

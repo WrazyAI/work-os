@@ -10,6 +10,7 @@ mod vault_backend;
 mod vault_store;
 mod window_fit;
 
+use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::menu::{Menu, MenuItem};
 use tauri::path::BaseDirectory;
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
@@ -26,6 +27,12 @@ const STABLE_ICON_ICO: &[u8] = include_bytes!("../icons/icon.ico");
 const NIGHTLY_ICON_PNG: &[u8] = include_bytes!("../icons/nightly-runtime.png");
 const NIGHTLY_ICON_ICO: &[u8] = include_bytes!("../icons/nightly-runtime.ico");
 const NIGHTLY_TRAY_PNG: &[u8] = include_bytes!("../icons/nightly-tray.png");
+
+/// Windows creates the taskbar button when the main window is first shown and
+/// caches the icon it sees then. The frontend reveals the window once it has
+/// applied the stored channel's icon; this flag lets the startup fallback yield
+/// to that reveal.
+static MAIN_WINDOW_REVEALED: AtomicBool = AtomicBool::new(false);
 
 fn channel_icon_bytes(channel: &str) -> &'static [u8] {
     if channel == "nightly" {
@@ -231,7 +238,11 @@ fn show_avatar(app: tauri::AppHandle) {
 }
 
 #[tauri::command]
-fn set_update_channel_icon(app: tauri::AppHandle, channel: String) -> Result<(), String> {
+fn set_update_channel_icon(
+    app: tauri::AppHandle,
+    channel: String,
+    reveal: bool,
+) -> Result<(), String> {
     let channel = if channel == "nightly" { "nightly" } else { "stable" };
     let app_bytes = channel_icon_bytes(channel);
     let app_icon = tauri::image::Image::from_bytes(app_bytes).map_err(|error| error.to_string())?;
@@ -249,6 +260,13 @@ fn set_update_channel_icon(app: tauri::AppHandle, channel: String) -> Result<(),
     set_windows_taskbar_icon(&app, channel)?;
     #[cfg(target_os = "macos")]
     set_macos_dock_icon(&app, app_bytes)?;
+    if reveal {
+        if let Some(window) = app.get_webview_window("main") {
+            window.show().map_err(|error| error.to_string())?;
+            MAIN_WINDOW_REVEALED.store(true, Ordering::SeqCst);
+            let _ = window.set_focus();
+        }
+    }
     Ok(())
 }
 
@@ -946,6 +964,27 @@ pub fn run() {
                 diagnostics::host_event(app.handle(), "window.main.ready", "Main window ready", diagnostics::DiagnosticLevel::Info);
             } else {
                 diagnostics::host_event(app.handle(), "window.main.missing", "Main window was not created", diagnostics::DiagnosticLevel::Error);
+            }
+            // Never leave the app invisible if the vault gate is slow or the
+            // frontend fails before it can reveal the window. This runs after
+            // the first frame has had time to apply the stored release channel.
+            {
+                let handle = app.handle().clone();
+                std::thread::spawn(move || {
+                    std::thread::sleep(std::time::Duration::from_millis(2000));
+                    if MAIN_WINDOW_REVEALED.load(Ordering::SeqCst) {
+                        return;
+                    }
+                    if let Some(window) = handle.get_webview_window("main") {
+                        if window.is_visible().unwrap_or(false) {
+                            MAIN_WINDOW_REVEALED.store(true, Ordering::SeqCst);
+                            return;
+                        }
+                        if window.show().is_ok() {
+                            MAIN_WINDOW_REVEALED.store(true, Ordering::SeqCst);
+                        }
+                    }
+                });
             }
             Ok(())
         })
