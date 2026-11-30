@@ -312,3 +312,26 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 .payroll-recap-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
 .payroll-recap-head .payroll-quiet{margin-top:2px}
 @media(max-width:640px){.payroll-loading-hours{grid-template-columns:1fr}.payroll-loading-stats{grid-template-columns:1fr}.payroll-loading-row{flex-direction:column}.payroll-roster-skeleton-row{grid-template-columns:1fr auto}.payroll-roster-skeleton-row > :nth-child(2),.payroll-roster-skeleton-row > :nth-child(3){display:none}.payroll-correction{min-width:0;max-width:none}.payroll-evidence-dialog{width:100%;max-height:94vh}}
+
+/* Evidence source modal: body portal, fixed header, bounded scroll */
+.payroll-evidence-overlay{--payroll-green:#5e9d27;--payroll-sand:#c9b56a;--payroll-clay:#c8845a;--payroll-amber:#c88918;--inset:var(--bg-secondary,#f0f3ed);--border-subtle:var(--border);z-index:200;padding:clamp(12px,3vw,32px);overflow:hidden;background:rgba(10,14,10,.72)}
+.payroll-evidence-dialog{width:min(880px,100%);max-height:min(90vh,980px);padding:0;gap:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain}
+.payroll-evidence-dialog .payroll-dialog-head{position:sticky;top:0;z-index:2;flex:none;padding:16px 18px 12px;border-bottom:1px solid var(--border);background:var(--bg-card)}
+.payroll-evidence-dialog .payroll-dialog-head h3{font-size:15px;line-height:1.3}
+.payroll-evidence-dialog .payroll-evidence-card{padding:14px 18px 0}
+.payroll-evidence-dialog .payroll-evidence-card:last-of-type{padding-bottom:14px}
+.payroll-evidence-dialog .payroll-evidence-loading{padding:16px 18px}
+.payroll-evidence-dialog > .payroll-blocker{margin:0 18px}
+.payroll-evidence-dialog > .payroll-footnote{margin:0;padding:12px 18px 16px;border-top:1px solid var(--border)}
+.payroll-evidence-disclosure{border-top:1px solid var(--border);padding-top:9px}
+.payroll-evidence-disclosure > summary{display:flex;align-items:center;min-height:28px;cursor:pointer;color:var(--text-secondary);font-size:10.5px;font-weight:650}
+.payroll-evidence-disclosure[open] > summary{margin-bottom:5px}
+@media(max-width:640px){
+  .payroll-evidence-overlay{padding:0}
+  .payroll-evidence-dialog{width:100%;height:100dvh;max-height:100dvh;border-radius:0}
+  .payroll-evidence-dialog .payroll-dialog-head{padding:14px 14px 10px}
+  .payroll-evidence-dialog .payroll-evidence-card{padding:12px 14px 0}
+  .payroll-evidence-dialog .payroll-evidence-loading{padding:14px}
+  .payroll-evidence-dialog > .payroll-blocker{margin:0 14px}
+  .payroll-evidence-dialog > .payroll-footnote{padding:10px 14px 14px}
+}

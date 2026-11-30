@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { payrollBriefText } from "@wrazy/work-os-shared/payroll/briefs";
 import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import type {
@@ -85,6 +86,11 @@ export function PayrollEvidenceDialog({ reviewId, citation, onClose }: {
     return () => controller.abort();
   }, [reviewId, citation]);
   useEffect(() => {
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, []);
+  useEffect(() => {
     closeRef.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") { onClose(); return; }
@@ -102,14 +108,13 @@ export function PayrollEvidenceDialog({ reviewId, citation, onClose }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const summary = card?.summary;
-  return <div className="payroll-overlay" role="dialog" aria-modal="true" aria-labelledby="payroll-evidence-title" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+  if (typeof document === "undefined") return null;
+  return createPortal(<div className="payroll-overlay payroll-evidence-overlay" role="dialog" aria-modal="true" aria-labelledby="payroll-evidence-title" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
     <div ref={dialogRef} className="payroll-dialog payroll-evidence-dialog">
       <div className="payroll-dialog-head payroll-evidence-head">
         <div>
           <p className="payroll-kicker">Evidence source</p>
           <h3 id="payroll-evidence-title">{summary?.label ?? fallbackLabel(citation)}</h3>
-          {summary?.title ? <p className="payroll-evidence-subtitle">{summary.title}</p> : null}
-          {summary?.status ? <span className="payroll-pill" data-tone={statusTone(summary.status)}>{summary.status}</span> : null}
         </div>
         <button ref={closeRef} type="button" onClick={onClose}>Close</button>
       </div>
@@ -125,7 +130,7 @@ export function PayrollEvidenceDialog({ reviewId, citation, onClose }: {
       </p> : null}
       <p className="payroll-footnote">Source revision {citation.revision} · read from this payroll review’s frozen evidence.</p>
     </div>
-  </div>;
+  </div>, document.body);
 }
 
 export function PayrollEvidenceCardView({ card }: { card: PayrollEvidenceCard }) {
@@ -187,7 +192,7 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       : recap.reviewStatus === "confirmed" ? "Employee confirmed" : "AI-inferred, not reviewed";
   return <section className="payroll-evidence-card payroll-recap-evidence">
     <div className="payroll-recap-head">
-      <div><h4>{recap.headline || "Activity recap"}</h4><p className="payroll-quiet">{recap.label}</p></div>
+      <h4>{recap.headline || "Activity recap"}</h4>
       <span className="payroll-pill" data-tone={statusTone(status)}>{status}</span>
     </div>
     {recap.detail ? <p>{recap.detail}</p> : <p className="payroll-empty">No recap text was recorded for this interval.</p>}
@@ -201,8 +206,8 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       <h5>Limits noted in the recap</h5>
       <ul className="payroll-evidence-list">{recap.uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
     </section> : null}
-    <section className="payroll-evidence-section">
-      <h5>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "frame" : "frames"}</h5>
+    <details className="payroll-evidence-section payroll-evidence-disclosure">
+      <summary>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "frame" : "frames"}</summary>
       {recap.evidence.length ? <ul className="payroll-evidence-frames">{recap.evidence.map((frame, index) => <li key={`${frame.summaryId ?? index}-${frame.capturedAt}`}>
         <span className="payroll-quiet">{payrollTimeLabel(frame.capturedAt, recap.timezone)}</span>
         {frame.visibleApp ? <strong>{frame.visibleApp}</strong> : null}
@@ -213,7 +218,7 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       {recap.coverage?.framesAnalyzed != null ? <p className="payroll-footnote">{recap.coverage.framesRecorded != null && recap.coverage.framesRecorded > recap.coverage.framesAnalyzed
         ? `${recap.coverage.framesAnalyzed} of ${recap.coverage.framesRecorded} frames analyzed`
         : `${recap.coverage.framesAnalyzed} frame${recap.coverage.framesAnalyzed === 1 ? "" : "s"} analyzed`}</p> : null}
-    </section>
+    </details>
     {recap.reviewedAt ? <p className="payroll-footnote">Reviewed {payrollFullDateTime(recap.reviewedAt, recap.timezone)} · revision {recap.reviewVersion}</p> : null}
   </section>;
 }

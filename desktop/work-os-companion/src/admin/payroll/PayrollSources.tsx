@@ -86,8 +86,6 @@ export function PayrollEvidenceDrawer({ organizationId, reviewId, citation, onCl
   return <Drawer open onClose={onClose} title={summary?.label ?? fallbackLabel(citation)}
     footer={<AdminButton onClick={onClose}>Close</AdminButton>}>
     <div className="admin-grid payroll-evidence-drawer">
-      {summary?.title ? <p className="admin-quiet">{summary.title}</p> : null}
-      {summary?.status ? <p className="admin-quiet">{summary.status}</p> : null}
       {!card && !error ? <p className="admin-quiet" role="status">Loading source…</p> : null}
       {error ? <Notice tone="err">{error}</Notice> : null}
       {card ? <PayrollEvidenceCardView card={card} /> : null}
@@ -157,7 +155,7 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       : recap.reviewStatus === "confirmed" ? "Employee confirmed" : "AI-inferred, not reviewed";
   return <section className="payroll-evidence-card payroll-recap-evidence">
     <div className="payroll-recap-head">
-      <div><h4>{recap.headline || "Activity recap"}</h4><p className="admin-quiet">{recap.label}</p></div>
+      <h4>{recap.headline || "Activity recap"}</h4>
       <span className="payroll-source-state" data-tone={statusTone(status)}>{status}</span>
     </div>
     {recap.detail ? <p>{recap.detail}</p> : <p className="admin-quiet">No recap text was recorded for this interval.</p>}
@@ -171,8 +169,8 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       <h5>Limits noted in the recap</h5>
       <ul className="payroll-native-list">{recap.uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
     </section> : null}
-    <section className="payroll-evidence-section">
-      <h5>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "frame" : "frames"}</h5>
+    <details className="payroll-evidence-section payroll-evidence-disclosure">
+      <summary>Evidence · {recap.evidence.length} {recap.evidence.length === 1 ? "frame" : "frames"}</summary>
       {recap.evidence.length ? <ul className="payroll-evidence-frames">{recap.evidence.map((frame, index) => <li key={`${frame.summaryId ?? index}-${frame.capturedAt}`}>
         <span className="admin-quiet">{payrollTimeLabel(frame.capturedAt, recap.timezone)}</span>
         {frame.visibleApp ? <strong>{frame.visibleApp}</strong> : null}
@@ -183,7 +181,7 @@ function RecapEvidenceCard({ recap }: { recap: PayrollRecapEvidence }) {
       {recap.coverage?.framesAnalyzed != null ? <p className="admin-quiet">{recap.coverage.framesRecorded != null && recap.coverage.framesRecorded > recap.coverage.framesAnalyzed
         ? `${recap.coverage.framesAnalyzed} of ${recap.coverage.framesRecorded} frames analyzed`
         : `${recap.coverage.framesAnalyzed} frame${recap.coverage.framesAnalyzed === 1 ? "" : "s"} analyzed`}</p> : null}
-    </section>
+    </details>
     {recap.reviewedAt ? <p className="admin-quiet">Reviewed {payrollFullDateTime(recap.reviewedAt, recap.timezone)} · revision {recap.reviewVersion}</p> : null}
   </section>;
 }
