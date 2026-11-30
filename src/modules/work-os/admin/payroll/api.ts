@@ -20,7 +20,7 @@ export const payrollApi = {
     adminFetch<PayrollRosterPage>(`/api/work-os/admin/payroll?payDate=${encodeURIComponent(payDate)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${recordsOnly ? "&view=records" : ""}`),
   review: (reviewId: string) => adminFetch<PayrollReview>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}`),
   days: (reviewId: string, cursor: string | null = null) =>
-    adminFetch<Page<PayrollDayResult>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/days${cursor ? `?cursor=${encodeURIComponent(cursor)}` : ""}`),
+    adminFetch<Page<PayrollDayResult>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/days?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),
   findings: (reviewId: string, status: string, cursor: string | null, revision?: number, signal?: AbortSignal) => {
     const query = new URLSearchParams();
     if (status) query.set("status", status);

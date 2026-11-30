@@ -28,7 +28,7 @@ export function desktopPayroll(organizationId: string) {
     roster: (payDate: string, cursor: string | null, recordsOnly: boolean, signal?: AbortSignal) =>
       get<PayrollRosterPage>(pathWith(base, { payDate, cursor, view: recordsOnly ? "records" : null }), signal),
     review: (id: string, signal?: AbortSignal) => get<PayrollReview>(reviewPath(id), signal),
-    days: (id: string, signal?: AbortSignal) => get<Page<PayrollDayResult>>(`${reviewPath(id)}/days`, signal),
+    days: (id: string, signal?: AbortSignal) => get<Page<PayrollDayResult>>(`${reviewPath(id)}/days?limit=100`, signal),
     findings: findingsPage,
     citation: (id: string, citation: PayrollCitation, signal?: AbortSignal) =>
       get<PayrollEvidenceCard>(pathWith(`${reviewPath(id)}/citations`, {

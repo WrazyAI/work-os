@@ -41,8 +41,8 @@ function safeHref(value: string | null | undefined): string | null {
 function statusTone(value: string | null | undefined): "ok" | "warn" | "neutral" {
   if (!value) return "neutral";
   const text = value.toLowerCase();
-  if (text.includes("confirmed") || text.includes("reviewed") || text.includes("receipt") || text.includes("completed")) return "ok";
   if (text.includes("inferred") || text.includes("unavailable") || text.includes("needs")) return "warn";
+  if (text.includes("confirmed") || text.includes("reviewed") || text.includes("receipt") || text.includes("completed")) return "ok";
   return "neutral";
 }
 

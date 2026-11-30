@@ -364,7 +364,7 @@ async function reviewCitationKeys(access: WorkOsAccess, reviewId: string, contex
   const approval = await getPool().query(`SELECT snapshot FROM work_payroll_approvals
     WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3 ORDER BY revision DESC LIMIT 1`,
   [access.organizationId, reviewId, context.analysisRevision]);
-  for (const row of approval.rows as Row[]) collectCitationKeys(object(object(row.snapshot).findings), keys);
+  for (const row of approval.rows as Row[]) collectCitationKeys(object(row.snapshot).findings, keys);
   return keys;
 }
 

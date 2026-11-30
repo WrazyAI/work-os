@@ -181,7 +181,9 @@ export function PayrollReviewView({ review, displayName, busy, days = [], findin
             <div className="payroll-attention-actions">
               {finding.kind !== "break" && (finding.frameSummaryIds?.length ?? 0) ? <PayrollFrameButton review={review} finding={finding} /> : null}
               {finding.requiredAction === "correct"
-                ? <CorrectionPicker finding={finding} busy={pending?.key === finding.key} onApply={(code) => void decide(finding, "corrected", code)} />
+                ? (onDecide && !busy
+                  ? <CorrectionPicker finding={finding} busy={pending?.key === finding.key} onApply={(code) => void decide(finding, "corrected", code)} />
+                  : <span className="payroll-quiet">Correction is unavailable while this review is read-only.</span>)
                 : onDecide && !busy ? (binaryDecision(finding) ? <>
                   <button type="button" className="payroll-approve" disabled={pending?.key === finding.key} onClick={() => void decide(finding, "payable")}>{pending?.key === finding.key && pending.action === "payable" ? "Saving…" : "Approve"}</button>
                   <button type="button" className="payroll-reject" disabled={pending?.key === finding.key} onClick={() => void decide(finding, "excluded")}>{pending?.key === finding.key && pending.action === "excluded" ? "Saving…" : "Reject"}</button>

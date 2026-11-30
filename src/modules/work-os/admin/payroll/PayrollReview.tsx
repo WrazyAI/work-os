@@ -144,7 +144,7 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
           const currentReview = cache.getQueryData<Review>(reviewKey) ?? record;
           const daysPage = cache.getQueryData<Page<PayrollDayResult>>(daysKey);
           const findingsPage = cache.getQueryData<Page<PayrollFinding>>(findingsKey);
-          if (daysPage && findingsPage) {
+          if (daysPage && findingsPage && daysPage.items.length >= daysPage.total) {
             const next = applyOptimisticFindingDecision(currentReview, daysPage.items, findingsPage.items, { findingKey: key, action, correction });
             if (next) {
               cache.setQueryData(reviewKey, next.review);

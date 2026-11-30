@@ -98,4 +98,17 @@ test("an exclude-day correction clears the structural block and deducts in the s
   assert.throws(() => applyOptimisticFindingDecision(review, [{ ...corrected!.days[0], findings: [...corrected!.days[0].findings, second], blockers: [second.reason] }], [second], {
     findingKey: second.key, action: "corrected", correction: "keep_recorded",
   }), /excluded by a correction/i);
+
+  const noSchedule: PayrollFinding = {
+    ...structural, id: "no-schedule", key: "no_schedule:aggregate:2026-11-04", kind: "no_schedule",
+    reason: "No eligible schedule is available for recorded work",
+  };
+  const noScheduleDay = dayWith(noSchedule, { recorded: 60, outside: 60 }, [
+    { span: { startMs: 0, endMs: 3_600_000 }, category: "outside", findingKey: null },
+  ]);
+  const kept = applyOptimisticFindingDecision(review, [noScheduleDay], [noSchedule], {
+    findingKey: noSchedule.key, action: "corrected", correction: "keep_recorded",
+  });
+  assert.equal(kept?.review.totals.recommended, 60);
+  assert.equal(kept?.review.totals.outside, 0);
 });

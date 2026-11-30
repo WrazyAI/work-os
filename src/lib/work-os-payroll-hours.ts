@@ -343,6 +343,12 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
         // deducted twice when totals are reconciled below.
         for (const key of Object.keys(amounts)) delete amounts[key];
         state[DAY_EXCLUDED_KEY] = "excluded";
+      } else {
+        // A no-schedule day starts with its recorded work outside the eligible
+        // window. Keeping recorded time payable means that recorded time now
+        // owns the payable partition.
+        parts = compact(parts.map((part) => part.category === "outside"
+          ? { ...part, category: "payable" as const } : part));
       }
       // A correction resolves the exact structural blocker it names. Other
       // blockers on the day stay open until they are corrected too.
@@ -357,6 +363,9 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
     if (finding.kind === "outside_window") throw new Error("Outside-window time requires a schedule or session correction");
     if (finding.requiredAction === "correct") throw new Error("Structural payroll findings require a correction, not a payable or excluded decision");
     if (state[finding.key] === decision.action) continue;
+    if (state[DAY_EXCLUDED_KEY] === "excluded" && decision.action === "payable") {
+      throw new Error("This day was excluded by a correction; re-analyze the period to restore it");
+    }
 
     if (decision.action === "acknowledged") {
       if (finding.effect !== "acknowledge") throw new Error("A held or excluded interval cannot only be acknowledged");

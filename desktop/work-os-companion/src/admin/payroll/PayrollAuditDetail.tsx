@@ -248,6 +248,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         </> : null}
         {findings.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void cache.invalidateQueries({ queryKey: keys })}>Retry</AdminButton>}>Findings could not be loaded. {findings.error.message}</Notice> : null}
         {days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>Daily evidence could not be loaded. {days.error.message}</Notice> : null}
+        {decide.error ? <Notice tone="err">{decide.error.message}</Notice> : null}
         {record.blockers.length ? <ul className="payroll-native-list">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
         {canApprove ? <div><AdminButton variant="primary" onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</AdminButton></div> : null}
         {record.approval ? <div>
@@ -308,7 +309,9 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
             <div className="payroll-attention-actions">
               {finding.kind !== "break" && (finding.frameSummaryIds?.length ?? 0) ? <AdminButton onClick={() => setFrameFinding(finding)}>{finding.frameSummaryIds?.length ?? 0} frame{(finding.frameSummaryIds?.length ?? 0) === 1 ? "" : "s"}</AdminButton> : null}
               {finding.requiredAction === "correct"
-                ? <CorrectionPicker finding={finding} busy={deciding?.key === finding.key} onApply={(code) => applyFinding(finding, "corrected", code)} />
+                ? (canDecide
+                  ? <CorrectionPicker finding={finding} busy={deciding?.key === finding.key} onApply={(code) => applyFinding(finding, "corrected", code)} />
+                  : <span className="admin-quiet">Correction is unavailable while this review is read-only.</span>)
                 : canDecide ? (
                   binaryDecision(finding) ? <>
                     <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "payable")}>{deciding?.key === finding.key && deciding.action === "payable" ? "Saving…" : "Approve"}</AdminButton>

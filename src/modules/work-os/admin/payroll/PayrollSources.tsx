@@ -42,8 +42,8 @@ function safeHref(value: string | null | undefined): string | null {
 function statusTone(value: string | null | undefined): "ok" | "warn" | "neutral" {
   if (!value) return "neutral";
   const text = value.toLowerCase();
-  if (text.includes("confirmed") || text.includes("reviewed") || text.includes("receipt") || text.includes("completed")) return "ok";
   if (text.includes("inferred") || text.includes("unavailable") || text.includes("needs")) return "warn";
+  if (text.includes("confirmed") || text.includes("reviewed") || text.includes("receipt") || text.includes("completed")) return "ok";
   return "neutral";
 }
 
@@ -76,6 +76,7 @@ export function PayrollEvidenceDialog({ reviewId, citation, onClose }: {
   const [card, setCard] = useState<PayrollEvidenceCard | null>(null);
   const [error, setError] = useState<string | null>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const controller = new AbortController();
     void payrollApi.citation(reviewId, citation, controller.signal)
@@ -85,13 +86,24 @@ export function PayrollEvidenceDialog({ reviewId, citation, onClose }: {
   }, [reviewId, citation]);
   useEffect(() => {
     closeRef.current?.focus();
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { onClose(); return; }
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
+        'button:not([disabled]),[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   const summary = card?.summary;
   return <div className="payroll-overlay" role="dialog" aria-modal="true" aria-labelledby="payroll-evidence-title" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <div className="payroll-dialog payroll-evidence-dialog">
+    <div ref={dialogRef} className="payroll-dialog payroll-evidence-dialog">
       <div className="payroll-dialog-head payroll-evidence-head">
         <div>
           <p className="payroll-kicker">Evidence source</p>
