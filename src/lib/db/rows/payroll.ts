@@ -64,6 +64,12 @@ export interface WorkPayrollReviewRow {
   first_export_at: PgTimestamp | null;
   last_exported_at: PgTimestamp | null;
   last_analyzed_at: PgTimestamp | null;
+  usage_status: "used" | "not_used" | null;
+  usage_attested_at: PgTimestamp | null;
+  usage_attested_by: string | null;
+  usage_note: string | null;
+  usage_analysis_revision: number | null;
+  usage_request_key: string | null;
   created_at: PgTimestamp;
   updated_at: PgTimestamp;
 }

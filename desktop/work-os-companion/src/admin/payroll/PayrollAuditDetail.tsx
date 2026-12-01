@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight } from "lucide-react";
-import type { PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
+import { ArrowLeft, ArrowRight, Camera } from "lucide-react";
+import type { PayrollFinding, PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollCorrectionOptions, type PayrollCorrectionCode } from "@wrazy/work-os-shared/payroll/corrections";
 import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
@@ -11,6 +11,7 @@ import { desktopPayroll, desktopPayrollKey } from "./api";
 import { groupBreakFindings } from "@wrazy/work-os-shared/payroll/break-groups";
 import { PayrollAuditSkeleton, PayrollProgress } from "./PayrollProgress";
 import { PayrollSources } from "./PayrollSources";
+import { PayrollUseControl } from "./PayrollUseControl";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import "./payroll.css";
 
@@ -109,12 +110,14 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
 }) {
   const [pending, setPending] = useState<{ intent: Intent; reviewId: string; token: PayrollReview["token"] } | null>(null);
   const [deciding, setDeciding] = useState<{ key: string; action: FindingAction } | null>(null);
+  const [usageBusy, setUsageBusy] = useState(false);
   const [attentionPage, setAttentionPage] = useState(0);
   const setIntent = (intent: Intent) => setPending({ intent, reviewId: record.id, token: record.token });
   const [frameFinding, setFrameFinding] = useState<PayrollFinding | null>(null);
   const org = record.scope.organizationId;
   const cache = useQueryClient();
   const keys = desktopPayrollKey(org, userId);
+  const reviewKey = [...keys, "review", record.id] as const;
   const api = desktopPayroll(org);
   const revision = record.token.analysisRevision;
   const running = isRunning(record);
@@ -137,7 +140,6 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     mutationFn: () => api.cancel(record.run!.id, record.token.rowVersion),
     onSuccess: async () => { await cache.invalidateQueries({ queryKey: keys }); },
   });
-  const reviewKey = [...keys, "review", record.id] as const;
   const findingsKey = [...keys, "findings", record.id, revision] as const;
   const decide = useMutation({
     mutationFn: ({ finding, action, correction }: { finding: PayrollFinding; action: FindingAction; correction?: string }) =>
@@ -178,6 +180,18 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     if (decide.isPending) return;
     setDeciding({ key: finding.key, action });
     decide.mutate({ finding, action, correction });
+  };
+  const attest = useMutation({
+    mutationFn: (status: PayrollUsageStatus) => api.attestUsage(record.id, {
+      ...record.token, requestKey: crypto.randomUUID(), status,
+    }),
+    onSuccess: (updated) => { cache.setQueryData<PayrollReview>(reviewKey, updated); },
+    onSettled: async () => { setUsageBusy(false); await cache.invalidateQueries({ queryKey: keys }); },
+  });
+  const applyUsage = (status: PayrollUsageStatus) => {
+    if (attest.isPending) return;
+    setUsageBusy(true);
+    attest.mutate(status);
   };
   const time = (ms: number) => Number.isFinite(ms)
     ? payrollTimeLabel(ms, record.period.timezone)
@@ -222,6 +236,10 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   ].filter((row) => row.minutes > 0);
 
   return <>
+    {revision > 0 ? <div className="payroll-native-anchor">
+      <PayrollUseControl record={record} onAttest={applyUsage} busy={usageBusy || writesDisabled || running} />
+      {attest.error ? <Notice tone="err">{attest.error.message}</Notice> : null}
+    </div> : null}
     <AdminCard title={name} detail={`${payrollFullDate(record.period.from)} to ${payrollFullDate(record.period.through)}`}
       action={running && record.run
         ? <AdminButton disabled={writesDisabled || cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? "Cancelling…" : "Cancel analysis"}</AdminButton>
@@ -346,9 +364,9 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
 
       {framed.length ? <AdminCard title="Evidence frames" detail="Linked to excluded inactivity intervals. Access is guarded.">
         <div className="payroll-shots">
-          {framed.map((finding) => <button type="button" className="payroll-shot" key={finding.id} onClick={() => setFrameFinding(finding)}>
-            <span className="payroll-shot-screen" aria-hidden="true"><span className="payroll-shot-body"><u /><span><em /><em /><em /><em /></span></span></span>
-            <span className="payroll-shot-meta"><b>{payrollFullDate(finding.date)}</b><span>{finding.frameSummaryIds?.length ?? 0} frames</span></span>
+          {framed.map((finding) => <button type="button" className="payroll-shot payroll-shot-evidence" key={finding.id} onClick={() => setFrameFinding(finding)}>
+            <span className="payroll-shot-evidence-mark" aria-hidden="true"><Camera size={16} /></span>
+            <span className="payroll-shot-evidence-copy"><b>{payrollFullDate(finding.date)}</b><span>{finding.frameSummaryIds?.length ?? 0} frames · Open evidence</span></span>
           </button>)}
         </div>
         <p className="admin-quiet">Opening frames records a reason and rechecks consent, expiry, and sensitive-content policy.</p>
@@ -448,6 +466,7 @@ function PayrollFrameDialog({ record, finding, onClose }: { record: PayrollRevie
   const [error, setError] = useState<string | null>(null);
   const [urls, setUrls] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const api = desktopPayroll(record.scope.organizationId);
   const summaries = finding.frameSummaryIds ?? [];
   useEffect(() => () => { urls.forEach((url) => URL.revokeObjectURL(url)); }, [urls]);
@@ -473,34 +492,53 @@ function PayrollFrameDialog({ record, finding, onClose }: { record: PayrollRevie
   useEffect(() => { void load(FRAME_REASON); }, []);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        if (fullscreen) setFullscreen(false);
+        else onClose();
+        return;
+      }
       if (event.key === "ArrowRight" && urls.length > 1) setIndex((current) => (current + 1) % urls.length);
       if (event.key === "ArrowLeft" && urls.length > 1) setIndex((current) => (current - 1 + urls.length) % urls.length);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [urls.length]);
-  return <Drawer open onClose={onClose} title={`Evidence · ${FINDING_LABELS[finding.kind]}`}
-    footer={<AdminButton onClick={onClose} disabled={busy}>Close</AdminButton>}>
-    <div className="admin-grid">
-      <p className="admin-quiet">{payrollFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "frame" : "frames"}. Representative evidence, not a complete gallery; access is logged.</p>
-      <div className="payroll-frame-stage">
-        {urls.length
-          ? <img src={urls[index]} alt={`Evidence frame ${index + 1} of ${urls.length}`} />
-          : <p className="payroll-frame-state">{busy ? "Opening frames…" : error ? "Frames could not be opened." : "No frames linked."}</p>}
+  }, [urls.length, fullscreen, onClose]);
+  return <>
+    <Drawer open onClose={onClose} title={`Evidence · ${FINDING_LABELS[finding.kind]}`}
+      footer={<AdminButton onClick={onClose} disabled={busy}>Close</AdminButton>}>
+      <div className="admin-grid">
+        <p className="admin-quiet">{payrollFullDate(finding.date)} · {summaries.length} same-day {summaries.length === 1 ? "frame" : "frames"}. Representative evidence, not a complete gallery; access is logged.</p>
+        <div className="payroll-frame-stage">
+          {urls.length
+            ? <button type="button" className="payroll-frame-open" onClick={() => setFullscreen(true)} aria-label="Open evidence frame full screen">
+              <img src={urls[index]} alt={`Evidence frame ${index + 1} of ${urls.length}`} />
+            </button>
+            : <p className="payroll-frame-state">{busy ? "Opening frames…" : error ? "Frames could not be opened." : "No frames linked."}</p>}
+          {urls.length > 1 ? <>
+            <button type="button" className="payroll-frame-nav prev" aria-label="Previous frame" onClick={() => setIndex((current) => (current - 1 + urls.length) % urls.length)}>‹</button>
+            <button type="button" className="payroll-frame-nav next" aria-label="Next frame" onClick={() => setIndex((current) => (current + 1) % urls.length)}>›</button>
+            <span className="payroll-frame-counter">{index + 1} / {urls.length}</span>
+          </> : null}
+        </div>
+        {urls.length > 1 ? <div className="payroll-frame-thumbs" aria-label="Evidence frames">
+          {urls.map((url, thumb) => <button key={url} type="button" className={`payroll-frame-thumb${thumb === index ? " is-current" : ""}`} aria-label={`Show frame ${thumb + 1}`} aria-pressed={thumb === index} onClick={() => setIndex(thumb)}><img src={url} alt="" /></button>)}
+        </div> : null}
+        <label className="admin-field"><span>Access reason</span><input value={reason} maxLength={500} disabled={busy} onChange={(event) => setReason(event.target.value)} placeholder="Why are you reviewing this evidence?" /></label>
+        <div><AdminButton onClick={() => void load()} disabled={busy || !reason.trim()}>{busy ? "Opening…" : "Reload with this reason"}</AdminButton></div>
+        {error ? <Notice tone="err">{error}</Notice> : null}
+      </div>
+    </Drawer>
+    {fullscreen && urls.length && typeof document !== "undefined" ? createPortal(
+      <div className="payroll-frame-fullscreen" role="dialog" aria-modal="true" aria-label="Evidence frame full screen" onClick={() => setFullscreen(false)}>
+        <button type="button" className="payroll-frame-fullscreen-close" onClick={() => setFullscreen(false)}>Close</button>
+        <img src={urls[index]} alt={`Evidence frame ${index + 1} of ${urls.length} full screen`} onClick={(event) => event.stopPropagation()} />
         {urls.length > 1 ? <>
-          <button type="button" className="payroll-frame-nav prev" aria-label="Previous frame" onClick={() => setIndex((current) => (current - 1 + urls.length) % urls.length)}>‹</button>
-          <button type="button" className="payroll-frame-nav next" aria-label="Next frame" onClick={() => setIndex((current) => (current + 1) % urls.length)}>›</button>
+          <button type="button" className="payroll-frame-nav prev" aria-label="Previous frame" onClick={(event) => { event.stopPropagation(); setIndex((current) => (current - 1 + urls.length) % urls.length); }}>‹</button>
+          <button type="button" className="payroll-frame-nav next" aria-label="Next frame" onClick={(event) => { event.stopPropagation(); setIndex((current) => (current + 1) % urls.length); }}>›</button>
           <span className="payroll-frame-counter">{index + 1} / {urls.length}</span>
         </> : null}
-      </div>
-      {urls.length > 1 ? <div className="payroll-frame-thumbs" aria-label="Evidence frames">
-        {urls.map((url, thumb) => <button key={url} type="button" className={`payroll-frame-thumb${thumb === index ? " is-current" : ""}`} aria-label={`Show frame ${thumb + 1}`} aria-pressed={thumb === index} onClick={() => setIndex(thumb)}><img src={url} alt="" /></button>)}
-      </div> : null}
-      <label className="admin-field"><span>Access reason</span><input value={reason} maxLength={500} disabled={busy} onChange={(event) => setReason(event.target.value)} placeholder="Why are you reviewing this evidence?" /></label>
-      <div><AdminButton onClick={() => void load()} disabled={busy || !reason.trim()}>{busy ? "Opening…" : "Reload with this reason"}</AdminButton></div>
-      {error ? <Notice tone="err">{error}</Notice> : null}
-    </div>
-  </Drawer>;
+      </div>, document.body) : null}
+  </>;
 }
 
 function CorrectionPicker({ finding, busy, onApply }: {

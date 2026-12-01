@@ -9,9 +9,10 @@ import { Notice, Skeleton } from "../ui";
 import { payrollApi, payrollKeys } from "./api";
 import { applyOptimisticFindingDecision, pageOf } from "./optimistic";
 import { PayrollReviewView } from "./PayrollReviewView";
+import { PayrollUseControl } from "./PayrollUseControl";
 import { payrollReviewHref, payrollWorkspaceHref } from "./paths";
 import type {
-  Page, PayrollDayResult, PayrollFinding, PayrollReview as Review,
+  Page, PayrollDayResult, PayrollFinding, PayrollReview as Review, PayrollUsageStatus,
 } from "@/modules/work-os/payroll/contracts";
 
 export default function PayrollReview({ personId, payDate, reviewId, displayName, initialFrom, initialThrough }: {
@@ -21,6 +22,7 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
   const router = useRouter();
   const cache = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [usageBusy, setUsageBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const startKey = useRef<string | null>(null);
   const review = useQuery({
@@ -88,14 +90,32 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
     finally { setBusy(false); }
   };
   const command = () => ({ ...record!.token, requestKey: crypto.randomUUID() });
+  const attestUsage = async (status: PayrollUsageStatus) => {
+    if (!record || usageBusy) return;
+    setUsageBusy(true); setError(null);
+    try {
+      const updated = await payrollApi.attestUsage(record.id, { ...record.token, requestKey: crypto.randomUUID(), status });
+      cache.setQueryData(payrollKeys.review(record.id), updated);
+      await refresh();
+    } catch (issue) {
+      setError((issue as Error).message);
+      throw issue;
+    } finally { setUsageBusy(false); }
+  };
   const back = <nav className="payroll-actions payroll-review-nav" aria-label="Back to payroll">
     <Link href={payrollWorkspaceHref("audits", payDate)}>All audits</Link>
     <Link href={payrollWorkspaceHref("records", payDate)}>Payroll records</Link>
   </nav>;
-  if (reviewId && review.isPending) return <>{back}<Skeleton className="m-6 h-64" /></>;
-  if (reviewId && review.error) return <>{back}<Notice tone="err">{review.error.message} <button type="button" onClick={() => void review.refetch()}>Retry</button></Notice></>;
-  if (!record) return <section className="payroll-shell">
+  const anchor = <div className="payroll-review-anchor">
     {back}
+    {record && record.token.analysisRevision > 0
+      ? <PayrollUseControl review={record} onAttest={attestUsage} busy={usageBusy || running} />
+      : null}
+  </div>;
+  if (reviewId && review.isPending) return <>{anchor}<Skeleton className="m-6 h-64" /></>;
+  if (reviewId && review.error) return <>{anchor}<Notice tone="err">{review.error.message} <button type="button" onClick={() => void review.refetch()}>Retry</button></Notice></>;
+  if (!record) return <section className="payroll-shell">
+    {anchor}
     <h2>{displayName}</h2>
     {initialFrom && initialThrough ? <>
       <p>No audit exists for {initialFrom} — {initialThrough}.</p>
@@ -112,7 +132,7 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
 
   return (
     <>
-      {back}
+      {anchor}
       {error ? <Notice tone="warn">{error}</Notice> : null}
       <PayrollReviewView
         review={record} displayName={displayName} busy={busy}

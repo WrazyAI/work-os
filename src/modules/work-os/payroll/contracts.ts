@@ -38,6 +38,8 @@ export type {
   PayrollProgress,
   PayrollRun,
   PayrollReviewStatus,
+  PayrollUsageStatus,
+  PayrollUsageAttestation,
   PayrollApproval,
   PayrollReview,
   PayrollRosterPage,
