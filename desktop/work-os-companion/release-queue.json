@@ -671,10 +671,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.50",
-    "updateId": "nightly-build-time-icon",
+    "version": "0.5.51",
+    "updateId": "payroll-review-immediate-evidence",
     "approvedBy": "operator",
-    "reason": "Operator requested an immediate Windows-only Nightly 0.5.50 build to test the build-time Nightly executable, Start menu, and taskbar icon.",
-    "approvedAt": "2026-11-30"
+    "reason": "Operator requested an immediate Windows-only Nightly 0.5.51 build to test the profile save guard, Blueprints help, and payroll review/evidence updates.",
+    "approvedAt": "2026-12-01"
   }
 }
