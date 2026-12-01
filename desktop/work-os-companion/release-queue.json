@@ -695,6 +695,13 @@
       "summary": "Recaps can be filtered to only the unapproved ones, the floating Recaps view drops the message box, and the review badge is easier to spot.",
       "verification": "Companion Vitest: 250 files / 2,190 tests passed (pinned CPUs); full Work OS suite: 1,740 tests / 1,724 passed / 16 opt-in skipped / 0 failed; Work OS typecheck, companion tsc + Vite build, and the web Next production build passed; rendered token-free fixtures at 400px and admin widths covered the off/on filter state, toast copy, orange Not reviewed badge, hidden composer in Recaps, and the tighter composer gap. TestSprite could not run: workspace paused for billing (FEATURE_GATED).",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-audit-follows-pay-date",
+      "type": "fix",
+      "summary": "Starting a payroll audit moves the desktop Payroll list to that audit's own pay date, so an audit for an earlier window no longer disappears from the list.",
+      "verification": "Branch codex/payroll-audit-pay-date; new pageAfterAuditStart tests failed before and pass after; Companion vitest 250 files / 2,192 tests passed; Companion tsc passed. Reproduced from live data: a Nov 16-30 audit (pay date 12/01) was hidden while the list showed 12/16.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

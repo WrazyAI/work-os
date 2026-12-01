@@ -27,6 +27,20 @@ export function auditRequestKey(previous: { personId: string; from: string; thro
     : { ...input, key: crypto.randomUUID() };
 }
 
+type StartedAudit = { reviewId: string; personId: string; name: string; payDate: string };
+
+/** An audit window decides its own pay date (a Nov 16-30 window pays on
+ * Dec 1), which can differ from the pay date the list is showing. Follow the
+ * audit there, so its detail and the list it returns to both include it. */
+export function pageAfterAuditStart(current: { payDate: string }, audit: StartedAudit) {
+  return {
+    payDate: audit.payDate,
+    resetCursors: audit.payDate !== current.payDate,
+    tab: "audits" as Tab,
+    selection: { reviewId: audit.reviewId, personId: audit.personId, name: audit.name },
+  };
+}
+
 export default function PayrollPage({ organizationId, userId }: { organizationId: string; userId: string }) {
   const [payDate, setPayDate] = useState(defaultPayDate);
   const [draftDate, setDraftDate] = useState(payDate);
@@ -120,10 +134,12 @@ export default function PayrollPage({ organizationId, userId }: { organizationId
         </div> : null}
       </AdminCard>
       {!validDate ? <p className="admin-quiet">Use the first or sixteenth of the month.</p> : null}
-      {newAudit ? <NewPayrollAudit organizationId={organizationId} userId={userId} payDate={payDate} onClose={() => setNewAudit(false)} onStarted={(record) => {
+      {newAudit ? <NewPayrollAudit organizationId={organizationId} userId={userId} payDate={payDate} onClose={() => setNewAudit(false)} onStarted={(audit) => {
+        const next = pageAfterAuditStart({ payDate }, audit);
         setNewAudit(false);
-        setTab("audits");
-        setSelection(record);
+        if (next.resetCursors) { setPayDate(next.payDate); setDraftDate(next.payDate); setCursors([null]); }
+        setTab(next.tab);
+        setSelection(next.selection);
       }} /> : null}
     </div>
   );
@@ -131,7 +147,7 @@ export default function PayrollPage({ organizationId, userId }: { organizationId
 
 function NewPayrollAudit({ organizationId, userId, payDate, onClose, onStarted }: {
   organizationId: string; userId: string; payDate: string; onClose: () => void;
-  onStarted: (record: { reviewId: string; personId: string; name: string }) => void;
+  onStarted: (audit: StartedAudit) => void;
 }) {
   const today = new Date();
   const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
@@ -168,7 +184,7 @@ function NewPayrollAudit({ organizationId, userId, payDate, onClose, onStarted }
     mutationFn: async (person: { personId: string; displayName: string }) => {
       request.current = auditRequestKey(request.current, { personId: person.personId, from, through });
       const run = await api.start({ personId: person.personId, payDate: effectivePayDate, from, through, requestKey: request.current.key });
-      return { reviewId: run.reviewId, personId: person.personId, name: person.displayName };
+      return { reviewId: run.reviewId, personId: person.personId, name: person.displayName, payDate: effectivePayDate };
     },
     onSuccess: (record) => {
       request.current = null;

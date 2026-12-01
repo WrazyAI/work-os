@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - In Recaps, filter to only unapproved recaps and see the list without the message box taking up space.
+- After you start a payroll audit, the list moves to that audit's pay date, so the audit is there when you go back.
 
 ## 0.5.52 — 2026-12-01
 
