@@ -667,6 +667,20 @@
       "summary": "Desktop Payroll decides findings in one click, offers bounded corrections for structural problems, opens readable recap evidence cards, and shows the audit phase while it loads.",
       "verification": "Work OS #251/#252/#253 and Agent OS #106-#109; full Work OS suite 1,720 tests / 1,704 passed / 16 opt-in skipped / 0 failed; Work OS and Agent OS CI green; web and Companion builds; live signed-in review checked 34 readable recap sources, no raw ids, correction choices, no reason prompt, full-month dates, and an 880x674 evidence modal inside a 1264x749 viewport. No payroll decision or approval was saved.",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-report-use-attestation",
+      "type": "feature",
+      "summary": "Managers can confirm from a sticky control whether a payroll report was used for payroll, independently of payable-hour approval.",
+      "verification": "Work OS #261 / Agent OS #111; full Work OS suite 1,730 tests / 1,714 passed / 16 opt-in skipped / 0 failed; usage PostgreSQL test passed; migration 0088 applied to Neon; work-os:typecheck and web/Companion builds passed; rendered sticky bar stayed at top 0 after scroll (64px) and the control reads Not confirmed/Used for payroll. Deployed 5f6773dd; service active, login 200.",
+      "macosSpecific": false
+    },
+    {
+      "id": "payroll-evidence-fullscreen",
+      "type": "fix",
+      "summary": "Payroll evidence images open full screen, and the Companion evidence card opens the real frame set instead of a synthetic thumbnail.",
+      "verification": "Work OS #261 / Agent OS #111; full Work OS suite 1,730 tests / 1,714 passed / 16 opt-in skipped / 0 failed; Companion tsc and Vite build passed; rendered full-screen evidence at 1224x699 inside a 1264x805 viewport with visible close and frame navigation.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

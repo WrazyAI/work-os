@@ -25,6 +25,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- In desktop Payroll, confirm whether a report was used for payroll from a control that stays visible while you review.
+- Open payroll evidence images full screen, and open the real frame set from an evidence card instead of a placeholder.
+
 ## 0.5.51 — 2026-12-01
 
 - Editing your profile now shows a pinned Save changes bar as soon as something changes, and asks before you leave with unsaved edits.
