@@ -1,6 +1,8 @@
 node_modules
 dist/
 src-tauri/target/
+# Cargo output of nested crates (e.g. src-tauri/window-fit-core).
+src-tauri/**/target/
 src-tauri/gen/
 *.key
 *.pfx
