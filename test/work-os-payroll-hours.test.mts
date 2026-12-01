@@ -321,6 +321,67 @@ test("no schedule, open sessions, leave work and no work are explicit blockers",
   assert.ok(none.findings.some((finding) => finding.kind === "no_work" && finding.blocksApproval));
 });
 
+test("keeping recorded time on a scheduled day never pays outside the schedule", async () => {
+  const { calculatePayrollDay, applyPayrollDecisions } = await hours();
+  const keep = (day: PayrollDayResult, kind: string) => {
+    const finding = day.findings.find((item) => item.kind === kind && item.requiredAction === "correct")!;
+    return applyPayrollDecisions(day, [{
+      requestKey: `keep-${kind}`, findingKey: finding.key, sourceHash: finding.sourceHash,
+      action: "corrected", note: "", correction: "keep_recorded",
+    }]);
+  };
+  // Scheduled 09:00-17:00, recorded 08:00-18:00, clock-out missed.
+  const open = calculatePayrollDay(input({
+    sessions: [session(sp("08:00", "18:00"), sp("09:00", "17:00"), { closed: false })],
+    captures: everyMinute("08:00", "18:00", 30),
+  }));
+  assert.equal(open.minutes.recommended, 480);
+  const openKept = keep(open, "no_session");
+  assert.equal(openKept.minutes.recommended, 480);
+  assert.equal(openKept.minutes.outside, 120);
+  assert.equal(openKept.blockers.length, 0);
+
+  const conflict = calculatePayrollDay(input({
+    sessions: [session(sp("08:00", "18:00"), sp("09:00", "17:00"))],
+    captures: everyMinute("08:00", "18:00", 30),
+    blockers: ["Provider totals disagree with recorded time"],
+  }));
+  const conflictKept = keep(conflict, "source_conflict");
+  assert.equal(conflictKept.minutes.recommended, 480);
+  assert.equal(conflictKept.minutes.outside, 120);
+
+  // A schedule-stamp conflict is classified as a schedule finding, but the
+  // day still has a schedule, so it must not pay outside it either.
+  const stamp = calculatePayrollDay(input({
+    sessions: [session(sp("08:00", "18:00"), sp("09:00", "17:00"))],
+    captures: everyMinute("08:00", "18:00", 30),
+    blockers: ["Session schedule stamp conflicts with the historical schedule; correct the attendance record"],
+  }));
+  const stampKept = keep(stamp, "no_schedule");
+  assert.equal(stampKept.minutes.recommended, 480);
+  assert.equal(stampKept.minutes.outside, 120);
+
+  // Capture-only work on a day without a schedule: the source supplies the
+  // no-schedule blocker, and keeping recorded time pays the captured work.
+  const captureOnly = calculatePayrollDay(input({
+    sessions: [],
+    captures: everyMinute("09:00", "10:00", 30),
+    blockers: ["No eligible schedule is available for recorded work"],
+  }));
+  const captureOnlyKept = keep(captureOnly, "no_schedule");
+  assert.equal(captureOnlyKept.minutes.recommended, 60);
+  assert.equal(captureOnlyKept.minutes.outside, 0);
+
+  // A day with no schedule at all still lets the reviewer keep recorded time.
+  const unscheduled = calculatePayrollDay(input({
+    sessions: [session(sp("09:00", "10:00"), null)],
+    captures: everyMinute("09:00", "10:00", 30),
+  }));
+  const unscheduledKept = keep(unscheduled, "no_schedule");
+  assert.equal(unscheduledKept.minutes.recommended, 60);
+  assert.equal(unscheduledKept.minutes.outside, 0);
+});
+
 test("decisions reject stale and structurally invalid changes without requiring a note", async () => {
   const { calculatePayrollDay, applyPayrollDecisions } = await hours();
   const start = t("09:00");

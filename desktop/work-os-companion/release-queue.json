@@ -681,6 +681,13 @@
       "summary": "Payroll evidence images open full screen, and the Companion evidence card opens the real frame set instead of a synthetic thumbnail.",
       "verification": "Work OS #261 / Agent OS #111; full Work OS suite 1,730 tests / 1,714 passed / 16 opt-in skipped / 0 failed; Companion tsc and Vite build passed; rendered full-screen evidence at 1224x699 inside a 1264x805 viewport with visible close and frame navigation.",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-use-stale-revision",
+      "type": "fix",
+      "summary": "Payroll use asks the manager to confirm again after a report is re-analyzed, instead of showing a confirmation made for an earlier version.",
+      "verification": "Branch codex/payroll-correction-scope; new stale-revision render test failed before and passes after; payroll suites 169 tests / 164 passed / 5 opt-in skipped / 0 failed; full Work OS suite 1,733 tests / 1,717 passed / 16 opt-in skipped / 0 failed; work-os:typecheck, Companion tsc and eslint passed. Not yet visually checked in a rendered app.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

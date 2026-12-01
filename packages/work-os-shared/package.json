@@ -26,6 +26,7 @@
     "./payroll/briefs": "./src/payroll/briefs.ts",
     "./payroll/dates": "./src/payroll/dates.ts",
     "./payroll/corrections": "./src/payroll/corrections.ts",
+    "./payroll/usage": "./src/payroll/usage.ts",
     "./ui/WorkArrangementFields": "./src/ui/WorkArrangementFields.tsx",
     "./ui/ArrangementReview": "./src/ui/ArrangementReview.tsx",
     "./eod-structured": "./src/eod-structured.ts"

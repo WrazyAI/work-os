@@ -17,6 +17,9 @@ const INACTIVITY_THRESHOLD_MS = 180_000;
 const CONFIDENCE_FLOOR = 0.6;
 const MINUTE_ORDER: Category[] = ["payable", "break", "inactivity", "held", "manual", "outside"];
 const DAY_EXCLUDED_KEY = "__day_excluded__";
+/** The one structural blocker that means the day has no eligible schedule at
+ * all. Only its keep-recorded correction may make outside-window time payable. */
+export const NO_ELIGIBLE_SCHEDULE_BLOCKER = "No eligible schedule is available for recorded work";
 export const LOW_EVIDENCE_REASON = "More than 20% of tracked time is unverified, or a single gap exceeds 30 minutes. Review the individual gaps to change payable time.";
 
 type Part = { span: Span; category: Category; findingKey: string | null };
@@ -169,7 +172,7 @@ export function calculatePayrollDay(input: PayrollDayInput): PayrollDayResult {
   if (sessions.some((session) => !session.closed)) derivedBlockers.push("Open session requires clock-out or correction");
   const usableEligible = sessions.flatMap((session) => session.eligible ? [session.eligible] : []);
   const sessionRecorded = sessions.flatMap((session) => session.recorded ? [session.recorded] : []);
-  if (!usableEligible.length && sessionRecorded.length) derivedBlockers.push("No eligible schedule is available for recorded work");
+  if (!usableEligible.length && sessionRecorded.length) derivedBlockers.push(NO_ELIGIBLE_SCHEDULE_BLOCKER);
   for (let left = 0; left < sessionRecorded.length; left += 1) {
     for (let right = left + 1; right < sessionRecorded.length; right += 1) {
       if (intersectSpans([sessionRecorded[left]], [sessionRecorded[right]]).length) {
@@ -343,10 +346,12 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
         // deducted twice when totals are reconciled below.
         for (const key of Object.keys(amounts)) delete amounts[key];
         state[DAY_EXCLUDED_KEY] = "excluded";
-      } else {
+      } else if (finding.reason === NO_ELIGIBLE_SCHEDULE_BLOCKER) {
         // A no-schedule day starts with its recorded work outside the eligible
         // window. Keeping recorded time payable means that recorded time now
-        // owns the payable partition.
+        // owns the payable partition. Only this blocker may do that: on a
+        // scheduled day (open session, schedule-stamp or source conflict) the
+        // schedule still bounds pay, and time outside it stays outside.
         parts = compact(parts.map((part) => part.category === "outside"
           ? { ...part, category: "payable" as const } : part));
       }

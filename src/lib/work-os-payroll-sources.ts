@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db/pool";
 import { loadPayrollSourceToken } from "@/lib/work-os-payroll-freshness";
+import { NO_ELIGIBLE_SCHEDULE_BLOCKER } from "@/lib/work-os-payroll-hours";
 import { subtractSpans, unionSpans } from "@/lib/work-os-payroll-intervals";
 import { localDateForTimezone, resolveShiftWindowForDate, type WorkOsScheduleException, type WorkOsScheduleRule } from "@/modules/work-os/companion";
 import { recapReviewSource } from "@/modules/work-os/recap-review";
@@ -183,7 +184,7 @@ export async function loadPayrollSources(scope: PayrollScope, period: PayrollPer
     if (!window && !daySessions.length && !dayIntervals.length) continue;
     if (exception?.kind === "leave" && !daySessions.length && !dayIntervals.length) continue;
     const blockers: string[] = [];
-    if (!window && (daySessions.length || dayIntervals.length)) blockers.push("No eligible schedule is available for recorded work");
+    if (!window && (daySessions.length || dayIntervals.length)) blockers.push(NO_ELIGIBLE_SCHEDULE_BLOCKER);
     if (exception?.kind === "leave" && (daySessions.length || dayIntervals.length)) blockers.push("Leave day has recorded work");
     if (rules.some((rule) => rule.arrangement === "flexible" && (dateKey(rule.effective_from) ?? "") <= date && (!rule.effective_to || (dateKey(rule.effective_to) ?? "") >= date))) {
       blockers.push("Flexible work arrangement has no fixed payroll window");
@@ -299,7 +300,7 @@ export function buildPayrollDayInputs(manifest: PayrollSourceManifest, provider:
       target = {
         scope: manifest.scope, date, week: date <= manifest.period.weeks[0].through ? 1 : 2, timezone: manifest.period.timezone,
         sessions: [], breaks: [], pauseResidualMs: 0, captures: [], exceptions: [], frameSignals: [], frameCandidates: [],
-        blockers: ["No eligible schedule is available for recorded work"], sourceHash: hash({ date, unscheduled: true }),
+        blockers: [NO_ELIGIBLE_SCHEDULE_BLOCKER], sourceHash: hash({ date, unscheduled: true }),
       };
       days.push(target);
       byDate.set(date, target);

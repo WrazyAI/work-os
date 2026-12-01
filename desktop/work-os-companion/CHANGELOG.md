@@ -27,6 +27,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - In desktop Payroll, confirm whether a report was used for payroll from a control that stays visible while you review.
 - Open payroll evidence images full screen, and open the real frame set from an evidence card instead of a placeholder.
+- After a payroll report is re-analyzed, Payroll use asks you to confirm it again instead of showing your earlier answer.
 
 ## 0.5.51 — 2026-12-01
 
