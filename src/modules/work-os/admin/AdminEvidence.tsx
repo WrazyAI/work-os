@@ -1,10 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, Cable, Check, Eye, GitBranch, Link2, ShieldCheck } from "lucide-react";
+import { Activity, Cable, Check, Eye, GitBranch, Link2, ListFilter, ShieldCheck } from "lucide-react";
 import { formatWorkOsDate } from "@/modules/work-os/date-format";
+import { isUnreviewedRecap } from "@/modules/work-os/recap-review";
 import { EVIDENCE_SOURCE_OPTIONS as SOURCE_OPTIONS, evidenceSourceLabel as sourceLabel } from "@/modules/work-os/evidence-sources";
 import { embeddedRow } from "@/lib/work-os-embed-shape";
 import GhlEvidenceDetail from "./GhlEvidenceDetail";
@@ -75,6 +76,9 @@ export default function AdminEvidencePage() {
   const [personId, setPersonId] = useState(searchParams.get("personId") ?? "");
   const [source, setSource] = useState(SOURCE_VALUES.has(initialSource) ? initialSource : "");
   const [disputedOnly, setDisputedOnly] = useState(searchParams.get("disputed") === "1" || searchParams.get("correction") === "disputed");
+  const [awaitingOnly, setAwaitingOnly] = useState(false);
+  const [filterNotice, setFilterNotice] = useState<string | null>(null);
+  const filterNoticeTimer = useRef<number | null>(null);
   const [selected, setSelected] = useState<EvidenceRow | null>(null);
   const [screenshotUrl, setScreenshotUrl] = useState<string | null>(null);
   const [screenshotError, setScreenshotError] = useState<string | null>(null);
@@ -213,6 +217,19 @@ export default function AdminEvidencePage() {
   const totalEvidence = evidence.data?.evidence.length ?? 0;
   const evidenceSources = evidence.data?.summary?.sources ?? [];
   const evidenceDays = evidence.data?.summary?.days ?? [];
+  const recapIntervals = intervals.data?.intervals ?? [];
+  // Administration wants the recaps employees still have to review, not the
+  // ones already waiting in the Admin Otto delivery inbox.
+  const visibleRecaps = awaitingOnly ? recapIntervals.filter(isUnreviewedRecap) : recapIntervals;
+  const toggleAwaiting = () => {
+    setAwaitingOnly((current) => !current);
+    setFilterNotice(awaitingOnly ? "Showing all recaps" : "Showing only recaps awaiting employee review");
+    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
+    filterNoticeTimer.current = window.setTimeout(() => setFilterNotice(null), 2600);
+  };
+  useEffect(() => () => {
+    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
+  }, []);
 
   return (
     <div className="flex flex-col">
@@ -374,6 +391,38 @@ export default function AdminEvidencePage() {
           />
           <div className="flex flex-wrap items-end gap-2">
             <SelectField label="Person" value={personId} onChange={setPersonId} options={personOptions} placeholder="All people" ariaLabel="Filter by person" />
+            {tab === "recaps" ? (
+              <span className="relative">
+                <Button
+                  size="sm"
+                  aria-pressed={awaitingOnly}
+                  aria-label={awaitingOnly ? "Show all recaps" : "Show only recaps awaiting employee review"}
+                  onClick={toggleAwaiting}
+                  style={awaitingOnly ? {
+                    borderColor: "color-mix(in srgb, var(--accent) 55%, var(--border))",
+                    background: "color-mix(in srgb, var(--accent) 9%, var(--bg-card))",
+                    color: "var(--accent-deep)",
+                  } : undefined}
+                >
+                  <ListFilter size={13} aria-hidden /> Awaiting review
+                </Button>
+                {filterNotice ? (
+                  <span
+                    role="status"
+                    aria-live="polite"
+                    className="absolute right-0 top-full z-10 mt-2 w-max max-w-[280px] rounded-full px-3 py-1.5 text-[11px] font-semibold"
+                    style={{
+                      border: `1px solid ${awaitingOnly ? "color-mix(in srgb, var(--accent) 42%, var(--border))" : "var(--border)"}`,
+                      background: "var(--bg-card)",
+                      color: "var(--text-primary)",
+                      boxShadow: "var(--shadow-sm)",
+                    }}
+                  >
+                    {filterNotice}
+                  </span>
+                ) : null}
+              </span>
+            ) : null}
             {tab === "evidence" ? (
               <SelectField label="Source" value={source} onChange={setSource} options={SOURCE_OPTIONS} placeholder="All sources" ariaLabel="Filter by source" />
             ) : null}
@@ -471,9 +520,10 @@ export default function AdminEvidencePage() {
           </div>
         ) : intervals.error ? (
           <div className="p-5"><Notice tone="err">{(intervals.error as Error).message}</Notice></div>
-        ) : intervals.data?.intervals.length ? (
+        ) : recapIntervals.length ? (
+          visibleRecaps.length ? (
           <ul className="divide-y" style={{ borderColor: "var(--border-subtle)" }}>
-            {intervals.data.intervals.map((interval) => (
+            {visibleRecaps.map((interval) => (
               <li key={interval.id} className="px-5 py-4">
                 <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <span className="flex min-w-0 items-center gap-2">
@@ -512,6 +562,16 @@ export default function AdminEvidencePage() {
               </li>
             ))}
           </ul>
+          ) : (
+            <div className="p-5">
+              <EmptyState
+                icon={ListFilter}
+                title="No recaps awaiting employee review"
+                body="Every recap in this range has been reviewed."
+                action={<Button size="sm" variant="secondary" onClick={toggleAwaiting}>Show all recaps</Button>}
+              />
+            </div>
+          )
         ) : (
           <div className="p-5">
             <EmptyState icon={Activity} title="No activity recaps in this range" body="Recaps appear when the workspace generates an interval review from retained frames." />

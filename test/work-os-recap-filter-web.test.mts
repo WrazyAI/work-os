@@ -44,3 +44,13 @@ test("the inferred employee pill is orange-outlined instead of quiet grey", () =
   assert.match(ui, /unreviewed/);
   assert.match(ui, /--status-warn/);
 });
+
+test("the admin evidence recap list filters to recaps awaiting employee review", () => {
+  const page = read("src/modules/work-os/admin/AdminEvidence.tsx");
+  assert.match(page, /isUnreviewedRecap/);
+  assert.match(page, /aria-pressed=\{awaitingOnly\}/);
+  assert.match(page, /Showing only recaps awaiting employee review/);
+  assert.match(page, /Showing all recaps/);
+  assert.match(page, /No recaps awaiting employee review/);
+  assert.match(page, /Show all recaps/);
+});
