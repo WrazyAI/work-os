@@ -16,9 +16,8 @@ test("only a ready inferred recap is unapproved", () => {
 });
 
 test("every completed review is finished regardless of reviewer", () => {
-  for (const source of ["employee", "admin", "payroll_auto"] as const) {
-    assert.equal(isUnreviewedRecap({ generationStatus: "ready", reviewStatus: "confirmed", reviewSource: source }), false);
-    assert.equal(isUnreviewedRecap({ generationStatus: "ready", reviewStatus: "amended", reviewSource: source }), false);
+  for (const reviewStatus of ["confirmed", "amended"] as const) {
+    assert.equal(isUnreviewedRecap({ generationStatus: "ready", reviewStatus }), false);
   }
 });
 

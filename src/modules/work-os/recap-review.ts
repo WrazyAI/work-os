@@ -2,6 +2,7 @@ export {
   recapReviewSource,
   recapReviewLabel,
   isEmployeeReviewedRecap,
+  isUnreviewedRecap,
   nextStepsRecapEligible,
   recapReviewActor,
   payrollRecapNotice,

@@ -127,6 +127,7 @@ export default function EmployeeActivityRecaps({
         actions={<>
           <span className="relative">
             <IconButton
+              type="button"
               label={unapprovedOnly ? "Show all recaps" : "Show only unapproved recaps"}
               aria-pressed={unapprovedOnly}
               onClick={toggleUnapproved}
