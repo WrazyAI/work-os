@@ -268,6 +268,21 @@ test("payroll use is an explicit confirmation independent of hour approval", () 
   assert.match(used, /Used for payroll/);
   assert.match(used, /Confirmed December 1, 2026/);
   assert.doesNotMatch(used, /Not confirmed/);
+  assert.doesNotMatch(used, /earlier version/);
+});
+
+test("payroll use confirmed on an earlier report revision asks to be confirmed again", () => {
+  const review = payrollReviewFixture();
+  review.token.analysisRevision = 3;
+  review.usage = {
+    status: "used", attestedAt: "2026-12-01T15:00:00.000Z", attestedBy: "admin",
+    note: null, analysisRevision: 2,
+  };
+  const stale = renderToStaticMarkup(createElement(PayrollUseControl, { review, onAttest: async () => {} }));
+  assert.match(stale, /Confirm again/);
+  assert.match(stale, /earlier version of this report/);
+  assert.doesNotMatch(stale, />Used for payroll<\/span>/);
+  assert.doesNotMatch(stale, /aria-pressed="true"/);
 });
 
 test("attention findings stay actionable on a ready review and expose linked frames", () => {

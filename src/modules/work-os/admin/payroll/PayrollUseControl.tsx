@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
+import { payrollUsageView } from "@wrazy/work-os-shared/payroll/usage";
 import type { PayrollReview, PayrollUsageStatus } from "@/modules/work-os/payroll/contracts";
 
 /** The manager's own confirmation of whether the generated report was used to
@@ -15,10 +16,7 @@ export function PayrollUseControl({ review, onAttest, busy }: {
   const [asking, setAsking] = useState<PayrollUsageStatus | null>(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const statusLabel = usage?.status === "used" ? "Used for payroll"
-    : usage?.status === "not_used" ? "Not used for payroll"
-      : "Not confirmed";
-  const tone = usage?.status === "used" ? "ok" : usage?.status === "not_used" ? "neutral" : "warn";
+  const view = payrollUsageView(review);
   const confirm = async () => {
     if (!asking || saving) return;
     setSaving(true); setError(null);
@@ -34,17 +32,17 @@ export function PayrollUseControl({ review, onAttest, busy }: {
   return <section className="payroll-use" aria-label="Payroll use">
     <div className="payroll-use-summary">
       <span className="payroll-label">Payroll use</span>
-      <span className="payroll-pill" data-tone={tone}>{statusLabel}</span>
+      <span className="payroll-pill" data-tone={view.tone}>{view.label}</span>
       <span className="payroll-use-note">
-        {usage
-          ? `Confirmed ${payrollFullDateTime(usage.attestedAt, review.period.timezone)}`
-          : "Confirm whether this report was used to pay."}
+        {!usage ? "Confirm whether this report was used to pay."
+          : view.stale ? `Confirmed ${payrollFullDateTime(usage.attestedAt, review.period.timezone)} for an earlier version of this report. The report was re-analyzed, so confirm it again.`
+            : `Confirmed ${payrollFullDateTime(usage.attestedAt, review.period.timezone)}`}
       </span>
       {usage?.note ? <span className="payroll-use-note">Note: {usage.note}</span> : null}
     </div>
     <div className="payroll-use-actions" role="group" aria-label="Payroll use confirmation">
-      <button type="button" aria-pressed={usage?.status === "used"} className={usage?.status === "used" ? "is-active" : ""} disabled={busy || saving} onClick={() => { setError(null); setAsking("used"); }}>Used for payroll</button>
-      <button type="button" aria-pressed={usage?.status === "not_used"} className={usage?.status === "not_used" ? "is-active" : ""} disabled={busy || saving} onClick={() => { setError(null); setAsking("not_used"); }}>Not used</button>
+      <button type="button" aria-pressed={view.status === "used"} className={view.status === "used" ? "is-active" : ""} disabled={busy || saving} onClick={() => { setError(null); setAsking("used"); }}>Used for payroll</button>
+      <button type="button" aria-pressed={view.status === "not_used"} className={view.status === "not_used" ? "is-active" : ""} disabled={busy || saving} onClick={() => { setError(null); setAsking("not_used"); }}>Not used</button>
     </div>
     {asking ? <div className="payroll-use-confirm" role="dialog" aria-label={asking === "used" ? "Confirm payroll use" : "Confirm not used for payroll"}>
       <p><strong>{asking === "used" ? "Mark this report as used for payroll?" : "Mark this report as not used for payroll?"}</strong></p>
