@@ -388,14 +388,14 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
             <AdminRowsSkeleton label="Loading activity windows" />
           ) : intervals.error ? (
             <div className="evidence-loading"><Notice tone="err">{(intervals.error as Error).message}</Notice></div>
-          ) : recapRows.length === 0 ? (
-            <div className="evidence-empty"><h3>No activity recaps were recorded in this range</h3><p>Widen the date range or choose another person.</p></div>
-          ) : visibleRecapRows.length === 0 ? (
+          ) : awaitingOnly && visibleRecapRows.length === 0 ? (
             <div className="evidence-empty">
               <h3>No recaps awaiting employee review</h3>
               <p>No ready recaps are awaiting employee review in this range.</p>
               <button type="button" className="admin-button ghost" onClick={toggleAwaiting}>Show all recaps</button>
             </div>
+          ) : recapRows.length === 0 ? (
+            <div className="evidence-empty"><h3>No activity recaps were recorded in this range</h3><p>Widen the date range or choose another person.</p></div>
           ) : (
             <ul className="admin-recap-list">
               {visibleRecapRows.map((interval) => (

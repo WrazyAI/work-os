@@ -51,5 +51,8 @@ describe("companion recap filter", () => {
     expect(page).toContain("No ready recaps are awaiting employee review in this range");
     expect(page).toContain("Showing only recaps awaiting employee review");
     expect(page).toContain("Showing all recaps");
+    const awaitingBranch = page.indexOf("awaitingOnly && visibleRecapRows.length === 0");
+    expect(awaitingBranch).toBeGreaterThan(-1);
+    expect(awaitingBranch).toBeLessThan(page.indexOf("recapRows.length === 0"));
   });
 });
