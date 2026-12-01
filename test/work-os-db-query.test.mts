@@ -1,6 +1,20 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { encodeRpcParams, parseSelect, splitTopLevelList } from "../src/lib/db/query";
+import { types } from "pg";
+import { encodeRpcParams, filterParamValue, parseSelect, splitTopLevelList } from "../src/lib/db/query";
+import { pgTimestampText } from "../src/lib/db/pool";
+
+test("timestamptz filters keep PostgreSQL's microsecond precision", () => {
+  const raw = "2026-12-01 16:15:53.908468+00";
+  const parsed = types.getTypeParser(1184)(raw) as Date;
+  assert.ok(parsed instanceof Date);
+  assert.equal(parsed.toISOString(), "2026-12-01T16:15:53.908Z");
+  assert.equal(pgTimestampText(parsed), raw);
+  assert.equal(filterParamValue(parsed), raw);
+  const plain = new Date("2026-12-01T16:15:53.908Z");
+  assert.equal(filterParamValue(plain), plain);
+  assert.equal(types.getTypeParser(1184)("infinity"), Infinity);
+});
 
 test("or-spec splitting respects nested and()/or() groups", () => {
   assert.deepEqual(splitTopLevelList("a.eq.1,b.eq.2"), ["a.eq.1", "b.eq.2"]);

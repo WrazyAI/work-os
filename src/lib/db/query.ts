@@ -1,4 +1,4 @@
-import { getPool } from "./pool";
+import { getPool, pgTimestampText } from "./pool";
 
 export type DbError = {
   message: string;
@@ -103,8 +103,15 @@ export function parseSelect(spec: string | undefined): ParsedSelect {
   return { base: baseParts.length ? baseParts.join(", ") : "*", embeds };
 }
 
-function castParam(colType: string, val: unknown): unknown {
-  return val;
+/** Send a value returned by pg back with its original database text. A JS
+ * Date drops timestamptz microseconds, so `updated_at = $1` would never match
+ * when the row was loaded a moment earlier. */
+export function filterParamValue(val: unknown): unknown {
+  return pgTimestampText(val) ?? val;
+}
+
+function castParam(_colType: string, val: unknown): unknown {
+  return filterParamValue(val);
 }
 
 export class PostgrestQuery<TRow = any> {
