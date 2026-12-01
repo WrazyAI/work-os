@@ -1042,27 +1042,41 @@ summary {
   margin-right: auto;
   color: var(--muted);
   font-size: 9.5px;
-}/* The inline profile page is taller than the viewport. Its save bar stays with
-   the viewport while there is form below the fold, then settles into the form's
-   own end; it is rendered only while the form is dirty. */.profile-editor-actions.is-page {
+}/* The inline profile page's draft action group. It is a compact floating
+   shelf rather than a full-width footer: centered while the form scrolls,
+   then left in the form's own end when the page reaches the bottom. */.profile-editor-actions.is-page {
   position: sticky;
   z-index: 8;
-  bottom: 0;
-  padding: 12px 0 max(14px, env(safe-area-inset-bottom));
-  border-top: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  bottom: 16px;
+  display: flex;
+  width: min(520px, 100%);
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 10px;
+  margin: 6px auto 0;
+  padding: 8px 10px 8px 14px;
+  border: 1px solid color-mix(in srgb, var(--line) 82%, transparent);
+  border-radius: 14px;
   background: var(--paper);
-  box-shadow: 0 -16px 28px -22px rgba(18, 27, 17, 0.4);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: 0 12px 30px -14px rgba(18, 20, 16, 0.38), 0 2px 6px rgba(18, 20, 16, 0.08);
+  backdrop-filter: blur(12px);
   animation: profileSaveBarRise 160ms var(--ease-product) both;
 }.profile-editor-actions.is-page .profile-save-state {
   flex: 1 1 auto;
+  min-width: 0;
+  margin-right: auto;
+  font-size: 10.5px;
+  line-height: 1.3;
 }.profile-editor-actions.is-page .profile-discard {
-  min-height: 38px;
-  padding: 0 12px;
+  min-height: 32px;
+  padding: 0 9px;
   border: 1px solid transparent;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
-  font: 650 11px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  font: 650 10.5px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   cursor: pointer;
 }.profile-editor-actions.is-page .profile-discard:hover:not(:disabled) {
   border-color: var(--line);
@@ -1072,9 +1086,13 @@ summary {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
 }.profile-editor-actions.is-page .primary {
-  min-width: 128px;
+  width: auto;
+  min-width: 108px;
+  min-height: 34px;
+  padding: 0 14px;
+  font: 650 11px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }.profile-editor-page :is(input, select, textarea) {
-  scroll-margin-bottom: 96px;
+  scroll-margin-bottom: 88px;
 }@keyframes profileSaveBarRise {
   from {
     opacity: 0;
@@ -1085,7 +1103,33 @@ summary {
     opacity: 1;
     transform: none;
   }
-}/* Keep editing is the safe first action; the native dialog supplies the focus
+}/* Narrow windows keep the status on its own line and the two actions together
+   on the next, instead of letting the group crowd the form. */@media (max-width: 420px) {
+  .profile-editor-page > .profile-editor-actions.is-page {
+    bottom: 12px;
+    gap: 8px;
+    padding: 8px 10px 8px 12px;
+  }
+
+  .profile-editor-page > .profile-editor-actions.is-page .profile-save-state {
+    flex: 1 1 100%;
+    margin-right: 0;
+  }
+
+  .profile-editor-page > .profile-editor-actions.is-page .profile-discard {
+    margin-left: auto;
+  }
+
+  .profile-editor-page > .profile-editor-actions.is-page .primary {
+    flex: 0 0 auto;
+    min-width: 0;
+  }
+}@media (prefers-reduced-motion: reduce) {
+  .profile-editor-actions.is-page {
+    animation: none;
+  }
+}
+/* Keep editing is the safe first action; the native dialog supplies the focus
    trap and Escape handling. */.profile-leave-dialog {
   width: min(440px, calc(100vw - 32px));
   padding: 0;
