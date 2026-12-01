@@ -194,6 +194,9 @@ export type PayrollRosterPage = Page<{
   personId: string; displayName: string; active: boolean; mapped: boolean; reviewId: string | null;
   status: string; totals: PayrollTotals; workdays: number;
   auditStatus?: PayrollRunStatus | null;
+  /** The dates one audit covers. Set by the audits view, which lists every
+   * audit for the pay date rather than one record per employee. */
+  window?: { from: string; through: string } | null;
 }> & { period: PayrollPeriod; counts: Record<string, number> };
 export type PayrollQuestionInput = {
   threadId: string; token: RevisionToken; approvalId: string | null; question: string;

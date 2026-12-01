@@ -51,6 +51,28 @@ test("overview shows exact period dates and both review states", () => {
   assert.match(markup, /Open review/);
 });
 
+test("the Audits view lists every audit, including overlapping windows for one employee", () => {
+  const [ada] = payrollRosterFixture.items;
+  const partialId = "95000000-0000-4000-8000-000000000009";
+  const page = {
+    ...payrollRosterFixture,
+    items: [
+      { ...ada, reviewId: partialId, window: { from: "2026-11-01", through: "2026-11-10" } },
+      { ...ada, window: { from: "2026-11-01", through: "2026-11-15" } },
+    ],
+    total: 2,
+  };
+  const markup = renderToStaticMarkup(createElement(PayrollOverviewView, { page, payDate: "2026-11-16", tab: "audits" }));
+  assert.match(markup, />Dates</);
+  assert.equal((markup.match(/>Open audit</g) ?? []).length, 2);
+  assert.match(markup, /November 1, 2026 – November 10, 2026/);
+  assert.match(markup, new RegExp(`reviewId=${partialId}`));
+  assert.match(markup, /for Ada Lovelace, November 1, 2026 – November 10, 2026/);
+  assert.match(markup, /for Ada Lovelace, November 1, 2026 – November 15, 2026/);
+  const records = renderToStaticMarkup(createElement(PayrollOverviewView, { page: payrollRosterFixture, payDate: "2026-11-16" }));
+  assert.doesNotMatch(records, />Dates</);
+});
+
 test("Payroll defaults to Records and New audit links to the Audits view", async () => {
   const PayrollOverviewPage = typeof pageModule === "function"
     ? pageModule : (pageModule as { default: typeof pageModule }).default;

@@ -702,6 +702,13 @@
       "summary": "Starting a payroll audit moves the desktop Payroll list to that audit's own pay date, so an audit for an earlier window no longer disappears from the list.",
       "verification": "Branch codex/payroll-audit-pay-date; new pageAfterAuditStart tests failed before and pass after; Companion vitest 250 files / 2,192 tests passed; Companion tsc passed. Reproduced from live data: a Nov 16-30 audit (pay date 12/01) was hidden while the list showed 12/16.",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-audits-list-every-window",
+      "type": "fix",
+      "summary": "Payroll Audits lists every audit for a pay date with its dates, so overlapping audit windows for one employee no longer hide each other; Records still shows the one review that counts for pay.",
+      "verification": "Branch codex/payroll-audit-pay-date; new listPayrollAudits, desktop Audits-tab and web Audits-view tests failed before and pass after; full Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion vitest 250 files / 2,193 tests passed; work-os:typecheck and Companion tsc passed. Not yet visually checked in a rendered app.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

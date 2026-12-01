@@ -198,5 +198,20 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
   seedReview(approved, approvedDays, []);
   seedReview(failedAudit, [], []);
   client.setQueryData([...keys, "records", payDate, null], roster);
+  const partialThrough = dateOffset(from, 10);
+  const auditRow = (base: PayrollRosterPage["items"][number], reviewId: string | null, window: { from: string; through: string }) =>
+    ({ ...base, reviewId, window });
+  const [ada, luis, mei] = roster.items;
+  const audits: PayrollRosterPage = empty ? { ...roster, items: [], total: 0 } : {
+    ...roster,
+    items: [
+      auditRow(ada, "fixture-payroll-partial", { from, through: partialThrough }),
+      auditRow(ada, ada.reviewId, { from, through }),
+      auditRow(luis, luis.reviewId, { from, through }),
+      auditRow(mei, mei.reviewId, { from, through }),
+    ],
+    total: 4,
+  };
+  client.setQueryData([...keys, "audits", payDate, null], audits);
   client.setQueryData([...keys, "candidates", payDate, null], roster);
 }
