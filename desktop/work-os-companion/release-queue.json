@@ -692,10 +692,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.51",
-    "updateId": "payroll-review-immediate-evidence",
+    "version": "0.5.52",
+    "updateId": "payroll-report-use-attestation",
     "approvedBy": "operator",
-    "reason": "Operator requested an immediate Windows-only Nightly 0.5.51 build to test the profile save guard, Blueprints help, and payroll review/evidence updates.",
+    "reason": "Operator requested an early Windows-only Nightly 0.5.52 build to confirm the payroll-use confirmation, full-screen payroll evidence, and the re-confirm prompt after re-analysis before Stable promotion.",
     "approvedAt": "2026-12-01"
   }
 }
