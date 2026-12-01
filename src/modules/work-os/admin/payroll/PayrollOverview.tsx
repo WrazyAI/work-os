@@ -35,8 +35,8 @@ export default function PayrollOverview({ tab, newAudit, initialPayDate }: {
   const rosterPayDate = newAudit ? effectivePayDate : payDate;
   useEffect(() => { setPersonId(""); }, [rosterPayDate]);
   const roster = useInfiniteQuery({
-    queryKey: payrollKeys.rosterPages(rosterPayDate, !newAudit),
-    queryFn: ({ pageParam }) => payrollApi.roster(rosterPayDate, pageParam, !newAudit),
+    queryKey: payrollKeys.rosterPages(rosterPayDate, newAudit ? null : tab),
+    queryFn: ({ pageParam }) => payrollApi.roster(rosterPayDate, pageParam, newAudit ? null : tab),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     staleTime: 45_000,

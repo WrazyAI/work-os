@@ -25,8 +25,10 @@ export function desktopPayroll(organizationId: string) {
       status, cursor, limit: "100", revision: revision === undefined ? null : String(revision),
     }), signal);
   return {
-    roster: (payDate: string, cursor: string | null, recordsOnly: boolean, signal?: AbortSignal) =>
-      get<PayrollRosterPage>(pathWith(base, { payDate, cursor, view: recordsOnly ? "records" : null }), signal),
+    /** `records`: one review per employee. `audits`: every audit for the pay
+     * date. `null`: every eligible employee, for choosing who to audit. */
+    roster: (payDate: string, cursor: string | null, view: "records" | "audits" | null, signal?: AbortSignal) =>
+      get<PayrollRosterPage>(pathWith(base, { payDate, cursor, view }), signal),
     review: (id: string, signal?: AbortSignal) => get<PayrollReview>(reviewPath(id), signal),
     days: (id: string, signal?: AbortSignal) => get<Page<PayrollDayResult>>(`${reviewPath(id)}/days?limit=100`, signal),
     findings: findingsPage,

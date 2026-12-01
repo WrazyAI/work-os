@@ -6,9 +6,13 @@ import type {
   PayrollRosterPage, PayrollRun,
 } from "@/modules/work-os/payroll/contracts";
 
+/** `records`: one review per employee. `audits`: every audit for the pay
+ * date. `null`: every eligible employee, for choosing who to audit. */
+export type PayrollListView = "records" | "audits" | null;
+
 export const payrollKeys = {
   roster: (payDate: string) => ["work-os", "admin", "payroll", "roster", payDate] as const,
-  rosterPages: (payDate: string, recordsOnly: boolean) => ["work-os", "admin", "payroll", "roster-pages", payDate, recordsOnly] as const,
+  rosterPages: (payDate: string, view: PayrollListView) => ["work-os", "admin", "payroll", "roster-pages", payDate, view] as const,
   review: (reviewId: string) => ["work-os", "admin", "payroll", "review", reviewId] as const,
   days: (reviewId: string) => ["work-os", "admin", "payroll", "days", reviewId] as const,
   findings: (reviewId: string, revision: number, status: string, cursor: string | null) => ["work-os", "admin", "payroll", "findings", reviewId, revision, status, cursor] as const,
@@ -16,8 +20,8 @@ export const payrollKeys = {
 };
 
 export const payrollApi = {
-  roster: (payDate: string, cursor: string | null = null, recordsOnly = false) =>
-    adminFetch<PayrollRosterPage>(`/api/work-os/admin/payroll?payDate=${encodeURIComponent(payDate)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${recordsOnly ? "&view=records" : ""}`),
+  roster: (payDate: string, cursor: string | null = null, view: PayrollListView = null) =>
+    adminFetch<PayrollRosterPage>(`/api/work-os/admin/payroll?payDate=${encodeURIComponent(payDate)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${view ? `&view=${view}` : ""}`),
   review: (reviewId: string) => adminFetch<PayrollReview>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}`),
   days: (reviewId: string, cursor: string | null = null) =>
     adminFetch<Page<PayrollDayResult>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/days?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),

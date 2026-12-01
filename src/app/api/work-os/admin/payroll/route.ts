@@ -1,6 +1,6 @@
 import { after, NextResponse } from "next/server";
 import { payrollCursor, payrollError, payrollLimit, requirePayrollAdmin } from "@/lib/work-os-payroll-api";
-import { listPayrollRoster } from "@/lib/work-os-payroll-reads";
+import { listPayrollAudits, listPayrollRoster } from "@/lib/work-os-payroll-reads";
 import { drainPayrollRun, payrollRunDeps, startPayrollRun } from "@/lib/work-os-payroll-runs";
 
 export const runtime = "nodejs";
@@ -13,7 +13,12 @@ export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
     const payDate = url.searchParams.get("payDate") ?? "";
-    return NextResponse.json(await listPayrollRoster(auth.access, { payDate, cursor: payrollCursor(url), limit: payrollLimit(url), recordsOnly: url.searchParams.get("view") === "records" }), { headers: { "Cache-Control": "no-store" } });
+    const view = url.searchParams.get("view");
+    const filters = { payDate, cursor: payrollCursor(url), limit: payrollLimit(url) };
+    const page = view === "audits"
+      ? await listPayrollAudits(auth.access, filters)
+      : await listPayrollRoster(auth.access, { ...filters, recordsOnly: view === "records" });
+    return NextResponse.json(page, { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return payrollError(error); }
 }
 
