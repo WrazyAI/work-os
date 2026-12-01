@@ -33,16 +33,16 @@ contract below applies across surfaces.
   twice within its kind. Nothing is written until `Save changes`, and the group
   is disabled while a save is in flight.
 - **Unsaved profile changes stay on the page.** The profile form is a local
-  draft until saved. Once it differs from the saved profile, a save bar appears
-  with `Discard` and `Save changes`; it stays with the viewport while form
-  content remains below the fold and settles into the form's own end when the
-  page reaches the bottom. An edit made while a save is in flight stays in the
-  draft and keeps the bar visible after the acknowledgement. Leaving Settings —
-  another destination, Back to app, a workspace switch, or the app menu's
-  navigation — while the draft is dirty opens a save-first dialog with
-  `Keep editing`, `Discard changes`, and `Save changes`. A successful save
-  removes the bar and keeps the existing settings receipt; nothing is discarded
-  silently.
+  draft until saved. Once it differs from the saved profile, a compact floating
+  save group appears with `Discard` and `Save changes`; it stays with the
+  viewport while form content remains below the fold and settles into the form's
+  own end when the page reaches the bottom. An edit made while a save is in
+  flight stays in the draft and keeps the group visible after the
+  acknowledgement. Leaving Settings — another destination, Back to app, a
+  workspace switch, or the app menu's navigation — while the draft is dirty
+  opens a save-first dialog with `Keep editing`, `Discard changes`, and
+  `Save changes`. A successful save removes the group and keeps the existing
+  settings receipt; nothing is discarded silently.
 - **Connected accounts.** The evidence accounts the workspace has mapped to the
   person — Worktivity with its Worktivity email, each GitHub account by login,
   Nifty with its Nifty email — are read-only pills on a hairline band: paper
