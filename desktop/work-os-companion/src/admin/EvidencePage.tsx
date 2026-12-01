@@ -137,7 +137,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     staleTime: ADMIN_STALE_MS,
     enabled: view === "record" && tab === "evidence",
   });
-  const intervalsFilters = { personId: personId === "unattributed" ? "" : personId, from, to, limit: "60" };
+  const intervalsFilters = { personId: personId === "unattributed" ? "" : personId, from, to, limit: "60", review_status: awaitingOnly ? "inferred" : "" };
   const intervals = useQuery({
     queryKey: adminKeys.intervals(intervalsFilters),
     queryFn: () => fetchAdminIntervals(intervalsFilters),
@@ -393,7 +393,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
           ) : visibleRecapRows.length === 0 ? (
             <div className="evidence-empty">
               <h3>No recaps awaiting employee review</h3>
-              <p>Every recap in this range has been reviewed.</p>
+              <p>No ready recaps are awaiting employee review in this range.</p>
               <button type="button" className="admin-button ghost" onClick={toggleAwaiting}>Show all recaps</button>
             </div>
           ) : (

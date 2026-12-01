@@ -125,10 +125,13 @@ export default function AdminEvidencePage() {
     staleTime: 60_000,
   });
   const intervals = useQuery<{ intervals: Array<ActivityIntervalView & { personId: string; personName: string | null }> }>({
-    queryKey: adminKeys.intervals(from, to, personId),
+    queryKey: adminKeys.intervals(from, to, personId, awaitingOnly ? "inferred" : ""),
     queryFn: () => {
       const params = new URLSearchParams({ from, to, limit: "120" });
       if (personId) params.set("personId", personId);
+      // Filter before the row limit so an older unreviewed recap cannot be
+      // truncated out of the result set.
+      if (awaitingOnly) params.set("review_status", "inferred");
       return adminFetch(`/api/work-os/admin/activity-intervals?${params.toString()}`);
     },
     enabled: tab === "recaps",
@@ -567,7 +570,7 @@ export default function AdminEvidencePage() {
               <EmptyState
                 icon={ListFilter}
                 title="No recaps awaiting employee review"
-                body="Every recap in this range has been reviewed."
+                body="No ready recaps are awaiting employee review in this range."
                 action={<Button size="sm" variant="secondary" onClick={toggleAwaiting}>Show all recaps</Button>}
               />
             </div>

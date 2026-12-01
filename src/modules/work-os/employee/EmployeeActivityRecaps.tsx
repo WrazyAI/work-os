@@ -168,7 +168,7 @@ export default function EmployeeActivityRecaps({
         <EmptyState
           icon={<ListFilter size={15} />}
           title="No unapproved recaps"
-          message="Every recap in this range has been reviewed."
+          message="No ready recap is waiting for your review."
           action={<QuietButton onClick={toggleUnapproved}>Show all recaps</QuietButton>}
         />
       ) : (
@@ -226,7 +226,7 @@ function RecapCard({ interval, timezone, onDecided, voiceAvailable, read }: {
     <li className="border-b px-5 py-4 last:border-b-0" style={{ borderColor: "var(--border)" }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11.5px] font-semibold tabular-nums text-[var(--text-tertiary)]">{interval.label}</p>
-        <StatusPill tone={isUnreviewedRecap(interval) ? "unreviewed" : interval.reviewStatus === "amended" ? "info" : "done"}>
+        <StatusPill tone={isUnreviewedRecap(interval) ? "unreviewed" : interval.reviewStatus === "inferred" ? "open" : interval.reviewStatus === "amended" ? "info" : "done"}>
           {interval.reviewSource === "payroll_auto" ? "Reviewed" : recapReviewLabel(interval.reviewStatus, interval.reviewSource)}
         </StatusPill>
       </div>

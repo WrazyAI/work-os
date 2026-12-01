@@ -33,6 +33,8 @@ describe("companion recap filter", () => {
     expect(chat).toContain(".recap-filter-button.is-active");
     expect(chat).toContain(".recap-filter-toast");
     expect(chat).toContain(".chat-activity-status.is-inferred");
+    expect(chat).toMatch(/\.recap-filter-button \{[^}]*width: 34px;[^}]*height: 34px;/);
+    expect(read("avatar.css")).toMatch(/\.avatar-recap-filter-head \.recap-filter-button \{ width: 34px; height: 34px; \}/);
     const conversation = read("chat/conversation.css");
     expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-chat \{[^}]*padding: 20px 16px 8px;/);
     expect(conversation).toMatch(/\.conversation-surface-floating \.conversation-scroll-region::after \{[^}]*height: 8px;/);
@@ -44,7 +46,9 @@ describe("companion recap filter", () => {
     expect(page).toContain("isUnreviewedRecap");
     expect(page).toContain("RecapFilterButton");
     expect(page).toContain("awaitingOnly");
+    expect(page).toContain("review_status");
     expect(page).toContain("No recaps awaiting employee review");
+    expect(page).toContain("No ready recaps are awaiting employee review in this range");
     expect(page).toContain("Showing only recaps awaiting employee review");
     expect(page).toContain("Showing all recaps");
   });

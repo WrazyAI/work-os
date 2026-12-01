@@ -30,6 +30,7 @@ export async function GET(req: Request) {
       personId,
       personIds: allowedPersonIds,
       limit: Number.isFinite(limitParam) ? limitParam : undefined,
+      reviewStatus: params.get("review_status") === "inferred" ? "inferred" : undefined,
     });
     return NextResponse.json({ intervals });
   } catch (error) {

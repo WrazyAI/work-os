@@ -35,7 +35,8 @@ test("the web employee panel offers an unapproved filter with a status toast", (
   assert.match(panel, /Showing all recaps/);
   assert.match(panel, /No unapproved recaps/);
   assert.match(panel, /Show all recaps/);
-  assert.match(panel, /isUnreviewedRecap\(interval\) \? "unreviewed"/);
+  assert.match(panel, /isUnreviewedRecap\(interval\) \? "unreviewed" : interval\.reviewStatus === "inferred" \? "open"/);
+  assert.match(panel, /No ready recap is waiting for your review/);
 });
 
 test("the inferred employee pill is orange-outlined instead of quiet grey", () => {
@@ -51,5 +52,17 @@ test("the admin evidence recap list filters to recaps awaiting employee review",
   assert.match(page, /Showing only recaps awaiting employee review/);
   assert.match(page, /Showing all recaps/);
   assert.match(page, /No recaps awaiting employee review/);
+  assert.match(page, /No ready recaps are awaiting employee review in this range/);
   assert.match(page, /Show all recaps/);
+  assert.match(page, /review_status/);
+});
+
+test("the admin recap filter runs before the row limit", () => {
+  const route = read("src/app/api/work-os/admin/activity-intervals/route.ts");
+  assert.match(route, /review_status/);
+  const lib = read("src/lib/work-os-activity-intervals.ts");
+  const adminList = lib.slice(lib.indexOf("export async function listAdminActivityIntervals"));
+  const filter = adminList.indexOf('reviewStatus === "inferred"');
+  assert.ok(filter > 0, "the admin list applies the unreviewed filter");
+  assert.ok(filter < adminList.indexOf(".limit(limit)"), "the filter runs before the limit");
 });

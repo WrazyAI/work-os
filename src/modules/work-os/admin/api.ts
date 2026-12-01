@@ -17,7 +17,7 @@ export async function adminFetch<T>(url: string, init?: RequestInit): Promise<T>
 export const adminKeys = {
   overview: (date: string) => ["work-os", "admin", "overview", date] as const,
   insights: (range: AdminInsightRange, personId: string) => ["work-os", "admin", "insights", range, personId] as const,
-  intervals: (from: string, to: string, personId: string) => ["work-os", "admin", "intervals", from, to, personId] as const,
+  intervals: (from: string, to: string, personId: string, reviewStatus = "") => ["work-os", "admin", "intervals", from, to, personId, reviewStatus] as const,
   reports: (filters: Record<string, string>) => ["work-os", "admin", "reports", filters] as const,
   evidence: (filters: Record<string, string>) => ["work-os", "admin", "evidence", filters] as const,
   person: (personId: string) => ["work-os", "admin", "person", personId] as const,
