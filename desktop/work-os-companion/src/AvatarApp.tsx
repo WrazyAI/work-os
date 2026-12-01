@@ -55,6 +55,7 @@ import { BatchApprovalCards } from "./TaskBatchCard";
 import { TaskSelectionCard, type TaskSelectionCardTask } from "./TaskSelectionCard";
 import { ActivityIntervalList } from "./ActivityIntervalList";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
+import { RecapFilterButton, RecapFilterToast, useRecapFilter } from "./RecapFilter";
 import { ChatSectionBoundary } from "./ErrorBoundary";
 import { ChatTabs, ChatTimeDivider, ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, collapseConsecutiveAssistantDuplicates, isThreadNearBottom, shouldShowChatDivider, threadScrollTarget, workOsChatCommands } from "./WorkOsChat";
 import { MascotMark } from "./chat/MascotMark";
@@ -341,6 +342,7 @@ export default function AvatarApp(): React.ReactElement {
   const readyReceiptRef = useRef<string | null>(null);
   const [input, setInput] = useState("");
   const [avatarTab, setAvatarTab] = useState<"chat" | "tasks">("chat");
+  const recapFilter = useRecapFilter();
   const [activityPrompt, setActivityPrompt] = useState<ActivityIntervalCardData | null>((avatarRecapFixture || avatarRecapReadingFixture || avatarRecapNoVoiceFixture || avatarEodOutstandingRecapFixture) ? avatarRecapFixtureCard() : null);
   const [activityPreparing, setActivityPreparing] = useState(avatarRecapProcessingFixture);
   const [recapQueueBubble, setRecapQueueBubble] = useState<RecapQueueBubbleState>({ prompt: avatarUnapprovedRecapsFixture, awaitingBeat: false });
@@ -3631,13 +3633,20 @@ export default function AvatarApp(): React.ReactElement {
               <div className="avatar-drag-zone">
                 <div className="avatar-title">
                   {viewSwitch}
-                  <div className="avatar-head-copy">
-                    <strong title={statusText}>
-                      <span className="avatar-head-shift">{shiftLabel}</span>
-                    </strong>
-                    <span className="avatar-head-mode">Employee</span>
-                    <span className="sr-only" aria-live="polite">{statusText}</span>
-                  </div>
+                  {avatarTab === "tasks" ? (
+                    <div className="avatar-head-copy avatar-recap-filter-head">
+                      <RecapFilterButton state={recapFilter} />
+                      <RecapFilterToast message={recapFilter.toast} />
+                    </div>
+                  ) : (
+                    <div className="avatar-head-copy">
+                      <strong title={statusText}>
+                        <span className="avatar-head-shift">{shiftLabel}</span>
+                      </strong>
+                      <span className="avatar-head-mode">Employee</span>
+                      <span className="sr-only" aria-live="polite">{statusText}</span>
+                    </div>
+                  )}
                 </div>
               </div>
               <div className="avatar-nav">
@@ -3659,7 +3668,7 @@ export default function AvatarApp(): React.ReactElement {
             </div>
           </header>
            <div className="conversation-scroll-region">
-           <div className="avatar-chat" ref={chatScroll}>
+           <div className="avatar-chat" ref={chatScroll} data-view={avatarTab}>
             {attentionDue && !promptDismissed && <section className={`avatar-context ${contextualPrompt.kind}${dismissibleKind ? " is-dismissible" : ""}`} aria-label={activityPreparing ? "Reviewing your last hour" : contextualPrompt.heading}>{dismissibleKind ? <button type="button" className="avatar-context-dismiss" aria-label="Dismiss reminder" title="Dismiss" onClick={dismissCurrentPrompt}><X size={14} aria-hidden="true" /></button> : null}<strong>{activityPreparing ? "Reviewing your last hour…" : contextualPrompt.heading}</strong><small>{activityPreparing ? "Otto is analyzing your recent Worktivity frames to summarize the interval." : contextualPrompt.body}</small>{!activityPreparing && contextualPrompt.action === "open_eod" && <button onClick={() => void openEodReview()}>Open EOD review</button>}</section>}
           {avatarTab === "tasks" ? (<>
             <TaskSelectionCard
@@ -3685,6 +3694,7 @@ export default function AvatarApp(): React.ReactElement {
               onViewInApp={() => void openFocusInApp()}
               onListen={toggleRecapRead}
               listeningId={recapSpeech.status === "idle" ? null : recapSpeech.intervalId}
+              filter={recapFilter}
             />
           </>) : (<>
           {(contextualPrompt.kind === "check_in" || contextualPrompt.kind === "agenda") && taskContext && (taskContext.pendingCount + taskContext.overdueCount) > 0 && (
@@ -3821,7 +3831,7 @@ export default function AvatarApp(): React.ReactElement {
           </>)}
            </div>
            </div>
-           {composerVisible(facts, contextualPrompt.action) && <footer className="avatar-composer-v2 px-2.5 pb-2.5 pt-2">
+           {composerVisible(facts, contextualPrompt.action) && avatarTab === "chat" && <footer className="avatar-composer-v2 px-2.5 pb-2.5 pt-2">
             {recapEditMode && activityPrompt ? (
               <div className="avatar-recap-edit">
                 <span>Editing your recap</span>
@@ -3848,7 +3858,7 @@ export default function AvatarApp(): React.ReactElement {
               sendLabel={composerTarget === "recap" ? "Update recap" : agendaDue ? "Confirm today’s agenda" : "Send update"}
             />
           </footer>}
-          {contextualPrompt.kind === "check_in" && !missed && !lastEntry?.receipt && (
+          {avatarTab === "chat" && contextualPrompt.kind === "check_in" && !missed && !lastEntry?.receipt && (
             <button className="avatar-snooze" onClick={() => {
               const until = snoozeUntil(Date.now(), snoozeCount);
               if (until === null) { setMissed(true); writeJson(SNOOZE_KEY, { count: 0, until: null }); }

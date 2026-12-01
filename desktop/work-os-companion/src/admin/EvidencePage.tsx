@@ -1,7 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { GitBranch, Grid3X3, List } from "lucide-react";
+import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import { useNotifications } from "../NotificationFlyouts";
+import { RecapFilterButton, RecapFilterToast } from "../RecapFilter";
 import {
   adminKeys,
   ADMIN_STALE_MS,
@@ -96,6 +98,9 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [personId, setPersonId] = useState(initialPersonId);
   const [source, setSource] = useState(SOURCE_OPTIONS.some((option) => option.value === initialSource) ? initialSource : "");
   const [disputedOnly, setDisputedOnly] = useState(false);
+  const [awaitingOnly, setAwaitingOnly] = useState(false);
+  const [filterNotice, setFilterNotice] = useState<string | null>(null);
+  const filterNoticeTimer = useRef<number | null>(null);
   const [from, setFrom] = useState(() => isoDaysAgo(13));
   const [to, setTo] = useState(() => todayIso());
   const [search, setSearch] = useState("");
@@ -132,7 +137,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     staleTime: ADMIN_STALE_MS,
     enabled: view === "record" && tab === "evidence",
   });
-  const intervalsFilters = { personId: personId === "unattributed" ? "" : personId, from, to, limit: "60" };
+  const intervalsFilters = { personId: personId === "unattributed" ? "" : personId, from, to, limit: "60", review_status: awaitingOnly ? "inferred" : "" };
   const intervals = useQuery({
     queryKey: adminKeys.intervals(intervalsFilters),
     queryFn: () => fetchAdminIntervals(intervalsFilters),
@@ -258,6 +263,18 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const githubAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "github");
   const actors = githubActors.data?.actors ?? [];
   const recapRows = (intervals.data?.intervals ?? []) as Array<ActivityIntervalView & { personId: string; personName: string | null }>;
+  // Administration reviews what employees have not: the same rule as the web
+  // Evidence page, never the Admin Otto delivery inbox.
+  const visibleRecapRows = awaitingOnly ? recapRows.filter(isUnreviewedRecap) : recapRows;
+  const toggleAwaiting = () => {
+    setAwaitingOnly((current) => !current);
+    setFilterNotice(awaitingOnly ? "Showing all recaps" : "Showing only recaps awaiting employee review");
+    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
+    filterNoticeTimer.current = window.setTimeout(() => setFilterNotice(null), 2600);
+  };
+  useEffect(() => () => {
+    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
+  }, []);
 
   const patchFilters = (patch: Partial<EvidenceRecordFilters>) => {
     if (patch.personId !== undefined) setPersonId(patch.personId);
@@ -359,15 +376,29 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
               <h2>Activity recaps</h2>
               <p>Reviewed activity intervals in the selected range. Evidence and recaps stay separate records.</p>
             </div>
-            <SelectField label="Person" value={personId === "unattributed" ? "" : personId} onChange={(value) => setPersonId(value)} options={personOptions.filter((option) => option.value !== "unattributed")} />
+            <div className="evidence-recap-tools">
+              <span className="recap-filter-anchor">
+                <RecapFilterButton state={{ unapprovedOnly: awaitingOnly, toggle: toggleAwaiting }} />
+                <RecapFilterToast message={filterNotice} />
+              </span>
+              <SelectField label="Person" value={personId === "unattributed" ? "" : personId} onChange={(value) => setPersonId(value)} options={personOptions.filter((option) => option.value !== "unattributed")} />
+            </div>
           </div>
           {intervals.isLoading ? (
             <AdminRowsSkeleton label="Loading activity windows" />
           ) : intervals.error ? (
             <div className="evidence-loading"><Notice tone="err">{(intervals.error as Error).message}</Notice></div>
-          ) : recapRows.length ? (
+          ) : awaitingOnly && visibleRecapRows.length === 0 ? (
+            <div className="evidence-empty">
+              <h3>No recaps awaiting employee review</h3>
+              <p>No ready recaps are awaiting employee review in this range.</p>
+              <button type="button" className="admin-button ghost" onClick={toggleAwaiting}>Show all recaps</button>
+            </div>
+          ) : recapRows.length === 0 ? (
+            <div className="evidence-empty"><h3>No activity recaps were recorded in this range</h3><p>Widen the date range or choose another person.</p></div>
+          ) : (
             <ul className="admin-recap-list">
-              {recapRows.map((interval) => (
+              {visibleRecapRows.map((interval) => (
                 <li key={interval.id}>
                   <div className="admin-recap-head">
                     <span className="min-w-0"><b>{interval.personName ?? "Unmapped person"}</b><small>{interval.label} · {statusLabel(interval.reviewStatus)}</small></span>
@@ -385,8 +416,6 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
                 </li>
               ))}
             </ul>
-          ) : (
-            <div className="evidence-empty"><h3>No activity recaps were recorded in this range</h3><p>Widen the date range or choose another person.</p></div>
           )}
         </section>
       ) : (

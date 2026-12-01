@@ -1074,6 +1074,63 @@ body {
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
+.chat-activity-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.recap-filter-anchor { position: relative; display: inline-flex; }
+.recap-filter-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid var(--line, #d9ded5);
+  border-radius: 999px;
+  background: var(--surface, #fff);
+  color: var(--ink-2, #626a61);
+  cursor: pointer;
+  transition: border-color 140ms ease, background-color 140ms ease, color 140ms ease;
+}
+.recap-filter-button:hover { border-color: var(--line-strong, #c5cec1); color: var(--ink, #182018); }
+.recap-filter-button.is-active {
+  border-color: color-mix(in srgb, var(--signal-deep, #5e9d27) 62%, transparent);
+  background: color-mix(in srgb, var(--signal-deep, #5e9d27) 12%, var(--surface, #fff));
+  color: var(--signal-deep, #5e9d27);
+}
+.recap-filter-button:focus-visible {
+  outline: 2px solid var(--signal-strong, #7cc936);
+  outline-offset: 2px;
+}
+/* In the stream header the pill sits in the header row, left of the button, so
+ * it never covers the recap status it is describing. */
+.recap-filter-anchor .recap-filter-toast {
+  top: 50%;
+  right: calc(100% + 6px);
+  transform: translateY(-50%);
+}
+.recap-filter-toast {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 12;
+  width: max-content;
+  max-width: 240px;
+  border: 1px solid var(--line, #d9ded5);
+  border-radius: 999px;
+  padding: 4px 10px;
+  background: var(--surface-raised, var(--surface, #fff));
+  color: var(--ink, #182018);
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  box-shadow: 0 8px 24px rgba(24, 32, 24, 0.16);
+  pointer-events: none;
+}
 .chat-activity-view {
   display: inline-flex;
   align-items: center;
@@ -1144,6 +1201,12 @@ body {
   white-space: nowrap;
 }
 .chat-activity-status::before { content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--ink-3, #7b8278); }
+.chat-activity-status.is-inferred {
+  border-color: color-mix(in srgb, var(--color-warning, #c88918) 60%, transparent);
+  background: color-mix(in srgb, var(--color-warning, #c88918) 10%, var(--surface, #fff));
+  color: var(--color-warning, #c88918);
+}
+.chat-activity-status.is-inferred::before { background: var(--color-warning, #c88918); }
 .chat-activity-status.is-confirmed::before { background: var(--signal-deep, #5e9d27); }
 .chat-activity-status.is-amended::before { background: var(--color-observed, #2e617d); }
 .chat-activity-status.is-unavailable::before { background: var(--color-warning, #c88918); }

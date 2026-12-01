@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- In Recaps, filter to only unapproved recaps and see the list without the message box taking up space.
+
 ## 0.5.52 — 2026-12-01
 
 - In desktop Payroll, confirm whether a report was used for payroll from a control that stays visible while you review.

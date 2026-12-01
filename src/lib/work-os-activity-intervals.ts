@@ -1583,15 +1583,20 @@ async function loadIntervalEvidence(intervalIds: string[]): Promise<Map<string, 
  * summaries and retention state, never raw image bytes or storage paths. */
 export async function listAdminActivityIntervals(
   access: WorkOsAccess,
-  options: { from?: string | null; to?: string | null; personId?: string | null; personIds?: string[] | null; limit?: number } = {},
+  options: { from?: string | null; to?: string | null; personId?: string | null; personIds?: string[] | null; limit?: number; reviewStatus?: "inferred" | null } = {},
 ): Promise<Array<ActivityIntervalView & { personId: string; personName: string | null }>> {
   const to = options.to && /^\d{4}-\d{2}-\d{2}$/.test(options.to) ? options.to : localDateForTimezone(new Date(), "UTC");
   const from = options.from && /^\d{4}-\d{2}-\d{2}$/.test(options.from) ? options.from : to;
   const limit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 60)));
   let query = db().from("work_activity_intervals").select("*")
     .eq("organization_id", access.organizationId)
-    .gte("local_date", from).lte("local_date", to)
-    .order("window_end", { ascending: false }).limit(limit);
+    .gte("local_date", from).lte("local_date", to);
+  // Apply the awaiting-review filter in the query, before the row limit, so an
+  // older unreviewed recap can never be truncated out of the result set.
+  if (options.reviewStatus === "inferred") {
+    query = query.eq("review_status", "inferred").eq("generation_status", "ready");
+  }
+  query = query.order("window_end", { ascending: false }).limit(limit);
   if (options.personId) {
     query = query.eq("person_id", options.personId);
   } else if (options.personIds) {

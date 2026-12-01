@@ -480,6 +480,7 @@
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
+.evidence-recap-tools { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
 .evidence-coverage-head h2 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 750; letter-spacing: -0.01em; }
 .evidence-coverage-head p { margin: 4px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
 .evidence-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--faint); font-size: 9px; white-space: nowrap; }

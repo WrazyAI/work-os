@@ -540,6 +540,10 @@ body.avatar-window {
 .avatar-head-row { display: flex; min-height: 46px; align-items: center; gap: 8px; padding: 7px 8px 6px 10px; }
 .avatar-head-actions { display: flex; align-items: center; gap: 4px; margin-left: auto; }
 .avatar-head-copy { display: grid; gap: 1px; min-width: 0; }
+/* Recaps mode replaces the shift/role block with the one filter control. */
+.avatar-recap-filter-head { position: relative; display: flex; align-items: center; }
+.avatar-recap-filter-head .recap-filter-button { width: 34px; height: 34px; }
+.avatar-recap-filter-head .recap-filter-toast { left: 0; right: auto; top: calc(100% + 7px); max-width: 260px; white-space: normal; }
 .avatar-head-name { color: var(--avatar-ink); font-size: 13px; font-weight: 700; }
 .avatar-head-shift { overflow: hidden; color: var(--muted); font-size: 11px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .avatar-nav { padding: 0 8px 6px; }
@@ -935,6 +939,9 @@ body.avatar-window {
 .avatar-tabs .workos-tab-count { background: #edf0ea; font-size: 10px; font-weight: 700; }
 
 .avatar-chat { min-height: 0; gap: var(--chat-space-4, 16px); padding: var(--chat-space-4, 16px); }
+/* The Recaps tab is a reading list, not a thread: it starts under the header
+ * instead of hugging a composer that is not in this view. */
+.avatar-chat[data-view="tasks"]::before { display: none; }
 .avatar-chat .avatar-context,
 .avatar-chat .avatar-task-context { margin: 0; }
 

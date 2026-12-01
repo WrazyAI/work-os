@@ -25,6 +25,16 @@ export function isEmployeeReviewedRecap(status: unknown, source: unknown = undef
   return (status === "confirmed" || status === "amended") && recapReviewSource(status, source) === "employee";
 }
 
+/** A recap the employee still has to review: it finished generating and no
+ * review has been recorded. Preparing, failed, and unavailable recaps are not
+ * actionable, so they are neither "unapproved" nor waiting for an employee.
+ * Payloads that omit `generationStatus` (admin projections) filter on review
+ * status alone. */
+export function isUnreviewedRecap(recap: { generationStatus?: unknown; reviewStatus?: unknown }): boolean {
+  if (recap.reviewStatus !== "inferred") return false;
+  return recap.generationStatus == null || recap.generationStatus === "ready";
+}
+
 /** Whether a review may start the employee next-step proposal flow. Only an
  * employee's own confirmation/correction qualifies; payroll automation and an
  * administrator review are approvals, not employee input. */
