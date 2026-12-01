@@ -38,4 +38,14 @@ describe("companion recap filter", () => {
     expect(conversation).toMatch(/\.conversation-surface-floating \.conversation-scroll-region::after \{[^}]*height: 8px;/);
     expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-composer-v2 \{[^}]*padding-top: 6px;/);
   });
+
+  it("ports the awaiting-review filter to the desktop evidence recaps list", () => {
+    const page = read("admin/EvidencePage.tsx");
+    expect(page).toContain("isUnreviewedRecap");
+    expect(page).toContain("RecapFilterButton");
+    expect(page).toContain("awaitingOnly");
+    expect(page).toContain("No recaps awaiting employee review");
+    expect(page).toContain("Showing only recaps awaiting employee review");
+    expect(page).toContain("Showing all recaps");
+  });
 });
