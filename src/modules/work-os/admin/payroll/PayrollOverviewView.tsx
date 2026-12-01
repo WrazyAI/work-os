@@ -21,7 +21,7 @@ export function PayrollOverviewView({ page, payDate, tab = "records", filtered =
       <div className="payroll-meta">
         <span>Period {payrollDateRange(page.period.from, page.period.through)}</span>
         <span>Pay date {payrollFullDate(payDate)}</span>
-        <span>Approved records {page.counts.approved ?? 0}</span>
+        <span>{tab === "audits" ? "Approved audits" : "Approved records"} {page.counts.approved ?? 0}</span>
       </div>
       <div className="payroll-panel">
         <table className="payroll-table">

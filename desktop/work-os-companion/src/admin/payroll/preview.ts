@@ -197,15 +197,26 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
   seedReview(needsReview, days, findings);
   seedReview(approved, approvedDays, []);
   seedReview(failedAudit, [], []);
-  client.setQueryData([...keys, "records", payDate, null], roster);
   const partialThrough = dateOffset(from, 10);
+  const partialDays = days.filter((day) => day.date <= partialThrough);
+  const partialTotals = partialDays.reduce((sum, day) => {
+    const next = { ...sum };
+    for (const key of Object.keys(next) as (keyof PayrollTotals)[]) next[key] += day.minutes[key];
+    return next;
+  }, zero());
+  const partialAudit = review({ id: "fixture-payroll-partial", scope: scopeFor("fixture-payroll-person"), status: "needs_review",
+    token: { rowVersion: "3", analysisRevision: 1, sourceHash: "fixture-source-partial" }, totals: partialTotals,
+    period: { ...period, through: partialThrough, weeks: [period.weeks[0], { ...period.weeks[1], through: partialThrough }] },
+    briefs: briefs.filter((item) => item.week === 1) });
+  seedReview(partialAudit, partialDays, findings.filter((item) => item.date <= partialThrough));
+  client.setQueryData([...keys, "records", payDate, null], roster);
   const auditRow = (base: PayrollRosterPage["items"][number], reviewId: string | null, window: { from: string; through: string }) =>
     ({ ...base, reviewId, window });
   const [ada, luis, mei] = roster.items;
   const audits: PayrollRosterPage = empty ? { ...roster, items: [], total: 0 } : {
     ...roster,
     items: [
-      auditRow(ada, "fixture-payroll-partial", { from, through: partialThrough }),
+      auditRow({ ...ada, totals: partialTotals }, partialAudit.id, { from, through: partialThrough }),
       auditRow(ada, ada.reviewId, { from, through }),
       auditRow(luis, luis.reviewId, { from, through }),
       auditRow(mei, mei.reviewId, { from, through }),

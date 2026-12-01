@@ -29,16 +29,23 @@ describe("after an audit starts", () => {
   const started = { reviewId: "review-1", personId: "person-a", name: "Ada", payDate: "2026-12-01" };
 
   it("moves the list to the audit's own pay date so going back shows it", () => {
-    const next = pageAfterAuditStart({ payDate: "2026-12-16" }, started);
+    const next = pageAfterAuditStart({ payDate: "2026-12-16", tab: "audits" }, started);
     expect(next.payDate).toBe("2026-12-01");
     expect(next.resetCursors).toBe(true);
     expect(next.tab).toBe("audits");
     expect(next.selection).toEqual({ reviewId: "review-1", personId: "person-a", name: "Ada" });
   });
 
-  it("keeps the current page when the audit already belongs to the shown pay date", () => {
-    const next = pageAfterAuditStart({ payDate: "2026-12-01" }, started);
+  it("keeps the current page only when the pay date and the Audits tab both stay", () => {
+    const next = pageAfterAuditStart({ payDate: "2026-12-01", tab: "audits" }, started);
     expect(next.payDate).toBe("2026-12-01");
     expect(next.resetCursors).toBe(false);
+  });
+
+  it("resets paging when the audit moves the page from Records to Audits on the same pay date", () => {
+    const next = pageAfterAuditStart({ payDate: "2026-12-01", tab: "records" }, started);
+    expect(next.payDate).toBe("2026-12-01");
+    expect(next.tab).toBe("audits");
+    expect(next.resetCursors).toBe(true);
   });
 });

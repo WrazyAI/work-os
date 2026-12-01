@@ -22,7 +22,7 @@ async function seed(f: Awaited<ReturnType<typeof payrollFixture>>) {
   };
   await f.db.query(`insert into work_payroll_reviews
     (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
-    values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','needs_review',1,0,'hash','{"held":10}','2027-01-01Z')`, [reviewId, org, person]);
+    values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','needs_review',1,0,'hash','{"held":10}',now() + interval '1 year')`, [reviewId, org, person]);
   await f.db.query(`insert into work_payroll_analysis_revisions
     (organization_id,review_id,person_id,analysis_revision,source_hash,policy_version,as_of,input_manifest,citation_snapshot)
     values($1,$2,$3,1,'hash','v1','2026-11-16T06:05:00Z','{}','{}')`, [org, reviewId, person]);
@@ -125,7 +125,7 @@ test("the audits view lists every audit for the pay date, including overlapping 
     await seed(f);
     await f.db.query(`insert into work_payroll_reviews
       (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
-      values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-10','UTC','needs_review',1,0,'hash-partial','{"recommended":49}','2027-01-01Z')`, [partialId, org, person]);
+      values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-10','UTC','needs_review',1,0,'hash-partial','{"recommended":49}',now() + interval '1 year')`, [partialId, org, person]);
     await f.db.query(`insert into work_payroll_reviews
       (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
       values($1,$2,$3,'2026-11-16','2026-11-02','2026-11-09','UTC','needs_review',1,0,'hash-expired','{}','2000-01-01Z')`, [expiredId, org, person]);

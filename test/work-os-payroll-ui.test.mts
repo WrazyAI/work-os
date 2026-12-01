@@ -64,6 +64,8 @@ test("the Audits view lists every audit, including overlapping windows for one e
   };
   const markup = renderToStaticMarkup(createElement(PayrollOverviewView, { page, payDate: "2026-11-16", tab: "audits" }));
   assert.match(markup, />Dates</);
+  assert.match(markup, /Approved audits/);
+  assert.doesNotMatch(markup, /Approved records/);
   assert.equal((markup.match(/>Open audit</g) ?? []).length, 2);
   assert.match(markup, /November 1, 2026 – November 10, 2026/);
   assert.match(markup, new RegExp(`reviewId=${partialId}`));

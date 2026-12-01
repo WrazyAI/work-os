@@ -32,10 +32,12 @@ type StartedAudit = { reviewId: string; personId: string; name: string; payDate:
 /** An audit window decides its own pay date (a Nov 16-30 window pays on
  * Dec 1), which can differ from the pay date the list is showing. Follow the
  * audit there, so its detail and the list it returns to both include it. */
-export function pageAfterAuditStart(current: { payDate: string }, audit: StartedAudit) {
+export function pageAfterAuditStart(current: { payDate: string; tab: Tab }, audit: StartedAudit) {
   return {
     payDate: audit.payDate,
-    resetCursors: audit.payDate !== current.payDate,
+    // A cursor belongs to one list. Keep it only when both the pay date and
+    // the tab stay the same; a Records cursor means nothing to Audits.
+    resetCursors: audit.payDate !== current.payDate || current.tab !== "audits",
     tab: "audits" as Tab,
     selection: { reviewId: audit.reviewId, personId: audit.personId, name: audit.name },
   };
@@ -144,9 +146,10 @@ export default function PayrollPage({ organizationId, userId, initialTab = "reco
       </AdminCard>
       {!validDate ? <p className="admin-quiet">Use the first or sixteenth of the month.</p> : null}
       {newAudit ? <NewPayrollAudit organizationId={organizationId} userId={userId} payDate={payDate} onClose={() => setNewAudit(false)} onStarted={(audit) => {
-        const next = pageAfterAuditStart({ payDate }, audit);
+        const next = pageAfterAuditStart({ payDate, tab }, audit);
         setNewAudit(false);
-        if (next.resetCursors) { setPayDate(next.payDate); setDraftDate(next.payDate); setCursors([null]); }
+        if (next.payDate !== payDate) { setPayDate(next.payDate); setDraftDate(next.payDate); }
+        if (next.resetCursors) setCursors([null]);
         setTab(next.tab);
         setSelection(next.selection);
       }} /> : null}
