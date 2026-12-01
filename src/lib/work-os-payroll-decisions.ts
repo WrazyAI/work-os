@@ -180,6 +180,13 @@ export async function loadPayrollReview(access: WorkOsAccess, reviewId: string):
         pending: Number(recapStatsRow?.pending ?? 0),
       },
       sourceLabels: await loadPayrollSourceLabels(access, reviewId, client),
+      usage: review.usage_status === "used" || review.usage_status === "not_used" ? {
+        status: review.usage_status,
+        attestedAt: iso(review.usage_attested_at) ?? "",
+        attestedBy: String(review.usage_attested_by ?? ""),
+        note: review.usage_note ? String(review.usage_note) : null,
+        analysisRevision: Number(review.usage_analysis_revision ?? 0),
+      } : null,
       apps: Array.isArray(object(revisionToken?.apps_summary).items)
         ? object(revisionToken?.apps_summary) as unknown as PayrollReview["apps"]
         : null,

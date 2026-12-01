@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
 import { payrollCorrectionOptions, type PayrollCorrectionCode } from "@wrazy/work-os-shared/payroll/corrections";
 import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import type {
@@ -315,19 +316,24 @@ function PayrollFrameButton({ review, finding }: { review: PayrollReview; findin
   const [error, setError] = useState<string | null>(null);
   const [urls, setUrls] = useState<string[]>([]);
   const [index, setIndex] = useState(0);
+  const [fullscreen, setFullscreen] = useState(false);
   const count = finding.frameSummaryIds?.length ?? 0;
   const currentIndex = urls.length ? Math.min(index, urls.length - 1) : 0;
   useEffect(() => () => { urls.forEach((url) => URL.revokeObjectURL(url)); }, [urls]);
   useEffect(() => {
     if (!open) return;
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") setOpen(false);
+      if (event.key === "Escape") {
+        if (fullscreen) setFullscreen(false);
+        else setOpen(false);
+        return;
+      }
       if (event.key === "ArrowRight" && urls.length > 1) setIndex((current) => (current + 1) % urls.length);
       if (event.key === "ArrowLeft" && urls.length > 1) setIndex((current) => (current - 1 + urls.length) % urls.length);
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [open, urls.length]);
+  }, [open, urls.length, fullscreen]);
   const load = async (value = reason) => {
     const trimmed = value.trim();
     if (!trimmed || busy) return;
@@ -358,7 +364,9 @@ function PayrollFrameButton({ review, finding }: { review: PayrollReview; findin
         </div>
         <div className="payroll-frame-stage">
           {urls.length
-            ? <img src={urls[currentIndex]} alt={`Evidence frame ${currentIndex + 1} of ${urls.length}`} />
+            ? <button type="button" className="payroll-frame-open" onClick={() => setFullscreen(true)} aria-label="Open evidence frame full screen">
+              <img src={urls[currentIndex]} alt={`Evidence frame ${currentIndex + 1} of ${urls.length}`} />
+            </button>
             : <p className="payroll-frame-state">{busy ? "Opening frames…" : error ? "Frames could not be opened." : "No frames linked."}</p>}
           {urls.length > 1 ? <>
             <button type="button" className="payroll-frame-nav prev" aria-label="Previous frame" onClick={() => setIndex((current) => (current - 1 + urls.length) % urls.length)}>‹</button>
@@ -379,6 +387,16 @@ function PayrollFrameButton({ review, finding }: { review: PayrollReview; findin
         </div>
       </div>
     </div> : null}
+    {fullscreen && urls.length && typeof document !== "undefined" ? createPortal(
+      <div className="payroll-frame-fullscreen" role="dialog" aria-modal="true" aria-label="Evidence frame full screen" onClick={() => setFullscreen(false)}>
+        <button type="button" className="payroll-frame-fullscreen-close" onClick={() => setFullscreen(false)}>Close</button>
+        <img src={urls[currentIndex]} alt={`Evidence frame ${currentIndex + 1} of ${urls.length} full screen`} onClick={(event) => event.stopPropagation()} />
+        {urls.length > 1 ? <>
+          <button type="button" className="payroll-frame-nav prev" aria-label="Previous frame" onClick={(event) => { event.stopPropagation(); setIndex((current) => (current - 1 + urls.length) % urls.length); }}>‹</button>
+          <button type="button" className="payroll-frame-nav next" aria-label="Next frame" onClick={(event) => { event.stopPropagation(); setIndex((current) => (current + 1) % urls.length); }}>›</button>
+          <span className="payroll-frame-counter">{currentIndex + 1} / {urls.length}</span>
+        </> : null}
+      </div>, document.body) : null}
   </>;
 }
 

@@ -159,6 +159,15 @@ export type PayrollRun = {
   asOf: string; progress: PayrollProgress; rowVersion: string;
 };
 export type PayrollReviewStatus = "draft" | "analyzing" | "ready" | "needs_review" | "approved" | "reopened" | "failed" | "stale";
+export type PayrollUsageStatus = "used" | "not_used";
+export type PayrollUsageAttestation = {
+  status: PayrollUsageStatus;
+  attestedAt: string;
+  attestedBy: string;
+  note: string | null;
+  /** The analysis revision the manager was looking at when they confirmed. */
+  analysisRevision: number;
+};
 export type PayrollApproval = {
   id: string; reviewId: string; scope: PayrollScope; revision: number; period: PayrollPeriod;
   approvedAt: string; approvedBy: string; note: string | null; totals: PayrollTotals;
@@ -175,6 +184,9 @@ export type PayrollReview = {
   /** Readable names for cited evidence, keyed by `type:id`. The full card is
    * read on demand through the citation route. */
   sourceLabels?: Record<string, PayrollCitationSummary>;
+  /** The manager's latest confirmation of whether this report was used for
+   * payroll. Independent of payable-hour approval. */
+  usage?: PayrollUsageAttestation | null;
   /** Provider app usage frozen with this analysis. Context only, never hours. */
   apps?: PayrollAppContext | null;
 };

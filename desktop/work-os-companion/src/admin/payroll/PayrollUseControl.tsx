@@ -1,0 +1,38 @@
+import { useState } from "react";
+import { payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
+import type { PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
+
+export function PayrollUseControl({ record, onAttest, busy }: {
+  record: PayrollReview;
+  onAttest: (status: PayrollUsageStatus) => void;
+  busy?: boolean;
+}) {
+  const usage = record.usage;
+  const [asking, setAsking] = useState<PayrollUsageStatus | null>(null);
+  const statusLabel = usage?.status === "used" ? "Used for payroll"
+    : usage?.status === "not_used" ? "Not used for payroll"
+      : "Not confirmed";
+  const tone = usage?.status === "used" ? "ok" : usage?.status === "not_used" ? "neutral" : "warn";
+  return <section className="payroll-use" aria-label="Payroll use">
+    <div className="payroll-use-summary">
+      <span className="payroll-label">Payroll use</span>
+      <span className="payroll-use-status" data-tone={tone}>{statusLabel}</span>
+      <span className="payroll-use-note">
+        {usage ? `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)}` : "Confirm whether this report was used to pay."}
+      </span>
+      {usage?.note ? <span className="payroll-use-note">Note: {usage.note}</span> : null}
+    </div>
+    <div className="payroll-use-actions" role="group" aria-label="Payroll use confirmation">
+      <button type="button" aria-pressed={usage?.status === "used"} disabled={busy} onClick={() => setAsking("used")}>Used for payroll</button>
+      <button type="button" aria-pressed={usage?.status === "not_used"} disabled={busy} onClick={() => setAsking("not_used")}>Not used</button>
+    </div>
+    {asking ? <div className="payroll-use-confirm" role="dialog" aria-label={asking === "used" ? "Confirm payroll use" : "Confirm not used for payroll"}>
+      <p><strong>{asking === "used" ? "Mark this report as used for payroll?" : "Mark this report as not used for payroll?"}</strong></p>
+      <p className="admin-quiet">This records your confirmation and does not change payable hours, findings, or an approval receipt.</p>
+      <div className="payroll-use-confirm-actions">
+        <button type="button" className="admin-button primary" disabled={busy} onClick={() => { onAttest(asking); setAsking(null); }}>{busy ? "Saving…" : asking === "used" ? "Confirm used" : "Confirm not used"}</button>
+        <button type="button" className="admin-button" disabled={busy} onClick={() => setAsking(null)}>Cancel</button>
+      </div>
+    </div> : null}
+  </section>;
+}

@@ -56,6 +56,8 @@ export function desktopPayroll(organizationId: string) {
       post<PayrollReview>(`${reviewPath(id)}/decisions`, input),
     approve: (id: string, input: PayrollCommand & { note: string }) =>
       post(`${reviewPath(id)}/approve`, input, 100_000),
+    attestUsage: (id: string, input: PayrollCommand & { status: "used" | "not_used"; note?: string }) =>
+      post<PayrollReview>(`${reviewPath(id)}/usage`, input),
     reopen: (id: string, input: PayrollCommand & { reason: string }) =>
       post<PayrollReview>(`${reviewPath(id)}/reopen`, input),
     previewFrame: async (id: string, findingKey: string, summaryId: string, reason: string) => {

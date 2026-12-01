@@ -5,6 +5,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { PayrollOverviewView } from "../src/modules/work-os/admin/payroll/PayrollOverviewView";
 import { PayrollReviewView } from "../src/modules/work-os/admin/payroll/PayrollReviewView";
 import { PayrollEvidenceCardView } from "../src/modules/work-os/admin/payroll/PayrollSources";
+import { PayrollUseControl } from "../src/modules/work-os/admin/payroll/PayrollUseControl";
 import { payrollDefaultWindow } from "../src/modules/work-os/admin/payroll/paths";
 import pageModule from "../src/app/work-os/admin/payroll/page";
 import { payrollRosterFixture, payrollReviewFixture, staleReview } from "./fixtures/work-os-payroll";
@@ -250,6 +251,23 @@ test("a recap source opens as the same detailed card used in recap review", () =
   assert.match(markup, /Open payroll review with a findings table\./);
   assert.match(markup, /5 of 6 frames analyzed/);
   assert.match(markup, /Employee confirmed/);
+});
+
+test("payroll use is an explicit confirmation independent of hour approval", () => {
+  const review = payrollReviewFixture();
+  const empty = renderToStaticMarkup(createElement(PayrollUseControl, { review, onAttest: async () => {} }));
+  assert.match(empty, /Payroll use/);
+  assert.match(empty, /Not confirmed/);
+  assert.match(empty, />Used for payroll</);
+  assert.match(empty, />Not used</);
+  review.usage = {
+    status: "used", attestedAt: "2026-12-01T15:00:00.000Z", attestedBy: "admin",
+    note: null, analysisRevision: 1,
+  };
+  const used = renderToStaticMarkup(createElement(PayrollUseControl, { review, onAttest: async () => {} }));
+  assert.match(used, /Used for payroll/);
+  assert.match(used, /Confirmed December 1, 2026/);
+  assert.doesNotMatch(used, /Not confirmed/);
 });
 
 test("attention findings stay actionable on a ready review and expose linked frames", () => {

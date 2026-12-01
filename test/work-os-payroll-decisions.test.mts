@@ -94,6 +94,32 @@ test("excluded moves held to inactivity without a second deduction", async () =>
   } finally { await f.close(); }
 });
 
+test("payroll-use attestation is revision-bound and idempotent", async () => {
+  const { attestPayrollReviewUse } = await import("../src/lib/work-os-payroll-usage");
+  const { loadPayrollReview } = await decisions();
+  const f = await payrollFixture();
+  try {
+    await seed(f);
+    const before = await loadPayrollReview(adminAccess, reviewId);
+    assert.equal(before.usage ?? null, null);
+    const used = await attestPayrollReviewUse(adminAccess, reviewId, {
+      ...command(), requestKey: "usage-1", status: "used", note: "Used to run November payroll",
+    });
+    assert.equal(used.usage?.status, "used");
+    assert.equal(used.usage?.analysisRevision, 1);
+    assert.equal(used.usage?.note, "Used to run November payroll");
+    const retry = await attestPayrollReviewUse(adminAccess, reviewId, {
+      ...command(), requestKey: "usage-1", status: "used", note: "Used to run November payroll",
+    });
+    assert.equal(retry.usage?.status, "used");
+    const changed = await attestPayrollReviewUse(adminAccess, reviewId, {
+      ...command(), requestKey: "usage-2", status: "not_used",
+    });
+    assert.equal(changed.usage?.status, "not_used");
+    assert.equal(await count(f, "select count(*)::int as n from work_audit_log where target_id=$1 and action like 'payroll.usage_%'", [reviewId]), 2);
+  } finally { await f.close(); }
+});
+
 test("a structural correction resolves the named blocker without a free-form reason", async () => {
   const { resolvePayrollFindings, loadPayrollReview } = await decisions();
   const f = await payrollFixture();
