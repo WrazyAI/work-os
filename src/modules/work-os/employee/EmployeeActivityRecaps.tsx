@@ -2,12 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FileSearch, Pencil, Square, Volume2 } from "lucide-react";
+import { Check, FileSearch, ListFilter, Pencil, Square, Volume2 } from "lucide-react";
 import { fetchJson, formatTime, requestId, type ActivityInterval, type ActivityIntervalsResponse } from "./model";
 import { hasRecapForSlot, recapEnsureSlot, recapPromptDueInMs } from "./recaps";
 import { useRecapRead } from "./recapAudio";
-import { isEmployeeReviewedRecap, recapReviewLabel } from "@/modules/work-os/recap-review";
-import { Panel, PanelHeader, PrimaryButton, QuietButton, SecondaryButton, Skeleton, StatusPill } from "./ui";
+import { isEmployeeReviewedRecap, isUnreviewedRecap, recapReviewLabel } from "@/modules/work-os/recap-review";
+import { EmptyState, IconButton, Panel, PanelHeader, PrimaryButton, QuietButton, SecondaryButton, Skeleton, StatusPill } from "./ui";
 
 /** Quiet coverage summary for the evidence disclosure: "8 of 28 frames
  * analyzed", or just "8 frames analyzed" when nothing was left out. */
@@ -49,6 +49,9 @@ export default function EmployeeActivityRecaps({
 }) {
   const queryClient = useQueryClient();
   const [preparingRecap, setPreparingRecap] = useState(false);
+  const [unapprovedOnly, setUnapprovedOnly] = useState(false);
+  const [filterNotice, setFilterNotice] = useState<string | null>(null);
+  const filterNoticeTimer = useRef<number | null>(null);
   const [promptTick, setPromptTick] = useState(0);
   /* One read for the stream, like the companion: pressing a second card's
      Listen replaces the first instead of stacking two voices. */
@@ -101,6 +104,18 @@ export default function EmployeeActivityRecaps({
   }, [prompt?.kind, prompt?.nextPromptAt, date, query.data, promptTick]);
 
   const intervals = query.data?.intervals ?? [];
+  // Unapproved means ready and still AI-inferred. Preparing or failed recaps
+  // are not actionable, so the filter never claims them as waiting.
+  const visibleIntervals = unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
+  const toggleUnapproved = () => {
+    setUnapprovedOnly((current) => !current);
+    setFilterNotice(unapprovedOnly ? "Showing all recaps" : "Showing only unapproved recaps");
+    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
+    filterNoticeTimer.current = window.setTimeout(() => setFilterNotice(null), 2600);
+  };
+  useEffect(() => () => {
+    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
+  }, []);
   if (!intervals.length && !preparingRecap) return null;
 
   return (
@@ -109,7 +124,38 @@ export default function EmployeeActivityRecaps({
         icon={<FileSearch size={16} />}
         title="Recent activity"
         meta="Grounded recaps of the intervals Worktivity observed. Evidence-bounded context only — never a productivity measure."
-        actions={<QuietButton onClick={() => void query.refetch()} disabled={query.isFetching}>{query.isFetching ? "Refreshing…" : "Refresh"}</QuietButton>}
+        actions={<>
+          <span className="relative">
+            <IconButton
+              label={unapprovedOnly ? "Show all recaps" : "Show only unapproved recaps"}
+              aria-pressed={unapprovedOnly}
+              onClick={toggleUnapproved}
+              style={unapprovedOnly ? {
+                borderColor: "color-mix(in srgb, var(--accent) 55%, transparent)",
+                background: "color-mix(in srgb, var(--accent) 9%, var(--bg-card))",
+                color: "var(--accent-deep)",
+              } : undefined}
+            >
+              <ListFilter size={15} aria-hidden="true" />
+            </IconButton>
+            {filterNotice ? (
+              <span
+                role="status"
+                aria-live="polite"
+                className="absolute right-0 top-full z-10 mt-2 w-max max-w-[260px] rounded-full px-3 py-1.5 text-[11px] font-semibold"
+                style={{
+                  border: `1px solid ${unapprovedOnly ? "color-mix(in srgb, var(--accent) 42%, var(--border))" : "var(--border)"}`,
+                  background: "var(--bg-card)",
+                  color: "var(--text-primary)",
+                  boxShadow: "var(--shadow-sm)",
+                }}
+              >
+                {filterNotice}
+              </span>
+            ) : null}
+          </span>
+          <QuietButton onClick={() => void query.refetch()} disabled={query.isFetching}>{query.isFetching ? "Refreshing…" : "Refresh"}</QuietButton>
+        </>}
       />
       {preparingRecap && !intervals.length ? (
         <div className="grid gap-2 px-5 py-4" aria-busy="true" role="status">
@@ -117,9 +163,16 @@ export default function EmployeeActivityRecaps({
           <Skeleton className="h-4 w-2/3" />
           <Skeleton className="h-3 w-full" />
         </div>
+      ) : unapprovedOnly && !visibleIntervals.length ? (
+        <EmptyState
+          icon={<ListFilter size={15} />}
+          title="No unapproved recaps"
+          message="Every recap in this range has been reviewed."
+          action={<QuietButton onClick={toggleUnapproved}>Show all recaps</QuietButton>}
+        />
       ) : (
         <ul>
-          {intervals.map((interval) => (
+          {visibleIntervals.map((interval) => (
             <RecapCard
               key={interval.id}
               interval={interval}
@@ -172,7 +225,7 @@ function RecapCard({ interval, timezone, onDecided, voiceAvailable, read }: {
     <li className="border-b px-5 py-4 last:border-b-0" style={{ borderColor: "var(--border)" }}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-[11.5px] font-semibold tabular-nums text-[var(--text-tertiary)]">{interval.label}</p>
-        <StatusPill tone={isEmployeeReviewedRecap(interval.reviewStatus, interval.reviewSource) || interval.reviewSource === "payroll_auto" ? "done" : interval.reviewStatus === "amended" ? "info" : "open"}>
+        <StatusPill tone={isUnreviewedRecap(interval) ? "unreviewed" : interval.reviewStatus === "amended" ? "info" : "done"}>
           {interval.reviewSource === "payroll_auto" ? "Reviewed" : recapReviewLabel(interval.reviewStatus, interval.reviewSource)}
         </StatusPill>
       </div>

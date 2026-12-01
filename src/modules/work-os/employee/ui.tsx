@@ -178,18 +178,25 @@ export const TONE_COLOR: Record<Tone, string> = {
   signal: "var(--accent-deep)",
 };
 
-/** A restrained pill: neutral surface, tone carried by the text. */
-export function StatusPill({ tone = "open", children }: { tone?: "open" | "done" | "overdue" | "error" | "info"; children: ReactNode }) {
+/** A restrained pill: neutral surface, tone carried by the text. The
+ * unreviewed tone is the one outlined variant: a recap still waiting for the
+ * employee must be scannable without reading every chip. */
+export function StatusPill({ tone = "open", children }: { tone?: "open" | "done" | "overdue" | "error" | "info" | "unreviewed"; children: ReactNode }) {
   const color =
     tone === "done" ? "var(--status-ok)"
-      : tone === "overdue" ? "var(--status-warn)"
+      : tone === "overdue" || tone === "unreviewed" ? "var(--status-warn)"
         : tone === "error" ? "var(--status-error)"
           : tone === "info" ? "var(--status-info)"
             : "var(--text-secondary)";
+  const outlined = tone === "unreviewed";
   return (
     <span
       className="inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-[3px] text-[10.5px] font-semibold leading-none whitespace-nowrap"
-      style={{ background: "var(--bg-tertiary)", color }}
+      style={{
+        background: outlined ? "transparent" : "var(--bg-tertiary)",
+        color,
+        ...(outlined ? { border: "1px solid color-mix(in srgb, var(--status-warn) 55%, transparent)" } : {}),
+      }}
     >
       {children}
     </span>
