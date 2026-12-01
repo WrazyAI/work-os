@@ -761,7 +761,7 @@
 .conversation-surface-floating .avatar-chat {
   width: 100%;
   min-height: 0;
-  padding: 20px 16px;
+  padding: 20px 16px 8px;
   gap: 18px;
   border-radius: 0;
   background: var(--conversation-paper);
@@ -778,13 +778,17 @@
   position: absolute;
   z-index: 1;
   inset: auto 0 0;
-  height: 18px;
+  height: 8px;
   content: "";
   pointer-events: none;
   background: linear-gradient(to bottom, rgba(247, 244, 236, 0), var(--conversation-paper) 42%);
   -webkit-backdrop-filter: blur(3px);
   backdrop-filter: blur(3px);
 }
+
+/* The composer belongs to the thread edge: its own top padding is the only
+ * gap above the pill, and the field grows with the draft from there. */
+.conversation-surface-floating .avatar-composer-v2 { padding-top: 6px; }
 
 .conversation-surface-floating .avatar-context {
   border-color: rgba(23, 26, 24, 0.14);
@@ -817,7 +821,7 @@
 .conversation-surface-floating .avatar-composer-v2 {
   min-width: 0;
   flex: 0 0 auto;
-  padding: 12px 10px 10px;
+  padding: 6px 10px 10px;
   border-top: 1px solid rgba(23, 26, 24, 0.08);
   background: var(--conversation-paper);
   backdrop-filter: none;
