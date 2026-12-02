@@ -89,7 +89,6 @@ export interface AvatarFixtureFacts extends CompanionDayFacts {
   }>;
   planStatus: string | null;
   planItems: Array<{ id: string; task_id: string | null; title_snapshot: string; disposition: string; item_kind: string; completion_state: string }>;
-  lateReasonRequired: boolean;
 }
 
 export interface AvatarFixtureTurn {
@@ -614,7 +613,6 @@ export function avatarFixtureFacts(): AvatarFixtureFacts {
     ],
     planStatus: null,
     planItems: [],
-    lateReasonRequired: false,
   };
 }
 

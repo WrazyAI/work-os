@@ -39,7 +39,10 @@ export async function PATCH(req: Request) {
     const key = req.headers.get("idempotency-key"); if (!key) return NextResponse.json({ error: "Idempotency-Key is required" }, { status: 400 });
     const body = await req.json();
     if (body.action === "resolve_missed_clock_out") return NextResponse.json(await resolveMissedClockOut(auth.access, body, key));
-    if (body.action !== "late_reason") return NextResponse.json({ error: "Attendance is controlled by Worktivity from the Windows Companion. Use its Worktivity clock controls." }, { status: 409 });
-    return NextResponse.json(await transitionSession(auth.access, body, key));
+    // A reason is no longer requested anywhere, but an offline client may still
+    // be carrying one the employee wrote before the change. Deliver it instead
+    // of discarding their text.
+    if (body.action === "late_reason") return NextResponse.json(await transitionSession(auth.access, body, key));
+    return NextResponse.json({ error: "Attendance is controlled by Worktivity from the Windows Companion. Use its Worktivity clock controls." }, { status: 409 });
   } catch (error) { return jsonError(error); }
 }

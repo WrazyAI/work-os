@@ -124,8 +124,6 @@
 
 .notice:last-of-type { border-bottom: 1px solid var(--border); }
 
-.noticeWarn { color: var(--text-primary); }
-
 .noticeLink {
   flex: none;
   color: var(--text-primary);
@@ -135,31 +133,6 @@
 }
 
 .noticeActions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
-
-.lateForm {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  gap: 8px;
-  width: 100%;
-  margin-top: 2px;
-}
-
-.lateInput {
-  flex: 1 1 240px;
-  min-width: 220px;
-  resize: vertical;
-  border: 1px solid var(--border);
-  border-radius: 10px;
-  background: var(--bg-card);
-  padding: 8px 11px;
-  color: var(--text-primary);
-  font: inherit;
-  font-size: 12.5px;
-  outline: none;
-}
-
-.lateInput:focus { border-color: var(--accent-deep); }
 
 /* ── command surface ──────────────────────────────────────────────────── */
 

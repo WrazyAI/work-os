@@ -3,13 +3,12 @@ import type { WorktivityAttendanceState } from "./attendance";
 export type WorktivityControlAction = "clock_in" | "clock_out" | "pause" | "resume";
 export type WorktivityConfirmationRequirement = "late" | "exception" | "extended";
 
-/** Keep only explicit clock-in acknowledgements and non-empty reasons. Missing
+/** Keep only explicit clock-in acknowledgements and exception reasons. Missing
  * client fields must not erase the provider reconciliation defaults. */
 export function worktivityClockInContext(input: Record<string, unknown>): Record<string, unknown> {
   const context: Record<string, unknown> = {};
   if (input.late_acknowledged === true) {
     context.late_acknowledged = true;
-    if (typeof input.late_reason === "string" && input.late_reason.trim()) context.late_reason = input.late_reason.trim();
   }
   if (input.exception_acknowledged === true) {
     context.exception_acknowledged = true;

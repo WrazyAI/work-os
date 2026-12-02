@@ -77,12 +77,12 @@ export const TUTORIALS: readonly Tutorial[] = [
   },
   {
     slug: "clock-in-out", title: "Clock in, pause, and clock out",
-    summary: "Start a shift, acknowledge a late start, pause, resume and confirm clock-out.",
+    summary: "Start a shift, confirm a late-start warning, pause, resume and confirm clock-out.",
     status: "published", duration: 40.384,
     poster: `${BASE}/clock-in-out.jpg`, video: `${BASE}/clock-in-out.mp4`, captions: `${BASE}/clock-in-out.vtt`,
     steps: [
       "Read the schedule on My Day and choose Clock in in the Windows companion.",
-      "If a late-start confirmation appears, add a reason and choose Confirm clock-in.",
+      "If a late-start warning appears, choose Clock in anyway. No reason is required.",
       "Use Pause and Resume when taking a break; wait for Worktivity to confirm each change.",
       "Choose Clock out and confirm the dialog when the shift ends.",
     ],

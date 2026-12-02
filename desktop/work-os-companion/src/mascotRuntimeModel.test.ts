@@ -54,11 +54,10 @@ describe("shared mascot runtime", () => {
     expect(mascotWorkdayFromFacts({ connected: true, sessionState: "scheduled", attendanceState: "off_shift" })).toBe("off-shift");
     expect(mascotWorkdayFromFacts({ connected: true, sessionState: "paused", attendanceState: "active" })).toBe("paused");
   });
-  it("maps required prompts, late starts and disconnected state", () => {
+  it("maps required prompts and disconnected state", () => {
     expect(mascotWorkdayFromFacts({ ...active, eodOutstanding: true, promptRequired: true, promptKind: "eod" })).toBe("eod-due");
     expect(mascotWorkdayFromFacts({ ...active, promptRequired: true, promptKind: "plan" })).toBe("check-in-due");
     expect(mascotWorkdayFromFacts({ ...active, promptRequired: false, promptKind: "optional" })).toBe("active");
-    expect(mascotWorkdayFromFacts({ ...active, lateReasonRequired: true })).toBe("late");
     expect(mascotWorkdayFromFacts({ ...active, connected: false })).toBe("disconnected");
   });
   it("prioritizes in-flight retries, failures, decisions, then confirmed completion", () => {

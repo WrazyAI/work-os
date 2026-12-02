@@ -735,6 +735,13 @@
       "type": "fix",
       "summary": "Otto offers to open the other workspace instead of switching automatically, and EOD, recap, and goal reminders have a compact Dismiss action.",
       "verification": "Full Work OS suite: 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 250 files / 2,196 tests passed; focused companion checks 84 passed; work-os:typecheck passed. Chromium fixtures at 200px and 320px verified explicit switching in both directions, EOD and recap reminders, text scaling, keyboard dismissal and focus restoration. CodeRabbit findings fixed: the recap opener selects Day before opening, and the expanded reminder shows the documented visible Dismiss."
+    },
+    {
+      "id": "late-clock-in-without-reason",
+      "type": "fix",
+      "summary": "Clocking in late now shows a warning with a Clock in anyway button and no longer asks for a written reason.",
+      "verification": "Branch codex/remove-late-start-reason; full Work OS suite 1,739 tests / 1,723 passed / 16 opt-in skipped / 0 failed; Companion Vitest 248 files / 2,188 tests passed (one environment-only happy-dom load fixed by relinking, target interaction file passed at 30s timeout); work-os:typecheck and Companion tsc passed; Companion production build and Next webpack build passed (Turbopack build blocked by the worktree's external node_modules symlink); site suite 61/61. Rendered late dialog at 1440/1024/390: warning, enabled Clock in anyway, no reason field, focus on the action, no horizontal overflow; exception dialog still requires its reason. A reason queued offline by an older build still replays, so its text is not lost. TestSprite update/run blocked: workspace paused for failed billing (FEATURE_GATED).",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

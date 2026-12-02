@@ -68,7 +68,6 @@ import { AgendaReviewCard } from "./AgendaReviewCard";
 import { deriveTaskContext } from "./avatarTaskContext";
 import { agendaReceipt, applicableAnswers, unansweredQuestions, withAnswerRound, type AgendaAnswers } from "./avatarAgenda";
 import { buildPlanItemsFromInterpretation } from "./planItems";
-import { lateReasonRequired } from "./lateStart";
 import type { PlanningInterpretation } from "./PlanningSession";
 import { formatWorkOsDate } from "./dateFormat";
 import type { WorkSession, ActivityIntervalCard as ActivityIntervalCardData, RecapNextStepItem } from "./types";
@@ -119,7 +118,6 @@ interface DayFacts extends CompanionDayFacts {
   }>;
   planStatus: string | null;
   planItems: Array<{ id: string; task_id: string | null; title_snapshot: string; disposition: string; item_kind: string; completion_state: string }>;
-  lateReasonRequired: boolean;
 }
 
 interface AvatarTrace {
@@ -320,7 +318,7 @@ export default function AvatarApp(): React.ReactElement {
     loaded: false, voiceAvailable: false, shiftDate: "", promptRequired: false, nextPromptAt: null, promptKind: null,
     shiftStartsAt: null, shiftEndsAt: null, sessionState: null, attendanceState: null, clockedInAt: null,
     clockedOutAt: null, pausedSeconds: 0, lastSubstantiveUpdateAt: null, employeeUpdates: 0, completedTasks: 0, openTasks: 0, eodSubmitted: false, personId: null, planIntent: null,
-    timezone: null, displayName: null, niftySyncing: false, niftySyncError: null, taskOptions: [], planStatus: null, planRevision: null, planItems: [], lateReasonRequired: false,
+    timezone: null, displayName: null, niftySyncing: false, niftySyncError: null, taskOptions: [], planStatus: null, planRevision: null, planItems: [],
   });
   const [daySyncState, setDaySyncState] = useState<DaySyncState>(avatarFixture ? "ready" : "loading");
   const [desktopSession, setDesktopSession] = useState<SessionInfo | null>(null);
@@ -1502,7 +1500,6 @@ export default function AvatarApp(): React.ReactElement {
             item_kind: item.item_kind === "outcome" ? "outcome" : "nifty_task",
             completion_state: item.completion_state === "completed" ? "completed" : "open",
           })) : [],
-        lateReasonRequired: lateReasonRequired(day?.session),
       });
       setConnected(true);
       setDaySyncState("ready");
@@ -3194,7 +3191,7 @@ export default function AvatarApp(): React.ReactElement {
     // The next-steps outcome beat is the answer to the moment the employee just
     // handled: it plays before any queued ask (a due check-in or agenda) takes
     // the pose back. The ask itself stays visible; only the 2.9s beat leads.
-    needsInput: !nextStepsCelebration && (avatarAttentionFixture || promptLeads || facts.lateReasonRequired || !!agendaReview
+    needsInput: !nextStepsCelebration && (avatarAttentionFixture || promptLeads || !!agendaReview
       || chat.some((entry) => hasPendingMascotApproval(entry.operations, entry.toolResults))),
     completed: readyPulse || nextStepsCelebration,
     receipt: mascotReceipt,
@@ -3208,17 +3205,15 @@ export default function AvatarApp(): React.ReactElement {
     adminAttention: adminAttentionVisible,
   });
   const showBadge = workspaceView === "admin" ? scopedMascot.adminAttention : mascotVisual.pose === "alert";
-  const statusText = facts.lateReasonRequired
-    ? "Late start — add a reason"
-    : daySyncState === "unmapped"
-      ? "No personal workday"
-      : !facts.loaded
-        ? (daySyncState === "error" ? "Today is syncing" : "Loading today…")
-        : facts.niftySyncError || daySyncState === "stale"
-          ? "Showing last update"
-          : facts.niftySyncing
-            ? "Today is syncing"
-            : formatWorkOsDate(facts.shiftDate);
+  const statusText = daySyncState === "unmapped"
+    ? "No personal workday"
+    : !facts.loaded
+      ? (daySyncState === "error" ? "Today is syncing" : "Loading today…")
+      : facts.niftySyncError || daySyncState === "stale"
+        ? "Showing last update"
+        : facts.niftySyncing
+          ? "Today is syncing"
+          : formatWorkOsDate(facts.shiftDate);
 
   // Agenda opens the composer once when it first becomes due; an explicit
   // collapse is respected until the shift or plan state actually changes.

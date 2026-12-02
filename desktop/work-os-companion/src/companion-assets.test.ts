@@ -68,7 +68,7 @@ describe("companion artwork", () => {
     expect(avatar).toContain('{showBadge && <span className="avatar-badge" aria-hidden="true" />}');
     expect(avatar).not.toContain("avatar-badge-progress");
     expect(pet).toContain('useAttentionSequence(visual.pose === "alert", reduced, replayKey)');
-    expect(avatar).toContain("facts.lateReasonRequired || !!agendaReview");
+    expect(avatar).toContain("promptLeads || !!agendaReview");
     expect(avatar).toContain("chat.some((entry) => hasPendingMascotApproval");
     expect(avatarCss).toMatch(/animation: avatarAttention 550ms cubic-bezier\(0\.2, 0\.8, 0\.2, 1\) infinite;/);
     expect(avatarCss).toContain('.avatar-orb:has(.mascot-pet[data-attention-playing="true"]) { animation: none; }');

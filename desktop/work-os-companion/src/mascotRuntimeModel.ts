@@ -24,7 +24,6 @@ export interface MascotPlatformFacts {
   /** Worktivity's observed attendance when Work OS has no open session of its
    * own. A confirmed active observation still means the employee is working. */
   attendanceState?: "active" | "paused" | "off_shift" | "unknown" | null;
-  lateReasonRequired?: boolean;
   promptRequired?: boolean;
   promptKind?: string | null;
   /** Today's EOD wrap-up window is open and no report is submitted: the mascot
@@ -85,7 +84,6 @@ export function mascotWorkdayFromFacts(facts: MascotPlatformFacts): MascotWorkda
     if (facts.attendanceState === "paused") return "paused";
     return "off-shift";
   }
-  if (facts.lateReasonRequired) return "late";
   if (facts.sessionState === "paused") return "paused";
   if (facts.promptRequired) return "check-in-due";
   return "active";

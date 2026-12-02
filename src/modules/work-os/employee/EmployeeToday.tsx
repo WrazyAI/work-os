@@ -3,9 +3,8 @@
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { AlertTriangle, ArrowRight, Check, ListTodo, Pencil, Sparkles, Video } from "lucide-react";
+import { ArrowRight, Check, ListTodo, Pencil, Sparkles, Video } from "lucide-react";
 import { CheckInComposer, useCheckInVoice } from "../CheckInComposer";
-import { lateReasonRequired } from "@/lib/work-os-late-start";
 import { taskIsOverdue } from "@/lib/work-os-task-permissions";
 import { useEmployeeDay, useOutstandingEods } from "./useEmployeeDay";
 import EmployeePlanBuilder from "./EmployeePlanBuilder";
@@ -50,7 +49,6 @@ export default function EmployeeToday() {
   const now = useNow();
   const [input, setInput] = useState("");
   const [goal, setGoal] = useState("");
-  const [lateReasonDraft, setLateReasonDraft] = useState("");
   const [goalLoomOpen, setGoalLoomOpen] = useState(false);
   const [goalLoomUrl, setGoalLoomUrl] = useState("");
   const [goalLoomTranscript, setGoalLoomTranscript] = useState("");
@@ -164,18 +162,6 @@ export default function EmployeeToday() {
     onError: (error) => setGoalLoomNote(error instanceof Error ? error.message : "The recording could not be analyzed."),
   });
 
-  const sessionAction = useMutation({
-    mutationFn: (body: AnyRow) => fetchJson("/api/work-os/me/workday", {
-      method: "PATCH",
-      headers: { "Content-Type": "application/json", "Idempotency-Key": requestId() },
-      body: JSON.stringify(body),
-    }),
-    onSuccess: () => {
-      setLateReasonDraft("");
-      void refresh();
-    },
-  });
-
   const changeTask = useMutation({
     mutationFn: ({ task, body }: { task: AnyRow; body: AnyRow }) => fetchJson(`/api/work-os/me/tasks/${encodeURIComponent(String(task.provider_task_id || task.id))}`, {
       method: "PATCH",
@@ -203,7 +189,6 @@ export default function EmployeeToday() {
   const timezone = shift?.timezone ?? flexible?.timezone;
   const attendance = day.data?.attendance;
   const workSession = day.data?.session;
-  const lateReasonMissing = lateReasonRequired(day.data?.session);
   const outstandingCount = outstanding.data?.count ?? 0;
   const eodDue = day.data?.prompt.kind === "eod" || !!day.data?.report;
   const onboardingRequired = onboarding.data?.onboardingRequired === true;
@@ -215,7 +200,7 @@ export default function EmployeeToday() {
   const upcomingLabel = pulse.schedulePhase === "upcoming" ? untilShiftLabel(shift, new Date(now)) : null;
   const windowEndedOpenSession = shiftWindowEndedWithOpenSession(pulse, day.data?.session, attendance ?? null);
   const goalChanged = goal !== (day.data?.workspaceSummary?.goal.text ?? day.data?.plan?.freeform_intent ?? "");
-  const error = onboarding.error || day.error || checkIn.error || saveGoal.error || sessionAction.error || changeTask.error || surfaceTask.error || goalLoom.error;
+  const error = onboarding.error || day.error || checkIn.error || saveGoal.error || changeTask.error || surfaceTask.error || goalLoom.error;
 
   const savedGoal = day.data?.workspaceSummary?.goal.text ?? day.data?.plan?.freeform_intent ?? "";
   const showFocusEditor = editingFocus || !goal.trim();
@@ -305,29 +290,6 @@ export default function EmployeeToday() {
       </header>
 
       {error ? <Notice tone="err" className="mb-4">{(error as Error).message}</Notice> : null}
-
-      {lateReasonMissing ? (
-        <div className={`${styles.notice} ${styles.noticeWarn}`} role="status" aria-live="polite">
-          <span><strong>Late start — add a reason.</strong> Your workday began 30+ minutes after your scheduled start. Record the reason to clear the reminder.</span>
-          <div className={styles.lateForm}>
-            <textarea
-              value={lateReasonDraft}
-              onChange={(event) => setLateReasonDraft(event.target.value)}
-              rows={2}
-              maxLength={1000}
-              className={styles.lateInput}
-              placeholder="Reason for the late start"
-              aria-label="Reason for the late start"
-            />
-            <PrimaryButton
-              disabled={!lateReasonDraft.trim() || sessionAction.isPending}
-              onClick={() => sessionAction.mutate({ action: "late_reason", reason: lateReasonDraft.trim() })}
-            >
-              {sessionAction.isPending ? "Saving…" : "Save reason"}
-            </PrimaryButton>
-          </div>
-        </div>
-      ) : null}
 
       {onboardingRequired ? (
         <div className={styles.notice}>

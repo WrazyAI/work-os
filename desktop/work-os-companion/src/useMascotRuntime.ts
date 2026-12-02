@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import { emit as emitEvent, listen } from "./tauriEvents";
-import { lateReasonRequired } from "./lateStart";
 import { eodAlertDue, scheduledShiftEnd } from "./avatarLogic";
 import type { DayData, DebugScenario } from "./types";
 import { DEFAULT_DEBUG_SCENARIO } from "./scenarios";
@@ -13,7 +12,7 @@ const LEASE_MS = 20_000;
 // finishes before the pose settles back to work.
 const READY_MS = 3_600;
 export function mascotFactsFromDay(day: DayData | null, connected: boolean): MascotPlatformFacts {
-  return { connected, sessionState: day?.session?.state, attendanceState: day?.attendance?.state ?? null, lateReasonRequired: lateReasonRequired(day?.session), promptRequired: day?.prompt?.required,
+  return { connected, sessionState: day?.session?.state, attendanceState: day?.attendance?.state ?? null, promptRequired: day?.prompt?.required,
     promptKind: day?.prompt?.kind,
     eodOutstanding: eodAlertDue({
       eodSubmitted: typeof day?.report?.submitted_at === "string",

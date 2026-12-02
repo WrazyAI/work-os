@@ -21,9 +21,11 @@ changes. Clock in, clock out, pause, and resume follow this sequence:
 
 1. Read fresh Worktivity status and check whether the requested state is already
    reached or whether the action is allowed.
-2. Preserve required late-start, exception-start, and extended-shift
-   confirmations. Explain when Worktivity is unavailable, unconfigured, or
-   cannot be controlled.
+2. Preserve the late-start warning, required exception-start confirmation, and
+   extended-shift confirmation. A late start is a warning with a clear clock-in
+   action; never require the employee to enter a reason. An older build may
+   still replay a reason it queued offline, but no current surface asks for one.
+   Explain when Worktivity is unavailable, unconfigured, or cannot be controlled.
 3. Open Worktivity when it is closed. If it is already running without a
    controllable page, restart it through the approved graceful-close and
    bounded force-close path, and show that Worktivity is being restarted.

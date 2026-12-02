@@ -84,7 +84,7 @@ export function StudioOtto({
     data-speaking={speaking ? "true" : undefined}
     data-mode={mode} data-attire-transition={attireTransition ?? undefined}
     viewBox={VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
-    aria-label={ariaLabel ?? `Studio Otto, ${pose}${tone === "late" ? ", late start needs a reason" : ""}`}>
+    aria-label={ariaLabel ?? `Studio Otto, ${pose}${tone === "late" ? ", late start" : ""}`}>
     <defs>
       <linearGradient id={id("shell")} x1="15%" y1="0%" x2="85%" y2="100%">
         <stop stopColor="#fffefa" /><stop offset=".42" stopColor="#efede7" />
