@@ -2795,6 +2795,7 @@ export default function App() {
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-focus", async () => {
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
+      setView("day");
       openGoalComposer();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
