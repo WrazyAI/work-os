@@ -38,7 +38,7 @@ export function SignalSpirit({
       style={style}
       viewBox={VIEWBOX[crop]}
       role="img"
-      aria-label={ariaLabel ?? `Signal Spirit, ${tone === "late" ? "late start needs a reason" : pose}`}
+      aria-label={ariaLabel ?? `Signal Spirit, ${tone === "late" ? "late start" : pose}`}
     >
       <defs>
         <radialGradient id={bodyGradient} cx="38%" cy="22%" r="78%">

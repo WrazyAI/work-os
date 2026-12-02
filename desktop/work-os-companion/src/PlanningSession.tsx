@@ -265,8 +265,6 @@ export function PlanningSession({
   seedInput,
   loomEnabled = false,
   onLoomPreview,
-  lateReasonRequired = false,
-  onSaveLateReason,
 }: {
   open: boolean;
   plan: DailyPlan | null;
@@ -279,9 +277,6 @@ export function PlanningSession({
   /** Goal text handed off from the dock Focus panel. Takes precedence over the
    * saved plan when the modal opens, so Apply lands on the same intent. */
   seedInput?: string;
-  /** True while this workday started 30+ minutes late with no recorded reason. */
-  lateReasonRequired?: boolean;
-  onSaveLateReason?: (reason: string) => Promise<void>;
   /** Loom analysis for the day's plan, opt-in per organization. */
   loomEnabled?: boolean;
   onLoomPreview?: (url: string) => Promise<LoomReadback | null>;
@@ -308,9 +303,6 @@ export function PlanningSession({
   const [pendingSelection, setPendingSelection] = useState<{ target: string; quote: string; start: number; end: number; rect: SelectionRect } | null>(null);
   const [openAnnotation, setOpenAnnotation] = useState<{ ids: string[]; rect: SelectionRect } | null>(null);
   const [pendingComment, setPendingComment] = useState("");
-  const [lateReasonDraft, setLateReasonDraft] = useState("");
-  const [lateReasonSaving, setLateReasonSaving] = useState(false);
-  const [lateReasonSaved, setLateReasonSaved] = useState(false);
   const reviewRef = useRef<HTMLElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
   const intentRef = useRef<HTMLTextAreaElement | null>(null);
@@ -422,23 +414,6 @@ export function PlanningSession({
     setPendingSelection(null);
     setPendingComment("");
     setBuiltIntent("");
-  };
-
-  /** Records the late-start reason on the session itself, independent of the
-   * plan confirm so it survives closing the planner without saving a draft. */
-  const saveLateReason = async () => {
-    if (!onSaveLateReason || !lateReasonDraft.trim() || lateReasonSaving) return;
-    setLateReasonSaving(true);
-    try {
-      await onSaveLateReason(lateReasonDraft.trim());
-      setLateReasonDraft("");
-      setLateReasonSaved(true);
-    } catch (value) {
-      setError(value instanceof Error ? value.message : "Your late-start reason could not be saved.");
-      setState("save_error");
-    } finally {
-      setLateReasonSaving(false);
-    }
   };
 
   /** Reads a pasted Loom link's public metadata and day verdict. Returns the
@@ -591,9 +566,6 @@ export function PlanningSession({
       // Comments are explicit: leaving edit mode never submits unfinished feedback.
     setPendingSelection(null);
     setPendingComment("");
-    setLateReasonDraft("");
-    setLateReasonSaving(false);
-    setLateReasonSaved(false);
       setOpenAnnotation(null);
       setFeedbackMode(false);
       setFeedbackDirty(false);
@@ -736,16 +708,6 @@ export function PlanningSession({
                 {hasLoomSource && input.trim() ? <button type="button" className="planning-loom-use" onClick={() => void build(true)} disabled={working || loomReading || loomReadback?.usableForDay === false}>Use Loom only <span>Build without the text above</span></button> : null}
               </div> : null}
             </div>}
-            {lateReasonRequired && <div className="planning-notice planning-late-reason" role="status">
-              <AlertTriangle size={16} />
-              <span><strong>Late start.</strong> This workday began 30+ minutes after your scheduled start. Record the reason to clear Otto’s red signal.</span>
-              <div className="planning-late-reason-field">
-                <label htmlFor="planning-late-reason">Reason for the late start</label>
-                <textarea id="planning-late-reason" maxLength={1000} value={lateReasonDraft} disabled={lateReasonSaving} onChange={(event) => setLateReasonDraft(event.target.value)} placeholder="What delayed your start?" />
-                <button type="button" className="secondary" disabled={!lateReasonDraft.trim() || lateReasonSaving} onClick={() => void saveLateReason()}>{lateReasonSaving ? "Saving…" : "Save reason"}</button>
-              </div>
-            </div>}
-            {lateReasonSaved && !lateReasonRequired && <div className="planning-confirmed" role="status"><CheckCircle2 size={17} /><span>Late-start reason recorded — Otto is back to his usual colour.</span></div>}
             {state === "interpreting" && <div className="planning-loading" role="status"><Wave className="planning-wave" /><span>Building a reviewable plan…</span></div>}
           </> : <>
             {state === "refining" && <div className="planning-loading" role="status"><FadeArc size={16} /><span>Refining your plan with your feedback…</span></div>}

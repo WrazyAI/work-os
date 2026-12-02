@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Clocking in late now shows a simple warning with a Clock in anyway button; you no longer have to write a reason.
+
 ## 0.5.54 — 2026-12-02
 
 - Recaps filter instantly, the filter notice stays visible, and the in-app Recaps header has the same filter.

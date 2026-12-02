@@ -1,7 +1,6 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { lateReasonRequired, PROLONGED_ABSENCE_MINUTES } from "./lateStart";
 import { emit, listen } from "./tauriEvents";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getAllWebviewWindows } from "@tauri-apps/api/webviewWindow";
@@ -3854,9 +3853,6 @@ export default function App() {
   const attendanceControlsSupported = !isMacOS();
   const canControlWorktivity = attendanceControlsSupported && (sessionActive || providerAttendanceActive);
   const hasVisibleSession = Boolean(visibleSession);
-  const lateReasonMissing = lateReasonRequired(visibleDay?.session);
-  const clockInLateProlonged = clockInConfirmation?.kind === "late" && !!visibleDay?.shift
-    && Date.now() >= Date.parse(visibleDay.shift.startsAt) + PROLONGED_ABSENCE_MINUTES * 60_000;
   useEffect(() => {
     if (!hasVisibleSession || !visibleDay || adminShellActive || visibleOnboarding?.onboardingRequired || !gate.persistentMessage) {
       notifications.clearPersistent("work-os-session-gate");
@@ -4815,19 +4811,8 @@ export default function App() {
     const confirmation = clockInConfirmation;
     setClockInConfirmation(null);
     void act("shift.clock_in", () => performWorktivityControl("clock_in", confirmation.kind === "late"
-      ? { late_acknowledged: true, late_reason: confirmation.reason.trim() || undefined }
+      ? { late_acknowledged: true }
       : { exception_acknowledged: true, exception_reason: confirmation.reason.trim() }, confirmation.operationId));
-  }
-
-  /** Records the late-start reason on the active session (design.md §8). */
-  async function saveLateReason(reason: string) {
-    const result = await sendOrQueue("/api/work-os/me/workday", "PATCH", { action: "late_reason", reason });
-    if (isQueuedResult(result)) {
-      await announceQueued();
-      return;
-    }
-    await refresh({ dayOnly: true, details: true });
-    notifications.success("Your late-start reason was recorded.", "Reason saved");
   }
 
   function confirmClockOut() {
@@ -5746,7 +5731,7 @@ export default function App() {
       switchLabel="Open administration"
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div><p>{formatWorkOsDate(visibleDay?.shiftDate)}</p><div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{lateReasonMissing && <button type="button" className="late-attention-pill" onClick={() => openPlanningSession()} aria-label="This workday started 30 or more minutes late. Open the focus editor to record the reason."><AlertTriangle size={12} />Late start — add a reason</button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{pageGuideView && <button className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={17} /></button>}{view === "tasks" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
+      <header className="masthead"><div><p>{formatWorkOsDate(visibleDay?.shiftDate)}</p><div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{pageGuideView && <button className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={17} /></button>}{view === "tasks" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
         memoryCandidates={memoryCandidateCount}
         recap={recapSummary}
         overdueTasks={overdueTaskCount}
@@ -6089,22 +6074,20 @@ export default function App() {
     {eodDeleteConfirmation && <TaskRemovalConfirmation mode="delete" scope="draft" title={String(reviewDay?.report?.title ?? "Your EOD draft")} subtaskCount={0} busy={eodDeleting} onCancel={() => setEodDeleteConfirmation(false)} onConfirm={() => void deleteEodDraft()} />}
     {editRequest && <TaskEditModal kind={editRequest.kind} title={editTitle} description={editDescription} dueDate={editDueDate} busy={busy} localTask={String(editRequest.task.provider ?? "") === "local"} onTitle={setEditTitle} onDescription={setEditDescription} onDueDate={editRequest.task.capabilities?.canEdit === true ? setEditDueDate : undefined} onClose={() => setEditRequest(null)} onSubmit={submitTaskEdit} />}
     {renderGlobalOverlays()}
-     <PlanningSession open={planningSessionOpen} plan={visibleDay?.plan ?? null} active={active} busy={busy} seedInput={planningSeed ?? undefined} onClose={() => { planningAutoOpenedRef.current = false; setPlanningSessionOpen(false); }} onInterpret={interpretPlanning} onRefine={refinePlanning} onConfirm={confirmPlanning} lateReasonRequired={lateReasonMissing} onSaveLateReason={saveLateReason} loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true} onLoomPreview={(url) => previewLoomLink(url, visibleDay?.shiftDate)} />
+     <PlanningSession open={planningSessionOpen} plan={visibleDay?.plan ?? null} active={active} busy={busy} seedInput={planningSeed ?? undefined} onClose={() => { planningAutoOpenedRef.current = false; setPlanningSessionOpen(false); }} onInterpret={interpretPlanning} onRefine={refinePlanning} onConfirm={confirmPlanning} loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true} onLoomPreview={(url) => previewLoomLink(url, visibleDay?.shiftDate)} />
     {clockInConfirmation && (
       <AttendanceConfirmation
-        title={clockInConfirmation.kind === "late" ? "Confirm late start" : "Confirm exception start"}
+        title={clockInConfirmation.kind === "late" ? "Clock in late?" : "Confirm exception start"}
         description={clockInConfirmation.kind === "late"
-          ? clockInLateProlonged
-            ? "This clock-in is 30 or more minutes after the scheduled start. Add the reason now, or from the reminder on your dashboard."
-            : "This clock-in is after the scheduled start. Your acknowledgement is kept in the audit record."
+          ? "Your clock-in is after the scheduled start. You can still clock in; Work OS will note the late start."
           : "No scheduled shift can be started right now. Add a reason, and Work OS will start an exception session for today."}
-        confirmLabel="Confirm clock-in"
+        confirmLabel={clockInConfirmation.kind === "late" ? "Clock in anyway" : "Confirm clock-in"}
         busy={busy}
-        reason={clockInConfirmation.kind === "exception" || clockInLateProlonged ? {
-          label: clockInConfirmation.kind === "late" ? "Reason for the late start" : "Reason for the exception",
+        reason={clockInConfirmation.kind === "exception" ? {
+          label: "Reason for the exception",
           value: clockInConfirmation.reason,
-          required: clockInConfirmation.kind === "exception",
-          placeholder: clockInConfirmation.kind === "late" ? "What delayed the start?" : "What happened, and what are you starting on?",
+          required: true,
+          placeholder: "What happened, and what are you starting on?",
           onChange: (reason) => setClockInConfirmation((current) => current ? { ...current, reason } : current),
         } : undefined}
         onCancel={() => setClockInConfirmation(null)}
@@ -6202,7 +6185,7 @@ export default function App() {
  *  acknowledged, the reason (when the policy requires or accepts one), and one
  *  signal action. Task delete/archive confirmations keep their own destructive
  *  treatment. */
-function AttendanceConfirmation({ title, description, confirmLabel, busy, tone = "warning", reason, onCancel, onConfirm }: {
+export function AttendanceConfirmation({ title, description, confirmLabel, busy, tone = "warning", reason, onCancel, onConfirm }: {
   title: string;
   description: string;
   confirmLabel: string;
@@ -6254,7 +6237,7 @@ function AttendanceConfirmation({ title, description, confirmLabel, busy, tone =
       </div>}
       <div className="attendance-actions">
         <button type="button" className="attendance-action attendance-cancel" disabled={busy} onClick={onCancel}>Cancel</button>
-        <button type="button" className="attendance-action primary" disabled={busy || reasonMissing} onClick={onConfirm}>{confirmLabel}</button>
+        <button type="button" className="attendance-action primary" disabled={busy || reasonMissing} onClick={onConfirm} autoFocus={!reason}>{confirmLabel}</button>
       </div>
     </section>
   </div>;

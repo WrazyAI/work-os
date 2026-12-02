@@ -72,13 +72,13 @@ test("a closed interval reopens only while the provider still reports it open", 
   assert.equal(worktivityIntervalReopenCandidate(null), false);
 });
 
-test("provider reconciliation keeps only explicit clock-in acknowledgements and reasons", () => {
+test("provider reconciliation keeps only explicit clock-in acknowledgements and exception reasons", () => {
   assert.deepEqual(worktivityClockInContext({
-    late_acknowledged: false,
-    late_reason: " ",
+    late_acknowledged: true,
+    late_reason: "traffic",
     exception_acknowledged: true,
     exception_reason: "  Support call  ",
-  }), { exception_acknowledged: true, exception_reason: "Support call" });
+  }), { late_acknowledged: true, exception_acknowledged: true, exception_reason: "Support call" });
   assert.deepEqual(worktivityClockInContext({ late_reason: "not acknowledged", exception_reason: "" }), {});
 });
 

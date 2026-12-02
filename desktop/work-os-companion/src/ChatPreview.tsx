@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SquarePen, X } from "lucide-react";
-import { ProgressComposer } from "./App";
+import { ProgressComposer, AttendanceConfirmation } from "./App";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { workOsKeys } from "./queryClient";
@@ -80,6 +80,35 @@ export default function ChatPreview() {
       </div>
     );
   }
+  if (isolate === "attendance") {
+    return <AttendanceSection kind={params.get("kind") === "exception" ? "exception" : "late"} />;
+  }
+/** DEV-only: the shared clock-in confirmation in its late-start and exception
+ * variants. The late variant must warn and offer the action without a reason
+ * field; the exception variant keeps its required reason. */
+function AttendanceSection({ kind }: { kind: "late" | "exception" }) {
+  const [reason, setReason] = useState("");
+  return <div style={{ minHeight: "100vh", background: "#eef1eb" }}>
+    <AttendanceConfirmation
+      title={kind === "late" ? "Clock in late?" : "Confirm exception start"}
+      description={kind === "late"
+        ? "Your clock-in is after the scheduled start. You can still clock in; Work OS will note the late start."
+        : "No scheduled shift can be started right now. Add a reason, and Work OS will start an exception session for today."}
+      confirmLabel={kind === "late" ? "Clock in anyway" : "Confirm clock-in"}
+      busy={false}
+      reason={kind === "exception" ? {
+        label: "Reason for the exception",
+        value: reason,
+        required: true,
+        placeholder: "What happened, and what are you starting on?",
+        onChange: setReason,
+      } : undefined}
+      onCancel={() => undefined}
+      onConfirm={() => undefined}
+    />
+  </div>;
+}
+
 /** DEV-only: a persisted conversation that contains a stored double-save (the
  * live turn and its persisted twin), used to verify that history renders one
  * turn with its card and that the duplicate heals at render. */
@@ -373,7 +402,6 @@ function InAppSection() {
         onInterpret={async () => previewInterpretation}
         onRefine={async () => previewInterpretation}
         onConfirm={async () => "saved" as const}
-        lateReasonRequired={false}
         loomEnabled={false}
       />
     </section>

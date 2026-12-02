@@ -1,6 +1,6 @@
 import { readMainAppSource } from "../desktop/work-os-companion/src/app/readMainAppSource";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "../desktop/work-os-companion");
@@ -730,17 +730,18 @@ const planItemsModule = read("src/planItems.ts");
 assert.match(planItemsModule, /export function buildPlanItemsFromInterpretation/);
 assert.match(planItemsModule, /item_kind: "outcome"/);
 
-// ── Late-start reason: the mascot state layer owns the late tone ──
+// ── Mascot tone contract ──
 const otto = read("src/Otto.tsx");
 assert.match(otto, /export type OttoTone = MascotTone;/);
 assert.match(otto, /data-tone=\{tone\}/);
-assert.match(otto, /late start needs a reason/);
+assert.match(otto, /late start/);
 assert.match(otto, /className="otto-late-mark"/);
 const ottoStyles = read("src/otto.css");
 assert.match(ottoStyles, /\.otto\[data-tone="late"\]/);
 assert.match(ottoStyles, /\.otto-late-mark/);
 
-assert.match(avatar, /lateReasonRequired: lateReasonRequired\(day\?\.session\)/);
+// ── A late clock-in warns, but never asks for a reason ──
+assert.doesNotMatch(avatar, /lateReasonRequired/);
 assert.match(avatar, /const agentActivity: MascotAgentActivity =/);
 assert.match(avatar, /const workdayState: MascotWorkdayState =/);
 assert.match(avatar, /const mascotVisual = useMascotRuntime\(/);
@@ -748,19 +749,16 @@ assert.match(avatar, /<MascotPet[\s\S]*?agent=\{scopedMascot\.agent\}/);
 assert.match(avatar, /workday=\{scopedMascot\.workday\}/);
 assert.match(avatar, /mode=\{workspaceView\}/);
 assert.match(avatar, /animateAttire/);
-assert.match(avatar, /Late start — add a reason/);
+assert.doesNotMatch(avatar, /Late start — add a reason/);
 
-assert.match(app, /const lateReasonMissing = lateReasonRequired\(visibleDay\?\.session\);/);
-assert.match(app, /className="late-attention-pill"/);
-assert.match(app, /async function saveLateReason\(reason: string\)/);
-assert.match(app, /sendOrQueue\("\/api\/work-os\/me\/workday", "PATCH", \{ action: "late_reason", reason \}\)/);
-assert.match(app, /late_reason: confirmation\.reason\.trim\(\) \|\| undefined/);
-assert.match(app, /lateReasonRequired=\{lateReasonMissing\} onSaveLateReason=\{saveLateReason\}/);
-assert.match(planner, /planning-late-reason/);
-assert.match(planner, /Late-start reason recorded/);
-const lateHelper = read("src/lateStart.ts");
-assert.match(lateHelper, /export function lateReasonRequired/);
-assert.match(lateHelper, /PROLONGED_ABSENCE_MINUTES = 30/);
+assert.doesNotMatch(app, /lateReasonMissing|saveLateReason|late-attention-pill/);
+assert.doesNotMatch(app, /action: "late_reason"/);
+assert.doesNotMatch(app, /late_reason: confirmation\.reason/);
+assert.match(app, /title=\{clockInConfirmation\.kind === "late" \? "Clock in late\?"/);
+assert.match(app, /confirmLabel=\{clockInConfirmation\.kind === "late" \? "Clock in anyway"/);
+assert.match(app, /confirmation\.kind === "late"\s*\? \{ late_acknowledged: true \}/);
+assert.doesNotMatch(planner, /lateReason|planning-late-reason|Late-start reason/);
+assert.equal(existsSync(resolve(root, "src/lateStart.ts")), false);
 
 // ── SOD goals materialize as local Work OS tasks and subtasks ──
 assert.match(planner, /planning-brief-hint/);

@@ -10,7 +10,6 @@ import { planIntentFingerprint } from "@/lib/work-os-plan-build";
 import { localDateForTimezone, resolveStartableShiftWindow, resolveUpcomingShiftWindow, hasScheduledShiftOnDate, type WorkOsScheduleException, type WorkOsScheduleRule } from "@/modules/work-os/companion";
 import { checkInIntervalMs, decideWorkdayPrompt, eodDueAt, EOD_LEAD_TIME_MS, firstFollowUpAt as nextFirstFollowUpAt, MAX_DAILY_PLAN_ITEMS, nextFallbackAfterDelivery, nextSessionState, PLAN_ITEM_DRAFT_HEADROOM, prioritizePlanCandidates, promptInstant, type WorkSessionAction, type WorkSessionState } from "@/modules/work-os/workday";
 import { resolveWorkOsCadence, type ResolvedWorkOsCadence } from "@/lib/work-os-local-config";
-import { lateReasonRequired, PROLONGED_ABSENCE_MINUTES } from "@/lib/work-os-late-start";
 import { materializePlanLocalTasks, type PlanTaskMaterialization } from "@/lib/work-os-local-tasks";
 import type { AttendanceProjection } from "@/modules/work-os/attendance";
 import { worktivityClockInChanged, worktivityIntervalReopenCandidate, worktivityIsoInstant, worktivityProjectionClockOutBoundary, worktivityRestarted } from "@/modules/work-os/worktivity-control";
@@ -415,17 +414,12 @@ export async function clockIn(access: WorkOsAccess, body: Json, idempotencyKey: 
   const context = shift ?? await unscheduledSessionContext(access, observed);
   const late = !!shift && observed.getTime() > Date.parse(shift.startsAt) + 15 * 60_000;
   if (late && body.late_acknowledged !== true) throw new Error("Late clock-in acknowledgement is required.");
-  const lateReason = value(body.late_reason);
-  if (lateReason && lateReason.length > 1000) throw new Error("Late-start reasons must be 1000 characters or fewer.");
-  const prolongedAbsence = !!shift && observed.getTime() >= Date.parse(shift.startsAt) + PROLONGED_ABSENCE_MINUTES * 60_000;
   const payload = {
     organization_id: access.organizationId, person_id: access.personId, schedule_id: shift?.scheduleId ?? null,
     shift_date: context.shiftDate, state: "clocked_in", timezone: context.timezone,
     scheduled_starts_at: shift?.startsAt ?? null, scheduled_ends_at: shift?.endsAt ?? null, clocked_in_at: observed.toISOString(),
     source: value(body.source) ?? "desktop", clock_in_idempotency_key: idempotencyKey,
     late_acknowledged_at: late ? observed.toISOString() : null, created_by: access.ctx.user.id,
-    late_reason: prolongedAbsence ? lateReason : null,
-    late_reason_provided_at: prolongedAbsence && lateReason ? observed.toISOString() : null,
     first_follow_up_at: null,
     exception_acknowledged_at: unscheduled ? observed.toISOString() : null,
     exception_reason: unscheduled ? exceptionReason ?? "Legacy client exception acknowledgement" : null,
@@ -703,6 +697,17 @@ export async function insertHistoricalWorktivitySession(access: WorkOsAccess, in
   if (event.error && !/duplicate/i.test(event.error.message)) throw new Error(`record historical session event: ${event.error.message}`);
 }
 
+/** Older companion builds could queue a late-start reason while offline. The
+ * product no longer asks for one, but replaying a saved entry must still land
+ * on the session it described. */
+export function legacyLateStartReasonEligible(session: Json): boolean {
+  if (typeof session.late_reason === "string" && session.late_reason.trim()) return false;
+  const started = Date.parse(String(session.clocked_in_at ?? ""));
+  const scheduled = Date.parse(String(session.scheduled_starts_at ?? ""));
+  return Number.isFinite(started) && Number.isFinite(scheduled)
+    && started >= scheduled + 30 * 60_000;
+}
+
 export async function transitionSession(access: WorkOsAccess, body: Json, idempotencyKey: string, source: "web" | "desktop" | "agent" | "system" | "worktivity" = "desktop", allowProviderBreakTransitions = false, auditMetadata: Json = {}) {
   const existingEvent = await db().from("work_session_events").select("session_id")
     .eq("organization_id", access.organizationId).eq("idempotency_key", idempotencyKey).maybeSingle();
@@ -722,8 +727,8 @@ export async function transitionSession(access: WorkOsAccess, body: Json, idempo
     const reason = value(body.reason);
     if (!reason) throw new Error("A late-start reason is required.");
     if (reason.length > 1000) throw new Error("Late-start reasons must be 1000 characters or fewer.");
-    if (!lateReasonRequired({ ...session, late_reason: null })) {
-      throw new Error("A late-start reason must be recorded only for sessions that started 30 or more minutes late.");
+    if (!legacyLateStartReasonEligible(session)) {
+      throw new Error("A late-start reason can be recorded only for sessions that started 30 or more minutes late.");
     }
     const recordedAt = new Date().toISOString();
     const { data: recorded, error: recordError } = await db().from("work_sessions").update({

@@ -34,7 +34,7 @@ describe("Otto, the Work OS companion", () => {
     const late = renderToStaticMarkup(createElement(Otto, { pose: "focus", tone: "late" }));
     expect(late).toContain('data-tone="late"');
     expect(late).toContain("otto-late-mark");
-    expect(late).toContain("late start needs a reason");
+    expect(late).toContain("late start");
     const signal = renderToStaticMarkup(createElement(Otto, { pose: "focus" }));
     expect(signal).toContain('data-tone="signal"');
     expect(signal).not.toContain("otto-late-mark");
