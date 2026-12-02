@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Recaps filter instantly, the filter notice stays visible, and the in-app Recaps header has the same filter.
+
 ## 0.5.53 — 2026-12-02
 
 - In Recaps, filter to only unapproved recaps and see the list without the message box taking up space.

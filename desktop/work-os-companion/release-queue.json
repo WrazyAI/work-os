@@ -709,6 +709,13 @@
       "summary": "Payroll Audits lists every audit for a pay date with its dates, so overlapping audit windows for one employee no longer hide each other; Records still shows the one review that counts for pay.",
       "verification": "Branch codex/payroll-audit-pay-date; new listPayrollAudits, desktop Audits-tab and web Audits-view tests failed before and pass after; full Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion vitest 250 files / 2,193 tests passed; work-os:typecheck and Companion tsc passed. Not yet visually checked in a rendered app.",
       "macosSpecific": false
+    },
+    {
+      "id": "recap-filter-toast-and-approval-speed",
+      "type": "fix",
+      "summary": "Recap filter notices stay in front of the list, filtering is instant, the in-app Recaps header has the filter, and approvals show immediately.",
+      "verification": "Full Work OS suite: 1,743 tests / 1,727 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 251 files / 2,198 tests passed; work-os:typecheck and companion tsc clean; rendered floating and in-app checks for toast stacking, header filter, cached toggles, and empty filtered states; DOM interaction test proves an approval leaves the list before any refetch.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
