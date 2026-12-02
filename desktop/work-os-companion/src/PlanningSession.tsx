@@ -341,7 +341,7 @@ export function PlanningSession({
     const observer = new ResizeObserver(measure);
     observer.observe(bodyRef.current);
     return () => observer.disconnect();
-  }, [input, view, open]);
+  }, [input, state, view, open]);
 
   useEffect(() => {
     if (!open) return;

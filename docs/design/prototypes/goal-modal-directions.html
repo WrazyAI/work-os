@@ -528,11 +528,11 @@
 
 <nav class="proto-bar" aria-label="Prototype controls">
   <div class="proto-brand"><strong>Goal modal · directions</strong><span>Work OS companion · dark/light</span></div>
-  <div class="proto-tabs" role="tablist" aria-label="Design direction">
-    <button type="button" data-variant="brief" role="tab"><b>01</b>Brief</button>
-    <button type="button" data-variant="instrument" role="tab"><b>02</b>Instrument</button>
-    <button type="button" data-variant="sheet" role="tab"><b>03</b>Command sheet</button>
-    <button type="button" data-variant="ledger" role="tab"><b>04</b>Ledger</button>
+  <div class="proto-tabs" role="group" aria-label="Design direction">
+    <button type="button" data-variant="brief"><b>01</b>Brief</button>
+    <button type="button" data-variant="instrument"><b>02</b>Instrument</button>
+    <button type="button" data-variant="sheet"><b>03</b>Command sheet</button>
+    <button type="button" data-variant="ledger"><b>04</b>Ledger</button>
   </div>
   <div class="proto-actions">
     <button type="button" id="theme-toggle">Light theme</button>
@@ -661,7 +661,7 @@
           ${REVIEW.commitments.map((c, i) => `<li><span class="b-num">${String(i + 1).padStart(2, "0")}</span><div><h3>${esc(c.title)}</h3><p>${esc(c.body)}</p><ul>${c.criteria.map((x) => `<li>${icon("check", 12)}${esc(x)}</li>`).join("")}</ul></div></li>`).join("")}
         </ol>
       </section>`;
-    return `<article class="goal v-brief ${state.closed ? "is-closed" : ""}" role="dialog" aria-modal="true" aria-labelledby="b-title" data-state="${state.view}">
+    return `<article class="goal v-brief ${state.closed ? "is-closed" : ""}" role="dialog" aria-labelledby="b-title" data-state="${state.view}">
       <header class="b-head">${state.view === "review" ? `<button type="button" class="icon-btn" data-back aria-label="Back to plan input" title="Back">${icon("arrow-left", 17)}</button><span class="date-line"><span class="date-dot"></span>Draft · 26 November</span>` : date}${closeBtn}</header>
       <div class="goal-body b-body">${body}</div>
       <footer class="b-foot">${foot.hint}${foot.actions}</footer>
@@ -699,7 +699,7 @@
         <p class="i-summary">${esc(REVIEW.summary)}</p>
         <div class="i-list">${REVIEW.commitments.map((c, i) => `<div class="i-item"><b>${String(i + 1).padStart(2, "0")}</b><div><h3>${esc(c.title)}</h3><p>${esc(c.body)}</p><small>${c.state}</small></div></div>`).join("")}</div>
       </section>`;
-    return `<article class="goal v-instrument" role="dialog" aria-modal="true" aria-labelledby="i-title" data-state="${state.view}">
+    return `<article class="goal v-instrument" role="dialog" aria-labelledby="i-title" data-state="${state.view}">
       ${spine}
       <div class="i-content">
         <header class="i-head">
@@ -734,7 +734,7 @@
         <p class="s-summary">${esc(REVIEW.summary)}</p>
         <div class="s-list">${REVIEW.commitments.map((c, i) => `<div class="s-item"><b>${String(i + 1).padStart(2, "0")}</b><div><h3>${esc(c.title)}</h3><p>${esc(c.body)}</p></div><span>${c.state}</span></div>`).join("")}</div>
       </section>`;
-    return `<article class="goal v-sheet" role="dialog" aria-modal="true" aria-labelledby="s-title" data-state="${state.view}">
+    return `<article class="goal v-sheet" role="dialog" aria-labelledby="s-title" data-state="${state.view}">
       <div class="s-grip" aria-hidden="true"><i></i></div>
       <header class="s-head"><div>${date}<h1 id="s-title">Plan your day</h1></div>${closeBtn}</header>
       <div class="goal-body">${body}</div>
@@ -766,7 +766,7 @@
       <button type="button" class="l-add">${icon("plus", 13)}Shape today's plan from this focus</button>
       ${state.view === "review" ? `<p class="l-review-note">The goal above is the day's source. Otto will keep the plan attached to these commitments.</p>` : ""}
     </section>`;
-    return `<article class="goal v-ledger" role="dialog" aria-modal="true" aria-labelledby="l-title" data-state="${state.view}">
+    return `<article class="goal v-ledger" role="dialog" aria-labelledby="l-title" data-state="${state.view}">
       <header class="l-head">${state.view === "review" ? `<button type="button" class="icon-btn" data-back aria-label="Back to plan input" title="Back">${icon("arrow-left", 17)}</button>` : ""}<div>${date}<h1 id="l-title" tabindex="-1" data-focus-review>${state.view === "review" ? "Workday focus" : "Plan your day"}</h1></div>${closeBtn}</header>
       <div class="goal-body l-body">
         <aside class="l-focus">
@@ -792,7 +792,7 @@
       return;
     }
     if (state.confirm) {
-      app.innerHTML = `<div class="confirm" role="dialog" aria-modal="true" aria-labelledby="confirm-title">
+      app.innerHTML = `<div class="confirm" role="dialog" aria-labelledby="confirm-title">
         <span class="confirm-mark">${icon("check", 24)}</span>
         <h1 id="confirm-title">Plan confirmed</h1>
         <p>Your daily commitments are on the record.</p>
