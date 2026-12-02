@@ -739,10 +739,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.53",
-    "updateId": "payroll-audits-list-every-window",
+    "version": "0.5.54",
+    "updateId": "brief-goal-modal-and-focus-scroll",
     "approvedBy": "operator",
-    "reason": "Operator requested an early Windows-only Nightly 0.5.53 build to test the payroll list fixes (new audits follow their pay date; the Audits tab lists every audit window) together with the Recaps unapproved filter.",
+    "reason": "Operator requested an early Windows-only Nightly 0.5.54 build to ship the focus brief polish and the notification workspace choice together with the pending Recaps filter and payroll audit history.",
     "approvedAt": "2026-12-02"
   }
 }
