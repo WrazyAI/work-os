@@ -374,7 +374,8 @@ assert.match(queryLayer, /fetchDay\(\{ variant: "details", date: options\.date! 
 // cursor for the next one, keeping the request deadline alongside the query's
 // cancellation signal.
 assert.match(queryLayer, /ACTIVITY_INTERVALS_PAGE_SIZE/);
-assert.match(queryLayer, /activityIntervalsUrl\(options\.date!, pageParam\)/);
+assert.match(queryLayer, /activityIntervalsUrl\(options\.date!, pageParam, options\.reviewStatus \?\? ""\)/);
+assert.match(queryLayer, /review_status/);
 assert.match(queryLayer, /cursor=\$\{encodeURIComponent\(cursor\)\}/);
 assert.match(queryLayer, /AbortSignal\.any\(\[signal, timeout\]\)/);
 assert.match(taskSurfaces, /Rebuild from record/);

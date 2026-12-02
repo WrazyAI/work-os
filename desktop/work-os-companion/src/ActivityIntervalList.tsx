@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
@@ -29,20 +29,46 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
    * surface lets the stream own it beside the title. */
   filter?: Pick<RecapFilterState, "unapprovedOnly" | "toggle"> & { toast?: string | null };
 }) {
-  const query = useActivityIntervalsQuery({ enabled, date, pollMs });
   const localFilter = useRecapFilter();
   const filterState = filter ?? localFilter;
+  const query = useActivityIntervalsQuery({
+    enabled,
+    date,
+    pollMs,
+    reviewStatus: filterState.unapprovedOnly ? "inferred" : "",
+  });
+  const queryClient = useQueryClient();
+  const cacheKey = filterState.unapprovedOnly
+    ? [...workOsKeys.activityIntervals(date ?? "none"), "inferred"]
+    : workOsKeys.activityIntervals(date ?? "none");
+  // The decision is already durable when this resolves. Reflect it in the open
+  // stream immediately: the refetch can walk several pages, and leaving the
+  // card looking unreviewed makes a successful approval read as a failure.
+  const decide = async (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number) => {
+    await onDecide(id, action, feedback, expectedReviewVersion);
+    queryClient.setQueryData<InfiniteData<ActivityIntervalsData>>(cacheKey, (current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        pages: current.pages.map((page, index) => ({
+          ...page,
+          total: filterState.unapprovedOnly && index === 0 ? Math.max(0, (page.total ?? page.intervals.length) - 1) : page.total,
+          intervals: filterState.unapprovedOnly
+            ? page.intervals.filter((entry) => entry.id !== id)
+            : page.intervals.map((entry) => entry.id === id ? {
+              ...entry,
+              reviewStatus: action === "confirm" ? "confirmed" as const : "amended" as const,
+              reviewSource: "employee" as const,
+              reviewVersion: (entry.reviewVersion ?? 0) + 1,
+              employeeFeedback: action === "amend" ? (feedback ?? entry.employeeFeedback) : entry.employeeFeedback,
+              reviewedAt: new Date().toISOString(),
+            } : entry),
+        })),
+      };
+    });
+  };
   const intervals = useMemo(() => query.data?.pages.flatMap((page) => page.intervals) ?? [], [query.data]);
   const visibleIntervals = filterState.unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
-  // The filter is the employee asking for the complete unapproved set, so the
-  // stream completes the day's remaining pages instead of hiding an older
-  // unapproved recap behind Load more. Paging stays bounded to the day window.
-  useEffect(() => {
-    if (!filterState.unapprovedOnly) return;
-    if (!query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError) return;
-    if ((query.data?.pages.length ?? 0) >= 12) return;
-    void query.fetchNextPage();
-  }, [filterState.unapprovedOnly, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError, query.data?.pages.length, query.fetchNextPage]);
   // The badge states the complete range (design §6.4); the open edge reports
   // the loaded window whenever more history exists.
   const total = query.data?.pages[0]?.total ?? intervals.length;
@@ -72,21 +98,16 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
           <p>Activity recaps could not be loaded.</p>
           <button type="button" className="chat-activity-quiet" onClick={() => void query.refetch()}>Retry</button>
         </div>
-      ) : intervals.length === 0 ? (
-        <div className="chat-activity-empty">
-          <p>No activity recaps yet.</p>
-          <small>Otto will summarize each work interval after your next check-in.</small>
-        </div>
-      ) : filterState.unapprovedOnly && visibleIntervals.length === 0 && (query.hasNextPage || query.isFetchingNextPage) ? (
-        <div className="chat-activity-empty">
-          <p>Looking for older unapproved recaps…</p>
-          <small>The rest of this day is still loading.</small>
-        </div>
       ) : filterState.unapprovedOnly && visibleIntervals.length === 0 ? (
         <div className="chat-activity-empty">
           <p>No unapproved recaps.</p>
           <small>No ready recap is waiting for your review.</small>
           <button type="button" className="chat-activity-quiet" onClick={filterState.toggle}>Show all recaps</button>
+        </div>
+      ) : intervals.length === 0 ? (
+        <div className="chat-activity-empty">
+          <p>No activity recaps yet.</p>
+          <small>Otto will summarize each work interval after your next check-in.</small>
         </div>
       ) : (
         <div className="chat-activity-list">
@@ -96,7 +117,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
               interval={interval}
               timezone={timezone}
               currentDate={query.data?.pages[0]?.date ?? date}
-              onDecide={onDecide}
+              onDecide={decide}
               deciding={decidingId === interval.id}
               resolveSrc={resolveSrc}
               onListen={onListen}
@@ -131,7 +152,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
 /** Self-contained stream for the in-app Focus tab: owns its decision calls and
  * cache invalidation so the dock can embed the same list without App-level
  * wiring. Renders only while a workday date is available. */
-export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs, onListen, listeningId, onViewRecaps }: {
+export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs, onListen, listeningId, onViewRecaps, filter }: {
   date: string | null;
   enabled?: boolean;
   timezone?: string | null;
@@ -141,6 +162,8 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
   listeningId?: string | null;
   /** Opens the recap stream after a decision leaves older recaps waiting. */
   onViewRecaps?: () => void;
+  /** The in-app header lifts the control, matching the floating window. */
+  filter?: RecapFilterState;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotificationsOrNull();
@@ -180,6 +203,6 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
   };
   return <>
     {error ? <p className="chat-activity-error" role="alert">{error}</p> : null}
-    <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} decidingId={decidingId} pollMs={pollMs} onListen={onListen} listeningId={listeningId} />
+    <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} decidingId={decidingId} pollMs={pollMs} onListen={onListen} listeningId={listeningId} filter={filter} />
   </>;
 }

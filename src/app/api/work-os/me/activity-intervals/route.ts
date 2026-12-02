@@ -23,7 +23,8 @@ firstFollowUpMinutes: req.headers.get("x-work-os-first-follow-up-minutes"),
     const days = params.get("days") ? Number(params.get("days")) : undefined;
     const limit = params.get("limit") ? Number(params.get("limit")) : undefined;
     const cursor = params.get("cursor");
-    const result = await listActivityIntervals(auth.access, { date, days, limit, cursor });
+    const reviewStatus = params.get("review_status") === "inferred" ? "inferred" : undefined;
+    const result = await listActivityIntervals(auth.access, { date, days, limit, cursor, reviewStatus });
     return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return jsonError(error);

@@ -238,13 +238,19 @@ function InAppSection() {
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     if (activityDate) {
       const last = PREVIEW_INTERVALS[PREVIEW_INTERVALS.length - 1];
-      client.setQueryData(workOsKeys.activityIntervals(activityDate), {
+      const pages = {
         pages: [{
           date: activityDate,
           intervals: PREVIEW_INTERVALS,
           nextCursor: last ? `${last.windowEnd}|${last.id}` : null,
           total: PREVIEW_INTERVALS.length + 3,
         }],
+        pageParams: [null],
+      };
+      client.setQueryData(workOsKeys.activityIntervals(activityDate), pages, { updatedAt: Date.now() });
+      const unapproved = PREVIEW_INTERVALS.filter((interval) => interval.generationStatus === "ready" && interval.reviewStatus === "inferred");
+      client.setQueryData([...workOsKeys.activityIntervals(activityDate), "inferred"], {
+        pages: [{ date: activityDate, intervals: unapproved, nextCursor: null, total: unapproved.length }],
         pageParams: [null],
       }, { updatedAt: Date.now() });
     }

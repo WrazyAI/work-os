@@ -711,6 +711,13 @@
       "macosSpecific": false
     },
     {
+      "id": "recap-filter-toast-and-approval-speed",
+      "type": "fix",
+      "summary": "Recap filter notices stay in front of the list, filtering is instant, the in-app Recaps header has the filter, and approvals show immediately.",
+      "verification": "Full Work OS suite: 1,743 tests / 1,727 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 251 files / 2,198 tests passed; work-os:typecheck and companion tsc clean; rendered floating and in-app checks for toast stacking, header filter, cached toggles, and empty filtered states; DOM interaction test proves an approval leaves the list before any refetch.",
+      "macosSpecific": false
+    },
+    {
       "id": "payroll-all-audits-history",
       "type": "feature",
       "summary": "Payroll Audits lists every retained audit across pay dates, with employee, period and status filters, instead of only the selected period.",

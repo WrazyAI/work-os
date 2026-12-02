@@ -66,3 +66,18 @@ test("the admin recap filter runs before the row limit", () => {
   assert.ok(filter > 0, "the admin list applies the unreviewed filter");
   assert.ok(filter < adminList.indexOf(".limit(limit)"), "the filter runs before the limit");
 });
+
+test("the employee recap filter also runs in the query before the page limit", () => {
+  const route = read("src/app/api/work-os/me/activity-intervals/route.ts");
+  assert.match(route, /review_status/);
+  const lib = read("src/lib/work-os-activity-intervals.ts");
+  const list = lib.slice(lib.indexOf("export async function listActivityIntervals"));
+  const filter = list.indexOf('reviewStatus === "inferred"');
+  assert.ok(filter > 0, "the employee list applies the unreviewed filter");
+  assert.ok(filter < list.indexOf(".limit(limit + 1)"), "the filter runs before the page limit");
+  const panel = read("src/modules/work-os/employee/EmployeeActivityRecaps.tsx");
+  assert.match(panel, /review_status=inferred/);
+  assert.match(panel, /query\.isPending/);
+  assert.match(panel, /!intervals\.length && !preparingRecap && !query\.isPending && !unapprovedOnly/);
+  assert.match(panel, /unapprovedOnly/);
+});

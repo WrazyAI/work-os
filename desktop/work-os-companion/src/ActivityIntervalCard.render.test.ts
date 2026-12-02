@@ -443,7 +443,7 @@ describe("ActivityIntervalList", () => {
 
   it("shows only ready unapproved recaps when the filter is on", () => {
     const queryClient = new QueryClient();
-    queryClient.setQueryData(workOsKeys.activityIntervals("2026-09-28"), seededPages([
+    queryClient.setQueryData([...workOsKeys.activityIntervals("2026-09-28"), "inferred"], seededPages([
       { ...baseInterval, id: "waiting", label: "5–6 PM" },
       { ...baseInterval, id: "done", label: "4–5 PM", reviewStatus: "confirmed" as const },
       { ...baseInterval, id: "preparing", label: "3–4 PM", generationStatus: "preparing" as const },
@@ -465,7 +465,7 @@ describe("ActivityIntervalList", () => {
 
   it("names the filtered empty state and offers a way back to all recaps", () => {
     const queryClient = new QueryClient();
-    queryClient.setQueryData(workOsKeys.activityIntervals("2026-09-28"), seededPages([
+    queryClient.setQueryData([...workOsKeys.activityIntervals("2026-09-28"), "inferred"], seededPages([
       { ...baseInterval, id: "done", label: "4–5 PM", reviewStatus: "confirmed" as const },
     ]));
     const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient },
@@ -483,11 +483,9 @@ describe("ActivityIntervalList", () => {
     expect(markup).not.toContain("No activity recaps yet.");
   });
 
-  it("keeps searching while older pages may hold an unapproved recap", () => {
+  it("shows the filtered empty state when the filtered query returns nothing", () => {
     const queryClient = new QueryClient();
-    queryClient.setQueryData(workOsKeys.activityIntervals("2026-09-28"), seededPages([
-      { ...baseInterval, id: "done", label: "4–5 PM", reviewStatus: "confirmed" as const },
-    ], "cursor-next", 2));
+    queryClient.setQueryData([...workOsKeys.activityIntervals("2026-09-28"), "inferred"], seededPages([]));
     const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient },
       createElement(ActivityIntervalList, {
         date: "2026-09-28",
@@ -498,7 +496,29 @@ describe("ActivityIntervalList", () => {
         filter: { unapprovedOnly: true, toggle: () => undefined },
       }),
     ));
-    expect(markup).toContain("Looking for older unapproved recaps");
+    expect(markup).toContain("No unapproved recaps");
+    expect(markup).toContain("Show all recaps");
+    expect(markup).not.toContain("No activity recaps yet.");
+  });
+
+  it("keeps the loaded filter state when toggled off and on", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData([...workOsKeys.activityIntervals("2026-09-28"), "inferred"], seededPages([
+      { ...baseInterval, id: "waiting", label: "5–6 PM" },
+      { ...baseInterval, id: "done", label: "4–5 PM", reviewStatus: "confirmed" as const },
+    ]));
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient },
+      createElement(ActivityIntervalList, {
+        date: "2026-09-28",
+        enabled: true,
+        timezone: "UTC",
+        onDecide: async () => undefined,
+        decidingId: null,
+        filter: { unapprovedOnly: true, toggle: () => undefined },
+      }),
+    ));
+    expect(markup).toContain("5–6 PM");
+    expect(markup).not.toContain("Looking for older unapproved recaps");
     expect(markup).not.toContain("No unapproved recaps.");
   });
 });

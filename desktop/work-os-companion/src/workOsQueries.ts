@@ -370,9 +370,11 @@ export function prepareEodScreenshots(date: string, signal?: AbortSignal) {
 export const ACTIVITY_INTERVALS_PAGE_SIZE = 12;
 
 /** The recap page URL: the bounded first page, or the next page behind its
- * keyset cursor. */
-export function activityIntervalsUrl(date: string, cursor: string | null): string {
-  return `/api/work-os/me/activity-intervals?date=${encodeURIComponent(date)}&days=30&limit=${ACTIVITY_INTERVALS_PAGE_SIZE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+ * keyset cursor. `reviewStatus=inferred` asks the server for only recaps that
+ * still need review, before the page limit, so filtering never fans out into
+ * loading the whole history on the client. */
+export function activityIntervalsUrl(date: string, cursor: string | null, reviewStatus: "inferred" | "" = ""): string {
+  return `/api/work-os/me/activity-intervals?date=${encodeURIComponent(date)}&days=30&limit=${ACTIVITY_INTERVALS_PAGE_SIZE}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${reviewStatus ? `&review_status=${encodeURIComponent(reviewStatus)}` : ""}`;
 }
 
 /** Owner-scoped newest ready recap plus the pending count. The floating
@@ -436,9 +438,12 @@ export function useActivityIntervalNotificationQuery(options: { enabled: boolean
   return useQuery(activityIntervalNotificationOptions(options));
 }
 
-export function useActivityIntervalsQuery(options: { enabled: boolean; date: string | null; pollMs?: number }) {
+export function useActivityIntervalsQuery(options: { enabled: boolean; date: string | null; pollMs?: number; reviewStatus?: "inferred" | "" }) {
+  const baseKey = workOsKeys.activityIntervals(options.date ?? "none");
   return useInfiniteQuery({
-    queryKey: workOsKeys.activityIntervals(options.date ?? "none"),
+    // The unfiltered key keeps every existing seed and invalidation working;
+    // the filtered state is its own cached page so toggling back is instant.
+    queryKey: options.reviewStatus ? [...baseKey, options.reviewStatus] : baseKey,
     enabled: options.enabled && !!options.date,
     staleTime: ACTIVITY_INTERVALS_STALE_MS,
     refetchInterval: (query) => (query.state.data?.pages.length ?? 0) <= 1 ? options.pollMs ?? false : false,
@@ -449,7 +454,7 @@ export function useActivityIntervalsQuery(options: { enabled: boolean; date: str
       // a bare query signal would otherwise remove apiRequest's timeout.
       const timeout = AbortSignal.timeout(20_000);
       return apiRequest<ActivityIntervalsData>(
-        activityIntervalsUrl(options.date!, pageParam),
+        activityIntervalsUrl(options.date!, pageParam, options.reviewStatus ?? ""),
         { signal: signal ? AbortSignal.any([signal, timeout]) : timeout },
       );
     },

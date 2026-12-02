@@ -57,9 +57,9 @@ export default function EmployeeActivityRecaps({
      Listen replaces the first instead of stacking two voices. */
   const read = useRecapRead({ onStale: () => void queryClient.invalidateQueries({ queryKey: ["work-os", "activity-intervals", date] }) });
   const query = useQuery<ActivityIntervalsResponse>({
-    queryKey: ["work-os", "activity-intervals", date],
+    queryKey: ["work-os", "activity-intervals", date, unapprovedOnly ? "inferred" : "all"],
     enabled: !!date,
-    queryFn: () => fetchJson(`/api/work-os/me/activity-intervals?date=${encodeURIComponent(date)}&days=30`),
+    queryFn: () => fetchJson(`/api/work-os/me/activity-intervals?date=${encodeURIComponent(date)}&days=30${unapprovedOnly ? "&review_status=inferred" : ""}`),
     refetchInterval: (result) => (result.state.data?.intervals ?? []).some((interval) => interval.generationStatus === "preparing") ? 15_000 : false,
     staleTime: 60_000,
   });
@@ -116,7 +116,7 @@ export default function EmployeeActivityRecaps({
   useEffect(() => () => {
     if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
   }, []);
-  if (!intervals.length && !preparingRecap) return null;
+  if (!intervals.length && !preparingRecap && !query.isPending && !unapprovedOnly) return null;
 
   return (
     <Panel>
@@ -158,7 +158,13 @@ export default function EmployeeActivityRecaps({
           <QuietButton onClick={() => void query.refetch()} disabled={query.isFetching}>{query.isFetching ? "Refreshing…" : "Refresh"}</QuietButton>
         </>}
       />
-      {preparingRecap && !intervals.length ? (
+      {query.isPending ? (
+        <div className="grid gap-2 px-5 py-4" aria-busy="true" role="status">
+          <span className="text-[12px] font-semibold text-[var(--text-secondary)]">Loading recaps…</span>
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-3 w-full" />
+        </div>
+      ) : preparingRecap && !intervals.length ? (
         <div className="grid gap-2 px-5 py-4" aria-busy="true" role="status">
           <span className="text-[12px] font-semibold text-[var(--text-secondary)]">Preparing your activity recap…</span>
           <Skeleton className="h-4 w-2/3" />
