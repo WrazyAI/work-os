@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import { payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
-import type { PayrollRosterPage } from "@wrazy/work-os-shared/payroll/contracts";
-import PayrollPage, { defaultPayDate } from "./PayrollPage";
+import type { PayrollAuditPage } from "@wrazy/work-os-shared/payroll/contracts";
+import PayrollPage from "./PayrollPage";
 import { desktopPayrollKey } from "./api";
 import { seedPayrollPreview } from "./preview";
 
@@ -35,15 +35,16 @@ describe("native payroll record list", () => {
     seedPayrollPreview(client, SESSION, false);
     const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client },
       createElement(PayrollPage, { ...SESSION, initialTab: "audits" })));
-    const audits = client.getQueryData<PayrollRosterPage>([...desktopPayrollKey(SESSION.organizationId, SESSION.userId), "audits", defaultPayDate(), null])!;
+    const audits = client.getQueryData<PayrollAuditPage>([...desktopPayrollKey(SESSION.organizationId, SESSION.userId), "audits", "", "", "", "", null])!;
     const ada = audits.items.filter((item) => item.displayName === "Ada Okafor");
     expect(ada).toHaveLength(2);
-    expect(ada[0].window?.from).toBe(ada[1].window?.from);
-    expect(ada[0].window?.through).not.toBe(ada[1].window?.through);
+    expect(ada[0].window.from).toBe(ada[1].window.from);
+    expect(ada[0].window.through).not.toBe(ada[1].window.through);
     expect(markup).toContain('aria-pressed="true">Audits');
-    expect(markup).toContain(">Dates<");
+    expect(markup).toContain(">Audit period<");
+    expect(markup).toContain(">Pay date<");
     for (const item of ada) {
-      expect(markup).toContain(`aria-label="Open Ada Okafor payroll audit for ${payrollDateRange(item.window!.from, item.window!.through)}"`);
+      expect(markup).toContain(`aria-label="Open Ada Okafor payroll audit for ${payrollDateRange(item.window.from, item.window.through)}"`);
     }
     expect((markup.match(/>Open audit</g) ?? []).length).toBe(audits.items.length);
   });

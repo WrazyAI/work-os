@@ -198,6 +198,30 @@ export type PayrollRosterPage = Page<{
    * audit for the pay date rather than one record per employee. */
   window?: { from: string; through: string } | null;
 }> & { period: PayrollPeriod; counts: Record<string, number> };
+/** One retained audit across every pay period. Unlike a payroll record, an
+ * audit keeps its own window, pay date and revision so overlapping or earlier
+ * periods remain visible. */
+export type PayrollAuditRow = {
+  reviewId: string; personId: string; displayName: string; active: boolean;
+  status: PayrollReviewStatus; payDate: string;
+  window: { from: string; through: string };
+  analysisStatus: PayrollRunStatus | null; analysisRevision: number;
+  totals: PayrollTotals;
+};
+export type PayrollAuditPage = Page<PayrollAuditRow> & {
+  counts: Record<string, number>;
+  /** Present when the caller filtered to one pay date. Kept for clients that
+   * still render the older per-pay-date Audits response. */
+  period?: PayrollPeriod;
+};
+export type PayrollAuditFilters = {
+  q?: string | null;
+  status?: PayrollReviewStatus | null;
+  from?: string | null;
+  through?: string | null;
+  /** Optional exact pay-date filter; the Audits list omits it by default. */
+  payDate?: string | null;
+};
 export type PayrollQuestionInput = {
   threadId: string; token: RevisionToken; approvalId: string | null; question: string;
 };

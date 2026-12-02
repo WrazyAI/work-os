@@ -13,7 +13,8 @@ import { resolvePayrollPeriod } from "@/lib/work-os-payroll-period";
 import { LOW_EVIDENCE_REASON } from "@/lib/work-os-payroll-hours";
 export { loadPayrollReview } from "@/lib/work-os-payroll-decisions";
 import type {
-  Page, PayrollDayResult, PayrollFinding, PayrollRosterPage, PayrollRunStatus, PayrollTotals, Span,
+  Page, PayrollAuditFilters, PayrollAuditPage, PayrollDayResult, PayrollFinding, PayrollPeriod,
+  PayrollReviewStatus, PayrollRosterPage, PayrollRunStatus, PayrollTotals, Span,
 } from "@/modules/work-os/payroll/contracts";
 
 type Row = Record<string, unknown>;
@@ -114,85 +115,152 @@ export async function listPayrollRoster(access: WorkOsAccess, filters: { payDate
   };
 }
 
-type PayrollAuditQueryRow = PayrollRosterQueryRow & { review_id: string; period_start: string; period_end: string };
-type PayrollAuditCursor = { name: string; person: string; from: string; through: string; review: string };
+type PayrollAuditQueryRow = {
+  review_id: string; status: PayrollReviewStatus; totals: Record<string, unknown> | null;
+  pay_date: string; period_start: string; period_end: string;
+  person_id: string; display_name: string | null; active: boolean;
+  audit_status: string | null; analysis_revision: number;
+};
+type PayrollAuditCursor = { payDate: string; through: string; from: string; name: string; person: string; review: string };
+
+const PAYROLL_REVIEW_STATUSES: PayrollReviewStatus[] = [
+  "draft", "analyzing", "ready", "needs_review", "approved", "reopened", "failed", "stale",
+];
+
+function isDateKey(value: string): boolean {
+  if (!/^(?!0000)\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(value)) return false;
+  const at = new Date(`${value}T00:00:00.000Z`);
+  return Number.isFinite(at.getTime()) && at.toISOString().slice(0, 10) === value;
+}
+
+function auditDate(value: string | null | undefined, label: string): string | null {
+  const text = value?.trim() ?? "";
+  if (!text) return null;
+  if (!isDateKey(text)) throw new WorkOsValidationError(`${label} must be a valid date.`);
+  return text;
+}
 
 function decodeAuditCursor(value: string | null): PayrollAuditCursor | null {
   if (!value) return null;
   try {
     const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
-    const { name, person, from, through, review } = parsed;
-    return typeof name === "string" && typeof person === "string" && typeof from === "string"
-      && typeof through === "string" && typeof review === "string"
-      ? { name, person, from, through, review } : null;
+    const { payDate, through, from, name, person, review } = parsed;
+    return typeof payDate === "string" && isDateKey(payDate)
+      && typeof through === "string" && isDateKey(through)
+      && typeof from === "string" && isDateKey(from)
+      && typeof name === "string" && typeof person === "string" && typeof review === "string"
+      ? { payDate, through, from, name, person, review } : null;
   } catch { return null; }
 }
 
-/** Every live audit for a pay date, one row per review. Records collapse each
- * employee to the review that counts for pay; audits keep overlapping custom
- * windows (for example Nov 16-26 and Nov 16-30) visible side by side. */
-export async function listPayrollAudits(access: WorkOsAccess, filters: { payDate: string; cursor: string | null; limit: number }): Promise<PayrollRosterPage> {
+function auditWhere(organizationId: string, filters: PayrollAuditFilters, includeStatus: boolean) {
+  const conditions = ["r.organization_id=$1", "r.retention_expires_at > now()"];
+  const values: unknown[] = [organizationId];
+  const q = filters.q?.trim() ?? "";
+  if (q.length > 80) throw new WorkOsValidationError("Search text is too long.");
+  if (q) {
+    values.push(q);
+    conditions.push(`strpos(lower(coalesce(p.display_name,'')), lower($${values.length})) > 0`);
+  }
+  if (includeStatus && filters.status) {
+    values.push(filters.status);
+    conditions.push(`r.status=$${values.length}`);
+  }
+  const from = auditDate(filters.from, "Period start");
+  const through = auditDate(filters.through, "Period end");
+  if (from && through && from > through) throw new WorkOsValidationError("Period end must not precede its start.");
+  if (from) { values.push(from); conditions.push(`r.period_end >= $${values.length}::date`); }
+  if (through) { values.push(through); conditions.push(`r.period_start <= $${values.length}::date`); }
+  const payDate = auditDate(filters.payDate, "Pay date");
+  if (payDate && payDate.slice(8, 10) !== "01" && payDate.slice(8, 10) !== "16") {
+    throw new WorkOsValidationError("Pay date must be the first or sixteenth.");
+  }
+  if (payDate) { values.push(payDate); conditions.push(`r.pay_date=$${values.length}::date`); }
+  return { where: conditions.join(" AND "), values };
+}
+
+/** Every retained audit across every pay period, newest first. Records
+ * collapse each employee to the review that counts for one pay date; this list
+ * keeps earlier periods, custom windows and revisions visible so a manager can
+ * find any audit they have run. */
+export async function listPayrollAudits(
+  access: WorkOsAccess,
+  filters: PayrollAuditFilters & { cursor: string | null; limit: number },
+): Promise<PayrollAuditPage> {
   if (access.role !== "admin") throw new WorkOsValidationError("Payroll audits are admin-only.");
-  const organizationId = access.organizationId;
-  const person = await queryOne<{ timezone: string | null }>(
-    getPool(),
-    `SELECT coalesce((SELECT max(o.timezone) FROM work_employee_onboarding o WHERE o.organization_id=p.organization_id AND o.person_id=p.id),to_jsonb(p)->>'timezone','UTC') AS timezone FROM work_people p WHERE p.organization_id=$1 LIMIT 1`,
-    [organizationId],
-  );
-  const period = resolvePayrollPeriod(filters.payDate, String(person?.timezone ?? "UTC"));
+  if (filters.status && !PAYROLL_REVIEW_STATUSES.includes(filters.status)) {
+    throw new WorkOsValidationError("Unknown payroll review status.");
+  }
   const limit = Math.max(1, Math.min(100, filters.limit || 50));
+  const query = auditWhere(access.organizationId, filters, true);
+  let period: PayrollPeriod | undefined;
+  if (filters.payDate?.trim()) {
+    const person = await queryOne<{ timezone: string | null }>(
+      getPool(),
+      `SELECT coalesce((SELECT max(o.timezone) FROM work_employee_onboarding o WHERE o.organization_id=p.organization_id AND o.person_id=p.id),to_jsonb(p)->>'timezone','UTC') AS timezone FROM work_people p WHERE p.organization_id=$1 LIMIT 1`,
+      [access.organizationId],
+    );
+    period = resolvePayrollPeriod(filters.payDate.trim(), String(person?.timezone ?? "UTC"));
+  }
+  const values = [...query.values];
   const cursor = decodeAuditCursor(filters.cursor);
-  const values: unknown[] = [organizationId, filters.payDate];
   let after = "";
   if (cursor) {
-    values.push(cursor.name, cursor.person, cursor.from, cursor.through, cursor.review);
-    after = "AND (coalesce(p.display_name,''),p.id,r.period_start,r.period_end,r.id) > ($3,$4::uuid,$5::date,$6::date,$7::uuid)";
+    const base = values.length;
+    values.push(cursor.payDate, cursor.through, cursor.from, cursor.name, cursor.person, cursor.review);
+    after = `AND (r.pay_date,r.period_end,r.period_start,coalesce(p.display_name,''),p.id,r.id)`
+      + ` < ($${base + 1}::date,$${base + 2}::date,$${base + 3}::date,$${base + 4},$${base + 5}::uuid,$${base + 6}::uuid)`;
   }
   values.push(limit + 1);
-  const live = "r.organization_id=$1 AND r.pay_date=$2::date AND r.retention_expires_at > now()";
   const rows = await queryRows<PayrollAuditQueryRow>(
     getPool(),
-    `SELECT r.id AS review_id,r.status,r.totals,r.period_start::text AS period_start,r.period_end::text AS period_end,
+    `SELECT r.id AS review_id,r.status,r.totals,r.analysis_revision,
+      r.pay_date::text AS pay_date,r.period_start::text AS period_start,r.period_end::text AS period_end,
       p.id AS person_id,p.display_name,p.active,
       (SELECT u.status FROM work_payroll_runs u
         WHERE u.organization_id=r.organization_id AND u.review_id=r.id AND u.person_id=r.person_id
-        ORDER BY u.target_revision DESC LIMIT 1) AS audit_status,
-      EXISTS (SELECT 1 FROM work_source_accounts a
-        WHERE a.organization_id=p.organization_id AND a.person_id=p.id AND a.provider='worktivity'
-          AND a.external_account_id=btrim(p.worktivity_employee_id) AND a.verified) AS mapped
+        ORDER BY u.target_revision DESC LIMIT 1) AS audit_status
     FROM work_payroll_reviews r
     JOIN work_people p ON p.organization_id=r.organization_id AND p.id=r.person_id
-    WHERE ${live} ${after}
-    ORDER BY coalesce(p.display_name,''),p.id,r.period_start,r.period_end,r.id
+    WHERE ${query.where} ${after}
+    ORDER BY r.pay_date DESC,r.period_end DESC,r.period_start DESC,coalesce(p.display_name,'') DESC,p.id DESC,r.id DESC
     LIMIT $${values.length}`,
     values,
   );
   const pageRows = rows.slice(0, limit);
+  const last = pageRows.at(-1);
   const total = await queryOne<CountRow>(
     getPool(),
     `SELECT count(*)::int AS n FROM work_payroll_reviews r
-      JOIN work_people p ON p.organization_id=r.organization_id AND p.id=r.person_id WHERE ${live}`,
-    [organizationId, filters.payDate],
+      JOIN work_people p ON p.organization_id=r.organization_id AND p.id=r.person_id
+      WHERE ${query.where}`,
+    query.values,
   );
+  const countQuery = auditWhere(access.organizationId, filters, false);
   const counts = await queryRows<PayrollStatusCountRow>(
     getPool(),
-    `SELECT r.status,count(*)::int AS n FROM work_payroll_reviews r WHERE ${live} GROUP BY r.status`,
-    [organizationId, filters.payDate],
+    `SELECT r.status,count(*)::int AS n FROM work_payroll_reviews r
+      JOIN work_people p ON p.organization_id=r.organization_id AND p.id=r.person_id
+      WHERE ${countQuery.where} GROUP BY r.status`,
+    countQuery.values,
   );
-  const last = pageRows.at(-1);
   return {
     items: pageRows.map((row) => ({
-      personId: String(row.person_id), displayName: String(row.display_name ?? "Employee"), active: row.active === true,
-      mapped: row.mapped === true, reviewId: String(row.review_id), status: String(row.status), totals: totals(row.totals),
-      auditStatus: row.audit_status as PayrollRunStatus | null, workdays: 0,
+      reviewId: String(row.review_id), personId: String(row.person_id),
+      displayName: String(row.display_name ?? "Employee"), active: row.active === true,
+      status: row.status, payDate: String(row.pay_date),
       window: { from: String(row.period_start), through: String(row.period_end) },
+      analysisStatus: (row.audit_status as PayrollRunStatus | null) ?? null,
+      analysisRevision: Number(row.analysis_revision),
+      totals: totals(row.totals),
     })),
     total: Number(total?.n ?? 0),
     nextCursor: rows.length > limit && last ? encodeCursor({
-      name: String(last.display_name ?? ""), person: String(last.person_id), from: String(last.period_start),
-      through: String(last.period_end), review: String(last.review_id),
+      payDate: String(last.pay_date), through: String(last.period_end), from: String(last.period_start),
+      name: String(last.display_name ?? ""), person: String(last.person_id), review: String(last.review_id),
     }) : null,
-    period, counts: Object.fromEntries(counts.map((row) => [String(row.status), Number(row.n)])),
+    counts: Object.fromEntries(counts.map((row) => [String(row.status), Number(row.n)])),
+    ...(period ? { period } : {}),
   };
 }
 

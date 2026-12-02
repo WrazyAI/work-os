@@ -709,6 +709,13 @@
       "summary": "Payroll Audits lists every audit for a pay date with its dates, so overlapping audit windows for one employee no longer hide each other; Records still shows the one review that counts for pay.",
       "verification": "Branch codex/payroll-audit-pay-date; new listPayrollAudits, desktop Audits-tab and web Audits-view tests failed before and pass after; full Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; Companion vitest 250 files / 2,193 tests passed; work-os:typecheck and Companion tsc passed. Not yet visually checked in a rendered app.",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-all-audits-history",
+      "type": "feature",
+      "summary": "Payroll Audits lists every retained audit across pay dates, with employee, period and status filters, instead of only the selected period.",
+      "verification": "Work OS PR #pending; Agent OS PR #pending. Full Work OS suite pending; payroll reads and UI tests, work-os:typecheck, web build, Companion tsc and Vite build passed. Rendered 1280px and 390px checks show multiple pay dates, filters, and the narrow table without clipping.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
