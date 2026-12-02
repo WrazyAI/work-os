@@ -52,7 +52,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
         ...current,
         pages: current.pages.map((page, index) => ({
           ...page,
-          total: filterState.unapprovedOnly && index === 0 ? Math.max(0, page.total - 1) : page.total,
+          total: filterState.unapprovedOnly && index === 0 ? Math.max(0, (page.total ?? page.intervals.length) - 1) : page.total,
           intervals: filterState.unapprovedOnly
             ? page.intervals.filter((entry) => entry.id !== id)
             : page.intervals.map((entry) => entry.id === id ? {
