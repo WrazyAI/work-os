@@ -37,6 +37,36 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
     pollMs,
     reviewStatus: filterState.unapprovedOnly ? "inferred" : "",
   });
+  const queryClient = useQueryClient();
+  const cacheKey = filterState.unapprovedOnly
+    ? [...workOsKeys.activityIntervals(date ?? "none"), "inferred"]
+    : workOsKeys.activityIntervals(date ?? "none");
+  // The decision is already durable when this resolves. Reflect it in the open
+  // stream immediately: the refetch can walk several pages, and leaving the
+  // card looking unreviewed makes a successful approval read as a failure.
+  const decide = async (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number) => {
+    await onDecide(id, action, feedback, expectedReviewVersion);
+    queryClient.setQueryData<InfiniteData<ActivityIntervalsData>>(cacheKey, (current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        pages: current.pages.map((page, index) => ({
+          ...page,
+          total: filterState.unapprovedOnly && index === 0 ? Math.max(0, page.total - 1) : page.total,
+          intervals: filterState.unapprovedOnly
+            ? page.intervals.filter((entry) => entry.id !== id)
+            : page.intervals.map((entry) => entry.id === id ? {
+              ...entry,
+              reviewStatus: action === "confirm" ? "confirmed" as const : "amended" as const,
+              reviewSource: "employee" as const,
+              reviewVersion: (entry.reviewVersion ?? 0) + 1,
+              employeeFeedback: action === "amend" ? (feedback ?? entry.employeeFeedback) : entry.employeeFeedback,
+              reviewedAt: new Date().toISOString(),
+            } : entry),
+        })),
+      };
+    });
+  };
   const intervals = useMemo(() => query.data?.pages.flatMap((page) => page.intervals) ?? [], [query.data]);
   const visibleIntervals = filterState.unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
   // The badge states the complete range (design §6.4); the open edge reports
@@ -87,7 +117,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
               interval={interval}
               timezone={timezone}
               currentDate={query.data?.pages[0]?.date ?? date}
-              onDecide={onDecide}
+              onDecide={decide}
               deciding={decidingId === interval.id}
               resolveSrc={resolveSrc}
               onListen={onListen}
