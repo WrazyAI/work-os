@@ -144,12 +144,18 @@ export default function ActivityIntervalPreview() {
   });
   const client = useMemo(() => {
     const seeded = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity } } });
-    seeded.setQueryData(workOsKeys.activityIntervals(DATE), intervalPages(fixtures));
+    seedIntervalPages(seeded, fixtures);
     return seeded;
   }, []); // eslint-disable-line react-hooks/exhaustive-deps -- ?more is read once per mount
   useEffect(() => {
-    client.setQueryData(workOsKeys.activityIntervals(DATE), intervalPages(intervals));
+    seedIntervalPages(client, intervals);
   }, [client, intervals]); // eslint-disable-line react-hooks/exhaustive-deps -- ?more is read once per mount
+
+  function seedIntervalPages(seeded: QueryClient, current: ActivityInterval[]) {
+    seeded.setQueryData(workOsKeys.activityIntervals(DATE), intervalPages(current));
+    const unapproved = current.filter((interval) => interval.generationStatus === "ready" && interval.reviewStatus === "inferred");
+    seeded.setQueryData([...workOsKeys.activityIntervals(DATE), "inferred"], intervalPages(unapproved));
+  }
 
   const decide = async (id: string, action: "confirm" | "amend", feedback?: string) => {
     setIntervals((current) => current.map((interval) => interval.id === id

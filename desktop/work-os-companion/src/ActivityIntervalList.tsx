@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
@@ -29,20 +29,16 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
    * surface lets the stream own it beside the title. */
   filter?: Pick<RecapFilterState, "unapprovedOnly" | "toggle"> & { toast?: string | null };
 }) {
-  const query = useActivityIntervalsQuery({ enabled, date, pollMs });
   const localFilter = useRecapFilter();
   const filterState = filter ?? localFilter;
+  const query = useActivityIntervalsQuery({
+    enabled,
+    date,
+    pollMs,
+    reviewStatus: filterState.unapprovedOnly ? "inferred" : "",
+  });
   const intervals = useMemo(() => query.data?.pages.flatMap((page) => page.intervals) ?? [], [query.data]);
   const visibleIntervals = filterState.unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
-  // The filter is the employee asking for the complete unapproved set, so the
-  // stream completes the day's remaining pages instead of hiding an older
-  // unapproved recap behind Load more. Paging stays bounded to the day window.
-  useEffect(() => {
-    if (!filterState.unapprovedOnly) return;
-    if (!query.hasNextPage || query.isFetchingNextPage || query.isFetchNextPageError) return;
-    if ((query.data?.pages.length ?? 0) >= 12) return;
-    void query.fetchNextPage();
-  }, [filterState.unapprovedOnly, query.hasNextPage, query.isFetchingNextPage, query.isFetchNextPageError, query.data?.pages.length, query.fetchNextPage]);
   // The badge states the complete range (design §6.4); the open edge reports
   // the loaded window whenever more history exists.
   const total = query.data?.pages[0]?.total ?? intervals.length;
@@ -76,11 +72,6 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
         <div className="chat-activity-empty">
           <p>No activity recaps yet.</p>
           <small>Otto will summarize each work interval after your next check-in.</small>
-        </div>
-      ) : filterState.unapprovedOnly && visibleIntervals.length === 0 && (query.hasNextPage || query.isFetchingNextPage) ? (
-        <div className="chat-activity-empty">
-          <p>Looking for older unapproved recaps…</p>
-          <small>The rest of this day is still loading.</small>
         </div>
       ) : filterState.unapprovedOnly && visibleIntervals.length === 0 ? (
         <div className="chat-activity-empty">
@@ -131,7 +122,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
 /** Self-contained stream for the in-app Focus tab: owns its decision calls and
  * cache invalidation so the dock can embed the same list without App-level
  * wiring. Renders only while a workday date is available. */
-export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs, onListen, listeningId, onViewRecaps }: {
+export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs, onListen, listeningId, onViewRecaps, filter }: {
   date: string | null;
   enabled?: boolean;
   timezone?: string | null;
@@ -141,6 +132,8 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
   listeningId?: string | null;
   /** Opens the recap stream after a decision leaves older recaps waiting. */
   onViewRecaps?: () => void;
+  /** The in-app header lifts the control, matching the floating window. */
+  filter?: RecapFilterState;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotificationsOrNull();
@@ -180,6 +173,6 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
   };
   return <>
     {error ? <p className="chat-activity-error" role="alert">{error}</p> : null}
-    <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} decidingId={decidingId} pollMs={pollMs} onListen={onListen} listeningId={listeningId} />
+    <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} decidingId={decidingId} pollMs={pollMs} onListen={onListen} listeningId={listeningId} filter={filter} />
   </>;
 }

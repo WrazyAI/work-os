@@ -57,9 +57,9 @@ export default function EmployeeActivityRecaps({
      Listen replaces the first instead of stacking two voices. */
   const read = useRecapRead({ onStale: () => void queryClient.invalidateQueries({ queryKey: ["work-os", "activity-intervals", date] }) });
   const query = useQuery<ActivityIntervalsResponse>({
-    queryKey: ["work-os", "activity-intervals", date],
+    queryKey: ["work-os", "activity-intervals", date, unapprovedOnly ? "inferred" : "all"],
     enabled: !!date,
-    queryFn: () => fetchJson(`/api/work-os/me/activity-intervals?date=${encodeURIComponent(date)}&days=30`),
+    queryFn: () => fetchJson(`/api/work-os/me/activity-intervals?date=${encodeURIComponent(date)}&days=30${unapprovedOnly ? "&review_status=inferred" : ""}`),
     refetchInterval: (result) => (result.state.data?.intervals ?? []).some((interval) => interval.generationStatus === "preparing") ? 15_000 : false,
     staleTime: 60_000,
   });

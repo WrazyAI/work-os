@@ -142,4 +142,10 @@ describe("activityIntervalsUrl", () => {
     expect(next).toContain("limit=12");
     expect(next).toContain(`cursor=${encodeURIComponent("2026-09-28T15:17:00.000Z|interval-1")}`);
   });
+
+  it("asks the server for only unapproved recaps when the filter is active", () => {
+    const filtered = activityIntervalsUrl("2026-09-28", null, "inferred");
+    expect(filtered).toContain("review_status=inferred");
+    expect(activityIntervalsUrl("2026-09-28", null, "")).not.toContain("review_status");
+  });
 });

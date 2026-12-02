@@ -15,8 +15,7 @@ describe("companion recap filter", () => {
     const filterSource = read("RecapFilter.tsx");
     expect(filterSource).toContain("Showing only unapproved recaps");
     expect(filterSource).toContain("Showing all recaps");
-    expect(list).toContain("fetchNextPage");
-    expect(list).toContain("hasNextPage");
+    expect(list).toContain("reviewStatus");
   });
 
   it("swaps the floating shift block for the filter and hides the composer in Recaps", () => {
@@ -35,6 +34,7 @@ describe("companion recap filter", () => {
     expect(chat).toContain(".chat-activity-status.is-inferred");
     expect(chat).toMatch(/\.recap-filter-button \{[^}]*width: 34px;[^}]*height: 34px;/);
     expect(read("avatar.css")).toMatch(/\.avatar-recap-filter-head \.recap-filter-button \{ width: 34px; height: 34px; \}/);
+    expect(read("avatar.css")).toMatch(/\.avatar-head \{[^}]*position: relative;[^}]*z-index: 2;/);
     const conversation = read("chat/conversation.css");
     expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-chat \{[^}]*padding: 20px 16px 8px;/);
     expect(conversation).toMatch(/\.conversation-surface-floating \.conversation-scroll-region::after \{[^}]*height: 8px;/);
@@ -54,5 +54,15 @@ describe("companion recap filter", () => {
     const awaitingBranch = page.indexOf("awaitingOnly && visibleRecapRows.length === 0");
     expect(awaitingBranch).toBeGreaterThan(-1);
     expect(awaitingBranch).toBeLessThan(page.indexOf("recapRows.length === 0"));
+  });
+
+  it("puts the filter in the in-app chat header and forwards it to the stream", () => {
+    const composer = read("app/views/ProgressComposer.tsx");
+    expect(composer).toContain("RecapFilterButton");
+    expect(composer).toContain("filter={recapFilter}");
+    expect(composer).toContain('panel === "goal"');
+    const stream = read("ActivityIntervalList.tsx");
+    expect(stream).toContain("filter={filter}");
+    expect(read("chat/conversation.css")).toMatch(/\.workos-chat-head \{[^}]*position: relative;[^}]*z-index:/);
   });
 });

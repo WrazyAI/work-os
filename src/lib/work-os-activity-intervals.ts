@@ -1453,7 +1453,7 @@ export async function getActivityIntervalForPerson(
  * requests; without a `limit` the legacy window (80) is returned unchanged. */
 export async function listActivityIntervals(
   access: WorkOsAccess,
-  options: { date?: string; days?: number; limit?: number; cursor?: string | null } = {},
+  options: { date?: string; days?: number; limit?: number; cursor?: string | null; reviewStatus?: "inferred" | null } = {},
 ): Promise<{ date: string; intervals: ActivityIntervalView[]; nextCursor: string | null; total: number }> {
   if (!access.personId) throw new Error("Work OS person mapping required.");
   const timezone = await personTimezone(access.organizationId, access.personId);
@@ -1464,19 +1464,23 @@ export async function listActivityIntervals(
   from.setUTCDate(from.getUTCDate() - (days - 1));
   const fromDate = from.toISOString().slice(0, 10);
   const cursor = parseActivityIntervalCursor(options.cursor);
+  const awaitingReview = options.reviewStatus === "inferred";
+  // The filter belongs in the query, before the page limit and the range
+  // count: an older unapproved recap is never truncated out, and the count the
+  // employee sees is the unapproved count they asked for.
   let page = db().from("work_activity_intervals").select("*")
     .eq("organization_id", access.organizationId).eq("person_id", access.personId)
-    .in("generation_status", ["preparing", "ready"])
-    .gte("local_date", fromDate).lte("local_date", date)
-    .order("window_end", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
+    .in("generation_status", awaitingReview ? ["ready"] : ["preparing", "ready"])
+    .gte("local_date", fromDate).lte("local_date", date);
+  if (awaitingReview) page = page.eq("review_status", "inferred");
+  page = page.order("window_end", { ascending: false }).order("id", { ascending: false }).limit(limit + 1);
   if (cursor) page = page.or(`window_end.lt.${cursor.windowEnd},and(window_end.eq.${cursor.windowEnd},id.lt.${cursor.id})`);
-  const [rows, counted] = await Promise.all([
-    page,
-    db().from("work_activity_intervals").select("*", { count: "exact", head: true })
-      .eq("organization_id", access.organizationId).eq("person_id", access.personId)
-      .in("generation_status", ["preparing", "ready"])
-      .gte("local_date", fromDate).lte("local_date", date),
-  ]);
+  let countedQuery = db().from("work_activity_intervals").select("*", { count: "exact", head: true })
+    .eq("organization_id", access.organizationId).eq("person_id", access.personId)
+    .in("generation_status", awaitingReview ? ["ready"] : ["preparing", "ready"])
+    .gte("local_date", fromDate).lte("local_date", date);
+  if (awaitingReview) countedQuery = countedQuery.eq("review_status", "inferred");
+  const [rows, counted] = await Promise.all([page, countedQuery]);
   if (rows.error) throw new Error(`list activity intervals: ${rows.error.message}`);
   if (counted.error) throw new Error(`count activity intervals: ${counted.error.message}`);
   const fetched = (rows.data ?? []) as ActivityIntervalRecord[];
