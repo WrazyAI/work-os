@@ -116,7 +116,7 @@ export default function EmployeeActivityRecaps({
   useEffect(() => () => {
     if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
   }, []);
-  if (!intervals.length && !preparingRecap) return null;
+  if (!intervals.length && !preparingRecap && !query.isPending) return null;
 
   return (
     <Panel>
@@ -158,7 +158,13 @@ export default function EmployeeActivityRecaps({
           <QuietButton onClick={() => void query.refetch()} disabled={query.isFetching}>{query.isFetching ? "Refreshing…" : "Refresh"}</QuietButton>
         </>}
       />
-      {preparingRecap && !intervals.length ? (
+      {query.isPending ? (
+        <div className="grid gap-2 px-5 py-4" aria-busy="true" role="status">
+          <span className="text-[12px] font-semibold text-[var(--text-secondary)]">Loading recaps…</span>
+          <Skeleton className="h-4 w-2/3" />
+          <Skeleton className="h-3 w-full" />
+        </div>
+      ) : preparingRecap && !intervals.length ? (
         <div className="grid gap-2 px-5 py-4" aria-busy="true" role="status">
           <span className="text-[12px] font-semibold text-[var(--text-secondary)]">Preparing your activity recap…</span>
           <Skeleton className="h-4 w-2/3" />
