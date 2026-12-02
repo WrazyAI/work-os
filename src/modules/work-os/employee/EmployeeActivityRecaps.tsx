@@ -116,7 +116,7 @@ export default function EmployeeActivityRecaps({
   useEffect(() => () => {
     if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
   }, []);
-  if (!intervals.length && !preparingRecap && !query.isPending) return null;
+  if (!intervals.length && !preparingRecap && !query.isPending && !unapprovedOnly) return null;
 
   return (
     <Panel>

@@ -78,5 +78,6 @@ test("the employee recap filter also runs in the query before the page limit", (
   const panel = read("src/modules/work-os/employee/EmployeeActivityRecaps.tsx");
   assert.match(panel, /review_status=inferred/);
   assert.match(panel, /query\.isPending/);
+  assert.match(panel, /!intervals\.length && !preparingRecap && !query\.isPending && !unapprovedOnly/);
   assert.match(panel, /unapprovedOnly/);
 });

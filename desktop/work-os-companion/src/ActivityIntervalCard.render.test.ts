@@ -483,6 +483,24 @@ describe("ActivityIntervalList", () => {
     expect(markup).not.toContain("No activity recaps yet.");
   });
 
+  it("shows the filtered empty state when the filtered query returns nothing", () => {
+    const queryClient = new QueryClient();
+    queryClient.setQueryData([...workOsKeys.activityIntervals("2026-09-28"), "inferred"], seededPages([]));
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient },
+      createElement(ActivityIntervalList, {
+        date: "2026-09-28",
+        enabled: true,
+        timezone: "UTC",
+        onDecide: async () => undefined,
+        decidingId: null,
+        filter: { unapprovedOnly: true, toggle: () => undefined },
+      }),
+    ));
+    expect(markup).toContain("No unapproved recaps");
+    expect(markup).toContain("Show all recaps");
+    expect(markup).not.toContain("No activity recaps yet.");
+  });
+
   it("keeps the loaded filter state when toggled off and on", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData([...workOsKeys.activityIntervals("2026-09-28"), "inferred"], seededPages([

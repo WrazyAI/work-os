@@ -68,16 +68,16 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
           <p>Activity recaps could not be loaded.</p>
           <button type="button" className="chat-activity-quiet" onClick={() => void query.refetch()}>Retry</button>
         </div>
-      ) : intervals.length === 0 ? (
-        <div className="chat-activity-empty">
-          <p>No activity recaps yet.</p>
-          <small>Otto will summarize each work interval after your next check-in.</small>
-        </div>
       ) : filterState.unapprovedOnly && visibleIntervals.length === 0 ? (
         <div className="chat-activity-empty">
           <p>No unapproved recaps.</p>
           <small>No ready recap is waiting for your review.</small>
           <button type="button" className="chat-activity-quiet" onClick={filterState.toggle}>Show all recaps</button>
+        </div>
+      ) : intervals.length === 0 ? (
+        <div className="chat-activity-empty">
+          <p>No activity recaps yet.</p>
+          <small>Otto will summarize each work interval after your next check-in.</small>
         </div>
       ) : (
         <div className="chat-activity-list">
