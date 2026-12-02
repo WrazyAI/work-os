@@ -27,6 +27,7 @@ describe("AdminAttentionBubble", () => {
     expect(markup).toContain("Review reports");
     expect(markup).toContain("avatar-admin-attention-bubble");
     expect(markup).toContain('aria-label="Dismiss admin reminder"');
+    expect(markup).toContain(">Dismiss</");
   });
 
   it("names the reviewed recap group and its inbox destination", () => {
@@ -36,6 +37,17 @@ describe("AdminAttentionBubble", () => {
     expect(markup).toContain("Reviewed recaps are ready");
     expect(markup).toContain("View recaps");
     expect(markup).toContain("is-recap_reviewed");
+  });
+
+  it("offers an explicit workspace handoff when an EOD arrives in My workspace", () => {
+    const markup = renderToStaticMarkup(createElement(AdminAttentionBubble, {
+      item: eod, otherWorkspace: true, onAction: noop, onDismiss: noop,
+    }));
+    expect(markup).toContain("Admin notifications");
+    expect(markup).toContain("A teammate submitted an EOD.");
+    expect(markup).toContain(">Open Admin</button>");
+    expect(markup).toContain(">Dismiss</button>");
+    expect(markup).not.toContain("Maya Chen");
   });
 });
 

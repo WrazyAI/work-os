@@ -9,7 +9,6 @@ import {
   parseAdminAttentionDismissals,
   parseAdminAttentionSeen,
   recapAttentionItem,
-  shouldAutoSwitchWorkspace,
   type AdminAttentionItem,
 } from "./attention";
 import type { AdminOverview } from "../admin/types";
@@ -72,6 +71,39 @@ describe("admin attention from an overview", () => {
     expect(result.item?.personId).toBe("person-2");
     expect(result.seen.ids).toEqual(["e1", "e2"]);
     expect(result.seen.watermark).toBe("2026-11-18T16:30:00.000Z");
+  });
+
+  it("announces the first submission after a successfully observed empty queue", () => {
+    const empty = eodAttentionFromOverview(overview(), null);
+    expect(empty.item).toBeNull();
+    const next = overview({
+      generatedAt: "2026-11-18T17:05:00.000Z",
+      activity: [submitted("first", "2026-11-18T17:04:00.000Z")],
+    });
+    const arrived = eodAttentionFromOverview(next, empty.seen);
+    expect(arrived.item).toMatchObject({ kind: "eod_submitted", count: 1, section: "review" });
+    expect(eodAttentionFromOverview(next, arrived.seen).item).toBeNull();
+  });
+
+  it("catches a late submission outside the overview timeline without inventing a person", () => {
+    const previous = eodAttentionFromOverview(overview(), null).seen;
+    const next = overview({ generatedAt: "2026-11-18T17:05:00.000Z" });
+    next.freshness.lastReportSubmittedAt = "2026-11-18T17:04:00.000Z";
+    const arrived = eodAttentionFromOverview(next, previous);
+    expect(arrived.item).toMatchObject({ kind: "eod_submitted", personId: null, section: "review" });
+    next.recentActivity = [submitted("now-in-timeline", next.freshness.lastReportSubmittedAt)];
+    expect(eodAttentionFromOverview(next, arrived.seen).item).toBeNull();
+  });
+
+  it("does not repeat a submission after it falls out of the mixed activity timeline", () => {
+    const at = "2026-11-18T17:04:00.000Z";
+    const previous = eodAttentionFromOverview(overview(), null).seen;
+    const next = overview({ generatedAt: "2026-11-18T17:05:00.000Z", activity: [submitted("report-1", at)] });
+    const announced = eodAttentionFromOverview(next, previous);
+    expect(announced.item?.count).toBe(1);
+    next.recentActivity = [];
+    next.freshness.lastReportSubmittedAt = at;
+    expect(eodAttentionFromOverview(next, announced.seen).item).toBeNull();
   });
 
   it("groups simultaneous submissions into one counted item", () => {
@@ -149,20 +181,6 @@ describe("admin attention dismissal", () => {
     const store = dismissAdminAttention({ day: "2026-11-17", ids: ["old"] }, item, "2026-11-18");
     expect(store).toEqual({ day: "2026-11-18", ids: [item.id] });
     expect(parseAdminAttentionDismissals(store)).toEqual(store);
-  });
-});
-
-describe("auto-switch decisions", () => {
-  it("moves only to the other available workspace", () => {
-    expect(shouldAutoSwitchWorkspace({ current: "employee", target: "admin", available: true })).toBe(true);
-    expect(shouldAutoSwitchWorkspace({ current: "admin", target: "admin", available: true })).toBe(false);
-    expect(shouldAutoSwitchWorkspace({ current: "employee", target: "admin", available: false })).toBe(false);
-    expect(shouldAutoSwitchWorkspace({ current: "admin", target: "employee", available: true })).toBe(true);
-  });
-
-  it("never moves for the state that was already waiting at launch", () => {
-    expect(shouldAutoSwitchWorkspace({ current: "admin", target: "employee", available: true, firstObservation: true })).toBe(false);
-    expect(shouldAutoSwitchWorkspace({ current: "employee", target: "admin", available: true, firstObservation: true })).toBe(false);
   });
 });
 

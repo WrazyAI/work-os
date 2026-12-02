@@ -106,7 +106,7 @@ import { adminOttoKeys } from "./adminOtto/queryKeys";
 import { adminOttoChangedEvent, captureScopeStillCurrent, createOttoModeController, ottoContextEvent, parseAdminOttoChangedEvent, sameOttoScope, OTTO_CHANGED_EVENT, OTTO_CONTEXT_CLEARED_EVENT, OTTO_CONTEXT_EVENT, type AdminOttoContext, type OttoModeController, type OttoModeSnapshot } from "./adminOtto/mode";
 import { startAuthorizedAdminRecapDelivery, type AdminRecapDeliveryHandle } from "./adminOtto/delivery";
 import { eodArrivalCopy, presentAdminArrival, recapArrivalCopy } from "./adminOtto/notifications";
-import { OTTO_ADMIN_ATTENTION_EVENT, OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent, adminAttentionSeenKey, eodAttentionFromOverview, parseAdminAttentionEvent, recapAttentionItem, shouldAutoSwitchWorkspace, type AdminAttentionItem, type AdminAttentionSeen } from "./adminOtto/attention";
+import { OTTO_ADMIN_ATTENTION_DISMISS_EVENT, OTTO_ADMIN_ATTENTION_EVENT, OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent, adminAttentionSeenKey, eodAttentionFromOverview, parseAdminAttentionEvent, recapAttentionItem, type AdminAttentionItem, type AdminAttentionSeen } from "./adminOtto/attention";
 import { personalBootstrapAccess, runPersonalBootstrapRefresh, type PersonalBootstrapSource } from "./adminOtto/personalBootstrap";
 import { deliveryOwnershipKey, startDeliveryOwnership } from "./adminOtto/ownership";
 import { createAdminOttoContextRetry } from "./adminOtto/context";
@@ -1671,6 +1671,8 @@ export default function App() {
       if (isTauri()) void invoke("focus_main").catch(() => undefined);
       void requestWorkspaceMode("admin").then((result) => {
         if (!result.ok) return;
+        notifications.clearPersistent(`admin-attention:${item.id}`);
+        void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, parsed).catch(() => undefined);
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps" });
         else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
       });
@@ -1681,7 +1683,21 @@ export default function App() {
       cancelled = true;
       off?.();
     };
-  }, [navigateAdmin, openAdminOttoSurface, requestWorkspaceMode]);
+  }, [navigateAdmin, notifications, openAdminOttoSurface, requestWorkspaceMode]);
+
+  useEffect(() => {
+    if (!isTauri()) return;
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    void listen(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, (event) => {
+      const parsed = parseAdminAttentionEvent(event.payload);
+      const current = viewStateRef.current;
+      if (!parsed?.item || !current || parsed.scope.userId !== current.scope.userId
+        || parsed.scope.organizationId !== current.scope.organizationId || parsed.epoch > current.epoch) return;
+      notifications.clearPersistent(`admin-attention:${parsed.item.id}`);
+    }).then((off) => { if (cancelled) off(); else unlisten = off; }).catch(() => undefined);
+    return () => { cancelled = true; unlisten?.(); };
+  }, [notifications]);
 
   const coordinatedSend = useCallback(async (input: ChatRequest, signal?: AbortSignal): Promise<ChatResult> => {
     const client = conversationClientRef.current;
@@ -1722,26 +1738,28 @@ export default function App() {
   /** Publish one grounded administration arrival to every Otto surface.
    *
    * The persistent card is the main window's durable record; the cross-window
-   * event is the floating companion's bubble and card. A new arrival also
-   * brings Administration forward once, quietly: the employee's own pending
-   * prompt is untouched and returns when they switch back. */
+   * event is the floating companion's bubble and card. Only an explicit
+   * action brings Administration forward. */
   const announceAdminAttention = useCallback((item: AdminAttentionItem, options: {
     recap?: ReviewedRecap | null;
     toast?: boolean;
   } = {}): boolean => {
     if (adminAttentionAnnouncedRef.current === item.id) return false;
     adminAttentionAnnouncedRef.current = item.id;
-    const scope = adminOttoContextQuery.data?.scope ?? adminOttoSnapshotRef.current?.scope ?? null;
-    const epoch = adminOttoSnapshotRef.current?.epoch ?? 1;
-    if (scope) {
-      void emit(OTTO_ADMIN_ATTENTION_EVENT, adminAttentionEvent({ ...scope, mode: "admin" }, epoch, item));
-    }
+    const scope = workSessionQuery.data ?? adminOttoContextQuery.data?.scope ?? adminOttoSnapshotRef.current?.scope ?? null;
+    const epoch = viewStateRef.current?.epoch ?? adminOttoSnapshotRef.current?.epoch ?? 1;
+    const arrival = scope ? adminAttentionEvent({ userId: scope.userId, organizationId: scope.organizationId, mode: "admin" }, epoch, item) : null;
+    if (arrival) void emit(OTTO_ADMIN_ATTENTION_EVENT, arrival).catch(() => undefined);
     const key = `admin-attention:${item.id}`;
     const clear = () => notifications.clearPersistent(key);
-    const open = () => {
+    const dismiss = () => {
       clear();
+      if (arrival) void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, arrival).catch(() => undefined);
+    };
+    const open = () => {
       void setWorkspaceMode("admin").then((result) => {
         if (!result.ok) return;
+        dismiss();
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps", recap: options.recap ?? null });
         else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
       });
@@ -1751,25 +1769,21 @@ export default function App() {
           label: "Listen",
           kind: "primary",
           onClick: () => {
-            clear();
-            setAdminOttoArrival(null);
             void setWorkspaceMode("admin").then((result) => {
-              if (result.ok) openAdminOttoSurface({ tab: "recaps", recap: options.recap, listen: true });
+              if (!result.ok) return;
+              dismiss();
+              setAdminOttoArrival(null);
+              openAdminOttoSurface({ tab: "recaps", recap: options.recap, listen: true });
             });
           },
         }]
       : [];
-    const actions: NotificationAction[] = [...listen, {
-      label: item.kind === "recap_reviewed" ? "View recaps" : "Review reports",
+    const actions: NotificationAction[] = [{ label: "Dismiss", kind: "quiet", onClick: dismiss }, ...listen, {
+      label: effectiveWorkspaceRef.current === "employee" ? "Open Admin" : item.kind === "recap_reviewed" ? "View recaps" : "Review reports",
       kind: listen.length ? "quiet" : "primary",
       onClick: open,
     }];
-    notifications.persistent(key, item.body, item.title, "info", { icon: "otto", actions });
-    if (shouldAutoSwitchWorkspace({
-      current: effectiveWorkspaceRef.current,
-      target: "admin",
-      available: adminContextState?.status === "ready",
-    })) void requestWorkspaceMode("admin");
+    notifications.persistent(key, item.body, item.title, "info", { icon: "otto", actions, locked: true });
     if (options.toast !== false) {
       void presentAdminArrival(item.kind === "recap_reviewed" ? recapArrivalCopy(item.count) : eodArrivalCopy(item.count), {
         isWindowVisible: async () => {
@@ -1785,7 +1799,7 @@ export default function App() {
       });
     }
     return true;
-  }, [adminContextState?.status, adminOttoContextQuery.data?.scope, navigateAdmin, notifications, openAdminOttoSurface, requestWorkspaceMode]);
+  }, [adminOttoContextQuery.data?.scope, navigateAdmin, notifications, openAdminOttoSurface, requestWorkspaceMode, workSessionQuery.data]);
 
   /** One grouped-arrival presentation used by both the local delivery owner and
    * an avatar-owned arrival forwarded over the changed event. It never opens a
@@ -2188,7 +2202,11 @@ export default function App() {
    * switch is never the only visible effect. */
   const openRecapInEmployeeView = () => {
     setNotificationsOpen(false);
-    void setWorkspaceMode("employee").then((result) => { if (result.ok) openGoalComposer(); });
+    void setWorkspaceMode("employee").then((result) => {
+      if (!result.ok) return;
+      setView("day");
+      openGoalComposer();
+    });
   };
   const openEodDayInEmployeeView = (day: OutstandingEodDay) => {
     setNotificationsOpen(false);
@@ -2347,7 +2365,7 @@ export default function App() {
     if (!overview || !sessionData || sessionData.role !== "admin") return;
     const key = adminAttentionSeenKey({ userId: sessionData.userId, organizationId: sessionData.organizationId });
     const stored = adminAttentionSeenRef.current;
-    const previous = stored && stored.scope === key && stored.day === overview.date ? stored : null;
+    const previous = stored?.scope === key ? stored : null;
     const result = eodAttentionFromOverview(overview, previous);
     const next = { ...result.seen, scope: key };
     adminAttentionSeenRef.current = next;
@@ -2762,23 +2780,26 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
-    void listen("work-os://avatar-open-eod", () => {
+    void listen("work-os://avatar-open-eod", async () => {
+      if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("review");
       void refresh({ dayOnly: true, source: "attendance" }).catch(() => undefined);
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [refresh]);
+  }, [refresh, requestWorkspaceMode]);
 
   // The floating Tasks tab's "View in app" jumps straight to the dock's Recaps
   // tab, where the same interval stream lives beneath the daily goal.
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
-    void listen("work-os://avatar-open-focus", () => {
+    void listen("work-os://avatar-open-focus", async () => {
+      if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
+      setView("day");
       openGoalComposer();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
+  }, [requestWorkspaceMode]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
 
   // A Windows toast click on the memory reminder lands on the same review
   // modal the notifications panel opens.
@@ -2827,39 +2848,24 @@ export default function App() {
   const latestRecapInterval = latestRecapQuery.data?.interval ?? null;
   const recapSurfaceWatermark = useRef<RecapWatermark | null>(null);
   const recapAccountRef = useRef<string | null>(null);
-  const autoSwitchRecapWatermark = useRef<string | null>(null);
   useEffect(() => {
     const account = workSessionQuery.data ? `${workSessionQuery.data.organizationId}:${workSessionQuery.data.personId ?? workSessionQuery.data.userId}` : null;
     if (recapAccountRef.current === account) return;
     recapAccountRef.current = account;
     recapSurfaceWatermark.current = null;
-    autoSwitchRecapWatermark.current = null;
   }, [workSessionQuery.data?.organizationId, workSessionQuery.data?.personId, workSessionQuery.data?.userId]);
   useEffect(() => {
     if (!latestRecapInterval) return;
     const decision = recapSurfaceDecision({ latest: latestRecapInterval, watermark: recapSurfaceWatermark.current, pendingRecap: null });
     recapSurfaceWatermark.current = decision.watermark;
     if (!decision.surface) return;
-    // A recap is an employee notification even when Administration is on the
-    // screen. Switch once for a genuinely new recap, never for the one already
-    // waiting when the app opened.
-    const recapId = latestRecapInterval.id;
-    const firstObservation = autoSwitchRecapWatermark.current === null;
-    const recapChanged = autoSwitchRecapWatermark.current !== recapId;
-    autoSwitchRecapWatermark.current = recapId;
-    if (recapChanged && shouldAutoSwitchWorkspace({
-      current: effectiveWorkspaceRef.current,
-      target: "employee",
-      available: adminOttoBootstrap.switchToEmployeeAvailable,
-      firstObservation,
-    })) void requestWorkspaceMode("employee");
     notifications.info(
       "Confirm or correct what Otto saw during your last interval.",
       "Your recap is ready",
-      { label: "Review", onClick: openGoalComposer },
-      { icon: "otto" },
+      { label: effectiveWorkspaceRef.current === "admin" ? "Open My workspace" : "Review", onClick: openRecapInEmployeeView },
+      { icon: "otto", dismissAsAction: true },
     );
-  }, [latestRecapInterval, notifications]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
+  }, [latestRecapInterval, notifications]); // eslint-disable-line react-hooks/exhaustive-deps -- this effect is keyed to the recap arrival
 
   // Overdue work for the bell and the reminder. The set matches the Unfinished
   // destination exactly: tasks day-scoped to today belong to My day (and to the
@@ -2959,11 +2965,12 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
-    void listen("work-os://avatar-open-plan", () => {
+    void listen("work-os://avatar-open-plan", async () => {
+      if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       openPlanningSession();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps -- openPlanningSession only calls stable setters
+  }, [requestWorkspaceMode]); // eslint-disable-line react-hooks/exhaustive-deps -- openPlanningSession only calls stable setters
 
   /* Hold-to-talk: the global shortcut is registered in Rust so it reaches the
      app from any window, then routed here as press/release/cancel. The hold
@@ -6252,4 +6259,3 @@ function AttendanceConfirmation({ title, description, confirmLabel, busy, tone =
     </section>
   </div>;
 }
-

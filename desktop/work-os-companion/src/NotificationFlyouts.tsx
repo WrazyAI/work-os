@@ -23,11 +23,13 @@ export type AppNotification = {
   progress?: NotificationProgress;
   /** When set, the leading tile renders the agent mark for reviewer reminders. */
   icon?: NotificationIcon;
+  /** Review reminders put a visible Dismiss action beside their destination. */
+  dismissAsAction?: boolean;
   /** Locks the card while work is in flight: no dismiss control. */
   locked?: boolean;
 };
 
-type NotificationOptions = { icon?: NotificationIcon };
+type NotificationOptions = Pick<AppNotification, "icon" | "dismissAsAction">;
 type NotificationInput = Omit<AppNotification, "id">;
 type PersistentOptions = {
   action?: AppNotification["action"];
@@ -88,7 +90,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   const notify = useCallback((tone: NotificationTone, message: string, title = DEFAULT_TITLES[tone], action?: AppNotification["action"], options?: NotificationOptions) => {
     const cleanMessage = message.trim();
     if (!cleanMessage) return;
-    setNotifications((current) => appendNotification(current, { tone, title, message: cleanMessage, action, icon: options?.icon }));
+    setNotifications((current) => appendNotification(current, { tone, title, message: cleanMessage, action, ...options }));
   }, []);
   const persistent = useCallback((key: string, message: string, title = "Needs attention", tone: NotificationTone = "info", options?: PersistentOptions) => {
     const cleanKey = key.trim();
@@ -364,7 +366,11 @@ function NotificationCard({
   }, [duration, notification.id, onDismiss, paused]);
 
   const Icon = notification.tone === "success" ? Check : notification.tone === "error" || notification.tone === "warning" ? AlertTriangle : Info;
-  const actions = notification.actions ?? (notification.action ? [{ ...notification.action, kind: "primary" as const }] : []);
+  const configuredActions = notification.actions ?? (notification.action ? [{ ...notification.action, kind: "primary" as const }] : []);
+  const dismissInline = notification.dismissAsAction && !notification.locked;
+  const actions: NotificationAction[] = dismissInline
+    ? [{ label: "Dismiss", kind: "quiet", onClick: () => onDismiss(notification.id) }, ...configuredActions]
+    : configuredActions;
   const progress = notification.progress;
   const progressPercent = progress && progress.value !== null && progress.max > 0 ? Math.max(0, Math.min(100, Math.round((progress.value / progress.max) * 100))) : null;
   const cardStyle: CSSProperties = {
@@ -402,7 +408,7 @@ function NotificationCard({
         onClick={entry.onClick}
       >{entry.label}</button>)}</div>}
     </div>
-    {!notification.locked && <button className="notification-dismiss" type="button" aria-label={`Dismiss ${notification.title}`} onClick={() => onDismiss(notification.id)}><X size={14} /></button>}
+    {!notification.locked && !dismissInline && <button className="notification-dismiss" type="button" aria-label={`Dismiss ${notification.title}`} onClick={() => onDismiss(notification.id)}><X size={14} /></button>}
     {notification.persistence !== "persistent" && <i aria-hidden="true" />}
   </div>;
 }

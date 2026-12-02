@@ -55,7 +55,7 @@ describe("AvatarPromptBubble", () => {
       onAction: noop,
       onDismiss: noop,
     }));
-    expect(markup).toContain("avatar-prompt-dismiss");
+    expect(markup).toContain(">Dismiss</button>");
     expect(markup).toContain('aria-label="Dismiss reminder"');
   });
 
@@ -67,6 +67,6 @@ describe("AvatarPromptBubble", () => {
       onOpen: noop,
       onAction: noop,
     }));
-    expect(markup).not.toContain("avatar-prompt-dismiss");
+    expect(markup).not.toContain(">Dismiss</button>");
   });
 });

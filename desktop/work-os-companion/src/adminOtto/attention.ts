@@ -11,6 +11,7 @@ export const OTTO_ADMIN_ATTENTION_EVENT = "work-os://otto-admin-attention";
  * surface, so the main window opens the exact administration destination the
  * card promised instead of leaving the person to find it. */
 export const OTTO_ADMIN_ATTENTION_OPEN_EVENT = "work-os://otto-admin-attention-open";
+export const OTTO_ADMIN_ATTENTION_DISMISS_EVENT = "work-os://otto-admin-attention-dismiss";
 
 /** Device-local memory for EOD submissions that were already announced. A
  * watermark plus ids keeps a reload from re-announcing the same report while
@@ -95,17 +96,32 @@ export function eodAttentionFromOverview(
     .filter((activity): activity is AdminOverviewActivity & { at: string } =>
       activity.kind === "eod_submitted" && validIso(activity.at))
     .sort((left, right) => left.at.localeCompare(right.at));
+  // The mixed activity timeline is capped and keyed to the report's workday.
+  // Its organization-wide submission timestamp still covers late reports.
+  const lastSubmittedAt = overview.freshness.lastReportSubmittedAt;
+  const latestActivityAt = activities.at(-1)?.at;
+  if (validIso(lastSubmittedAt)
+    && (!previous?.watermark || lastSubmittedAt > previous.watermark)
+    && (!latestActivityAt || lastSubmittedAt > latestActivityAt)) {
+    activities.push({
+      id: `submission:${lastSubmittedAt}`,
+      kind: "eod_submitted",
+      at: lastSubmittedAt,
+      personId: null,
+      personName: null,
+      title: "EOD report submitted",
+      detail: null,
+      provenance: null,
+    });
+  }
   const newest = activities[activities.length - 1]?.at ?? null;
-  const seeded = previous !== null && previous.watermark !== null
-    ? previous
-    : { scope: "", day: overview.date, watermark: newest, ids: activities.map((activity) => activity.id) };
+  const seeded = previous ?? { scope: "", day: overview.date, watermark: newest, ids: activities.map((activity) => activity.id) };
   const known = new Set(seeded.ids);
   const watermark = seeded.watermark;
   const fresh = activities.filter((activity) => {
     const at = Date.parse(activity.at);
-    if (known.has(activity.id)) return false;
-    if (!watermark) return false;
-    if (at <= Date.parse(watermark)) return false;
+    if (known.has(activity.id) || known.has(`submission:${activity.at}`)) return false;
+    if (watermark && at < Date.parse(watermark)) return false;
     // A long-closed app must not announce a stale day's report as if it just
     // arrived; the bell still keeps the standing decision record.
     return generatedAt - at <= CATCH_UP_MS;
@@ -128,7 +144,7 @@ export function eodAttentionFromOverview(
     : `${named ?? "Your team"} submitted reports waiting for your review.`;
   return {
     item: {
-      id: `eod:${fresh[fresh.length - 1]!.at}`,
+      id: `eod:${fresh[fresh.length - 1]!.id}`,
       kind: "eod_submitted",
       count,
       title,
@@ -163,21 +179,6 @@ export function recapAttentionItem(input: {
     personId: null,
     at,
   };
-}
-
-/** The one rule every auto-switch uses: only a genuinely new arrival for the
- * other workspace moves the view, and only when that workspace is available.
- * A launch's already-waiting state and a manual return are never reversed for
- * an event that was already seen. */
-export function shouldAutoSwitchWorkspace(input: {
-  current: "employee" | "admin";
-  target: "employee" | "admin";
-  available: boolean;
-  firstObservation?: boolean;
-}): boolean {
-  if (input.firstObservation) return false;
-  if (!input.available) return false;
-  return input.current !== input.target;
 }
 
 /** The sentence the compact bubble and the expanded card show for this item. */

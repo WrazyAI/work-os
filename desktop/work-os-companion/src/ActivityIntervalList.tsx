@@ -191,7 +191,7 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
           "Other recaps are still waiting for your review.",
           "You have unapproved recaps",
           { label: "View recaps", onClick: onViewRecaps },
-          { icon: "otto" },
+          { icon: "otto", dismissAsAction: true },
         );
       }
       await queryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervals(date ?? "none") });
