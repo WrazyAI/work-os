@@ -714,7 +714,7 @@
       "id": "payroll-all-audits-history",
       "type": "feature",
       "summary": "Payroll Audits lists every retained audit across pay dates, with employee, period and status filters, instead of only the selected period.",
-      "verification": "Work OS PR #pending; Agent OS PR #pending. Full Work OS suite pending; payroll reads and UI tests, work-os:typecheck, web build, Companion tsc and Vite build passed. Rendered 1280px and 390px checks show multiple pay dates, filters, and the narrow table without clipping.",
+      "verification": "Work OS #276 / Agent OS #118. Full Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; payroll reads 6/6, payroll UI 23/23 and Companion payroll 9/9. work-os:typecheck, web build, Companion tsc and Vite build passed. Rendered 1280px and 390px checks show multiple pay dates, filters and a narrow table without clipped actions; the production read-only query returns 4 retained audits across Dec 16, Dec 1 (two windows) and Nov 16.",
       "macosSpecific": false
     }
   ],
