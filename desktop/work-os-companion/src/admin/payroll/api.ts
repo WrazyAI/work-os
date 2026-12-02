@@ -1,7 +1,7 @@
 import { apiRequest, apiRequestRaw } from "../../api";
 import type {
-  Page, PayrollCitation, PayrollCommand, PayrollDayResult, PayrollEvidenceCard, PayrollFinding,
-  PayrollReview, PayrollRosterPage, PayrollRun,
+  Page, PayrollAuditFilters, PayrollAuditPage, PayrollCitation, PayrollCommand, PayrollDayResult,
+  PayrollEvidenceCard, PayrollFinding, PayrollReview, PayrollRosterPage, PayrollRun,
 } from "@wrazy/work-os-shared/payroll/contracts";
 
 const base = "/api/work-os/admin/payroll";
@@ -29,6 +29,12 @@ export function desktopPayroll(organizationId: string) {
      * date. `null`: every eligible employee, for choosing who to audit. */
     roster: (payDate: string, cursor: string | null, view: "records" | "audits" | null, signal?: AbortSignal) =>
       get<PayrollRosterPage>(pathWith(base, { payDate, cursor, view }), signal),
+    /** Every retained audit across pay periods, newest first. */
+    audits: (filters: PayrollAuditFilters, cursor: string | null, signal?: AbortSignal) =>
+      get<PayrollAuditPage>(pathWith(base, {
+        view: "audits", limit: "50", q: filters.q ?? null, status: filters.status ?? null,
+        from: filters.from ?? null, through: filters.through ?? null, payDate: filters.payDate ?? null, cursor,
+      }), signal),
     review: (id: string, signal?: AbortSignal) => get<PayrollReview>(reviewPath(id), signal),
     days: (id: string, signal?: AbortSignal) => get<Page<PayrollDayResult>>(`${reviewPath(id)}/days?limit=100`, signal),
     findings: findingsPage,

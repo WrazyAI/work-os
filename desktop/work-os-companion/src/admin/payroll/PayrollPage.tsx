@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollStandardWindow, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
 import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
+import type { PayrollAuditFilters, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { ADMIN_STALE_MS, formatMinutes, statusLabel } from "../data";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, Segmented, SelectField, TextField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
@@ -28,6 +29,7 @@ export function auditRequestKey(previous: { personId: string; from: string; thro
 }
 
 type StartedAudit = { reviewId: string; personId: string; name: string; payDate: string };
+type Selection = { reviewId: string; personId: string; name: string; payDate: string };
 
 /** An audit window decides its own pay date (a Nov 16-30 window pays on
  * Dec 1), which can differ from the pay date the list is showing. Follow the
@@ -39,7 +41,7 @@ export function pageAfterAuditStart(current: { payDate: string; tab: Tab }, audi
     // the tab stay the same; a Records cursor means nothing to Audits.
     resetCursors: audit.payDate !== current.payDate || current.tab !== "audits",
     tab: "audits" as Tab,
-    selection: { reviewId: audit.reviewId, personId: audit.personId, name: audit.name },
+    selection: { reviewId: audit.reviewId, personId: audit.personId, name: audit.name, payDate: audit.payDate },
   };
 }
 
@@ -50,34 +52,68 @@ export default function PayrollPage({ organizationId, userId, initialTab = "reco
   const [draftDate, setDraftDate] = useState(payDate);
   const [tab, setTab] = useState<Tab>(initialTab);
   const [newAudit, setNewAudit] = useState(false);
-  const [selection, setSelection] = useState<{ reviewId: string; personId: string; name: string } | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const [auditSearch, setAuditSearch] = useState("");
+  const [auditQuery, setAuditQuery] = useState("");
+  const [auditStatus, setAuditStatus] = useState<PayrollReviewStatus | "">("");
+  const [auditFrom, setAuditFrom] = useState("");
+  const [auditThrough, setAuditThrough] = useState("");
   const cursor = cursors.at(-1) ?? null;
   const api = desktopPayroll(organizationId);
   const keys = desktopPayrollKey(organizationId, userId);
+  useEffect(() => {
+    const timer = setTimeout(() => setAuditQuery(auditSearch.trim()), 250);
+    return () => clearTimeout(timer);
+  }, [auditSearch]);
+  const auditFilters: PayrollAuditFilters = {
+    q: auditQuery || null, status: auditStatus || null, from: auditFrom || null, through: auditThrough || null,
+  };
+  const auditRangeError = auditFrom && auditThrough && auditFrom > auditThrough
+    ? "The period end must not precede the period start." : null;
   const roster = useQuery({
-    queryKey: [...keys, tab, payDate, cursor],
-    queryFn: ({ signal }) => api.roster(payDate, cursor, tab, signal),
+    queryKey: [...keys, "records", payDate, cursor],
+    queryFn: ({ signal }) => api.roster(payDate, cursor, "records", signal),
+    enabled: tab === "records",
+    staleTime: ADMIN_STALE_MS,
+    retry: false,
+  });
+  const audits = useQuery({
+    queryKey: [...keys, "audits", auditQuery, auditStatus, auditFrom, auditThrough, cursor],
+    queryFn: ({ signal }) => api.audits(auditFilters, cursor, signal),
+    enabled: tab === "audits" && !auditRangeError,
     staleTime: ADMIN_STALE_MS,
     retry: false,
   });
   const records = roster.data?.items ?? [];
+  const auditRows = audits.data?.items ?? [];
+  const showSkeleton = tab === "records" ? roster.isPending : audits.isPending && !auditRangeError;
+  const error = tab === "records" ? roster.error : audits.error;
+  const total = tab === "records" ? roster.data?.total : audits.data?.total;
+  const nextCursor = tab === "records" ? roster.data?.nextCursor : audits.data?.nextCursor;
   const loadingLabel = tab === "records" ? "Loading payroll records" : "Loading payroll audits";
   const validDate = /^(?!0000)\d{4}-(0[1-9]|1[0-2])-(01|16)$/.test(draftDate);
+  const auditFiltered = Boolean(auditSearch.trim() || auditStatus || auditFrom || auditThrough);
+  const clearAuditFilters = () => {
+    setAuditSearch(""); setAuditQuery(""); setAuditStatus(""); setAuditFrom(""); setAuditThrough("");
+    setCursors([null]);
+  };
 
-  if (selection) return <PayrollAuditDetail key={selection.reviewId} organizationId={organizationId} userId={userId} payDate={payDate}
+  if (selection) return <PayrollAuditDetail key={selection.reviewId} organizationId={organizationId} userId={userId}
     {...selection} onBack={() => setSelection(null)} />;
   return (
     <div className="admin-grid payroll-native">
       <AdminCard
         title={tab === "records" ? "Records" : "Audits"}
-        detail={roster.data ? payrollDateRange(roster.data.period.from, roster.data.period.through) : "Select a pay date to see its records."}
+        detail={tab === "records"
+          ? (roster.data ? payrollDateRange(roster.data.period.from, roster.data.period.through) : "Select a pay date to see its records.")
+          : (audits.data ? `${audits.data.total} retained audit${audits.data.total === 1 ? "" : "s"}` : "Every retained audit across pay periods.")}
         action={<AdminButton variant="primary" icon={Plus} onClick={() => setNewAudit(true)}>New audit</AdminButton>}
         controls={<AdminControls>
           <AdminControlsGroup>
             <Segmented<Tab> value={tab} onChange={(next) => { setTab(next); setCursors([null]); }} ariaLabel="Payroll view" options={[{ value: "audits", label: "Audits" }, { value: "records", label: "Records" }]} />
           </AdminControlsGroup>
-          <AdminControlsGroup end>
+          {tab === "records" ? <AdminControlsGroup end>
             <form className="admin-inline-fields" onSubmit={(event) => {
               event.preventDefault();
               if (validDate && draftDate !== payDate) { setPayDate(draftDate); setCursors([null]); }
@@ -85,28 +121,41 @@ export default function PayrollPage({ organizationId, userId, initialTab = "reco
               <TextField label="Pay date" type="date" value={draftDate} onChange={setDraftDate} />
               <AdminButton type="submit" disabled={!validDate || draftDate === payDate}>Show period</AdminButton>
             </form>
-          </AdminControlsGroup>
+          </AdminControlsGroup> : null}
         </AdminControls>}
         padded={false}
       >
-        <span className="sr-only" role="status">{roster.isPending ? loadingLabel : ""}</span>
-        {roster.isPending ? <AdminRowsSkeleton label={loadingLabel} /> : null}
-        {roster.error ? <div className="admin-card-body is-padded"><Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void roster.refetch()}>Retry</AdminButton>}>{roster.error.message}</Notice></div> : null}
-        {roster.data && records.length === 0 ? <Empty title={tab === "records" ? "No payroll records for this pay date" : "No audits for this pay date"} body="Choose another pay date or start a new audit." /> : null}
-        {records.length > 0 ? (
+        {tab === "audits" ? <div className="admin-card-body is-padded">
+          <AdminControls>
+            <AdminControlsGroup>
+              <TextField label="Employee" value={auditSearch} onChange={(value) => { setAuditSearch(value); setCursors([null]); }} placeholder="Search employees" />
+              <SelectField label="Status" value={auditStatus} onChange={(next) => { setAuditStatus(next as PayrollReviewStatus | ""); setCursors([null]); }}
+                placeholder="All statuses" options={[
+                  { value: "needs_review", label: "Needs review" }, { value: "approved", label: "Approved" },
+                  { value: "analyzing", label: "Analyzing" }, { value: "ready", label: "Ready" },
+                  { value: "draft", label: "Draft" }, { value: "reopened", label: "Reopened" },
+                  { value: "failed", label: "Failed" }, { value: "stale", label: "Stale" },
+                ]} />
+              <TextField label="Period from" type="date" value={auditFrom} onChange={(value) => { setAuditFrom(value); setCursors([null]); }} />
+              <TextField label="Period through" type="date" value={auditThrough} onChange={(value) => { setAuditThrough(value); setCursors([null]); }} />
+              {auditFiltered ? <AdminButton variant="ghost" onClick={clearAuditFilters}>Clear filters</AdminButton> : null}
+            </AdminControlsGroup>
+          </AdminControls>
+          {auditRangeError ? <Notice tone="warn">{auditRangeError}</Notice> : null}
+        </div> : null}
+        <span className="sr-only" role="status">{showSkeleton ? loadingLabel : ""}</span>
+        {showSkeleton ? <AdminRowsSkeleton label={loadingLabel} /> : null}
+        {error ? <div className="admin-card-body is-padded"><Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void (tab === "records" ? roster.refetch() : audits.refetch())}>Retry</AdminButton>}>{error.message}</Notice></div> : null}
+        {tab === "records" && roster.data && records.length === 0 ? <Empty title="No payroll records for this pay date" body="Choose another pay date or start a new audit." /> : null}
+        {tab === "audits" && audits.data && auditRows.length === 0 ? <Empty title={auditFiltered ? "No audits match these filters" : "No retained audits yet"} body={auditFiltered ? "Clear the filters or start a new audit." : "Start a new audit to create one."} /> : null}
+        {tab === "records" && records.length > 0 ? (
           <div className="admin-table-wrap">
             <table className="admin-table payroll-records-table">
-              <thead><tr><th scope="col">Employee</th><th scope="col">Review status</th>{tab === "records"
-                ? <><th scope="col">Recommended</th><th scope="col">Approved</th></>
-                : <><th scope="col">Dates</th><th scope="col">Analysis</th></>}<th scope="col" className="actions">Open</th></tr></thead>
+              <thead><tr><th scope="col">Employee</th><th scope="col">Review status</th><th scope="col">Recommended</th><th scope="col">Approved</th><th scope="col" className="actions">Open</th></tr></thead>
               <tbody>{records.map((row) => {
                 const open = row.reviewId
-                  ? () => setSelection({ reviewId: row.reviewId!, personId: row.personId, name: row.displayName })
+                  ? () => setSelection({ reviewId: row.reviewId!, personId: row.personId, name: row.displayName, payDate })
                   : undefined;
-                const dates = row.window ? payrollDateRange(row.window.from, row.window.through) : null;
-                const label = tab === "audits" && dates
-                  ? `Open ${row.displayName} payroll audit for ${dates}`
-                  : `Open ${row.displayName} payroll review`;
                 return (
                   <tr key={row.reviewId ?? row.personId} className={open ? "payroll-open-row" : undefined} onClick={open}>
                     <td data-label="Employee">
@@ -114,18 +163,13 @@ export default function PayrollPage({ organizationId, userId, initialTab = "reco
                       {row.active ? null : <small className="admin-quiet"> Inactive</small>}
                     </td>
                     <td data-label="Review status"><Pill tone={row.status === "approved" ? "ok" : row.status === "needs_review" ? "warn" : "neutral"}>{statusLabel(row.status)}</Pill></td>
-                    {tab === "records" ? <>
-                      <td data-label="Recommended">{row.status === "draft" || row.status === "failed" ? "—" : formatMinutes(row.totals.recommended)}</td>
-                      <td data-label="Approved">{row.status === "approved" ? formatMinutes(row.totals.approved) : "—"}</td>
-                    </> : <>
-                      <td data-label="Dates">{dates ?? "—"}</td>
-                      <td data-label="Analysis">{row.auditStatus ? statusLabel(row.auditStatus) : "Not available"}</td>
-                    </>}
+                    <td data-label="Recommended">{row.status === "draft" || row.status === "failed" ? "—" : formatMinutes(row.totals.recommended)}</td>
+                    <td data-label="Approved">{row.status === "approved" ? formatMinutes(row.totals.approved) : "—"}</td>
                     <td data-label="Open" className="actions">
                       {open ? <button type="button" className="admin-record-open"
-                        aria-label={label}
+                        aria-label={`Open ${row.displayName} payroll review`}
                         onClick={(event) => { event.stopPropagation(); open(); }}>
-                        {tab === "records" ? "Open review" : "Open audit"}
+                        Open review
                       </button> : null}
                     </td>
                   </tr>
@@ -134,17 +178,47 @@ export default function PayrollPage({ organizationId, userId, initialTab = "reco
             </table>
           </div>
         ) : null}
-        {roster.data && (cursors.length > 1 || roster.data.nextCursor) ? <div className="admin-card-body is-padded">
+        {tab === "audits" && auditRows.length > 0 ? (
+          <div className="admin-table-wrap">
+            <table className="admin-table payroll-records-table">
+              <thead><tr><th scope="col">Employee</th><th scope="col">Audit period</th><th scope="col">Pay date</th><th scope="col">Review status</th><th scope="col">Analysis</th><th scope="col" className="actions">Open</th></tr></thead>
+              <tbody>{auditRows.map((row) => {
+                const dates = payrollDateRange(row.window.from, row.window.through);
+                const open = () => setSelection({ reviewId: row.reviewId, personId: row.personId, name: row.displayName, payDate: row.payDate });
+                return (
+                  <tr key={row.reviewId} className="payroll-open-row" onClick={open}>
+                    <td data-label="Employee">
+                      <b>{row.displayName}</b>
+                      {row.active ? null : <small className="admin-quiet"> Inactive</small>}
+                    </td>
+                    <td data-label="Audit period">{dates}</td>
+                    <td data-label="Pay date">{payrollFullDate(row.payDate)}</td>
+                    <td data-label="Review status"><Pill tone={row.status === "approved" ? "ok" : row.status === "needs_review" ? "warn" : "neutral"}>{statusLabel(row.status)}</Pill></td>
+                    <td data-label="Analysis">{row.analysisStatus ? statusLabel(row.analysisStatus) : "Not available"}{row.analysisRevision > 0 ? ` · rev ${row.analysisRevision}` : ""}</td>
+                    <td data-label="Open" className="actions">
+                      <button type="button" className="admin-record-open"
+                        aria-label={`Open ${row.displayName} payroll audit for ${dates}`}
+                        onClick={(event) => { event.stopPropagation(); open(); }}>
+                        Open audit
+                      </button>
+                    </td>
+                  </tr>
+                );
+              })}</tbody>
+            </table>
+          </div>
+        ) : null}
+        {total !== undefined && (cursors.length > 1 || nextCursor) ? <div className="admin-card-body is-padded">
           <AdminControls>
             <AdminControlsGroup>
-              <span className="admin-quiet" role="status">Showing {records.length} of {roster.data.total} {tab === "records" ? "records" : "audits"}</span>
+              <span className="admin-quiet" role="status">Showing {tab === "records" ? records.length : auditRows.length} of {total} {tab === "records" ? "records" : "audits"}</span>
               <AdminButton disabled={cursors.length === 1} onClick={() => setCursors((current) => current.slice(0, -1))}>Previous</AdminButton>
-              <AdminButton disabled={!roster.data.nextCursor} onClick={() => { if (roster.data?.nextCursor) setCursors((current) => [...current, roster.data!.nextCursor]); }}>Next</AdminButton>
+              <AdminButton disabled={!nextCursor} onClick={() => { if (nextCursor) setCursors((current) => [...current, nextCursor]); }}>Next</AdminButton>
             </AdminControlsGroup>
           </AdminControls>
         </div> : null}
       </AdminCard>
-      {!validDate ? <p className="admin-quiet">Use the first or sixteenth of the month.</p> : null}
+      {tab === "records" && !validDate ? <p className="admin-quiet">Use the first or sixteenth of the month.</p> : null}
       {newAudit ? <NewPayrollAudit organizationId={organizationId} userId={userId} payDate={payDate} onClose={() => setNewAudit(false)} onStarted={(audit) => {
         const next = pageAfterAuditStart({ payDate, tab }, audit);
         setNewAudit(false);

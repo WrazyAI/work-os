@@ -116,42 +116,71 @@ test("an audit exposes its queued progress and pages findings without repeating 
   } finally { await f.close(); }
 });
 
-test("the audits view lists every audit for the pay date, including overlapping windows", async () => {
+test("the audits view lists every retained audit across pay dates with filters and paging", async () => {
   const { listPayrollAudits, listPayrollRoster } = await reads();
   const f = await payrollFixture();
-  const partialId = "94000000-0000-4000-8000-000000000009";
+  const pastId = "94000000-0000-4000-8000-000000000009";
+  const approvedId = "94000000-0000-4000-8000-00000000000b";
   const expiredId = "94000000-0000-4000-8000-00000000000a";
   try {
     await seed(f);
     await f.db.query(`insert into work_payroll_reviews
       (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
-      values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-10','UTC','needs_review',1,0,'hash-partial','{"recommended":49}',now() + interval '1 year')`, [partialId, org, person]);
+      values($1,$2,$3,'2026-10-16','2026-10-01','2026-10-10','UTC','needs_review',1,0,'hash-past','{"recommended":49}',now() + interval '1 year')`, [pastId, org, person]);
     await f.db.query(`insert into work_payroll_reviews
       (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
-      values($1,$2,$3,'2026-11-16','2026-11-02','2026-11-09','UTC','needs_review',1,0,'hash-expired','{}','2000-01-01Z')`, [expiredId, org, person]);
+      values($1,$2,$3,'2026-11-01','2026-10-16','2026-10-31','UTC','approved',2,0,'hash-approved','{"approved":120}',now() + interval '1 year')`, [approvedId, org, person]);
+    await f.db.query(`insert into work_payroll_reviews
+      (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
+      values($1,$2,$3,'2026-09-16','2026-09-01','2026-09-15','UTC','failed',1,0,'hash-expired','{}','2000-01-01Z')`, [expiredId, org, person]);
 
-    // Records still show the one review that counts for pay.
+    // Records still show the one review that counts for the selected pay date.
     const records = await listPayrollRoster(adminAccess, { payDate: "2026-11-16", cursor: null, limit: 50, recordsOnly: true });
     assert.equal(records.items.length, 1);
     assert.equal(records.items[0].reviewId, reviewId);
 
-    const audits = await listPayrollAudits(adminAccess, { payDate: "2026-11-16", cursor: null, limit: 50 });
-    assert.equal(audits.total, 2, "expired audits are not listed");
-    assert.deepEqual(audits.items.map((item) => item.reviewId), [partialId, reviewId]);
-    assert.deepEqual(audits.items.map((item) => item.window), [
-      { from: "2026-11-01", through: "2026-11-10" },
+    const all = await listPayrollAudits(adminAccess, { cursor: null, limit: 50 });
+    assert.equal(all.total, 3, "expired audits are not listed");
+    assert.deepEqual(all.items.map((item) => item.reviewId), [reviewId, approvedId, pastId]);
+    assert.deepEqual(all.items.map((item) => item.payDate), ["2026-11-16", "2026-11-01", "2026-10-16"]);
+    assert.deepEqual(all.items.map((item) => item.window), [
       { from: "2026-11-01", through: "2026-11-15" },
+      { from: "2026-10-16", through: "2026-10-31" },
+      { from: "2026-10-01", through: "2026-10-10" },
     ]);
-    assert.equal(audits.items[0].totals.recommended, 49);
-    assert.equal(audits.period.from, "2026-11-01");
+    assert.equal(all.items[2].totals.recommended, 49);
+    assert.equal(all.items[1].analysisRevision, 2);
+    assert.equal(all.counts.approved, 1);
 
-    const first = await listPayrollAudits(adminAccess, { payDate: "2026-11-16", cursor: null, limit: 1 });
+    const approved = await listPayrollAudits(adminAccess, { status: "approved", cursor: null, limit: 50 });
+    assert.deepEqual(approved.items.map((item) => item.reviewId), [approvedId]);
+
+    const searched = await listPayrollAudits(adminAccess, { q: "ada", cursor: null, limit: 50 });
+    assert.equal(searched.total, 3);
+    const missing = await listPayrollAudits(adminAccess, { q: "not a person", cursor: null, limit: 50 });
+    assert.equal(missing.total, 0);
+
+    const inOctober = await listPayrollAudits(adminAccess, { from: "2026-10-01", through: "2026-10-31", cursor: null, limit: 50 });
+    assert.deepEqual(inOctober.items.map((item) => item.reviewId), [approvedId, pastId]);
+    const throughOctober15 = await listPayrollAudits(adminAccess, { through: "2026-10-15", cursor: null, limit: 50 });
+    assert.deepEqual(throughOctober15.items.map((item) => item.reviewId), [pastId]);
+    const exactPayDate = await listPayrollAudits(adminAccess, { payDate: "2026-10-16", cursor: null, limit: 50 });
+    assert.deepEqual(exactPayDate.items.map((item) => item.reviewId), [pastId]);
+    assert.equal(exactPayDate.period?.from, "2026-10-01");
+    assert.equal(exactPayDate.period?.through, "2026-10-15");
+    assert.equal(all.period, undefined, "an all-period list has no single period");
+
+    const first = await listPayrollAudits(adminAccess, { cursor: null, limit: 1 });
     assert.ok(first.nextCursor);
-    const second = await listPayrollAudits(adminAccess, { payDate: "2026-11-16", cursor: first.nextCursor, limit: 1 });
-    assert.deepEqual([first.items[0].reviewId, second.items[0].reviewId], [partialId, reviewId]);
-    assert.equal(second.nextCursor, null);
+    const second = await listPayrollAudits(adminAccess, { cursor: first.nextCursor, limit: 1 });
+    const third = await listPayrollAudits(adminAccess, { cursor: second.nextCursor, limit: 1 });
+    assert.deepEqual([first.items[0].reviewId, second.items[0].reviewId, third.items[0].reviewId], [reviewId, approvedId, pastId]);
+    assert.equal(third.nextCursor, null);
 
-    const foreign = await listPayrollAudits(otherOrgAdminAccess, { payDate: "2026-11-16", cursor: null, limit: 50 });
+    await assert.rejects(listPayrollAudits(adminAccess, { status: "bogus" as never, cursor: null, limit: 50 }), /unknown payroll review status/i);
+    await assert.rejects(listPayrollAudits(adminAccess, { from: "2026-11-30", through: "2026-11-01", cursor: null, limit: 50 }), /period end/i);
+
+    const foreign = await listPayrollAudits(otherOrgAdminAccess, { cursor: null, limit: 50 });
     assert.equal(foreign.total, 0);
     assert.equal(foreign.items.length, 0);
   } finally { await f.close(); }

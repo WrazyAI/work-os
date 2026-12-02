@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import type {
-  PayrollApproval, PayrollDayResult, PayrollFinding, PayrollPeriod, PayrollReview, PayrollRosterPage, PayrollTotals,
+  PayrollApproval, PayrollAuditPage, PayrollDayResult, PayrollFinding, PayrollPeriod, PayrollReview, PayrollRosterPage, PayrollTotals,
 } from "@wrazy/work-os-shared/payroll/contracts";
 import { defaultPayDate } from "./PayrollPage";
 import { desktopPayrollKey } from "./api";
@@ -210,19 +210,28 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
     briefs: briefs.filter((item) => item.week === 1) });
   seedReview(partialAudit, partialDays, findings.filter((item) => item.date <= partialThrough));
   client.setQueryData([...keys, "records", payDate, null], roster);
-  const auditRow = (base: PayrollRosterPage["items"][number], reviewId: string | null, window: { from: string; through: string }) =>
-    ({ ...base, reviewId, window });
+  const auditRow = (
+    base: PayrollRosterPage["items"][number],
+    reviewId: string,
+    window: { from: string; through: string },
+    over: Partial<PayrollAuditPage["items"][number]> = {},
+  ): PayrollAuditPage["items"][number] => ({
+    reviewId, personId: base.personId, displayName: base.displayName, active: base.active,
+    status: base.status as PayrollAuditPage["items"][number]["status"],
+    payDate, window, analysisStatus: base.auditStatus ?? null, analysisRevision: 1, totals: base.totals,
+    ...over,
+  });
   const [ada, luis, mei] = roster.items;
-  const audits: PayrollRosterPage = empty ? { ...roster, items: [], total: 0 } : {
+  const audits: PayrollAuditPage = empty ? { items: [], total: 0, nextCursor: null, counts: {} } : {
     ...roster,
     items: [
-      auditRow({ ...ada, totals: partialTotals }, partialAudit.id, { from, through: partialThrough }),
-      auditRow(ada, ada.reviewId, { from, through }),
-      auditRow(luis, luis.reviewId, { from, through }),
-      auditRow(mei, mei.reviewId, { from, through }),
+      auditRow({ ...ada, status: "needs_review" }, partialAudit.id, { from, through: partialThrough }, { status: "needs_review", totals: partialTotals }),
+      auditRow(ada, ada.reviewId!, { from, through }),
+      auditRow(luis, luis.reviewId!, { from, through }),
+      auditRow(mei, mei.reviewId!, { from, through }),
     ],
     total: 4,
   };
-  client.setQueryData([...keys, "audits", payDate, null], audits);
+  client.setQueryData([...keys, "audits", "", "", "", "", null], audits);
   client.setQueryData([...keys, "candidates", payDate, null], roster);
 }

@@ -3,12 +3,13 @@ import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PayrollOverviewView } from "../src/modules/work-os/admin/payroll/PayrollOverviewView";
+import { PayrollAuditsTable } from "../src/modules/work-os/admin/payroll/PayrollAuditsTable";
 import { PayrollReviewView } from "../src/modules/work-os/admin/payroll/PayrollReviewView";
 import { PayrollEvidenceCardView } from "../src/modules/work-os/admin/payroll/PayrollSources";
 import { PayrollUseControl } from "../src/modules/work-os/admin/payroll/PayrollUseControl";
 import { payrollDefaultWindow } from "../src/modules/work-os/admin/payroll/paths";
 import pageModule from "../src/app/work-os/admin/payroll/page";
-import { payrollRosterFixture, payrollReviewFixture, staleReview } from "./fixtures/work-os-payroll";
+import { payrollRosterFixture, payrollAuditFixture, payrollReviewFixture, staleReview } from "./fixtures/work-os-payroll";
 import { payrollApi } from "../src/modules/work-os/admin/payroll/api";
 
 test("web finding retrieval reaches the eleventh page", async (context) => {
@@ -51,28 +52,25 @@ test("overview shows exact period dates and both review states", () => {
   assert.match(markup, /Open review/);
 });
 
-test("the Audits view lists every audit, including overlapping windows for one employee", () => {
-  const [ada] = payrollRosterFixture.items;
-  const partialId = "95000000-0000-4000-8000-000000000009";
-  const page = {
-    ...payrollRosterFixture,
-    items: [
-      { ...ada, reviewId: partialId, window: { from: "2026-11-01", through: "2026-11-10" } },
-      { ...ada, window: { from: "2026-11-01", through: "2026-11-15" } },
-    ],
-    total: 2,
-  };
-  const markup = renderToStaticMarkup(createElement(PayrollOverviewView, { page, payDate: "2026-11-16", tab: "audits" }));
-  assert.match(markup, />Dates</);
-  assert.match(markup, /Approved audits/);
-  assert.doesNotMatch(markup, /Approved records/);
+test("the Audits table lists retained audits from every pay period, newest first", () => {
+  const markup = renderToStaticMarkup(createElement(PayrollAuditsTable, { page: payrollAuditFixture }));
+  assert.match(markup, />Audit period</);
+  assert.match(markup, />Pay date</);
   assert.equal((markup.match(/>Open audit</g) ?? []).length, 2);
-  assert.match(markup, /November 1, 2026 – November 10, 2026/);
-  assert.match(markup, new RegExp(`reviewId=${partialId}`));
-  assert.match(markup, /for Ada Lovelace, November 1, 2026 – November 10, 2026/);
-  assert.match(markup, /for Ada Lovelace, November 1, 2026 – November 15, 2026/);
+  assert.match(markup, /November 16, 2026 – November 30, 2026/);
+  assert.match(markup, /November 1, 2026 – November 15, 2026/);
+  assert.match(markup, /December 1, 2026/);
+  assert.match(markup, /November 16, 2026/);
+  assert.match(markup, /2 retained audits/);
+  assert.match(markup, /payDate=2026-12-01/);
+  assert.match(markup, /payDate=2026-11-16/);
+  assert.match(markup, /for Ada Lovelace, November 16, 2026 – November 30, 2026/);
+  const empty = renderToStaticMarkup(createElement(PayrollAuditsTable, {
+    page: { ...payrollAuditFixture, items: [], total: 0, counts: {} }, filtered: true,
+  }));
+  assert.match(empty, /No audits match these filters/);
   const records = renderToStaticMarkup(createElement(PayrollOverviewView, { page: payrollRosterFixture, payDate: "2026-11-16" }));
-  assert.doesNotMatch(records, />Dates</);
+  assert.doesNotMatch(records, />Audit period</);
 });
 
 test("Payroll defaults to Records and New audit links to the Audits view", async () => {

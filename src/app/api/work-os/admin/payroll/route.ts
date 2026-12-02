@@ -1,6 +1,7 @@
 import { after, NextResponse } from "next/server";
 import { payrollCursor, payrollError, payrollLimit, requirePayrollAdmin } from "@/lib/work-os-payroll-api";
 import { listPayrollAudits, listPayrollRoster } from "@/lib/work-os-payroll-reads";
+import type { PayrollReviewStatus } from "@/modules/work-os/payroll/contracts";
 import { drainPayrollRun, payrollRunDeps, startPayrollRun } from "@/lib/work-os-payroll-runs";
 
 export const runtime = "nodejs";
@@ -12,13 +13,21 @@ export async function GET(req: Request) {
   if ("response" in auth) return auth.response;
   try {
     const url = new URL(req.url);
-    const payDate = url.searchParams.get("payDate") ?? "";
     const view = url.searchParams.get("view");
-    const filters = { payDate, cursor: payrollCursor(url), limit: payrollLimit(url) };
-    const page = view === "audits"
-      ? await listPayrollAudits(auth.access, filters)
-      : await listPayrollRoster(auth.access, { ...filters, recordsOnly: view === "records" });
-    return NextResponse.json(page, { headers: { "Cache-Control": "no-store" } });
+    if (view === "audits") {
+      const page = await listPayrollAudits(auth.access, {
+        payDate: url.searchParams.get("payDate"),
+        q: url.searchParams.get("q"),
+        status: url.searchParams.get("status") as PayrollReviewStatus | null,
+        from: url.searchParams.get("from"),
+        through: url.searchParams.get("through"),
+        cursor: payrollCursor(url),
+        limit: payrollLimit(url),
+      });
+      return NextResponse.json(page, { headers: { "Cache-Control": "no-store" } });
+    }
+    const payDate = url.searchParams.get("payDate") ?? "";
+    return NextResponse.json(await listPayrollRoster(auth.access, { payDate, cursor: payrollCursor(url), limit: payrollLimit(url), recordsOnly: view === "records" }), { headers: { "Cache-Control": "no-store" } });
   } catch (error) { return payrollError(error); }
 }
 

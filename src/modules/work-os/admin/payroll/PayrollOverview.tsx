@@ -8,6 +8,7 @@ import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateFor
 import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollApi, payrollKeys } from "./api";
 import { PayrollOverviewView } from "./PayrollOverviewView";
+import { PayrollAuditsView } from "./PayrollAuditsView";
 import { Skeleton } from "../ui";
 import { isPayrollDate, isPayrollPayDate, payrollDefaultWindow, payrollReviewHref, payrollWorkspaceHref } from "./paths";
 
@@ -33,13 +34,15 @@ export default function PayrollOverview({ tab, newAudit, initialPayDate }: {
   const request = useRef<{ personId: string; from: string; through: string; key: string } | null>(null);
   const effectivePayDate = isPayrollDate(throughInput) ? payrollPayDateForThrough(throughInput) : payDate;
   const rosterPayDate = newAudit ? effectivePayDate : payDate;
+  const rosterEnabled = tab === "records" || newAudit;
   useEffect(() => { setPersonId(""); }, [rosterPayDate]);
   const roster = useInfiniteQuery({
-    queryKey: payrollKeys.rosterPages(rosterPayDate, newAudit ? null : tab),
-    queryFn: ({ pageParam }) => payrollApi.roster(rosterPayDate, pageParam, newAudit ? null : tab),
+    queryKey: payrollKeys.rosterPages(rosterPayDate, rosterEnabled ? (newAudit ? null : "records") : null),
+    queryFn: ({ pageParam }) => payrollApi.roster(rosterPayDate, pageParam, newAudit ? null : "records"),
     initialPageParam: null as string | null,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     staleTime: 45_000,
+    enabled: rosterEnabled,
   });
   const page = roster.data?.pages[0];
   const people = roster.data?.pages.flatMap((entry) => entry.items) ?? [];
@@ -83,21 +86,23 @@ export default function PayrollOverview({ tab, newAudit, initialPayDate }: {
         <Link aria-current={tab === "audits" ? "page" : undefined} href={payrollWorkspaceHref("audits", payDate)}>Audits</Link>
         <Link aria-current={tab === "records" ? "page" : undefined} href={payrollWorkspaceHref("records", payDate)}>Records</Link>
       </nav>
-      <form className="payroll-controls" onSubmit={(event) => {
-        event.preventDefault();
-        if (isPayrollPayDate(dateInput)) router.push(payrollWorkspaceHref(tab, dateInput, newAudit));
-      }}>
-        <label>Pay date <input type="date" required value={dateInput} onChange={(event) => setDateInput(event.target.value)} aria-describedby="payroll-date-help" /></label>
-        <button type="submit" disabled={busy || dateInput === payDate || !isPayrollPayDate(dateInput)}>Show period</button>
-        <p id="payroll-date-help" className="payroll-footnote">Use the 1st or 16th of the month.</p>
-      </form>
-      {roster.isPending ? <div className="payroll-panel payroll-roster-skeleton" role="status" aria-label="Loading payroll records">
+      {tab === "records" || newAudit ? (
+        <form className="payroll-controls" onSubmit={(event) => {
+          event.preventDefault();
+          if (isPayrollPayDate(dateInput)) router.push(payrollWorkspaceHref(tab, dateInput, newAudit));
+        }}>
+          <label>Pay date <input type="date" required value={dateInput} onChange={(event) => setDateInput(event.target.value)} aria-describedby="payroll-date-help" /></label>
+          <button type="submit" disabled={busy || dateInput === payDate || !isPayrollPayDate(dateInput)}>Show period</button>
+          <p id="payroll-date-help" className="payroll-footnote">Use the 1st or 16th of the month.</p>
+        </form>
+      ) : null}
+      {rosterEnabled && roster.isPending ? <div className="payroll-panel payroll-roster-skeleton" role="status" aria-label="Loading payroll records">
         <span className="sr-only">Loading payroll records</span>
         {[0, 1, 2, 3, 4].map((row) => <div className="payroll-roster-skeleton-row" key={row}>
           <Skeleton className="h-3 w-40" /><Skeleton className="h-3 w-24" /><Skeleton className="h-3 w-20" /><Skeleton className="h-8 w-24" />
         </div>)}
       </div> : null}
-      {roster.error ? <div className="payroll-blocker" role="alert">{roster.error.message} <button type="button" onClick={() => void roster.refetch()}>Retry</button></div> : null}
+      {rosterEnabled && roster.error ? <div className="payroll-blocker" role="alert">{roster.error.message} <button type="button" onClick={() => void roster.refetch()}>Retry</button></div> : null}
       {page && newAudit ? (
         <form className="payroll-panel payroll-audit-form" onSubmit={(event) => void startAudit(event)}>
           <h2>New audit</h2>
@@ -120,15 +125,16 @@ export default function PayrollOverview({ tab, newAudit, initialPayDate }: {
           </div>
         </form>
       ) : null}
-      {page && !newAudit ? (
+      {page && tab === "records" && !newAudit ? (
         <>
           <div className="payroll-controls">
             <label>Search <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Employee" /></label>
           </div>
-          <PayrollOverviewView page={{ ...page, items, nextCursor: roster.data?.pages.at(-1)?.nextCursor ?? null }} payDate={payDate} tab={tab} filtered={Boolean(search.trim())} />
+          <PayrollOverviewView page={{ ...page, items, nextCursor: roster.data?.pages.at(-1)?.nextCursor ?? null }} payDate={payDate} filtered={Boolean(search.trim())} />
         </>
       ) : null}
-      {roster.hasNextPage ? <div className="payroll-actions">
+      {tab === "audits" && !newAudit ? <PayrollAuditsView payDate={payDate} /> : null}
+      {rosterEnabled && roster.hasNextPage ? <div className="payroll-actions">
         <button type="button" disabled={roster.isFetchingNextPage || busy} onClick={() => void roster.fetchNextPage()}>
           {roster.isFetchingNextPage ? "Loading…" : `Load more ${newAudit ? "employees" : "records"} (${people.length} of ${page?.total ?? people.length} loaded)`}
         </button>
