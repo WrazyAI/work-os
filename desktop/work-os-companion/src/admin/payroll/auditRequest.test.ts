@@ -33,7 +33,7 @@ describe("after an audit starts", () => {
     expect(next.payDate).toBe("2026-12-01");
     expect(next.resetCursors).toBe(true);
     expect(next.tab).toBe("audits");
-    expect(next.selection).toEqual({ reviewId: "review-1", personId: "person-a", name: "Ada" });
+    expect(next.selection).toEqual({ reviewId: "review-1", personId: "person-a", name: "Ada", payDate: "2026-12-01" });
   });
 
   it("keeps the current page only when the pay date and the Audits tab both stay", () => {

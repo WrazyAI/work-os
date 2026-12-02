@@ -716,6 +716,13 @@
       "summary": "Recap filter notices stay in front of the list, filtering is instant, the in-app Recaps header has the filter, and approvals show immediately.",
       "verification": "Full Work OS suite: 1,743 tests / 1,727 passed / 16 opt-in skipped / 0 failed; Companion Vitest: 251 files / 2,198 tests passed; work-os:typecheck and companion tsc clean; rendered floating and in-app checks for toast stacking, header filter, cached toggles, and empty filtered states; DOM interaction test proves an approval leaves the list before any refetch.",
       "macosSpecific": false
+    },
+    {
+      "id": "payroll-all-audits-history",
+      "type": "feature",
+      "summary": "Payroll Audits lists every retained audit across pay dates, with employee, period and status filters, instead of only the selected period.",
+      "verification": "Work OS #276 / Agent OS #118. Full Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; payroll reads 6/6, payroll UI 23/23 and Companion payroll 9/9. work-os:typecheck, web build, Companion tsc and Vite build passed. Rendered 1280px and 390px checks show multiple pay dates, filters and a narrow table without clipped actions; the production read-only query returns 4 retained audits across Dec 16, Dec 1 (two windows) and Nov 16.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

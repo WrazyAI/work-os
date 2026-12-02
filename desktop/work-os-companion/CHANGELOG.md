@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Recaps filter instantly, the filter notice stays visible, and the in-app Recaps header has the same filter.
+- Payroll Audits now lists every audit you have run across pay periods, with filters for employee, period and status.
 
 ## 0.5.53 — 2026-12-02
 

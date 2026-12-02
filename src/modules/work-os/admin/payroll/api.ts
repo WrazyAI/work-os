@@ -2,17 +2,20 @@
 
 import { adminFetch } from "../api";
 import type {
-  Page, PayrollCitation, PayrollDayResult, PayrollEvidenceCard, PayrollFinding, PayrollReview,
-  PayrollRosterPage, PayrollRun,
+  Page, PayrollAuditFilters, PayrollAuditPage, PayrollCitation, PayrollDayResult, PayrollEvidenceCard,
+  PayrollFinding, PayrollReview, PayrollRosterPage, PayrollRun,
 } from "@/modules/work-os/payroll/contracts";
 
-/** `records`: one review per employee. `audits`: every audit for the pay
- * date. `null`: every eligible employee, for choosing who to audit. */
+/** `records`: one review per employee. `audits` is kept for the compatibility
+ * roster endpoint; the Audits tab uses `payrollApi.audits` across all periods.
+ * `null`: every eligible employee, for choosing who to audit. */
 export type PayrollListView = "records" | "audits" | null;
 
 export const payrollKeys = {
   roster: (payDate: string) => ["work-os", "admin", "payroll", "roster", payDate] as const,
   rosterPages: (payDate: string, view: PayrollListView) => ["work-os", "admin", "payroll", "roster-pages", payDate, view] as const,
+  audits: (filters: PayrollAuditFilters) => ["work-os", "admin", "payroll", "audits",
+    filters.q ?? "", filters.status ?? "", filters.from ?? "", filters.through ?? "", filters.payDate ?? ""] as const,
   review: (reviewId: string) => ["work-os", "admin", "payroll", "review", reviewId] as const,
   days: (reviewId: string) => ["work-os", "admin", "payroll", "days", reviewId] as const,
   findings: (reviewId: string, revision: number, status: string, cursor: string | null) => ["work-os", "admin", "payroll", "findings", reviewId, revision, status, cursor] as const,
@@ -22,6 +25,15 @@ export const payrollKeys = {
 export const payrollApi = {
   roster: (payDate: string, cursor: string | null = null, view: PayrollListView = null) =>
     adminFetch<PayrollRosterPage>(`/api/work-os/admin/payroll?payDate=${encodeURIComponent(payDate)}${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}${view ? `&view=${view}` : ""}`),
+  audits: (filters: PayrollAuditFilters = {}, cursor: string | null = null) => {
+    const query = new URLSearchParams({ view: "audits", limit: "25" });
+    for (const key of ["q", "status", "from", "through", "payDate"] as const) {
+      const value = filters[key];
+      if (value) query.set(key, value);
+    }
+    if (cursor) query.set("cursor", cursor);
+    return adminFetch<PayrollAuditPage>(`/api/work-os/admin/payroll?${query}`);
+  },
   review: (reviewId: string) => adminFetch<PayrollReview>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}`),
   days: (reviewId: string, cursor: string | null = null) =>
     adminFetch<Page<PayrollDayResult>>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/days?limit=100${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`),

@@ -1,5 +1,5 @@
 import { resolvePayrollPeriod } from "../../src/lib/work-os-payroll-period";
-import type { PayrollReview, PayrollRosterPage } from "../../src/modules/work-os/payroll/contracts";
+import type { PayrollAuditPage, PayrollReview, PayrollRosterPage } from "../../src/modules/work-os/payroll/contracts";
 
 export function payrollReviewFixture(over: Partial<PayrollReview> = {}): PayrollReview {
   const period = resolvePayrollPeriod("2026-11-16", "UTC");
@@ -32,4 +32,26 @@ export const payrollRosterFixture: PayrollRosterPage = {
   }],
   total: 1, nextCursor: null, period: resolvePayrollPeriod("2026-11-16", "UTC"),
   counts: { ready: 1, confirmed: 3, approved: 0 },
+};
+
+export const payrollAuditFixture: PayrollAuditPage = {
+  items: [
+    {
+      reviewId: "95000000-0000-4000-8000-000000000002",
+      personId: "20000000-0000-4000-8000-000000000001",
+      displayName: "Ada Lovelace", active: true, status: "needs_review",
+      payDate: "2026-12-01", window: { from: "2026-11-16", through: "2026-11-30" },
+      analysisStatus: "done", analysisRevision: 4,
+      totals: { recorded: 370, eligibleTracked: 350, outside: 20, break: 20, inactivity: 45, held: 0, manualExcluded: 0, recommended: 285, approved: 0 },
+    },
+    {
+      reviewId: "95000000-0000-4000-8000-000000000003",
+      personId: "20000000-0000-4000-8000-000000000001",
+      displayName: "Ada Lovelace", active: true, status: "approved",
+      payDate: "2026-11-16", window: { from: "2026-11-01", through: "2026-11-15" },
+      analysisStatus: "done", analysisRevision: 9,
+      totals: { recorded: 370, eligibleTracked: 350, outside: 20, break: 20, inactivity: 45, held: 0, manualExcluded: 0, recommended: 285, approved: 285 },
+    },
+  ],
+  total: 2, nextCursor: null, counts: { needs_review: 1, approved: 1 },
 };
