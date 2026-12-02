@@ -3726,3 +3726,396 @@
    auto-growing field, a kbd send hint, and a send button that arms
    from quiet neutral to signal green.
    ========================================================================== */
+
+/* ============================================================================
+   Plan your day — the daily brief
+   The goal is the day's headline, not a form field. A date rail owns the left
+   edge; the writing surface owns the centre; the footer states the next move.
+   The header and footer stay fixed while the body is the only scroll region.
+   ========================================================================== */
+.planning-session--brief {
+  width: min(calc(100% - 32px), 700px);
+  max-height: min(86vh, 800px);
+  max-height: min(86dvh, 800px);
+  border-radius: 20px;
+  background: var(--surface-raised);
+}
+.planning-session--brief > header {
+  flex: none;
+  padding: 20px 22px 14px 28px;
+  border-bottom: 0;
+  background: var(--surface-raised);
+}
+.planning-session--brief > header > div {
+  gap: 0;
+  margin-right: auto;
+}
+.planning-session--brief > header small {
+  gap: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 620;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.planning-session--brief > header small::before { display: none; }
+.planning-brief-dot {
+  width: 7px;
+  height: 7px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+  background: var(--signal-deep);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--signal) 14%, transparent);
+}
+.planning-session--brief > header h2 {
+  margin-top: 6px;
+  font-size: 23px;
+  font-weight: 680;
+  letter-spacing: -.04em;
+}
+.planning-session--brief > header button {
+  width: 36px;
+  height: 36px;
+}
+.planning-session--brief > header .planning-back { margin-right: 6px; }
+
+.planning-session--brief .planning-session-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 112px minmax(0, 1fr);
+  align-items: stretch;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.planning-brief-margin {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 18px 18px 30px;
+  border-right: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 42%, var(--surface-raised));
+}
+.planning-brief-margin-label {
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+}
+.planning-brief-day {
+  margin-top: 12px;
+  color: var(--ink);
+  font-size: 54px;
+  font-weight: 280;
+  letter-spacing: -.07em;
+  line-height: .9;
+  font-variant-numeric: tabular-nums;
+}
+.planning-brief-month {
+  margin-top: 7px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+.planning-brief-rule {
+  width: 1px;
+  flex: 1;
+  min-height: 44px;
+  margin-top: 20px;
+  background: linear-gradient(var(--line-strong), transparent);
+  transform-origin: top;
+  animation: planning-brief-rule 520ms var(--ease-product, cubic-bezier(.2, .8, .2, 1)) 80ms both;
+}
+.planning-brief-content {
+  min-width: 0;
+  padding: 18px 28px 30px 32px;
+}
+.planning-brief-prompt {
+  display: block;
+  margin-top: 6px;
+  color: var(--ink);
+  font-size: 28px;
+  font-weight: 620;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+.planning-brief-field {
+  margin-top: 16px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line-strong);
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.planning-brief-field:focus-within {
+  border-color: var(--signal-deep);
+  box-shadow: 0 1px 0 var(--signal-deep);
+}
+.planning-brief-field textarea {
+  display: block;
+  width: 100%;
+  min-height: 132px;
+  padding: 0;
+  resize: none;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 470;
+  line-height: 1.62;
+  letter-spacing: -.012em;
+}
+.planning-brief-field textarea::placeholder { color: var(--faint); }
+.planning-brief-field textarea:focus {
+  outline: none;
+  border: 0;
+  box-shadow: none;
+}
+.planning-brief-field textarea:disabled { color: var(--muted); }
+
+/* The Loom source is a source line, not a second card competing with the brief. */
+.planning-session--brief .planning-loom {
+  margin-top: 24px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.planning-session--brief .planning-loom-toggle {
+  min-height: 48px;
+  padding: 14px 0 0;
+}
+.planning-session--brief .planning-loom-toggle-label > svg {
+  width: 34px;
+  height: 34px;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--muted);
+}
+.planning-session--brief .planning-loom-toggle-action {
+  color: var(--signal-deep);
+  font-size: 10.5px;
+  font-weight: 720;
+}
+.planning-session--brief .planning-loom-panel {
+  margin-top: 12px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+}
+
+/* The review is one document on the brief's page, not a card inside a card. */
+.planning-session--brief .planning-review {
+  margin-top: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+.planning-brief-review-heading {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.planning-brief-review-title {
+  margin: 0;
+  color: var(--ink);
+  font-size: 26px;
+  font-weight: 640;
+  letter-spacing: -.045em;
+  line-height: 1.2;
+}
+.planning-session--brief .planning-review-head { align-items: flex-start; }
+.planning-session--brief .planning-document-summary-row { margin: 16px 0 0; }
+.planning-session--brief .planning-document-summary {
+  max-width: 56ch;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.65;
+  letter-spacing: -.005em;
+}
+.planning-session--brief .planning-review article {
+  grid-template-columns: 34px minmax(0, 1fr);
+  gap: 10px;
+  padding: 18px 0 20px;
+  border-top: 1px solid var(--line);
+}
+.planning-session--brief .planning-review article:first-of-type {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.planning-session--brief .planning-review-index {
+  width: auto;
+  height: auto;
+  background: transparent;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.planning-session--brief .planning-document-title {
+  font-size: 14px;
+  font-weight: 710;
+  letter-spacing: -.015em;
+}
+.planning-session--brief .planning-document-objective {
+  margin-top: 5px;
+  color: var(--ink-soft);
+  font-size: 13px;
+  line-height: 1.55;
+}
+.planning-session--brief .planning-review article small {
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 650;
+  letter-spacing: 0;
+  text-transform: none;
+}
+.planning-session--brief .planning-document-criteria {
+  margin-top: 4px;
+  font-size: 11.5px;
+  line-height: 1.5;
+}
+.planning-session--brief .planning-document-line { padding-left: 15px; }
+.planning-session--brief .planning-document-line::before {
+  content: "✓";
+  left: 2px;
+  color: var(--signal-deep);
+  font-size: 10px;
+}
+.planning-session--brief .planning-feedback-hint {
+  margin-top: 14px;
+  padding: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: 11px;
+}
+.planning-session--brief .planning-status {
+  border-radius: 10px;
+  font-size: 11.5px;
+}
+.planning-session--brief .planning-clarifications { margin-top: 18px; }
+
+/* The footer states the next move; the hint never floats between buttons. */
+.planning-session--brief > footer.planning-brief-footer {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: 18px;
+  padding: 14px 24px 16px 30px;
+  border-top: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 54%, var(--surface-raised));
+}
+.planning-brief-hint {
+  max-width: 340px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+.planning-brief-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+.planning-brief-actions > button {
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, transform 150ms ease;
+}
+.planning-brief-actions > button:focus-visible {
+  outline: 2px solid var(--signal-strong);
+  outline-offset: 2px;
+}
+.planning-brief-actions > button:not(:disabled):active { transform: translateY(1px); }
+.planning-brief-actions > button.secondary {
+  border-color: var(--line);
+  background: var(--white);
+  color: var(--ink-soft);
+}
+.planning-brief-actions > button.secondary:hover:not(:disabled) {
+  border-color: var(--line-strong);
+  background: var(--inset);
+  color: var(--ink);
+}
+.planning-brief-actions > button.primary {
+  border-color: transparent;
+  background: var(--signal);
+  color: var(--ink-on-signal);
+  box-shadow: 0 3px 10px rgba(143, 203, 64, .2);
+}
+.planning-brief-actions > button.primary:hover:not(:disabled) {
+  box-shadow: 0 6px 18px rgba(117, 187, 56, .24);
+}
+.planning-brief-actions > button:disabled {
+  border-color: var(--line);
+  background: var(--surface);
+  color: var(--muted);
+  box-shadow: none;
+  opacity: 1;
+  cursor: not-allowed;
+}
+.planning-brief-actions > button.primary:disabled {
+  border-color: rgba(143, 203, 64, .4);
+  background: rgba(168, 241, 91, .16);
+}
+.planning-brief-actions > button[aria-busy="true"]:disabled {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  cursor: progress;
+}
+.planning-brief-actions > button.primary[aria-busy="true"]:disabled {
+  border-color: #a6e852;
+  background: var(--signal);
+  color: #141611;
+  box-shadow: 0 3px 10px rgba(143, 203, 64, .2);
+}
+.planning-brief-actions > button.secondary[aria-busy="true"]:disabled {
+  border-color: var(--line-strong);
+  background: var(--inset);
+  color: var(--ink);
+}
+@keyframes planning-brief-rule {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+
+@media (max-width: 660px) {
+  .planning-session--brief .planning-session-body {
+    display: block;
+    padding-inline: 0;
+  }
+  .planning-brief-margin { display: none; }
+  .planning-brief-content { padding: 16px 18px 24px; }
+  .planning-session--brief > header { padding: 18px 18px 12px 20px; }
+  .planning-brief-prompt { font-size: 24px; }
+  .planning-brief-review-title { font-size: 23px; }
+  .planning-session--brief > footer.planning-brief-footer {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: wrap;
+    padding: 12px 16px 14px 18px;
+  }
+  .planning-brief-hint { max-width: none; }
+  .planning-brief-actions { flex-wrap: wrap; justify-content: flex-end; }
+  .planning-brief-actions > button { flex: 1 1 calc(50% - 3px); }
+  .planning-brief-actions > button.primary { flex-basis: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .planning-brief-rule { animation: none; }
+}

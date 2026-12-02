@@ -146,7 +146,11 @@ export function TaskFocusDetails({ text, provenance, date, historical, plan, tas
           {planGroups.total > 0 ? <FocusPlanList groups={planGroups.groups} expandedIds={expandedIds} onToggle={toggleGroup} /> : <p className="task-focus-plan-empty">{plan ? "No items were selected for this plan." : "Your focus is available above."}</p>}
         </section>
       </div>
-      {!historical && <footer><button type="button" onClick={() => dismiss(onEdit)}>Edit focus</button></footer>}
+      <footer>
+        {historical
+          ? <button type="button" onClick={() => dismiss()}>Close</button>
+          : <button type="button" onClick={() => dismiss(onEdit)}>Edit focus</button>}
+      </footer>
     </dialog>}
   </>;
 }

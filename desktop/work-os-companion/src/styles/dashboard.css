@@ -1840,3 +1840,118 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .task-focus-plan-chevron { grid-area: chevron; }
   .task-focus-subtask-more { margin-left: 12px; }
 }
+
+/* ============================================================================
+   Focus dialog — pinned header and footer, body-only scroll
+   A long plan must never run flush into the rounded bottom edge. The dialog
+   owns the height; the body is the single scroll region; historical days keep
+   a quiet footer so the record ends on a deliberate edge instead of mid-row.
+   ========================================================================== */
+.task-focus-dialog {
+  max-height: min(86vh, 800px);
+  max-height: min(86dvh, 800px);
+}
+.task-focus-dialog > header { padding: 22px 28px 16px; }
+.task-focus-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 16px 28px 26px;
+}
+.task-focus-statement { padding: 20px 22px; }
+.task-focus-statement p { margin: 14px 0 12px; font-size: 18px; }
+.task-focus-target {
+  border: 1px solid var(--dash-line);
+  background: var(--dash-card-solid);
+}
+.task-focus-dialog footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 14px 28px 18px;
+}
+.task-focus-dialog footer button {
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 9px;
+}
+
+/* A short fade at the scrollport edge makes the cut row read as "more below"
+   instead of a clipped record. It sits above the pinned footer and never
+   blocks the plan's own controls. */
+.task-focus-dialog-body { position: relative; }
+.task-focus-dialog-body::after {
+  content: "";
+  position: sticky;
+  bottom: 0;
+  display: block;
+  height: 16px;
+  margin: 0 -28px -26px;
+  background: linear-gradient(transparent, var(--dash-card-solid));
+  pointer-events: none;
+}
+
+/* The subtask state belongs to the subtask, not to the far edge of the list.
+   On a wide row it follows the title; on a phone it sits beneath the title,
+   matching the parent row's recorded-state placement. */
+.task-focus-subtask > span:nth-child(2) {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.task-focus-subtask > small {
+  margin-left: 0;
+}
+@media (max-width: 560px) {
+  .task-focus-subtask {
+    display: grid;
+    grid-template-columns: 20px minmax(0, 1fr);
+    grid-template-areas: "mark copy" "mark state";
+    align-items: start;
+    column-gap: 9px;
+    row-gap: 1px;
+  }
+  .task-focus-subtask-mark {
+    grid-area: mark;
+    margin-top: 1px;
+  }
+  .task-focus-subtask > span:nth-child(2) {
+    grid-area: copy;
+  }
+  .task-focus-subtask > small {
+    grid-area: state;
+    justify-self: start;
+  }
+}
+
+/* Frosted scroll edges: the body softens into a short blur band where it
+   passes under the pinned header and footer, instead of meeting a hard rule. */
+.task-focus-dialog > header,
+.task-focus-dialog footer {
+  position: relative;
+  z-index: 3;
+}
+.task-focus-dialog > header::after,
+.task-focus-dialog footer::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 16px;
+  pointer-events: none;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+}
+.task-focus-dialog > header::after {
+  bottom: -16px;
+  mask-image: linear-gradient(to bottom, #000, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, #000, transparent);
+}
+.task-focus-dialog footer::before {
+  top: -16px;
+  mask-image: linear-gradient(to top, #000, transparent);
+  -webkit-mask-image: linear-gradient(to top, #000, transparent);
+}
+
+/* The frosted band is the edge; no hard rule sits between the header/footer
+   and the scrolling record. */
+.task-focus-dialog > header { border-bottom: 0; }
+.task-focus-dialog footer { border-top: 0; }

@@ -763,7 +763,7 @@ assert.match(lateHelper, /export function lateReasonRequired/);
 assert.match(lateHelper, /PROLONGED_ABSENCE_MINUTES = 30/);
 
 // ── SOD goals materialize as local Work OS tasks and subtasks ──
-assert.match(planner, /planning-materialize-hint/);
+assert.match(planner, /planning-brief-hint/);
 assert.match(planner, /Confirming creates \$\{taskCopy\} with \$\{subtaskCopy\}\./);
 const localTaskSurfaces = read("src/taskSurfaces.tsx");
 assert.match(localTaskSurfaces, /export function taskSourceLabel/);

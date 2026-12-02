@@ -20,7 +20,12 @@
 
 The focus strip opens a centered, labelled dialog containing the selected day's
 full focus and its provenance, followed by the selected plan's parent items and
-their subtasks when a plan exists. Each parent is a disclosure: its subtasks sit
+their subtasks when a plan exists. The dialog is a pinned shell: its header and
+footer stay put, the body is the only scroll region, and a short fade at the
+scrollport edge makes a long plan read as "more below" rather than a clipped
+record. Current-day focus ends with `Edit focus`; historical focus is read-only
+and ends with a quiet `Close` footer, so the record always has a fixed bottom
+edge. Each parent is a disclosure: its subtasks sit
 nested beneath it, the parent is collapsed by default, and it states its recorded
 plan state plus progress through its subtasks. When the current task page does
 not carry a plan-linked task row (the plan can exceed the day page), the plan
@@ -34,8 +39,7 @@ body is the scroll region: it spans the dialog's full width, the header and
 footer stay fixed, and its thin themed scrollbar sits at the dialog's edge
 rather than inside the content column. The strip's existing review and retry
 buttons retain their own actions; a visible details trigger supports keyboard
-access and the focus sentence remains a convenience press target. Current-day focus offers Edit
-focus, while historical focus is read-only. Escape, the close control, and a
+access and the focus sentence remains a convenience press target. Escape, the close control, and a
 backdrop press dismiss the dialog and restore focus; long text wraps, the body
 scrolls within the viewport, and the header and footer stay put. The dialog
 arrives and leaves with the shared small translation and fade, and disclosures

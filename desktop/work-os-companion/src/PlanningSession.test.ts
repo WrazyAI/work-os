@@ -20,10 +20,10 @@ describe("PlanningSession footer gating", () => {
   it("requires Build before Confirm can appear", () => {
     const markup = renderToStaticMarkup(createElement(PlanningSession, props));
     expect(markup).toContain("Plan your day");
-    expect(markup).toContain("What should today");
-    expect(markup).toContain("plan focus on?");
+    expect(markup).toContain("What is today for?");
     expect(markup).toContain("Build my plan");
-    expect(markup).toContain("Refine plan");
+    // Refine belongs to the drafted review, not the input view.
+    expect(markup).not.toContain("Refine plan");
     expect(markup).toContain("disabled");
     expect(markup).not.toContain("Confirm my day");
     expect(markup).not.toContain("Annotation");
@@ -136,9 +136,12 @@ describe("PlanningSession two-view flow", () => {
 
   it("opens on the input view without the removed helper copy", () => {
     const markup = renderToStaticMarkup(createElement(PlanningSession, props));
-    expect(markup).toContain('class="planning-session-body is-compose"');
-    expect(markup).toContain("What should today");
+    expect(markup).toContain('class="planning-session-body is-compose planning-brief-body"');
+    expect(markup).toContain("What is today for?");
     expect(markup).toContain("Build my plan");
+    // The brief's date rail and prompt are the input view's structure.
+    expect(markup).toContain("planning-brief-margin");
+    expect(markup).toContain("The day");
     // The drafted plan is its own view: the input view never renders the
     // review screen or the back control that returns from it.
     expect(markup).not.toContain("Review commitments");
