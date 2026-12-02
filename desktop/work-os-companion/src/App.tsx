@@ -2202,7 +2202,11 @@ export default function App() {
    * switch is never the only visible effect. */
   const openRecapInEmployeeView = () => {
     setNotificationsOpen(false);
-    void setWorkspaceMode("employee").then((result) => { if (result.ok) openGoalComposer(); });
+    void setWorkspaceMode("employee").then((result) => {
+      if (!result.ok) return;
+      setView("day");
+      openGoalComposer();
+    });
   };
   const openEodDayInEmployeeView = (day: OutstandingEodDay) => {
     setNotificationsOpen(false);
