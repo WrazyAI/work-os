@@ -1,0 +1,59 @@
+import { getPool } from "@/lib/db/pool";
+import { todayIso } from "@/lib/work-os-dates";
+import { listPersonTaskPage } from "@/lib/work-os-tasks";
+import { workOsOrganizationOwnerId, type WorkOsAccess } from "@/lib/work-os-api";
+import { memoryNotificationKey, overdueNotificationKey } from "@/modules/work-os/engagement";
+
+/** The bell's aggregate rows need the complete current key set, not the page
+ * the panel happens to have loaded. Bound the projection so one query cannot
+ * walk an unbounded backlog. */
+export const NOTIFICATION_KEY_LIMIT = 500;
+
+export interface CurrentNotificationKeys {
+  memory: string[];
+  overdue: string[];
+  truncated: boolean;
+}
+
+export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise<CurrentNotificationKeys> {
+  if (!access.personId) throw new Error("Work OS person mapping required");
+  const personId = access.personId;
+  const pool = getPool();
+  const memoryRows = await pool.query<{ id: string }>(`
+    select id
+      from work_memory_items
+     where organization_id=$1 and person_id=$2
+       and kind='profile_fact' and review_status='candidate'
+     order by occurred_at desc
+     limit $3
+  `, [access.organizationId, personId, NOTIFICATION_KEY_LIMIT]);
+  const memory = memoryRows.rows.map((row) => memoryNotificationKey(String(row.id)));
+
+  const sortDate = todayIso();
+  const overdue: string[] = [];
+  let cursor: string | null = null;
+  let truncated = false;
+  do {
+    const page = await listPersonTaskPage(workOsOrganizationOwnerId(access), access.organizationId, personId, {
+      completed: "false",
+      finderStatus: "overdue",
+      order: "due_desc",
+      sortDate,
+      cursor,
+      limit: 50,
+    });
+    for (const task of page.tasks) {
+      if (task.completed === true) continue;
+      const dueDate = String(task.due_date ?? "").slice(0, 10);
+      if (!dueDate || dueDate >= sortDate) continue;
+      overdue.push(overdueNotificationKey(String(task.id), dueDate));
+      if (overdue.length >= NOTIFICATION_KEY_LIMIT) {
+        truncated = true;
+        break;
+      }
+    }
+    cursor = page.nextCursor;
+  } while (cursor && !truncated);
+
+  return { memory, overdue, truncated };
+}

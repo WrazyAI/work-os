@@ -46,6 +46,7 @@ import { createOttoAudioRequester, installOttoAudioRequester, onOttoAudioStop, o
 import { DAY_STALE_MS, ONBOARDING_STALE_MS, workOsKeys, workOsQueryClient } from "./queryClient";
 import { decideActivityIntervalReview, decideRecapNextStep, deliverActivityIntervalPrompt, dismissRecapNextSteps, ensureActivityIntervalReview, fetchDay, fetchLatestActivityInterval, fetchOnboarding, fetchRecapNextSteps, fetchTaskDetails, readRecapNextStep, useLatestActivityIntervalQuery } from "./workOsQueries";
 import { recapSurfaceDecision, scopedPendingRecap, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, type RecapWatermark, type RecapQueueBubbleState } from "./notificationsLogic";
+import { engagementPromptKey, recordCompanionPresence, recordPromptEvent } from "./engagement";
 import { RecapQueueBubble } from "./RecapQueueBubble";
 import { resolveDashboardShift } from "./dashboardModel";
 import { type FiledProposalRow, type NavigatePage, type PendingToolReview, type ProposedOperation, type ToolCallResult, attachFiledProposals, disableDecidedOperations, fileApprovedOperations, filedProposalGroups, isBatchToolOp, isPlanImportOp, isDisplayToolOp, isMutatingToolOp, mergeToolResults, normalizeInterpretation, partialFilingMessage, sameToolCall, skipBatchOperation, toolCallKey } from "./interpretation";
@@ -187,8 +188,23 @@ async function requestNotificationPermissionOnce(): Promise<boolean> {
   }
 }
 
-function fireNotification(nudge: CompanionNudge, permission: boolean): void {
-  if (!permission) return;
+type NotificationEngagement = {
+  promptKey: string;
+  subjectKind: string;
+  localDate?: string | null;
+};
+
+function fireNotification(nudge: CompanionNudge, permission: boolean, engagement: NotificationEngagement): void {
+  const base = {
+    promptKey: engagement.promptKey,
+    subjectKind: engagement.subjectKind,
+    localDate: engagement.localDate ?? null,
+    surface: "desktop_toast" as const,
+  };
+  if (!permission) {
+    recordPromptEvent("prompt.permission_denied", { ...base, permissionState: "denied" });
+    return;
+  }
   try {
     if (navigator.userAgent.includes("Windows")) {
       // Windows toasts support click-to-focus through the local notify_focus
@@ -197,11 +213,35 @@ function fireNotification(nudge: CompanionNudge, permission: boolean): void {
         title: nudge.title,
         body: nudge.body,
         target: nudge.kind === "hourly" ? "avatar" : nudge.kind === "eod" ? "eod" : "main",
-      }).catch(() => { sendNotification({ title: nudge.title, body: nudge.body }); });
+      }).then(() => {
+        recordPromptEvent("prompt.fired", { ...base, permissionState: "granted" });
+      }).catch((error) => {
+        try {
+          sendNotification({ title: nudge.title, body: nudge.body });
+          recordPromptEvent("prompt.failed", {
+            ...base,
+            permissionState: "granted",
+            metadata: { fallbackDelivered: true, errorName: error instanceof Error ? error.name : "unknown" },
+          });
+        } catch (fallbackError) {
+          recordPromptEvent("prompt.failed", {
+            ...base,
+            permissionState: "granted",
+            metadata: { fallbackDelivered: false, errorName: fallbackError instanceof Error ? fallbackError.name : "unknown" },
+          });
+        }
+      });
       return;
     }
     sendNotification({ title: nudge.title, body: nudge.body });
-  } catch { /* best effort */ }
+    recordPromptEvent("prompt.fired", { ...base, permissionState: "granted" });
+  } catch (error) {
+    recordPromptEvent("prompt.failed", {
+      ...base,
+      permissionState: "granted",
+      metadata: { errorName: error instanceof Error ? error.name : "unknown" },
+    });
+  }
 }
 
 export default function AvatarApp(): React.ReactElement {
@@ -990,6 +1030,42 @@ export default function AvatarApp(): React.ReactElement {
       document.removeEventListener("visibilitychange", onVisibility);
     };
   }, [win]);
+
+  /* Presence is a visible-window fact, not a notification. Open once when the
+     avatar becomes visible, heartbeat while it stays visible, and close when
+     it hides. A crash leaves the last heartbeat; the admin read treats a
+     stale row as closed. */
+  const presenceOpenRef = useRef(false);
+  useEffect(() => {
+    if (!isTauri() || avatarFixture) return;
+    if (!avatarSessionPresent) {
+      if (presenceOpenRef.current) {
+        presenceOpenRef.current = false;
+        void recordCompanionPresence("close", { closeReason: "user_hidden" });
+      }
+      return;
+    }
+    if (avatarVisible === true) {
+      if (!presenceOpenRef.current) {
+        presenceOpenRef.current = true;
+        void recordCompanionPresence("open");
+      }
+      const timer = window.setInterval(() => void recordCompanionPresence("heartbeat"), 60_000);
+      return () => window.clearInterval(timer);
+    }
+    if (avatarVisible === false && presenceOpenRef.current) {
+      presenceOpenRef.current = false;
+      void recordCompanionPresence("close", { closeReason: "user_hidden" });
+    }
+  }, [avatarVisible, avatarFixture, avatarSessionPresent]);
+
+  /* Best-effort clean exit. A crash leaves only the last heartbeat and the
+   * server caps that session at the stale grace. */
+  useEffect(() => () => {
+    if (!presenceOpenRef.current) return;
+    presenceOpenRef.current = false;
+    void recordCompanionPresence("close", { closeReason: "app_exit" });
+  }, []);
 
   /* Avatar-first delivery. It runs while the window is visible; a hidden
      avatar releases its lease and lets main's fallback take over. Personal mode
@@ -1877,7 +1953,7 @@ export default function AvatarApp(): React.ReactElement {
           finally { setActivityPreparing(false); }
           try {
             if (sessionRevision !== daySessionRevision.current) return;
-            const { delivered } = await deliverActivityIntervalPrompt(ensuredResult, nudge.key, facts.nextPromptAt);
+            const { delivered, slotKey } = await deliverActivityIntervalPrompt(ensuredResult, nudge.key, facts.nextPromptAt);
             if (sessionRevision !== daySessionRevision.current) return;
             if (!delivered || notifiedKeys.current.has(nudge.key)) return;
             notifiedKeys.current.add(nudge.key);
@@ -1885,7 +1961,11 @@ export default function AvatarApp(): React.ReactElement {
             if (recap) {
               void workOsQueryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervalLatest() });
             } else {
-              fireNotification(nudge, notificationPermission.current);
+              fireNotification(nudge, notificationPermission.current, {
+                promptKey: slotKey ? engagementPromptKey("recap", slotKey) : `check_in:${facts.shiftDate}:${facts.nextPromptAt ?? nudge.key}`,
+                subjectKind: slotKey ? "recap" : "check_in",
+                localDate: facts.shiftDate,
+              });
             }
             setMissed(false);
             // A ready recap surfaces as the collapsed bubble; the chat window
@@ -1900,7 +1980,11 @@ export default function AvatarApp(): React.ReactElement {
       }
       notifiedKeys.current.add(nudge.key);
       writeJson(NOTIFIED_KEY, [...notifiedKeys.current].slice(-80));
-      fireNotification(nudge, notificationPermission.current);
+      fireNotification(nudge, notificationPermission.current, {
+        promptKey: nudge.kind === "eod" ? engagementPromptKey("eod", facts.shiftDate) : `clock_in:${facts.shiftDate}`,
+        subjectKind: nudge.kind === "eod" ? "eod" : "clock_in",
+        localDate: facts.shiftDate,
+      });
     }
   }, [facts.loaded, facts.promptRequired, facts.nextPromptAt, facts.shiftDate, facts.promptKind, facts.sessionState, facts.shiftEndsAt, facts.eodSubmitted, connected, eodAlertNow, clockInAlertNow, promptDueNow]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -1955,7 +2039,18 @@ export default function AvatarApp(): React.ReactElement {
       writeJson(SNOOZE_KEY, { count: nextCount, until });
       setSnoozeCount(nextCount);
       setSnoozeReplayId((value) => value + 1);
-      fireNotification({ kind: "hourly", key: `snooze-${until}`, title: "Update still due", body: "A few words is all it takes." }, notificationPermission.current);
+      recordPromptEvent("prompt.snoozed", {
+        promptKey: `check_in:${facts.shiftDate}:${facts.nextPromptAt ?? "now"}`,
+        subjectKind: "check_in",
+        surface: "avatar_bubble",
+        localDate: facts.shiftDate,
+        metadata: { snoozeCount: nextCount, until },
+      });
+      fireNotification({ kind: "hourly", key: `snooze-${until}`, title: "Update still due", body: "A few words is all it takes." }, notificationPermission.current, {
+        promptKey: `check_in:${facts.shiftDate}:snooze-${until}`,
+        subjectKind: "check_in",
+        localDate: facts.shiftDate,
+      });
     }
   }, [now, facts.promptRequired, missed]);
 
@@ -2293,26 +2388,53 @@ export default function AvatarApp(): React.ReactElement {
   }, [chat, scheduleNextStepsSettle, updateNextStepsEntry]);
 
   const openEodReview = useCallback(async (): Promise<void> => {
+    const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
+    recordPromptEvent("prompt.clicked", {
+      promptKey: engagementPromptKey("eod", date),
+      subjectKind: "eod",
+      surface: "avatar_panel",
+      localDate: facts.shiftDate,
+      idempotencyKey: `prompt-clicked:eod:${date}`,
+    });
     void emit("work-os://avatar-open-eod");
     await invoke("focus_main").catch(() => undefined);
     await toggleExpanded(false);
-  }, [toggleExpanded]);
+  }, [toggleExpanded, facts.shiftDate]);
 
   // "Set today's goal" on the agenda bubble: hand the employee to the main
   // window's SOD planning modal instead of making them type in the chat first.
   const openGoalPlan = useCallback(async (): Promise<void> => {
+    const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
+    recordPromptEvent("prompt.clicked", {
+      promptKey: engagementPromptKey("sod", date),
+      subjectKind: "sod",
+      surface: "avatar_panel",
+      localDate: facts.shiftDate,
+      idempotencyKey: `prompt-clicked:sod:${date}`,
+    });
     void emit("work-os://avatar-open-plan");
     await invoke("focus_main").catch(() => undefined);
     await toggleExpanded(false);
-  }, [toggleExpanded]);
+  }, [toggleExpanded, facts.shiftDate]);
 
   // "View in app" on the Recent activity header opens the dock's Recaps tab,
   // where the same recaps live beneath the daily goal.
   const openFocusInApp = useCallback(async (): Promise<void> => {
+    const interval = latestRecapQuery.data?.interval;
+    if (interval) {
+      recordPromptEvent("prompt.clicked", {
+        promptKey: engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`),
+        subjectKind: "recap",
+        subjectId: interval.id,
+        surface: "avatar_panel",
+        localDate: facts.shiftDate,
+        idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
+      });
+    }
     void emit("work-os://avatar-open-focus");
     await invoke("focus_main").catch(() => undefined);
     await toggleExpanded(false);
-  }, [toggleExpanded]);
+  }, [toggleExpanded, latestRecapQuery.data?.interval, facts.shiftDate]);
 
   /** The post-approval bubble's one action: open the floating recaps queue. */
   const openUnapprovedRecaps = useCallback((): void => {
@@ -2954,6 +3076,43 @@ export default function AvatarApp(): React.ReactElement {
   const currentPromptToken = dismissibleKind === "eod" ? eodDismissalToken : dismissibleKind === "agenda" ? agendaDismissalToken : null;
   const promptDismissed = dismissibleKind !== null && currentPromptToken !== null && isPromptDismissed(promptDismissals, dismissibleKind, currentPromptToken, promptDay);
   const recapDismissed = isPromptDismissed(promptDismissals, "recap", recapDismissalToken, promptDay);
+  const shownPromptRef = useRef<Set<string>>(new Set());
+  // An in-app bubble is a delivery surface too. Record the impression once per
+  // prompt instance, never on every five-second tick.
+  useEffect(() => {
+    if (!attentionDue || promptDismissed || avatarVisible !== true) return;
+    const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
+    const kind = contextualPrompt.kind;
+    const promptKey = kind === "agenda"
+      ? engagementPromptKey("sod", date)
+      : kind === "eod"
+        ? engagementPromptKey("eod", date)
+        : `check_in:${date}:${facts.nextPromptAt ?? "now"}`;
+    if (shownPromptRef.current.has(promptKey)) return;
+    shownPromptRef.current.add(promptKey);
+    recordPromptEvent("prompt.shown", {
+      promptKey,
+      subjectKind: kind === "agenda" ? "sod" : kind === "eod" ? "eod" : "check_in",
+      surface: "avatar_bubble",
+      localDate: date,
+      metadata: { promptKind: kind },
+    });
+  }, [attentionDue, promptDismissed, contextualPrompt.kind, facts.shiftDate, facts.nextPromptAt, avatarVisible]);
+  useEffect(() => {
+    const interval = latestRecapQuery.data?.interval;
+    if (!interval || avatarVisible !== true || recapDismissed) return;
+    const promptKey = engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`);
+    if (shownPromptRef.current.has(promptKey)) return;
+    shownPromptRef.current.add(promptKey);
+    recordPromptEvent("prompt.shown", {
+      promptKey,
+      subjectKind: "recap",
+      subjectId: interval.id,
+      surface: "avatar_bubble",
+      localDate: facts.shiftDate,
+      metadata: { revision: interval.revision ?? null },
+    });
+  }, [latestRecapQuery.data?.interval, avatarVisible, recapDismissed, facts.shiftDate]);
   const dismissPromptFor = useCallback((kind: DismissiblePromptKind, token: string) => {
     setPromptDismissals((current) => {
       const next = dismissPrompt(current, kind, token, promptDay);
@@ -2962,8 +3121,17 @@ export default function AvatarApp(): React.ReactElement {
     });
   }, [promptDay]);
   const dismissCurrentPrompt = useCallback(() => {
-    if (dismissibleKind && currentPromptToken) dismissPromptFor(dismissibleKind, currentPromptToken);
-  }, [dismissibleKind, currentPromptToken, dismissPromptFor]);
+    if (!dismissibleKind || !currentPromptToken) return;
+    recordPromptEvent("prompt.dismissed", {
+      promptKey: dismissibleKind === "eod"
+        ? engagementPromptKey("eod", facts.shiftDate || new Date().toISOString().slice(0, 10))
+        : engagementPromptKey("sod", facts.shiftDate || new Date().toISOString().slice(0, 10)),
+      subjectKind: dismissibleKind === "eod" ? "eod" : "sod",
+      surface: "avatar_bubble",
+      localDate: facts.shiftDate,
+    });
+    dismissPromptFor(dismissibleKind, currentPromptToken);
+  }, [dismissibleKind, currentPromptToken, dismissPromptFor, facts.shiftDate]);
   const promptTurnId = attentionDue && !promptDismissed ? `prompt:${facts.shiftDate}:${contextualPrompt.kind}:${facts.nextPromptAt ?? facts.sessionState ?? "now"}` : null;
   // The recap the compact bubble and the chat card treat as current: the live
   // one from the nudge, or the latest undecided recap already in the chat.
@@ -3016,14 +3184,18 @@ export default function AvatarApp(): React.ReactElement {
       promptDismissalToken("recap", { day: recapDay, recapWatermark: latest.windowStart }),
       recapDay,
     );
-    if (!recapDismissed && (decision.surface || decision.reason === "already_pending") && notificationPermission.current && !recapAnnouncedIds.current.has(latest.id)) {
+    if (!recapDismissed && (decision.surface || decision.reason === "already_pending") && !recapAnnouncedIds.current.has(latest.id)) {
       recapAnnouncedIds.current.add(latest.id);
       fireNotification({
         kind: "hourly",
         key: `recap:${latest.id}`,
         title: "Your recap is ready",
         body: `${latest.label}: ${(latest.headline ?? "Review what your screenshots show.").slice(0, 140)}`,
-      }, notificationPermission.current);
+      }, notificationPermission.current, {
+        promptKey: engagementPromptKey("recap", `${latest.id}:${latest.revision ?? 0}`),
+        subjectKind: "recap",
+        localDate: facts.shiftDate,
+      });
     }
     if (decision.surface) {
       setActivityPrompt(latest);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { latestReadyRecap, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, notificationsBadgeCount, overdueNotifyKey, overdueSummary, readyRecap, recapSurfaceDecision, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
+import { employeeBellItemKeys, latestReadyRecap, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, notificationsBadgeCount, overdueNotifyKey, overdueSummary, readyRecap, recapSurfaceDecision, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, unreadBellCount, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
 import type { ActivityInterval, MemoryFact } from "./types";
 import { scopedPendingRecap } from "./notificationsLogic";
 
@@ -160,5 +160,23 @@ describe("badge counts", () => {
   it("counts memories, one recap slot, overdue tasks, and outstanding days together", () => {
     expect(notificationsBadgeCount({ memoryCandidates: 3, recapReady: true, overdueTasks: 2, outstandingEodDays: 2 })).toBe(8);
     expect(notificationsBadgeCount({ memoryCandidates: 0, recapReady: false, overdueTasks: 0, outstandingEodDays: 0 })).toBe(0);
+  });
+});
+
+describe("bell read state", () => {
+  it("counts only unread keys while preserving the current item order", () => {
+    const keys = {
+      memory: ["memory:1", "memory:2"],
+      recap: "recap:r1:1",
+      overdue: ["overdue:t1:2026-12-04"],
+      eod: ["eod:2026-12-03:no_draft", "eod:2026-12-02:draft_unsubmitted"],
+    };
+    expect(employeeBellItemKeys(keys)).toEqual([
+      "memory:1", "memory:2", "recap:r1:1", "overdue:t1:2026-12-04",
+      "eod:2026-12-03:no_draft", "eod:2026-12-02:draft_unsubmitted",
+    ]);
+    expect(unreadBellCount(keys, new Set(["memory:1", "recap:r1:1"]))).toBe(4);
+    expect(unreadBellCount(keys, new Set(employeeBellItemKeys(keys)))).toBe(0);
+    expect(unreadBellCount({ memory: [], recap: null, overdue: [], eod: [] }, new Set())).toBe(0);
   });
 });

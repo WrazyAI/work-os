@@ -15,6 +15,7 @@ export const HISTORICAL_STALE_MS = 10 * 60_000;
 export const ACTIVITY_INTERVALS_STALE_MS = 60_000;
 export const MEMORY_STALE_MS = 60_000;
 export const SUGGESTIONS_STALE_MS = 60_000;
+export const NOTIFICATION_READS_STALE_MS = 30_000;
 
 export const workOsKeys = {
   day: (variant: "compact" | "details") => ["work-os", "day", variant] as const,
@@ -25,6 +26,8 @@ export const workOsKeys = {
   historicalDay: (date: string) => ["work-os", "historical", date] as const,
   reportDay: (date: string) => ["work-os", "report-day", date] as const,
   outstandingEods: () => ["work-os", "eod-outstanding"] as const,
+  notificationReads: () => ["work-os", "notification-reads"] as const,
+  notificationKeys: () => ["work-os", "notification-keys"] as const,
   eodScreenshots: (date: string) => ["work-os", "eod-screenshots", date] as const,
   onboarding: () => ["work-os", "onboarding"] as const,
   taskOptions: () => ["work-os", "task-options"] as const,
@@ -74,6 +77,7 @@ const persistenceBarriers = new WeakMap<QueryClient, () => Promise<() => void>>(
 export function resetSessionScopedReads(client: QueryClient): void {
   client.removeQueries({ queryKey: ["work-os", "session"] });
   client.removeQueries({ queryKey: ["work-os", "activity-intervals", "latest"] });
+  client.removeQueries({ queryKey: ["work-os", "notification-reads"] });
 }
 
 /** Sign-out is ordered after an already-started vault save, not raced with it.

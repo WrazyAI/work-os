@@ -43,16 +43,18 @@ import { dayScopedTasks, isOverdueTask, mergeDayTasks, parentTasks, readTaskSort
 import { filterFinderTasks } from "./taskFinderFilters";
 import { useLatestActivityIntervalQuery } from "./workOsQueries";
 import { prefersReducedMotion, useListShift } from "./listShift";
-import type { DailyPlan, DailyPlanItem, DayData, DebugScenario, DesktopSession, InsightDay, InsightsData, OfflineAction, OnboardingData, OutstandingEodDay } from "./types";
+import type { DailyPlan, DailyPlanItem, DayData, DebugScenario, DesktopSession, InsightDay, InsightsData, NotificationReadsData, OfflineAction, OnboardingData, OutstandingEodDay } from "./types";
 import { secureState, abandonVaultOpen, resetLocalVault, type WorkOsConversationTurn } from "./vault";
 import { sessionNotice } from "./sessionState";
 import { runVaultGate, type VaultGateSettled, type VaultGateState, type VaultAttempt } from "./vaultGate";
 import { clearWorkOsAccountCache, resetSessionScopedReads, restoreWorkOsQueryCache, TASK_OPTIONS_STALE_MS, workOsKeys } from "./queryClient";
-import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
+import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
 import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
 import { MEMORY_SEEN_KEY, OVERDUE_NOTIFIED_KEY, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, overdueNotifyKey, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
+import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
+import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
 import { fireCompanionToast } from "./scheduler";
 import { submittedEodStatus } from "./EodSubmittedReport";
 import { BootOverlay, useBootRise } from "./BootHandoff";
@@ -577,6 +579,15 @@ export default function App() {
   const syncBypassRef = useRef(syncBypass);
   syncBypassRef.current = syncBypass;
   const visibleDay = useMemo(() => applyDayScenario(day, debugScenario), [day, debugScenario]);
+  const bellWasOpen = useRef(false);
+  useEffect(() => {
+    if (notificationsOpen === bellWasOpen.current) return;
+    bellWasOpen.current = notificationsOpen;
+    void recordEngagementEvents([engagementEvent(notificationsOpen ? "bell.opened" : "bell.closed", {
+      surface: "bell",
+      localDate: visibleDay?.shiftDate ?? null,
+    })]);
+  }, [notificationsOpen, visibleDay?.shiftDate]);
   /* The onboarding record and the session that gates the shell are read early:
    * which workspace branch is on screen decides which overlays mount, and that
    * decision feeds the App-level scroll lock below (design §9). */
@@ -2299,6 +2310,9 @@ export default function App() {
   const notificationReadsEnabled = (signedIn || ADMIN_SHELL_BOOT) && !syncBypass && personalNotificationReadsEnabled
     && ADMIN_SHELL_NOTIFICATIONS !== "loading" && ADMIN_SHELL_NOTIFICATIONS !== "error";
   const outstandingQuery = useOutstandingEodsQuery({ enabled: notificationReadsEnabled });
+  const notificationReadsQuery = useNotificationReadsQuery({ enabled: notificationReadsEnabled });
+  const notificationKeysQuery = useNotificationKeysQuery({ enabled: notificationReadsEnabled });
+  const notificationReadKeys = useMemo(() => new Set(notificationReadsQuery.data?.reads.map((read) => read.key) ?? []), [notificationReadsQuery.data]);
   // Review-notification sources: what Otto remembers waiting for review, and a
   // recap waiting to be confirmed. Both poll only while the app is open.
   const memoryQuery = useMemoryQuery({ enabled: notificationReadsEnabled, pollMs: NOTIFICATION_POLL_MS });
@@ -2335,7 +2349,11 @@ export default function App() {
   // by the stream and cannot influence which recap is announced.
   const readyRecapInterval = latestRecapQuery.data?.interval?.reviewStatus === "inferred" ? latestRecapQuery.data.interval : null;
   const recapSummary = useMemo(() => readyRecapInterval ? { id: readyRecapInterval.id, label: readyRecapInterval.label } : null, [readyRecapInterval]);
+  const recapBellKey = useMemo(() => readyRecapInterval
+    ? recapNotificationKey(readyRecapInterval.id, readyRecapInterval.revision ?? readyRecapInterval.reviewVersion ?? 0)
+    : null, [readyRecapInterval]);
   const memoryCandidateCount = useMemo(() => memoryQuery.data?.factTotals?.candidate ?? (memoryQuery.data ? memoryCandidateIds(memoryQuery.data.facts).length : 0), [memoryQuery.data]);
+  const memoryBellKeys = useMemo(() => notificationKeysQuery.data?.memory ?? memoryCandidateIds(memoryQuery.data?.facts).map(memoryNotificationKey), [notificationKeysQuery.data, memoryQuery.data]);
   // The Admin tab reads the same live overview the administration pages use.
   // Its query key is shared, so opening the bell never starts a second record.
   // An administrator's overview also polls from the personal workspace: a
@@ -2780,12 +2798,20 @@ export default function App() {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-eod", async () => {
+      const date = visibleDay?.shiftDate || new Date().toISOString().slice(0, 10);
+      void recordEngagementEvents([engagementEvent("prompt.clicked", {
+        promptKey: engagementPromptKey("eod", date),
+        subjectKind: "eod",
+        surface: "main_window",
+        localDate: visibleDay?.shiftDate ?? null,
+        idempotencyKey: `prompt-clicked:eod:${date}`,
+      })]);
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("review");
       void refresh({ dayOnly: true, source: "attendance" }).catch(() => undefined);
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [refresh, requestWorkspaceMode]);
+  }, [refresh, requestWorkspaceMode, visibleDay?.shiftDate]);
 
   // The floating Tasks tab's "View in app" jumps straight to the dock's Recaps
   // tab, where the same interval stream lives beneath the daily goal.
@@ -2793,12 +2819,23 @@ export default function App() {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-focus", async () => {
+      const interval = latestRecapQuery.data?.interval;
+      if (interval) {
+        void recordEngagementEvents([engagementEvent("prompt.clicked", {
+          promptKey: engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`),
+          subjectKind: "recap",
+          subjectId: interval.id,
+          surface: "main_window",
+          localDate: visibleDay?.shiftDate ?? null,
+          idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
+        })]);
+      }
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("day");
       openGoalComposer();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
+  }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
 
   // A Windows toast click on the memory reminder lands on the same review
   // modal the notifications panel opens.
@@ -2858,6 +2895,14 @@ export default function App() {
     const decision = recapSurfaceDecision({ latest: latestRecapInterval, watermark: recapSurfaceWatermark.current, pendingRecap: null });
     recapSurfaceWatermark.current = decision.watermark;
     if (!decision.surface) return;
+    void recordEngagementEvents([engagementEvent("prompt.shown", {
+      promptKey: engagementPromptKey("recap", `${latestRecapInterval.id}:${latestRecapInterval.revision ?? 0}`),
+      subjectKind: "recap",
+      subjectId: latestRecapInterval.id,
+      surface: "flyout",
+      localDate: visibleDay?.shiftDate ?? null,
+      idempotencyKey: `prompt-shown:recap:${latestRecapInterval.id}:${latestRecapInterval.revision ?? 0}:flyout`,
+    })]);
     notifications.info(
       "Confirm or correct what Otto saw during your last interval.",
       "Your recap is ready",
@@ -2881,6 +2926,7 @@ export default function App() {
       .filter((task) => task.id);
   }, [backlogQuery.data?.tasks, visibleDay?.tasks, visibleDay?.shiftDate, planItems, taskHistory]);
   const overdueTaskCount = backlogQuery.data?.counts?.overdue ?? openTaskCountQuery.data?.counts?.overdue ?? overdueBacklog.length;
+  const overdueBellKeys = useMemo(() => notificationKeysQuery.data?.overdue ?? overdueBacklog.map((task) => overdueNotificationKey(task.id, task.dueDate)), [notificationKeysQuery.data, overdueBacklog]);
   const openOverdueTasks = useCallback(() => {
     setNotificationsOpen(false);
     // Restore the current workday and drop active filters — including the
@@ -2965,11 +3011,19 @@ export default function App() {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-plan", async () => {
+      const date = visibleDay?.shiftDate || new Date().toISOString().slice(0, 10);
+      void recordEngagementEvents([engagementEvent("prompt.clicked", {
+        promptKey: engagementPromptKey("sod", date),
+        subjectKind: "sod",
+        surface: "main_window",
+        localDate: visibleDay?.shiftDate ?? null,
+        idempotencyKey: `prompt-clicked:sod:${date}`,
+      })]);
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       openPlanningSession();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode]); // eslint-disable-line react-hooks/exhaustive-deps -- openPlanningSession only calls stable setters
+  }, [requestWorkspaceMode, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openPlanningSession only calls stable setters
 
   /* Hold-to-talk: the global shortcut is registered in Rust so it reaches the
      app from any window, then routed here as press/release/cancel. The hold
@@ -3922,6 +3976,40 @@ export default function App() {
   }, [view, reviewDay, eodLanding, eodDate, visibleDay?.shiftDate, applyReportToDay]);
 
   const outstandingDays = outstandingQuery.data?.days ?? [];
+  const eodBellKeys = useMemo(() => outstandingDays.map((day) => eodNotificationKey(day.date, day.status)), [outstandingDays]);
+  const markBellSeen = useCallback((keys: readonly string[], clicked: boolean) => {
+    if (!keys.length) return;
+    const at = new Date().toISOString();
+    queryClient.setQueryData<NotificationReadsData>(workOsKeys.notificationReads(), (current) => {
+      const reads = new Map((current?.reads ?? []).map((read) => [read.key, read]));
+      for (const key of keys) {
+        const previous = reads.get(key);
+        reads.set(key, {
+          key,
+          seenAt: previous?.seenAt ?? at,
+          clickedAt: clicked ? previous?.clickedAt ?? at : previous?.clickedAt ?? null,
+        });
+      }
+      return { reads: [...reads.values()] };
+    });
+    void markNotificationReads(keys, clicked);
+    void recordEngagementEvents(keys.map((key) => engagementEvent(clicked ? "bell.item_clicked" : "bell.item_seen", {
+      subjectKind: "notification",
+      subjectId: key,
+      promptKey: key,
+      surface: "bell",
+      occurredAt: at,
+      localDate: visibleDay?.shiftDate ?? null,
+      metadata: { itemKey: key },
+    })));
+  }, [queryClient, visibleDay?.shiftDate]);
+  const markBellTabViewed = useCallback((tab: "employee" | "admin") => {
+    void recordEngagementEvents([engagementEvent("bell.tab_viewed", {
+      surface: "bell",
+      localDate: visibleDay?.shiftDate ?? null,
+      metadata: { tab },
+    })]);
+  }, [visibleDay?.shiftDate]);
   const goalSuggestion = useMemo(() => suggestDailyGoal(parentTasks(visibleDay?.tasks ?? []), visibleDay?.shiftDate ?? "", planItems), [visibleDay?.tasks, visibleDay?.shiftDate, planItems]);
   // The server backlog is the complete open set (not the paginated history
   // window), so removing today's day-scoped work yields exactly what the Tasks
@@ -5569,6 +5657,13 @@ export default function App() {
       recap: recapSummary,
       overdueTasks: overdueTaskCount,
       days: outstandingQuery.data?.days ?? [],
+      memoryKeys: memoryBellKeys,
+      overdueKeys: overdueBellKeys,
+      recapKey: recapBellKey,
+      eodKeys: eodBellKeys,
+      readKeys: notificationReadKeys,
+      onSeen: markBellSeen,
+      onTabViewed: markBellTabViewed,
       loading: ADMIN_SHELL_NOTIFICATIONS === "loading" || (outstandingQuery.isFetching && !outstandingQuery.data),
       error: ADMIN_SHELL_NOTIFICATIONS === "error"
         ? "Outstanding EODs could not be loaded."
@@ -5578,10 +5673,13 @@ export default function App() {
         const next = !notificationsOpen;
         setNotificationsOpen(next);
         // The harness has no backend to refetch from; the live path re-reads
-        // the outstanding days and the workspace record whenever the panel opens.
+        // the outstanding days, read state, and the workspace record whenever
+        // the panel opens.
         if (next && !ADMIN_SHELL_BOOT) {
           void outstandingQuery.refetch();
           void adminNotificationQuery.refetch();
+          void notificationReadsQuery.refetch();
+          void notificationKeysQuery.refetch();
         }
       },
       onClose: () => setNotificationsOpen(false),
@@ -5736,10 +5834,21 @@ export default function App() {
         recap={recapSummary}
         overdueTasks={overdueTaskCount}
         days={outstandingQuery.data?.days ?? []}
+        memoryKeys={memoryBellKeys}
+        overdueKeys={overdueBellKeys}
+        recapKey={recapBellKey}
+        eodKeys={eodBellKeys}
+        readKeys={notificationReadKeys}
+        onSeen={markBellSeen}
+        onTabViewed={markBellTabViewed}
         loading={outstandingQuery.isFetching && !outstandingQuery.data}
         error={outstandingQuery.error ? errorMessage(outstandingQuery.error, "Outstanding EODs could not be loaded.") : null}
         open={notificationsOpen}
-        onToggle={() => { const next = !notificationsOpen; setNotificationsOpen(next); if (next) void outstandingQuery.refetch(); }}
+        onToggle={() => {
+          const next = !notificationsOpen;
+          setNotificationsOpen(next);
+          if (next) { void outstandingQuery.refetch(); void notificationReadsQuery.refetch(); void notificationKeysQuery.refetch(); }
+        }}
         onClose={() => setNotificationsOpen(false)}
         onSelect={(day: OutstandingEodDay) => requestProfileLeave(() => { setNotificationsOpen(false); setEodLanding(false); setEodDate(day.date); setView("review"); })}
         onOpenMemory={() => { setNotificationsOpen(false); setMemoryOpen(true); }}

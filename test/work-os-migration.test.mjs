@@ -83,6 +83,7 @@ const migrations = [
     "supabase/migrations/0084_work_payroll_app_usage.sql",
     "supabase/migrations/0087_work_timebot_reopened_activity.sql",
     "supabase/migrations/0088_work_payroll_usage_attestation.sql",
+    "supabase/migrations/0089_work_engagement_telemetry.sql",
   ];
 
 test("Work OS companion migration is complete and idempotent", async () => {
@@ -112,6 +113,7 @@ test("Work OS companion migration is complete and idempotent", async () => {
     "work_employee_onboarding", "work_consent_records",
     "work_sessions", "work_daily_plans", "work_daily_plan_items", "work_daily_plan_builds", "work_session_events", "work_task_day_events",
     "work_activity_intervals", "work_activity_interval_evidence",
+    "work_engagement_events", "work_companion_presence", "work_notification_reads",
   ];
   const tables = await db.query(`
     select table_name from information_schema.tables
@@ -233,6 +235,37 @@ test("Work OS companion migration is complete and idempotent", async () => {
       and column_name = any($1)
   `, [["goal_provenance", "suggestion_task_ids"]]);
   assert.equal(goalColumns.rows.length, 2);
+  const engagementColumns = await db.query(`
+    select table_name, column_name from information_schema.columns
+    where table_schema='public' and (
+      (table_name='work_engagement_events' and column_name = any($1))
+      or (table_name='work_companion_presence' and column_name = any($2))
+      or (table_name='work_notification_reads' and column_name = any($3))
+    )
+  `, [[
+    "event_type", "subject_kind", "subject_id", "prompt_key", "surface",
+    "occurred_at", "received_at", "app_version", "platform", "device_id",
+    "permission_state", "metadata", "idempotency_key",
+  ], [
+    "device_id", "opened_at", "last_seen_at", "closed_at", "close_reason",
+  ], [
+    "item_key", "seen_at", "clicked_at", "surface", "device_id",
+  ]]);
+  assert.equal(engagementColumns.rows.length, 23, "engagement tables carry the approved fields");
+  const engagementIndexes = await db.query(`
+    select indexname from pg_indexes
+    where schemaname='public' and indexname = any($1)
+  `, [["work_engagement_events_person_time_idx", "work_engagement_events_prompt_idx", "work_companion_presence_open_uidx", "work_notification_reads_person_seen_idx"]]);
+  assert.equal(engagementIndexes.rows.length, 4);
+  const goalOriginColumn = await db.query(`
+    select column_name from information_schema.columns
+    where table_schema='public' and table_name='work_daily_plans' and column_name='goal_origin'
+  `);
+  assert.equal(goalOriginColumn.rows.length, 1, "the immutable morning-plan origin column exists");
+  const goalOriginTrigger = await db.query(`
+    select tgname from pg_trigger where tgname='work_daily_plans_goal_origin'
+  `);
+  assert.equal(goalOriginTrigger.rows.length, 1, "the morning-plan origin trigger exists");
   const adaptivePlanColumns = await db.query(`
     select column_name from information_schema.columns
     where table_schema='public' and table_name='work_daily_plans'
@@ -286,6 +319,102 @@ test("Work OS companion migration is complete and idempotent", async () => {
     insert into work_org_members(organization_id,user_id,role)
     values ($1,$2,'admin'),($3,$4,'admin')
   `, [orgA, adminA.id, orgB, adminB.id]);
+
+  const engagementPlan = await db.query(`
+    insert into work_daily_plans(organization_id,person_id,shift_date,status,freeform_intent,focus_summary,goal_provenance)
+    values ($1,$2,'2030-01-01','draft','typed intent','ai summary','suggested')
+    returning id, goal_origin
+  `, [orgA, personA]);
+  assert.equal(engagementPlan.rows[0].goal_origin, "suggested", "the first goal source is captured");
+  const originAfterEdit = await db.query(`
+    update work_daily_plans set goal_provenance='employee' where id=$1 returning goal_origin
+  `, [engagementPlan.rows[0].id]);
+  assert.equal(originAfterEdit.rows[0].goal_origin, "suggested", "editing an AI goal never rewrites its origin");
+  await db.query(`delete from work_daily_plans where id=$1`, [engagementPlan.rows[0].id]);
+
+  const secondUser = await db.query(`insert into auth.users(email) values ('employee-a2@test.invalid') returning id`);
+  const secondPerson = await db.query(`
+    insert into work_people(user_id,organization_id,display_name,email,auth_user_id)
+    values ($1,$2,'Employee A2','employee-a2@test.invalid',$3) returning id
+  `, [owner.id, orgA, secondUser.rows[0].id]);
+  const secondPersonId = secondPerson.rows[0].id;
+  const engagementEvent = `
+    insert into work_engagement_events(
+      organization_id,person_id,local_date,event_type,prompt_key,surface,occurred_at,idempotency_key
+    ) values ($1,$2,'2030-01-01','prompt.fired','eod:2030-01-01','desktop_toast','2030-01-01T18:00:00Z',$3)
+    on conflict (organization_id,person_id,idempotency_key) do nothing
+  `;
+  await db.query(engagementEvent, [orgA, personA, "engagement-event-1"]);
+  await db.query(engagementEvent, [orgA, personA, "engagement-event-1"]);
+  await db.query(engagementEvent, [orgA, secondPersonId, "engagement-event-1"]);
+  const engagementCount = await db.query(`
+    select person_id, count(*)::int as count from work_engagement_events
+    where organization_id=$1 and idempotency_key='engagement-event-1'
+    group by person_id order by person_id
+  `, [orgA]);
+  assert.equal(engagementCount.rows.length, 2, "two people keep the same deterministic key");
+  assert.deepEqual(engagementCount.rows.map((row) => row.count), [1, 1], "a retried engagement event is a no-op per person");
+
+  await db.query(`
+    insert into work_companion_presence(
+      organization_id,person_id,device_id,opened_at,last_seen_at
+    ) values ($1,$2,'device-a','2030-01-01T09:00:00Z','2030-01-01T09:00:00Z')
+  `, [orgA, personA]);
+  await assert.rejects(
+    () => db.query(`
+      insert into work_companion_presence(
+        organization_id,person_id,device_id,opened_at,last_seen_at
+      ) values ($1,$2,'device-a','2030-01-01T09:01:00Z','2030-01-01T09:01:00Z')
+    `, [orgA, personA]),
+    /work_companion_presence_open_uidx/,
+    "a device keeps one open presence row",
+  );
+  await db.query(`
+    update work_companion_presence
+       set closed_at='2030-01-01T10:00:00Z', close_reason='user_hidden'
+     where organization_id=$1 and person_id=$2 and device_id='device-a'
+  `, [orgA, personA]);
+  await db.query(`
+    insert into work_companion_presence(
+      organization_id,person_id,device_id,opened_at,last_seen_at
+    ) values ($1,$2,'device-a','2030-01-01T10:05:00Z','2030-01-01T10:05:00Z')
+  `, [orgA, personA]);
+  const presenceCount = await db.query(`
+    select count(*)::int as count from work_companion_presence
+    where organization_id=$1 and person_id=$2 and device_id='device-a'
+  `, [orgA, personA]);
+  assert.equal(presenceCount.rows[0].count, 2, "a closed presence period can be followed by a new one");
+
+  await db.query(`
+    insert into work_notification_reads(organization_id,person_id,item_key,seen_at)
+    values ($1,$2,'eod:2030-01-01:no_draft','2030-01-01T18:05:00Z')
+    on conflict (organization_id,person_id,item_key) do update
+      set seen_at=least(work_notification_reads.seen_at, excluded.seen_at),
+          clicked_at=coalesce(work_notification_reads.clicked_at, excluded.clicked_at),
+          updated_at=now()
+  `, [orgA, personA]);
+  await db.query(`
+    insert into work_notification_reads(organization_id,person_id,item_key,seen_at,clicked_at)
+    values ($1,$2,'eod:2030-01-01:no_draft','2030-01-01T18:20:00Z','2030-01-01T18:20:00Z')
+    on conflict (organization_id,person_id,item_key) do update
+      set seen_at=least(work_notification_reads.seen_at, excluded.seen_at),
+          clicked_at=coalesce(work_notification_reads.clicked_at, excluded.clicked_at),
+          updated_at=now()
+  `, [orgA, personA]);
+  const read = await db.query(`
+    select seen_at::text as seen_at, clicked_at is not null as clicked
+    from work_notification_reads
+    where organization_id=$1 and person_id=$2 and item_key='eod:2030-01-01:no_draft'
+  `, [orgA, personA]);
+  assert.equal(read.rows.length, 1, "a read key is unique per person");
+  assert.match(read.rows[0].seen_at, /18:05:00/, "the first seen time is preserved");
+  assert.equal(read.rows[0].clicked, true, "a later click is recorded");
+
+  await db.query(`delete from work_notification_reads where organization_id=$1 and person_id=$2`, [orgA, personA]);
+  await db.query(`delete from work_companion_presence where organization_id=$1 and person_id=$2`, [orgA, personA]);
+  await db.query(`delete from work_engagement_events where organization_id=$1`, [orgA]);
+  await db.query(`delete from work_people where id=$1`, [secondPersonId]);
+  await db.query(`delete from auth.users where id=$1`, [secondUser.rows[0].id]);
 
   const tasks = await db.query(`
     insert into work_tasks(user_id,organization_id,provider_task_id,title,assignee_person_ids)

@@ -1464,6 +1464,15 @@
   font-size: 12px;
   font-weight: 700;
   color: var(--ink);
+}.notifications-row.is-unread .notifications-row-title::after {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 7px;
+  border-radius: 999px;
+  background: var(--signal-strong, #7cc936);
+  vertical-align: middle;
 }.notifications-row-meta {
   color: var(--muted);
   font-size: 10px;

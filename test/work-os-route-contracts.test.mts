@@ -881,3 +881,54 @@ test("the companion's attendance headers pass CORS and explicit refreshes force 
   assert.match(companionWatch, /refresh=1/, "the companion's first check asks the provider");
   assert.match(companionWatch, /tick\(true\)/, "the first check runs immediately");
 });
+
+test("engagement, read-state, and presence routes stay owner-scoped and idempotent", async () => {
+  const engagement = await source("src/app/api/work-os/me/engagement-events/route.ts");
+  const reads = await source("src/app/api/work-os/me/notification-reads/route.ts");
+  const presence = await source("src/app/api/work-os/me/companion-presence/route.ts");
+  const promptDelivery = await source("src/app/api/work-os/me/prompt-delivery/route.ts");
+  for (const route of [engagement, reads, presence]) {
+    assert.match(route, /requireWorkOsAccess/);
+    assert.match(route, /requirePerson: true/);
+    assert.match(route, /feature: "employee_companion"/);
+    assert.match(route, /Cache-Control": "no-store"/);
+  }
+  assert.match(engagement, /recordEngagementEvents/);
+  assert.match(reads, /loadNotificationReads/);
+  assert.match(reads, /markNotificationReads/);
+  assert.match(presence, /recordCompanionPresence/);
+  assert.match(promptDelivery, /prompt\.claimed/);
+  assert.match(promptDelivery, /slotKey/);
+  const lib = await source("src/lib/work-os-engagement.ts");
+  assert.match(lib, /work_engagement_events/);
+  assert.match(lib, /work_notification_reads/);
+  assert.match(lib, /work_companion_presence/);
+  assert.match(lib, /on conflict \(organization_id, person_id, idempotency_key\) do nothing/);
+  assert.match(lib, /least\(work_notification_reads\.seen_at/);
+});
+
+test("admin engagement reads are manager/admin scoped and bounded", async () => {
+  const route = await source("src/app/api/work-os/admin/people/[personId]/engagement/route.ts");
+  assert.match(route, /roles: \["manager", "admin"\]/);
+  assert.match(route, /requireWorkOsPersonAccess/);
+  assert.match(route, /loadAdminEngagement/);
+  const lib = await source("src/lib/work-os-admin-engagement.ts");
+  assert.match(lib, /goal_origin/);
+  assert.match(lib, /MAX_RANGE_DAYS = 31/);
+  assert.match(lib, /planOriginCategory/);
+  assert.match(lib, /work_companion_presence/);
+  assert.match(lib, /work_notification_reads/);
+});
+
+test("notification aggregate keys are owner-scoped and bounded", async () => {
+  const route = await source("src/app/api/work-os/me/notification-keys/route.ts");
+  const lib = await source("src/lib/work-os-notification-keys.ts");
+  assert.match(route, /requireWorkOsAccess/);
+  assert.match(route, /requirePerson: true/);
+  assert.match(route, /listCurrentNotificationKeys/);
+  assert.match(lib, /NOTIFICATION_KEY_LIMIT = 500/);
+  assert.match(lib, /kind='profile_fact' and review_status='candidate'/);
+  assert.match(lib, /finderStatus: "overdue"/);
+  assert.match(lib, /memoryNotificationKey/);
+  assert.match(lib, /overdueNotificationKey/);
+});
