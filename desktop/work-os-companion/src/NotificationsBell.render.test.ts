@@ -225,3 +225,10 @@ describe("NotificationsBell unread state", () => {
     expect(markup).toContain(">Unread</span>");
   });
 });
+
+describe("NotificationsBell closed audience", () => {
+  it("names the audience the next open will show", () => {
+    const markup = render({ admin, defaultTab: "admin", memoryCandidates: 2, open: false });
+    expect(markup).toContain('aria-label="Notifications, 11 items need attention"');
+  });
+});

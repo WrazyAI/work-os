@@ -32,7 +32,7 @@ firstFollowUpMinutes: req.headers.get("x-work-os-first-follow-up-minutes"),
     }
     const at = new Date();
     const inspected = await ensureActivityInterval(auth.access, { at, expectedSlot, mode: "inspect" });
-    if (!inspected.mayAdvance || !inspected.slot) return NextResponse.json({ delivered: false, prompt: null });
+    if (!inspected.mayAdvance || !inspected.slot) return NextResponse.json({ delivered: false, prompt: null, slotKey: null });
     const delivery = await deliverWorkdayPrompt(auth.access, at, inspected.slot);
     // A delivered recap-bearing prompt is stamped once, so the Tasks stream can
     // show whether the employee was actually notified (best-effort: a missing

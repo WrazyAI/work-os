@@ -4,6 +4,7 @@ import {
   normalizeEngagementEvents,
   normalizeNotificationReadKeys,
   normalizePresenceInput,
+  notificationReadWindowDays,
 } from "../src/lib/work-os-engagement";
 
 const event = {
@@ -38,6 +39,15 @@ test("read keys are namespaced and bounded", () => {
   assert.throws(() => normalizeNotificationReadKeys(["not a key"]), /key/i);
   assert.throws(() => normalizeNotificationReadKeys([`memory:${"x".repeat(300)}`]), /key/i);
   assert.throws(() => normalizeNotificationReadKeys(Array.from({ length: 201 }, (_, index) => `memory:${index}`)), /200/);
+});
+
+test("read state is current, so an absent window never expires it", () => {
+  assert.equal(notificationReadWindowDays(undefined), null);
+  assert.equal(notificationReadWindowDays(""), null);
+  assert.equal(notificationReadWindowDays("not-a-number"), null);
+  assert.equal(notificationReadWindowDays("0"), 1);
+  assert.equal(notificationReadWindowDays("3650"), 3650);
+  assert.equal(notificationReadWindowDays("99999"), 3650);
 });
 
 test("presence input has a bounded state and a device", () => {

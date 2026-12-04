@@ -42,6 +42,16 @@ export interface NotificationRead {
   clickedAt: string | null;
 }
 
+/** Current read state is not historical: absent or invalid windows mean "all
+ * current rows", not a one-day expiry. An explicit positive window is kept
+ * for diagnostics. */
+export function notificationReadWindowDays(value: unknown): number | null {
+  if (value === undefined || value === null || value === "") return null;
+  const days = Number(value);
+  if (!Number.isFinite(days)) return null;
+  return Math.min(3650, Math.max(1, Math.trunc(days)));
+}
+
 export interface PresenceInput {
   state: "open" | "heartbeat" | "close";
   deviceId: string;
@@ -176,7 +186,7 @@ export async function recordEngagementEvents(access: WorkOsAccess, value: unknow
           prompt_key, surface, occurred_at, app_version, platform, device_id,
           permission_state, metadata, idempotency_key
         ) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14::jsonb,$15)
-        on conflict (organization_id, idempotency_key) do nothing
+        on conflict (organization_id, person_id, idempotency_key) do nothing
       `, [
         access.organizationId, person, event.localDate ?? (event.occurredAt.slice(0, 10)),
         event.eventType, event.subjectKind, event.subjectId, event.promptKey, event.surface,
@@ -197,15 +207,17 @@ export async function recordEngagementEvents(access: WorkOsAccess, value: unknow
 
 export async function loadNotificationReads(access: WorkOsAccess, options: { sinceDays?: number } = {}): Promise<NotificationRead[]> {
   const person = personId(access);
-  const days = Math.min(365, Math.max(1, Math.trunc(options.sinceDays ?? 90)));
+  const days = notificationReadWindowDays(options.sinceDays);
+  const window = days === null ? "" : "and seen_at >= now() - ($3::int * interval '1 day')";
+  const params = days === null ? [access.organizationId, person] : [access.organizationId, person, days];
   const { rows } = await getPool().query<{ item_key: string; seen_at: Date | string; clicked_at: Date | string | null }>(`
     select item_key, seen_at, clicked_at
       from work_notification_reads
      where organization_id=$1 and person_id=$2
-       and seen_at >= now() - ($3::int * interval '1 day')
+       ${window}
      order by seen_at desc
      limit 1000
-  `, [access.organizationId, person, days]);
+  `, params);
   return rows.map((row) => ({
     key: String(row.item_key),
     seenAt: new Date(row.seen_at).toISOString(),
@@ -273,7 +285,12 @@ export async function recordCompanionPresence(access: WorkOsAccess, value: unkno
       if (row) {
         await client.query(`
           update work_companion_presence
-             set closed_at=$1, close_reason=$2, last_seen_at=greatest(last_seen_at,$1), updated_at=now()
+             set closed_at=least($1::timestamptz, last_seen_at + interval '2 minutes'),
+                 close_reason=case
+                   when last_seen_at < $1::timestamptz - interval '2 minutes' then 'stale'
+                   else $2
+                 end,
+                 updated_at=now()
            where id=$3
         `, [at, input.closeReason ?? "unknown", row.id]);
       }
@@ -281,10 +298,11 @@ export async function recordCompanionPresence(access: WorkOsAccess, value: unkno
       return { sessionId: row?.id ?? null, open: false };
     }
 
-    if (row && input.state === "open" && Date.parse(String(row.last_seen_at)) < Date.parse(at) - PRESENCE_STALE_MS) {
+    if (row && Date.parse(String(row.last_seen_at)) < Date.parse(at) - PRESENCE_STALE_MS) {
       await client.query(`
         update work_companion_presence
-           set closed_at=$1, close_reason='stale', updated_at=now()
+           set closed_at=least($1::timestamptz, last_seen_at + interval '2 minutes'),
+               close_reason='stale', updated_at=now()
          where id=$2
       `, [at, row.id]);
     } else if (row) {

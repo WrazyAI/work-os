@@ -11,14 +11,21 @@ export function planOriginCategory(goalOrigin: unknown, goalProvenance: unknown)
   const origin = typeof goalOrigin === "string" && goalOrigin.trim() ? goalOrigin : null;
   const current = typeof goalProvenance === "string" && goalProvenance.trim() ? goalProvenance : null;
   if (!origin && !current) return "none";
-  const aiSource = (value: string | null) => value === "ai_draft" || value === "suggested" || value === "accepted_suggestion";
-  if (origin && current && origin !== current && (aiSource(origin) || aiSource(current))) return "mixed";
-  const source = origin ?? current;
-  if (source === "employee") return "employee";
-  if (source === "accepted_suggestion") return "ai_accepted";
-  if (source === "suggested") return "ai_inferred";
-  if (source === "ai_draft") return "ai_draft";
-  return "legacy_unknown";
+  const category = (value: string | null): PlanOriginCategory => {
+    if (value === "employee") return "employee";
+    if (value === "accepted_suggestion") return "ai_accepted";
+    if (value === "suggested") return "ai_inferred";
+    if (value === "ai_draft") return "ai_draft";
+    return "legacy_unknown";
+  };
+  if (origin && current && origin !== current) {
+    // Mixed means a human and an AI touched the goal. An AI-to-AI provenance
+    // move (the server suggested a goal, then the plan was AI-drafted) keeps
+    // the latest AI category instead of overstating employee authorship.
+    if ((origin === "employee") !== (current === "employee")) return "mixed";
+    return category(current);
+  }
+  return category(origin ?? current);
 }
 
 export interface PromptEngagementEvent {
@@ -80,6 +87,23 @@ export interface AdminEngagement {
 
 const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 const MAX_RANGE_DAYS = 31;
+const PRESENCE_STALE_MS = 2 * 60_000;
+
+/** Visible time ends at the last heartbeat for a stale/crashed session, not at
+ * the later close or relaunch moment. A normal close is trusted. */
+export function presenceVisibleEnd(input: {
+  openedAt: string;
+  lastSeenAt: string;
+  closedAt: string | null;
+  closeReason: string | null;
+}, now: number): number {
+  const seen = Date.parse(input.lastSeenAt);
+  const closed = input.closedAt ? Date.parse(input.closedAt) : null;
+  if (closed !== null) {
+    return input.closeReason === "stale" ? Math.min(closed, seen + PRESENCE_STALE_MS) : closed;
+  }
+  return Math.min(now, seen + PRESENCE_STALE_MS);
+}
 const EMPTY_CATEGORIES = (): Record<PlanOriginCategory, number> => ({
   employee: 0, ai_draft: 0, ai_accepted: 0, ai_inferred: 0, mixed: 0, none: 0, legacy_unknown: 0,
 });
@@ -169,21 +193,21 @@ export async function loadAdminEngagement(
       select shift_date, goal_origin, goal_provenance, confirmed_at
         from work_daily_plans
        where organization_id=$1 and person_id=$2
-         and shift_date >= $3 and shift_date <= $4
-         and confirmed_at is not null
-       order by shift_date desc
+         and confirmed_at >= $3 and confirmed_at <= $4
+       order by confirmed_at desc
        limit 200
-    `, [access.organizationId, personId, from, to]),
+    `, [access.organizationId, personId, fromAt, toAt]),
     pool.query<{ count: number }>(`
       select count(*)::int as count from work_activity_intervals
-       where organization_id=$1 and person_id=$2 and local_date >= $3 and local_date <= $4
+       where organization_id=$1 and person_id=$2
+         and reviewed_at >= $3 and reviewed_at <= $4
          and review_status in ('confirmed','amended')
-    `, [access.organizationId, personId, from, to]),
+    `, [access.organizationId, personId, fromAt, toAt]),
     pool.query<{ count: number }>(`
       select count(*)::int as count from work_reports
-       where organization_id=$1 and person_id=$2 and report_date >= $3 and report_date <= $4
-         and (submitted_at is not null or status in ('pending_review','approved'))
-    `, [access.organizationId, personId, from, to]),
+       where organization_id=$1 and person_id=$2
+         and kind='eod' and submitted_at >= $3 and submitted_at <= $4
+    `, [access.organizationId, personId, fromAt, toAt]),
     pool.query<{ reads: number; clicked: number }>(`
       select count(*)::int as reads, count(clicked_at)::int as clicked
         from work_notification_reads
@@ -228,9 +252,12 @@ export async function loadAdminEngagement(
     if (!lastSeenAt || Date.parse(seenAt) > Date.parse(lastSeenAt)) lastSeenAt = seenAt;
     if (!closedAt && Date.parse(seenAt) > now - 2 * 60_000) openNow = true;
     const start = Math.max(Date.parse(openedAt), fromMs);
-    const seenMs = Date.parse(seenAt);
-    const endAt = closedAt ? Date.parse(closedAt) : seenMs > now - 2 * 60_000 ? now : seenMs;
-    const end = Math.min(endAt, toMs);
+    const end = Math.min(presenceVisibleEnd({
+      openedAt,
+      lastSeenAt: seenAt,
+      closedAt,
+      closeReason: row.close_reason ? String(row.close_reason) : null,
+    }, now), toMs);
     if (end > start) visibleMs += end - start;
   }
 

@@ -332,19 +332,28 @@ test("Work OS companion migration is complete and idempotent", async () => {
   assert.equal(originAfterEdit.rows[0].goal_origin, "suggested", "editing an AI goal never rewrites its origin");
   await db.query(`delete from work_daily_plans where id=$1`, [engagementPlan.rows[0].id]);
 
+  const secondUser = await db.query(`insert into auth.users(email) values ('employee-a2@test.invalid') returning id`);
+  const secondPerson = await db.query(`
+    insert into work_people(user_id,organization_id,display_name,email,auth_user_id)
+    values ($1,$2,'Employee A2','employee-a2@test.invalid',$3) returning id
+  `, [owner.id, orgA, secondUser.rows[0].id]);
+  const secondPersonId = secondPerson.rows[0].id;
   const engagementEvent = `
     insert into work_engagement_events(
       organization_id,person_id,local_date,event_type,prompt_key,surface,occurred_at,idempotency_key
     ) values ($1,$2,'2030-01-01','prompt.fired','eod:2030-01-01','desktop_toast','2030-01-01T18:00:00Z',$3)
-    on conflict (organization_id,idempotency_key) do nothing
+    on conflict (organization_id,person_id,idempotency_key) do nothing
   `;
   await db.query(engagementEvent, [orgA, personA, "engagement-event-1"]);
   await db.query(engagementEvent, [orgA, personA, "engagement-event-1"]);
+  await db.query(engagementEvent, [orgA, secondPersonId, "engagement-event-1"]);
   const engagementCount = await db.query(`
-    select count(*)::int as count from work_engagement_events
+    select person_id, count(*)::int as count from work_engagement_events
     where organization_id=$1 and idempotency_key='engagement-event-1'
+    group by person_id order by person_id
   `, [orgA]);
-  assert.equal(engagementCount.rows[0].count, 1, "a retried engagement event is a no-op");
+  assert.equal(engagementCount.rows.length, 2, "two people keep the same deterministic key");
+  assert.deepEqual(engagementCount.rows.map((row) => row.count), [1, 1], "a retried engagement event is a no-op per person");
 
   await db.query(`
     insert into work_companion_presence(
@@ -404,6 +413,8 @@ test("Work OS companion migration is complete and idempotent", async () => {
   await db.query(`delete from work_notification_reads where organization_id=$1 and person_id=$2`, [orgA, personA]);
   await db.query(`delete from work_companion_presence where organization_id=$1 and person_id=$2`, [orgA, personA]);
   await db.query(`delete from work_engagement_events where organization_id=$1`, [orgA]);
+  await db.query(`delete from work_people where id=$1`, [secondPersonId]);
+  await db.query(`delete from auth.users where id=$1`, [secondUser.rows[0].id]);
 
   const tasks = await db.query(`
     insert into work_tasks(user_id,organization_id,provider_task_id,title,assignee_person_ids)

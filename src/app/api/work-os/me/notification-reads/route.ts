@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
-import { loadNotificationReads, markNotificationReads } from "@/lib/work-os-engagement";
+import { loadNotificationReads, markNotificationReads, notificationReadWindowDays } from "@/lib/work-os-engagement";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -20,8 +20,8 @@ export async function GET(req: Request) {
   try {
     const auth = await access(req);
     if (auth.response) return auth.response;
-    const since = Number(new URL(req.url).searchParams.get("sinceDays") ?? "");
-    const reads = await loadNotificationReads(auth.access, Number.isFinite(since) ? { sinceDays: since } : {});
+    const since = notificationReadWindowDays(new URL(req.url).searchParams.get("sinceDays"));
+    const reads = await loadNotificationReads(auth.access, since === null ? {} : { sinceDays: since });
     return NextResponse.json({ reads }, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return jsonError(error);

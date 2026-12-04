@@ -375,6 +375,13 @@ export interface NotificationReadsData {
   reads: NotificationRead[];
 }
 
+/** Complete current keys for the bell's aggregate rows. */
+export interface NotificationKeysData {
+  memory: string[];
+  overdue: string[];
+  truncated: boolean;
+}
+
 export interface EodScreenshotItem {
   summaryId: string;
   capturedAt: string;

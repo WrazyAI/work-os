@@ -18,7 +18,7 @@ import {
   workOsKeys,
 } from "./queryClient";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
-import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
+import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
 import type { TaskSort } from "./taskWorkspace";
 import { validateTaskFinderFilters, type TaskFinderFilters } from "@wrazy/work-os-shared/task-finder";
 import { reviewedMemoryPages, reviewedMemorySummary } from "@wrazy/work-os-shared/memory-review-cache";
@@ -344,6 +344,17 @@ export function useNotificationReadsQuery(options: { enabled: boolean }) {
   return useQuery({
     queryKey: workOsKeys.notificationReads(),
     queryFn: () => apiRequest<NotificationReadsData>("/api/work-os/me/notification-reads"),
+    staleTime: NOTIFICATION_READS_STALE_MS,
+    enabled: options.enabled,
+  });
+}
+
+/** Complete keys for the aggregate rows; the bell's loaded pages may be smaller
+ * than the record those rows count. */
+export function useNotificationKeysQuery(options: { enabled: boolean }) {
+  return useQuery({
+    queryKey: workOsKeys.notificationKeys(),
+    queryFn: () => apiRequest<NotificationKeysData>("/api/work-os/me/notification-keys"),
     staleTime: NOTIFICATION_READS_STALE_MS,
     enabled: options.enabled,
   });

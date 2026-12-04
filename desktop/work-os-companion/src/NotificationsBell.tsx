@@ -159,13 +159,16 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
   const showTabs = Boolean(admin);
   const activeTab = showTabs ? tab : "employee";
   // While the panel is open the badge follows the audience being read; when it
-  // closes it snaps back to the one the next open will show.
+  // closes it snaps back to the one the next open will show. The accessible
+  // label uses the same audience as the count.
+  const closedAudience = showTabs && defaultTab === "admin" ? "admin" : "employee";
+  const audience = open ? activeTab : closedAudience;
   const count = open
     ? activeTab === "admin" ? adminCount : employeeCount
-    : showTabs && defaultTab === "admin" ? adminCount : employeeCount;
+    : closedAudience === "admin" ? adminCount : employeeCount;
   const reviewCount = memoryCandidates + (recap ? 1 : 0);
   const label = count > 0
-    ? activeTab === "admin" || !hasKeyState
+    ? audience === "admin" || !hasKeyState
       ? `Notifications, ${count} item${count === 1 ? "" : "s"} need attention`
       : `Notifications, ${count} unread`
     : "Notifications";
@@ -212,6 +215,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     setTab(next);
     onTabViewed?.(next);
   };
+  const seenKeysRef = useRef<Set<string>>(new Set());
 
   /* The first tab shown on open is a view too. User tab changes call
    * selectTab directly, so this records only the opening audience. */
@@ -239,9 +243,11 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     let timer: number | null = null;
     const flush = () => {
       if (timer !== null) { window.clearTimeout(timer); timer = null; }
-      const keys = [...pending];
+      const keys = [...pending].filter((key) => !seenKeysRef.current.has(key));
       pending.clear();
-      if (keys.length) onSeen(keys, false);
+      if (!keys.length) return;
+      for (const key of keys) seenKeysRef.current.add(key);
+      onSeen(keys, false);
     };
     const observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -249,12 +255,12 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
         const keys = (entry.target as HTMLElement).dataset.notificationKeys?.split(/\s+/).filter(Boolean) ?? [];
         for (const key of keys) pending.add(key);
       }
-      if (pending.size && timer === null) timer = window.setTimeout(flush, 350);
+      if (pending.size && timer === null) timer = window.setTimeout(flush, 1_000);
     }, { threshold: [0.5] });
     for (const row of rows) observer.observe(row);
     return () => {
       observer.disconnect();
-      flush();
+      if (timer !== null) window.clearTimeout(timer);
     };
   }, [open, onSeen, activeTab, memoryCandidates, recap?.id, overdueTasks, days.length]); // eslint-disable-line react-hooks/exhaustive-deps -- row identities are bounded by these list shapes
 

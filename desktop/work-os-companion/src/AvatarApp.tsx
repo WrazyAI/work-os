@@ -218,16 +218,16 @@ function fireNotification(nudge: CompanionNudge, permission: boolean, engagement
       }).catch((error) => {
         try {
           sendNotification({ title: nudge.title, body: nudge.body });
-          recordPromptEvent("prompt.fired", {
+          recordPromptEvent("prompt.failed", {
             ...base,
             permissionState: "granted",
-            metadata: { fallback: true, error: error instanceof Error ? error.message : String(error) },
+            metadata: { fallbackDelivered: true, errorName: error instanceof Error ? error.name : "unknown" },
           });
         } catch (fallbackError) {
           recordPromptEvent("prompt.failed", {
             ...base,
             permissionState: "granted",
-            metadata: { error: fallbackError instanceof Error ? fallbackError.message : String(fallbackError) },
+            metadata: { fallbackDelivered: false, errorName: fallbackError instanceof Error ? fallbackError.name : "unknown" },
           });
         }
       });
@@ -239,7 +239,7 @@ function fireNotification(nudge: CompanionNudge, permission: boolean, engagement
     recordPromptEvent("prompt.failed", {
       ...base,
       permissionState: "granted",
-      metadata: { error: error instanceof Error ? error.message : String(error) },
+      metadata: { errorName: error instanceof Error ? error.name : "unknown" },
     });
   }
 }
@@ -1058,6 +1058,14 @@ export default function AvatarApp(): React.ReactElement {
       void recordCompanionPresence("close", { closeReason: "user_hidden" });
     }
   }, [avatarVisible, avatarFixture, avatarSessionPresent]);
+
+  /* Best-effort clean exit. A crash leaves only the last heartbeat and the
+   * server caps that session at the stale grace. */
+  useEffect(() => () => {
+    if (!presenceOpenRef.current) return;
+    presenceOpenRef.current = false;
+    void recordCompanionPresence("close", { closeReason: "app_exit" });
+  }, []);
 
   /* Avatar-first delivery. It runs while the window is visible; a hidden
      avatar releases its lease and lets main's fallback take over. Personal mode
@@ -3176,7 +3184,7 @@ export default function AvatarApp(): React.ReactElement {
       promptDismissalToken("recap", { day: recapDay, recapWatermark: latest.windowStart }),
       recapDay,
     );
-    if (!recapDismissed && (decision.surface || decision.reason === "already_pending") && notificationPermission.current && !recapAnnouncedIds.current.has(latest.id)) {
+    if (!recapDismissed && (decision.surface || decision.reason === "already_pending") && !recapAnnouncedIds.current.has(latest.id)) {
       recapAnnouncedIds.current.add(latest.id);
       fireNotification({
         kind: "hourly",

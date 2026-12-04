@@ -51,7 +51,7 @@ create table if not exists work_engagement_events (
   metadata jsonb not null default '{}'::jsonb,
   idempotency_key text not null,
   created_at timestamptz not null default now(),
-  unique (organization_id, idempotency_key)
+  unique (organization_id, person_id, idempotency_key)
 );
 
 create index if not exists work_engagement_events_person_time_idx

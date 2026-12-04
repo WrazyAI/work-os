@@ -903,7 +903,7 @@ test("engagement, read-state, and presence routes stay owner-scoped and idempote
   assert.match(lib, /work_engagement_events/);
   assert.match(lib, /work_notification_reads/);
   assert.match(lib, /work_companion_presence/);
-  assert.match(lib, /on conflict \(organization_id, idempotency_key\) do nothing/);
+  assert.match(lib, /on conflict \(organization_id, person_id, idempotency_key\) do nothing/);
   assert.match(lib, /least\(work_notification_reads\.seen_at/);
 });
 
@@ -918,4 +918,17 @@ test("admin engagement reads are manager/admin scoped and bounded", async () => 
   assert.match(lib, /planOriginCategory/);
   assert.match(lib, /work_companion_presence/);
   assert.match(lib, /work_notification_reads/);
+});
+
+test("notification aggregate keys are owner-scoped and bounded", async () => {
+  const route = await source("src/app/api/work-os/me/notification-keys/route.ts");
+  const lib = await source("src/lib/work-os-notification-keys.ts");
+  assert.match(route, /requireWorkOsAccess/);
+  assert.match(route, /requirePerson: true/);
+  assert.match(route, /listCurrentNotificationKeys/);
+  assert.match(lib, /NOTIFICATION_KEY_LIMIT = 500/);
+  assert.match(lib, /kind='profile_fact' and review_status='candidate'/);
+  assert.match(lib, /finderStatus: "overdue"/);
+  assert.match(lib, /memoryNotificationKey/);
+  assert.match(lib, /overdueNotificationKey/);
 });
