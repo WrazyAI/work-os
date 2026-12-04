@@ -1,6 +1,6 @@
 [package]
 name = "work-os-companion"
-version = "0.5.55"
+version = "0.5.56"
 
 description = "WrazyOS employee companion"
 authors = ["Wrazy"]
@@ -63,3 +63,10 @@ windows-sys = { version = "0.60", default-features = false, features = ["Win32_S
 
 [profile.dev.package.scrypt]
 opt-level = 3
+
+# Smaller, faster release binaries. Unwinding stays on so one panicking
+# command cannot crash the companion; symbol names stay for panic diagnostics.
+[profile.release]
+lto = true
+codegen-units = 1
+strip = "debuginfo"

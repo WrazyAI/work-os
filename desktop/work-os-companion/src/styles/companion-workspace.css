@@ -1,0 +1,83 @@
+/* Workspace rules the floating companion inherited from stylesheets that load
+ * *after* theme.css in production: the light-theme token overrides (these
+ * win over theme.css's light defaults, exactly as in the main window), the
+ * 14px body text and ink, the shared overflow-pan line, and the chat header
+ * action row. theme.css's dark tokens still win through their higher
+ * specificity.
+ *
+ * Each block is copied from the file named above it; companionGlobals.test.ts
+ * fails when a source changes, so the copy cannot drift. */
+
+/* from styles/workspace-shell.css */
+:root {
+  --ink: #182018;
+  --muted: #626a61;
+  --paper: #f8f8f3;
+  --white: #ffffff;
+  --line: #d9ded5;
+  --signal: #a8f15b;
+  --signal-strong: #7cc936;
+  --surface: #eef1eb;
+  --surface-raised: #fbfcf8;
+  --shadow-card: 0 1px 2px rgba(20, 30, 18, 0.035), 0 7px 24px rgba(20, 30, 18, 0.035);
+  /* The composer overlaps the stage by 82px; a page needs this much bottom
+     padding to keep its last row clear of the bar (design §11). */
+  --dock-clearance: 112px;
+}
+
+/* from styles/workspace-shell.css */
+body {
+  font-size: 14px;
+}
+
+/* tokens from styles/dashboard.css (light defaults; theme.css sets the dark ones) */
+:root {
+  --dash-ink: #182018;
+  --dash-paper: #eef1eb;
+}
+
+/* from styles/dashboard.css */
+body {
+  background: var(--dash-paper);
+  color: var(--dash-ink);
+}
+
+/* from styles/dashboard.css */
+.overflow-pan {
+  display: block;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+}
+.overflow-pan-line { display: inline-block; white-space: nowrap; }
+.overflow-pan.is-overflowing {
+  -webkit-mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 0, #000 calc(100% - 22px), transparent 100%);
+}
+.overflow-pan.is-overflowing:not(.is-static):hover,
+[data-pan-row]:hover .overflow-pan.is-overflowing:not(.is-static),
+[data-pan-row]:focus-within .overflow-pan.is-overflowing:not(.is-static) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 22px, #000 100%);
+}
+.overflow-pan.is-overflowing .overflow-pan-line { transform: none; transition: none; }
+.overflow-pan.is-overflowing:not(.is-static):hover .overflow-pan-line,
+[data-pan-row]:hover .overflow-pan.is-overflowing:not(.is-static) .overflow-pan-line,
+[data-pan-row]:focus-within .overflow-pan.is-overflowing:not(.is-static) .overflow-pan-line {
+  transform: translateX(var(--focus-shift, 0px));
+  transition: transform var(--focus-pan-duration, 7000ms) linear 120ms;
+}
+/* Reduced motion still reaches the end of the line; it just gets there without
+   animating, so the clipped text is never unreachable. */
+@media (prefers-reduced-motion: reduce) {
+  .overflow-pan.is-overflowing:not(.is-static):hover .overflow-pan-line,
+  [data-pan-row]:hover .overflow-pan.is-overflowing:not(.is-static) .overflow-pan-line,
+  [data-pan-row]:focus-within .overflow-pan.is-overflowing:not(.is-static) .overflow-pan-line { transition: none; }
+}
+
+/* from styles/workspace-shell.css */
+.progress-header-actions {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+}

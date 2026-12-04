@@ -146,8 +146,8 @@ assert.match(onboarding, /if \(!hydrated\.current \|\| stage !== "form"/);
 assert.doesNotMatch(onboardingStage, /studio-otto\.svg|work-os-companion\.png/);
 assert.match(read("src/onboarding-stage.css"), /prefers-reduced-motion: reduce/);
 // `main` is read further down this file; read the entrypoint locally here.
-assert.match(read("src/main.tsx"), /import "\.\/onboarding-stage\.css"/);
-assert.match(read("src/main.tsx"), /import "\.\/onboarding-form\.css"/);
+assert.match(read("src/entries/appEntry.tsx"), /import "\.\.\/onboarding-stage\.css"/);
+assert.match(read("src/entries/appEntry.tsx"), /import "\.\.\/onboarding-form\.css"/);
 // The panel's form language: one raised field tier, one inset tier for supplied
 // values, selection that reads without colour, and validation beside the field.
 const onboardingForm = read("src/onboarding-form.css");
@@ -561,11 +561,12 @@ assert.match(app, /emit\("work-os:\/\/debug-page-guide-result"/);
 assert.match(app, /debugPageGuide && <PageGuide[\s\S]*developerPreview/);
 assert.match(app, /onClose=\{\(\) => setDebugPageGuide\(null\)\}/);
 
-const main = read("src/main.tsx");
+const main = read("src/entries/appEntry.tsx");
+assert.doesNotMatch(read("src/main.tsx"), /import DebugWindow/);
 const debug = read("src/debug.tsx");
 const debugHtml = read("debug.html");
 assert.doesNotMatch(main, /import DebugWindow/);
-assert.match(main, /lazy\(\(\) => import\("\.\/TasksPreview"\)\)/);
+assert.match(main, /lazy\(\(\) => import\("\.\.\/TasksPreview"\)\)/);
 assert.match(main, /loading.css/);
 assert.match(main, /LoadingPreview/);
 assert.match(main, /SkeletonsPreview/);
@@ -579,7 +580,7 @@ assert.match(insightsView, /InsightsSkeleton/);
 assert.match(app, /FadeArc/);
 assert.doesNotMatch(app, /loading-wave-large/);
 assert.match(taskSurfaces, /TaskDetailSkeleton/);
-assert.match(main, /lazy\(\(\) => import\("\.\/TodayPreview"\)\)/);
+assert.match(main, /lazy\(\(\) => import\("\.\.\/TodayPreview"\)\)/);
 assert.match(main, /params\.has\("preview-tasks"\)/);
 assert.match(main, /params\.has\("preview-today"\)/);
 assert.match(main, /<NotificationProvider>/);
@@ -1032,3 +1033,16 @@ assert.match(read("src-tauri/tauri.conf.json"), new RegExp(`"version": "${compan
 const companionLockFile = JSON.parse(read("package-lock.json"));
 assert.equal(companionLockFile.version, companionPackage.version, "package-lock.json's version must match package.json");
 assert.equal(companionLockFile.packages[""].version, companionPackage.version, "package-lock.json's root package version must match package.json");
+
+// Release binaries: whole-program optimization and stripped debug info keep
+// the installer and updater small. Unwinding stays on so one panicking command
+// cannot take the whole companion down, and symbol names stay so the
+// rust.panic diagnostics keep readable backtraces.
+const companionCargo = read("src-tauri/Cargo.toml");
+const releaseProfileStart = companionCargo.indexOf("[profile.release]");
+assert.ok(releaseProfileStart >= 0, "Cargo.toml declares a release profile");
+const releaseProfile = companionCargo.slice(releaseProfileStart).split(/\n\[/)[0];
+assert.match(releaseProfile, /^lto = true$/m);
+assert.match(releaseProfile, /^codegen-units = 1$/m);
+assert.match(releaseProfile, /^strip = "debuginfo"$/m);
+assert.doesNotMatch(releaseProfile, /panic\s*=\s*"abort"/, "a panicking command must not take the whole companion down");

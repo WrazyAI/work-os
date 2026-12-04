@@ -548,8 +548,8 @@ async function capture(browser, guideId, clipId, clip) {
     "-y", "-loglevel", "error",
     "-i", resolve(dir, "f00000.jpg"),
     "-vf", `scale=${FRAME.width}:${FRAME.height}:flags=lanczos`,
-    "-q:v", "5",
-    resolve(PUBLIC, `${guideId}-${clipId}.jpg`),
+    "-c:v", "libwebp", "-quality", "82",
+    resolve(PUBLIC, `${guideId}-${clipId}.webp`),
   ]);
 
   const duration = seconds(out);
@@ -563,7 +563,7 @@ async function capture(browser, guideId, clipId, clip) {
     chapter: clipId,
     chapterTitle: clip.chapter,
     file: `guides/${guideId}-${clipId}.mp4`,
-    poster: `guides/${guideId}-${clipId}.jpg`,
+    poster: `guides/${guideId}-${clipId}.webp`,
     duration: Number(duration.toFixed(2)),
     bytes: statSync(out).size,
     frames: take.frames,

@@ -15,7 +15,7 @@ function pngColorType(path: string) {
 
 describe("companion artwork", () => {
   it("ships a true-alpha PNG so the checkerboard never renders", () => {
-    expect(pngColorType(resolve(root, "public/work-os-companion.png"))).toBe(6);
+    expect(pngColorType(resolve(root, "art/work-os-companion.png"))).toBe(6);
   });
 
   it("composites the mascot over dark UI without screen blending", () => {
@@ -35,13 +35,13 @@ describe("companion artwork", () => {
   });
 
   it("includes the redesign styles in the packaged application entrypoint", () => {
-    const main = readFileSync(resolve(root, "src/main.tsx"), "utf8");
-    expect(main).toContain('import "./styles/tokens-base.css"');
-    expect(main).toContain('import "./styles/legacy-surfaces.css"');
-    expect(main).toContain('import "./styles/workspace-shell.css"');
-    expect(main).toContain('import "./styles/workspace-surfaces.css"');
-    expect(main).toContain('import "./styles/dashboard.css"');
-    expect(main).toContain('import "./otto.css"');
+    const main = readFileSync(resolve(root, "src/entries/appEntry.tsx"), "utf8");
+    expect(main).toContain('import "../styles/tokens-base.css"');
+    expect(main).toContain('import "../styles/legacy-surfaces.css"');
+    expect(main).toContain('import "../styles/workspace-shell.css"');
+    expect(main).toContain('import "../styles/workspace-surfaces.css"');
+    expect(main).toContain('import "../styles/dashboard.css"');
+    expect(main).toContain('import "../otto.css"');
     expect(readFileSync(resolve(root, "src/App.tsx"), "utf8")).toContain('import "./plan-insights.css"');
     expect(readFileSync(resolve(root, "src/styles/workspace-shell.css"), "utf8")).toContain(".workspace");
   });

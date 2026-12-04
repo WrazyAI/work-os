@@ -82,6 +82,7 @@ import {
   agendaAutoExpandKey, avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, dismissPrompt, eodAlertDue, hasOpenShiftSession, isHeaderDragStart, isPromptDismissed, mergeAvatarChatEntries, modeScopedMascot, nextAgendaAutoExpand, nextStepState, nextStepsSettleMs, planHoldExpired, promptDismissalToken, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, shiftElapsedFraction, snoozeUntil, stripPromptReminderTurns,
   type AvatarStoredTurn, type CompanionDayFacts, type CompanionNudge, type DismissiblePromptKind, type PromptDismissals,
 } from "./avatarLogic";
+import { AVATAR_MEMBERSHIP_TTL_MS, createMembershipCache } from "./avatarMembership";
 import "./avatar.css";
 
 type SessionInfo = { apiBase: string; token: string; organizationId: string; expiresAt: string };
@@ -987,14 +988,19 @@ export default function AvatarApp(): React.ReactElement {
     };
   }, []);
 
+  // The administration-gate read is cached for a few minutes; sign-out, a
+  // 401, and an account switch each clear it (avatarMembership.ts).
+  const [membershipCache] = useState(() => createMembershipCache<AvatarMembership>(AVATAR_MEMBERSHIP_TTL_MS));
+
   /* Sign-out clears the shared context even when no new epoch follows. */
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     void listen(OTTO_CONTEXT_CLEARED_EVENT, () => {
+      membershipCache.clear();
       void avatarContextController.sessionChanged(() => apiRequest<AvatarSessionIdentity>("/api/work-os/session"));
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [avatarContextController]);
+  }, [avatarContextController, membershipCache]);
 
   /* A visible avatar has deterministic priority; main's bounded fallback
      stands down on its heartbeat. Renewals never restart delivery. */
@@ -1333,6 +1339,7 @@ export default function AvatarApp(): React.ReactElement {
   const dayMonitorRef = useRef(dayMonitor); dayMonitorRef.current = dayMonitor;
   useEffect(() => { mirroredDay.current = null; }, [desktopSession?.token, desktopSession?.organizationId]);
   const daySessionRevision = useRef(0);
+  // One membership read serves a few minutes of day polls (avatarMembership.ts).
   const dayReloadRequested = useRef(false);
   const chatRef = useRef<ChatEntry[]>([]);
   const avatarToolsSig = useRef("");
@@ -1405,12 +1412,12 @@ export default function AvatarApp(): React.ReactElement {
       if (!ownsMonitoring && !mirroredDay.current) return;
       if (ownsMonitoring) {
       try {
-        membership = await apiRequest<AvatarMembership>("/api/work-os/session");
+        membership = await membershipCache.get(() => apiRequest<AvatarMembership>("/api/work-os/session"));
       } catch (value) {
         // This membership read is only the administration gate; /me/day is
         // authorized by the same session cookie. A failed gate must not mark an
         // employee's today stale — the gate retries on the next poll.
-        if (value instanceof ApiRequestError && value.status === 401) throw value;
+        if (value instanceof ApiRequestError && value.status === 401) { membershipCache.clear(); throw value; }
       }
       if (sessionRevision !== daySessionRevision.current) return;
       const access = membership ? personalBootstrapAccess({
@@ -1707,6 +1714,7 @@ export default function AvatarApp(): React.ReactElement {
     void listen("work-os://main-day-changed", () => { void loadDay(true); }).then((fn) => { unlistenDay = fn; }).catch(() => undefined);
     void listen("work-os://main-session-changed", () => {
       daySessionRevision.current += 1;
+      membershipCache.clear();
       // A re-sign-in may resolve to the same account: retiring the card must
       // also retire its watermark so the latest read can present it again.
       recapSurfaceWatermark.current = null;

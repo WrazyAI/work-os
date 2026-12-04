@@ -763,14 +763,21 @@
       "summary": "The bell shows unread reminders separately from ones you have already seen; Work OS also records prompt delivery, bell views, mascot presence, and morning-plan origin for administrators.",
       "verification": "Branch codex/engagement-telemetry-bell-reads. Focused: engagement keys 2/2, server routes 4/4, admin engagement 3/3, route contracts 31/31, migration 4/4; Companion Vitest 252 files / 2,206 tests passed; Companion tsc and work-os:typecheck passed; rendered 1000px and 390px unread and all-read bell states. Final full Work OS suite: 1,753 tests / 1,737 passed / 16 opt-in skipped / 0 failed.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-optimization-2026-12",
+      "type": "fix",
+      "summary": "The companion starts faster and the floating companion uses less memory and battery: it loads only its own code and styles, checks membership less often, and pauses hidden clocks.",
+      "verification": "Branch codex/companion-optimization. Production build with DEV previews: computed styles of every element identical before and after in light and dark; floating-companion eager JS about 1.66 MB to 0.8 MB and CSS about 805 kB to 300 kB; shipped web assets 14.40 MB to 13.49 MB. Full Companion Vitest 255 files / 2,229 tests passed; Companion tsc and work-os:typecheck passed; Work OS suite 1,743 tests / 1,727 passed / 16 opt-in skipped / 0 failed. Playwright offline playground at 1280 light and 720 dark: Insights and EOD Review render from on-demand chunks warmed before the first click, no console errors; Lottie loads only on submit and completes under both motion settings; WebP guide posters decode at 1000x500 and match the JPGs. TestSprite runs were refused by an account billing hold (payment_failure).",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.55",
-    "updateId": "eod-report-desk-and-submit-summary",
+    "version": "0.5.56",
+    "updateId": "companion-optimization-2026-12",
     "approvedBy": "operator",
-    "reason": "Operator requested an early Windows-only Nightly 0.5.55 build to test the calmer EOD report desk and one-click submit together with the pending late clock-in warning.",
+    "reason": "Operator requested an early Windows-only Nightly 0.5.56 build to test the companion optimization pass (faster start, lighter floating companion) together with the pending payroll Audits page and unread bell updates.",
     "approvedAt": "2026-12-04"
   }
 }
