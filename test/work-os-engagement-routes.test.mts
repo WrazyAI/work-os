@@ -38,7 +38,7 @@ test("read keys are namespaced and bounded", () => {
   assert.deepEqual(normalizeNotificationReadKeys(["memory:fact-1", "eod:2026-12-04:no_draft"]), ["memory:fact-1", "eod:2026-12-04:no_draft"]);
   assert.throws(() => normalizeNotificationReadKeys(["not a key"]), /key/i);
   assert.throws(() => normalizeNotificationReadKeys([`memory:${"x".repeat(300)}`]), /key/i);
-  assert.throws(() => normalizeNotificationReadKeys(Array.from({ length: 1_001 }, (_, index) => `memory:${index}`)), /1000/);
+  assert.throws(() => normalizeNotificationReadKeys(Array.from({ length: 2_001 }, (_, index) => `memory:${index}`)), /2000/);
 });
 
 test("read state is current, so an absent window never expires it", () => {

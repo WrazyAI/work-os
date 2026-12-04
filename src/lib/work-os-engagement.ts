@@ -10,7 +10,7 @@ import {
 } from "@/modules/work-os/engagement";
 
 export const ENGAGEMENT_EVENT_BATCH_MAX = 50;
-export const NOTIFICATION_READ_BATCH_MAX = 1_000;
+export const NOTIFICATION_READ_BATCH_MAX = 2_000;
 export const PRESENCE_STALE_MS = 2 * 60_000;
 
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
