@@ -942,7 +942,7 @@ Accept only if total size drops ≥ 25 % **and** every clip's SSIM ≥ 0.97 **an
 - [ ] **Step 4: Verify**
 
 ```bash
-npx vitest run src/companion-assets.test.ts src/guideFilms*.test.ts 2>/dev/null || npx vitest run src/companion-assets.test.ts
+npx vitest run src/companion-assets.test.ts src/guides.test.ts src/guideState.test.ts src/PageGuide.render.test.ts src/pageGuideStyles.test.ts
 cd ../.. && node --import tsx --test test/work-os-companion-mascot.test.mts && cd desktop/work-os-companion
 ```
 Dev server: open a page guide (`/?preview-today`, guide button) in main width and 720 px; confirm posters render before play and films play.

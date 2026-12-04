@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { AVATAR_MEMBERSHIP_TTL_MS, createMembershipCache } from "./avatarMembership";
 
 describe("createMembershipCache", () => {
@@ -29,5 +31,15 @@ describe("createMembershipCache", () => {
 
   it("refreshes the gate every few minutes", () => {
     expect(AVATAR_MEMBERSHIP_TTL_MS).toBe(5 * 60_000);
+  });
+});
+
+describe("AvatarApp membership cache wiring", () => {
+  const source = readFileSync(resolve(import.meta.dirname, "AvatarApp.tsx"), "utf8").replace(/\r\n/g, "\n");
+
+  it("clears the cached membership on sign-out, not only on a 401 or session change", () => {
+    const signOut = source.match(/listen\(OTTO_CONTEXT_CLEARED_EVENT, \(\) => \{([\s\S]*?)\}\)\.then/);
+    expect(signOut?.[1]).toContain("membershipCache.clear();");
+    expect(source.indexOf("const [membershipCache]")).toBeLessThan(source.indexOf("listen(OTTO_CONTEXT_CLEARED_EVENT"));
   });
 });

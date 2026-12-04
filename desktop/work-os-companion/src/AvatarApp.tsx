@@ -988,14 +988,19 @@ export default function AvatarApp(): React.ReactElement {
     };
   }, []);
 
+  // The administration-gate read is cached for a few minutes; sign-out, a
+  // 401, and an account switch each clear it (avatarMembership.ts).
+  const [membershipCache] = useState(() => createMembershipCache<AvatarMembership>(AVATAR_MEMBERSHIP_TTL_MS));
+
   /* Sign-out clears the shared context even when no new epoch follows. */
   useEffect(() => {
     let unlisten: (() => void) | undefined;
     void listen(OTTO_CONTEXT_CLEARED_EVENT, () => {
+      membershipCache.clear();
       void avatarContextController.sessionChanged(() => apiRequest<AvatarSessionIdentity>("/api/work-os/session"));
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [avatarContextController]);
+  }, [avatarContextController, membershipCache]);
 
   /* A visible avatar has deterministic priority; main's bounded fallback
      stands down on its heartbeat. Renewals never restart delivery. */
@@ -1335,7 +1340,6 @@ export default function AvatarApp(): React.ReactElement {
   useEffect(() => { mirroredDay.current = null; }, [desktopSession?.token, desktopSession?.organizationId]);
   const daySessionRevision = useRef(0);
   // One membership read serves a few minutes of day polls (avatarMembership.ts).
-  const [membershipCache] = useState(() => createMembershipCache<AvatarMembership>(AVATAR_MEMBERSHIP_TTL_MS));
   const dayReloadRequested = useRef(false);
   const chatRef = useRef<ChatEntry[]>([]);
   const avatarToolsSig = useRef("");
