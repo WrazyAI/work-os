@@ -65,7 +65,7 @@ describe("boot trace wiring", () => {
   it("is installed from the entrypoint before the app renders", () => {
     const main = read("main.tsx");
     const install = main.indexOf("installBootTrace()");
-    const render = main.indexOf("ReactDOM.createRoot");
+    const render = main.indexOf('import("./entries/');
     expect(install).toBeGreaterThan(-1);
     expect(render).toBeGreaterThan(install);
   });

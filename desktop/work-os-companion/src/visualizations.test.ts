@@ -46,6 +46,8 @@ const appMenuBar = readText(resolve(root, "src/AppMenuBar.tsx"));
 const windowChrome = readText(resolve(root, "src/windowChrome.ts"));
 const windowChromeStyles = readText(resolve(root, "src/window-chrome.css"));
 const mainEntry = readText(resolve(root, "src/main.tsx"));
+const appEntry = readText(resolve(root, "src/entries/appEntry.tsx"));
+const avatarEntryStyles = readText(resolve(root, "src/entries/avatar-entry.css"));
 const tauriLib = readText(resolve(root, "src-tauri/src/lib.rs"));
 const defaultCapability = readText(resolve(root, "src-tauri/capabilities/default.json"));
 const appCommands = readText(resolve(root, "src-tauri/permissions/allow-app-commands.toml"));
@@ -427,7 +429,8 @@ describe("operational visualizations", () => {
     expect(app).toContain("<AppMenuBar");
     expect(app).toContain("installContextMenuSuppression");
     expect(app).toContain("window-chrome-frame");
-    expect(mainEntry).toContain('import "./window-chrome.css"');
+    expect(appEntry).toContain('import "../window-chrome.css"');
+    expect(avatarEntryStyles).toContain('@import "../window-chrome.css"');
     expect(windowChrome).toContain("SIDEBAR_TOGGLE_EVENT");
     expect(sidebar).toContain("SIDEBAR_TOGGLE_EVENT");
     expect(appMenuBar).toContain("Quit Work OS");
@@ -445,8 +448,10 @@ describe("operational visualizations", () => {
 
   it("paints the boot theme and follows it in the floating window", () => {
     expect(mainEntry).toContain("applyBootTheme");
-    expect(mainEntry).toContain('import "./theme.css"');
-    expect(mainEntry).toContain('import "./theme-prompt.css"');
+    expect(appEntry).toContain('import "../theme.css"');
+    expect(appEntry).toContain('import "../theme-prompt.css"');
+    expect(avatarEntryStyles).toContain('@import "../theme.css"');
+    expect(avatarEntryStyles).toContain('@import "../theme-prompt.css"');
     expect(avatarApp).toContain("watchSystemTheme");
     expect(avatarApp).toContain("APPEARANCE_EVENT");
   });

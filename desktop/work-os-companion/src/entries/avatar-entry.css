@@ -1,0 +1,27 @@
+/* The floating companion's global stylesheets, in the same relative order as
+ * the main entry (the cascade depends on it). They are pulled in through this
+ * one file on purpose: Vite inlines these @imports, so the main window's
+ * stylesheets stay unshared modules and keep their production cascade order
+ * exactly as before the window split. Workspace, dashboard, settings, and
+ * legacy surface styles stay out of this window; the product-wide rules the
+ * companion needs from them live in companion-globals.css.
+ *
+ * theme.css sits early, as it does in production, where it loads from the
+ * chunk the main and debug windows share, ahead of every workspace sheet.
+ * avatar.css is not listed: AvatarApp imports it, so it already loads from the
+ * shared `companion-styles` chunk (vite.config.ts). */
+@import "../styles/tokens-base.css";
+@import "../styles/companion-globals.css";
+@import "../theme.css";
+@import "../styles/companion-workspace.css";
+@import "../loading.css";
+@import "../otto.css";
+@import "../signal-spirit.css";
+@import "../work-os-chat.css";
+@import "../chat/chat.css";
+@import "../accessibility.css";
+@import "../chat/conversation.css";
+@import "../chat/tool-surfaces.css";
+@import "../adminOtto/adminOtto.css";
+@import "../window-chrome.css";
+@import "../theme-prompt.css";

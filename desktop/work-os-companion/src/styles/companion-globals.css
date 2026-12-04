@@ -1,0 +1,56 @@
+/* Product-wide base rules the floating companion shares with the main
+ * workspace, from the stylesheet that loads *before* theme.css in production
+ * (legacy-surfaces.css): the motion token and control transitions, the
+ * reduced-motion floor, the selection colour, and the keyboard focus ring.
+ *
+ * The companion loads its own entry and no longer pulls the workspace
+ * stylesheets. Each block is copied verbatim from the file named above it;
+ * companionGlobals.test.ts fails when a source changes, so the copy cannot
+ * drift. The main window keeps loading the originals. */
+
+/* from styles/legacy-surfaces.css */
+:root {
+  --surface-elevated: #fbfaf5;
+  --surface-muted: #efeee7;
+  --shadow-soft: 0 10px 34px rgba(26, 29, 23, 0.055);
+  --shadow-raised: 0 18px 54px rgba(23, 25, 20, 0.09);
+  --ease-product: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* from styles/legacy-surfaces.css */
+button,
+a,
+input,
+textarea,
+select,
+summary {
+  transition:
+    color 0.18s var(--ease-product),
+    background-color 0.18s var(--ease-product),
+    border-color 0.18s var(--ease-product),
+    box-shadow 0.18s var(--ease-product),
+    transform 0.18s var(--ease-product),
+    opacity 0.18s var(--ease-product);
+}
+
+/* from styles/legacy-surfaces.css */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *:before,
+  *:after {
+    scroll-behavior: auto !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+/* from styles/legacy-surfaces.css */
+::selection { background: rgba(184, 255, 90, 0.55); color: var(--ink); }
+
+/* from styles/legacy-surfaces.css */
+:where(button, a, input, textarea, select, summary, [role="button"], [role="menuitem"]):focus-visible {
+  outline: 3px solid rgba(132, 190, 59, 0.42);
+  outline-offset: 3px;
+  box-shadow: 0 0 0 1px #4e7b1a;
+}
