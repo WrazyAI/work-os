@@ -2,11 +2,12 @@ import { payrollStandardWindow } from "@wrazy/work-os-shared/payroll/window";
 
 const payrollPath = "/work-os/admin/payroll";
 
-export function payrollWorkspaceHref(tab: "records" | "audits", payDate?: string, newAudit = false) {
+/** The retained-audit history is the single payroll page. `payDate` only
+ * seeds the new-audit window; it no longer selects a Records roster. */
+export function payrollWorkspaceHref(payDate?: string, newAudit = false) {
   const query = new URLSearchParams();
-  if (tab === "audits") query.set("tab", "audits");
-  if (tab === "audits" && newAudit) query.set("new", "1");
   if (payDate) query.set("payDate", payDate);
+  if (newAudit) query.set("new", "1");
   return query.size ? `${payrollPath}?${query}` : payrollPath;
 }
 

@@ -40,6 +40,7 @@ export function PayrollReviewView({ review, displayName, busy, days = [], findin
   const [pending, setPending] = useState<{ key: string; action: DecisionAction } | null>(null);
   const [attentionPage, setAttentionPage] = useState(0);
   const running = review.run?.progress.status === "queued" || review.run?.progress.status === "running";
+  const rebuilding = review.token.analysisRevision > 0;
   const attention = findings.filter((finding) => finding.kind !== "low_evidence"
     && (finding.status === "needs_review" || finding.status === "needs_correction"));
   const pageSize = 50;
@@ -106,14 +107,16 @@ export function PayrollReviewView({ review, displayName, busy, days = [], findin
           <p className="payroll-kicker">Payroll audit</p>
           <h2>{displayName ? `${displayName} · ` : ""}{payrollFullDate(review.period.from)} – {payrollFullDate(review.period.through)}</h2>
           <div className="payroll-meta">
-            <span className="payroll-pill" data-tone={review.status === "approved" ? "ok" : review.status === "needs_review" ? "warn" : "neutral"}>{label(review.status)}</span>
+            <span className="payroll-pill" data-tone={running ? "neutral" : review.status === "approved" ? "ok" : review.status === "needs_review" ? "warn" : "neutral"}>
+              {running ? (rebuilding ? "Re-analyzing" : "Analyzing") : label(review.status)}
+            </span>
             <span>Pay date {payrollFullDate(review.period.payDate)}</span>
-            <span>{review.providerVerifiedAt ? `Evidence checked ${payrollFullDateTime(review.providerVerifiedAt, review.period.timezone)}` : "Evidence not verified"}</span>
+            {!running ? <span>{review.providerVerifiedAt ? `Evidence checked ${payrollFullDateTime(review.providerVerifiedAt, review.period.timezone)}` : "Evidence not verified"}</span> : null}
             <span>Expires {payrollFullDate(review.retentionExpiresAt)}</span>
           </div>
         </div>
         <div className="payroll-actions">
-          {model.canApprove && onApprove ? <button type="button" className="primary" disabled={busy} onClick={onApprove}>Approve payable hours</button> : null}
+          {!running && model.canApprove && onApprove ? <button type="button" className="primary" disabled={busy} onClick={onApprove}>Approve payable hours</button> : null}
           {review.status === "approved" && onReopen ? <button type="button" disabled={busy} onClick={onReopen}>Reopen with reason</button> : null}
           {running && onCancel ? <button type="button" disabled={busy} onClick={onCancel}>Cancel analysis</button> : null}
           {!running && review.status !== "approved" && onAdvance ? <button type="button" disabled={busy} onClick={onAdvance}>{review.token.analysisRevision > 0 ? "Re-analyze" : "Run audit"}</button> : null}
@@ -129,17 +132,17 @@ export function PayrollReviewView({ review, displayName, busy, days = [], findin
               : review.status === "approved" ? "Approved payroll record" : "Review in progress"}</strong>
         <span>{model.retentionLabel}</span>
       </div>
-      {review.recapStats ? <p className="payroll-provenance">
+      {!running && review.recapStats ? <p className="payroll-provenance">
         {review.recapStats.employeeReviewed} employee-reviewed · {review.recapStats.autoApproved} system-reviewed · {review.recapStats.pending} pending
         {review.recapStats.pending ? " — pending recaps must be settled before approval." : ""}
       </p> : null}
-      {daysError || findingsError ? <p className="payroll-blocker" role="alert">{(daysError ?? findingsError)} {onRetryEvidence ? <button type="button" onClick={onRetryEvidence}>Retry evidence</button> : null}</p> : null}
-      {blockerLines.map((blocker) => <p className="payroll-blocker" key={blocker}>{blocker}</p>)}
-      {decisionNotice ? <p className="payroll-blocker" role="alert">{decisionNotice}</p> : null}
+      {!running && (daysError || findingsError) ? <p className="payroll-blocker" role="alert">{(daysError ?? findingsError)} {onRetryEvidence ? <button type="button" onClick={onRetryEvidence}>Retry evidence</button> : null}</p> : null}
+      {!running ? blockerLines.map((blocker) => <p className="payroll-blocker" key={blocker}>{blocker}</p>) : null}
+      {!running && decisionNotice ? <p className="payroll-blocker" role="alert">{decisionNotice}</p> : null}
 
-      {running && review.token.analysisRevision === 0 ? <PayrollReviewSkeleton /> : null}
+      {running ? <PayrollReviewSkeleton /> : null}
 
-      {review.token.analysisRevision > 0 ? <>
+      {review.token.analysisRevision > 0 && !running ? <>
         <section className="payroll-panel payroll-hours-card" aria-labelledby="hours-title">
           <div className="payroll-report-head"><h2 id="hours-title">Hours</h2><p>Recorded time reconciled against the schedule and evidence.</p></div>
           <div className="payroll-hours">

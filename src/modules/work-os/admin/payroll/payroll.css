@@ -365,3 +365,112 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 .payroll-frame-fullscreen .payroll-frame-nav{width:40px;height:40px;font-size:24px}
 .payroll-frame-fullscreen .payroll-frame-counter{bottom:16px;right:16px}
 @media(max-width:640px){.payroll-frame-fullscreen{padding:0}.payroll-frame-fullscreen img{max-height:100vh;border-radius:0}.payroll-frame-fullscreen-close{top:10px;right:10px}}
+
+/* Audit history filter band
+   The retained-audit history is the single payroll page. Search leads,
+   status and the paired period stay compact, and clear returns only while
+   a filter applies. The band wraps as one deliberate unit instead of
+   letting each field claim its own full-width row. */
+.payroll-audit-filters {
+  display: grid;
+  grid-template-columns: minmax(220px, 1.4fr) minmax(150px, .7fr) minmax(260px, 1.1fr) auto;
+  align-items: end;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--bg-card);
+}
+
+.payroll-filter-field {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+.payroll-filter-field > span {
+  color: var(--text-tertiary);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+}
+
+.payroll-filter-field input,
+.payroll-filter-field select {
+  width: 100%;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--bg-card);
+  color: var(--text-primary);
+  padding: 6px 8px;
+  font-size: 12px;
+}
+
+.payroll-period-range {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.payroll-period-range input {
+  flex: 1 1 0;
+  min-width: 0;
+  width: auto;
+}
+
+.payroll-period-separator {
+  color: var(--text-tertiary);
+  font-size: 11px;
+}
+
+.payroll-filter-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 6px 12px;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.payroll-filter-clear:hover {
+  border-color: var(--text-tertiary);
+  color: var(--text-primary);
+}
+
+@media (max-width: 900px) {
+  .payroll-audit-filters {
+    grid-template-columns: minmax(150px, .6fr) minmax(250px, 1.4fr) auto;
+  }
+
+  .payroll-filter-employee {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 640px) {
+  .payroll-audit-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 10px;
+  }
+
+  .payroll-filter-employee,
+  .payroll-filter-clear {
+    grid-column: auto;
+  }
+
+  .payroll-filter-clear {
+    justify-self: stretch;
+  }
+}

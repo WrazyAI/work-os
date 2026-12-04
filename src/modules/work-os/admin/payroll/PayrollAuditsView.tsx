@@ -20,6 +20,37 @@ const STATUS_OPTIONS: Array<{ value: PayrollReviewStatus; label: string }> = [
   { value: "stale", label: "Stale" },
 ];
 
+export function PayrollAuditFilterBar({ search, onSearch, status, onStatus, from, onFrom, through, onThrough, filtered, onClear }: {
+  search: string; onSearch: (value: string) => void;
+  status: PayrollReviewStatus | ""; onStatus: (value: PayrollReviewStatus | "") => void;
+  from: string; onFrom: (value: string) => void;
+  through: string; onThrough: (value: string) => void;
+  filtered: boolean; onClear: () => void;
+}) {
+  return <div className="payroll-audit-filters">
+    <label className="payroll-filter-field payroll-filter-employee">
+      <span>Employee</span>
+      <input value={search} onChange={(event) => onSearch(event.target.value)} placeholder="Search employees" />
+    </label>
+    <label className="payroll-filter-field payroll-filter-status">
+      <span>Status</span>
+      <select value={status} onChange={(event) => onStatus(event.target.value as PayrollReviewStatus | "")}>
+        <option value="">All statuses</option>
+        {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+      </select>
+    </label>
+    <div className="payroll-filter-field payroll-filter-period">
+      <span id="payroll-period-label">Period</span>
+      <div className="payroll-period-range" role="group" aria-labelledby="payroll-period-label">
+        <input type="date" aria-label="Period from" value={from} max={through || undefined} onChange={(event) => onFrom(event.target.value)} />
+        <span className="payroll-period-separator" aria-hidden="true">–</span>
+        <input type="date" aria-label="Period through" value={through} min={from || undefined} onChange={(event) => onThrough(event.target.value)} />
+      </div>
+    </div>
+    {filtered ? <button type="button" className="payroll-filter-clear" onClick={onClear}>Clear filters</button> : null}
+  </div>;
+}
+
 export function PayrollAuditsView({ payDate }: { payDate: string }) {
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
@@ -44,7 +75,7 @@ export function PayrollAuditsView({ payDate }: { payDate: string }) {
   });
   const page = audits.data?.pages[0];
   const items = audits.data?.pages.flatMap((entry) => entry.items) ?? [];
-  const filtered = Boolean(search.trim() || status || from || through);
+  const filtered = Boolean(query || search.trim() || status || from || through);
   const clear = () => {
     setSearch(""); setQuery(""); setStatus(""); setFrom(""); setThrough("");
   };
@@ -55,18 +86,10 @@ export function PayrollAuditsView({ payDate }: { payDate: string }) {
           <h2>Payroll audits</h2>
           <p>Every retained audit across pay periods, newest first. Filter by employee, period or review status.</p>
         </div>
-        <div className="payroll-actions"><Link className="primary" href={payrollWorkspaceHref("audits", payDate, true)}>New audit</Link></div>
+        <div className="payroll-actions"><Link className="primary" href={payrollWorkspaceHref(payDate, true)}>New audit</Link></div>
       </header>
-      <div className="payroll-controls">
-        <label>Employee <input value={search} onChange={(event) => setSearch(event.target.value)} placeholder="Search employees" /></label>
-        <label>Status <select value={status} onChange={(event) => setStatus(event.target.value as PayrollReviewStatus | "")}>
-          <option value="">All statuses</option>
-          {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select></label>
-        <label>Period from <input type="date" value={from} max={through || undefined} onChange={(event) => setFrom(event.target.value)} /></label>
-        <label>Period through <input type="date" value={through} min={from || undefined} onChange={(event) => setThrough(event.target.value)} /></label>
-        {filtered ? <button type="button" onClick={clear}>Clear filters</button> : null}
-      </div>
+      <PayrollAuditFilterBar search={search} onSearch={setSearch} status={status} onStatus={setStatus}
+        from={from} onFrom={setFrom} through={through} onThrough={setThrough} filtered={filtered} onClear={clear} />
       {rangeError ? <p className="payroll-blocker" role="alert">{rangeError}</p> : null}
       {audits.isPending && !rangeError ? <div className="payroll-panel payroll-roster-skeleton" role="status" aria-label="Loading payroll audits">
         <span className="sr-only">Loading payroll audits</span>

@@ -11,7 +11,7 @@ export function PayrollAuditsTable({ page, filtered = false }: {
   return (
     <>
       <div className="payroll-meta">
-        <span>{page.total} retained audit{page.total === 1 ? "" : "s"}</span>
+        <span>{page.total} {filtered ? "matching" : "retained"} audit{page.total === 1 ? "" : "s"}</span>
         <span>Newest first</span>
         <span>Approved {page.counts.approved ?? 0}</span>
       </div>

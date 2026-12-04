@@ -6,9 +6,9 @@ import type {
   PayrollFinding, PayrollReview, PayrollRosterPage, PayrollRun,
 } from "@/modules/work-os/payroll/contracts";
 
-/** `records`: one review per employee. `audits` is kept for the compatibility
- * roster endpoint; the Audits tab uses `payrollApi.audits` across all periods.
- * `null`: every eligible employee, for choosing who to audit. */
+/** The roster endpoint remains for the new-audit employee picker and legacy
+ * callers. The payroll page itself reads the retained-audit history through
+ * `payrollApi.audits`; `null` lists every eligible employee. */
 export type PayrollListView = "records" | "audits" | null;
 
 export const payrollKeys = {

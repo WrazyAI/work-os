@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { PayrollOverviewView } from "../src/modules/work-os/admin/payroll/PayrollOverviewView";
+import { PayrollAuditFilterBar } from "../src/modules/work-os/admin/payroll/PayrollAuditsView";
 import { PayrollAuditsTable } from "../src/modules/work-os/admin/payroll/PayrollAuditsTable";
 import { PayrollReviewView } from "../src/modules/work-os/admin/payroll/PayrollReviewView";
 import { PayrollEvidenceCardView } from "../src/modules/work-os/admin/payroll/PayrollSources";
 import { PayrollUseControl } from "../src/modules/work-os/admin/payroll/PayrollUseControl";
-import { payrollDefaultWindow } from "../src/modules/work-os/admin/payroll/paths";
+import { payrollDefaultWindow, payrollWorkspaceHref } from "../src/modules/work-os/admin/payroll/paths";
 import pageModule from "../src/app/work-os/admin/payroll/page";
-import { payrollRosterFixture, payrollAuditFixture, payrollReviewFixture, staleReview } from "./fixtures/work-os-payroll";
+import { payrollAuditFixture, payrollReviewFixture, staleReview } from "./fixtures/work-os-payroll";
 import { payrollApi } from "../src/modules/work-os/admin/payroll/api";
 
 test("web finding retrieval reaches the eleventh page", async (context) => {
@@ -37,6 +37,28 @@ test("stale review renders a re-analyze action and no approve action", () => {
   assert.match(markup, /Evidence changed/);
 });
 
+test("a rebuilding audit hides the previous revision until the new draft is ready", () => {
+  const review = payrollReviewFixture({ blockers: ["Prior revision blocker"] });
+  review.run = {
+    id: "run-rebuild", reviewId: review.id, scope: review.scope,
+    targetRevision: review.token.analysisRevision + 1, asOf: "2026-11-20T12:00:00.000Z", rowVersion: "1",
+    progress: {
+      phase: "days", message: "Calculating daily hours.", days: 10, daysDone: 4,
+      framesClassified: 0, framesReused: 0, findings: 0, remaining: 6,
+      status: "running", nextAttemptAt: null,
+    },
+  };
+  const markup = renderToStaticMarkup(createElement(PayrollReviewView, { review }));
+  assert.match(markup, /New draft in progress/);
+  assert.match(markup, /Re-analyzing/);
+  assert.match(markup, /Building payroll review/);
+  assert.doesNotMatch(markup, /Estimated payable/);
+  assert.doesNotMatch(markup, /Reviewed the queue and documented the result/);
+  assert.doesNotMatch(markup, /employee-reviewed/);
+  assert.doesNotMatch(markup, /Prior revision blocker/);
+  assert.doesNotMatch(markup, /Approve payable hours/);
+});
+
 test("system_recaps_do_not_claim_employee_review", () => {
   const markup = renderToStaticMarkup(createElement(PayrollReviewView, { review: payrollReviewFixture() }));
   assert.match(markup, /3 employee-reviewed/);
@@ -45,11 +67,22 @@ test("system_recaps_do_not_claim_employee_review", () => {
   assert.doesNotMatch(markup, /employee confirmation/);
 });
 
-test("overview shows exact period dates and both review states", () => {
-  const markup = renderToStaticMarkup(createElement(PayrollOverviewView, { page: payrollRosterFixture, payDate: "2026-11-16" }));
-  assert.match(markup, /November 1, 2026 – November 15, 2026/);
-  assert.match(markup, /Ada Lovelace/);
-  assert.match(markup, /Open review/);
+test("the audit filter band keeps employee, status and one paired period together", () => {
+  const props = {
+    search: "", onSearch() {}, status: "" as const, onStatus() {}, from: "", onFrom() {},
+    through: "", onThrough() {}, filtered: false, onClear() {},
+  };
+  const markup = renderToStaticMarkup(createElement(PayrollAuditFilterBar, props));
+  assert.match(markup, /class="payroll-audit-filters"/);
+  assert.match(markup, /<span>Employee<\/span>/);
+  assert.match(markup, /<span>Status<\/span>/);
+  assert.match(markup, /<span id="payroll-period-label">Period<\/span>/);
+  assert.match(markup, /aria-label="Period from"/);
+  assert.match(markup, /aria-label="Period through"/);
+  assert.doesNotMatch(markup, /Clear filters/);
+  const filtered = renderToStaticMarkup(createElement(PayrollAuditFilterBar, { ...props, filtered: true }));
+  assert.match(filtered, /Clear filters/);
+  assert.equal(payrollWorkspaceHref("2026-11-16", true), "/work-os/admin/payroll?payDate=2026-11-16&new=1");
 });
 
 test("the Audits table lists retained audits from every pay period, newest first", () => {
@@ -69,22 +102,20 @@ test("the Audits table lists retained audits from every pay period, newest first
     page: { ...payrollAuditFixture, items: [], total: 0, counts: {} }, filtered: true,
   }));
   assert.match(empty, /No audits match these filters/);
-  const records = renderToStaticMarkup(createElement(PayrollOverviewView, { page: payrollRosterFixture, payDate: "2026-11-16" }));
-  assert.doesNotMatch(records, />Audit period</);
 });
 
-test("Payroll defaults to Records and New audit links to the Audits view", async () => {
+test("Payroll opens on Audits and the new-audit route keeps its seed pay date", async () => {
   const PayrollOverviewPage = typeof pageModule === "function"
     ? pageModule : (pageModule as { default: typeof pageModule }).default;
   const page = await PayrollOverviewPage({ searchParams: Promise.resolve({}) });
-  assert.equal(page.props.tab, "records");
-  const audit = await PayrollOverviewPage({ searchParams: Promise.resolve({ tab: "audits", new: "1", payDate: "2026-11-16" }) });
-  assert.equal(audit.props.tab, "audits");
+  assert.equal(page.props.newAudit, false);
+  assert.equal(page.props.initialPayDate, undefined);
+  const audit = await PayrollOverviewPage({ searchParams: Promise.resolve({ new: "1", payDate: "2026-11-16" }) });
   assert.equal(audit.props.newAudit, true);
   assert.equal(audit.props.initialPayDate, "2026-11-16");
-  const markup = renderToStaticMarkup(createElement(PayrollOverviewView, { page: payrollRosterFixture, payDate: "2026-11-16" }));
-  assert.match(markup, /\/work-os\/admin\/payroll\?tab=audits&amp;new=1&amp;payDate=2026-11-16/);
-  assert.match(markup, /New audit/);
+  const legacy = await PayrollOverviewPage({ searchParams: Promise.resolve({ tab: "records", new: "1", payDate: "2026-11-16" }) });
+  assert.equal(legacy.props.newAudit, true);
+  assert.equal(legacy.props.initialPayDate, "2026-11-16");
 });
 
 test("weekly briefs read as structured memos with dates, sources and observation sections", () => {

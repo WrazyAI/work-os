@@ -103,12 +103,11 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
     } finally { setUsageBusy(false); }
   };
   const back = <nav className="payroll-actions payroll-review-nav" aria-label="Back to payroll">
-    <Link href={payrollWorkspaceHref("audits", payDate)}>All audits</Link>
-    <Link href={payrollWorkspaceHref("records", payDate)}>Payroll records</Link>
+    <Link href={payrollWorkspaceHref(payDate)}>Back to payroll</Link>
   </nav>;
   const anchor = <div className="payroll-review-anchor">
     {back}
-    {record && record.token.analysisRevision > 0
+    {record && record.token.analysisRevision > 0 && !running
       ? <PayrollUseControl review={record} onAttest={attestUsage} busy={usageBusy || running} />
       : null}
   </div>;
@@ -122,11 +121,11 @@ export default function PayrollReview({ personId, payDate, reviewId, displayName
       {error ? <Notice tone="warn">{error}</Notice> : null}
       <div className="payroll-actions">
         <button type="button" className="primary" disabled={busy} onClick={() => void launch(initialFrom, initialThrough)}>{busy ? "Starting…" : "Run audit for this window"}</button>
-        <Link href={payrollWorkspaceHref("audits", payDate, true)}>New audit</Link>
+        <Link href={payrollWorkspaceHref(payDate, true)}>New audit</Link>
       </div>
     </> : <>
       <p>No audit exists for this pay date.</p>
-      <Link href={payrollWorkspaceHref("audits", payDate, true)}>New audit</Link>
+      <Link href={payrollWorkspaceHref(payDate, true)}>New audit</Link>
     </>}
   </section>;
 
