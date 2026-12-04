@@ -213,6 +213,19 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     onTabViewed?.(next);
   };
 
+  /* The first tab shown on open is a view too. User tab changes call
+   * selectTab directly, so this records only the opening audience. */
+  const openedTabRef = useRef(false);
+  useEffect(() => {
+    if (!open) {
+      openedTabRef.current = false;
+      return;
+    }
+    if (openedTabRef.current) return;
+    openedTabRef.current = true;
+    onTabViewed?.(activeTab);
+  }, [open, activeTab, onTabViewed]);
+
   /* A row is read when it is actually visible, not merely mounted below a
    * long list. Aggregate rows carry every current key, so seeing the memory or
    * overdue row marks the records it names. */
