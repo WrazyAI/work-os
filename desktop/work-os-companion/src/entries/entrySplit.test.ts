@@ -32,4 +32,10 @@ describe("window entry split", () => {
       expect(avatarStyles).not.toContain(`/${css}"`);
     }
   });
+
+  it("keeps the Lottie player out of every eager chunk", () => {
+    const moment = read("../CheckedMoment.tsx");
+    expect(moment).not.toContain("@lottiefiles/");
+    expect(moment).toContain('lazy(() => import("./CheckedMomentPlayer"))');
+  });
 });
