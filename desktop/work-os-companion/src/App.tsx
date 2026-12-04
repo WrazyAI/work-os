@@ -169,6 +169,7 @@ import {
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
 import { useTaskCacheMutations } from "./app/hooks/useTaskCacheMutations";
 import { useUpdaterFlow } from "./app/hooks/useUpdaterFlow";
+import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
 import { EodReviewView } from "./app/views/EodReviewView";
@@ -573,7 +574,9 @@ export default function App() {
     }
     return DEFAULT_DEBUG_SCENARIO;
   });
-  const [pulseNow, setPulseNow] = useState(() => new Date());
+  // The shift pulse clock pauses while this window is hidden and refreshes
+  // the moment it is shown (visibleTicker.ts).
+  const pulseNow = useVisibleNow(30_000);
   const debugRef = useRef(debugScenario);
   const syncBypass = debugScenario.enabled && debugScenario.syncBypass;
   const syncBypassRef = useRef(syncBypass);
@@ -3102,11 +3105,6 @@ export default function App() {
     return () => window.removeEventListener("keydown", onSettingsHotkey);
   }, [adminWorkspaceBranch, navigateAdmin]);
 
-  useEffect(() => {
-    const timer = window.setInterval(() => setPulseNow(new Date()), 30_000);
-    return () => clearInterval(timer);
-  }, []);
-
   // Offline sync bypass: activate the hard network gate and hydrate the
   // workspace from the scenario fixture when no day has been loaded.
   useEffect(() => {
@@ -4872,7 +4870,8 @@ export default function App() {
       return;
     }
     const shift = visibleDay?.shift;
-    const now = pulseNow.getTime();
+    // The real time, not the display clock: late/exception is decided here.
+    const now = Date.now();
     const starts = shift ? Date.parse(shift.startsAt) : NaN;
     const ends = shift ? Date.parse(shift.endsAt) : NaN;
     const startable = Number.isFinite(starts) && now >= starts - 30 * 60_000 && now < ends;
