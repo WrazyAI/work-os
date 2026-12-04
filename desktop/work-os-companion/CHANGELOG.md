@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.55 — 2026-12-04
+
 - EOD Review is calmer, with your summary and attached records beside the sections; Submit writes or refreshes the summary for you.
 - Clocking in late now shows a simple warning with a Clock in anyway button; you no longer have to write a reason.
 

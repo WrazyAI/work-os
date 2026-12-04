@@ -753,10 +753,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.54",
-    "updateId": "brief-goal-modal-and-focus-scroll",
+    "version": "0.5.55",
+    "updateId": "eod-report-desk-and-submit-summary",
     "approvedBy": "operator",
-    "reason": "Operator requested an early Windows-only Nightly 0.5.54 build to ship the focus brief polish and the notification workspace choice together with the pending Recaps filter and payroll audit history.",
-    "approvedAt": "2026-12-02"
+    "reason": "Operator requested an early Windows-only Nightly 0.5.55 build to test the calmer EOD report desk and one-click submit together with the pending late clock-in warning.",
+    "approvedAt": "2026-12-04"
   }
 }
