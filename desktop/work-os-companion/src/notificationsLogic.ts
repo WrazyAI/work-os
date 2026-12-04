@@ -1,3 +1,4 @@
+import { unreadNotificationKeys } from "@wrazy/work-os-shared/engagement";
 import type { ActivityInterval, MemoryFact } from "./types";
 
 /** Review notifications derive from live query data only. The panel always
@@ -143,6 +144,28 @@ export function mergeOverdueKeys(seenIds: readonly string[], currentKeys: readon
   const older = seenIds.filter((id) => !current.has(id));
   const keepOlder = Math.max(0, Math.max(SEEN_LIMIT, currentKeys.length) - currentKeys.length);
   return [...older.slice(-keepOlder), ...currentKeys].slice(-Math.max(SEEN_LIMIT, currentKeys.length));
+}
+
+export type EmployeeBellItemKeys = {
+  memory: readonly string[];
+  recap: string | null;
+  overdue: readonly string[];
+  eod: readonly string[];
+};
+
+/** Every current employee bell key in panel order. Aggregate rows contribute
+ * each underlying record so a later arrival stays unread. */
+export function employeeBellItemKeys(input: EmployeeBellItemKeys): string[] {
+  return [
+    ...input.memory,
+    ...(input.recap ? [input.recap] : []),
+    ...input.overdue,
+    ...input.eod,
+  ];
+}
+
+export function unreadBellCount(input: EmployeeBellItemKeys, readKeys: ReadonlySet<string> | readonly string[]): number {
+  return unreadNotificationKeys(employeeBellItemKeys(input), readKeys).length;
 }
 
 /** Everything the badge counts: memories waiting for review, one recap slot,

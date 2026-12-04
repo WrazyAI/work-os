@@ -24,7 +24,8 @@ import { useAnchoredMenu } from "./taskSurfaces";
 import { MASCOT } from "./mascot";
 import { MascotMark } from "./chat/MascotMark";
 import { renderViewportSurface } from "./viewportSurface";
-import { notificationsBadgeCount, overdueSummary } from "./notificationsLogic";
+import { eodNotificationKey } from "@wrazy/work-os-shared/engagement";
+import { notificationsBadgeCount, overdueSummary, unreadBellCount } from "./notificationsLogic";
 import {
   adminNotificationActivity,
   adminNotificationDecisionCount,
@@ -104,11 +105,19 @@ function activityIcon(kind: AdminOverview["recentActivity"][number]["kind"]) {
  * starts on the workspace the person is in, so opening the bell never makes an
  * administrator read their personal reminders first.
  */
-export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee" }: {
+export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee" }: {
   memoryCandidates: number;
   recap: ReadyRecapSummary | null;
   overdueTasks: number;
   days: OutstandingEodDay[];
+  /** Current underlying keys. Aggregate rows mark every key when seen. */
+  memoryKeys?: readonly string[];
+  overdueKeys?: readonly string[];
+  recapKey?: string | null;
+  eodKeys?: readonly string[];
+  readKeys?: ReadonlySet<string>;
+  onSeen?: (keys: readonly string[], clicked: boolean) => void;
+  onTabViewed?: (tab: "employee" | "admin") => void;
   loading: boolean;
   error: string | null;
   open: boolean;
@@ -141,7 +150,11 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     setPreviousDefaultTab(defaultTab);
     if (open) setTab(defaultTab);
   }
-  const employeeCount = notificationsBadgeCount({ memoryCandidates, recapReady: !!recap, overdueTasks, outstandingEodDays: days.length });
+  const hasKeyState = Boolean(memoryKeys || overdueKeys || recapKey || eodKeys);
+  const employeeCount = hasKeyState
+    ? unreadBellCount({ memory: memoryKeys ?? [], recap: recapKey ?? null, overdue: overdueKeys ?? [], eod: eodKeys ?? [] }, readKeys ?? new Set<string>())
+    : notificationsBadgeCount({ memoryCandidates, recapReady: !!recap, overdueTasks, outstandingEodDays: days.length });
+  const hasEmployeeItems = memoryCandidates > 0 || !!recap || overdueTasks > 0 || days.length > 0;
   const adminCount = adminNotificationDecisionCount(admin?.overview);
   const showTabs = Boolean(admin);
   const activeTab = showTabs ? tab : "employee";
@@ -151,7 +164,12 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     ? activeTab === "admin" ? adminCount : employeeCount
     : showTabs && defaultTab === "admin" ? adminCount : employeeCount;
   const reviewCount = memoryCandidates + (recap ? 1 : 0);
-  const label = count > 0 ? `Notifications, ${count} item${count === 1 ? "" : "s"} need attention` : "Notifications";
+  const label = count > 0
+    ? activeTab === "admin" || !hasKeyState
+      ? `Notifications, ${count} item${count === 1 ? "" : "s"} need attention`
+      : `Notifications, ${count} unread`
+    : "Notifications";
+  const unread = (keys: readonly string[]) => keys.some((key) => !(readKeys?.has(key) ?? false));
   const activeTabId = `${baseId}-${activeTab}-tab`;
   const panelId = `${baseId}-panel`;
 
@@ -190,6 +208,47 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     };
   }, [menuRef, onClose, open, triggerRef]);
 
+  const selectTab = (next: "employee" | "admin") => {
+    setTab(next);
+    onTabViewed?.(next);
+  };
+
+  /* A row is read when it is actually visible, not merely mounted below a
+   * long list. Aggregate rows carry every current key, so seeing the memory or
+   * overdue row marks the records it names. */
+  useEffect(() => {
+    if (!open || !onSeen || typeof IntersectionObserver === "undefined") return;
+    const root = menuRef.current;
+    if (!root) return;
+    const rows = Array.from(root.querySelectorAll<HTMLElement>("[data-notification-keys]"));
+    if (!rows.length) return;
+    const pending = new Set<string>();
+    let timer: number | null = null;
+    const flush = () => {
+      if (timer !== null) { window.clearTimeout(timer); timer = null; }
+      const keys = [...pending];
+      pending.clear();
+      if (keys.length) onSeen(keys, false);
+    };
+    const observer = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || entry.intersectionRatio < 0.5) continue;
+        const keys = (entry.target as HTMLElement).dataset.notificationKeys?.split(/\s+/).filter(Boolean) ?? [];
+        for (const key of keys) pending.add(key);
+      }
+      if (pending.size && timer === null) timer = window.setTimeout(flush, 350);
+    }, { threshold: [0.5] });
+    for (const row of rows) observer.observe(row);
+    return () => {
+      observer.disconnect();
+      flush();
+    };
+  }, [open, onSeen, activeTab, memoryCandidates, recap?.id, overdueTasks, days.length]); // eslint-disable-line react-hooks/exhaustive-deps -- row identities are bounded by these list shapes
+
+  const markClicked = (keys: readonly string[]) => {
+    if (keys.length) onSeen?.(keys, true);
+  };
+
   const moveRowFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     // The tablist consumes its own arrow keys first; without this guard the
     // bubbling event would also jump into the first row.
@@ -217,14 +276,21 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
         : event.key === "ArrowRight" ? (current + 1) % tabs.length
           : (current - 1 + tabs.length) % tabs.length;
     const nextTab = tabs[next]?.dataset.tab === "admin" ? "admin" : "employee";
-    setTab(nextTab);
+    selectTab(nextTab);
     tabs[next]?.focus();
   };
 
   const reviewReminder = (kind: "memory" | "recap") => {
     const memory = kind === "memory";
+    const keys = memory ? memoryKeys ?? [] : recapKey ? [recapKey] : [];
+    const isUnread = unread(keys);
     return <li key={kind}>
-      <button type="button" className="notifications-row review" onClick={memory ? onOpenMemory : onOpenRecap}>
+      <button
+        type="button"
+        className={`notifications-row review${isUnread ? " is-unread" : ""}`}
+        data-notification-keys={keys.join(" ")}
+        onClick={() => { markClicked(keys); if (memory) onOpenMemory(); else onOpenRecap(); }}
+      >
         <span className="notifications-mascot" aria-hidden="true"><MascotMark /></span>
         <span className="notifications-row-main">
           <span className="notifications-row-title">{memory ? `This is what ${MASCOT.name} remembers about you so far` : "Your recap is ready"}</span>
@@ -232,13 +298,17 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
             ? `${memoryCandidates} proposed fact${memoryCandidates === 1 ? "" : "s"} waiting for your review`
             : `${recap?.label ?? "Your last interval"} is ready to confirm or correct`}</span>
         </span>
+        {isUnread && <span className="sr-only">Unread</span>}
         <span className="notifications-row-action">Review</span>
       </button>
     </li>;
   };
 
-  const employeeBody = () => <>
-    {error && count > 0 && <div className="notifications-notice is-inline" role="status"><span>{error} Showing the last list.</span><button type="button" onClick={onRetry}><RefreshCw size={13} /> Retry</button></div>}
+  const employeeBody = () => {
+    const overdueRowKeys = overdueKeys ?? [];
+    const overdueUnread = unread(overdueRowKeys);
+    return <>
+    {error && hasEmployeeItems && <div className="notifications-notice is-inline" role="status"><span>{error} Showing the last list.</span><button type="button" onClick={onRetry}><RefreshCw size={13} /> Retry</button></div>}
     {reviewCount > 0 && <section className="notifications-section" aria-label="Waiting for your review">
       <span className="notifications-section-title">Waiting for you</span>
       <ul className="notifications-list">
@@ -250,12 +320,18 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
       <span className="notifications-section-title">Needs attention</span>
       <ul className="notifications-list">
         <li>
-          <button type="button" className="notifications-row review overdue" onClick={onOpenOverdue}>
+          <button
+            type="button"
+            className={`notifications-row review overdue${overdueUnread ? " is-unread" : ""}`}
+            data-notification-keys={overdueRowKeys.join(" ")}
+            onClick={() => { markClicked(overdueRowKeys); onOpenOverdue(); }}
+          >
             <span className="notifications-lead" aria-hidden="true"><CircleAlert size={16} /></span>
             <span className="notifications-row-main">
               <span className="notifications-row-title">{overdueSummary(overdueTasks)}</span>
               <span className="notifications-row-meta">Unfinished work past its due date</span>
             </span>
+            {overdueUnread && <span className="sr-only">Unread</span>}
             <span className="notifications-row-action">Review</span>
           </button>
         </li>
@@ -263,25 +339,34 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     </section>}
     {days.length > 0 && <section className="notifications-section" aria-label="Outstanding EODs">
       <span className="notifications-section-title">Outstanding EODs</span>
-      <ul className="notifications-list">{days.map((day) => {
+      <ul className="notifications-list">{days.map((day, index) => {
         const status = OUTSTANDING_STATUS_META[day.status];
+        const key = eodKeys?.[index] ?? eodNotificationKey(day.date, day.status);
+        const isUnread = unread([key]);
         return <li key={day.date}>
-          <button type="button" className="notifications-row" onClick={() => onSelect(day)}>
+          <button
+            type="button"
+            className={`notifications-row${isUnread ? " is-unread" : ""}`}
+            data-notification-keys={key}
+            onClick={() => { markClicked([key]); onSelect(day); }}
+          >
             <span className="notifications-row-main">
               <span className="notifications-row-title">{formatWorkOsDate(day.date)}</span>
               <span className="notifications-row-meta">{outstandingRowMeta(day) || "Recorded workday"}</span>
             </span>
+            {isUnread && <span className="sr-only">Unread</span>}
             <span className={`eod-pill ${status.className}`}>{status.label}</span>
             <ChevronRight size={14} />
           </button>
         </li>;
       })}</ul>
     </section>}
-    {loading && !count ? <ul className="notifications-list" aria-hidden="true">{[0, 1, 2].map((row) => <li key={row} className="notifications-row is-skeleton"><Skeleton className="skeleton-line skeleton-title" /><Skeleton className="skeleton-line skeleton-body" /></li>)}</ul>
-      : error && !count ? <div className="notifications-notice" role="status"><span>{error}</span><button type="button" onClick={onRetry}><RefreshCw size={14} /> Try again</button></div>
-        : !count ? <div className="notifications-empty"><strong>You&apos;re caught up</strong><span>Recaps, memories, overdue tasks, and EODs show up here when they need you.</span></div>
+    {loading && !hasEmployeeItems ? <ul className="notifications-list" aria-hidden="true">{[0, 1, 2].map((row) => <li key={row} className="notifications-row is-skeleton"><Skeleton className="skeleton-line skeleton-title" /><Skeleton className="skeleton-line skeleton-body" /></li>)}</ul>
+      : error && !hasEmployeeItems ? <div className="notifications-notice" role="status"><span>{error}</span><button type="button" onClick={onRetry}><RefreshCw size={14} /> Try again</button></div>
+        : !hasEmployeeItems ? <div className="notifications-empty"><strong>You&apos;re caught up</strong><span>Recaps, memories, overdue tasks, and EODs show up here when they need you.</span></div>
           : null}
   </>;
+  };
 
   const adminBody = () => {
     if (!admin) return null;
@@ -376,7 +461,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
               aria-selected={activeTab === "employee"}
               aria-controls={panelId}
               tabIndex={activeTab === "employee" ? 0 : -1}
-              onClick={() => setTab("employee")}
+              onClick={() => selectTab("employee")}
             >
               <UserRound size={13} aria-hidden="true" />
               <span>Employee</span>
@@ -391,7 +476,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
               aria-selected={activeTab === "admin"}
               aria-controls={panelId}
               tabIndex={activeTab === "admin" ? 0 : -1}
-              onClick={() => setTab("admin")}
+              onClick={() => selectTab("admin")}
             >
               <LayoutDashboard size={13} aria-hidden="true" />
               <span>Admin</span>

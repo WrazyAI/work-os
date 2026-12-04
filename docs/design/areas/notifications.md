@@ -17,9 +17,10 @@
 **Implementation starting points:** [NotificationsBell.tsx](../../../desktop/work-os-companion/src/NotificationsBell.tsx), [NotificationFlyouts.tsx](../../../desktop/work-os-companion/src/NotificationFlyouts.tsx), [SuggestionReview.tsx](../../../desktop/work-os-companion/src/SuggestionReview.tsx).
 
 The masthead bell is the notifications panel: one detached surface ([menus and detached surfaces](../patterns/controls.md#menus-and-detached-surfaces)) that
-lists what needs the employee right now, and the badge counts all of it —
-memories awaiting review, one recap slot, overdue tasks, and outstanding EOD
-days — in the amber recoverable-attention tone.
+lists what needs the employee right now. The employee badge counts the unread
+items among memories awaiting review, one recap slot, overdue tasks, and
+outstanding EOD days; read-but-pending rows stay in the list. The Admin tab
+keeps the live workspace decision count.
 
 - **Audiences** — an administrator's bell carries two tabs in the panel
   header, in the place the visible `Notifications` title used to occupy:
@@ -34,6 +35,13 @@ days — in the amber recoverable-attention tone.
   tablist is reachable through its selected tab; ←/→ move and activate,
   Home/End jump to the ends. A non-administrator sees the single Employee list
   and no tablist; its header holds only the close control.
+- **Read state** — the employee badge is unread, not total workload. A row is
+  seen when it is actually visible in the open panel (half the row for about a
+  second) or when the employee opens it; aggregate memory and overdue rows mark
+  every current underlying key, so a later fact or task arrives unread. Read
+  state is held per person on the server, so opening the panel on one device
+  clears the badge on another. Read-but-pending rows stay visible. The Admin
+  tab stays a live decision count rather than an inbox.
 - **Admin rows** — the Admin tab reads the same live overview as the Overview
   page. `Needs your decision` carries every attention record the record
   reports — EOD reports awaiting review, teammates with unsubmitted EOD days,
@@ -70,9 +78,10 @@ days — in the amber recoverable-attention tone.
   floating companion keeps owning recap system delivery so one recap never
   fires two system toasts. An overdue announcement is keyed to the task and its
   due date, so moving a due date may announce again while the same overdue
-  state never repeats. The seen registries are best-effort local memory: losing
-  them may re-announce once, never lose a reminder, and the panel always
-  reflects live data.
+  state never repeats. The announcement registries remain best-effort local
+  memory: losing them may re-announce once, never lose a reminder, and the panel
+  always reflects live data. The panel's own unread/read state is the
+  server-held record described above, not the local announcement registry.
 - **States** — loading reserves geometry with skeleton rows; an error keeps the
   last list and offers an inline retry; the empty state says the employee is
   caught up. Escape, outside press, and the close control dismiss the panel,

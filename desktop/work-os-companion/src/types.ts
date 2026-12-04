@@ -365,6 +365,16 @@ export interface OutstandingEodsData {
   days: OutstandingEodDay[];
 }
 
+export interface NotificationRead {
+  key: string;
+  seenAt: string;
+  clickedAt: string | null;
+}
+
+export interface NotificationReadsData {
+  reads: NotificationRead[];
+}
+
 export interface EodScreenshotItem {
   summaryId: string;
   capturedAt: string;

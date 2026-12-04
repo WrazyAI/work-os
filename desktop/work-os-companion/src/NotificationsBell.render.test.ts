@@ -192,3 +192,36 @@ describe("outstandingRowMeta", () => {
     expect(outstandingRowMeta({ ...days[0]!, date: "not-a-date" })).toBe("4h 50m observed · 10 task outcomes");
   });
 });
+
+describe("NotificationsBell unread state", () => {
+  it("counts only unread keys and marks the unread row", () => {
+    const markup = render({
+      memoryCandidates: 2,
+      memoryKeys: ["memory:1", "memory:2"],
+      readKeys: new Set(["memory:1"]),
+      open: true,
+    });
+    expect(markup).toContain('aria-label="Notifications, 1 unread"');
+    expect(markup).toContain("notifications-row review is-unread");
+    expect(markup).toContain(">Unread</span>");
+  });
+
+  it("keeps a fully read list visible instead of saying the employee is caught up", () => {
+    const markup = render({
+      memoryCandidates: 2,
+      memoryKeys: ["memory:1", "memory:2"],
+      readKeys: new Set(["memory:1", "memory:2"]),
+      open: true,
+    });
+    expect(markup).not.toContain("caught up");
+    expect(markup).toContain("This is what Otto remembers about you so far");
+    expect(markup).toContain('aria-label="Notifications"');
+  });
+
+  it("marks an unread outstanding EOD day and leaves read days quiet", () => {
+    const keys = days.map((day) => `eod:${day.date}:${day.status}`);
+    const markup = render({ days, eodKeys: keys, readKeys: new Set([keys[1]!]), open: true });
+    expect(markup).toContain("is-unread");
+    expect(markup).toContain(">Unread</span>");
+  });
+});
