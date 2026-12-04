@@ -45,3 +45,21 @@ describe("AvatarThinking", () => {
     expect(html).toContain("avatar-thinking-done");
   });
 });
+
+describe("AvatarThinking elapsed readout", () => {
+  it("paints the live 0.1s readout without React state ticks", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { resolve } = await import("node:path");
+    const source = readFileSync(resolve(import.meta.dirname, "AvatarThinking.tsx"), "utf8");
+    expect(source).not.toMatch(/setElapsed\(/);
+    expect(source).toMatch(/elapsedRef\.current\.textContent = formatElapsed/);
+    expect(source).toMatch(/setInterval\(paint, 100\)/);
+  });
+
+  it("renders the starting elapsed value on the first paint", () => {
+    const html = renderToStaticMarkup(
+      createElement(AvatarThinking, { stages, active: 0, startedAt: Date.now() - 2_000 }),
+    );
+    expect(html).toMatch(/avatar-thinking-elapsed[^>]*>2(\.\d)?s/);
+  });
+});

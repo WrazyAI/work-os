@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { MascotMark } from "./chat/MascotMark";
 import { MASCOT } from "./mascot";
@@ -39,7 +39,7 @@ export function AvatarThinking({
 }) {
   const working = active >= 0;
   const [manualExpanded, setManualExpanded] = useState<boolean | null>(null);
-  const [elapsed, setElapsed] = useState(0);
+  const elapsedRef = useRef<HTMLSpanElement>(null);
   const expanded = manualExpanded ?? working;
   const visible = working ? stages.slice(0, Math.min(stages.length, active + 1)) : stages;
   // The step in progress leads the body; the steps already done stay visible
@@ -52,13 +52,17 @@ export function AvatarThinking({
     ? [activeLabel, visible.at(-1)?.label].filter(Boolean).join(": ")
     : `${settledMs !== undefined ? `Thought for ${formatElapsed(settledMs)}` : "Thought"}${result ? ` · ${result}` : ""}`;
 
-  // 100ms ticks keep the 0.1s readout honest. State lives here (not in the
-  // chat tree) so each tick re-renders only this trace; the timer itself is
-  // aria-hidden so screen readers announce the status once, not every tick.
+  // 100ms ticks keep the 0.1s readout honest. Each tick paints the readout's
+  // text directly (its only child is that string), so a tick never re-renders
+  // the trace; any render in between writes the same current value. The timer
+  // is aria-hidden so screen readers announce the status once, not every tick.
   useEffect(() => {
     if (!working) return;
-    setElapsed(Date.now() - startedAt);
-    const timer = setInterval(() => setElapsed(Date.now() - startedAt), 100);
+    const paint = () => {
+      if (elapsedRef.current) elapsedRef.current.textContent = formatElapsed(Math.max(0, Date.now() - startedAt));
+    };
+    paint();
+    const timer = setInterval(paint, 100);
     return () => clearInterval(timer);
   }, [working, startedAt]);
 
@@ -90,8 +94,8 @@ export function AvatarThinking({
           )}
         </span>
         {working && (
-          <span className="avatar-thinking-elapsed" aria-hidden="true">
-            {formatElapsed(elapsed)}
+          <span ref={elapsedRef} className="avatar-thinking-elapsed" aria-hidden="true">
+            {formatElapsed(Math.max(0, Date.now() - startedAt))}
           </span>
         )}
         <ChevronDown
