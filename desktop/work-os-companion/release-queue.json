@@ -756,6 +756,13 @@
       "summary": "Payroll opens on one clean Audits page with employee, status and period filters in a single band; a new draft hides the previous report while it builds.",
       "verification": "Branch codex/payroll-companion-polish. Focused companion payroll and AdminWorkspace tests 33 passed; full Companion Vitest 251 files / 2,198 tests passed; Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; work-os:typecheck and Companion tsc passed. Rendered 1280px, 960px and 560px checks show the one-row filter band and stacked narrow fields; the rebuilding preview shows only the progress card and skeleton, with no prior hours, findings, blockers, briefs, recap counts, or payroll-use label.",
       "macosSpecific": false
+    },
+    {
+      "id": "unread-bell-and-engagement-record",
+      "type": "feature",
+      "summary": "The bell shows unread reminders separately from ones you have already seen; Work OS also records prompt delivery, bell views, mascot presence, and morning-plan origin for administrators.",
+      "verification": "Branch codex/engagement-telemetry-bell-reads. Focused: engagement keys 2/2, server routes 4/4, admin engagement 3/3, route contracts 31/31, migration 4/4; Companion Vitest 252 files / 2,206 tests passed; Companion tsc and work-os:typecheck passed; rendered 1000px and 390px unread and all-read bell states. Final full Work OS suite: 1,753 tests / 1,737 passed / 16 opt-in skipped / 0 failed.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
