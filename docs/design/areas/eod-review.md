@@ -59,6 +59,35 @@ three short sections the employee signs their name to.
   that markdown; the structured payload is the source for the web composer and
   the admin brief.
 
+## The companion report desk
+
+The desktop composer keeps the same contract as the web composer but reads as
+one report rather than a stack of cards. A compact rail holds the summary and
+the attachments; the three written sections sit beside it on a single page, and
+one footer owns save state and submission.
+
+- **Summary first, as the report's lead.** The rail shows the summary and its
+  state (`Waiting on your entries`, `Ready to write`, `Up to date`, `Out of
+  date`). `Write the summary` and `Refresh summary` stay available there.
+- **Suggestions are one scrolling rail.** Each section owns one horizontal rail
+  of prepared suggestions. A soft blur marks either edge while more suggestions
+  continue, so the last visible card never ends on a hard border. The rail stays
+  out of the way when it is collapsed; opening it is a disclosure, not a second
+  page.
+- **Attachments are quiet disclosures.** Evidence, screenshots, and the optional
+  Loom link live under `Attached` beside the summary, not as full sections below
+  the report. Evidence remains read-only and immutable.
+- **Submit writes a missing or stale summary.** The submit action is available
+  as soon as Completed, In progress and Next each carry a line. If the summary is
+  missing or out of date, the same click writes or refreshes it first, then
+  submits the generated text. A generation failure leaves the report
+  unsubmitted, keeps the employee's lines, and surfaces the error. A manual
+  `Write the summary` remains available for employees who want to read it first.
+- **Editing pauses while the summary is written or the report is submitted.**
+  Line, suggestion, rebuild, delete, and Loom controls are unavailable until the
+  in-flight action resolves, so the submitted summary always matches the lines
+  it was generated from.
+
 ## EOD drafts before clock-out, and deleting a draft
 
 An end-of-day report describes the day. For a scheduled arrangement, today's
