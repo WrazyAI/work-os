@@ -129,3 +129,50 @@ it("refreshes a stale summary before submitting", async () => {
     host.remove();
   }
 });
+
+it("keeps the in-flight draft when a different report arrives while the summary is writing", async () => {
+  let release!: () => void;
+  const pending = new Promise<{ source: "otto" }>((resolve) => { release = () => resolve({ source: "otto" }); });
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Generated summary.");
+    return pending;
+  });
+  const onSubmit = vi.fn(async (_input: EodCompositionInput, _key: string) => "saved" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
+  const props = {
+    reportId: "r-1",
+    structured,
+    onSave: async () => "saved" as const,
+    onWriteSummary,
+    onSubmit,
+    onRedraft: () => undefined,
+  };
+  try {
+    await act(async () => { root.render(<EodStructuredComposer {...props} />); });
+    const submit = host.querySelector<HTMLButtonElement>(".eod-structured-submit");
+    await act(async () => {
+      submit?.click();
+      await Promise.resolve();
+    });
+
+    const changed = { ...structured, completed: ["A different draft line"] };
+    await act(async () => {
+      root.render(<EodStructuredComposer {...props} structured={changed} />);
+      await Promise.resolve();
+    });
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Completed line 1"]')?.value).toBe("Shipped the handoff");
+
+    await act(async () => {
+      release();
+      await pending;
+      await Promise.resolve();
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].completed).toEqual(["Shipped the handoff"]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

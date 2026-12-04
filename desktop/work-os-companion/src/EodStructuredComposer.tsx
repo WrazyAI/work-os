@@ -218,10 +218,11 @@ export function EodStructuredComposer({
   }, [structured]);
 
   useEffect(() => {
+    if (writing || submitting || summaryStreaming) return;
     if (dirty.current && !reloadPending) return;
     adoptStructured();
     setReloadPending(false);
-  }, [structured, reloadPending, adoptStructured]);
+  }, [structured, reloadPending, adoptStructured, writing, submitting, summaryStreaming]);
 
   const markDirty = useCallback(() => {
     dirty.current = true;
