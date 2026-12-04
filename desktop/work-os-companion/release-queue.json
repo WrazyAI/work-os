@@ -742,6 +742,13 @@
       "summary": "Clocking in late now shows a warning with a Clock in anyway button and no longer asks for a written reason.",
       "verification": "Branch codex/remove-late-start-reason; full Work OS suite 1,739 tests / 1,723 passed / 16 opt-in skipped / 0 failed; Companion Vitest 248 files / 2,188 tests passed (one environment-only happy-dom load fixed by relinking, target interaction file passed at 30s timeout); work-os:typecheck and Companion tsc passed; Companion production build and Next webpack build passed (Turbopack build blocked by the worktree's external node_modules symlink); site suite 61/61. Rendered late dialog at 1440/1024/390: warning, enabled Clock in anyway, no reason field, focus on the action, no horizontal overflow; exception dialog still requires its reason. A reason queued offline by an older build still replays, so its text is not lost. TestSprite update/run blocked: workspace paused for failed billing (FEATURE_GATED).",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-report-desk-and-submit-summary",
+      "type": "feature",
+      "summary": "EOD Review is a calmer report with the summary and attachments beside the three sections, scrollable suggestions, and a Submit button that writes a missing summary before sending.",
+      "verification": "Branch codex/eod-report-desk. Focused composer render and submit tests 6/6; full Companion Vitest 251 files / 2,197 tests passed; work-os:typecheck passed. Playwright rendered at 933 dark and light and 390 narrow: sticky summary rail, static narrow footer, no horizontal overflow, scroll fade classes, no console errors. The fresh-draft preview shows the enabled Submit with 'Submit writes the summary first.'; one click generated the summary and reached EOD submitted with that summary in the receipt. TestSprite has no stored plan for the structured EOD composer; the dedicated interaction tests and rendered Playwright checks cover this surface.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

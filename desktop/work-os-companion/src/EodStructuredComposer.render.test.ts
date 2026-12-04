@@ -63,7 +63,8 @@ describe("EodStructuredComposer", () => {
     }));
     expect(markup).toContain("Ready to write");
     expect(markup).toContain("Write the summary");
-    expect(markup).toContain("Write the summary before submitting.");
+    expect(markup).toContain("Submit writes the summary first.");
+    expect(submitTag(markup)).not.toContain("disabled");
   });
 
   it("renders stale, immutable evidence and an attached Loom", () => {
@@ -84,7 +85,8 @@ describe("EodStructuredComposer", () => {
     expect(markup).toContain("Immutable");
     expect(markup).toContain("Loom");
     expect(markup).toContain("Submit for review");
-    expect(submitTag(markup)).toContain("disabled");
+    expect(markup).toContain("Submit refreshes the summary first.");
+    expect(submitTag(markup)).not.toContain("disabled");
   });
 
   it("enables Submit only for a complete composition with a current summary", () => {

@@ -84,9 +84,9 @@ const structuredPreviewReport: EodStructuredReport = (() => {
     inProgress,
     next,
     suggestions: {
-      completed: ["Verify the EOD refinement flow", "Review the intake checklist"],
-      inProgress: ["Companion approvals and controls"],
-      next: ["Confirm the settlement handoff"],
+      completed: ["Verify the EOD refinement flow", "Review the intake checklist", "Confirm the settlement handoff", "Update the release notes", "Check the companion Nightly queue"],
+      inProgress: ["Companion approvals and controls", "Review the retry screen copy", "Confirm the payroll audit list", "Tidy the dossier handoff"],
+      next: ["Confirm the settlement handoff", "Review the intake checklist", "Finish the release notes", "Check the Nightly queue"],
     },
     evidence: [
       {
@@ -259,8 +259,9 @@ const structuredPreviewMarkdown = [
   "- 2:00–3:30 PM — Confirmed: Settlement reconciliation and handoff",
 ].join("\n");
 
-function StructuredEodPreview({ initialSubmitted = false }: { initialSubmitted?: boolean }) {
+function StructuredEodPreview({ initialSubmitted = false, fresh = false }: { initialSubmitted?: boolean; fresh?: boolean }) {
   const [submitted, setSubmitted] = useState(initialSubmitted);
+  const report = fresh ? { ...structuredPreviewReport, summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null } : structuredPreviewReport;
   return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
@@ -271,7 +272,7 @@ function StructuredEodPreview({ initialSubmitted = false }: { initialSubmitted?:
       onToday={() => setSubmitted(false)}
     /> : <EodStructuredComposer
       reportId="preview-structured-eod"
-      structured={structuredPreviewReport}
+      structured={report}
       dayLabel="today"
       loomEnabled
       onSave={async () => "saved"}
@@ -293,8 +294,9 @@ function StructuredEodPreview({ initialSubmitted = false }: { initialSubmitted?:
 
 export default function EodPreview() {
   const params = new URLSearchParams(window.location.search);
-  const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted";
-  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} />;
+  const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted" || params.get("preview-eod") === "structured-fresh";
+  const structuredFresh = params.get("preview-eod") === "structured-fresh";
+  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh} />;
   const refiningPreview = params.has("refining");
   /* The two states the EOD composer owns beyond the draft itself: an open
      shift (the draft cannot be rebuilt) and the destructive delete action. */
