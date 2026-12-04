@@ -46,4 +46,9 @@ describe("window entry split", () => {
     expect(app).toMatch(/const EvidenceView = lazy\(\(\) => import\("\.\/app\/views\/EvidenceView"\)/);
     expect(app).not.toMatch(/import \{ (PersonalInsights|EodReviewView|EvidenceView) \}/);
   });
+
+  it("matches the companion entry by a forward-slash module id on Windows too", () => {
+    const config = read("../../vite.config.ts");
+    expect(config).toMatch(/const COMPANION_ENTRY = normalizePath\(resolve\(/);
+  });
 });

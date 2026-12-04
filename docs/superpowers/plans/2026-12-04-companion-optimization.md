@@ -341,7 +341,7 @@ Expected: an `avatarEntry-*.js` well under the old 1,280 kB main chunk and an `a
 ```bash
 npx vite --port 1420 --strictPort &
 NODE_PATH=$(npm root -g):../../node_modules node $S/shots.cjs http://127.0.0.1:1420 $S/shots-after
-for f in $S/shots-before/*.png; do n=$(basename $f); ffmpeg -v error -i $f -i $S/shots-after/$n -lavfi "blend=all_mode=difference,blackframe=amount=99:threshold=4" -f null - 2>&1 | grep -q blackframe || echo "DIFF $n"; done
+for f in $S/shots-before/*.png; do n=$(basename $f); ffmpeg -v info -i $f -i $S/shots-after/$n -lavfi "blend=all_mode=difference,blackframe=amount=99:threshold=4" -f null - 2>&1 | grep -q blackframe || echo "DIFF $n"; done
 ```
 Expected: no `DIFF` lines, no `PAGEERROR`. If an avatar shot differs, open both PNGs, find the missing selector with `grep -rln "<class>" src/**/*.css`, add that stylesheet to `avatarEntry.tsx` in its original relative order, and re-run. Stop the server.
 
@@ -935,7 +935,7 @@ Expected: WebP total well under the 1.2 MB JPG total; `.jpg"` count 0; the last 
 mkdir -p $S/guides-trial
 for f in public/guides/*.mp4; do ffmpeg -v error -y -i "$f" -c:v libx264 -preset veryslow -crf 26 -tune animation -pix_fmt yuv420p -movflags +faststart -an "$S/guides-trial/$(basename $f)"; done
 du -ch public/guides/*.mp4 | tail -1; du -ch $S/guides-trial/*.mp4 | tail -1
-for f in public/guides/*.mp4; do ffmpeg -v error -i "$f" -i "$S/guides-trial/$(basename $f)" -lavfi ssim -f null - 2>&1 | grep -o "All:[0-9.]*" | sed "s|^|$(basename $f) |"; done
+for f in public/guides/*.mp4; do ffmpeg -v info -i "$f" -i "$S/guides-trial/$(basename $f)" -lavfi ssim -f null - 2>&1 | grep -o "All:[0-9.]*" | sed "s|^|$(basename $f) |"; done
 ```
 Accept only if total size drops ≥ 25 % **and** every clip's SSIM ≥ 0.97 **and** a manual look at three text-heavy clips (`admin_people-1`, `tasks-2`, `review-2`) in the guide UI shows readable text. Then copy the trial files over `public/guides/`. Otherwise discard the trial and note "videos already efficient" in the ledger. `preload="auto"` in `GuideFilm.tsx:88` stays (documented flakiness fix).
 

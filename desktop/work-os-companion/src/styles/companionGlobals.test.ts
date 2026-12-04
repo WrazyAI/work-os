@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
-const read = (name: string) => readFileSync(resolve(import.meta.dirname, name), "utf8");
+const read = (name: string) => readFileSync(resolve(import.meta.dirname, name), "utf8").replace(/\r\n/g, "\n");
 
 type Block = { kind: string; source: string; text: string };
 

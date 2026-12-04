@@ -1,12 +1,13 @@
 /// <reference types="vitest/config" />
-import { defineConfig } from "vite";
+import { defineConfig, normalizePath } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 import { resolve } from "node:path";
 import { textScalePlugin } from "./src/textScale";
 import type { GetModuleInfo } from "rollup";
 
-const COMPANION_ENTRY = resolve(__dirname, "src/entries/avatarEntry.tsx");
+// Module ids use forward slashes on every platform, Windows included.
+const COMPANION_ENTRY = normalizePath(resolve(__dirname, "src/entries/avatarEntry.tsx"));
 
 /** Every stylesheet the floating companion's components import (statically)
  * goes into one `companion-styles` chunk, loaded before each window's own
