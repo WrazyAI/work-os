@@ -1034,3 +1034,15 @@ const companionLockFile = JSON.parse(read("package-lock.json"));
 assert.equal(companionLockFile.version, companionPackage.version, "package-lock.json's version must match package.json");
 assert.equal(companionLockFile.packages[""].version, companionPackage.version, "package-lock.json's root package version must match package.json");
 
+// Release binaries: whole-program optimization and stripped debug info keep
+// the installer and updater small. Unwinding stays on so one panicking command
+// cannot take the whole companion down, and symbol names stay so the
+// rust.panic diagnostics keep readable backtraces.
+const companionCargo = read("src-tauri/Cargo.toml");
+const releaseProfileStart = companionCargo.indexOf("[profile.release]");
+assert.ok(releaseProfileStart >= 0, "Cargo.toml declares a release profile");
+const releaseProfile = companionCargo.slice(releaseProfileStart).split(/\n\[/)[0];
+assert.match(releaseProfile, /^lto = true$/m);
+assert.match(releaseProfile, /^codegen-units = 1$/m);
+assert.match(releaseProfile, /^strip = "debuginfo"$/m);
+assert.doesNotMatch(releaseProfile, /panic\s*=\s*"abort"/, "a panicking command must not take the whole companion down");
