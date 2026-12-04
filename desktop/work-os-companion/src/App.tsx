@@ -58,7 +58,7 @@ import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdue
 import { fireCompanionToast } from "./scheduler";
 import { submittedEodStatus } from "./EodSubmittedReport";
 import { BootOverlay, useBootRise } from "./BootHandoff";
-import { DashboardSkeleton, FadeArc } from "./LoadingUi";
+import { DashboardSkeleton, FadeArc, InsightsSkeleton, TaskListSkeleton } from "./LoadingUi";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { classifyPlanSaveFailure, type PlanningConfirmResult } from "./planningSave";
 import { applyMemoryReviewToCaches, requestMemoryFactPage, useMemoryFactsQuery } from "./workOsQueries";
@@ -84,8 +84,12 @@ import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppear
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
-import { PersonalInsights } from "./InsightsView";
 const AdminWorkspace = lazy(() => import("./admin/AdminWorkspace"));
+// Secondary views load when first opened (and are warmed once the workspace
+// is ready), so the day view does not wait on their code.
+const PersonalInsights = lazy(() => import("./InsightsView").then((module) => ({ default: module.PersonalInsights })));
+const EodReviewView = lazy(() => import("./app/views/EodReviewView").then((module) => ({ default: module.EodReviewView })));
+const EvidenceView = lazy(() => import("./app/views/EvidenceView").then((module) => ({ default: module.EvidenceView })));
 import type { AdminNotifications } from "./admin/AdminWorkspace";
 import { emptyAdminNotificationOverview } from "./admin/adminNotificationModel";
 import { bootSurface } from "./bootSurface";
@@ -172,10 +176,8 @@ import { useUpdaterFlow } from "./app/hooks/useUpdaterFlow";
 import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
-import { EodReviewView } from "./app/views/EodReviewView";
 import { eodStructuredFromReport, shouldPrepareStructuredEod, type EodCompositionInput } from "./eodStructured";
 import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod } from "./eodStructuredApi";
-import { EvidenceView } from "./app/views/EvidenceView";
 import { LoadingScreen } from "./app/views/LoadingScreen";
 import { ProgressComposer } from "./app/views/ProgressComposer";
 import { ShiftPulseCard } from "./app/views/ShiftPulseCard";
@@ -5388,6 +5390,24 @@ export default function App() {
     }
   }, [bootPhase, vaultFailure?.confirmationRequired, vaultFailure?.requiresReset]);
 
+  // Warm the on-demand views once the workspace is up, so the first switch to
+  // Insights, Review, or Evidence does not wait on a chunk load.
+  const workspaceReady = bootPhase === "boot:workspace_ready";
+  useEffect(() => {
+    if (!workspaceReady) return;
+    const warm = () => {
+      void import("./InsightsView");
+      void import("./app/views/EodReviewView");
+      void import("./app/views/EvidenceView");
+    };
+    if (typeof window.requestIdleCallback === "function") {
+      const handle = window.requestIdleCallback(warm, { timeout: 5_000 });
+      return () => window.cancelIdleCallback(handle);
+    }
+    const timer = window.setTimeout(warm, 1_500);
+    return () => window.clearTimeout(timer);
+  }, [workspaceReady]);
+
   // Prove this window is alive so the host can tell a running instance from a
   // leftover process that died without exiting, which would otherwise swallow
   // every later launch through the single-instance handoff.
@@ -6062,7 +6082,7 @@ export default function App() {
         onDismissPendingTask={dismissPendingTask}
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
-      {view === "review" && <EodReviewView
+      {view === "review" && <Suspense fallback={<TaskListSkeleton />}><EodReviewView
         eodDate={eodDate}
         eodSubmitted={eodSubmitted}
         eodQueued={eodQueued}
@@ -6104,9 +6124,9 @@ export default function App() {
         onResetSubmitted={() => { setEodSubmitted(false); setEodDate(null); setEodLanding(true); }}
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
-      />}
-      {view === "insights" && <PersonalInsights key={`${insightRange}:${visibleDay?.shiftDate ?? ""}`} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} />}
-      {view === "evidence" && <EvidenceView visibleDay={visibleDay} />}
+      /></Suspense>}
+      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights key={`${insightRange}:${visibleDay?.shiftDate ?? ""}`} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} /></Suspense>}
+      {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView visibleDay={visibleDay} /></Suspense>}
        {view === "settings" && (
         <main className="page settings-page settings-workspace-page">
           <SettingsContent

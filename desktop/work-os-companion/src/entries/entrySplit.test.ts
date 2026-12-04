@@ -38,4 +38,12 @@ describe("window entry split", () => {
     expect(moment).not.toContain("@lottiefiles/");
     expect(moment).toContain('lazy(() => import("./CheckedMomentPlayer"))');
   });
+
+  it("loads secondary workspace views on demand", () => {
+    const app = read("../App.tsx");
+    expect(app).toMatch(/const PersonalInsights = lazy\(\(\) => import\("\.\/InsightsView"\)/);
+    expect(app).toMatch(/const EodReviewView = lazy\(\(\) => import\("\.\/app\/views\/EodReviewView"\)/);
+    expect(app).toMatch(/const EvidenceView = lazy\(\(\) => import\("\.\/app\/views\/EvidenceView"\)/);
+    expect(app).not.toMatch(/import \{ (PersonalInsights|EodReviewView|EvidenceView) \}/);
+  });
 });
