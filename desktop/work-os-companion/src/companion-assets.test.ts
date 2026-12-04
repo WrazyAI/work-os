@@ -15,7 +15,7 @@ function pngColorType(path: string) {
 
 describe("companion artwork", () => {
   it("ships a true-alpha PNG so the checkerboard never renders", () => {
-    expect(pngColorType(resolve(root, "public/work-os-companion.png"))).toBe(6);
+    expect(pngColorType(resolve(root, "art/work-os-companion.png"))).toBe(6);
   });
 
   it("composites the mascot over dark UI without screen blending", () => {
