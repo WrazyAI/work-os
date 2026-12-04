@@ -881,3 +881,28 @@ test("the companion's attendance headers pass CORS and explicit refreshes force 
   assert.match(companionWatch, /refresh=1/, "the companion's first check asks the provider");
   assert.match(companionWatch, /tick\(true\)/, "the first check runs immediately");
 });
+
+test("engagement, read-state, and presence routes stay owner-scoped and idempotent", async () => {
+  const engagement = await source("src/app/api/work-os/me/engagement-events/route.ts");
+  const reads = await source("src/app/api/work-os/me/notification-reads/route.ts");
+  const presence = await source("src/app/api/work-os/me/companion-presence/route.ts");
+  const promptDelivery = await source("src/app/api/work-os/me/prompt-delivery/route.ts");
+  for (const route of [engagement, reads, presence]) {
+    assert.match(route, /requireWorkOsAccess/);
+    assert.match(route, /requirePerson: true/);
+    assert.match(route, /feature: "employee_companion"/);
+    assert.match(route, /Cache-Control": "no-store"/);
+  }
+  assert.match(engagement, /recordEngagementEvents/);
+  assert.match(reads, /loadNotificationReads/);
+  assert.match(reads, /markNotificationReads/);
+  assert.match(presence, /recordCompanionPresence/);
+  assert.match(promptDelivery, /prompt\.claimed/);
+  assert.match(promptDelivery, /slotKey/);
+  const lib = await source("src/lib/work-os-engagement.ts");
+  assert.match(lib, /work_engagement_events/);
+  assert.match(lib, /work_notification_reads/);
+  assert.match(lib, /work_companion_presence/);
+  assert.match(lib, /on conflict \(organization_id, idempotency_key\) do nothing/);
+  assert.match(lib, /least\(work_notification_reads\.seen_at/);
+});

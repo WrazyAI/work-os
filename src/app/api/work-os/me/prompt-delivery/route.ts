@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { activityIntervalSlotKey, ensureActivityInterval, markActivityIntervalNotified } from "@/lib/work-os-activity-intervals";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
+import { recordEngagementEvents } from "@/lib/work-os-engagement";
 import { deliverWorkdayPrompt } from "@/lib/work-os-workday";
 import type { WorkdayPromptSlot } from "@/lib/work-os-workday";
 
@@ -36,13 +37,28 @@ firstFollowUpMinutes: req.headers.get("x-work-os-first-follow-up-minutes"),
     // A delivered recap-bearing prompt is stamped once, so the Tasks stream can
     // show whether the employee was actually notified (best-effort: a missing
     // interval row must never fail prompt delivery).
-    if (delivery.delivered && delivery.prompt.nextPromptAt && delivery.session) {
-      await markActivityIntervalNotified(
-        auth.access,
-        activityIntervalSlotKey(String(delivery.session.id), delivery.prompt.nextPromptAt),
-      );
+    const slotKey = delivery.delivered && delivery.prompt.nextPromptAt && delivery.session
+      ? activityIntervalSlotKey(String(delivery.session.id), delivery.prompt.nextPromptAt)
+      : null;
+    if (slotKey) {
+      await markActivityIntervalNotified(auth.access, slotKey);
+      // The server release claim is distinct from the client fire: a denied OS
+      // permission or a closed companion must not look like a delivered toast.
+      await recordEngagementEvents(auth.access, {
+        events: [{
+          eventType: "prompt.claimed",
+          occurredAt: at.toISOString(),
+          localDate: delivery.shiftDate ?? null,
+          subjectKind: "recap",
+          subjectId: slotKey,
+          promptKey: `recap:${slotKey}`,
+          surface: "server",
+          idempotencyKey: `prompt-claimed:${slotKey}`,
+          metadata: { promptKind: delivery.prompt.kind },
+        }],
+      }).catch(() => undefined);
     }
-    return NextResponse.json({ delivered: delivery.delivered, prompt: delivery.prompt });
+    return NextResponse.json({ delivered: delivery.delivered, prompt: delivery.prompt, slotKey });
   } catch (error) {
     return jsonError(error);
   }
