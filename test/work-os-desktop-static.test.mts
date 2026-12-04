@@ -347,7 +347,8 @@ assert.match(read("src/eodStructuredApi.ts"), /readBodyChunk/, "the summary body
 const eodPreview = read("src/EodPreview.tsx");
 assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the structured composer");
 const redesign = read("src/styles/workspace-surfaces.css");
-assert.match(redesign, /\.eod-structured-section/, "the structured composer has its own layout");
+assert.match(redesign, /\.eod-desk-body/, "the structured composer has its own report-desk layout");
+assert.match(redesign, /\.eod-desk-suggest::after/, "the suggestion rail blurs its edge while more suggestions continue");
 const adminReviewPage = read("src/admin/ReviewPage.tsx");
 assert.match(adminReviewPage, /EodStructuredReadingView/, "the admin review renders the structured brief");
 assert.match(read("src/admin/data.ts"), /structured_report/, "the admin row keeps the structured payload");

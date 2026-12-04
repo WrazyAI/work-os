@@ -176,3 +176,83 @@ it("keeps the in-flight draft when a different report arrives while the summary 
     host.remove();
   }
 });
+
+it("keeps the generated summary after a queued submission", async () => {
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Queued summary.");
+    return { source: "otto" as const };
+  });
+  const onSubmit = vi.fn(async (_input: EodCompositionInput, _key: string) => "queued" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
+  try {
+    await act(async () => {
+      root.render(
+        <EodStructuredComposer
+          reportId="r-1"
+          structured={structured}
+          onSave={async () => "saved" as const}
+          onWriteSummary={onWriteSummary}
+          onSubmit={onSubmit}
+          onRedraft={() => undefined}
+        />,
+      );
+    });
+    const submit = host.querySelector<HTMLButtonElement>(".eod-structured-submit");
+    await act(async () => {
+      submit?.click();
+      await Promise.resolve();
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(host.querySelector(".eod-desk-summary-text")?.textContent).toContain("Queued summary.");
+    expect(host.querySelector(".eod-desk-placeholder")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("does not submit after the report unmounts during summary generation", async () => {
+  let release!: () => void;
+  const pending = new Promise<{ source: "otto" }>((resolve) => { release = () => resolve({ source: "otto" }); });
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Late summary.");
+    return pending;
+  });
+  const onSubmit = vi.fn(async (_input: EodCompositionInput, _key: string) => "saved" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
+  let unmounted = false;
+  try {
+    await act(async () => {
+      root.render(
+        <EodStructuredComposer
+          reportId="r-1"
+          structured={structured}
+          onSave={async () => "saved" as const}
+          onWriteSummary={onWriteSummary}
+          onSubmit={onSubmit}
+          onRedraft={() => undefined}
+        />,
+      );
+    });
+    const submit = host.querySelector<HTMLButtonElement>(".eod-structured-submit");
+    await act(async () => {
+      submit?.click();
+      await Promise.resolve();
+    });
+    await act(async () => {
+      root.unmount();
+      unmounted = true;
+    });
+
+    release();
+    await pending;
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  } finally {
+    if (!unmounted) await act(async () => root.unmount());
+    host.remove();
+  }
+});

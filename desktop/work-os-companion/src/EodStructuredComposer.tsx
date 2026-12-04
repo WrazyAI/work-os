@@ -202,8 +202,10 @@ export function EodStructuredComposer({
   const summaryAbort = useRef<AbortController | null>(null);
   const recovery = useRef<EodCompositionInput | null>(null);
   const suppressSave = useRef(false);
+  const busy = useRef(false);
 
   useEffect(() => { latest.current = input; }, [input]);
+  useEffect(() => { busy.current = writing || submitting || summaryStreaming; }, [writing, submitting, summaryStreaming]);
   useEffect(() => { saveRef.current = onSave; }, [onSave]);
   const adoptStructured = useCallback(() => {
     setCompleted(linesFor(structured.completed));
@@ -218,11 +220,11 @@ export function EodStructuredComposer({
   }, [structured]);
 
   useEffect(() => {
-    if (writing || submitting || summaryStreaming) return;
+    if (busy.current) return;
     if (dirty.current && !reloadPending) return;
     adoptStructured();
     setReloadPending(false);
-  }, [structured, reloadPending, adoptStructured, writing, submitting, summaryStreaming]);
+  }, [structured, reloadPending, adoptStructured]);
 
   const markDirty = useCallback(() => {
     dirty.current = true;
