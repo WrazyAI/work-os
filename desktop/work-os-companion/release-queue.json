@@ -749,6 +749,13 @@
       "summary": "EOD Review is a calmer report with the summary and attachments beside the three sections, scrollable suggestions, and a Submit button that writes a missing summary before sending.",
       "verification": "Branch codex/eod-report-desk. Focused composer render and submit tests 6/6; full Companion Vitest 251 files / 2,197 tests passed; work-os:typecheck passed. Playwright rendered at 933 dark and light and 390 narrow: sticky summary rail, static narrow footer, no horizontal overflow, scroll fade classes, no console errors. The fresh-draft preview shows the enabled Submit with 'Submit writes the summary first.'; one click generated the summary and reached EOD submitted with that summary in the receipt. TestSprite has no stored plan for the structured EOD composer; the dedicated interaction tests and rendered Playwright checks cover this surface.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-payroll-audits-and-draft-clarity",
+      "type": "feature",
+      "summary": "Payroll opens on one clean Audits page with employee, status and period filters in a single band; a new draft hides the previous report while it builds.",
+      "verification": "Branch codex/payroll-companion-polish. Focused companion payroll and AdminWorkspace tests 33 passed; full Companion Vitest 251 files / 2,198 tests passed; Work OS suite 1,742 tests / 1,726 passed / 16 opt-in skipped / 0 failed; work-os:typecheck and Companion tsc passed. Rendered 1280px, 960px and 560px checks show the one-row filter band and stacked narrow fields; the rebuilding preview shows only the progress card and skeleton, with no prior hours, findings, blockers, briefs, recap counts, or payroll-use label.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

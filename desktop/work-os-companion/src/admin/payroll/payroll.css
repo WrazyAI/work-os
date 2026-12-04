@@ -314,3 +314,97 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 .payroll-frame-fullscreen .payroll-frame-nav{width:40px;height:40px;font-size:24px}
 .payroll-frame-fullscreen .payroll-frame-counter{bottom:16px;right:16px}
 @media(max-width:640px){.payroll-frame-fullscreen{padding:0}.payroll-frame-fullscreen img{max-height:100vh;border-radius:0}.payroll-frame-fullscreen-close{top:10px;right:10px}}
+
+/* Audit history filter band
+   The retained-audit page is the companion's single payroll view, so its
+   filters live in the card's shared controls band instead of stacking as a
+   form inside the body. Search leads and grows; status and the paired period
+   stay compact; clear returns to the trailing edge only while filters apply. */
+.payroll-audit-controls {
+  align-items: flex-end;
+}
+
+.payroll-filter-search {
+  flex: 1 1 260px;
+  min-width: 200px;
+}
+
+.payroll-filter-search .admin-field,
+.payroll-filter-status .admin-field {
+  width: 100%;
+}
+
+.payroll-filter-search input,
+.payroll-filter-status select {
+  width: 100%;
+}
+
+.payroll-filter-status {
+  flex: 0 1 190px;
+  min-width: 160px;
+}
+
+.payroll-filter-period {
+  flex: 0 1 auto;
+  min-width: 0;
+}
+
+.payroll-period-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.payroll-period-inputs input {
+  width: 132px;
+  min-width: 0;
+}
+
+.payroll-period-separator {
+  color: var(--faint);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.payroll-filter-clear {
+  flex: none;
+}
+
+@media (max-width: 1040px) {
+  .payroll-filter-search {
+    flex: 1 1 100%;
+  }
+
+  .payroll-filter-status {
+    flex: 1 1 180px;
+  }
+
+  .payroll-filter-period {
+    flex: 1 1 300px;
+  }
+}
+
+@media (max-width: 560px) {
+  .payroll-filter-search,
+  .payroll-filter-status,
+  .payroll-filter-period {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .payroll-filter-period .payroll-period-field,
+  .payroll-period-inputs {
+    width: 100%;
+  }
+
+  .payroll-period-inputs input {
+    flex: 1 1 0;
+    width: auto;
+  }
+
+  .payroll-filter-clear,
+  .payroll-filter-clear .admin-button {
+    width: 100%;
+  }
+}

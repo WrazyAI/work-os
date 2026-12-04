@@ -49,15 +49,16 @@ describe("native Payroll navigation", () => {
     expect(render()).toContain('aria-label="Payroll"');
   });
 
-  it("opens the native records stage, never for a non-admin session", () => {
-    expect(render({ section: "payroll" })).toContain("Loading payroll records");
-    expect(render({ section: "payroll", session: { ...session, role: "employee" } })).not.toContain("Loading payroll records");
+  it("opens the native audits stage, never for a non-admin session", () => {
+    expect(render({ section: "payroll" })).toContain("Loading payroll audits");
+    expect(render({ section: "payroll", session: { ...session, role: "employee" } })).not.toContain("Loading payroll audits");
   });
 
-  it("offers New audit on the records-first view, without an approval action", () => {
+  it("offers New audit on the single audits view, without an approval action", () => {
     const markup = render({ section: "payroll" });
     expect(markup).toContain("New audit");
-    expect(markup).toMatch(/aria-pressed="true">Records/);
+    expect(markup).not.toContain('aria-label="Payroll view"');
+    expect(markup).not.toContain(">Records<");
     expect(markup).not.toContain("Approve payable hours");
   });
 

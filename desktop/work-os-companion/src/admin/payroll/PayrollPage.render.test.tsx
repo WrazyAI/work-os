@@ -2,50 +2,43 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import { payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
-import type { PayrollAuditPage } from "@wrazy/work-os-shared/payroll/contracts";
 import PayrollPage from "./PayrollPage";
-import { desktopPayrollKey } from "./api";
 import { seedPayrollPreview } from "./preview";
 
 const SESSION = { organizationId: "org-preview", userId: "user-preview" };
 
-function render(initialTab?: "records" | "audits") {
+function render() {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   seedPayrollPreview(client, SESSION, false);
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client },
-      createElement(PayrollPage, { ...SESSION, initialTab }),),
+      createElement(PayrollPage, SESSION),),
   );
 }
 
-describe("native payroll record list", () => {
-  it("opens on Records and gives every existing audit a visible, labelled action", () => {
+describe("native payroll audit history", () => {
+  it("opens on the single Audits page with every retained audit and no view toggle", () => {
     const markup = render();
-    expect(markup).toContain('aria-pressed="true">Records');
-    expect((markup.match(/>Open review</g) ?? []).length).toBe(3);
-    expect(markup.match(/class="payroll-open-row"/g) ?? []).toHaveLength(3);
-    expect(markup).toContain('aria-label="Open Ada Okafor payroll review"');
-    expect(markup).toContain('aria-label="Open Luis Moreno payroll review"');
-    expect(markup).toContain('aria-label="Open Mei Tanaka payroll review"');
-  });
-
-  it("lists every audit on the Audits tab, including two overlapping windows for one employee", () => {
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-    seedPayrollPreview(client, SESSION, false);
-    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client },
-      createElement(PayrollPage, { ...SESSION, initialTab: "audits" })));
-    const audits = client.getQueryData<PayrollAuditPage>([...desktopPayrollKey(SESSION.organizationId, SESSION.userId), "audits", "", "", "", "", null])!;
-    const ada = audits.items.filter((item) => item.displayName === "Ada Okafor");
-    expect(ada).toHaveLength(2);
-    expect(ada[0].window.from).toBe(ada[1].window.from);
-    expect(ada[0].window.through).not.toBe(ada[1].window.through);
-    expect(markup).toContain('aria-pressed="true">Audits');
+    expect(markup).not.toContain('aria-label="Payroll view"');
+    expect(markup).not.toContain(">Records<");
+    expect(markup).toContain("Audits</span>");
+    expect((markup.match(/>Open audit</g) ?? []).length).toBe(4);
+    expect(markup).toContain('aria-label="Open Ada Okafor payroll audit for December 1, 2026 – December 11, 2026"');
+    expect(markup).toContain('aria-label="Open Mei Tanaka payroll audit for December 1, 2026 – December 15, 2026"');
     expect(markup).toContain(">Audit period<");
     expect(markup).toContain(">Pay date<");
-    for (const item of ada) {
-      expect(markup).toContain(`aria-label="Open Ada Okafor payroll audit for ${payrollDateRange(item.window.from, item.window.through)}"`);
-    }
-    expect((markup.match(/>Open audit</g) ?? []).length).toBe(audits.items.length);
   });
+
+  it("places employee, status and paired period filters in the card controls band", () => {
+    const markup = render();
+    expect(markup).toContain('class="admin-card-controls"');
+    expect(markup).toContain('class="admin-controls payroll-audit-controls"');
+    expect(markup).toContain("<span>Employee</span>");
+    expect(markup).toContain("<span>Status</span>");
+    expect(markup).toContain(">Period</span>");
+    expect(markup).toContain('aria-label="Period from"');
+    expect(markup).toContain('aria-label="Period through"');
+    expect(markup).not.toContain("Clear filters");
+  });
+
 });

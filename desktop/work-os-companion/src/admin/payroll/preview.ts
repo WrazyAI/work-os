@@ -29,7 +29,7 @@ const APPS = [
   { name: "Terminal", minutes: 260 }, { name: "Notion", minutes: 210 }, { name: "Other", minutes: 330 },
 ];
 
-export function seedPayrollPreview(client: QueryClient, session: { organizationId: string; userId: string }, empty: boolean) {
+export function seedPayrollPreview(client: QueryClient, session: { organizationId: string; userId: string }, empty: boolean, options: { rebuilding?: boolean } = {}) {
   const payDate = defaultPayDate();
   const through = dateOffset(payDate, -1);
   const from = payDate.endsWith("-16") ? `${payDate.slice(0, 7)}-01` : `${through.slice(0, 7)}-16`;
@@ -195,6 +195,19 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
   };
 
   seedReview(needsReview, days, findings);
+  if (options.rebuilding) {
+    seedReview({
+      ...needsReview,
+      run: {
+        id: "fixture-run-rebuilding", reviewId: needsReview.id, scope: needsReview.scope,
+        targetRevision: needsReview.token.analysisRevision + 1, asOf: `${payDate}T12:00:00Z`, rowVersion: "13",
+        progress: {
+          phase: "days", message: "Calculating daily hours.", days: 10, daysDone: 4,
+          framesClassified: 0, framesReused: 0, findings: 0, remaining: 6, status: "running", nextAttemptAt: null,
+        },
+      },
+    }, days, findings);
+  }
   seedReview(approved, approvedDays, []);
   seedReview(failedAudit, [], []);
   const partialThrough = dateOffset(from, 10);

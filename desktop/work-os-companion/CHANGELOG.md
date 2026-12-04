@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Payroll opens on one clean Audits page, with employee, status and period filters in one row; a new draft hides the previous report while it builds.
+
 ## 0.5.55 — 2026-12-04
 
 - EOD Review is calmer, with your summary and attached records beside the sections; Submit writes or refreshes the summary for you.

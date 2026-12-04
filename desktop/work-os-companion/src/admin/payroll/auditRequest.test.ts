@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditRequestKey, pageAfterAuditStart } from "./PayrollPage";
+import { auditRequestKey } from "./PayrollPage";
 
 const window = { personId: "person-a", from: "2026-11-01", through: "2026-11-10" };
 
@@ -22,30 +22,5 @@ describe("native audit submission", () => {
       expect(next).toMatchObject(changed);
     }
     expect(auditRequestKey(null, window).key).not.toBe(previous.key);
-  });
-});
-
-describe("after an audit starts", () => {
-  const started = { reviewId: "review-1", personId: "person-a", name: "Ada", payDate: "2026-12-01" };
-
-  it("moves the list to the audit's own pay date so going back shows it", () => {
-    const next = pageAfterAuditStart({ payDate: "2026-12-16", tab: "audits" }, started);
-    expect(next.payDate).toBe("2026-12-01");
-    expect(next.resetCursors).toBe(true);
-    expect(next.tab).toBe("audits");
-    expect(next.selection).toEqual({ reviewId: "review-1", personId: "person-a", name: "Ada", payDate: "2026-12-01" });
-  });
-
-  it("keeps the current page only when the pay date and the Audits tab both stay", () => {
-    const next = pageAfterAuditStart({ payDate: "2026-12-01", tab: "audits" }, started);
-    expect(next.payDate).toBe("2026-12-01");
-    expect(next.resetCursors).toBe(false);
-  });
-
-  it("resets paging when the audit moves the page from Records to Audits on the same pay date", () => {
-    const next = pageAfterAuditStart({ payDate: "2026-12-01", tab: "records" }, started);
-    expect(next.payDate).toBe("2026-12-01");
-    expect(next.tab).toBe("audits");
-    expect(next.resetCursors).toBe(true);
   });
 });

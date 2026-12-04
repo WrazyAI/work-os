@@ -125,6 +125,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   const stale = record.status === "stale" || record.evidenceChangedSinceApproval;
   const mutable = !writesDisabled && !running && !stale && !record.approval;
   const canApprove = mutable && record.status === "ready" && !record.totals.held && !record.recapStats?.pending && !record.blockers.length;
+  useEffect(() => { if (running) setFrameFinding(null); }, [running]);
   const days = useQuery({
     queryKey: [...keys, "days", record.id, revision],
     queryFn: ({ signal }) => api.days(record.id, signal), enabled: revision > 0,
@@ -236,7 +237,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   ].filter((row) => row.minutes > 0);
 
   return <>
-    {revision > 0 ? <div className="payroll-native-anchor">
+    {revision > 0 && !running ? <div className="payroll-native-anchor">
       <PayrollUseControl record={record} onAttest={applyUsage} busy={usageBusy || writesDisabled || running} />
       {attest.error ? <Notice tone="err">{attest.error.message}</Notice> : null}
     </div> : null}
@@ -247,9 +248,11 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
       <div className="admin-grid">
         <AdminControls>
           <div className="payroll-native-meta">
-            <Pill tone={record.status === "approved" ? "ok" : record.status === "needs_review" ? "warn" : "neutral"}>{statusLabel(record.status)}</Pill>
+            <Pill tone={running ? "info" : record.status === "approved" ? "ok" : record.status === "needs_review" ? "warn" : "neutral"}>
+              {running ? (revision > 0 ? "Re-analyzing" : "Analyzing") : statusLabel(record.status)}
+            </Pill>
             <span className="admin-quiet">Pay date {payrollFullDate(record.period.payDate)}</span>
-            {record.providerVerifiedAt ? <span className="admin-quiet">Evidence checked {payrollFullDateTime(record.providerVerifiedAt, record.period.timezone)}</span> : null}
+            {!running && record.providerVerifiedAt ? <span className="admin-quiet">Evidence checked {payrollFullDateTime(record.providerVerifiedAt, record.period.timezone)}</span> : null}
             <span className="admin-quiet">Expires {payrollFullDate(record.retentionExpiresAt)}</span>
           </div>
         </AdminControls>
@@ -258,16 +261,16 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
           ? `The latest re-analysis did not finish. The published analysis is unchanged. ${record.run?.progress.message}`
           : `This audit did not finish. Re-analyze to try again. ${record.run?.progress.message}`}</Notice> : null}
         {cancel.error ? <Notice tone="err">{cancel.error.message}</Notice> : null}
-        {stale ? <Notice tone="warn">{record.approval ? "The approved receipt is unchanged. Evidence changed after approval." : "Evidence changed. Re-analyze before recording decisions."}</Notice> : null}
+        {!running && stale ? <Notice tone="warn">{record.approval ? "The approved receipt is unchanged. Evidence changed after approval." : "Evidence changed. Re-analyze before recording decisions."}</Notice> : null}
         {restartError ? <Notice tone="err">{restartError}</Notice> : null}
-        {revision > 0 && record.recapStats ? <>
+        {!running && revision > 0 && record.recapStats ? <>
           <p className="admin-quiet">{record.recapStats.employeeReviewed} employee reviewed, {record.recapStats.autoApproved} system reviewed, {record.recapStats.pending} pending.</p>
           {!record.approval && record.recapStats.pending ? <Notice tone="warn">Pending recaps must be settled before approval.</Notice> : null}
         </> : null}
-        {findings.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void cache.invalidateQueries({ queryKey: keys })}>Retry</AdminButton>}>Findings could not be loaded. {findings.error.message}</Notice> : null}
-        {days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>Daily evidence could not be loaded. {days.error.message}</Notice> : null}
+        {!running && findings.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void cache.invalidateQueries({ queryKey: keys })}>Retry</AdminButton>}>Findings could not be loaded. {findings.error.message}</Notice> : null}
+        {!running && days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>Daily evidence could not be loaded. {days.error.message}</Notice> : null}
         {decide.error ? <Notice tone="err">{decide.error.message}</Notice> : null}
-        {record.blockers.length ? <ul className="payroll-native-list">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
+        {!running && record.blockers.length ? <ul className="payroll-native-list">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
         {canApprove ? <div><AdminButton variant="primary" onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</AdminButton></div> : null}
         {record.approval ? <div>
           <p><strong>Approved receipt</strong> · {payrollFullDateTime(record.approval.approvedAt, record.period.timezone)}</p>
@@ -278,9 +281,9 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     </AdminCard>
 
     {running ? <PayrollProgress record={record} /> : null}
-    {running && revision === 0 ? <PayrollAuditSkeleton /> : null}
+    {running ? <PayrollAuditSkeleton /> : null}
 
-    {revision > 0 ? <>
+    {revision > 0 && !running ? <>
       <AdminCard title="Hours" detail="Recorded time reconciled against the schedule and evidence.">
         <div className="payroll-hours">
           <div>

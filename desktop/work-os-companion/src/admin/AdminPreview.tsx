@@ -32,9 +32,10 @@ export const PREVIEW_ADMIN_OTTO_TRANSPORT = ADMIN_FIXTURE_TRANSPORT;
 
 /** Dev-only rendered-QA fixture for the administration workspace: the real
  * shell and pages driven by seeded API-shaped fixtures. Deep-link a section or
- * a fixture state: `?preview-admin&section=insights&state=empty`, or
- * `state=sparse` for the deliberately partial payloads the data seam must
- * normalize. Use `state=loading&api=stub` with intercepted GETs to exercise
+ * a fixture state: `?preview-admin&section=insights&state=empty`,
+ * `payroll=rebuilding` for an in-progress payroll draft, or `state=sparse` for
+ * the deliberately partial payloads the data seam must normalize. Use
+ * `state=loading&api=stub` with intercepted GETs to exercise
  * the pages' real pending branches without seeded cache data.
  * With `&api=stub`, a fabricated desktop session is registered so
  * write flows (review decisions, toggles, screenshot reasons) reach the API
@@ -52,6 +53,7 @@ export default function AdminPreview() {
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const requestedState = params.get("state");
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
+  const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
   const requestedSettings = params.get("settings");
   const settingsState: AdminOttoFollowFixtureScenario = ADMIN_OTTO_FOLLOW_SCENARIOS.find((state) => state === requestedSettings) ?? "all";
@@ -246,8 +248,8 @@ export default function AdminPreview() {
   useMemo(() => {
     if (requestedState === "loading") return;
     seedAdminFixtures(queryClient, state);
-    seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty");
-  }, [queryClient, requestedState, state]);
+    seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
+  }, [payrollRebuilding, queryClient, requestedState, state]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({

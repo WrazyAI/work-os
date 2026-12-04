@@ -23,7 +23,9 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
   const activeIndex = PHASES.findIndex((item) => item.phase === progress.phase);
   const currentIndex = activeIndex < 0 ? PHASES.length - 1 : activeIndex;
   const percent = progress.days > 0 ? Math.min(100, Math.round((progress.daysDone / progress.days) * 100)) : null;
-  return <AdminCard title={failed ? "Analysis interrupted" : canceled ? "Analysis canceled" : "Audit in progress"}>
+  const rebuilding = record.token.analysisRevision > 0;
+  return <AdminCard title={failed ? "Analysis interrupted" : canceled ? "Analysis canceled" : rebuilding ? "New draft in progress" : "Audit in progress"}
+    detail={failed || canceled ? undefined : rebuilding ? "The previous revision stays hidden until this draft is ready." : "Reading evidence and building the payroll review."}>
     <div className="payroll-native-progress" role="status" aria-live="polite">
       <p>{message}</p>
       <div className={`payroll-native-progress-track${percent === null ? " is-indeterminate" : ""}`} aria-hidden="true">

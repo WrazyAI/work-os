@@ -1,7 +1,12 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
+import type { PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
+import { desktopPayrollKey } from "./api";
+import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
+import { seedPayrollPreview } from "./preview";
 
 const period = {
   payDate: "2026-11-16", from: "2026-11-01", through: "2026-11-15", timezone: "UTC",
@@ -43,5 +48,51 @@ describe("native payroll week brief", () => {
     expect(markup).not.toContain("[interval:");
     expect(markup).toContain("Reviewed the queue and documented the result.");
     expect(markup).toContain("Coverage is incomplete.");
+  });
+});
+
+describe("native payroll draft state", () => {
+  it("hides the previous revision while a new draft is building", () => {
+    const session = { organizationId: "org-preview", userId: "user-preview" };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    seedPayrollPreview(client, session, false);
+    const keys = desktopPayrollKey(session.organizationId, session.userId);
+    const base = client.getQueryData<PayrollReview>([...keys, "review", "fixture-payroll-audit"])!;
+    const record: PayrollReview = {
+      ...base,
+      blockers: ["Prior revision blocker"],
+      run: {
+        id: "fixture-run-rebuild",
+        reviewId: base.id,
+        scope: base.scope,
+        targetRevision: base.token.analysisRevision + 1,
+        asOf: "2026-12-04T12:00:00Z",
+        rowVersion: "13",
+        progress: {
+          phase: "days", message: "Calculating daily hours.", days: 10, daysDone: 4,
+          framesClassified: 0, framesReused: 0, findings: 0, remaining: 6,
+          status: "running", nextAttemptAt: null,
+        },
+      },
+    };
+    client.setQueryData([...keys, "review", base.id], record);
+
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(PayrollAuditDetail, {
+        organizationId: session.organizationId, userId: session.userId,
+        reviewId: record.id, personId: record.scope.personId, name: "Ada Okafor",
+        payDate: record.period.payDate, onBack: () => undefined,
+      })));
+
+    expect(markup).toContain("New draft in progress");
+    expect(markup).toContain("Re-analyzing");
+    expect(markup).toContain("Building payroll review");
+    expect(markup).toContain("Cancel analysis");
+    expect(markup).not.toContain("Estimated payable");
+    expect(markup).not.toContain("Release readiness");
+    expect(markup).not.toContain("employee reviewed");
+    expect(markup).not.toContain("Prior revision blocker");
+    expect(markup).not.toContain("Continuous verified zero activity");
+    expect(markup).not.toContain('aria-label="Payroll use"');
   });
 });
