@@ -906,3 +906,16 @@ test("engagement, read-state, and presence routes stay owner-scoped and idempote
   assert.match(lib, /on conflict \(organization_id, idempotency_key\) do nothing/);
   assert.match(lib, /least\(work_notification_reads\.seen_at/);
 });
+
+test("admin engagement reads are manager/admin scoped and bounded", async () => {
+  const route = await source("src/app/api/work-os/admin/people/[personId]/engagement/route.ts");
+  assert.match(route, /roles: \["manager", "admin"\]/);
+  assert.match(route, /requireWorkOsPersonAccess/);
+  assert.match(route, /loadAdminEngagement/);
+  const lib = await source("src/lib/work-os-admin-engagement.ts");
+  assert.match(lib, /goal_origin/);
+  assert.match(lib, /MAX_RANGE_DAYS = 31/);
+  assert.match(lib, /planOriginCategory/);
+  assert.match(lib, /work_companion_presence/);
+  assert.match(lib, /work_notification_reads/);
+});
