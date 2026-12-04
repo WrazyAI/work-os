@@ -10,7 +10,7 @@ import {
 } from "@/modules/work-os/engagement";
 
 export const ENGAGEMENT_EVENT_BATCH_MAX = 50;
-export const NOTIFICATION_READ_BATCH_MAX = 200;
+export const NOTIFICATION_READ_BATCH_MAX = 1_000;
 export const PRESENCE_STALE_MS = 2 * 60_000;
 
 const IDEMPOTENCY_PATTERN = /^[A-Za-z0-9._:-]{1,200}$/;
@@ -216,7 +216,7 @@ export async function loadNotificationReads(access: WorkOsAccess, options: { sin
      where organization_id=$1 and person_id=$2
        ${window}
      order by seen_at desc
-     limit 1000
+     limit 5000
   `, params);
   return rows.map((row) => ({
     key: String(row.item_key),
