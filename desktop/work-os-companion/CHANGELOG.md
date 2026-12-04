@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Payroll opens on one clean Audits page, with employee, status and period filters in one row; a new draft hides the previous report while it builds.
+- The notifications bell shows unread reminders separately from ones you have already seen, and a seen reminder stays in the list without inflating the badge.
 
 ## 0.5.55 — 2026-12-04
 

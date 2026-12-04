@@ -54,7 +54,7 @@ import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
 import { MEMORY_SEEN_KEY, OVERDUE_NOTIFIED_KEY, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, overdueNotifyKey, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
 import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
-import { eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
+import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
 import { fireCompanionToast } from "./scheduler";
 import { submittedEodStatus } from "./EodSubmittedReport";
 import { BootOverlay, useBootRise } from "./BootHandoff";
@@ -2788,12 +2788,20 @@ export default function App() {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-eod", async () => {
+      const date = visibleDay?.shiftDate || new Date().toISOString().slice(0, 10);
+      void recordEngagementEvents([engagementEvent("prompt.clicked", {
+        promptKey: engagementPromptKey("eod", date),
+        subjectKind: "eod",
+        surface: "main_window",
+        localDate: visibleDay?.shiftDate ?? null,
+        idempotencyKey: `prompt-clicked:eod:${date}`,
+      })]);
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("review");
       void refresh({ dayOnly: true, source: "attendance" }).catch(() => undefined);
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [refresh, requestWorkspaceMode]);
+  }, [refresh, requestWorkspaceMode, visibleDay?.shiftDate]);
 
   // The floating Tasks tab's "View in app" jumps straight to the dock's Recaps
   // tab, where the same interval stream lives beneath the daily goal.
@@ -2801,12 +2809,23 @@ export default function App() {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-focus", async () => {
+      const interval = latestRecapQuery.data?.interval;
+      if (interval) {
+        void recordEngagementEvents([engagementEvent("prompt.clicked", {
+          promptKey: engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`),
+          subjectKind: "recap",
+          subjectId: interval.id,
+          surface: "main_window",
+          localDate: visibleDay?.shiftDate ?? null,
+          idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
+        })]);
+      }
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("day");
       openGoalComposer();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
+  }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
 
   // A Windows toast click on the memory reminder lands on the same review
   // modal the notifications panel opens.
@@ -2866,6 +2885,14 @@ export default function App() {
     const decision = recapSurfaceDecision({ latest: latestRecapInterval, watermark: recapSurfaceWatermark.current, pendingRecap: null });
     recapSurfaceWatermark.current = decision.watermark;
     if (!decision.surface) return;
+    void recordEngagementEvents([engagementEvent("prompt.shown", {
+      promptKey: engagementPromptKey("recap", `${latestRecapInterval.id}:${latestRecapInterval.revision ?? 0}`),
+      subjectKind: "recap",
+      subjectId: latestRecapInterval.id,
+      surface: "flyout",
+      localDate: visibleDay?.shiftDate ?? null,
+      idempotencyKey: `prompt-shown:recap:${latestRecapInterval.id}:${latestRecapInterval.revision ?? 0}:flyout`,
+    })]);
     notifications.info(
       "Confirm or correct what Otto saw during your last interval.",
       "Your recap is ready",
@@ -2974,11 +3001,19 @@ export default function App() {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
     void listen("work-os://avatar-open-plan", async () => {
+      const date = visibleDay?.shiftDate || new Date().toISOString().slice(0, 10);
+      void recordEngagementEvents([engagementEvent("prompt.clicked", {
+        promptKey: engagementPromptKey("sod", date),
+        subjectKind: "sod",
+        surface: "main_window",
+        localDate: visibleDay?.shiftDate ?? null,
+        idempotencyKey: `prompt-clicked:sod:${date}`,
+      })]);
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       openPlanningSession();
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode]); // eslint-disable-line react-hooks/exhaustive-deps -- openPlanningSession only calls stable setters
+  }, [requestWorkspaceMode, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openPlanningSession only calls stable setters
 
   /* Hold-to-talk: the global shortcut is registered in Rust so it reaches the
      app from any window, then routed here as press/release/cancel. The hold

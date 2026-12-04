@@ -1038,6 +1038,13 @@ export default function AvatarApp(): React.ReactElement {
   const presenceOpenRef = useRef(false);
   useEffect(() => {
     if (!isTauri() || avatarFixture) return;
+    if (!avatarSessionPresent) {
+      if (presenceOpenRef.current) {
+        presenceOpenRef.current = false;
+        void recordCompanionPresence("close", { closeReason: "user_hidden" });
+      }
+      return;
+    }
     if (avatarVisible === true) {
       if (!presenceOpenRef.current) {
         presenceOpenRef.current = true;
@@ -1050,7 +1057,7 @@ export default function AvatarApp(): React.ReactElement {
       presenceOpenRef.current = false;
       void recordCompanionPresence("close", { closeReason: "user_hidden" });
     }
-  }, [avatarVisible, avatarFixture]);
+  }, [avatarVisible, avatarFixture, avatarSessionPresent]);
 
   /* Avatar-first delivery. It runs while the window is visible; a hidden
      avatar releases its lease and lets main's fallback take over. Personal mode
@@ -2024,6 +2031,13 @@ export default function AvatarApp(): React.ReactElement {
       writeJson(SNOOZE_KEY, { count: nextCount, until });
       setSnoozeCount(nextCount);
       setSnoozeReplayId((value) => value + 1);
+      recordPromptEvent("prompt.snoozed", {
+        promptKey: `check_in:${facts.shiftDate}:${facts.nextPromptAt ?? "now"}`,
+        subjectKind: "check_in",
+        surface: "avatar_bubble",
+        localDate: facts.shiftDate,
+        metadata: { snoozeCount: nextCount, until },
+      });
       fireNotification({ kind: "hourly", key: `snooze-${until}`, title: "Update still due", body: "A few words is all it takes." }, notificationPermission.current, {
         promptKey: `check_in:${facts.shiftDate}:snooze-${until}`,
         subjectKind: "check_in",
@@ -2366,11 +2380,13 @@ export default function AvatarApp(): React.ReactElement {
   }, [chat, scheduleNextStepsSettle, updateNextStepsEntry]);
 
   const openEodReview = useCallback(async (): Promise<void> => {
+    const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
     recordPromptEvent("prompt.clicked", {
-      promptKey: engagementPromptKey("eod", facts.shiftDate || new Date().toISOString().slice(0, 10)),
+      promptKey: engagementPromptKey("eod", date),
       subjectKind: "eod",
       surface: "avatar_panel",
       localDate: facts.shiftDate,
+      idempotencyKey: `prompt-clicked:eod:${date}`,
     });
     void emit("work-os://avatar-open-eod");
     await invoke("focus_main").catch(() => undefined);
@@ -2380,11 +2396,13 @@ export default function AvatarApp(): React.ReactElement {
   // "Set today's goal" on the agenda bubble: hand the employee to the main
   // window's SOD planning modal instead of making them type in the chat first.
   const openGoalPlan = useCallback(async (): Promise<void> => {
+    const date = facts.shiftDate || new Date().toISOString().slice(0, 10);
     recordPromptEvent("prompt.clicked", {
-      promptKey: engagementPromptKey("sod", facts.shiftDate || new Date().toISOString().slice(0, 10)),
+      promptKey: engagementPromptKey("sod", date),
       subjectKind: "sod",
       surface: "avatar_panel",
       localDate: facts.shiftDate,
+      idempotencyKey: `prompt-clicked:sod:${date}`,
     });
     void emit("work-os://avatar-open-plan");
     await invoke("focus_main").catch(() => undefined);
@@ -2402,6 +2420,7 @@ export default function AvatarApp(): React.ReactElement {
         subjectId: interval.id,
         surface: "avatar_panel",
         localDate: facts.shiftDate,
+        idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
       });
     }
     void emit("work-os://avatar-open-focus");
@@ -3073,7 +3092,7 @@ export default function AvatarApp(): React.ReactElement {
   }, [attentionDue, promptDismissed, contextualPrompt.kind, facts.shiftDate, facts.nextPromptAt, avatarVisible]);
   useEffect(() => {
     const interval = latestRecapQuery.data?.interval;
-    if (!interval || avatarVisible !== true) return;
+    if (!interval || avatarVisible !== true || recapDismissed) return;
     const promptKey = engagementPromptKey("recap", `${interval.id}:${interval.revision ?? 0}`);
     if (shownPromptRef.current.has(promptKey)) return;
     shownPromptRef.current.add(promptKey);
@@ -3085,7 +3104,7 @@ export default function AvatarApp(): React.ReactElement {
       localDate: facts.shiftDate,
       metadata: { revision: interval.revision ?? null },
     });
-  }, [latestRecapQuery.data?.interval, avatarVisible, facts.shiftDate]);
+  }, [latestRecapQuery.data?.interval, avatarVisible, recapDismissed, facts.shiftDate]);
   const dismissPromptFor = useCallback((kind: DismissiblePromptKind, token: string) => {
     setPromptDismissals((current) => {
       const next = dismissPrompt(current, kind, token, promptDay);

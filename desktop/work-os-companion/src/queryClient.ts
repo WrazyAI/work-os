@@ -76,6 +76,7 @@ const persistenceBarriers = new WeakMap<QueryClient, () => Promise<() => void>>(
 export function resetSessionScopedReads(client: QueryClient): void {
   client.removeQueries({ queryKey: ["work-os", "session"] });
   client.removeQueries({ queryKey: ["work-os", "activity-intervals", "latest"] });
+  client.removeQueries({ queryKey: ["work-os", "notification-reads"] });
 }
 
 /** Sign-out is ordered after an already-started vault save, not raced with it.

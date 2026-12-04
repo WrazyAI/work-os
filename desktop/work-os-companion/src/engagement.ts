@@ -122,7 +122,7 @@ export async function recordEngagementEvents(events: readonly EngagementEventDra
 
 export function recordPromptEvent(
   eventType: EngagementEventType,
-  input: { promptKey: string; subjectKind: string; subjectId?: string | null; surface: EngagementSurface; localDate?: string | null; permissionState?: string | null; metadata?: Record<string, unknown> },
+  input: { promptKey: string; subjectKind: string; subjectId?: string | null; surface: EngagementSurface; localDate?: string | null; permissionState?: string | null; metadata?: Record<string, unknown>; idempotencyKey?: string },
 ): void {
   void recordEngagementEvents([engagementEvent(eventType, input)]);
 }

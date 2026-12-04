@@ -12,9 +12,11 @@ describe("employee cache persistence", () => {
     client.setQueryData(["work-os", "session"], { organizationId: "org-a", personId: "person-a" });
     client.setQueryData(["work-os", "activity-intervals", "latest", "org-a", "person-a"], { interval: { id: "recap-a" } });
     client.setQueryData(["work-os", "activity-intervals", "2026-11-12"], { pages: [{ intervals: [] }] });
+    client.setQueryData(["work-os", "notification-reads"], { reads: [{ key: "memory:fact-a" }] });
     resetSessionScopedReads(client);
     expect(client.getQueryData(["work-os", "session"])).toBeUndefined();
     expect(client.getQueryData(["work-os", "activity-intervals", "latest"])).toBeUndefined();
+    expect(client.getQueryData(["work-os", "notification-reads"])).toBeUndefined();
     expect(client.getQueryData(["work-os", "activity-intervals", "2026-11-12"])).toEqual({ pages: [{ intervals: [] }] });
     client.clear();
   });

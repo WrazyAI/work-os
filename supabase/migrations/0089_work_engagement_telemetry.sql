@@ -115,10 +115,11 @@ alter table work_daily_plans add constraint work_daily_plans_goal_origin_check
   check (goal_origin is null or goal_origin in ('employee', 'suggested', 'accepted_suggestion', 'ai_draft'));
 
 update work_daily_plans
-   set goal_origin = coalesce(
-     goal_provenance,
-     case when nullif(btrim(coalesce(freeform_intent, '')), '') is not null then 'employee' else null end
-   )
+   set goal_origin = case
+     when goal_provenance in ('employee', 'suggested', 'accepted_suggestion', 'ai_draft') then goal_provenance
+     when nullif(btrim(coalesce(freeform_intent, '')), '') is not null then 'employee'
+     else null
+   end
  where goal_origin is null;
 
 create or replace function work_set_daily_plan_goal_origin()

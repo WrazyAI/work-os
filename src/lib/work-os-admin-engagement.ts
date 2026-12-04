@@ -85,7 +85,9 @@ const EMPTY_CATEGORIES = (): Record<PlanOriginCategory, number> => ({
 });
 
 function validDate(value: unknown): string {
-  if (typeof value !== "string" || !DATE_PATTERN.test(value) || Number.isNaN(Date.parse(`${value}T00:00:00Z`))) {
+  if (typeof value !== "string" || !DATE_PATTERN.test(value)) throw new Error("from and to must be calendar dates");
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (!Number.isFinite(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== value) {
     throw new Error("from and to must be calendar dates");
   }
   return value;
@@ -226,7 +228,9 @@ export async function loadAdminEngagement(
     if (!lastSeenAt || Date.parse(seenAt) > Date.parse(lastSeenAt)) lastSeenAt = seenAt;
     if (!closedAt && Date.parse(seenAt) > now - 2 * 60_000) openNow = true;
     const start = Math.max(Date.parse(openedAt), fromMs);
-    const end = Math.min(Date.parse(closedAt ?? seenAt), toMs);
+    const seenMs = Date.parse(seenAt);
+    const endAt = closedAt ? Date.parse(closedAt) : seenMs > now - 2 * 60_000 ? now : seenMs;
+    const end = Math.min(endAt, toMs);
     if (end > start) visibleMs += end - start;
   }
 
