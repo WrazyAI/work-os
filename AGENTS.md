@@ -89,6 +89,17 @@ and verification, but never weaken the checks required for the affected change.
 4. Read `desktop/work-os-companion/CHANGELOG.md` and skim recent `main` commits
    when reconciling work another agent may have landed.
 
+### Daily commit and push checkpoints (mandatory)
+
+Never leave substantive changes uncommitted across sessions or UTC days. At the
+end of each milestone—and at least once per UTC day on any active task
+worktree—commit working changes (or an explicit `wip(<scope>): <status>`
+checkpoint commit documenting current state, remaining work, and blockers) to
+your dedicated `codex/*` task branch and push it to `origin` (opening a Draft
+PR if none exists yet) so remote history reflects daily progress. Before
+pausing or handing off a worktree, verify `git status --short` is clean and
+never push WIP checkpoints directly to `main`.
+
 ## Commands
 
 Use the native WSL Node toolchain, never Windows `node.exe` / `npm.cmd` or a
