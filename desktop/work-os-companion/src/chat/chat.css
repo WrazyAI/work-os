@@ -1048,6 +1048,7 @@ body {
    quiet provenance chip and a collapsed evidence disclosure; no charts, no
    scores, no productivity language. */
 .chat-activity-stream {
+  position: relative;
   display: grid;
   gap: var(--chat-space-2, 8px);
   margin-bottom: var(--chat-space-3, 12px);
@@ -1333,7 +1334,61 @@ button.chat-activity-quiet {
 .chat-activity-quiet:hover:not(:disabled) { color: var(--ink, #182018); }
 .chat-activity-quiet:disabled { opacity: .55; cursor: default; }
 .chat-activity-actions button.is-icon { width: 34px; padding: 0; }
-.chat-activity-saving { align-self: center; margin-right: 2px; color: var(--ink-3, #7b8278); font-size: 11px; font-weight: 650; }
+.chat-activity-save-dock {
+  position: sticky;
+  bottom: var(--chat-space-2, 8px);
+  z-index: 1;
+  justify-self: start;
+  max-width: 100%;
+}
+.chat-activity-save-dock:not(:has(.is-saving, .is-saved, [role="alert"])) {
+  position: absolute;
+}
+.chat-activity-save-feedback {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-2, #626a61);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.chat-activity-save-dock .chat-activity-save-feedback:is(.is-saving, .is-saved) {
+  min-width: 7.5rem;
+  padding: 6px 10px;
+  border: 1px solid var(--line, #d9ded5);
+  border-radius: 999px;
+  background: var(--surface-raised, var(--surface, #fff));
+  box-shadow: 0 4px 12px rgb(0 0 0 / .12);
+  animation: recap-save-enter 160ms ease-out both;
+}
+.chat-activity-save-dock .chat-activity-error {
+  margin: 0;
+  background: var(--surface-raised, var(--surface, #fff));
+}
+.chat-activity-save-feedback.is-saved svg {
+  color: var(--signal-deep, #5e9d27);
+}
+.chat-activity-save-feedback.is-saved svg polyline,
+.chat-activity-save-feedback.is-saved svg path {
+  animation: recap-save-check 220ms ease-out both;
+}
+@keyframes recap-save-enter {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes recap-save-check {
+  from { stroke-dasharray: 24; stroke-dashoffset: 24; }
+  to { stroke-dasharray: 24; stroke-dashoffset: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .chat-activity-save-dock .chat-activity-save-feedback:is(.is-saving, .is-saved),
+  .chat-activity-save-feedback .loading-arc,
+  .chat-activity-save-feedback.is-saved svg polyline,
+  .chat-activity-save-feedback.is-saved svg path {
+    animation: none !important;
+  }
+}
 .chat-activity-actions button:focus-visible,
 .chat-activity-frame:focus-visible,
 .chat-activity-panel-button:focus-visible {

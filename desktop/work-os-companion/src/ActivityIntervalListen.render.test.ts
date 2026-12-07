@@ -30,7 +30,7 @@ const interval: ActivityIntervalCardData = {
 
 const render = (props: Partial<Parameters<typeof ActivityIntervalCard>[0]> = {}) => renderToStaticMarkup(createElement(ActivityIntervalCard, {
   interval,
-  onDecide: async () => undefined,
+  onDecide: async () => ({ saved: true }),
   ...props,
 }));
 

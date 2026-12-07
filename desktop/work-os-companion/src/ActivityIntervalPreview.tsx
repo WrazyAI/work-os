@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
 import { ActivityIntervalList } from "./ActivityIntervalList";
+import type { SaveRecap } from "./RecapSaveFeedback";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval, ActivityIntervalEvidence } from "./types";
 
@@ -157,23 +158,27 @@ export default function ActivityIntervalPreview() {
     seeded.setQueryData([...workOsKeys.activityIntervals(DATE), "inferred"], intervalPages(unapproved));
   }
 
-  const decide = async (id: string, action: "confirm" | "amend", feedback?: string) => {
-    setIntervals((current) => current.map((interval) => interval.id === id
-      ? {
-        ...interval,
-        reviewStatus: action === "confirm" ? "confirmed" : "amended",
-        employeeFeedback: action === "amend" ? (feedback ?? null) : interval.employeeFeedback,
-        detail: action === "amend" && feedback ? `${interval.detail}\n\nEmployee addition: ${feedback}` : interval.detail,
-        reviewedAt: "2026-09-28T15:30:00.000Z",
-      }
-      : interval));
+  const decide: SaveRecap = async (id, action, feedback) => {
+    const prior = intervals.find((interval) => interval.id === id);
+    if (!prior) return { saved: false };
+    if (params.has("save-feedback")) await new Promise((resolve) => window.setTimeout(resolve, 1600));
+    if (params.get("save-feedback") === "error") return { saved: false, error: "The recap could not be saved. Try again." };
+    const saved: ActivityInterval = {
+      ...prior,
+      reviewStatus: action === "confirm" ? "confirmed" : "amended",
+      employeeFeedback: action === "amend" ? (feedback ?? null) : prior.employeeFeedback,
+      detail: action === "amend" && feedback ? `${prior.detail}\n\nEmployee addition: ${feedback}` : prior.detail,
+      reviewedAt: "2026-09-28T15:30:00.000Z",
+    };
+    setIntervals((current) => current.map((interval) => interval.id === id ? saved : interval));
+    return { saved: true, interval: saved };
   };
 
   const resolveSrc = (summaryId: string) => shot(summaryId.replace("frame-", "Frame "));
 
   return (
     <QueryClientProvider client={client}>
-      <div className="avatar-window" style={{ width: 400, minHeight: "100vh", padding: 12, background: "var(--color-canvas, #eef1eb)" }}>
+      <div className="avatar-window" style={{ width: "100%", maxWidth: 400, minHeight: "100vh", padding: 12, background: "var(--color-canvas, #eef1eb)" }}>
         <ActivityIntervalCard
           interval={intervals[0]}
           timezone="UTC"
