@@ -6,6 +6,8 @@
 }
 .studio-otto {
   --studio-sleep-blue: #2f54d7;
+  --studio-break-yellow: #f5d278;
+  --studio-break-ink: #42351b;
   display: block;
   width: 100%;
   height: 100%;
@@ -53,7 +55,25 @@
 .studio-otto[data-pose="sleep"] .studio-power { opacity: .4; }
 .studio-otto[data-pose="rest"] .studio-head { transform: rotate(2deg); }
 
-/* Resting/off-shift Otto gets a quiet sleep signal at the upper-right of the
+/* A break keeps the resting face, with a static clock that stays readable at
+ * floating-companion size. It is a status cue, not a countdown or a control. */
+.studio-otto .studio-break-clock {
+  fill: var(--studio-break-yellow);
+  stroke: #9a701b;
+  stroke-width: 1.5;
+  filter: drop-shadow(0 1px 2px rgba(66, 53, 27, .22));
+  pointer-events: none;
+}
+.studio-otto .studio-break-clock-hands {
+  fill: none;
+  stroke: var(--studio-break-ink);
+  stroke-width: 2.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.studio-otto .studio-break-clock-pin { fill: var(--studio-break-ink); stroke: none; }
+
+/* Off-shift Otto gets a quiet sleep signal at the upper-right of the
  * full figure. Paths keep the glyphs renderer-native and font-independent. */
 .studio-otto .studio-sleep-zs {
   fill: none;

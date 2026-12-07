@@ -11,7 +11,7 @@ describe("deriveMascotVisualState", () => {
 
   it("uses workday state only when the agent is idle", () => {
     expect(deriveMascotVisualState({ agent: "idle", workday: "off-shift" })).toMatchObject({ pose: "sleep", label: "Resting" });
-    expect(deriveMascotVisualState({ agent: "idle", workday: "paused" })).toMatchObject({ pose: "rest", label: "Paused" });
+    expect(deriveMascotVisualState({ agent: "idle", workday: "paused" })).toMatchObject({ pose: "rest", label: "On break" });
     expect(deriveMascotVisualState({ agent: "idle", workday: "check-in-due" })).toMatchObject({ pose: "alert", attention: true });
   });
 
