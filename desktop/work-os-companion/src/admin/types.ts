@@ -370,6 +370,66 @@ export interface PersonDetailResponse {
   evidenceSummary: { total: number; activity: number; output: number; ghl: number; disputed: number };
 }
 
+/** One prompt family's delivery and follow-through in the engagement range.
+ * `completed` is the domain outcome (reviewed recap, submitted EOD, confirmed
+ * morning plan), not another event count. */
+export interface PromptEngagementSummary {
+  claimed: number;
+  shown: number;
+  fired: number;
+  failed: number;
+  permissionDenied: number;
+  clicked: number;
+  dismissed: number;
+  snoozed: number;
+  completed: number;
+  firstFiredAt: string | null;
+  lastFiredAt: string | null;
+  events: Array<{
+    eventType: string;
+    occurredAt: string;
+    surface: string | null;
+    promptKey: string | null;
+    subjectId: string | null;
+    subjectKind: string | null;
+    metadata: Record<string, unknown>;
+  }>;
+}
+
+export type PlanOriginCategory = "employee" | "ai_draft" | "ai_accepted" | "ai_inferred" | "mixed" | "none" | "legacy_unknown";
+
+export interface PersonEngagementResponse {
+  personId: string;
+  from: string;
+  to: string;
+  prompts: {
+    recap: PromptEngagementSummary;
+    eod: PromptEngagementSummary;
+    sod: PromptEngagementSummary;
+  };
+  bell: {
+    opens: number;
+    lastOpenedAt: string | null;
+    tabViews: { employee: number; admin: number };
+    itemClicks: number;
+    reads: number;
+    clickedReads: number;
+    events: Array<{ eventType: string; occurredAt: string; metadata: Record<string, unknown> }>;
+  };
+  mascot: {
+    openNow: boolean;
+    opens: number;
+    visibleSeconds: number;
+    lastSeenAt: string | null;
+    sessions: Array<{ deviceId: string; openedAt: string; lastSeenAt: string; closedAt: string | null; closeReason: string | null }>;
+  };
+  morningPlan: {
+    confirmedDays: number;
+    categories: Record<PlanOriginCategory, number>;
+    days: Array<{ date: string; origin: string | null; provenance: string | null; category: PlanOriginCategory; confirmedAt: string }>;
+  };
+}
+
 export interface PeopleResponse {
   people: Array<Record<string, any>>;
   roleProfiles: Array<{ id: string; name: string }>;

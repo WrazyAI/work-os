@@ -19,6 +19,9 @@ import type {
   OrganizationResponse,
   PeopleResponse,
   PersonDetailResponse,
+  PersonEngagementResponse,
+  PlanOriginCategory,
+  PromptEngagementSummary,
   ReportsResponse,
   SessionResponse,
   SystemStatusResponse,
@@ -47,6 +50,9 @@ export type {
   OrganizationResponse,
   PeopleResponse,
   PersonDetailResponse,
+  PersonEngagementResponse,
+  PlanOriginCategory,
+  PromptEngagementSummary,
   ReportsResponse,
   SessionResponse,
   SystemStatusResponse,
@@ -103,6 +109,9 @@ export const adminKeys = {
   people: () => ["work-os", "admin", "people"] as const,
   projects: () => ["work-os", "admin", "projects"] as const,
   person: (personId: string) => ["work-os", "admin", "person", personId] as const,
+  /** Nested under `person` so the drawer's record refresh invalidates the
+   * engagement read with the rest of that person's record. */
+  engagement: (personId: string, from: string, to: string) => ["work-os", "admin", "person", personId, "engagement", from, to] as const,
   tasks: (filters: Record<string, string>) => ["work-os", "admin", "tasks", filters] as const,
   taskDetails: (taskId: string) => ["work-os", "admin", "task", taskId] as const,
   reports: (filters: Record<string, string>) => ["work-os", "admin", "reports", filters] as const,
@@ -162,6 +171,8 @@ export const fetchAdminInsights = (range: AdminInsightRange, personId: string, t
 export const fetchPeople = () => getNormalized("/api/work-os/people", normalizePeople);
 export const fetchProjects = () => getNormalized("/api/work-os/projects", normalizeProjects);
 export const fetchPersonDetail = (personId: string) => getNormalized(`/api/work-os/admin/people/${encodeURIComponent(personId)}`, normalizePersonDetail);
+export const fetchPersonEngagement = (personId: string, from: string, to: string) =>
+  getNormalized(`/api/work-os/admin/people/${encodeURIComponent(personId)}/engagement${buildQuery({ from, to })}`, normalizePersonEngagement);
 export const fetchAdminTasks = (filters: Record<string, string>) => getNormalized(`/api/work-os/tasks${buildQuery(filters)}`, normalizeAdminTaskList);
 export const fetchAdminTaskDetails = (taskId: string) => getNormalized(`/api/work-os/tasks/${encodeURIComponent(taskId)}`, normalizeAdminTaskDetails);
 export const fetchAdminReports = (filters: Record<string, string>) => getNormalized(`/api/work-os/reports${buildQuery({ ...filters, limit: filters.limit ?? "200" })}`, normalizeReports);
@@ -564,6 +575,98 @@ export function normalizePersonDetail(raw: unknown): PersonDetailResponse {
       output: asNumber(evidenceSummary.output),
       ghl: asNumber(evidenceSummary.ghl),
       disputed: asNumber(evidenceSummary.disputed),
+    },
+  };
+}
+
+const PLAN_ORIGIN_CATEGORIES = ["employee", "ai_draft", "ai_accepted", "ai_inferred", "mixed", "none", "legacy_unknown"] as const;
+
+function normalizePromptEngagement(raw: unknown): PromptEngagementSummary {
+  const source = asRecord(raw);
+  return {
+    claimed: asNumber(source.claimed),
+    shown: asNumber(source.shown),
+    fired: asNumber(source.fired),
+    failed: asNumber(source.failed),
+    permissionDenied: asNumber(source.permissionDenied),
+    clicked: asNumber(source.clicked),
+    dismissed: asNumber(source.dismissed),
+    snoozed: asNumber(source.snoozed),
+    completed: asNumber(source.completed),
+    firstFiredAt: asIsoOrNull(source.firstFiredAt),
+    lastFiredAt: asIsoOrNull(source.lastFiredAt),
+    events: asRows(source.events)
+      .map((event) => ({
+        eventType: asText(event.eventType),
+        occurredAt: asIsoOrNull(event.occurredAt) ?? "",
+        surface: asTextOrNull(event.surface),
+        promptKey: asTextOrNull(event.promptKey),
+        subjectId: asTextOrNull(event.subjectId),
+        subjectKind: asTextOrNull(event.subjectKind),
+        metadata: event.metadata && typeof event.metadata === "object" ? (event.metadata as Record<string, unknown>) : {},
+      }))
+      .filter((event) => event.occurredAt),
+  };
+}
+
+export function normalizePersonEngagement(raw: unknown): PersonEngagementResponse {
+  const source = asRecord(raw);
+  const prompts = asRecord(source.prompts);
+  const bell = asRecord(source.bell);
+  const tabViews = asRecord(bell.tabViews);
+  const mascot = asRecord(source.mascot);
+  const plan = asRecord(source.morningPlan);
+  const categorySource = asRecord(plan.categories);
+  const categories = Object.fromEntries(
+    PLAN_ORIGIN_CATEGORIES.map((category) => [category, asNumber(categorySource[category])]),
+  ) as Record<PlanOriginCategory, number>;
+  return {
+    personId: asText(source.personId),
+    from: asText(source.from),
+    to: asText(source.to),
+    prompts: {
+      recap: normalizePromptEngagement(prompts.recap),
+      eod: normalizePromptEngagement(prompts.eod),
+      sod: normalizePromptEngagement(prompts.sod),
+    },
+    bell: {
+      opens: asNumber(bell.opens),
+      lastOpenedAt: asIsoOrNull(bell.lastOpenedAt),
+      tabViews: { employee: asNumber(tabViews.employee), admin: asNumber(tabViews.admin) },
+      itemClicks: asNumber(bell.itemClicks),
+      reads: asNumber(bell.reads),
+      clickedReads: asNumber(bell.clickedReads),
+      events: asRows(bell.events)
+        .map((event) => ({
+          eventType: asText(event.eventType),
+          occurredAt: asIsoOrNull(event.occurredAt) ?? "",
+          metadata: event.metadata && typeof event.metadata === "object" ? (event.metadata as Record<string, unknown>) : {},
+        }))
+        .filter((event) => event.occurredAt),
+    },
+    mascot: {
+      openNow: asBoolean(mascot.openNow),
+      opens: asNumber(mascot.opens),
+      visibleSeconds: asNumber(mascot.visibleSeconds),
+      lastSeenAt: asIsoOrNull(mascot.lastSeenAt),
+      sessions: asRows(mascot.sessions).map((session) => ({
+        deviceId: asText(session.deviceId),
+        openedAt: asIsoOrNull(session.openedAt) ?? "",
+        lastSeenAt: asIsoOrNull(session.lastSeenAt) ?? "",
+        closedAt: asIsoOrNull(session.closedAt),
+        closeReason: asTextOrNull(session.closeReason),
+      })),
+    },
+    morningPlan: {
+      confirmedDays: asNumber(plan.confirmedDays),
+      categories,
+      days: asRows(plan.days).map((day) => ({
+        date: asText(day.date),
+        origin: asTextOrNull(day.origin),
+        provenance: asTextOrNull(day.provenance),
+        category: oneOf(day.category, PLAN_ORIGIN_CATEGORIES, "none"),
+        confirmedAt: asIsoOrNull(day.confirmedAt) ?? "",
+      })).filter((day) => day.date),
     },
   };
 }

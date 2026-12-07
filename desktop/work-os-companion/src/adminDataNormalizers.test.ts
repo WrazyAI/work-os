@@ -17,6 +17,7 @@ import {
   normalizeOrganization,
   normalizePeople,
   normalizePersonDetail,
+  normalizePersonEngagement,
   normalizeProjects,
   normalizeReports,
   normalizeSystemStatus,
@@ -175,6 +176,48 @@ describe("administration response normalizers", () => {
     expect(detail.person.active).toBe(true);
     expect(detail.person.role_profile).toBeNull();
     expectNoLeaks(detail);
+  });
+
+  it("normalizes the engagement record and drops unreadable event times", () => {
+    const empty = normalizePersonEngagement({ personId: "p-1" });
+    expect(empty.prompts.recap).toMatchObject({ shown: 0, clicked: 0, completed: 0, lastFiredAt: null });
+    expect(empty.prompts.eod.events).toEqual([]);
+    expect(empty.bell).toMatchObject({ opens: 0, reads: 0, itemClicks: 0, lastOpenedAt: null });
+    expect(empty.mascot).toMatchObject({ openNow: false, visibleSeconds: 0, lastSeenAt: null });
+    expect(empty.morningPlan.categories).toEqual({ employee: 0, ai_draft: 0, ai_accepted: 0, ai_inferred: 0, mixed: 0, none: 0, legacy_unknown: 0 });
+    expectNoLeaks(empty);
+
+    const record = normalizePersonEngagement({
+      personId: "p-1",
+      from: "2026-12-01",
+      to: "2026-12-07",
+      prompts: {
+        recap: {
+          shown: 8,
+          clicked: 5,
+          completed: 3,
+          lastFiredAt: "2026-12-07T16:02:00.000Z",
+          events: [
+            { eventType: "prompt.shown", occurredAt: "2026-12-07T16:01:00.000Z" },
+            // A malformed time is not an event the drawer can place on the record.
+            { eventType: "prompt.failed", occurredAt: "not-a-date" },
+          ],
+        },
+      },
+      bell: { opens: 4, reads: 6 },
+      morningPlan: {
+        confirmedDays: 2,
+        categories: { employee: 1, ai_draft: 1 },
+        days: [{ date: "2026-12-07", category: "employee", confirmedAt: "2026-12-07T09:00:00.000Z" }],
+      },
+    });
+    expect(record.prompts.recap.events).toHaveLength(1);
+    expect(record.prompts.recap.events[0].eventType).toBe("prompt.shown");
+    expect(record.prompts.recap.lastFiredAt).toBe("2026-12-07T16:02:00.000Z");
+    expect(record.bell).toMatchObject({ opens: 4, reads: 6, itemClicks: 0, lastOpenedAt: null });
+    expect(record.morningPlan.categories.ai_draft).toBe(1);
+    expect(record.morningPlan.days[0].category).toBe("employee");
+    expectNoLeaks(record);
   });
 
   it("derives report counts only when the payload omitted them", () => {

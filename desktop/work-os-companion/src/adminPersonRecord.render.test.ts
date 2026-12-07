@@ -126,6 +126,22 @@ describe("admin person record", () => {
     expect(markup).toContain("A confirmed interval from the older payload.");
   });
 
+  it("renders the seven-day delivery record and the morning-plan origin", () => {
+    const markup = renderRecord(personDetail());
+
+    expect(markup).toContain("Engagement (7 days)");
+    expect(markup).toContain("Done counts reviewed recaps, submitted EOD reports, and confirmed morning plans.");
+    // The prompt table keeps the three families on one axis; the facts below
+    // state the channel, presence, and plan record without becoming a KPI wall.
+    expect(markup).toContain("Morning plan");
+    expect(markup).toContain("5 confirmed");
+    expect(markup).toContain("4 opens · 6 read");
+    expect(markup).toContain("Open now · 1h 30m visible");
+    expect(markup).toContain("Bell last opened");
+    expect(markup).toContain("Otto last seen");
+    expect(markup).toContain("2 self-authored · 2 AI-drafted · 1 accepted suggestion");
+  });
+
   it("keeps EOD blank when no report exists and names an empty recap day", () => {
     const markup = renderRecord(personDetail({
       intervals: [],
