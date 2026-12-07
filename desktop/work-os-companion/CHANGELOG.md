@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.59 — 2026-12-07
+
 - Otto shows a yellow clock while you're on break; the blue sleep marks now mean you're off shift.
 
 ## 0.5.58 — 2026-12-07

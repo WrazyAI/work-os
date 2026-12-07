@@ -795,10 +795,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.58",
-    "updateId": "admin-person-engagement-drawer",
+    "version": "0.5.59",
+    "updateId": "companion-mascot-break-clock",
     "approvedBy": "operator",
-    "reason": "Operator requested an early Windows-only Nightly 0.5.58 build to test the admin person engagement record ahead of the five-update threshold.",
+    "reason": "Operator approved the mascot change and requested immediate merge and deployment.",
     "approvedAt": "2026-12-07"
   }
 }
