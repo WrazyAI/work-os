@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- The administration person record shows whether recap, EOD, and morning-plan prompts reached someone, what they opened, how long Otto was running, and whether the morning plan was self-authored or AI-drafted.
+
 ## 0.5.57 — 2026-12-07
 
 - Saving a recap shows a spinner, then a checkmark and confirmation—even when the filter removes the saved recap.

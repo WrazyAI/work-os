@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrangementReview } from "@wrazy/work-os-shared/ui/ArrangementReview";
 import { apiRequest } from "../api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { CalendarClock, FileCheck2, MessageSquareText, Search, ShieldCheck, Users } from "lucide-react";
+import { Activity, CalendarClock, FileCheck2, MessageSquareText, Search, ShieldCheck, Users } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
 import { buildPersonWorkdays, recapDaysFromIntervals, recapReviewLabel, recapsForDay, reportForDay } from "./adminPersonRecord";
@@ -15,10 +15,13 @@ import {
   fetchAdminOverview,
   fetchPeople,
   fetchPersonDetail,
+  fetchPersonEngagement,
   formatDuration,
+  isoDaysAgo,
   normalizeAdminOverview,
   normalizePeople,
   normalizePersonDetail,
+  normalizePersonEngagement,
   relativeTime,
   reportTone,
   statusLabel,
@@ -26,7 +29,7 @@ import {
   updateAdminPerson,
 } from "./data";
 import { AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Empty, KeyValue, Notice, Pill, Segmented, SelectField } from "./ui";
-import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse } from "./types";
+import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse, PersonEngagementResponse, PlanOriginCategory, PromptEngagementSummary } from "./types";
 
 type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
 
@@ -66,6 +69,17 @@ export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSectio
     queryKey: adminKeys.person(selectedId ?? ""),
     queryFn: () => fetchPersonDetail(selectedId!),
     select: normalizePersonDetail,
+    enabled: !!selectedId,
+    staleTime: ADMIN_DETAIL_STALE_MS,
+  });
+  // Delivery and presence are a supporting part of the record, not a page of
+  // their own; the seven-day window matches the drawer's evidence range.
+  const engagementTo = todayIso();
+  const engagementFrom = isoDaysAgo(6);
+  const engagement = useQuery<PersonEngagementResponse>({
+    queryKey: adminKeys.engagement(selectedId ?? "", engagementFrom, engagementTo),
+    queryFn: () => fetchPersonEngagement(selectedId!, engagementFrom, engagementTo),
+    select: normalizePersonEngagement,
     enabled: !!selectedId,
     staleTime: ADMIN_DETAIL_STALE_MS,
   });
@@ -360,6 +374,46 @@ export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSectio
             </section>
 
             <section className="admin-block">
+              <h3><Activity size={14} aria-hidden /> Engagement (7 days)</h3>
+              <p className="admin-quiet">What reached this person and what they did with it. Done counts reviewed recaps, submitted EOD reports, and confirmed morning plans.</p>
+              {engagement.isLoading ? (
+                <p className="admin-quiet">Loading the delivery record…</p>
+              ) : engagement.error || !engagement.data ? (
+                <Notice tone="err">The delivery record could not be loaded. Use the page refresh to try again.</Notice>
+              ) : (
+                <>
+                  <div className="admin-table-wrap">
+                    <table className="admin-table compact">
+                      <thead><tr><th>Prompt</th><th>Shown</th><th>Opened</th><th>Done</th><th>Last</th></tr></thead>
+                      <tbody>
+                        {promptRows(engagement.data.prompts).map(({ label, summary }) => {
+                          const last = lastPromptMoment(summary);
+                          return (
+                            <tr key={label} className="static">
+                              <td data-label="Prompt">{label}</td>
+                              <td data-label="Shown" className="admin-numeric">{summary.shown}</td>
+                              <td data-label="Opened" className="admin-numeric">{summary.clicked}</td>
+                              <td data-label="Done" className="admin-numeric">{summary.completed}</td>
+                              <td data-label="Last" className="admin-quiet">{last ? relativeTime(last) : "—"}</td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                  {deliveryFailureNote(engagement.data.prompts) ? <p className="admin-quiet">{deliveryFailureNote(engagement.data.prompts)}</p> : null}
+                  <div className="admin-today-grid">
+                    <KeyValue label="Notifications" value={`${engagement.data.bell.opens} ${engagement.data.bell.opens === 1 ? "open" : "opens"} · ${engagement.data.bell.reads} read`} />
+                    <KeyValue label="Otto" value={`${engagement.data.mascot.openNow ? "Open now" : "Closed"} · ${formatDuration(engagement.data.mascot.visibleSeconds)} visible`} />
+                    <KeyValue label="Morning plan" value={`${engagement.data.morningPlan.confirmedDays} confirmed`} />
+                  </div>
+                  <p className="admin-quiet">{presenceNote(engagement.data)}</p>
+                  {planOriginNote(engagement.data.morningPlan) ? <p className="admin-quiet">{planOriginNote(engagement.data.morningPlan)}</p> : null}
+                </>
+              )}
+            </section>
+
+            <section className="admin-block">
               <h3><MessageSquareText size={14} aria-hidden /> Updates</h3>
               <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>
               {todayRecaps.length ? (
@@ -459,6 +513,64 @@ export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSectio
       </Drawer>
     </div>
   );
+}
+
+function promptRows(prompts: PersonEngagementResponse["prompts"]) {
+  return [
+    { label: "Recap", summary: prompts.recap },
+    { label: "EOD", summary: prompts.eod },
+    { label: "Morning plan", summary: prompts.sod },
+  ];
+}
+
+/** The newest moment the person actually saw or acted on this prompt family.
+ * `lastFiredAt` only covers OS notifications; a prompt shown in-app after a
+ * denied permission still has a real event time. */
+function lastPromptMoment(summary: PromptEngagementSummary): string | null {
+  return summary.lastFiredAt ?? summary.events[0]?.occurredAt ?? null;
+}
+
+function deliveryFailureNote(prompts: PersonEngagementResponse["prompts"]): string | null {
+  const failed = prompts.recap.failed + prompts.eod.failed + prompts.sod.failed;
+  const denied = prompts.recap.permissionDenied + prompts.eod.permissionDenied + prompts.sod.permissionDenied;
+  const parts: string[] = [];
+  if (failed) parts.push(`${failed} failed delivery attempt${failed === 1 ? "" : "s"}`);
+  if (denied) parts.push(`${denied} notification${denied === 1 ? "" : "s"} blocked by system permission`);
+  return parts.length ? `${parts.join(" · ")}.` : null;
+}
+
+function presenceNote(data: PersonEngagementResponse): string {
+  const bell = data.bell.lastOpenedAt
+    ? `Bell last opened ${relativeTime(data.bell.lastOpenedAt)}`
+    : "Bell not opened in this range";
+  const otto = data.mascot.lastSeenAt
+    ? `Otto last seen ${relativeTime(data.mascot.lastSeenAt)}`
+    : "Otto was not running in this range";
+  const extras: string[] = [];
+  if (data.bell.itemClicks) extras.push(`${data.bell.itemClicks} notification item${data.bell.itemClicks === 1 ? "" : "s"} opened`);
+  if (data.mascot.opens) extras.push(`${data.mascot.opens} Otto session${data.mascot.opens === 1 ? "" : "s"}`);
+  return [bell, otto, ...extras].join(" · ");
+}
+
+function originPart(category: PlanOriginCategory, count: number): string {
+  switch (category) {
+    case "employee": return `${count} self-authored`;
+    case "ai_draft": return `${count} AI-drafted`;
+    case "ai_accepted": return `${count} accepted suggestion${count === 1 ? "" : "s"}`;
+    case "ai_inferred": return `${count} AI-inferred`;
+    case "mixed": return `${count} mixed`;
+    case "none": return `${count} with no stated goal`;
+    case "legacy_unknown": return `${count} unclassified`;
+  }
+}
+
+function planOriginNote(plan: PersonEngagementResponse["morningPlan"]): string | null {
+  if (!plan.confirmedDays) return null;
+  const categories: PlanOriginCategory[] = ["employee", "ai_draft", "ai_accepted", "ai_inferred", "mixed", "none", "legacy_unknown"];
+  const parts = categories
+    .filter((category) => plan.categories[category] > 0)
+    .map((category) => originPart(category, plan.categories[category]));
+  return parts.length ? `Morning plans: ${parts.join(" · ")}.` : null;
 }
 
 /** One Today measure. A value the drawer can open is a real underlined control;

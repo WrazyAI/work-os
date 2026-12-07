@@ -17,8 +17,8 @@
 ## People and person record
 
 **People** is a coverage table with a person drawer: mappings, today's
-record, schedule and exceptions, recent workdays, reports, updates, and a
-seven-day evidence summary. The roster names each person's recap count,
+record, schedule and exceptions, recent workdays, delivery and presence,
+reports, updates, and a seven-day evidence summary. The roster names each person's recap count,
 completed-task count, evidence count, and latest recap; EOD shows the report
 status or a dash, never an invented state. Search, role, and attendance
 filters sit in one controls row. The drawer is where a mapping or role is set.
@@ -36,3 +36,15 @@ a dash, and an outstanding EOD is never turned into a second status. Today's
 measures sit in a three-column grid at the wide drawer class and two columns
 at narrow widths; a measure with a destination underlines its value, while a
 value with no record stays a quiet fact.
+
+**Delivery and presence.** The drawer's seven-day Engagement section answers
+whether scheduled prompts reached the person and what they did next. A
+three-row ledger (Recap, EOD, Morning plan) carries Shown, Opened, Done, and the
+latest event. Done is the domain outcome — reviewed recaps, submitted EOD
+reports, and confirmed morning plans — never another event count. Below the
+ledger, Notifications (bell opens and reads), Otto (open now and visible time),
+and Morning plan (confirmed days) stay quiet facts rather than scores. One
+quiet line names the last bell open, the last Otto heartbeat, and the plan
+origin mix (self-authored, AI-drafted, accepted suggestion, mixed,
+unclassified); delivery failures are named only when they occurred. A zero is
+a real zero: no record reached the person in the range.

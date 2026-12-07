@@ -20,6 +20,8 @@ import type {
   OrganizationResponse,
   PeopleResponse,
   PersonDetailResponse,
+  PersonEngagementResponse,
+  PromptEngagementSummary,
   ReportsResponse,
   SessionResponse,
   SystemStatusResponse,
@@ -306,6 +308,69 @@ function personDetail(personId: string): PersonDetailResponse {
   };
 }
 
+function promptSummary(overrides: Partial<PromptEngagementSummary>): PromptEngagementSummary {
+  return {
+    claimed: 0, shown: 0, fired: 0, failed: 0, permissionDenied: 0,
+    clicked: 0, dismissed: 0, snoozed: 0, completed: 0,
+    firstFiredAt: null, lastFiredAt: null, events: [],
+    ...overrides,
+  };
+}
+
+/** Delivery and presence for the drawer's seven-day record. The counts are
+ * deliberately plausible rather than round: the section exists to show where a
+ * prompt stopped, not to decorate the drawer with perfect adoption. */
+function personEngagement(personId: string): PersonEngagementResponse {
+  const today = DATES[DATES.length - 1];
+  const at = (hour: number, minute: number) => `${today}T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00.000Z`;
+  const lastRecap = at(16, 2);
+  const lastEod = at(17, 4);
+  const lastPlan = at(9, 12);
+  return {
+    personId,
+    from: isoDaysAgo(6),
+    to: todayIso(),
+    prompts: {
+      recap: promptSummary({ shown: 8, fired: 7, clicked: 5, completed: 3, firstFiredAt: at(10, 15), lastFiredAt: lastRecap, events: [{ eventType: "prompt.fired", occurredAt: lastRecap, surface: "desktop_toast", promptKey: null, subjectId: null, subjectKind: "recap", metadata: {} }] }),
+      eod: promptSummary({ shown: 4, fired: 4, clicked: 3, completed: 2, firstFiredAt: at(16, 30), lastFiredAt: lastEod, events: [{ eventType: "prompt.fired", occurredAt: lastEod, surface: "desktop_toast", promptKey: null, subjectId: null, subjectKind: "eod", metadata: {} }] }),
+      sod: promptSummary({ shown: 5, fired: 5, clicked: 4, completed: 5, firstFiredAt: at(8, 55), lastFiredAt: lastPlan, events: [{ eventType: "prompt.fired", occurredAt: lastPlan, surface: "desktop_toast", promptKey: null, subjectId: null, subjectKind: "sod", metadata: {} }] }),
+    },
+    bell: {
+      opens: 4,
+      lastOpenedAt: at(13, 20),
+      tabViews: { employee: 3, admin: 1 },
+      itemClicks: 2,
+      reads: 6,
+      clickedReads: 2,
+      events: [],
+    },
+    mascot: {
+      openNow: true,
+      opens: 3,
+      visibleSeconds: 5_400,
+      lastSeenAt: at(16, 10),
+      sessions: [1, 2, 3].map((session) => ({
+        deviceId: `device-${personId}-${session}`,
+        openedAt: at(8 + session, 0),
+        lastSeenAt: at(8 + session, 30),
+        closedAt: session < 3 ? at(9 + session, 0) : null,
+        closeReason: session < 3 ? "quit" : null,
+      })),
+    },
+    morningPlan: {
+      confirmedDays: 5,
+      categories: { employee: 2, ai_draft: 2, ai_accepted: 1, ai_inferred: 0, mixed: 0, none: 0, legacy_unknown: 0 },
+      days: [0, 1, 2, 3, 4].map((offset) => ({
+        date: DATES[DATES.length - 1 - offset],
+        origin: offset < 2 ? "employee" : offset < 4 ? "ai_draft" : "accepted_suggestion",
+        provenance: offset < 2 ? "employee" : offset < 4 ? "ai_draft" : "accepted_suggestion",
+        category: offset < 2 ? "employee" as const : offset < 4 ? "ai_draft" as const : "ai_accepted" as const,
+        confirmedAt: at(9, 10),
+      })),
+    },
+  };
+}
+
 function reportsResponse(status: string): ReportsResponse {
   const all = [
     { id: "r-1", person: "p-2", date: DATES[DATES.length - 1], status: "pending_review", title: "EOD · Platform reliability" },
@@ -585,7 +650,10 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
 
   queryClient.setQueryData(adminKeys.overview(today), overview());
   queryClient.setQueryData(adminKeys.people(), peopleResponse());
-  for (const person of PEOPLE) queryClient.setQueryData(adminKeys.person(person.id), personDetail(person.id));
+  for (const person of PEOPLE) {
+    queryClient.setQueryData(adminKeys.person(person.id), personDetail(person.id));
+    queryClient.setQueryData(adminKeys.engagement(person.id, isoDaysAgo(6), today), personEngagement(person.id));
+  }
   const insightsFor = (range: "7d" | "30d" | "90d"): AdminInsights => {
     const totals = { outcomesCompleted: 34, outcomesLate: 3, updates: 61, substantiveUpdates: 44, eodSubmitted: 21, eodApproved: 17, eodRejected: 2, planned: 48, plannedCompleted: 41, trackedMinutes: 9120, evidenceOutput: 38, evidenceActivity: 214, sessionsNeedingCorrection: 1, activePeople: 7 };
     const previous = { ...totals, outcomesCompleted: 28, updates: 52, substantiveUpdates: 36, eodSubmitted: 18, trackedMinutes: 8340, outcomesLate: 4, plannedCompleted: 33, planned: 46, sessionsNeedingCorrection: 2 };
@@ -1032,6 +1100,17 @@ function seedSparseFixtures(queryClient: QueryClient, today: string) {
   });
   queryClient.setQueryData(adminKeys.person("p-2"), {
     person: { id: "p-2", display_name: "Ben Sato" },
+  });
+
+  // Engagement: a partial read exercises the normalizer's zero and dash path
+  // instead of assuming every summary and collection is present.
+  queryClient.setQueryData(adminKeys.engagement("p-1", isoDaysAgo(6), today), {
+    personId: "p-1",
+    bell: { opens: 1 },
+  });
+  queryClient.setQueryData(adminKeys.engagement("p-2", isoDaysAgo(6), today), {
+    personId: "p-2",
+    prompts: { recap: { shown: 2, clicked: 1, completed: 1 } },
   });
 
   // Insights: no series, timeSeries, updateKinds, topApps, notes, or freshness;

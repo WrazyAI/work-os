@@ -777,6 +777,13 @@
       "summary": "Saving a recap shows a spinner, then a checkmark and confirmation—even when the filter removes the saved recap.",
       "verification": "Branch codex/recap-save-filter. Recap interaction tests verify a spinner during the request, a receipt after success even while refresh is pending, and a retry after failure. Playwright checked 1024px and 390px layouts, normal and reduced motion, light and dark, keyboard activation, and note preservation on failure. TestSprite was blocked by its workspace billing hold.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-person-engagement-drawer",
+      "type": "feature",
+      "summary": "The administration person record shows seven days of prompt delivery, bell reads, companion presence, and morning-plan origin.",
+      "verification": "Branch codex/admin-person-engagement. Companion tsc and production build passed; focused normalizer, render, refresh, date, and header tests 40 passed; full Companion Vitest 2243 of 2244 passed, with one unrelated task-pagination interaction timing out at 5s under load and passing alone in 2.6s. Full Work OS suite 1,758 tests / 1,742 passed / 16 opt-in skipped / 0 failed. Rendered dense, sparse, dark and light at 1180px and 390px: three-row prompt ledger, bell/Otto/plan facts, zero and dash empty state, no horizontal overflow.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
