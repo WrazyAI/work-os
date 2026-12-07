@@ -98,6 +98,12 @@ It may appear as:
 The compact floating companion has no circular halo or backdrop behind the
 mascot. Keep elapsed session time visible while a shift is open, including while
 paused; subtract completed breaks and freeze the timer at the current pause.
+While on break, Otto keeps his closed-eye resting face and shows a small,
+static yellow clock at the upper-right of his head. Blue floating sleep marks
+belong only to the off-shift sleep pose. The break clock is a decorative status
+cue, not a countdown or a control; the companion's accessible status says
+`On break`. Compact head marks omit both indicators. Agent activity and
+actionable prompts retain their existing expression priority.
 For scheduled arrangements, the elapsed pill is also the shift-progress
 instrument: a lemon-green fill reveals the scheduled day from left to right,
 pale at the start and deeper as the shift completes, and reaches full at the

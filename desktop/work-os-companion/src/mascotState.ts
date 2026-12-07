@@ -39,7 +39,7 @@ const WORKDAY_LABEL: Record<MascotWorkdayState, string> = {
   disconnected: "Connect",
   "off-shift": "Resting",
   active: "Focused",
-  paused: "Paused",
+  paused: "On break",
   late: "Late start",
   "check-in-due": "Check in",
   "eod-due": "Wrap up",

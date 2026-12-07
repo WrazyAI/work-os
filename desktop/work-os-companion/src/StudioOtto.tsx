@@ -68,7 +68,6 @@ export function StudioOtto({
   const fill = (part: string) => `url(#${id(part)})`;
   const full = crop === "full";
   const working = pose === "think";
-  const resting = pose === "sleep" || pose === "rest";
   const palette = studioOttoPalette(pose, tone);
   const colors = STUDIO_PALETTES[palette];
   const artStyle = {
@@ -84,7 +83,7 @@ export function StudioOtto({
     data-speaking={speaking ? "true" : undefined}
     data-mode={mode} data-attire-transition={attireTransition ?? undefined}
     viewBox={VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
-    aria-label={ariaLabel ?? `Studio Otto, ${pose}${tone === "late" ? ", late start" : ""}`}>
+    aria-label={ariaLabel ?? `Studio Otto, ${pose === "rest" ? "on break" : pose}${tone === "late" ? ", late start" : ""}`}>
     <defs>
       <linearGradient id={id("shell")} x1="15%" y1="0%" x2="85%" y2="100%">
         <stop stopColor="#fffefa" /><stop offset=".42" stopColor="#efede7" />
@@ -211,7 +210,13 @@ export function StudioOtto({
         </g>
       </g>
 
-      {full && resting && <g className="studio-sleep-zs" aria-hidden="true">
+      {full && pose === "rest" && <g className="studio-break-clock" aria-hidden="true">
+        <circle cx="142" cy="24" r="14" />
+        <path className="studio-break-clock-hands" d="M142 15v9l6 4" />
+        <circle className="studio-break-clock-pin" cx="142" cy="24" r="1.6" />
+      </g>}
+
+      {full && pose === "sleep" && <g className="studio-sleep-zs" aria-hidden="true">
         <path className="studio-sleep-z z-1" d="M121 41h11l-11 11h11" />
         <path className="studio-sleep-z z-2" d="M132 25h13l-13 13h13" />
         <path className="studio-sleep-z z-3" d="M140 8h16l-16 16h16" />

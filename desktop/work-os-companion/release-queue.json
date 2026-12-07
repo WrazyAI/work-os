@@ -784,6 +784,13 @@
       "summary": "The administration person record shows seven days of prompt delivery, bell reads, companion presence, and morning-plan origin.",
       "verification": "Branch codex/admin-person-engagement. Companion tsc and production build passed; focused normalizer, render, refresh, date, and header tests 40 passed; full Companion Vitest 2243 of 2244 passed, with one unrelated task-pagination interaction timing out at 5s under load and passing alone in 2.6s. Full Work OS suite 1,758 tests / 1,742 passed / 16 opt-in skipped / 0 failed. Rendered dense, sparse, dark and light at 1180px and 390px: three-row prompt ledger, bell/Otto/plan facts, zero and dash empty state, no horizontal overflow.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-mascot-break-clock",
+      "type": "feature",
+      "summary": "Otto shows a yellow clock while on break, keeping the blue sleep marks for off-shift time.",
+      "verification": "Branch codex/mascot-break-clock. Focused companion checks 205 passed; full Companion Vitest 256 files / 2,245 tests passed; companion production build, work-os:typecheck, mascot guard, and changed-source ESLint passed. Playwright verified both mascot sizes, light/dark, 1280px and 390px viewports, normal/reduced motion, paused-active-off-shift transitions, keyboard opening, noninteractive clock bounds, and zero page errors. Details: docs/verification/2026-12-07-mascot-break-clock.md.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

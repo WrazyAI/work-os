@@ -105,7 +105,7 @@ describe("Studio Otto", () => {
       const html = render(pose, "head", "late");
       expect(html).toContain('viewBox="9 10 142 110"');
       expect(html).toContain("studio-head");
-      expect(html).not.toMatch(/studio-chassis|studio-taskpad|studio-late|studio-shadow|studio-screen-texture|<filter/);
+      expect(html).not.toMatch(/studio-chassis|studio-taskpad|studio-late|studio-break-clock|studio-shadow|studio-screen-texture|<filter/);
     }
   });
 
@@ -118,15 +118,28 @@ describe("Studio Otto", () => {
     expect(render("sleep")).toContain("studio-terminal-rest");
   });
 
-  it("shows deep-blue sleep marks only on full resting figures", () => {
+  it("distinguishes breaks from off-shift sleep on full figures", () => {
     const sleep = render("sleep");
     expect(sleep).toContain("studio-sleep-zs");
     expect(sleep).toContain('d="M121 41h11l-11 11h11"');
     expect(sleep).toContain('d="M140 8h16l-16 16h16"');
-    expect(render("rest")).toContain("studio-sleep-zs");
-    expect(render("idle")).not.toContain("studio-sleep-zs");
-    expect(render("focus")).not.toContain("studio-sleep-zs");
+    expect(sleep).not.toContain("studio-break-clock");
+    const rest = render("rest");
+    expect(rest).toContain("studio-terminal-rest");
+    expect(rest).toContain('class="studio-break-clock" aria-hidden="true"');
+    expect(rest).toContain('aria-label="Studio Otto, on break"');
+    expect(rest).not.toContain("studio-sleep-zs");
+    for (const pose of MASCOT_POSES.filter((pose) => pose !== "rest" && pose !== "sleep")) {
+      expect(render(pose)).not.toMatch(/studio-sleep-zs|studio-break-clock/);
+    }
     expect(render("sleep", "head")).not.toContain("studio-sleep-zs");
+    expect(render("rest", "head")).not.toContain("studio-break-clock");
+    const paused = renderToStaticMarkup(<MascotPet isolated agent="idle" workday="paused" reducedMotion />);
+    expect(paused).toContain('data-pose="rest"');
+    expect(paused).toContain('data-reduced-motion="true"');
+    expect(paused).toContain("studio-break-clock");
+    expect(paused).toContain("On break");
+    expect(paused).not.toContain("studio-sleep-zs");
 
     const css = readFileSync(new URL("./studio-otto.css", import.meta.url), "utf8");
     expect(css).toContain("--studio-sleep-blue: #2f54d7");
