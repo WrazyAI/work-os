@@ -33,27 +33,34 @@ export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise
   const overdue: string[] = [];
   let cursor: string | null = null;
   let truncated = false;
-  do {
+  let done = false;
+  while (!done) {
     const page = await listPersonTaskPage(workOsOrganizationOwnerId(access), access.organizationId, personId, {
       completed: "false",
-      finderStatus: "overdue",
       order: "due_desc",
       sortDate,
       cursor,
       limit: 50,
+      overdueFirst: true,
     });
     for (const task of page.tasks) {
       if (task.completed === true) continue;
       const dueDate = String(task.due_date ?? "").slice(0, 10);
-      if (!dueDate || dueDate >= sortDate) continue;
+      if (!dueDate || dueDate >= sortDate) {
+        // Overdue work is ranked first; the first non-overdue row ends the set.
+        done = true;
+        break;
+      }
       overdue.push(overdueNotificationKey(String(task.id), dueDate));
       if (overdue.length >= NOTIFICATION_KEY_LIMIT) {
         truncated = true;
+        done = true;
         break;
       }
     }
-    cursor = page.nextCursor;
-  } while (cursor && !truncated);
+    cursor = done ? null : page.nextCursor;
+    if (!cursor) done = true;
+  }
 
   return { memory, overdue, truncated };
 }
