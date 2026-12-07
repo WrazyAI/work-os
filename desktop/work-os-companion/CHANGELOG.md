@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.57 — 2026-12-07
+
 - Saving a recap shows a spinner, then a checkmark and confirmation—even when the filter removes the saved recap.
 
 ## 0.5.56 — 2026-12-04
