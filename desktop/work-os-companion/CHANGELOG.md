@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.58 — 2026-12-07
+
 - The admin person record shows prompt delivery, bell reads, Otto presence, and whether the morning plan was self-authored or AI-drafted.
 
 ## 0.5.57 — 2026-12-07

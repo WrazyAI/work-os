@@ -788,10 +788,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.57",
-    "updateId": "companion-recap-save-feedback",
+    "version": "0.5.58",
+    "updateId": "admin-person-engagement-drawer",
     "approvedBy": "operator",
-    "reason": "Operator requested that the recap save feedback fix be merged and shipped now, ahead of the normal Nightly threshold.",
+    "reason": "Operator requested an early Windows-only Nightly 0.5.58 build to test the admin person engagement record ahead of the five-update threshold.",
     "approvedAt": "2026-12-07"
   }
 }
