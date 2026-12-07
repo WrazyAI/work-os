@@ -25,7 +25,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- The administration person record shows whether recap, EOD, and morning-plan prompts reached someone, what they opened, how long Otto was running, and whether the morning plan was self-authored or AI-drafted.
+- The admin person record shows prompt delivery, bell reads, Otto presence, and whether the morning plan was self-authored or AI-drafted.
 
 ## 0.5.57 — 2026-12-07
 
