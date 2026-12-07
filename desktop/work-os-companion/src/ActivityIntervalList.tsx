@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
@@ -6,6 +6,7 @@ import { decideActivityIntervalReview, fetchLatestActivityInterval, useActivityI
 import { workOsKeys } from "./queryClient";
 import { useNotificationsOrNull } from "./NotificationFlyouts";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter, type RecapFilterState } from "./RecapFilter";
+import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
 import type { PreviewResolver } from "./ScreenshotGallery";
 import type { ActivityIntervalsData } from "./types";
 
@@ -16,8 +17,8 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   date: string | null;
   enabled: boolean;
   timezone?: string | null;
-  onDecide: (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number) => Promise<void>;
-  decidingId: string | null;
+  onDecide: SaveRecap;
+  decidingId?: string | null;
   pollMs?: number;
   resolveSrc?: PreviewResolver;
   /** Floating companion only: jump to the Focus tab in the main window. */
@@ -38,34 +39,61 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
     reviewStatus: filterState.unapprovedOnly ? "inferred" : "",
   });
   const queryClient = useQueryClient();
-  const cacheKey = filterState.unapprovedOnly
-    ? [...workOsKeys.activityIntervals(date ?? "none"), "inferred"]
-    : workOsKeys.activityIntervals(date ?? "none");
-  // The decision is already durable when this resolves. Reflect it in the open
-  // stream immediately: the refetch can walk several pages, and leaving the
-  // card looking unreviewed makes a successful approval read as a failure.
-  const decide = async (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number) => {
-    await onDecide(id, action, feedback, expectedReviewVersion);
-    queryClient.setQueryData<InfiniteData<ActivityIntervalsData>>(cacheKey, (current) => {
-      if (!current) return current;
+  const saveInFlight = useRef(false);
+  const [saveFeedback, setSaveFeedback] = useState<{ date: string | null; phase: "saving" | "saved" | "failed"; error?: string } | null>(null);
+  const currentFeedback = saveFeedback?.date === date ? saveFeedback : null;
+  const saving = currentFeedback?.phase === "saving" || !!decidingId;
+  useEffect(() => {
+    if (saveFeedback?.phase !== "saved") return;
+    const timeout = window.setTimeout(() => setSaveFeedback(null), 4000);
+    return () => window.clearTimeout(timeout);
+  }, [saveFeedback]);
+
+  const decide: SaveRecap = async (id, action, feedback, expectedReviewVersion) => {
+    if (saveInFlight.current || decidingId) return { saved: false };
+    saveInFlight.current = true;
+    setSaveFeedback({ date, phase: "saving" });
+    let result: Awaited<ReturnType<SaveRecap>>;
+    try {
+      result = await onDecide(id, action, feedback, expectedReviewVersion);
+    } catch (value) {
+      result = { saved: false, error: value instanceof Error ? value.message : "The recap decision could not be saved." };
+    } finally {
+      saveInFlight.current = false;
+    }
+    if (!result.saved) {
+      setSaveFeedback(result.error ? { date, phase: "failed", error: result.error } : null);
+      return result;
+    }
+
+    // Update both views from the completed decision, even if the filter
+    // changed while saving. Independent reads can finish in the background.
+    const cacheKey = workOsKeys.activityIntervals(date ?? "none");
+    const saved = result.interval;
+    if (saved) {
+      queryClient.setQueryData<InfiniteData<ActivityIntervalsData>>(cacheKey, (current) => current && ({
+        ...current,
+        pages: current.pages.map((page) => ({
+          ...page,
+          intervals: page.intervals.map((entry) =>
+            entry.id === id && (entry.reviewVersion ?? 0) <= (saved.reviewVersion ?? 0) ? { ...entry, ...saved } : entry),
+        })),
+      }));
+    }
+    queryClient.setQueryData<InfiniteData<ActivityIntervalsData>>([...cacheKey, "inferred"], (current) => {
+      const containsRecap = current?.pages.some((page) => page.intervals.some((entry) => entry.id === id && isUnreviewedRecap(entry)));
+      if (!current || !containsRecap) return current;
       return {
         ...current,
         pages: current.pages.map((page, index) => ({
           ...page,
-          total: filterState.unapprovedOnly && index === 0 ? Math.max(0, (page.total ?? page.intervals.length) - 1) : page.total,
-          intervals: filterState.unapprovedOnly
-            ? page.intervals.filter((entry) => entry.id !== id)
-            : page.intervals.map((entry) => entry.id === id ? {
-              ...entry,
-              reviewStatus: action === "confirm" ? "confirmed" as const : "amended" as const,
-              reviewSource: "employee" as const,
-              reviewVersion: (entry.reviewVersion ?? 0) + 1,
-              employeeFeedback: action === "amend" ? (feedback ?? entry.employeeFeedback) : entry.employeeFeedback,
-              reviewedAt: new Date().toISOString(),
-            } : entry),
+          total: index === 0 ? Math.max(0, (page.total ?? page.intervals.length) - 1) : page.total,
+          intervals: page.intervals.filter((entry) => entry.id !== id),
         })),
       };
     });
+    setSaveFeedback({ date, phase: "saved" });
+    return result;
   };
   const intervals = useMemo(() => query.data?.pages.flatMap((page) => page.intervals) ?? [], [query.data]);
   const visibleIntervals = filterState.unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
@@ -118,7 +146,8 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
               timezone={timezone}
               currentDate={query.data?.pages[0]?.date ?? date}
               onDecide={decide}
-              deciding={decidingId === interval.id}
+              deciding={saving}
+              showSavingFeedback={false}
               resolveSrc={resolveSrc}
               onListen={onListen}
               listening={listeningId === interval.id}
@@ -145,6 +174,10 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
           </button>
         </div>
       ) : null}
+      <div className="chat-activity-save-dock">
+        <RecapSaveFeedback phase={saving ? "saving" : currentFeedback?.phase === "saved" ? "saved" : null} />
+        {!saving && currentFeedback?.phase === "failed" ? <p className="chat-activity-error" role="alert">{currentFeedback.error}</p> : null}
+      </div>
     </section>
   );
 }
@@ -167,42 +200,31 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotificationsOrNull();
-  const [decidingId, setDecidingId] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const decide = async (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number) => {
-    setDecidingId(id);
-    setError(null);
+  const decide: SaveRecap = async (id, action, feedback, expectedReviewVersion) => {
+    let saved;
     try {
-      await decideActivityIntervalReview(id, action, feedback, expectedReviewVersion);
-      void queryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervalLatest() });
-      // The decision is settled; the optional queue-count read must not keep
-      // the card in its Saving state.
-      setDecidingId(null);
-      let remaining = false;
-      try {
-        remaining = (await fetchLatestActivityInterval()).pendingCount > 0;
-      } catch {
-        const cached = queryClient.getQueryData<InfiniteData<ActivityIntervalsData>>(workOsKeys.activityIntervals(date ?? "none"));
-        remaining = Boolean(cached?.pages.some((page) => page.intervals.some((interval) =>
-          interval.id !== id && interval.generationStatus === "ready" && interval.reviewStatus === "inferred")));
-      }
-      if (remaining && onViewRecaps && notifications) {
-        notifications.info(
-          "Other recaps are still waiting for your review.",
-          "You have unapproved recaps",
-          { label: "View recaps", onClick: onViewRecaps },
-          { icon: "otto", dismissAsAction: true },
-        );
-      }
-      await queryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervals(date ?? "none") });
+      saved = await decideActivityIntervalReview(id, action, feedback, expectedReviewVersion);
     } catch (value) {
-      setError(value instanceof Error ? value.message : "The recap decision could not be saved.");
-    } finally {
-      setDecidingId(null);
+      return { saved: false, error: value instanceof Error ? value.message : "The recap decision could not be saved." };
     }
+    void queryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervalLatest() });
+    void queryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervals(date ?? "none") });
+    if (onViewRecaps && notifications) {
+      void fetchLatestActivityInterval().then(({ pendingCount }) => pendingCount > 0, () => {
+        const cached = queryClient.getQueryData<InfiniteData<ActivityIntervalsData>>(workOsKeys.activityIntervals(date ?? "none"));
+        return Boolean(cached?.pages.some((page) => page.intervals.some((interval) => interval.id !== id && isUnreviewedRecap(interval))));
+      }).then((remaining) => {
+        if (remaining) {
+          notifications.info(
+            "Other recaps are still waiting for your review.",
+            "You have unapproved recaps",
+            { label: "View recaps", onClick: onViewRecaps },
+            { icon: "otto", dismissAsAction: true },
+          );
+        }
+      });
+    }
+    return { saved: true, interval: saved.interval };
   };
-  return <>
-    {error ? <p className="chat-activity-error" role="alert">{error}</p> : null}
-    <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} decidingId={decidingId} pollMs={pollMs} onListen={onListen} listeningId={listeningId} filter={filter} />
-  </>;
+  return <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} pollMs={pollMs} onListen={onListen} listeningId={listeningId} filter={filter} />;
 }

@@ -770,14 +770,21 @@
       "summary": "The companion starts faster and the floating companion uses less memory and battery: it loads only its own code and styles, checks membership less often, and pauses hidden clocks.",
       "verification": "Branch codex/companion-optimization. Production build with DEV previews: computed styles of every element identical before and after in light and dark; floating-companion eager JS about 1.66 MB to 0.8 MB and CSS about 805 kB to 300 kB; shipped web assets 14.40 MB to 13.49 MB. Full Companion Vitest 255 files / 2,229 tests passed; Companion tsc and work-os:typecheck passed; Work OS suite 1,743 tests / 1,727 passed / 16 opt-in skipped / 0 failed. Playwright offline playground at 1280 light and 720 dark: Insights and EOD Review render from on-demand chunks warmed before the first click, no console errors; Lottie loads only on submit and completes under both motion settings; WebP guide posters decode at 1000x500 and match the JPGs. TestSprite runs were refused by an account billing hold (payment_failure).",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-recap-save-feedback",
+      "type": "fix",
+      "summary": "Saving a recap shows a spinner, then a checkmark and confirmation—even when the filter removes the saved recap.",
+      "verification": "Branch codex/recap-save-filter. Recap interaction tests verify a spinner during the request, a receipt after success even while refresh is pending, and a retry after failure. Playwright checked 1024px and 390px layouts, normal and reduced motion, light and dark, keyboard activation, and note preservation on failure. TestSprite was blocked by its workspace billing hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.56",
-    "updateId": "companion-optimization-2026-12",
+    "version": "0.5.57",
+    "updateId": "companion-recap-save-feedback",
     "approvedBy": "operator",
-    "reason": "Operator requested an early Windows-only Nightly 0.5.56 build to test the companion optimization pass (faster start, lighter floating companion) together with the pending payroll Audits page and unread bell updates.",
-    "approvedAt": "2026-12-04"
+    "reason": "Operator requested that the recap save feedback fix be merged and shipped now, ahead of the normal Nightly threshold.",
+    "approvedAt": "2026-12-07"
   }
 }

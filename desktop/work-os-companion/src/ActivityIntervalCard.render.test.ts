@@ -8,6 +8,8 @@ import { ActivityIntervalList } from "./ActivityIntervalList";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval } from "./types";
 
+const onDecide = async () => ({ saved: true as const });
+
 const baseInterval: ActivityInterval = {
   id: "interval-1",
   windowStart: "2026-09-28T14:17:00.000Z",
@@ -37,7 +39,7 @@ describe("ActivityIntervalCard", () => {
       interval: baseInterval,
       timezone: "UTC",
       currentDate: "2026-09-28",
-      onDecide: async () => undefined,
+      onDecide,
     }));
     expect(markup).toContain("2:17–3:17 PM");
     expect(markup).toContain("Not reviewed");
@@ -216,7 +218,7 @@ describe("ActivityIntervalCard", () => {
     const markup = renderToStaticMarkup(createElement(ActivityIntervalCard, {
       interval: baseInterval,
       timezone: "UTC",
-      onDecide: async () => undefined,
+      onDecide,
       onEdit: () => undefined,
     }));
     expect(markup).toContain("Sounds good?");
@@ -262,7 +264,7 @@ describe("ActivityIntervalCard", () => {
   it("renders a confirmed recap as an employee-accepted record without actions", () => {
     const markup = renderToStaticMarkup(createElement(ActivityIntervalCard, {
       interval: { ...baseInterval, reviewStatus: "confirmed", reviewedAt: "2026-09-28T15:20:00.000Z" },
-      onDecide: async () => undefined,
+      onDecide,
     }));
     expect(markup).toContain("Confirmed");
     expect(markup).not.toContain("Looks right");
@@ -275,7 +277,7 @@ describe("ActivityIntervalCard", () => {
         ...baseInterval, reviewStatus: "confirmed", reviewSource: "payroll_auto",
         payrollDate: "2026-11-16", reviewedAt: "2026-11-16T06:05:00.000Z",
       },
-      onDecide: async () => undefined,
+      onDecide,
     }));
     expect(markup).toContain("Reviewed");
     expect(markup).not.toContain("Auto-approved for payroll");
@@ -288,7 +290,7 @@ describe("ActivityIntervalCard", () => {
   it("renders an amended recap with the employee note and no actions", () => {
     const markup = renderToStaticMarkup(createElement(ActivityIntervalCard, {
       interval: { ...baseInterval, reviewStatus: "amended", employeeFeedback: "Also reviewed the deploy logs." },
-      onDecide: async () => undefined,
+      onDecide,
     }));
     expect(markup).toContain("Updated by you");
     expect(markup).toContain("Also reviewed the deploy logs.");
@@ -348,6 +350,17 @@ describe("ActivityIntervalList", () => {
     pageParams: [null],
   });
 
+  it("shows the saving spinner when review started in another panel", () => {
+    const date = "2026-09-28";
+    const client = new QueryClient();
+    client.setQueryData(workOsKeys.activityIntervals(date), seededPages([baseInterval]));
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(ActivityIntervalList, { date, enabled: true, onDecide, decidingId: baseInterval.id }),
+    ));
+    expect(markup).toContain("Saving…");
+    expect(markup).toContain("loading-arc");
+  });
+
   it("renders recaps newest first with an honest empty state", () => {
     const queryClient = new QueryClient();
     queryClient.setQueryData(workOsKeys.activityIntervals("2026-09-28"), seededPages([
@@ -359,7 +372,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
       }),
     ));
@@ -373,7 +386,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
       }),
     ));
@@ -392,7 +405,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
       }),
     ));
@@ -407,7 +420,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
       }),
     ));
@@ -423,7 +436,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
         onViewInApp: () => undefined,
       }),
@@ -434,7 +447,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
       }),
     ));
@@ -453,7 +466,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
         filter: { unapprovedOnly: true, toggle: () => undefined },
       }),
@@ -473,7 +486,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
         filter: { unapprovedOnly: true, toggle: () => undefined },
       }),
@@ -491,7 +504,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
         filter: { unapprovedOnly: true, toggle: () => undefined },
       }),
@@ -512,7 +525,7 @@ describe("ActivityIntervalList", () => {
         date: "2026-09-28",
         enabled: true,
         timezone: "UTC",
-        onDecide: async () => undefined,
+        onDecide,
         decidingId: null,
         filter: { unapprovedOnly: true, toggle: () => undefined },
       }),

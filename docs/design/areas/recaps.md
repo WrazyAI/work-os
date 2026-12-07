@@ -141,7 +141,7 @@ label (the window itself already says it covers the last hour, so no lead-in
 line repeats it), the headline and the evidence-bounded detail (tall enough to
 carry the brief summary of the observed window). It asks `Sounds good?` with
 two round icon actions: the check confirms the recap in place (accessible name
-`Looks good`, with the ask line reading `Saving…` while the decision files),
+`Looks good`),
 and the pencil (`Edit`) hands editing to the composer, which switches to
 recap-edit mode (an `Editing your recap` strip with `Cancel` and an
 `Update recap` send label) so the employee writes the correction themselves.
@@ -151,3 +151,10 @@ face. Sending that note records it as the employee amendment.
 Neither action mutates anything other than the recap, and the Tasks-tab stream
 keeps its inline review as the same round check (`Looks right`) and pencil
 (`Add or correct`) actions.
+
+Recap reviews show a spinner and `Saving…` until the decision is recorded, then
+a checkmark draws in. In the recap stream, the `Recap saved` receipt stays in view
+briefly even when the unapproved-only filter removes the saved card. It does not
+wait for the list to refresh or next steps to be drafted. A failed save shows
+an error and keeps the review available, including any note the employee typed.
+Reduced motion keeps the same labels and shows static icons.

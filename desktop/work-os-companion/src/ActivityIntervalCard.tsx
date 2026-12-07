@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { Cable, Camera, Check, ChevronLeft, ChevronRight, Github, Image as ImageIcon, Pencil, Square, StickyNote, Volume2, X } from "lucide-react";
 import { ScreenshotImage, type PreviewResolver } from "./ScreenshotGallery";
 import { useModalScrollLock } from "./modalScrollLock";
+import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
 import { isEmployeeReviewedRecap } from "@wrazy/work-os-shared/recap-review";
 import type { ActivityIntervalCard as ActivityIntervalCardData, ActivityIntervalEvidence } from "./types";
 
@@ -146,7 +147,8 @@ interface ActivityIntervalCardProps {
   interval: ActivityIntervalModel;
   timezone?: string | null;
   currentDate?: string | null;
-  onDecide?: (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number) => Promise<void>;
+  onDecide?: SaveRecap;
+  showSavingFeedback?: boolean;
   deciding?: boolean;
   defaultPanel?: "notes" | "evidence" | null;
   resolveSrc?: PreviewResolver;
@@ -189,6 +191,7 @@ export function ActivityIntervalCard({
   currentDate,
   onDecide,
   deciding = false,
+  showSavingFeedback = true,
   defaultPanel = null,
   resolveSrc,
   onEdit,
@@ -251,7 +254,7 @@ export function ActivityIntervalCard({
   const submitFeedback = useCallback(async () => {
     const note = feedback.trim();
     if (!note || !onDecide || deciding) return;
-    await onDecide(interval.id, "amend", note, interval.reviewVersion);
+    if (!(await onDecide(interval.id, "amend", note, interval.reviewVersion)).saved) return;
     setAmending(false);
     setFeedback("");
   }, [deciding, feedback, interval.id, interval.reviewVersion, onDecide]);
@@ -312,7 +315,7 @@ export function ActivityIntervalCard({
       {!isEmployeeReviewedRecap(interval.reviewStatus, interval.reviewSource) && onDecide ? (
         onEdit ? (
           <div className="chat-activity-decide">
-            <p className="chat-activity-ask">{deciding ? "Saving…" : "Sounds good?"}</p>
+            {deciding ? <RecapSaveFeedback phase="saving" /> : <p className="chat-activity-ask">Sounds good?</p>}
             <div className="chat-activity-actions">
               <button type="button" className="chat-activity-confirm is-icon" aria-label="Looks good" title="Looks good" disabled={deciding} onClick={() => void onDecide(interval.id, "confirm", undefined, interval.reviewVersion)}>
                 <Check size={16} aria-hidden="true" />
@@ -337,14 +340,14 @@ export function ActivityIntervalCard({
             />
             <div className="chat-activity-actions">
               <button type="button" className="chat-activity-confirm" disabled={deciding || !feedback.trim()} onClick={() => void submitFeedback()}>
-                {deciding ? "Saving…" : "Send note"}
+                {deciding && showSavingFeedback ? <RecapSaveFeedback phase="saving" /> : "Send note"}
               </button>
               <button type="button" className="chat-activity-quiet" disabled={deciding} onClick={() => { setAmending(false); setFeedback(""); }}>Cancel</button>
             </div>
           </div>
         ) : (
           <div className="chat-activity-actions">
-            {deciding ? <span className="chat-activity-saving" role="status">Saving…</span> : null}
+            {deciding && showSavingFeedback ? <RecapSaveFeedback phase="saving" /> : null}
             <button type="button" className="chat-activity-confirm is-icon" aria-label="Looks right" title="Looks right" disabled={deciding} onClick={() => void onDecide(interval.id, "confirm", undefined, interval.reviewVersion)}>
               <Check size={16} aria-hidden="true" />
             </button>

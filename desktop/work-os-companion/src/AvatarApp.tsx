@@ -55,6 +55,7 @@ import { ApprovalFlow } from "./ApprovalFlow";
 import { BatchApprovalCards } from "./TaskBatchCard";
 import { TaskSelectionCard, type TaskSelectionCardTask } from "./TaskSelectionCard";
 import { ActivityIntervalList } from "./ActivityIntervalList";
+import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter } from "./RecapFilter";
 import { ChatSectionBoundary } from "./ErrorBoundary";
@@ -136,6 +137,7 @@ interface ChatEntry {
   toolResults?: ToolCallResult[];
   taskOptions?: Array<{ id: string; title: string }>;
   receipt?: string | null;
+  recapSaved?: boolean;
   trace?: AvatarTrace | null;
   createdAt?: string;
   /** The live recap card for this prompt turn (local-only; the Tasks tab
@@ -2225,6 +2227,7 @@ export default function AvatarApp(): React.ReactElement {
         id: entryId,
         role: "assistant",
         text: "Recap confirmed — while it's fresh, here's what could come next:",
+        recapSaved: true,
         nextSteps: { intervalId, label, status: "drafting", items: [], states: {}, failures: {}, error: null },
         createdAt: new Date().toISOString(),
       }]);
@@ -2471,7 +2474,7 @@ export default function AvatarApp(): React.ReactElement {
   // Confirm/amend an Activity Interval Review. The AI inference never becomes
   // an employee check-in and never advances the check-in cadence; only the
   // employee's own decision on this recap is recorded.
-  const decideActivityPrompt = useCallback(async (id: string, action: "confirm" | "amend", feedback?: string, expectedReviewVersion?: number): Promise<void> => {
+  const decideActivityPrompt = useCallback<SaveRecap>(async (id, action, feedback, expectedReviewVersion) => {
     if (avatarRecapLiveFixture && action === "confirm") {
       // The recap leaves `inferred`, which is what retires the bubble, and the
       // approval hands straight to the next-steps moment in the same bubble —
@@ -2486,12 +2489,13 @@ export default function AvatarApp(): React.ReactElement {
         id: `next-steps-${moment.intervalId}`,
         role: "assistant",
         text: "Recap confirmed — while it's fresh, here's what could come next:",
+        recapSaved: true,
         nextSteps: moment,
         createdAt: new Date().toISOString(),
       }]);
       setNextStepsBubbleId(`next-steps-${moment.intervalId}`);
       stopRecapRead();
-      return;
+      return { saved: true };
     }
     setDecidingIntervalId(id);
     const fence = avatarViewFenceRef.current.capture();
@@ -2500,11 +2504,11 @@ export default function AvatarApp(): React.ReactElement {
         // DEV-only fixture: the decision and its moment are simulated so the
         // flow can be exercised without a live session.
         await new Promise((resolve) => window.setTimeout(resolve, 250));
-        if (!fence.isCurrent()) return;
+        if (!fence.isCurrent()) return { saved: false };
         setActivityPrompt(null);
         setRecapEditMode(false);
         setChat((current) => [...current.map((entry) => entry.activityInterval?.id === id
-          ? { ...entry, activityInterval: undefined, receipt: action === "confirm" ? "Recap confirmed" : "Recap updated with your note" }
+          ? { ...entry, activityInterval: undefined, recapSaved: true, receipt: action === "confirm" ? "Recap confirmed" : "Recap updated with your note" }
           : entry), {
           id: "next-steps-fixture", role: "assistant",
           text: "Recap confirmed — while it's fresh, here's what could come next:",
@@ -2512,10 +2516,10 @@ export default function AvatarApp(): React.ReactElement {
           createdAt: new Date().toISOString(),
         }]);
         setNextStepsBubbleId("next-steps-fixture");
-        return;
+        return { saved: true };
       }
-      await decideActivityIntervalReview(id, action, feedback, expectedReviewVersion);
-      if (!fence.isCurrent()) return;
+      const { interval } = await decideActivityIntervalReview(id, action, feedback, expectedReviewVersion);
+      if (!fence.isCurrent()) return { saved: false };
       setPendingUnapprovedRecaps((current) => Math.max(0, current - 1));
       setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "approved" }));
       void fetchLatestActivityInterval()
@@ -2526,7 +2530,7 @@ export default function AvatarApp(): React.ReactElement {
       setRecapEditMode(false);
       setFacts((current) => clearRecordedUpdatePrompt(current));
       setChat((current) => current.map((entry) => entry.activityInterval?.id === id
-        ? { ...entry, activityInterval: undefined, text: entry.text, receipt: action === "confirm" ? "Recap confirmed" : "Recap updated with your note" }
+        ? { ...entry, activityInterval: undefined, recapSaved: true, receipt: action === "confirm" ? "Recap confirmed" : "Recap updated with your note" }
         : entry));
       if (facts.shiftDate) void workOsQueryClient.invalidateQueries({ queryKey: workOsKeys.activityIntervals(facts.shiftDate) });
       void loadDay();
@@ -2534,14 +2538,17 @@ export default function AvatarApp(): React.ReactElement {
       // celebration here: the payoff is the finished decision list, not the
       // confirmation itself.
       clearRecapAutoCollapse();
-      if (!fence.isCurrent()) return;
+      if (!fence.isCurrent()) return { saved: false };
       void startNextStepsMoment(id, recapLabel);
+      return { saved: true, interval };
     } catch (value) {
-      if (!fence.isCurrent()) return;
+      if (!fence.isCurrent()) return { saved: false };
+      const error = value instanceof Error ? value.message : "The recap decision could not be saved.";
       setChat((current) => [...current, {
         id: `activity-decision-error-${Date.now()}`, role: "system",
-        text: value instanceof Error ? value.message : "The recap decision could not be saved.",
+        text: error,
       }]);
+      return { saved: false, error };
     } finally {
       if (fence.isCurrent()) setDecidingIntervalId(null);
     }
@@ -2677,8 +2684,8 @@ export default function AvatarApp(): React.ReactElement {
     if (recapEditMode && activityPrompt) {
       const note = input.trim();
       if (!note || decidingIntervalId) return;
-      setInput("");
-      await decideActivityPrompt(activityPrompt.id, "amend", note, activityPrompt.reviewVersion);
+      const result = await decideActivityPrompt(activityPrompt.id, "amend", note, activityPrompt.reviewVersion);
+      if (result.saved) setInput((current) => current === input ? "" : current);
       return;
     }
     await sendUpdate();
@@ -3670,13 +3677,14 @@ export default function AvatarApp(): React.ReactElement {
                   the words still above the question, instead of opening the
                   chat to confirm what was just heard. */}
               <div className="avatar-bubble-ask">
-                <span className="avatar-ask-label">Sounds good?</span>
+                {decidingIntervalId === pendingRecap.id ? <RecapSaveFeedback phase="saving" /> : <span className="avatar-ask-label">Sounds good?</span>}
                 <button
                   type="button"
                   className="avatar-bubble-confirm"
                   aria-label={`Confirm the recap for ${pendingRecap.label ?? "this interval"}`}
                   title="Sounds good"
-                  onClick={() => { void decideActivityPrompt(pendingRecap.id, "confirm", undefined, pendingRecap.reviewVersion); stopRecapRead(); }}
+                  disabled={decidingIntervalId === pendingRecap.id}
+                  onClick={() => { void decideActivityPrompt(pendingRecap.id, "confirm", undefined, pendingRecap.reviewVersion).then((result) => { if (result.saved) stopRecapRead(); }); }}
                 ><Check size={15} aria-hidden="true" /></button>
                 <button
                   type="button"
@@ -3716,6 +3724,7 @@ export default function AvatarApp(): React.ReactElement {
             speech={nextStepsSpeech}
             voiceAvailable={facts.voiceAvailable}
             reduced={reducedMotion}
+            recapSaved={nextStepsBubbleEntry.recapSaved}
             onDecide={(item, decision, edits) => { void decideNextStep(nextStepsBubbleEntry.id, item, decision, edits); }}
             onRetry={() => { void startNextStepsMoment(nextStepsMoment.intervalId, nextStepsMoment.label, nextStepsBubbleEntry.id); }}
             onHeightChange={receiveNextStepsHeight}
@@ -3906,7 +3915,9 @@ export default function AvatarApp(): React.ReactElement {
                 <ChatSectionBoundary label="avatar chat message">
                 {entry.role === "user" ? <ChatTurn role="user" text={entry.text} />
                   : entry.role === "system" ? <ChatTurn role="system" text={entry.text} />
-                    : entry.receipt ? <ChatTurn role="assistant" showMark={showAssistantMark} receipt text={entry.receipt} copySource={entry} timestamp={entry.createdAt} />
+                     : entry.receipt ? <ChatTurn role="assistant" showMark={!entry.recapSaved && showAssistantMark} receipt text={entry.recapSaved ? undefined : entry.receipt} copySource={entry} timestamp={entry.createdAt}>
+                         {entry.recapSaved ? <RecapSaveFeedback phase="saved" savedLabel={entry.receipt} /> : null}
+                       </ChatTurn>
                       : <ChatTurn role="assistant" showMark={showAssistantMark} text={entry.text} stream={streams} onSettled={bumpSweep} copySource={entry} timestamp={entry.createdAt}
                           actions={entry.activityInterval ? (
                             <button type="button" className="chat-turn-action" title="View all recaps" aria-label="View all recaps in the Tasks tab" onClick={() => setAvatarTab("tasks")}>

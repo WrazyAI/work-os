@@ -21,6 +21,7 @@ import {
   type RecapNextStepState,
   type RecapNextStepsMoment,
 } from "./RecapNextStepsCard";
+import { RecapSaveFeedback } from "./RecapSaveFeedback";
 import type { RecapSpeechSnapshot } from "./recapSpeechPlayer";
 import type { RecapNextStepItem } from "./types";
 
@@ -67,6 +68,7 @@ export function NextStepsBubble({
   speech,
   voiceAvailable,
   reduced,
+  recapSaved,
   onDecide,
   onRetry,
   onListen,
@@ -79,6 +81,7 @@ export function NextStepsBubble({
   speech: RecapSpeechSnapshot;
   voiceAvailable: boolean;
   reduced: boolean;
+  recapSaved?: boolean;
   onDecide: (item: RecapNextStepItem, decision: "accept" | "skip", edits?: { name?: string }) => void;
   onRetry: () => void;
   onListen: () => void;
@@ -209,7 +212,9 @@ export function NextStepsBubble({
         <span className="avatar-next-steps-mark" aria-hidden="true"><Sparkles size={13} /></span>
         <div className="avatar-next-steps-title">
           <strong>Next steps</strong>
-          <small>{moment.label ? `From your ${moment.label} recap` : "From your approved recap"}</small>
+          {recapSaved && moment.status === "drafting"
+            ? <RecapSaveFeedback phase="saved" />
+            : <small>{moment.label ? `From your ${moment.label} recap` : "From your approved recap"}</small>}
         </div>
         <div className="avatar-next-steps-tools">
           {voiceAvailable && shown && moment.items.length > 0 ? (
