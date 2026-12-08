@@ -259,6 +259,14 @@ export PATH=/home/zahemen/.nvm/versions/node/v22.20.0/bin:$PATH
   behavior per file, and preserve structural refactors and repo-unique files.
   Never force matching history, use `rsync --delete`, `git read-tree`, or
   `git clean` across the repositories.
+- `packages/work-os-shared` is the exception: Work OS owns it outright and
+  Agent OS consumes it read-only. Change it here first; Agent OS then runs
+  `node scripts/work-os-shared-sync.mjs pull --from <work-os checkout>`, which
+  copies the package from a Work OS commit and pins that commit plus file hashes
+  in `packages/work-os-shared/sync-manifest.json`. Agent OS CI runs `check` and
+  fails on any local edit. Move shared logic into this package by domain
+  (payroll first), leaving re-exports at the old `src/lib` paths until callers
+  move; database and auth access is passed in, never imported by the package.
 - Do not replace Agent OS's `src/app/layout.tsx`, `next.config.ts`,
   `src/proxy.ts`, `scripts/redeploy.sh`, platform components, or platform
   routes with Work OS variants. Work OS's standalone layout and
