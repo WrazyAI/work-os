@@ -22,7 +22,7 @@ const snapshot = {
 async function seed(f: Awaited<ReturnType<typeof payrollFixture>>) {
   await f.db.query(`insert into work_payroll_reviews
     (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
-    values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','needs_review',1,0,'hash','{"recommended":295}','2027-01-01Z')`, [reviewId, org, person]);
+    values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','needs_review',1,0,'hash','{"recommended":295}',now() + interval '1 year')`, [reviewId, org, person]);
   await f.db.query(`insert into work_payroll_analysis_revisions
     (organization_id,review_id,person_id,analysis_revision,source_hash,policy_version,as_of,input_manifest,citation_snapshot)
     values($1,$2,$3,1,'hash','v1','2026-11-16T06:05:00Z','{"weekSources":[{"week":1,"recaps":[{"id":"nov1","reviewVersion":2}]}]}','{}')`, [org, reviewId, person]);

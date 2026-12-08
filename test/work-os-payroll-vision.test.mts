@@ -80,7 +80,7 @@ test("consent is rechecked immediately before an image can be used", async () =>
   try {
     const summary = "80000000-0000-4000-8000-000000000010";
     await f.db.query(`insert into work_screenshot_summaries(id,organization_id,person_id,processing_status,expires_at,deleted_at)
-      values($1,$2,$3,'processed','2027-01-01T00:00:00Z',null)`, [summary, org, person]);
+      values($1,$2,$3,'processed',now() + interval '1 year',null)`, [summary, org, person]);
     const accept = async (purpose: string, at: string) => f.db.query(`insert into work_consent_records(organization_id,person_id,purpose,policy_version,decision,occurred_at)
       values($1,$2,$3,$4,'accepted',$5)`, [org, person, purpose, WORK_OS_TRACKING_POLICY.version, at]);
     await accept(WORK_OS_TRACKING_POLICY.purpose, "2026-01-01T00:00:00Z");

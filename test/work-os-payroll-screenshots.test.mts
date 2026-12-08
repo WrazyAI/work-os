@@ -29,7 +29,7 @@ async function seed(f: Awaited<ReturnType<typeof payrollFixture>>) {
     values($1,$2,$3,1,$4,$5,'inactivity','needs_review','hold',true,'decide','Held run','hash')`, [org, reviewId, person, dayId, findingKey]);
   await f.db.query(`insert into work_evidence_events(id,organization_id,person_id) values($1,$2,$3)`, [evidenceId, org, person]);
   await f.db.query(`insert into work_screenshot_summaries(id,organization_id,person_id,evidence_event_id,processing_status,expires_at,visible_context)
-    values($1,$2,$3,$4,'processed','2027-01-01T00:00:00Z','{}')`, [summaryId, org, person, evidenceId]);
+    values($1,$2,$3,$4,'processed',now() + interval '1 year','{}')`, [summaryId, org, person, evidenceId]);
   await f.db.query(`insert into work_payroll_frame_findings
     (organization_id,review_id,person_id,analysis_revision,day_id,screenshot_summary_id,evidence_event_id,captured_at,category,confidence,reason,model,prompt_version,rubric_hash,classification_key,source_hash,policy_hash)
     values($1,$2,$3,1,$4,$5,$6,'2026-11-05T09:05:00Z','work',0.9,'Editor','model','v1','rubric','key','source','policy')`,
@@ -87,7 +87,7 @@ test("manager, resolved, expired, sensitive and revoked-consent frames are refus
     await f.db.query("update work_payroll_findings set status='needs_review' where review_id=$1", [reviewId]);
     await f.db.query("update work_screenshot_summaries set expires_at='2026-01-01T00:00:00Z' where id=$1", [summaryId]);
     await assert.rejects(previewPayrollScreenshot(adminAccess, { reviewId, findingId: findingKey, summaryId, reason: "Expired", requestKey: "p" }, now), /expired/i);
-    await f.db.query("update work_screenshot_summaries set expires_at='2027-01-01T00:00:00Z',visible_context='{\"contains_sensitive_content\":true}' where id=$1", [summaryId]);
+    await f.db.query("update work_screenshot_summaries set expires_at=now() + interval '1 year',visible_context='{\"contains_sensitive_content\":true}' where id=$1", [summaryId]);
     await assert.rejects(previewPayrollScreenshot(adminAccess, { reviewId, findingId: findingKey, summaryId, reason: "Sensitive", requestKey: "p" }, now), /sensitive|policy/i);
     await f.db.query("update work_screenshot_summaries set visible_context='{}' where id=$1", [summaryId]);
     await f.db.query(`insert into work_consent_records(organization_id,person_id,purpose,policy_version,decision,occurred_at)
