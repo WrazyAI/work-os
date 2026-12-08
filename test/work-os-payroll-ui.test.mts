@@ -4,6 +4,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { PayrollAuditFilterBar } from "../src/modules/work-os/admin/payroll/PayrollAuditsView";
 import { PayrollAuditsTable } from "../src/modules/work-os/admin/payroll/PayrollAuditsTable";
+import { PayrollDeleteControl } from "../src/modules/work-os/admin/payroll/PayrollDeleteControl";
 import { PayrollReviewView } from "../src/modules/work-os/admin/payroll/PayrollReviewView";
 import { PayrollEvidenceCardView } from "../src/modules/work-os/admin/payroll/PayrollSources";
 import { PayrollUseControl } from "../src/modules/work-os/admin/payroll/PayrollUseControl";
@@ -415,4 +416,30 @@ test("excluded inactivity intervals are shown with frames and breaks carry no fr
   assert.match(markup, /1 frame/);
   assert.match(markup, /No frames by policy/);
   assert.doesNotMatch(markup, /Activity during break/);
+});
+
+test("the delete control moves from ellipsis to trash to Delete?", () => {
+  const label = "Ada Lovelace, November 16, 2026 – November 30, 2026";
+  const at = (stage: 0 | 1 | 2) => renderToStaticMarkup(createElement(PayrollDeleteControl, {
+    stage, busy: false, label, reviewId: "review", onAdvance() {}, onCancel() {},
+  }));
+  const idle = at(0);
+  assert.match(idle, /data-stage="0"/);
+  assert.match(idle, /aria-label="Audit actions for Ada Lovelace/);
+  const trash = at(1);
+  assert.match(trash, /data-stage="1"/);
+  assert.match(trash, /aria-label="Delete audit for Ada Lovelace/);
+  const confirm = at(2);
+  assert.match(confirm, /data-stage="2"/);
+  assert.match(confirm, />Delete\?</);
+  assert.match(confirm, /aria-label="Confirm delete audit for Ada Lovelace/);
+});
+
+test("the audit history only offers delete for removable audits", () => {
+  const markup = renderToStaticMarkup(createElement(PayrollAuditsTable, {
+    page: payrollAuditFixture, onDelete: async () => {},
+  }));
+  assert.equal((markup.match(/data-payroll-delete-trigger/g) ?? []).length, 1);
+  assert.match(markup, /Audit actions for Ada Lovelace, November 16, 2026 – November 30, 2026/);
+  assert.doesNotMatch(markup, /Audit actions for Ada Lovelace, November 1, 2026 – November 15, 2026/);
 });

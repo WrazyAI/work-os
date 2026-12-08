@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useInfiniteQuery } from "@tanstack/react-query";
-import type { PayrollAuditFilters, PayrollReviewStatus } from "@/modules/work-os/payroll/contracts";
+import { useInfiniteQuery, useQueryClient, type InfiniteData } from "@tanstack/react-query";
+import type { PayrollAuditFilters, PayrollAuditPage, PayrollAuditRow, PayrollReviewStatus } from "@/modules/work-os/payroll/contracts";
 import { payrollApi, payrollKeys } from "./api";
 import { payrollWorkspaceHref } from "./paths";
 import { PayrollAuditsTable } from "./PayrollAuditsTable";
@@ -52,6 +52,7 @@ export function PayrollAuditFilterBar({ search, onSearch, status, onStatus, from
 }
 
 export function PayrollAuditsView({ payDate }: { payDate: string }) {
+  const cache = useQueryClient();
   const [search, setSearch] = useState("");
   const [query, setQuery] = useState("");
   const [status, setStatus] = useState<PayrollReviewStatus | "">("");
@@ -79,6 +80,24 @@ export function PayrollAuditsView({ payDate }: { payDate: string }) {
   const clear = () => {
     setSearch(""); setQuery(""); setStatus(""); setFrom(""); setThrough("");
   };
+  const removeAudit = async (audit: PayrollAuditRow) => {
+    await payrollApi.deleteAudit(audit.reviewId, crypto.randomUUID());
+    cache.setQueryData<InfiniteData<PayrollAuditPage>>(payrollKeys.audits(filters), (current) => {
+      if (!current) return current;
+      return {
+        ...current,
+        pages: current.pages.map((entry) => ({
+          ...entry,
+          items: entry.items.filter((item) => item.reviewId !== audit.reviewId),
+          total: Math.max(0, entry.total - 1),
+          counts: { ...entry.counts, [audit.status]: Math.max(0, (entry.counts[audit.status] ?? 0) - 1) },
+        })),
+      };
+    });
+    // Reconcile with the server after the row leaves; the local edit keeps the
+    // control immediate, the refetch keeps the counts authoritative.
+    void cache.invalidateQueries({ queryKey: payrollKeys.auditsRoot });
+  };
   return (
     <section className="payroll-shell">
       <header className="payroll-header">
@@ -98,7 +117,7 @@ export function PayrollAuditsView({ payDate }: { payDate: string }) {
         </div>)}
       </div> : null}
       {audits.error ? <div className="payroll-blocker" role="alert">{audits.error.message} <button type="button" onClick={() => void audits.refetch()}>Retry</button></div> : null}
-      {page ? <PayrollAuditsTable page={{ ...page, items, nextCursor: audits.data?.pages.at(-1)?.nextCursor ?? null }} filtered={filtered} /> : null}
+      {page ? <PayrollAuditsTable page={{ ...page, items, nextCursor: audits.data?.pages.at(-1)?.nextCursor ?? null }} filtered={filtered} onDelete={removeAudit} /> : null}
       {audits.hasNextPage ? <div className="payroll-actions">
         <button type="button" disabled={audits.isFetchingNextPage} onClick={() => void audits.fetchNextPage()}>
           {audits.isFetchingNextPage ? "Loading…" : `Load more audits (${items.length} of ${page?.total ?? items.length} loaded)`}

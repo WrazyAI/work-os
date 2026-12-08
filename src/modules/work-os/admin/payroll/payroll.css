@@ -474,3 +474,139 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
     justify-self: stretch;
   }
 }
+
+/* Three-step audit delete: ellipsis -> red trash -> Delete?
+   The slot owns a fixed width so the table never shifts while a row is armed.
+   The control is 34px on desktop (keyboard-accessible compact class) and 40px
+   on the narrow touch class. */
+.payroll-audits-table td.actions {
+  padding-block: 4px;
+}
+
+.payroll-row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 9px;
+  min-height: 34px;
+}
+
+.payroll-delete-slot {
+  display: inline-grid;
+  width: 64px;
+  justify-items: center;
+  vertical-align: middle;
+}
+
+.payroll-delete {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-tertiary);
+  cursor: pointer;
+  overflow: hidden;
+  transition:
+    width .16s cubic-bezier(.23, 1, .32, 1),
+    background-color .14s ease,
+    color .14s ease,
+    border-color .14s ease,
+    transform .1s ease;
+}
+
+.payroll-delete:hover {
+  background: var(--bg-secondary, var(--inset));
+  color: var(--text-secondary);
+}
+
+.payroll-delete:active {
+  transform: scale(.96);
+}
+
+.payroll-delete[data-stage="1"] {
+  color: #8f352b;
+  background: #f9e5e1;
+  border-color: #e6c3bc;
+}
+
+.payroll-delete[data-stage="1"]:hover {
+  color: #7a2a21;
+  background: #f4d7d1;
+}
+
+.payroll-delete[data-stage="2"] {
+  width: 64px;
+  color: #fff;
+  background: #8f352b;
+  border-color: #8f352b;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  white-space: nowrap;
+}
+
+.payroll-delete[data-stage="2"]:hover {
+  color: #fff;
+  background: #7a2a21;
+  border-color: #7a2a21;
+}
+
+.payroll-delete[data-busy="true"] {
+  cursor: progress;
+}
+
+.payroll-delete-face {
+  grid-area: 1 / 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transform: scale(.82);
+  transition: opacity .12s ease, transform .16s cubic-bezier(.23, 1, .32, 1);
+}
+
+.payroll-delete[data-stage="0"] .payroll-delete-more,
+.payroll-delete[data-stage="1"] .payroll-delete-trash,
+.payroll-delete[data-stage="2"] .payroll-delete-confirm {
+  opacity: 1;
+  transform: none;
+}
+
+.payroll-delete-spin {
+  animation: payroll-delete-spin .8s linear infinite;
+}
+
+@keyframes payroll-delete-spin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .payroll-delete-slot {
+    width: 72px;
+  }
+
+  .payroll-delete {
+    width: 40px;
+    height: 40px;
+  }
+
+  .payroll-delete[data-stage="2"] {
+    width: 72px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payroll-delete,
+  .payroll-delete-face {
+    transition: none;
+  }
+
+  .payroll-delete-spin {
+    animation: none;
+  }
+}

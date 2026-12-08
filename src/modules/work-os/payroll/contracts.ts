@@ -49,4 +49,5 @@ export type {
   PayrollQuestionInput,
   PayrollQuestionTurn,
   PayrollPurgeResult,
+  PayrollDeleteResult,
 } from "@wrazy/work-os-shared/payroll/contracts";

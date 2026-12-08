@@ -207,6 +207,9 @@ export type PayrollAuditRow = {
   window: { from: string; through: string };
   analysisStatus: PayrollRunStatus | null; analysisRevision: number;
   totals: PayrollTotals;
+  /** False for an approved or payroll-used audit. Hiding those would remove a
+   * person from the period while their approval still exists. */
+  canDelete: boolean;
 };
 export type PayrollAuditPage = Page<PayrollAuditRow> & {
   counts: Record<string, number>;
@@ -231,3 +234,6 @@ export type PayrollQuestionTurn = {
   limitations: string[]; createdAt: string;
 };
 export type PayrollPurgeResult = { reviews: number; artifacts: number; auditEntries: number; remaining: number };
+/** Confirmed soft delete: the review is hidden from every payroll surface but
+ * its record stays until retention expires. */
+export type PayrollDeleteResult = { reviewId: string; deletedAt: string };

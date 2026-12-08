@@ -57,7 +57,8 @@ export async function previewPayrollScreenshot(access: WorkOsAccess, input: {
   const { rows } = await getPool().query(`SELECT r.person_id, f.day_id, f.status, f.kind
     FROM work_payroll_reviews r JOIN work_payroll_findings f
       ON f.organization_id=r.organization_id AND f.review_id=r.id AND f.person_id=r.person_id
-    WHERE r.organization_id=$1 AND r.id=$2 AND f.finding_key=$3 AND f.analysis_revision=r.analysis_revision`,
+    WHERE r.organization_id=$1 AND r.id=$2 AND f.finding_key=$3 AND f.analysis_revision=r.analysis_revision
+      AND r.deleted_at IS NULL`,
   [access.organizationId, input.reviewId, input.findingId]);
   const finding = rows[0];
   if (!finding) throw new PayrollScreenshotError(404, "not_found", "Payroll finding not found.");
@@ -68,7 +69,7 @@ export async function previewPayrollScreenshot(access: WorkOsAccess, input: {
   }
   const personId = String(finding.person_id);
   const link = await getPool().query(`SELECT 1 FROM work_payroll_frame_findings
-    WHERE organization_id=$1 AND review_id=$2 AND person_id=$3 AND analysis_revision=(SELECT analysis_revision FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2)
+    WHERE organization_id=$1 AND review_id=$2 AND person_id=$3 AND analysis_revision=(SELECT analysis_revision FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL)
       AND day_id=$4 AND screenshot_summary_id=$5 LIMIT 1`,
   [access.organizationId, input.reviewId, personId, finding.day_id, input.summaryId]);
   if (!link.rows.length) throw new PayrollScreenshotError(403, "not_linked", "That screenshot is not attached to this payroll finding.");

@@ -67,7 +67,7 @@ async function reviewContext(access: WorkOsAccess, reviewId: string, client?: Po
 } | null> {
   if (access.role !== "admin") throw new WorkOsValidationError("Payroll review is admin-only.");
   const { rows } = await (client ?? getPool()).query(`SELECT person_id,period_start,period_end,timezone,analysis_revision
-    FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2`, [access.organizationId, reviewId]);
+    FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL`, [access.organizationId, reviewId]);
   const row = rows[0];
   if (!row) return null;
   const from = dateKey(row.period_start);

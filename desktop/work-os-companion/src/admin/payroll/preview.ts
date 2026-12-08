@@ -233,6 +233,7 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
     status: base.status as PayrollAuditPage["items"][number]["status"],
     payDate, window, analysisStatus: base.auditStatus ?? null, analysisRevision: 1, totals: base.totals,
     ...over,
+    canDelete: over.canDelete ?? (over.status ?? base.status) !== "approved",
   });
   const [ada, luis, mei] = roster.items;
   const audits: PayrollAuditPage = empty ? { items: [], total: 0, nextCursor: null, counts: {} } : {

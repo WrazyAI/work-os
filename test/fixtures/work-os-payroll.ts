@@ -43,6 +43,7 @@ export const payrollAuditFixture: PayrollAuditPage = {
       payDate: "2026-12-01", window: { from: "2026-11-16", through: "2026-11-30" },
       analysisStatus: "done", analysisRevision: 4,
       totals: { recorded: 370, eligibleTracked: 350, outside: 20, break: 20, inactivity: 45, held: 0, manualExcluded: 0, recommended: 285, approved: 0 },
+      canDelete: true,
     },
     {
       reviewId: "95000000-0000-4000-8000-000000000003",
@@ -51,6 +52,7 @@ export const payrollAuditFixture: PayrollAuditPage = {
       payDate: "2026-11-16", window: { from: "2026-11-01", through: "2026-11-15" },
       analysisStatus: "done", analysisRevision: 9,
       totals: { recorded: 370, eligibleTracked: 350, outside: 20, break: 20, inactivity: 45, held: 0, manualExcluded: 0, recommended: 285, approved: 285 },
+      canDelete: false,
     },
   ],
   total: 2, nextCursor: null, counts: { needs_review: 1, approved: 1 },

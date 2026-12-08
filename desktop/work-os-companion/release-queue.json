@@ -793,6 +793,13 @@
       "macosSpecific": false
     },
     {
+      "id": "payroll-audit-delete",
+      "type": "feature",
+      "summary": "Payroll audits can be removed from the history with a compact three-press delete; approved and payroll-used audits stay, and the payroll record is kept until retention.",
+      "verification": "Work OS #289 / Agent OS #119. Full Work OS suite 1,764 tests / 1,748 passed / 16 opt-in skipped / 0 failed; payroll deletion 4/4, payroll UI 26/26, Companion payroll 3/3; work-os:typecheck and CI verify/tests/browser/companion plus Agent OS verify passed; production deployed c753f928 with migration 0090 applied to Neon. Signed-in 1280px and 390px checks confirmed the three states (ellipsis -> trash -> Delete?), Escape cancel, one-row arming, a 40px narrow target, and no page overflow. The live check exercised the delete path and restored the audit immediately: deleted_at is null, findings/days are intact, and no approval, decision, or usage attestation changed.",
+      "macosSpecific": false
+    },
+    {
       "id": "companion-memory-temporary-context-copy",
       "type": "fix",
       "summary": "Memory explains that Otto may use today's proposals temporarily and only remembers facts across days when you keep them.",

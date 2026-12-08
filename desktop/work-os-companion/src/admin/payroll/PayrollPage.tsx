@@ -3,11 +3,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Plus } from "lucide-react";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollStandardWindow, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
 import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
-import type { PayrollAuditFilters, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
+import type { PayrollAuditFilters, PayrollAuditPage, PayrollAuditRow, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { ADMIN_STALE_MS, statusLabel } from "../data";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, SelectField, TextField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
+import { PayrollDeleteControl, type PayrollDeleteStage } from "./PayrollDeleteControl";
 
 export function defaultPayDate() {
   const date = new Date();
@@ -52,9 +53,15 @@ export default function PayrollPage({ organizationId, userId }: {
   const [auditStatus, setAuditStatus] = useState<PayrollReviewStatus | "">("");
   const [auditFrom, setAuditFrom] = useState("");
   const [auditThrough, setAuditThrough] = useState("");
+  const [armed, setArmed] = useState<{ reviewId: string; stage: Exclude<PayrollDeleteStage, 0> } | null>(null);
+  const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+  const [deleteAnnouncement, setDeleteAnnouncement] = useState("");
   const cursor = cursors.at(-1) ?? null;
   const api = desktopPayroll(organizationId);
   const keys = desktopPayrollKey(organizationId, userId);
+  const cache = useQueryClient();
+  const auditKey = [...keys, "audits", auditQuery, auditStatus, auditFrom, auditThrough, cursor] as const;
   useEffect(() => {
     const timer = setTimeout(() => setAuditQuery(auditSearch.trim()), 250);
     return () => clearTimeout(timer);
@@ -65,7 +72,7 @@ export default function PayrollPage({ organizationId, userId }: {
   const auditRangeError = auditFrom && auditThrough && auditFrom > auditThrough
     ? "The period end must not precede the period start." : null;
   const audits = useQuery({
-    queryKey: [...keys, "audits", auditQuery, auditStatus, auditFrom, auditThrough, cursor],
+    queryKey: auditKey,
     queryFn: ({ signal }) => api.audits(auditFilters, cursor, signal),
     enabled: !auditRangeError,
     staleTime: ADMIN_STALE_MS,
@@ -77,6 +84,56 @@ export default function PayrollPage({ organizationId, userId }: {
     setAuditSearch(""); setAuditQuery(""); setAuditStatus(""); setAuditFrom(""); setAuditThrough("");
     setCursors([null]);
   };
+
+  async function removeAudit(row: PayrollAuditRow) {
+    await api.deleteAudit(row.reviewId, crypto.randomUUID());
+    cache.setQueryData<PayrollAuditPage>(auditKey, (current) => current ? {
+      ...current,
+      items: current.items.filter((item) => item.reviewId !== row.reviewId),
+      total: Math.max(0, current.total - 1),
+    } : current);
+    void cache.invalidateQueries({ queryKey: keys });
+    if (auditRows.length === 1 && cursors.length > 1) setCursors((current) => current.slice(0, -1));
+  }
+
+  function cancelDelete() {
+    if (deletingId) return;
+    setArmed(null);
+    setDeleteAnnouncement("Delete canceled.");
+  }
+
+  async function advanceDelete(row: PayrollAuditRow) {
+    if (deletingId) return;
+    setDeleteError(null);
+    if (!armed || armed.reviewId !== row.reviewId) {
+      setArmed({ reviewId: row.reviewId, stage: 1 });
+      setDeleteAnnouncement("Trash selected. Activate again to choose Delete.");
+      return;
+    }
+    if (armed.stage === 1) {
+      setArmed({ reviewId: row.reviewId, stage: 2 });
+      setDeleteAnnouncement("Delete armed. Activate again to confirm.");
+      return;
+    }
+    const index = auditRows.findIndex((item) => item.reviewId === row.reviewId);
+    setDeletingId(row.reviewId);
+    setDeleteAnnouncement(`Deleting audit for ${row.displayName}.`);
+    try {
+      await removeAudit(row);
+      setArmed(null);
+      setDeleteAnnouncement("Audit deleted. The record stays until retention expires.");
+      requestAnimationFrame(() => {
+        const triggers = [...document.querySelectorAll<HTMLButtonElement>("[data-payroll-delete-trigger]")];
+        triggers[Math.min(index, triggers.length - 1)]?.focus();
+      });
+    } catch (issue) {
+      setDeleteError((issue as Error).message || "The audit could not be deleted.");
+      setArmed({ reviewId: row.reviewId, stage: 2 });
+      setDeleteAnnouncement("The audit could not be deleted.");
+    } finally {
+      setDeletingId(null);
+    }
+  }
 
   if (selection) return <PayrollAuditDetail key={selection.reviewId} organizationId={organizationId} userId={userId}
     {...selection} onBack={() => setSelection(null)} />;
@@ -135,11 +192,20 @@ export default function PayrollPage({ organizationId, userId }: {
                     <td data-label="Review status"><Pill tone={row.status === "approved" ? "ok" : row.status === "needs_review" ? "warn" : "neutral"}>{statusLabel(row.status)}</Pill></td>
                     <td data-label="Analysis">{row.analysisStatus ? statusLabel(row.analysisStatus) : "Not available"}{row.analysisRevision > 0 ? ` · rev ${row.analysisRevision}` : ""}</td>
                     <td data-label="Open" className="actions">
-                      <button type="button" className="admin-record-open"
-                        aria-label={`Open ${row.displayName} payroll audit for ${dates}`}
-                        onClick={(event) => { event.stopPropagation(); open(); }}>
-                        Open audit
-                      </button>
+                      <span className="payroll-row-actions">
+                        <button type="button" className="admin-record-open"
+                          aria-label={`Open ${row.displayName} payroll audit for ${dates}`}
+                          onClick={(event) => { event.stopPropagation(); open(); }}>
+                          Open audit
+                        </button>
+                        {row.canDelete ? <PayrollDeleteControl
+                          stage={armed?.reviewId === row.reviewId ? armed.stage : 0}
+                          busy={deletingId === row.reviewId}
+                          label={`${row.displayName}, ${dates}`}
+                          onAdvance={() => void advanceDelete(row)}
+                          onCancel={cancelDelete}
+                        /> : null}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -147,6 +213,8 @@ export default function PayrollPage({ organizationId, userId }: {
             </table>
           </div>
         ) : null}
+        {deleteError ? <div className="admin-card-body is-padded"><Notice tone="err">{deleteError}</Notice></div> : null}
+        <span className="sr-only" role="status">{deleteAnnouncement}</span>
         {audits.data && (cursors.length > 1 || audits.data.nextCursor) ? <div className="admin-card-body is-padded">
           <AdminControls>
             <AdminControlsGroup>

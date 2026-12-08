@@ -70,6 +70,8 @@ export interface WorkPayrollReviewRow {
   usage_note: string | null;
   usage_analysis_revision: number | null;
   usage_request_key: string | null;
+  deleted_at: PgTimestamp | null;
+  deleted_by: string | null;
   created_at: PgTimestamp;
   updated_at: PgTimestamp;
 }
