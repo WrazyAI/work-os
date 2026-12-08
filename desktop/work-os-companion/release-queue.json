@@ -820,13 +820,15 @@
       "verification": "Branch codex/work-os-admin-header-help. Full Companion Vitest 256 files / 2,247 tests passed; full Work OS suite 1,758 tests / 1,742 passed / 16 opt-in skipped / 0 failed; Companion tsc and production build passed; work-os:typecheck and Next webpack build passed. Rendered 1440, 760 and 600 light and dark: zero admin-purpose nodes, 26px guide mark centered beside each title, guide opens and returns focus, no horizontal overflow.",
       "macosSpecific": false
     }
+,
+    {
+      "id": "companion-payroll-report-chrome",
+      "type": "feature",
+      "summary": "The payroll report has a clearer cover, a sticky review rail, a daily pay strip, and section tabs, so payable hours and decisions are easier to scan.",
+      "verification": "Work OS #292. Full Companion Vitest 256 files / 2,250 tests passed; payroll 10/10; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1,764 tests / 1,748 passed / 16 opt-in skipped / 0 failed. Rendered 1440, 1280, 1024 and 390 in light and dark: payable hero and animated total, stacked daily strip with hover/keyboard exact values, sticky tabs and rail, inline Payroll use confirm, no horizontal overflow. The synthetic preview fixture was used; no production payroll decision, approval, or usage attestation was written.",
+      "macosSpecific": false
+    }
   ],
   "emergency": null,
-  "operatorOverride": {
-    "version": "0.5.59",
-    "updateId": "companion-mascot-break-clock",
-    "approvedBy": "operator",
-    "reason": "Operator approved the mascot change and requested immediate merge and deployment.",
-    "approvedAt": "2026-12-07"
-  }
+  "operatorOverride": null
 }
