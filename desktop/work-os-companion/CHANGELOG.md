@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Memory explains that Otto can use today's proposals temporarily and only keeps facts across days when you choose Keep.
+
 ## 0.5.59 — 2026-12-07
 
 - Otto shows a yellow clock while you're on break; the blue sleep marks now mean you're off shift.
