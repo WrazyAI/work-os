@@ -14,14 +14,16 @@ import { chartReadoutPlacement } from "../charts";
 
 function useAnimatedMinutes(value: number) {
   const [shown, setShown] = useState(value);
-  const previous = useRef(value);
+  const shownRef = useRef(value);
   const frame = useRef<number | null>(null);
 
   useEffect(() => {
-    const from = previous.current;
-    previous.current = value;
+    // Start from what is actually on screen, not the previous target, so a
+    // second decision during the roll continues smoothly instead of jumping.
+    const from = shownRef.current;
     if (from === value) return;
     if (typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      shownRef.current = value;
       setShown(value);
       return;
     }
@@ -30,7 +32,9 @@ function useAnimatedMinutes(value: number) {
     const tick = (now: number) => {
       const progress = Math.min(1, (now - started) / duration);
       const eased = 1 - Math.pow(1 - progress, 3);
-      setShown(Math.round(from + (value - from) * eased));
+      const next = Math.round(from + (value - from) * eased);
+      shownRef.current = next;
+      setShown(next);
       if (progress < 1) frame.current = requestAnimationFrame(tick);
     };
     frame.current = requestAnimationFrame(tick);
@@ -89,6 +93,11 @@ export function PayrollDayChart({ days, timezone }: { days: PayrollDayResult[]; 
   const [announcement, setAnnouncement] = useState("");
   const plotRef = useRef<HTMLDivElement>(null);
   const hintId = useId();
+  // A refetch of the same revision must never leave the readout pointing past
+  // the end of a shorter day list.
+  useEffect(() => {
+    if (active !== null && active >= days.length) setActive(days.length ? days.length - 1 : null);
+  }, [active, days.length]);
   const max = useMemo(() => {
     const highest = Math.max(1, ...days.map(recordedMinutes));
     return Math.max(60, Math.ceil(highest / 60) * 60);
@@ -142,6 +151,7 @@ export function PayrollDayChart({ days, timezone }: { days: PayrollDayResult[]; 
 
   const readout = active === null ? null : (() => {
     const day = days[active];
+    if (!day) return null;
     const segments = daySegments(day);
     const placement = chartReadoutPlacement(active, days.length);
     return {
@@ -183,13 +193,23 @@ export function PayrollDayChart({ days, timezone }: { days: PayrollDayResult[]; 
           if (event.currentTarget.matches(":focus-visible") && active === null) focusDay(days.length - 1);
         }}
         onBlur={() => { setActive(null); setAnnouncement(""); }}
+        onPointerDown={(event) => {
+          if (event.pointerType === "mouse") return;
+          const rect = event.currentTarget.getBoundingClientRect();
+          const index = Math.min(days.length - 1, Math.max(0, Math.floor(((event.clientX - rect.left) / rect.width) * days.length)));
+          focusDay(index, false);
+        }}
         onPointerMove={(event) => {
           if (event.pointerType !== "mouse") return;
           const rect = event.currentTarget.getBoundingClientRect();
           const index = Math.min(days.length - 1, Math.max(0, Math.floor(((event.clientX - rect.left) / rect.width) * days.length)));
           if (index !== active) focusDay(index, false);
         }}
-        onPointerLeave={() => { setActive(null); setAnnouncement(""); }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "mouse") return;
+          setActive(null);
+          setAnnouncement("");
+        }}
       >
         <div className="payroll-day-grid" aria-hidden="true">
           {ticks.map((tick) => <i key={tick} style={{ bottom: `${(tick / max) * 100}%` }} />)}

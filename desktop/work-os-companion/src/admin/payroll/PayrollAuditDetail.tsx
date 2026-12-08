@@ -486,13 +486,13 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
               </div>
               <div className="payroll-day-list">
                 {dayItems.map((day) => {
-                  const excludedMinutes = Math.max(0, day.minutes.recorded - day.minutes.recommended);
+                  const excludedMinutes = day.minutes.break + day.minutes.inactivity + day.minutes.outside + day.minutes.manualExcluded;
                   return <details className="payroll-day-row" key={day.date}>
                     <summary className="payroll-day-summary">
                       <span className="payroll-day-date"><b>{payrollFullDate(day.date)}</b><small>{day.evidence?.sampledFrames ?? 0} frames analyzed</small></span>
-                      <span><small>Payable</small><b>{formatMinutes(day.minutes.recommended)}</b></span>
-                      <span><small>Recorded</small><b>{formatMinutes(day.minutes.recorded)}</b></span>
-                      <span><small>Excluded</small><b>{formatMinutes(excludedMinutes)}</b></span>
+                      <span className="payroll-day-value"><small>Payable</small><b>{formatMinutes(day.minutes.recommended)}</b></span>
+                      <span className="payroll-day-value"><small>Recorded</small><b>{formatMinutes(day.minutes.recorded)}</b></span>
+                      <span className="payroll-day-value"><small>Excluded</small><b>{formatMinutes(excludedMinutes)}</b></span>
                       <span className="payroll-day-chevron" aria-hidden="true" />
                     </summary>
                     <div className="payroll-day-detail">

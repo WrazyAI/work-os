@@ -1267,7 +1267,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   font-size: 9.5px;
 }
 
-.payroll-day-summary > span:not(.payroll-day-date):not(.payroll-day-chevron) {
+.payroll-day-value {
   display: grid;
   gap: 1px;
   text-align: right;
@@ -1737,8 +1737,8 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
     grid-template-columns: minmax(0, 1fr) minmax(64px, .6fr) 16px;
   }
 
-  .payroll-day-summary > span:nth-child(3),
-  .payroll-day-summary > span:nth-child(4),
+  .payroll-day-value:nth-child(3),
+  .payroll-day-value:nth-child(4),
   .payroll-day-list-head > span:nth-child(3),
   .payroll-day-list-head > span:nth-child(4) {
     display: none;
@@ -1817,7 +1817,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
     gap: 8px;
   }
 
-  .payroll-day-summary > span:nth-child(2),
+  .payroll-day-value:nth-child(2),
   .payroll-day-list-head > span:nth-child(2) {
     display: none;
   }
@@ -1831,7 +1831,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   }
 
   .payroll-report-tabs a {
-    min-height: 32px;
+    min-height: 36px;
     padding: 0 10px;
     font-size: 10.5px;
   }
