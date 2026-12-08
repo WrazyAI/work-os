@@ -180,13 +180,23 @@ describe("administration masthead refresh control", () => {
 });
 
 describe("administration masthead copy and floating notices", () => {
-  it("omits the removed Evidence subtitle line while keeping other section subtitles", () => {
-    const evidence = render({ section: "evidence" });
-    expect(evidence).not.toContain("The workspace record: provider actions, observed activity, coverage, and the provenance behind it.");
-    expect(evidence).not.toContain('class="admin-purpose"');
-    const overview = render({ section: "overview" });
-    expect(overview).toContain('class="admin-purpose"');
-    expect(overview).toContain("What is happening across the workspace right now.");
+  it("renders no purpose subtitle on any administration section", () => {
+    for (const section of ["overview", "people", "tasks", "review", "payroll", "insights", "evidence", "settings"] as const) {
+      const markup = render({ section });
+      expect(markup, `${section} should not render a purpose subtitle`).not.toContain('class="admin-purpose"');
+    }
+    expect(render({ section: "overview" })).not.toContain("What is happening across the workspace right now.");
+    expect(render({ section: "people" })).not.toContain("Roster, schedules, and each teammate's recent record.");
+  });
+
+  it("places the page guide beside the page title, ahead of the masthead actions", () => {
+    const markup = render({ guideView: "admin_overview", onOpenGuide: noop });
+    const title = markup.indexOf("<h1>Overview</h1>");
+    const guide = markup.indexOf('class="icon guide-launch"');
+    const actions = markup.indexOf('class="mast-actions"');
+    expect(title).toBeGreaterThan(-1);
+    expect(guide).toBeGreaterThan(title);
+    expect(guide).toBeLessThan(actions);
   });
 
   it("does not embed an in-flow notification region inside the page shell", () => {

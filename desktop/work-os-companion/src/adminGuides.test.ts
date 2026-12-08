@@ -21,6 +21,18 @@ describe("administration page guides", () => {
     expect(workspace).toContain('session.role === "admin" && guideView && onOpenGuide');
   });
 
+  it("keeps the guide beside the page title instead of in the action cluster", () => {
+    const titleRow = workspace.indexOf('className="masthead-title-row"');
+    const guide = workspace.indexOf('className="icon guide-launch"');
+    const actions = workspace.indexOf('className="mast-actions"');
+    expect(titleRow).toBeGreaterThan(-1);
+    expect(guide).toBeGreaterThan(titleRow);
+    expect(guide).toBeLessThan(actions);
+    // The employee masthead makes the same move.
+    expect(app).toMatch(/<div className="masthead-title-row"><h1>[\s\S]*?className="icon guide-launch"/);
+    expect(app).not.toMatch(/<div className="mast-actions">\{pageGuideView/);
+  });
+
   it("never keeps a second copy of the guide state inside the workspace", () => {
     expect(workspace).not.toContain("usePageGuides");
     // The app owns the one hook; the workspace only receives what it renders.

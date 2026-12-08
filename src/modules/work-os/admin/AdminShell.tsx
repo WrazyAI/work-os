@@ -11,15 +11,15 @@ import { Button, Notice, Skeleton } from "./ui";
 
 export type AdminSection = "overview" | "people" | "tasks" | "review" | "insights" | "evidence" | "settings" | "payroll";
 
-const SECTION_META: Record<AdminSection, { title: string; purpose: string }> = {
-  overview: { title: "Overview", purpose: "What is happening across the workspace right now." },
-  people: { title: "People", purpose: "Roster, schedules, and each teammate's recent record." },
-  tasks: { title: "Tasks", purpose: "The workspace task record and what is still open." },
-  review: { title: "EOD Review", purpose: "Submitted end-of-day reports and the decision they need." },
-  insights: { title: "Insights", purpose: "Recorded outcomes and activity context across the selected range." },
-  evidence: { title: "Evidence", purpose: "Observations and output evidence, with their provenance." },
-  settings: { title: "Settings", purpose: "Workspace configuration, members, and provider connections." },
-  payroll: { title: "Payroll", purpose: "Review recorded evidence, resolve findings, and approve payable hours." },
+const SECTION_META: Record<AdminSection, { title: string }> = {
+  overview: { title: "Overview" },
+  people: { title: "People" },
+  tasks: { title: "Tasks" },
+  review: { title: "EOD Review" },
+  insights: { title: "Insights" },
+  evidence: { title: "Evidence" },
+  settings: { title: "Settings" },
+  payroll: { title: "Payroll" },
 };
 
 /** One quiet status line item: a tone dot with plain text, never a pill. */
@@ -76,7 +76,6 @@ export default function AdminShell({ section, children }: { section: AdminSectio
             <h1 className="text-[34px] font-[630] leading-[1.02] tracking-[-0.045em] text-[var(--text-primary)]">
               {meta.title}
             </h1>
-            <p className="mt-2 max-w-[62ch] text-[12px] leading-[1.55] text-[var(--text-tertiary)]">{meta.purpose}</p>
             <div className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-[var(--text-tertiary)]">
               <span>{today}</span>
               {sessionData ? (

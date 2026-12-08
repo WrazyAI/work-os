@@ -726,6 +726,36 @@
   font-size: 21px;
 }.mast-actions {
   gap: 8px;
+}/* The page guide is a title ornament, not a masthead action: a quiet mark
+   beside the page name. The visible ring stays 26px; the pseudo-element keeps
+   a 34px pointer target without adding another box to the header. */
+.masthead .masthead-title-row .guide-launch.icon {
+  position: relative;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  border: 1px solid transparent;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--muted);
+  box-shadow: none;
+}
+.masthead .masthead-title-row .guide-launch.icon::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+}
+.masthead .masthead-title-row .guide-launch.icon:not(:disabled):hover {
+  border-color: var(--line);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: none;
+  transform: none;
+}
+.masthead .masthead-title-row .guide-launch.icon svg {
+  width: 14px;
+  height: 14px;
 }/* The employee masthead's admin switch is rendered before the lazily loaded
    administration workspace (and its stylesheet) exists, so its material lives
    here in the always-loaded sheet. The admin masthead reads the same rules. */.admin-switch,

@@ -812,6 +812,13 @@
       "summary": "Insights charts stay visible in screenshots and PDFs, and the exact-value table scrolls inside its own panel instead of stretching the page.",
       "verification": "Companion visualizations and insightCharts 63/63; work-os:typecheck passed. Rendered 1024px, 720px, and 390px: first-paint marks visible, keyboard disclosure, bounded internal scroll with page overscroll, print color, empty state, and zero page errors. CodeRabbit fresh review: zero findings.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-admin-header-help-polish",
+      "type": "fix",
+      "summary": "Administration pages drop their subtitle lines, and the page help button now sits beside the title on both administration and employee views.",
+      "verification": "Branch codex/work-os-admin-header-help. Full Companion Vitest 256 files / 2,247 tests passed; full Work OS suite 1,758 tests / 1,742 passed / 16 opt-in skipped / 0 failed; Companion tsc and production build passed; work-os:typecheck and Next webpack build passed. Rendered 1440, 760 and 600 light and dark: zero admin-purpose nodes, 26px guide mark centered beside each title, guide opens and returns focus, no horizontal overflow.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

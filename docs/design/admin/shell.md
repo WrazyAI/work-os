@@ -31,9 +31,10 @@ surfaces, and a mapped administrator reaches their employee workspace through
 new destination instead of rendering a dead tab.
 
 The host console's Work OS sidebar owns section navigation. The masthead does
-not repeat it: it is one title, one purpose line, and one quiet meta line
-(date, workspace, schema state) with the view switch and page refresh on the
-right. The old `Work OS` eyebrow is gone, and the page leads. This is a
+not repeat it: it is one title and one quiet meta line (date, workspace, schema
+state) with the view switch and page refresh on the right. The page guide is a
+small quiet mark beside the title, not a peer of those actions. The old
+`Work OS` eyebrow is gone, and the page leads. This is a
 deliberate revision of the earlier horizontal-in-masthead nav: the sidebar
 already lists those destinations, and a second nav only duplicated them.
 The Work OS surface paints its own `.work-os-surface` token scope (the [color tokens](../tokens.md#color)
@@ -72,15 +73,15 @@ they show — so it renders no page refresh.
 
 ## Page header rhythm
 
-Every section keeps one header rhythm: the section's name and its one-line
-detail own the first row, and its filters and toolbar controls sit in grouped
-rows beneath it (`.admin-controls`, [inputs, search, and filters](../patterns/controls.md#inputs-search-and-filters)). The task record keeps
+Every section keeps one header rhythm: the section's name and its guide mark
+own the first row, and its filters and toolbar controls sit in grouped rows
+beneath it (`.admin-controls`, [inputs, search, and filters](../patterns/controls.md#inputs-search-and-filters)). The task record keeps
 segmented views, search, selects, and the primary Add task on one compact
 controls row that wraps deliberately at narrow widths. Overview stays quiet meta
 only; Settings gives each field group its own gutter section instead of a
 header. Insights is the deliberate exception to the card title row: its range
 and person controls sit in one toolbar above the instrument, and the matrix
-owns its measure strip; the masthead still owns the page title and purpose.
+owns its measure strip; the masthead still owns the page title.
 
 ## Cached state
 

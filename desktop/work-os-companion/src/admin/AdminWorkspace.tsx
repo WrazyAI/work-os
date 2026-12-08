@@ -24,13 +24,13 @@ import type { AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import "../insight-dashboard.css";
 import "./admin.css";
 
-export const ADMIN_SECTIONS: Record<AdminSection, { title: string; purpose?: string }> = {
-  overview: { title: "Overview", purpose: "What is happening across the workspace right now." },
-  people: { title: "People", purpose: "Roster, schedules, and each teammate's recent record." },
-  tasks: { title: "Tasks", purpose: "The workspace task record and what is still open." },
-  review: { title: "EOD Review", purpose: "Submitted end-of-day reports and the decision they need." },
-  payroll: { title: "Payroll", purpose: "Review recorded evidence and approve payable hours." },
-  insights: { title: "Insights", purpose: "Recorded outcomes and activity context across the selected range." },
+export const ADMIN_SECTIONS: Record<AdminSection, { title: string }> = {
+  overview: { title: "Overview" },
+  people: { title: "People" },
+  tasks: { title: "Tasks" },
+  review: { title: "EOD Review" },
+  payroll: { title: "Payroll" },
+  insights: { title: "Insights" },
   evidence: { title: "Evidence" },
   settings: { title: "Settings" },
 };
@@ -246,23 +246,25 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
       <div className="stage admin-stage">
         <header className="masthead admin-masthead">
           <div className="admin-masthead-copy">
-            <div className="masthead-title-row"><h1>{meta.title}</h1></div>
+            <div className="masthead-title-row">
+              <h1>{meta.title}</h1>
+              {session.role === "admin" && guideView && onOpenGuide ? (
+                <button
+                  type="button"
+                  className="icon guide-launch"
+                  title={`How ${meta.title} works`}
+                  aria-label={`How ${meta.title} works`}
+                  onClick={() => onOpenGuide(guideView)}
+                >
+                  <CircleHelp size={14} aria-hidden />
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="mast-actions">
             {openOtto ? (
               <button type="button" className="admin-switch admin-ask-otto" onClick={openOtto}>
                 <MessageCircle size={14} aria-hidden /> Ask Otto
-              </button>
-            ) : null}
-            {session.role === "admin" && guideView && onOpenGuide ? (
-              <button
-                type="button"
-                className="icon guide-launch"
-                title={`How ${meta.title} works`}
-                aria-label={`How ${meta.title} works`}
-                onClick={() => onOpenGuide(guideView)}
-              >
-                <CircleHelp size={17} />
               </button>
             ) : null}
             {session.personId ? (
@@ -293,9 +295,6 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
               </button>
             ) : null}
           </div>
-          {/* One calm header: the page's purpose sits inside the masthead
-              block, directly under its title, instead of under the rule. */}
-          {session.role === "admin" && meta.purpose ? <p className="admin-purpose">{meta.purpose}</p> : null}
         </header>
         <div id="work-os-main" className="skip-target" tabIndex={-1} />
         <main className="page admin-page">

@@ -24,9 +24,10 @@ there is never more than one guide per page.
   visit that is skipped because another
   overlay owns the screen, because onboarding is incomplete, or because flags
   could not be loaded is not marked seen and is re-evaluated on the next visit.
-- **Any time** — one icon-only `?` control in the masthead (accessible name
-  `How <page> works`) reopens the guide for the page on screen. Reopening by
-  hand does not consume an unseen guide; acknowledgement happens on dismissal.
+- **Any time** — one small icon-only `?` beside the page title in the masthead
+  (accessible name `How <page> works`) reopens the guide for the page on
+  screen. Reopening by hand does not consume an unseen guide; acknowledgement
+  happens on dismissal.
 - **The film** — the modal's illustration is film of the real companion: one clip
   per numbered step, shot by `scripts/shoot-guide-films.mjs`. The gates and the
   shape are the contract:
@@ -95,7 +96,8 @@ there is never more than one guide per page.
   and the tour stays available from Settings whatever the flag says.
 - **Administration** — the seven administration sections carry the same guide
   contract with their own keys (`admin_overview` … `admin_settings`): one
-  first-visit pass per section, the masthead `?` replays it, and the first
+  first-visit pass per section, the `?` beside the section title replays it,
+  and the first
   administration guide offers the workspace tour, which walks the seven
   sections in order and moves the real workspace. Every administration page is
   filmed like the employee pages — shot through the admin-shell fixtures boot —
