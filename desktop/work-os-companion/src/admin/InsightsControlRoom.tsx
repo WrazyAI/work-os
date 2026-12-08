@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, FileCheck2, Gauge, Minus, Target, TriangleAlert, Users } from "lucide-react";
+import { AppWindow, ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, Clock3, FileCheck2, Gauge, MessageSquareText, Minus, Target, TriangleAlert, Users } from "lucide-react";
 import { PlanReliability, type ReliabilityRow } from "../InsightCharts";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { ShareBars, StackedTimeBars } from "./charts";
@@ -491,10 +491,25 @@ export default function InsightsControlRoom({
                         </Fragment>
                       );
                     })}
+                    <div className="control-matrix-sum-label">Range total</div>
+                    {buckets.map((bucket) => {
+                      const total = scopedPeople.reduce((sum, person) => sum + valueFor(bucketFacts(person.personId, bucket), measure), 0);
+                      return <div key={`sum-${bucket.key}`} className="control-matrix-sum">{measure === "observedMinutes" ? formatMinutes(total) : total}</div>;
+                    })}
+                    <div className="control-matrix-grand">
+                      {measure === "observedMinutes"
+                        ? formatMinutes(scopedPeople.reduce((sum, person) => sum + buckets.reduce((bucketSum, bucket) => bucketSum + valueFor(bucketFacts(person.personId, bucket), measure), 0), 0))
+                        : scopedPeople.reduce((sum, person) => sum + buckets.reduce((bucketSum, bucket) => bucketSum + valueFor(bucketFacts(person.personId, bucket), measure), 0), 0)}
+                    </div>
                   </div>
                 </div>
                 <div className="control-matrix-foot">
-                  <span className="control-key"><i style={{ background: "var(--inset)" }} /> 0 <i style={{ background: measureMeta.ink }} /> {measureMeta.kind === "minutes" ? formatMinutes(max) : max} {measureMeta.noun}</span>
+                  <span className="control-key">
+                    <span>0</span>
+                    <i className="control-key-ramp" style={{ "--matrix-ink": measureMeta.ink } as CSSProperties} />
+                    <span>{measureMeta.kind === "minutes" ? formatMinutes(max) : max}</span>
+                    <span>{measureMeta.noun}</span>
+                  </span>
                   <span className="control-hint">Hover or focus a cell for session time, outcomes, updates, EOD, and evidence.</span>
                 </div>
                 <p className="control-matrix-note">Session time runs clock-in to clock-out, minus pauses. It is not app/site tracking, and it is never a productivity score. Evidence counts recorded rows, not minutes.</p>
@@ -502,15 +517,15 @@ export default function InsightsControlRoom({
 
               <aside className="control-rail">
                 <section>
-                  <h2>Needs a look</h2>
+                  <h2><TriangleAlert size={12} aria-hidden />Needs a look</h2>
                   <AttentionList items={data.notes.attention} />
                 </section>
                 <section>
-                  <h2>Update mix</h2>
+                  <h2><MessageSquareText size={12} aria-hidden />Update mix</h2>
                   <ShareBars ariaLabel="Recorded updates by kind" items={data.updateKinds.map((kind) => ({ label: statusLabel(kind.kind), value: kind.count }))} />
                 </section>
                 <section>
-                  <h2>Next</h2>
+                  <h2><ArrowRight size={12} aria-hidden />Next</h2>
                   <NextList items={data.notes.nextFocus} />
                 </section>
                 <p className="control-freshness">Generated {relativeTime(data.freshness.generatedAt)} · activity context is never a score.</p>
@@ -519,7 +534,7 @@ export default function InsightsControlRoom({
 
             <div className="control-lower">
               <section>
-                <header className="control-section-head"><div><h2>Time worked</h2><p>Observed session time per day, split by teammate.</p></div></header>
+                <header className="control-section-head"><div><h2><Clock3 size={14} aria-hidden />Time worked</h2><p>Observed session time per day, split by teammate.</p></div></header>
                 <div className="control-chart">
                   <StackedTimeBars
                     ariaLabel={`Observed session time per day for ${rangeLabel(data)}, split by teammate`}
@@ -529,7 +544,7 @@ export default function InsightsControlRoom({
                 </div>
               </section>
               <section>
-                <header className="control-section-head"><div><h2>Plan reliability</h2><p>Recorded ratios from the plan and the task record.</p></div></header>
+                <header className="control-section-head"><div><h2><Target size={14} aria-hidden />Plan reliability</h2><p>Recorded ratios from the plan and the task record.</p></div></header>
                 <PlanReliability rows={reliabilityRows(data, derived)} />
                 <p className="control-quiet">Ratios are facts from the record, never targets set for a person.</p>
               </section>
@@ -537,7 +552,7 @@ export default function InsightsControlRoom({
 
             <section className="control-table-section">
               <header className="control-section-head">
-                <div><h2>Person record</h2><p>Outcomes, timeliness, evidence, and the last recorded activity.</p></div>
+                <div><h2><Users size={14} aria-hidden />Person record</h2><p>Outcomes, timeliness, evidence, and the last recorded activity.</p></div>
                 <span>{derived.people.length} people</span>
               </header>
               <div className="control-table-wrap">
@@ -565,7 +580,7 @@ export default function InsightsControlRoom({
 
             <section className="control-context">
               <header className="control-section-head">
-                <div><h2>App and site context</h2><p>Where the tracked app/site time went. Not session time.</p></div>
+                <div><h2><AppWindow size={14} aria-hidden />App and site context</h2><p>Where the tracked app/site time went. Not session time.</p></div>
               </header>
               <div className="control-context-grid">
                 <ShareBars ariaLabel="Tracked app and site minutes, strongest first" items={data.topApps.map((app) => ({ label: app.name, value: Math.round(app.minutes), note: "minutes" }))} />

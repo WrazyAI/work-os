@@ -847,6 +847,13 @@
       "summary": "Admin Overview reads as one instrument: the daily chart names its scale and follows the selected measure, observed time names its minute scale, and the live, people, and decision rows have more room.",
       "verification": "Branch codex/desktop-dashboard-polish. Overview render and admin primitive tests 14 passed; full Companion Vitest 256 files / 2,245 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 1440 light/dark and 1000 narrow, including the Updates measure switch.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-admin-insights-control-polish",
+      "type": "feature",
+      "summary": "Admin Insights is easier to scan: the people-by-time matrix is denser, totals each day or week, and the record table aligns every number for comparison.",
+      "verification": "Branch codex/desktop-dashboard-polish. Companion Vitest 256 files / 2,245 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 7d, 30d, 90d at 1440 light/dark and 1000 narrow; the matrix totals row, scale ramp, and aligned record table hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

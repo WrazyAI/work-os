@@ -50,10 +50,11 @@ the people × days/weeks matrix.
 
 - **Matrix measures.** Session time (default), outcomes, updates, and evidence.
   A cell is the selected measure for one teammate in one day (7d) or one
-  Monday-based week (30/90d). Session time is clock-in to clock-out minus
-  pauses; it is not app/site tracking and never a productivity score. Outcomes
-  are completed task outcomes, updates are recorded check-ins, and evidence
-  counts output + activity evidence rows.
+  Monday-based week (30/90d). The footer totals each bucket and the range for
+  the active measure. Session time is clock-in to clock-out minus pauses; it is
+  not app/site tracking and never a productivity score. Outcomes are completed
+  task outcomes, updates are recorded check-ins, and evidence counts output +
+  activity evidence rows.
 - **Exact facts.** The row header keeps the teammate's range outcomes and
   commitment rate; the right total is the selected measure's total over the
   displayed buckets. Hovering or focusing a cell always shows the full record
