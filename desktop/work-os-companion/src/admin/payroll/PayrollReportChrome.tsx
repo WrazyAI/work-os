@@ -60,7 +60,7 @@ const SEGMENTS = [
   { key: "break", field: "break", label: "Unpaid break", color: "var(--chart-3)" },
   { key: "inactivity", field: "inactivity", label: "Inactivity", color: "var(--chart-2)" },
   { key: "held", field: "held", label: "Held", color: "var(--warning)" },
-  { key: "outside", field: "outside", label: "Outside", color: "var(--chart-5)" },
+  { key: "outside", field: "outside", label: "Outside", color: "var(--chart-8)" },
   { key: "manual", field: "manualExcluded", label: "Manual", color: "var(--chart-7)" },
 ] as const;
 
@@ -207,6 +207,9 @@ export function PayrollDayChart({ days, timezone }: { days: PayrollDayResult[]; 
         }}
         onPointerLeave={(event) => {
           if (event.pointerType !== "mouse") return;
+          // Keyboard focus owns the selection; leaving with the pointer must
+          // not erase the day an arrow-key reader landed on.
+          if (document.activeElement === event.currentTarget) return;
           setActive(null);
           setAnnouncement("");
         }}
@@ -258,24 +261,35 @@ export function PayrollReportTabs({ items }: { items: PayrollReportSection[] }) 
   useEffect(() => {
     const sections = items.map((item) => document.getElementById(item.id)).filter((section): section is HTMLElement => Boolean(section));
     if (!sections.length) return;
+    // The installed desktop shell scrolls `.window-chrome-content`; the browser
+    // preview scrolls the document. Use the real container when it is active.
+    const shell = document.querySelector<HTMLElement>(".window-chrome-content");
+    const scroller = shell && shell.scrollHeight > shell.clientHeight ? shell : null;
+    const target: HTMLElement | Window = scroller ?? window;
     let frame = 0;
     const update = () => {
       frame = 0;
-      const line = window.scrollY + 150;
+      const viewportTop = scroller ? scroller.getBoundingClientRect().top : 0;
+      const line = 150;
       let next = sections[0].id;
       for (const section of sections) {
-        const top = section.getBoundingClientRect().top + window.scrollY;
+        const top = section.getBoundingClientRect().top - viewportTop;
         if (top <= line) next = section.id;
       }
-      setActive(next);
+      // A short final section may never reach the reading line. At the end of
+      // the report its tab must still win over the section above it.
+      const atEnd = scroller
+        ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4
+        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
+      setActive(atEnd ? sections[sections.length - 1].id : next);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(update);
     };
     update();
-    window.addEventListener("scroll", onScroll, { passive: true });
+    target.addEventListener("scroll", onScroll, { passive: true });
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      target.removeEventListener("scroll", onScroll);
       if (frame) cancelAnimationFrame(frame);
     };
     // The key is the stable identity of the section list; the items array is rebuilt each render.

@@ -254,15 +254,15 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   const reportSections = useMemo(() => {
     const sections: Array<{ id: string; label: string; count?: number }> = [
       { id: "payroll-hours", label: "Hours" },
-      { id: "payroll-findings", label: "Findings", count: attention.length },
-      { id: "payroll-excluded", label: "Excluded", count: excludedCount },
+      { id: "payroll-findings", label: "Findings", count: findings.isSuccess ? attention.length : undefined },
+      { id: "payroll-excluded", label: "Excluded", count: findings.isSuccess ? excludedCount : undefined },
     ];
     if (framed.length) sections.push({ id: "payroll-evidence", label: "Evidence", count: framed.length });
-    sections.push({ id: "payroll-daily", label: "Daily", count: dayItems.length });
+    sections.push({ id: "payroll-daily", label: "Daily", count: days.isSuccess ? dayItems.length : undefined });
     if (record.briefs.length) sections.push({ id: "payroll-briefs", label: "Briefs", count: record.briefs.length });
     if (appItems.length) sections.push({ id: "payroll-apps", label: "Apps", count: appItems.length });
     return sections;
-  }, [attention.length, excludedCount, dayItems.length, framed.length, record.briefs.length, appItems.length]);
+  }, [attention.length, excludedCount, dayItems.length, framed.length, record.briefs.length, appItems.length, findings.isSuccess, days.isSuccess]);
   const jumpTo = (id: string) => {
     const section = document.getElementById(id);
     if (!section) return;
@@ -358,13 +358,13 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
                 </div>
                 <div className="payroll-hero-facts" aria-label="Report facts">
                   <button type="button" className="payroll-fact" onClick={() => jumpTo("payroll-findings")}>
-                    <span>Flags</span><b>{allFindings.length}</b><small>{attention.length} need attention</small>
+                    <span>Flags</span><b>{findings.isSuccess ? allFindings.length : "—"}</b><small>{findings.isSuccess ? `${attention.length} need attention` : findings.error ? "Unavailable" : "Loading findings"}</small>
                   </button>
                   <button type="button" className="payroll-fact" onClick={() => jumpTo("payroll-excluded")}>
-                    <span>Excluded</span><b>{excludedCount}</b><small>{formatMinutes(excludedMinutes)} removed</small>
+                    <span>Excluded</span><b>{findings.isSuccess ? excludedCount : "—"}</b><small>{findings.isSuccess ? `${formatMinutes(excludedMinutes)} removed` : findings.error ? "Unavailable" : "Loading rules"}</small>
                   </button>
                   <button type="button" className="payroll-fact" onClick={() => jumpTo("payroll-daily")}>
-                    <span>Days</span><b>{dayItems.length}</b><small>with a daily record</small>
+                    <span>Days</span><b>{days.isSuccess ? dayItems.length : "—"}</b><small>{days.isSuccess ? "with a daily record" : days.error ? "Unavailable" : "Loading days"}</small>
                   </button>
                 </div>
               </header>
@@ -380,7 +380,9 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
                   {stack.map((row) => <span key={row.key}><b style={{ background: row.color }} />{row.label} {formatMinutes(row.minutes)}</span>)}
                 </div>
               </div>
-              <PayrollDayChart days={dayItems} timezone={record.period.timezone} />
+              {days.isPending ? <p className="payroll-report-empty-line">Loading daily hours…</p>
+                : days.error ? <p className="payroll-report-empty-line">Daily hours could not be loaded.</p>
+                  : <PayrollDayChart days={dayItems} timezone={record.period.timezone} />}
             </section>
 
             <PayrollReportTabs items={reportSections} />
@@ -391,9 +393,10 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
                   <p className="payroll-eyebrow">Review queue</p>
                   <h3 id="payroll-findings-title">Needs attention</h3>
                 </div>
-                <p>{attention.length} of {allFindings.length} flags require a person.</p>
+                <p>{findings.isSuccess ? `${attention.length} of ${allFindings.length} flags require a person.` : findings.error ? "Findings unavailable." : "Loading findings…"}</p>
               </header>
               {findings.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void cache.invalidateQueries({ queryKey: keys })}>Retry</AdminButton>}>Findings could not be loaded. {findings.error.message}</Notice> : null}
+              {findings.isPending ? <AdminRowsSkeleton label="Loading findings" rows={2} /> : null}
               {decide.error ? <Notice tone="err">{decide.error.message}</Notice> : null}
               {attention.length ? <div className="payroll-attention">
                 {attention.slice(firstAttention, lastAttention).map((finding, index) => <section className="payroll-attention-row" key={finding.id}>
@@ -421,7 +424,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
                       ) : null}
                   </div>
                 </section>)}
-              </div> : <p className="payroll-report-empty-line">Nothing needs a decision on this page.</p>}
+              </div> : findings.isSuccess ? <p className="payroll-report-empty-line">Nothing needs a decision on this page.</p> : null}
               {attention.length > pageSize ? <div className="payroll-pager">
                 <AdminButton disabled={firstAttention === 0} onClick={() => setAttentionPage(firstAttention / pageSize - 1)}>Previous findings</AdminButton>
                 <span role="status">Showing {firstAttention + 1}–{lastAttention} of {attention.length} findings needing attention</span>
@@ -436,20 +439,22 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
                   <p className="payroll-eyebrow">Rules</p>
                   <h3 id="payroll-excluded-title">Excluded by rule</h3>
                 </div>
-                <p>{excludedCount} intervals · {formatMinutes(excludedMinutes)} removed from pay</p>
+                <p>{findings.isSuccess ? `${excludedCount} intervals · ${formatMinutes(excludedMinutes)} removed from pay` : findings.error ? "Exclusions unavailable" : "Loading exclusions"}</p>
               </header>
-              <ExcludedGroup title="Continuous inactivity · 3 minutes or more"
-                detail="Zero activity for 3 minutes or more is excluded unless meeting, training, reading, or work evidence covers it."
-                findings={inactivity} onFrame={setFrameFinding} formatTime={time} empty="No inactivity intervals were excluded." />
-              <ExcludedGroup title="Unpaid break"
-                detail="Break time never counts as work. Worktivity captures no screenshots during a break."
-                findings={breaks} onFrame={setFrameFinding} formatTime={time} collapsed empty="No break intervals were excluded." />
-              <ExcludedGroup title="Outside the eligible window"
-                detail="Recorded time before the shift or after its grace end is never payable."
-                findings={outside} onFrame={setFrameFinding} formatTime={time} empty="No outside-window intervals were excluded." />
-              {otherExcluded.length ? <ExcludedGroup title="Other rule exclusions"
-                detail="These intervals were removed by a payroll rule and do not need a decision."
-                findings={otherExcluded} onFrame={setFrameFinding} formatTime={time} empty="No other rule exclusions." /> : null}
+              {findings.isSuccess ? <>
+                <ExcludedGroup title="Continuous inactivity · 3 minutes or more"
+                  detail="Zero activity for 3 minutes or more is excluded unless meeting, training, reading, or work evidence covers it."
+                  findings={inactivity} onFrame={setFrameFinding} formatTime={time} empty="No inactivity intervals were excluded." />
+                <ExcludedGroup title="Unpaid break"
+                  detail="Break time never counts as work. Worktivity captures no screenshots during a break."
+                  findings={breaks} onFrame={setFrameFinding} formatTime={time} collapsed empty="No break intervals were excluded." />
+                <ExcludedGroup title="Outside the eligible window"
+                  detail="Recorded time before the shift or after its grace end is never payable."
+                  findings={outside} onFrame={setFrameFinding} formatTime={time} empty="No outside-window intervals were excluded." />
+                {otherExcluded.length ? <ExcludedGroup title="Other rule exclusions"
+                  detail="These intervals were removed by a payroll rule and do not need a decision."
+                  findings={otherExcluded} onFrame={setFrameFinding} formatTime={time} empty="No other rule exclusions." /> : null}
+              </> : findings.isPending ? <AdminRowsSkeleton label="Loading exclusions" rows={2} /> : <p className="payroll-report-empty-line">Exclusions could not be loaded.</p>}
             </section>
 
             {framed.length ? <section className="panel payroll-report-card payroll-report-section" id="payroll-evidence" aria-labelledby="payroll-evidence-title">
@@ -480,7 +485,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
               <span className="sr-only" role="status">{days.isPending ? "Loading daily evidence" : ""}</span>
               {days.isPending ? <AdminRowsSkeleton label="Loading daily evidence" rows={3} /> : null}
               {days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>{days.error.message}</Notice> : null}
-              {dayItems.length === 0 ? <p className="payroll-report-empty-line">No daily records were saved.</p> : null}
+              {days.isSuccess && dayItems.length === 0 ? <p className="payroll-report-empty-line">No daily records were saved.</p> : null}
               <div className="payroll-day-list-head" aria-hidden="true">
                 <span>Date</span><span>Payable</span><span>Recorded</span><span>Excluded</span><span />
               </div>

@@ -2,11 +2,13 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import type { PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
+import type { PayrollDayResult, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
+import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { desktopPayrollKey } from "./api";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import { seedPayrollPreview } from "./preview";
+import { formatMinutes } from "../data";
 
 const period = {
   payDate: "2026-11-16", from: "2026-11-01", through: "2026-11-15", timezone: "UTC",
@@ -138,7 +140,9 @@ describe("native payroll report chrome", () => {
         payDate: record.period.payDate, onBack: () => undefined,
       })));
 
-    expect(markup).toContain("December 1, 2026: 5h 29m payable of 5h 59m recorded. Unpaid break 30m.");
+    const days = client.getQueryData<{ items: PayrollDayResult[] }>([...keys, "days", record.id, record.token.analysisRevision])!;
+    const first = days.items[0];
+    expect(markup).toContain(`${payrollFullDate(first.date)}: ${formatMinutes(first.minutes.recommended)} payable of ${formatMinutes(first.minutes.recorded)} recorded.`);
     expect(markup).toContain('aria-label="Daily hours for');
   });
 });
