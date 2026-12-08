@@ -1817,11 +1817,6 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
     gap: 8px;
   }
 
-  .payroll-day-value:nth-child(2),
-  .payroll-day-list-head > span:nth-child(2) {
-    display: none;
-  }
-
   .payroll-rule-row {
     grid-template-columns: minmax(0, 1fr) auto;
   }
