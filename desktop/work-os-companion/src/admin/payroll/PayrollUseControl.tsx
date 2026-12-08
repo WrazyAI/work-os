@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { CheckCircle2, CircleSlash, Clock3 } from "lucide-react";
 import { payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollUsageView } from "@wrazy/work-os-shared/payroll/usage";
 import type { PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
@@ -11,8 +12,10 @@ export function PayrollUseControl({ record, onAttest, busy }: {
   const usage = record.usage;
   const [asking, setAsking] = useState<PayrollUsageStatus | null>(null);
   const view = payrollUsageView(record);
+  const Icon = view.tone === "ok" ? CheckCircle2 : view.tone === "warn" ? Clock3 : CircleSlash;
   return <section className="payroll-use" aria-label="Payroll use">
     <div className="payroll-use-summary">
+      <span className="payroll-use-icon" data-tone={view.tone}><Icon size={14} aria-hidden /></span>
       <span className="payroll-label">Payroll use</span>
       <span className="payroll-use-status" data-tone={view.tone}>{view.label}</span>
       <span className="payroll-use-note">

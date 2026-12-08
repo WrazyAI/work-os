@@ -1,3 +1,4 @@
+import { Gauge, TriangleAlert, Wallet } from "lucide-react";
 import type { PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
 import { AdminCard } from "../ui";
 
@@ -24,7 +25,7 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
   const currentIndex = activeIndex < 0 ? PHASES.length - 1 : activeIndex;
   const percent = progress.days > 0 ? Math.min(100, Math.round((progress.daysDone / progress.days) * 100)) : null;
   const rebuilding = record.token.analysisRevision > 0;
-  return <AdminCard title={failed ? "Analysis interrupted" : canceled ? "Analysis canceled" : rebuilding ? "New draft in progress" : "Audit in progress"}
+  return <AdminCard icon={Gauge} title={failed ? "Analysis interrupted" : canceled ? "Analysis canceled" : rebuilding ? "New draft in progress" : "Audit in progress"}
     detail={failed || canceled ? undefined : rebuilding ? "The previous revision stays hidden until this draft is ready." : "Reading evidence and building the payroll review."}>
     <div className="payroll-native-progress" role="status" aria-live="polite">
       <p>{message}</p>
@@ -54,13 +55,13 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
 
 export function PayrollAuditSkeleton() {
   return <div className="payroll-native-skeleton" aria-busy="true" aria-label="Building payroll review">
-    <AdminCard title="Hours" detail="Recorded time reconciled against the schedule and evidence.">
+    <AdminCard icon={Wallet} title="Hours" detail="Recorded time reconciled against the schedule and evidence.">
       <div className="payroll-native-skeleton-hours">
         <div><i className="payroll-native-skeleton-line short" /><i className="payroll-native-skeleton-line title" /><i className="payroll-native-skeleton-line" /></div>
         <div><i className="payroll-native-skeleton-line" /><div className="payroll-native-skeleton-stats">{[0, 1, 2].map((item) => <i key={item} />)}</div></div>
       </div>
     </AdminCard>
-    <AdminCard title="Needs attention" detail="Loading findings">
+    <AdminCard icon={TriangleAlert} title="Needs attention" detail="Loading findings">
       {[0, 1, 2, 3].map((row) => <div className="payroll-native-skeleton-row" key={row}>
         <div><i className="payroll-native-skeleton-line short" /><i className="payroll-native-skeleton-line" /><i className="payroll-native-skeleton-line" /></div>
         <i className="payroll-native-skeleton-button" />

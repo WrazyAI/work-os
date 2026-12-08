@@ -1,12 +1,12 @@
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ArrowRight, Camera } from "lucide-react";
+import { ArrowLeft, AppWindow, CalendarDays, Camera, CheckCircle2, CircleSlash, Clock3, Coffee, FileText, Flag, MessageSquareText, ReceiptText, ShieldCheck, Timer, TriangleAlert, Wallet } from "lucide-react";
 import type { PayrollFinding, PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollCorrectionOptions, type PayrollCorrectionCode } from "@wrazy/work-os-shared/payroll/corrections";
 import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
-import { AdminButton, AdminCard, AdminControls, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, SelectField } from "../ui";
+import { AdminButton, AdminCard, AdminRowsSkeleton, Drawer, Notice, Pill, SelectField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { groupBreakFindings } from "@wrazy/work-os-shared/payroll/break-groups";
 import { PayrollAuditSkeleton, PayrollProgress } from "./PayrollProgress";
@@ -31,6 +31,21 @@ const FINDING_LABELS: Record<PayrollFinding["kind"], string> = {
   timezone_changed: "Time zone changed",
   source_conflict: "Source conflict",
 };
+
+const FINDING_ICONS: Partial<Record<PayrollFinding["kind"], typeof Flag>> = {
+  inactivity: Timer,
+  break: Coffee,
+  outside_window: CalendarDays,
+  unverified_gap: ShieldCheck,
+  low_evidence: ShieldCheck,
+  no_schedule: CalendarDays,
+  no_session: Clock3,
+  timezone_changed: Clock3,
+};
+
+function findingIcon(kind: PayrollFinding["kind"]) {
+  return FINDING_ICONS[kind] ?? Flag;
+}
 
 type Intent = { kind: "approve" } | { kind: "reopen" };
 type FindingAction = "payable" | "excluded" | "acknowledged" | "corrected";
@@ -241,21 +256,36 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
       <PayrollUseControl record={record} onAttest={applyUsage} busy={usageBusy || writesDisabled || running} />
       {attest.error ? <Notice tone="err">{attest.error.message}</Notice> : null}
     </div> : null}
-    <AdminCard title={name} detail={`${payrollFullDate(record.period.from)} to ${payrollFullDate(record.period.through)}`}
+    <AdminCard icon={ReceiptText} title={name} detail={`${payrollFullDate(record.period.from)} to ${payrollFullDate(record.period.through)}`}
       action={running && record.run
         ? <AdminButton disabled={writesDisabled || cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? "Cancelling…" : "Cancel analysis"}</AdminButton>
         : !record.approval ? <AdminButton disabled={writesDisabled} onClick={onRestart}>{revision > 0 ? "Re-analyze" : "Run audit"}</AdminButton> : undefined}>
       <div className="admin-grid">
-        <AdminControls>
-          <div className="payroll-native-meta">
-            <Pill tone={running ? "info" : record.status === "approved" ? "ok" : record.status === "needs_review" ? "warn" : "neutral"}>
-              {running ? (revision > 0 ? "Re-analyzing" : "Analyzing") : statusLabel(record.status)}
-            </Pill>
-            <span className="admin-quiet">Pay date {payrollFullDate(record.period.payDate)}</span>
-            {!running && record.providerVerifiedAt ? <span className="admin-quiet">Evidence checked {payrollFullDateTime(record.providerVerifiedAt, record.period.timezone)}</span> : null}
-            <span className="admin-quiet">Expires {payrollFullDate(record.retentionExpiresAt)}</span>
+        <div className="payroll-identity">
+          <div className="payroll-identity-facts">
+            <div className="payroll-identity-fact">
+              <span className="payroll-label">Review status</span>
+              <Pill tone={running ? "info" : record.status === "approved" ? "ok" : record.status === "needs_review" ? "warn" : "neutral"}>
+                {running ? (revision > 0 ? "Re-analyzing" : "Analyzing") : statusLabel(record.status)}
+              </Pill>
+            </div>
+            <div className="payroll-identity-fact">
+              <span className="payroll-label">Pay date</span>
+              <b>{payrollFullDate(record.period.payDate)}</b>
+            </div>
+            {!running && record.providerVerifiedAt ? <div className="payroll-identity-fact">
+              <span className="payroll-label">Evidence checked</span>
+              <b>{payrollFullDateTime(record.providerVerifiedAt, record.period.timezone)}</b>
+            </div> : null}
+            <div className="payroll-identity-fact">
+              <span className="payroll-label">Retention</span>
+              <b>Expires {payrollFullDate(record.retentionExpiresAt)}</b>
+            </div>
           </div>
-        </AdminControls>
+          {!running && revision > 0 && record.recapStats ? <p className="payroll-identity-note">
+            {record.recapStats.employeeReviewed} employee reviewed · {record.recapStats.autoApproved} system reviewed · {record.recapStats.pending} pending.
+          </p> : null}
+        </div>
 
         {failed ? <Notice tone="warn">{record.status === "ready"
           ? `The latest re-analysis did not finish. The published analysis is unchanged. ${record.run?.progress.message}`
@@ -263,10 +293,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         {cancel.error ? <Notice tone="err">{cancel.error.message}</Notice> : null}
         {!running && stale ? <Notice tone="warn">{record.approval ? "The approved receipt is unchanged. Evidence changed after approval." : "Evidence changed. Re-analyze before recording decisions."}</Notice> : null}
         {restartError ? <Notice tone="err">{restartError}</Notice> : null}
-        {!running && revision > 0 && record.recapStats ? <>
-          <p className="admin-quiet">{record.recapStats.employeeReviewed} employee reviewed, {record.recapStats.autoApproved} system reviewed, {record.recapStats.pending} pending.</p>
-          {!record.approval && record.recapStats.pending ? <Notice tone="warn">Pending recaps must be settled before approval.</Notice> : null}
-        </> : null}
+        {!running && !record.approval && record.recapStats?.pending ? <Notice tone="warn">Pending recaps must be settled before approval.</Notice> : null}
         {!running && findings.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void cache.invalidateQueries({ queryKey: keys })}>Retry</AdminButton>}>Findings could not be loaded. {findings.error.message}</Notice> : null}
         {!running && days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>Daily evidence could not be loaded. {days.error.message}</Notice> : null}
         {decide.error ? <Notice tone="err">{decide.error.message}</Notice> : null}
@@ -284,64 +311,90 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     {running ? <PayrollAuditSkeleton /> : null}
 
     {revision > 0 && !running ? <>
-      <AdminCard title="Hours" detail="Recorded time reconciled against the schedule and evidence.">
+      <AdminCard icon={Wallet} title="Hours" detail="Recorded time reconciled against the schedule and evidence.">
         <div className="payroll-hours">
-          <div>
+          <div className="payroll-hours-primary">
             <span className="payroll-label">Estimated payable</span>
             <div className="payroll-big">{formatMinutes(record.totals.recommended)} <small>of {formatMinutes(record.totals.recorded)} recorded</small></div>
             <div className="payroll-legend">{stack.map((row) => (
               <span key={row.key}><b style={{ background: row.color }} />{row.label} {formatMinutes(row.minutes)}</span>
             ))}</div>
           </div>
-          <div>
-            <div className="payroll-stack" role="img" aria-label={`Recorded time split: ${stack.map((row) => `${row.label} ${formatMinutes(row.minutes)}`).join(", ")}`}>
-              {stack.map((row) => <i key={row.key} style={{ width: `${(row.minutes / Math.max(1, record.totals.recorded)) * 100}%`, background: row.color }} />)}
+          <div className="payroll-hours-side">
+            <div className="payroll-stack-wrap">
+              <div className="payroll-stack" role="img" aria-label={`Recorded time split: ${stack.map((row) => `${row.label} ${formatMinutes(row.minutes)}`).join(", ")}`}>
+                {stack.map((row) => <i key={row.key} style={{ width: `${(row.minutes / Math.max(1, record.totals.recorded)) * 100}%`, background: row.color }} />)}
+              </div>
+              <div className="payroll-stack-scale"><span>0m</span><span>{formatMinutes(record.totals.recorded)} recorded</span></div>
             </div>
             <div className="payroll-hours-stats">
-              <div><span className="payroll-label">Flags</span><strong>{allFindings.length}</strong><span>{attention.length} need attention</span></div>
-              <div><span className="payroll-label">Excluded</span><strong>{excludedCount}</strong><span>intervals by rule</span></div>
-              <div><span className="payroll-label">Recaps</span><strong>{record.recapStats?.employeeReviewed ?? 0}</strong><span>employee reviewed</span></div>
+              <div className="payroll-stat">
+                <span className="payroll-stat-icon"><Flag size={13} aria-hidden /></span>
+                <div><span className="payroll-label">Flags</span><strong>{allFindings.length}</strong><span>{attention.length} need attention</span></div>
+              </div>
+              <div className="payroll-stat">
+                <span className="payroll-stat-icon"><CircleSlash size={13} aria-hidden /></span>
+                <div><span className="payroll-label">Excluded</span><strong>{excludedCount}</strong><span>intervals by rule</span></div>
+              </div>
+              <div className="payroll-stat">
+                <span className="payroll-stat-icon"><MessageSquareText size={13} aria-hidden /></span>
+                <div><span className="payroll-label">Recaps</span><strong>{record.recapStats?.employeeReviewed ?? 0}</strong><span>employee reviewed</span></div>
+              </div>
             </div>
           </div>
         </div>
         {dayItems.length ? <div className="payroll-day-band">
-          <div className="payroll-day-head"><span className="payroll-label">Payable time by day</span><span>{record.period.timezone}</span></div>
-          <div className="payroll-days" role="img" aria-label="Payable time by day">
-            {dayItems.map((day) => <div className="payroll-day" key={day.date}>
-              <i style={{ height: `${Math.max(3, (day.minutes.recommended / dayMax) * 100)}%` }} />
-              <span>{day.date.slice(-2)}</span>
-            </div>)}
+          <div className="payroll-day-head">
+            <span className="payroll-label">Payable time by day</span>
+            <span className="payroll-day-scale">{formatMinutes(dayMax)} max · {record.period.timezone}</span>
+          </div>
+          <div className="payroll-day-plot">
+            <span className="payroll-day-grid" aria-hidden="true" />
+            <div className="payroll-days" role="img" aria-label="Payable time by day">
+              {dayItems.map((day) => <div className="payroll-day" key={day.date}>
+                <span className="payroll-day-value">{formatMinutes(day.minutes.recommended)}</span>
+                <i style={{ height: `${Math.max(3, (day.minutes.recommended / dayMax) * 100)}%`, background: "var(--chart-1)" }} title={`${payrollFullDate(day.date)} · ${formatMinutes(day.minutes.recommended)} payable`} />
+                <span className="payroll-day-label">{day.date.slice(-2)}</span>
+              </div>)}
+            </div>
           </div>
         </div> : null}
       </AdminCard>
 
-      {!findings.error ? <><AdminCard title="Needs attention" detail={`${attention.length} of ${allFindings.length} flags require a person`}>
+      {!findings.error ? <><AdminCard icon={TriangleAlert} title="Needs attention" detail={`${attention.length} of ${allFindings.length} flags require a person`}>
         {attention.length ? <div className="payroll-attention">
-          {attention.slice(firstAttention, lastAttention).map((finding) => <section className="payroll-attention-row" key={finding.id}>
-            <div>
-              <div className="payroll-finding-title"><h3>{FINDING_LABELS[finding.kind]}</h3>
-                <Pill tone={finding.requiredAction === "correct" ? "err" : "warn"}>{statusLabel(finding.status)}</Pill>
+          {attention.slice(firstAttention, lastAttention).map((finding) => {
+            const Icon = findingIcon(finding.kind);
+            return <section className="payroll-attention-row" key={finding.id}>
+              <span className="payroll-attention-icon"><Icon size={15} aria-hidden /></span>
+              <div className="payroll-attention-main">
+                <div className="payroll-finding-title"><h3>{FINDING_LABELS[finding.kind]}</h3>
+                  <Pill tone={finding.requiredAction === "correct" ? "err" : "warn"}>{statusLabel(finding.status)}</Pill>
+                </div>
+                <p className="admin-quiet">{payrollFullDate(finding.date)} · {range(finding)} · {amount(finding)}</p>
+                <p>{finding.reason}</p>
+                {binaryDecision(finding) ? <p className="admin-quiet">Approve keeps this time payable; reject excludes it.</p> : null}
+                <PayrollSources organizationId={org} reviewId={record.id} citations={finding.citations} labels={record.sourceLabels} />
               </div>
-              <p className="admin-quiet">{payrollFullDate(finding.date)} · {range(finding)} · {amount(finding)}</p>
-              <p>{finding.reason}</p>
-              {binaryDecision(finding) ? <p className="admin-quiet">Approve keeps this time payable; reject excludes it.</p> : null}
-              <PayrollSources organizationId={org} reviewId={record.id} citations={finding.citations} labels={record.sourceLabels} />
-            </div>
-            <div className="payroll-attention-actions">
-              {finding.kind !== "break" && (finding.frameSummaryIds?.length ?? 0) ? <AdminButton onClick={() => setFrameFinding(finding)}>{finding.frameSummaryIds?.length ?? 0} frame{(finding.frameSummaryIds?.length ?? 0) === 1 ? "" : "s"}</AdminButton> : null}
-              {finding.requiredAction === "correct"
-                ? (canDecide
-                  ? <CorrectionPicker finding={finding} busy={deciding?.key === finding.key} onApply={(code) => applyFinding(finding, "corrected", code)} />
-                  : <span className="admin-quiet">Correction is unavailable while this review is read-only.</span>)
-                : canDecide ? (
-                  binaryDecision(finding) ? <>
-                    <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "payable")}>{deciding?.key === finding.key && deciding.action === "payable" ? "Saving…" : "Approve"}</AdminButton>
-                    <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "excluded")}>{deciding?.key === finding.key && deciding.action === "excluded" ? "Saving…" : "Reject"}</AdminButton>
-                  </> : <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "acknowledged")}>{deciding?.key === finding.key ? "Saving…" : "Acknowledge"}</AdminButton>
-                ) : null}
-            </div>
-          </section>)}
-        </div> : <p className="admin-quiet">Nothing needs a decision on this page.</p>}
+              <div className="payroll-attention-actions">
+                {finding.kind !== "break" && (finding.frameSummaryIds?.length ?? 0) ? <AdminButton onClick={() => setFrameFinding(finding)}>{finding.frameSummaryIds?.length ?? 0} frame{(finding.frameSummaryIds?.length ?? 0) === 1 ? "" : "s"}</AdminButton> : null}
+                {finding.requiredAction === "correct"
+                  ? (canDecide
+                    ? <CorrectionPicker finding={finding} busy={deciding?.key === finding.key} onApply={(code) => applyFinding(finding, "corrected", code)} />
+                    : <span className="admin-quiet">Correction is unavailable while this review is read-only.</span>)
+                  : canDecide ? (
+                    binaryDecision(finding) ? <>
+                      <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "payable")}>{deciding?.key === finding.key && deciding.action === "payable" ? "Saving…" : "Approve"}</AdminButton>
+                      <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "excluded")}>{deciding?.key === finding.key && deciding.action === "excluded" ? "Saving…" : "Reject"}</AdminButton>
+                    </> : <AdminButton disabled={deciding?.key === finding.key} onClick={() => applyFinding(finding, "acknowledged")}>{deciding?.key === finding.key ? "Saving…" : "Acknowledge"}</AdminButton>
+                  ) : null}
+              </div>
+            </section>;
+          })}
+        </div> : <div className="payroll-finding-clear">
+          <CheckCircle2 size={17} aria-hidden />
+          <div><b>No flags need a decision</b><span>Every recorded interval is payable or acknowledged.</span></div>
+        </div>}
         {attention.length > pageSize ? <div className="admin-row">
           <AdminButton disabled={firstAttention === 0} onClick={() => setAttentionPage(firstAttention / pageSize - 1)}>Previous findings</AdminButton>
           <span role="status">Showing {firstAttention + 1}–{lastAttention} of {attention.length} findings needing attention</span>
@@ -350,17 +403,17 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         {lowEvidence.length ? <p className="admin-quiet">Low evidence on {lowEvidence.length} {lowEvidence.length === 1 ? "day" : "days"}: {lowEvidence.map((finding) => payrollFullDate(finding.date)).join(", ")}. Review the individual gaps to change payable time.</p> : null}
       </AdminCard>
 
-      <AdminCard title="Excluded by rule" detail={`${excludedCount} intervals · ${formatMinutes(excludedMinutes)} removed from pay`}>
-        <ExcludedGroup title="Continuous inactivity · 3 minutes or more"
+      <AdminCard icon={CircleSlash} title="Excluded by rule" detail={`${excludedCount} intervals · ${formatMinutes(excludedMinutes)} removed from pay`}>
+        <ExcludedGroup icon={Timer} title="Continuous inactivity · 3 minutes or more"
           detail="Zero activity for 3 minutes or more is excluded unless meeting, training, reading, or work evidence covers it."
           findings={inactivity} onFrame={setFrameFinding} formatTime={time} empty="No inactivity intervals were excluded." />
-        <ExcludedGroup title="Unpaid break"
+        <ExcludedGroup icon={Coffee} title="Unpaid break"
           detail="Break time never counts as work. Worktivity captures no screenshots during a break."
           findings={breaks} onFrame={setFrameFinding} formatTime={time} collapsed empty="No break intervals were excluded." />
-        <ExcludedGroup title="Outside the eligible window"
+        <ExcludedGroup icon={CalendarDays} title="Outside the eligible window"
           detail="Recorded time before the shift or after its grace end is never payable."
           findings={outside} onFrame={setFrameFinding} formatTime={time} empty="No outside-window intervals were excluded." />
-        {otherExcluded.length ? <ExcludedGroup title="Other rule exclusions"
+        {otherExcluded.length ? <ExcludedGroup icon={ShieldCheck} title="Other rule exclusions"
           detail="These intervals were removed by a payroll rule and do not need a decision."
           findings={otherExcluded} onFrame={setFrameFinding} formatTime={time} empty="No other rule exclusions." /> : null}
       </AdminCard></> : null}
@@ -375,13 +428,17 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         <p className="admin-quiet">Opening frames records a reason and rechecks consent, expiry, and sensitive-content policy.</p>
       </AdminCard> : null}
 
-      <AdminCard title="Daily evidence" detail={`Times in ${record.period.timezone}`}>
+      <AdminCard icon={CalendarDays} title="Daily evidence" detail={`Times in ${record.period.timezone}`}>
         <span className="sr-only" role="status">{days.isPending ? "Loading daily evidence" : ""}</span>
         {days.isPending ? <AdminRowsSkeleton label="Loading daily evidence" rows={3} /> : null}
         {days.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void days.refetch()}>Retry</AdminButton>}>{days.error.message}</Notice> : null}
         {dayItems.length === 0 ? <p className="admin-quiet">No daily records were saved.</p> : null}
         {dayItems.map((day) => <details className="payroll-native-row" key={day.date}>
-          <summary>{payrollFullDate(day.date)} <small>{formatMinutes(day.minutes.recommended)} recommended</small></summary>
+          <summary>
+            <span className="payroll-evidence-date">{payrollFullDate(day.date)}</span>
+            <span className="payroll-evidence-meter" aria-hidden="true"><i style={{ width: `${Math.max(2, (day.minutes.recommended / dayMax) * 100)}%` }} /></span>
+            <small>{formatMinutes(day.minutes.recommended)} recommended</small>
+          </summary>
           <dl className="payroll-native-totals">
             <div><dt>Recorded</dt><dd>{formatMinutes(day.minutes.recorded)}</dd></div>
             <div><dt>Outside shift</dt><dd>{formatMinutes(day.minutes.outside)}</dd></div>
@@ -398,40 +455,34 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
         </details>)}
       </AdminCard>
 
-      <AdminCard title="Weekly briefs" detail="Grounded in recaps and evidence. This is not a productivity score.">
+      <AdminCard icon={FileText} title="Weekly briefs" detail="Grounded in recaps and evidence. This is not a productivity score.">
         {record.briefs.length ? <div className="payroll-native-stack">{record.briefs.map((brief) => (
           <PayrollWeekBriefCard key={brief.week} organizationId={org} reviewId={record.id} brief={brief} period={record.period} sourceLabels={record.sourceLabels} />
         ))}</div> : <p className="admin-quiet">No recap brief was recorded for this period.</p>}
       </AdminCard>
 
-      <AdminCard title="Apps and sites" detail={appTotal ? `${formatMinutes(Math.round(appTotal / 60_000))} observed · Worktivity · context only` : "App usage unavailable for this period"}>
-        {appItems.length ? <div className="payroll-apps">
+      <AdminCard icon={AppWindow} title="Apps and sites" detail={appTotal ? `${formatMinutes(Math.round(appTotal / 60_000))} observed · Worktivity · context only` : "App usage unavailable for this period"}>
+        {appItems.length ? <>
+          <div className="payroll-app-scale"><span>Share of tracked app time</span><span>{formatMinutes(Math.round(appMax / 60_000))} peak</span></div>
+          <div className="payroll-apps">
           {topApps.map((app, index) => {
             const minutes = Math.round(app.durationMs / 60_000);
-            return <div className="payroll-app-row" key={`${app.name}-${index}`}>
+            return <div className="payroll-app-row" key={`${app.name}-${index}`} title={`${app.name} · ${formatMinutes(minutes)} · ${Math.round((app.durationMs / Math.max(1, appTotal)) * 100)}%`}>
               <span className="payroll-app-name"><b style={{ background: `var(--chart-${(index % 8) + 1})` }} />{app.name}</span>
               <span className="payroll-track"><i style={{ width: `${Math.max(2, (app.durationMs / appMax) * 100)}%`, background: `var(--chart-${(index % 8) + 1})` }} /></span>
               <span className="payroll-app-time">{formatMinutes(minutes)} · {Math.round((app.durationMs / Math.max(1, appTotal)) * 100)}%</span>
             </div>;
           })}
-          {otherApps.length ? <div className="payroll-app-row">
+          {otherApps.length ? <div className="payroll-app-row" title={`Other (${otherApps.length} apps) · ${formatMinutes(Math.round(otherMs / 60_000))} · ${Math.round((otherMs / Math.max(1, appTotal)) * 100)}%`}>
             <span className="payroll-app-name"><b style={{ background: "var(--chart-8)" }} />Other ({otherApps.length} apps)</span>
             <span className="payroll-track"><i style={{ width: `${Math.max(2, (otherMs / appMax) * 100)}%`, background: "var(--chart-8)" }} /></span>
             <span className="payroll-app-time">{formatMinutes(Math.round(otherMs / 60_000))} · {Math.round((otherMs / Math.max(1, appTotal)) * 100)}%</span>
           </div> : null}
-        </div> : <p className="admin-quiet">No app distribution was captured. This does not change payable hours.</p>}
+          </div>
+        </> : <p className="admin-quiet">No app distribution was captured. This does not change payable hours.</p>}
         {record.apps && !record.apps.complete ? <p className="admin-quiet">App coverage is incomplete for this period.</p> : null}
       </AdminCard>
     </> : null}
-
-    {typeof document !== "undefined" ? createPortal(
-      <div className="payroll-askbar">
-        <div className="payroll-askpill" role="group" aria-label="Ask about this report">
-          <span>Ask anything about this report</span>
-          <span className="payroll-soon">Coming soon</span>
-          <button type="button" disabled aria-label="Send (coming soon)"><ArrowRight size={15} /></button>
-        </div>
-      </div>, document.body) : null}
 
     {frameFinding ? <PayrollFrameDialog record={record} finding={frameFinding} onClose={() => setFrameFinding(null)} /> : null}
 
@@ -441,13 +492,21 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
   </>;
 }
 
-function ExcludedGroup({ title, detail, findings, onFrame, formatTime, empty, collapsed = false }: {
-  title: string; detail: string; findings: PayrollFinding[];
+function ExcludedGroup({ icon: Icon, title, detail, findings, onFrame, formatTime, empty, collapsed = false }: {
+  icon: typeof Flag; title: string; detail: string; findings: PayrollFinding[];
   onFrame: (finding: PayrollFinding) => void; formatTime: (ms: number) => string; empty: string; collapsed?: boolean;
 }) {
   const total = findings.reduce((sum, finding) => sum + finding.minutes, 0);
-  const head = <div className="payroll-rule-head"><div><h3>{title}</h3><p>{detail}</p></div><Pill>{findings.length} · {formatMinutes(total)}</Pill></div>;
-  const body = findings.length ? <div className="payroll-rule-table">{findings.map((finding) => {
+  const head = <div className="payroll-rule-head">
+    <div className="payroll-rule-title">
+      <span className="payroll-rule-icon"><Icon size={14} aria-hidden /></span>
+      <div><h3>{title}</h3><p>{detail}</p></div>
+    </div>
+    <Pill>{findings.length} · {formatMinutes(total)}</Pill>
+  </div>;
+  const body = findings.length ? <div className="payroll-rule-table">
+      <div className="payroll-rule-header" aria-hidden="true"><span>Date</span><span>Time</span><span>Minutes</span><span>Evidence</span></div>
+      {findings.map((finding) => {
       const frames = finding.frameSummaryIds ?? [];
       return <div className="payroll-rule-row" key={finding.id}>
         <span>{payrollFullDate(finding.date)}</span>

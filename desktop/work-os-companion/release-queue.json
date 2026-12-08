@@ -861,6 +861,13 @@
       "summary": "Evidence coverage is easier to read: the people-by-day atlas has a full scale, day and range totals, and a clearer 14-day volume pulse with aligned ledger rows.",
       "verification": "Branch codex/desktop-dashboard-polish. Companion Vitest 256 files / 2,246 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 1440 light/dark, 1000 record, and 760 coverage; per-day and range totals, week dividers, sticky columns, and the pulse hold.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-payroll-audit-polish",
+      "type": "feature",
+      "summary": "Payroll is easier to review: the audit list shows each person and state at a glance, the hours card names its scale, and findings, exclusions, daily evidence, briefs, and apps share one clear layout.",
+      "verification": "Branch codex/desktop-dashboard-polish. Focused Payroll render tests 6 passed; full Companion Vitest 256 files / 2,249 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 1440 light/dark, 1000 list and detail, and the rebuilding state; the identity facts, hours scale, day chart, findings, rule tables, daily meters, briefs, and progress rail hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

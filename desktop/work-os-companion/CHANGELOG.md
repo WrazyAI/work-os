@@ -35,6 +35,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Admin Overview is easier to scan: the daily chart names its scale and follows the selected measure, observed time names its minute scale, and the live, people, and decision rows have more room.
 - Admin Insights is easier to scan: the people-by-time matrix is denser, totals each day or week, and the record table aligns every number for comparison.
 - Evidence coverage is easier to read: the people-by-day atlas has a full scale, day and range totals, and a clearer 14-day volume pulse with aligned ledger rows.
+- Payroll is easier to review: the audit list shows each person and state at a glance, the hours card names its scale, and findings, exclusions, daily evidence, briefs, and apps share one clear layout.
 
 ## 0.5.59 — 2026-12-07
 
