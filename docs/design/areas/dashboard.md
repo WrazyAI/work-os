@@ -35,8 +35,9 @@ active day, so the page does not change its shape when the shift starts:
    status, and controls never wrap into a ragged stack beside empty space. The
    instrument's scheduled start and end stay visible under the axis at every
    width. The four counts follow on a hairline row — planned, carried over,
-   overdue, and completed — each opening the view it measures. A zero is a quiet
-   fact, not a control. The focus line is the surface's last row: today's focus,
+   overdue, and completed — each opening the view it measures. Each count carries
+   a quiet measure icon at its trailing edge; the value remains the visual lead.
+   A zero is a quiet fact, not a control. The focus line is the surface's last row: today's focus,
    its provenance, and the next check-in, under the shared pan contract ([task rows and readable overflow](../patterns/task-rows.md#clipped-text)).
    Otto is a restrained mark in the surface, never the reason it is tall.
 2. Margin instruments. This week's completed-task chart and plan reliability,
@@ -76,7 +77,8 @@ composition the web Today page uses:
 3. Counts: completed, open today, overdue, and carried over sit on a full-width
    hairline row with their plain-language detail. Each has a single owner on the
    page and opens the view it measures; a zero is stated quietly and is not a
-   control.
+   control. Each count carries a quiet measure icon at its trailing edge; the
+   value remains the visual lead.
 4. Focus line: today's focus as one line with its provenance and save state;
    a small question-mark control beside provenance reveals the next check-in on
    click. Both help controls support keyboard activation, Escape, and outside
@@ -89,10 +91,13 @@ composition the web Today page uses:
    with Task, Due, and Status tracks; below it, due and status fold into one
    metadata line so the title keeps its width.
 6. Margin instruments: This week's completed-task chart and plan reliability,
-   set as labels on hairlines rather than cards. On wide windows they sit beside
-   the queue; at narrow widths they move below it. They read the same seven-day
-   insights record as the web. An unavailable read leaves the command center and
-   queue intact and shows a quiet empty state in place of the chart.
+   set as labels on hairlines rather than cards. The chart is a smoothed area
+   line with exact daily values in its accessible name; plan reliability puts
+   each recorded percentage on the label line and its counts beneath the track.
+   On wide windows they sit beside the queue; at narrow widths they move below
+   it. They read the same seven-day insights record as the web. An unavailable
+   read leaves the command center and queue intact and shows a quiet empty state
+   in place of the chart.
 7. Otto chat entry: a compact launcher outside page flow. Opening it creates the
    shared bounded chat sheet and must not cover the queue.
 

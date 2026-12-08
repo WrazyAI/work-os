@@ -1,6 +1,7 @@
 import type { PayrollCitationSummary, PayrollPeriod, PayrollWeekBrief } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollBriefText, payrollBriefTitle } from "@wrazy/work-os-shared/payroll/briefs";
 import { payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
+import { Activity, CircleDot, ShieldAlert } from "lucide-react";
 import { PayrollSources } from "./PayrollSources";
 import "./payroll.css";
 
@@ -57,17 +58,17 @@ export function PayrollWeekBriefCard({ organizationId, reviewId, brief, period, 
     </div> : <p className="payroll-brief-summary">{summary || EMPTY_BRIEF_SUMMARY[brief.status]}</p>}
     <PayrollSources organizationId={organizationId} reviewId={reviewId} citations={brief.summaryCitations} labels={sourceLabels} />
     {brief.themes.length ? <section className="payroll-brief-section">
-      <h4>Work observed</h4>
+      <h4><Activity size={13} aria-hidden />Work observed</h4>
       <ul className="payroll-brief-observations">{brief.themes.map((theme, i) => (
         <li className="payroll-brief-observation" key={i}><strong>{payrollBriefText(theme.heading)}</strong><p>{payrollBriefText(theme.detail)}</p><PayrollSources organizationId={organizationId} reviewId={reviewId} citations={theme.citations} labels={sourceLabels} /></li>
       ))}</ul>
     </section> : null}
     {brief.openItems.length ? <section className="payroll-brief-section payroll-brief-open">
-      <h4>Open items</h4>
+      <h4><CircleDot size={13} aria-hidden />Open items</h4>
       <ul>{brief.openItems.map((item, i) => <li key={i}>{payrollBriefText(item.text)}<PayrollSources organizationId={organizationId} reviewId={reviewId} citations={item.citations} labels={sourceLabels} /></li>)}</ul>
     </section> : null}
     {brief.gaps.length ? <section className="payroll-brief-section payroll-brief-limits">
-      <h4>Limits and evidence gaps</h4>
+      <h4><ShieldAlert size={13} aria-hidden />Limits and evidence gaps</h4>
       <ul>{brief.gaps.map((gap, i) => <li className="payroll-brief-limit" key={i}>{payrollBriefText(gap)}</li>)}</ul>
     </section> : null}
   </section>;

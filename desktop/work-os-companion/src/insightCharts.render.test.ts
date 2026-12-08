@@ -118,7 +118,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("Peak day");
     expect((markup.match(/trend-dot/g) ?? []).length).toBe(2);
     expect((markup.match(/class="trend-line"/g) ?? []).length).toBe(0);
-    expect((markup.match(/trend-bar empty/g) ?? []).length).toBe(1);
+    expect((markup.match(/trend-bar is-empty/g) ?? []).length).toBe(1);
   });
 
   it("draws one contiguous line segment for consecutive recorded days", () => {

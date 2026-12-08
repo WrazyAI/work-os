@@ -31,9 +31,10 @@ destination: Outcomes opens Tasks, Updates opens People, Recaps opens Admin Otto
 recaps, and Evidence opens Evidence. The values are counts, never a score.
 
 **Daily shape.** One trend with a four-way measure switch (Outcomes, Updates,
-Recaps, Evidence). Bars are the workday values, and the prior and current
-seven-day means are reference lines. The strip beneath states the best day, the
-fourteen-day mean, days above the mean, and the prior seven-day total. Hover or
+Recaps, Evidence). Bars are the workday values, colored by the selected
+measure, with a named y-axis scale. The prior and current seven-day means are
+reference lines. The strip beneath states the best day, the fourteen-day mean,
+days above the mean, and the prior seven-day total. Hover or
 focus gives the full day regardless of the selected measure — outcomes,
 updates, recaps, evidence, and observed minutes — with exact values in the
 visually hidden table. Arrow keys walk the workdays; `Home` and `End` jump to
@@ -45,10 +46,11 @@ submitted, recaps reviewed, and disputed evidence. The icon action opens People.
 Coverage is provider-confirmed attendance context, never a productivity signal.
 
 **Observed time.** The stacked bar chart of session minutes per workday by
-teammate: clock-in to clock-out minus pauses. It is the workspace's observed-time
-chart, placed once here in the board. The total is the last seven workdays.
-Observed time is distinct from app/site tracking and evidence row counts, and it
-is never a score.
+teammate: clock-in to clock-out minus pauses. A minutes scale frames the plot,
+the stack carries one rounded top edge, and the legend maps every teammate to
+one categorical hue. It is the workspace's observed-time chart, placed once here
+in the board. The total is the last seven workdays. Observed time is distinct
+from app/site tracking and evidence row counts, and it is never a score.
 
 **Today, by person.** The six most active records with status, role, and today's
 outcomes, updates, and evidence. Every row opens the person record. The section

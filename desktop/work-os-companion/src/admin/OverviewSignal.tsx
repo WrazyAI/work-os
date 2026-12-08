@@ -1,5 +1,5 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, Minus, Users } from "lucide-react";
+import { useId, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { Activity, ArrowDownRight, ArrowRight, ArrowUpRight, ChartNoAxesColumn, CheckCircle2, ChevronDown, Clock3, Fingerprint, Gauge, ListChecks, MessageSquareText, Minus, Users } from "lucide-react";
 import { StackedTimeBars } from "./charts";
 import { attendanceLabel, attendanceTone, formatMinutes, relativeTime, shortDate } from "./data";
 import { AdminButton, Avatar, Pill } from "./ui";
@@ -63,11 +63,11 @@ interface Model {
   deck: string;
 }
 
-const METRICS: Array<{ id: MetricKey; label: string; noun: string; action: string }> = [
-  { id: "completed", label: "Outcomes", noun: "completed outcomes", action: "Open Tasks" },
-  { id: "updates", label: "Updates", noun: "recorded updates", action: "Open People" },
-  { id: "recaps", label: "Recaps", noun: "generated recaps", action: "Open Admin Otto recaps" },
-  { id: "evidence", label: "Evidence", noun: "evidence rows", action: "Open Evidence" },
+const METRICS: Array<{ id: MetricKey; label: string; noun: string; action: string; ink: string }> = [
+  { id: "completed", label: "Outcomes", noun: "completed outcomes", action: "Open Tasks", ink: "var(--chart-1)" },
+  { id: "updates", label: "Updates", noun: "recorded updates", action: "Open People", ink: "var(--chart-7)" },
+  { id: "recaps", label: "Recaps", noun: "generated recaps", action: "Open Admin Otto recaps", ink: "var(--chart-4)" },
+  { id: "evidence", label: "Evidence", noun: "evidence rows", action: "Open Evidence", ink: "var(--chart-5)" },
 ];
 
 function plural(value: number, singular: string, pluralForm = `${singular}s`) {
@@ -253,23 +253,54 @@ export function OverviewSignalSkeleton() {
 
 /* --- Chart primitives ---------------------------------------------------- */
 
-const SPARK_WIDTH = 100;
-const SPARK_HEIGHT = 24;
+const SPARK_WIDTH = 120;
+const SPARK_HEIGHT = 34;
 
-function Sparkline({ values }: { values: number[] }) {
+/** One smooth path through every point, with controls clamped to the plot. */
+function sparkPath(points: Array<[number, number]>) {
+  if (points.length < 2) return "";
+  let path = `M${points[0][0].toFixed(1)} ${points[0][1].toFixed(1)}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[index - 1] ?? points[index];
+    const current = points[index];
+    const next = points[index + 1];
+    const after = points[index + 2] ?? next;
+    const control1 = [current[0] + (next[0] - previous[0]) / 6, current[1] + (next[1] - previous[1]) / 6] as const;
+    const control2 = [next[0] - (after[0] - current[0]) / 6, next[1] - (after[1] - current[1]) / 6] as const;
+    path += ` C${control1[0].toFixed(1)} ${Math.max(3, Math.min(SPARK_HEIGHT - 3, control1[1])).toFixed(1)} ${control2[0].toFixed(1)} ${Math.max(3, Math.min(SPARK_HEIGHT - 3, control2[1])).toFixed(1)} ${next[0].toFixed(1)} ${next[1].toFixed(1)}`;
+  }
+  return path;
+}
+
+function Sparkline({ values, color = "var(--chart-ink)" }: { values: number[]; color?: string }) {
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   if (!values.length) return null;
-  const max = Math.max(1, ...values);
+  const max = Math.max(0, ...values);
+  const min = Math.min(...values);
+  const span = max - min || (max === 0 ? 1 : max);
+  const flat = max === min;
   const points = values.map((value, index) => {
     const x = values.length === 1 ? SPARK_WIDTH / 2 : (index / (values.length - 1)) * SPARK_WIDTH;
-    const y = SPARK_HEIGHT - (value / max) * (SPARK_HEIGHT - 3) - 1.5;
-    return `${x.toFixed(2)},${y.toFixed(2)}`;
+    const y = flat
+      ? SPARK_HEIGHT / 2
+      : SPARK_HEIGHT - 3 - ((Math.max(0, value) - min) / span) * (SPARK_HEIGHT - 6);
+    return [x, y] as [number, number];
   });
-  const last = points[points.length - 1]?.split(",").map(Number) ?? [0, 0];
+  const line = sparkPath(points);
+  const area = `${line} L${SPARK_WIDTH} ${SPARK_HEIGHT} L0 ${SPARK_HEIGHT} Z`;
+  const last = points[points.length - 1];
   return (
     <svg className="ovp-spark" viewBox={`0 0 ${SPARK_WIDTH} ${SPARK_HEIGHT}`} preserveAspectRatio="none" aria-hidden="true">
-      <line x1={SPARK_WIDTH / 2} y1="0" x2={SPARK_WIDTH / 2} y2={SPARK_HEIGHT} stroke="var(--line)" strokeWidth="1" strokeDasharray="2 2" vectorEffect="non-scaling-stroke" />
-      <polyline points={points.join(" ")} fill="none" stroke="var(--observed)" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-      <circle cx={last[0]} cy={last[1]} r="2.2" fill="var(--observed)" vectorEffect="non-scaling-stroke" />
+      <defs>
+        <linearGradient id={`ovp-spark-${gradientId}`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.2" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <line x1={SPARK_WIDTH / 2} y1="0" x2={SPARK_WIDTH / 2} y2={SPARK_HEIGHT} stroke="var(--line)" strokeWidth="1" strokeDasharray="2 3" opacity="0.55" vectorEffect="non-scaling-stroke" />
+      <path d={area} style={{ fill: `url(#ovp-spark-${gradientId})` }} />
+      <path d={line} fill="none" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" style={{ stroke: color }} />
+      <circle cx={last[0]} cy={last[1]} r="2.4" strokeWidth="1.4" vectorEffect="non-scaling-stroke" style={{ fill: color, stroke: "var(--paper)" }} />
     </svg>
   );
 }
@@ -288,6 +319,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
   const [announcement, setAnnouncement] = useState("");
   const values = days.map((day) => day[metric]);
   const max = Math.max(1, ...values, ...refs.map((ref) => ref.value));
+  const ink = METRICS.find((item) => item.id === metric)?.ink ?? "var(--chart-ink)";
   const focusAt = (index: number) => {
     const clamped = Math.min(Math.max(index, 0), days.length - 1);
     setActive(clamped);
@@ -302,70 +334,81 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
 
   return (
     <figure className="ovp-chart">
-      <div
-        className="ovp-chart-plot"
-        style={{ height }}
-        tabIndex={0}
-        role="img"
-        aria-label={`${metricLabel} per workday, ${days.length} workdays ending ${shortDate(days[days.length - 1]?.date)}. Use the left and right arrow keys to review each workday. The exact values are listed after the chart.`}
-        onFocus={() => { if (active === null) setActive(days.length - 1); }}
-        onBlur={() => setActive(null)}
-        onMouseLeave={() => setActive(null)}
-        onKeyDown={(event) => {
-          if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); step(1); }
-          if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); step(-1); }
-          if (event.key === "Home") { event.preventDefault(); focusAt(0); }
-          if (event.key === "End") { event.preventDefault(); focusAt(days.length - 1); }
-        }}
-      >
-        <span className="ovp-chart-grid" aria-hidden>
-          {[25, 50, 75].map((tick) => <i key={tick} style={{ bottom: `${tick}%` }} />)}
-        </span>
-        {refs.map((ref) => (
-          <span key={ref.label} className={`ovp-chart-ref is-${ref.kind}`} style={{ bottom: `${(ref.value / max) * 100}%` }} aria-hidden>
-            <i />
-            <b>{ref.label}</b>
-          </span>
-        ))}
-        <span className="ovp-chart-bars" aria-hidden>
-          {days.map((day, index) => (
-            <span
-              key={day.date}
-              className={`ovp-chart-slot${active === index ? " is-active" : ""}`}
-              onMouseEnter={() => setActive(index)}
-            >
-              <i
-                className="ovp-chart-bar"
-                style={{
-                  height: `${values[index] === 0 ? 1.5 : Math.max(4, (values[index] / max) * 100)}%`,
-                  animationDelay: `${Math.min(index * 18, 150)}ms`,
-                }}
-              />
-            </span>
-          ))}
-        </span>
-        {activeDay ? (
-          <span
-            className={`ovp-readout${active !== null && active <= 1 ? " edge-start" : active !== null && active >= days.length - 2 ? " edge-end" : ""}`}
-            style={active !== null && active <= 1 ? { left: 0 } : active !== null && active >= days.length - 2 ? { right: 0 } : { left: `${((Number(active) + 0.5) / days.length) * 100}%` }}
-            aria-hidden
+      <div className="ovp-chart-frame">
+        <div className="ovp-chart-yaxis" style={{ height }} aria-hidden>
+          <span>{max}</span>
+          <span>{Math.round(max / 2)}</span>
+          <span>0</span>
+        </div>
+        <div className="ovp-chart-main">
+          <div
+            className="ovp-chart-plot"
+            style={{ height }}
+            tabIndex={0}
+            role="img"
+            aria-label={`${metricLabel} per workday, ${days.length} workdays ending ${shortDate(days[days.length - 1]?.date)}. Use the left and right arrow keys to review each workday. The exact values are listed after the chart.`}
+            onFocus={() => { if (active === null) setActive(days.length - 1); }}
+            onBlur={() => setActive(null)}
+            onMouseLeave={() => setActive(null)}
+            onKeyDown={(event) => {
+              if (event.key === "ArrowRight" || event.key === "ArrowDown") { event.preventDefault(); step(1); }
+              if (event.key === "ArrowLeft" || event.key === "ArrowUp") { event.preventDefault(); step(-1); }
+              if (event.key === "Home") { event.preventDefault(); focusAt(0); }
+              if (event.key === "End") { event.preventDefault(); focusAt(days.length - 1); }
+            }}
           >
-            <b>{shortDate(activeDay.date)}</b>
-            <span><i />Outcomes<em>{activeDay.completed}</em></span>
-            <span><i />Updates<em>{activeDay.updates}</em></span>
-            <span><i />Recaps<em>{activeDay.recaps}</em></span>
-            <span><i />Evidence<em>{activeDay.evidence}</em></span>
-            <span><i />Observed<em>{formatMinutes(activeDay.minutes)}</em></span>
+            <span className="ovp-chart-grid" aria-hidden>
+              {[25, 50, 75, 100].map((tick) => <i key={tick} style={{ bottom: `${tick}%` }} />)}
+            </span>
+            <span className="ovp-chart-week-divide" aria-hidden />
+            {refs.map((ref) => (
+              <span key={ref.label} className={`ovp-chart-ref is-${ref.kind}`} style={{ bottom: `${(ref.value / max) * 100}%` }} aria-hidden>
+                <i />
+                <b>{ref.label}</b>
+              </span>
+            ))}
+            <span className="ovp-chart-bars" aria-hidden>
+              {days.map((day, index) => (
+                <span
+                  key={day.date}
+                  className={`ovp-chart-slot${active === index ? " is-active" : ""}`}
+                  onMouseEnter={() => setActive(index)}
+                >
+                  <i
+                    className="ovp-chart-bar"
+                    style={{
+                      height: `${values[index] === 0 ? 1.5 : Math.max(4, (values[index] / max) * 100)}%`,
+                      animationDelay: `${Math.min(index * 18, 150)}ms`,
+                      ["--bar-ink" as string]: ink,
+                    } as CSSProperties}
+                  />
+                </span>
+              ))}
+            </span>
+            {activeDay ? (
+              <span
+                className={`ovp-readout${active !== null && active <= 1 ? " edge-start" : active !== null && active >= days.length - 2 ? " edge-end" : ""}`}
+                style={active !== null && active <= 1 ? { left: 0 } : active !== null && active >= days.length - 2 ? { right: 0 } : { left: `${((Number(active) + 0.5) / days.length) * 100}%` }}
+                aria-hidden
+              >
+                <b>{shortDate(activeDay.date)}</b>
+                <span><i />Outcomes<em>{activeDay.completed}</em></span>
+                <span><i />Updates<em>{activeDay.updates}</em></span>
+                <span><i />Recaps<em>{activeDay.recaps}</em></span>
+                <span><i />Evidence<em>{activeDay.evidence}</em></span>
+                <span><i />Observed<em>{formatMinutes(activeDay.minutes)}</em></span>
+              </span>
+            ) : null}
+          </div>
+          <span className="ovp-chart-axis" aria-hidden>
+            {days.map((day, index) => {
+              const parts = axisParts(day.date);
+              const show = index === 0 || index === days.length - 1 || index % 2 === 0;
+              return <i key={day.date}>{show ? <><span className="ovp-axis-month">{parts.month} </span>{parts.day}</> : ""}</i>;
+            })}
           </span>
-        ) : null}
+        </div>
       </div>
-      <span className="ovp-chart-axis" aria-hidden>
-        {days.map((day, index) => {
-          const parts = axisParts(day.date);
-          const show = index === 0 || index === days.length - 1 || index % 2 === 0;
-          return <i key={day.date}>{show ? <><span className="ovp-axis-month">{parts.month} </span>{parts.day}</> : ""}</i>;
-        })}
-      </span>
       <figcaption className="ovp-chart-caption">{caption}</figcaption>
       <table className="ovp-visually-hidden">
         <caption>{metricLabel} per workday with the full daily record</caption>
@@ -510,7 +553,7 @@ function TimeBand({ model }: { model: Model }) {
     <section className="ovp-module ovp-span-12" aria-labelledby="ovp-time-title">
       <div className="ovp-module-head">
         <div>
-          <h3 id="ovp-time-title">Observed time</h3>
+          <h3 id="ovp-time-title"><Clock3 size={14} aria-hidden />Observed time</h3>
           <p>Session time per workday, split by teammate. Clock-in to clock-out minus pauses, never app tracking or a score.</p>
         </div>
         <span className="ovp-chart-total"><b>{formatMinutes(model.recentTotals.minutes)}</b><small>last 7 workdays</small></span>
@@ -546,11 +589,13 @@ function Sources({ data }: { data: AdminOverview }) {
   );
 }
 
-function PulseFact({ label, metric, model, spark, onSelect, action }: {
+function PulseFact({ label, metric, model, spark, icon, sparkColor, onSelect, action }: {
   label: string;
   metric: MetricKey;
   model: Model;
   spark: number[];
+  icon: ReactNode;
+  sparkColor: string;
   onSelect: () => void;
   action: string;
 }) {
@@ -561,15 +606,18 @@ function PulseFact({ label, metric, model, spark, onSelect, action }: {
       onClick={onSelect}
       aria-label={`${label}: ${model.recentTotals[metric]} in the last seven workdays, ${deltaText(model.recentTotals[metric], model.priorTotals[metric])}. ${action}`}
     >
-      <span className="ovp-kicker">{label}</span>
+      <span className="ovp-pulse-label">
+        <span className="ovp-pulse-icon" aria-hidden="true">{icon}</span>
+        <span className="ovp-pulse-label-text">{label}</span>
+      </span>
       <span className="ovp-pulse-main">
         <b>{model.recentTotals[metric]}</b>
-        <Sparkline values={spark} />
       </span>
       <span className="ovp-pulse-foot">
         <Delta current={model.recentTotals[metric]} previous={model.priorTotals[metric]} />
         <small>{Math.round(mean(spark.slice(-7)) * 10) / 10}/day</small>
       </span>
+      <Sparkline values={spark} color={sparkColor} />
     </button>
   );
 }
@@ -606,17 +654,17 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
       </header>
 
       <section className="ovp-pulse" aria-label="The last seven workdays">
-        <PulseFact label="Outcomes" metric="completed" model={model} spark={model.days.map((day) => day.completed)} onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
-        <PulseFact label="Updates" metric="updates" model={model} spark={model.days.map((day) => day.updates)} onSelect={() => onOpenSection("people")} action={METRICS[1].action} />
-        <PulseFact label="Recaps" metric="recaps" model={model} spark={model.days.map((day) => day.recaps)} onSelect={onOpenRecaps} action={METRICS[2].action} />
-        <PulseFact label="Evidence" metric="evidence" model={model} spark={model.days.map((day) => day.evidence)} onSelect={() => onOpenSection("evidence")} action={METRICS[3].action} />
+        <PulseFact label="Outcomes" metric="completed" model={model} spark={model.days.map((day) => day.completed)} icon={<CheckCircle2 size={13} />} sparkColor="var(--chart-1)" onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
+        <PulseFact label="Updates" metric="updates" model={model} spark={model.days.map((day) => day.updates)} icon={<MessageSquareText size={13} />} sparkColor="var(--chart-7)" onSelect={() => onOpenSection("people")} action={METRICS[1].action} />
+        <PulseFact label="Recaps" metric="recaps" model={model} spark={model.days.map((day) => day.recaps)} icon={<Gauge size={13} />} sparkColor="var(--chart-4)" onSelect={onOpenRecaps} action={METRICS[2].action} />
+        <PulseFact label="Evidence" metric="evidence" model={model} spark={model.days.map((day) => day.evidence)} icon={<Fingerprint size={13} />} sparkColor="var(--chart-5)" onSelect={() => onOpenSection("evidence")} action={METRICS[3].action} />
       </section>
 
       <div className="ovp-board">
         <section className="ovp-module ovp-span-8" aria-labelledby="ovp-signal-trend-title">
           <div className="ovp-module-head">
             <div>
-              <h3 id="ovp-signal-trend-title">Daily shape</h3>
+              <h3 id="ovp-signal-trend-title"><ChartNoAxesColumn size={14} aria-hidden />Daily shape</h3>
               <p>{selection.noun} per workday, with the prior and current seven-day means.</p>
             </div>
             <div className="ovp-metric-switch" role="group" aria-label="Choose the trend measure">
@@ -649,7 +697,7 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
         <aside className="ovp-module ovp-span-4" aria-labelledby="ovp-signal-now-title">
           <div className="ovp-module-head">
             <div>
-              <h3 id="ovp-signal-now-title">Right now</h3>
+              <h3 id="ovp-signal-now-title"><Activity size={14} aria-hidden />Right now</h3>
               <p>{counts.onShift} on shift of {counts.people}, {counts.paused} paused.</p>
             </div>
             <button type="button" className="ovp-icon-action" onClick={() => onOpenSection("people")} aria-label="Open People">
@@ -672,7 +720,7 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
         <section className="ovp-module ovp-span-7" aria-labelledby="ovp-signal-people-title">
           <div className="ovp-module-head">
             <div>
-              <h3 id="ovp-signal-people-title">Today, by person</h3>
+              <h3 id="ovp-signal-people-title"><Users size={14} aria-hidden />Today, by person</h3>
               <p>The six most active records, with status and today's counts.</p>
             </div>
             <button type="button" className="ovp-text-action" onClick={() => onOpenSection("people")}>Open People <ArrowRight size={13} aria-hidden /></button>
@@ -701,7 +749,7 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
         <section className="ovp-module ovp-span-5" aria-labelledby="ovp-signal-decisions-title">
           <div className="ovp-module-head">
             <div>
-              <h3 id="ovp-signal-decisions-title">Needs a decision</h3>
+              <h3 id="ovp-signal-decisions-title"><ListChecks size={14} aria-hidden />Needs a decision</h3>
               <p>Every row opens the record that can resolve it.</p>
             </div>
           </div>

@@ -40,6 +40,12 @@
   min-width: 0;
 }
 
+.admin-workspace .admin-masthead h1 {
+  font-size: 34px;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+}
+
 .admin-workspace .mast-actions {
   grid-column: 2;
   grid-row: 1;
@@ -2060,6 +2066,48 @@ body:has(.admin-workspace) .notifications-card {
   min-width: 0;
 }
 
+.admin-stack-frame {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+}
+
+.admin-stack-main {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+
+.admin-stack-yaxis {
+  position: relative;
+  height: 170px;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  text-align: right;
+}
+
+.admin-stack-yaxis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+}
+
+.admin-stack-yaxis span:nth-child(1) {
+  top: 0;
+  transform: none;
+}
+
+.admin-stack-yaxis span:nth-child(2) {
+  top: 50%;
+}
+
+.admin-stack-yaxis span:nth-child(3) {
+  bottom: 0;
+}
+
 .admin-stack,
 .admin-grouped {
   display: flex;
@@ -2068,6 +2116,15 @@ body:has(.admin-workspace) .notifications-card {
   height: 170px;
   padding-top: 4px;
   border-bottom: 1px solid var(--line);
+}
+
+.admin-stack::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), color-mix(in srgb, var(--line) 62%, transparent) calc(25% - 1px), color-mix(in srgb, var(--line) 62%, transparent) 25%);
+  pointer-events: none;
 }
 
 .admin-grouped-col {
@@ -2087,24 +2144,31 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-stack-col {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column-reverse;
   justify-content: flex-start;
   flex: 1;
   height: 100%;
   min-width: 0;
+  border-radius: 6px 6px 0 0;
 }
 
 .admin-stack-col i {
   display: block;
   width: 100%;
-  border-radius: 3px 3px 0 0;
+  border-radius: 0;
   margin-top: 1px;
 }
 
 .admin-stack-col i:first-child {
   border-bottom-left-radius: 3px;
   border-bottom-right-radius: 3px;
+}
+
+.admin-stack-col i:last-child {
+  border-radius: 6px 6px 0 0;
 }
 
 .admin-stack-axis {

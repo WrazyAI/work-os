@@ -100,14 +100,15 @@
 .delta-badge {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-height: 21px;
+  gap: 3px;
+  min-height: 20px;
   border: 0;
   border-radius: 999px;
   padding: 3px 8px;
   background: var(--inset);
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
+  font-weight: 650;
   line-height: 1;
   font-variant-numeric: tabular-nums;
 }
@@ -118,15 +119,17 @@
 }
 
 .delta-badge.better {
-  background: var(--tool-success-soft);
+  background: color-mix(in srgb, var(--tool-success) 14%, transparent);
+  color: var(--focus);
 }
 
 .delta-badge.better b {
-  color: var(--tool-success);
+  color: var(--focus);
 }
 
 .delta-badge.worse {
-  background: var(--danger-soft);
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
 }
 
 .delta-badge.worse b {
@@ -139,7 +142,8 @@
 
 .delta-caption {
   color: var(--muted);
-  font-size: 10px;
+  font-size: 9px;
+  line-height: 1.2;
 }
 
 /* --- Trend chart -------------------------------------------------------- */
@@ -197,7 +201,7 @@
   left: 0;
   right: 0;
   height: 1px;
-  background: repeating-linear-gradient(90deg, #d8d8cf 0 3px, transparent 3px 7px);
+  background: color-mix(in srgb, var(--line) 72%, transparent);
 }
 
 .trend-days {
@@ -231,25 +235,24 @@
   display: block;
   width: min(34px, 68%);
   min-height: 0;
-  border-radius: 7px 7px 3px 3px;
+  border-radius: 6px 6px 2px 2px;
   background: var(--chart-ink);
   transform-origin: bottom;
   animation: bar-grow 360ms var(--ease-product) both;
-  transition: background 150ms var(--ease-product), box-shadow 150ms var(--ease-product);
+  transition: background-color 150ms var(--ease-product), opacity 150ms var(--ease-product);
 }
 
 .trend-day-hit:hover .trend-bar,
 .trend-day-hit:focus-visible .trend-bar,
 .trend-day-hit.active .trend-bar {
-  background: linear-gradient(180deg, #4b5145, #2a2d26);
-  box-shadow: 0 0 0 2px rgba(130, 189, 57, 0.3);
+  background: var(--ink);
 }
 
 .trend-day-hit:focus-visible {
   outline: none;
 }
 
-.trend-bar.empty {
+.trend-bar.is-empty {
   height: 3px;
   border-radius: 3px;
   background: rgba(23, 25, 20, 0.1);
@@ -594,7 +597,7 @@
 
 .bar-breakdown {
   display: grid;
-  gap: 11px;
+  gap: 12px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -642,6 +645,8 @@
 }
 
 .bar-breakdown b {
+  font-size: 12px;
+  font-weight: 650;
   font-variant-numeric: tabular-nums;
   text-align: right;
 }
@@ -654,16 +659,16 @@
 
 .bar-track {
   display: block;
-  height: 8px;
+  height: 7px;
   overflow: hidden;
-  border-radius: 6px;
-  background: rgba(23, 25, 20, 0.06);
+  border-radius: 999px;
+  background: var(--inset);
 }
 
 .bar-track i {
   display: block;
   height: 100%;
-  border-radius: 6px;
+  border-radius: 999px;
   background: var(--chart-ink);
   transform-origin: left;
   animation: bar-slide 360ms var(--ease-product) both;
@@ -925,6 +930,8 @@
   align-items: flex-end;
   gap: 3px;
   height: 150px;
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--line);
 }
 
 .tracked-bar-slot {
@@ -939,25 +946,32 @@
 .tracked-bar {
   display: block;
   width: min(26px, 72%);
-  border-radius: 5px 5px 2px 2px;
-  background: rgba(23, 25, 20, 0.24);
+  border-radius: 6px 6px 2px 2px;
+  background: color-mix(in srgb, var(--observed) 72%, transparent);
   animation: bar-grow 320ms var(--ease-product) both;
 }
 
 .tracked-bars-labels {
-  display: flex;
-  gap: 3px;
+  position: relative;
+  height: 14px;
 }
 
 .tracked-bars-labels span {
-  flex: 1 1 0;
-  min-width: 0;
-  overflow: hidden;
+  position: absolute;
+  top: 0;
+  transform: translateX(-50%);
   color: var(--muted);
   font-size: 10px;
   text-align: center;
-  text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.tracked-bars-labels span:first-child {
+  transform: none;
+}
+
+.tracked-bars-labels span:last-child {
+  transform: translateX(-100%);
 }
 
 /* --- Bounded scroll regions (shared) ------------------------------------ */
@@ -1244,25 +1258,25 @@
 }
 
 .daily-rhythm-outcomes {
+  display: block;
   position: static;
   width: min(32px, 50%);
   min-height: 0;
   transform: none;
-  border-radius: 8px 8px 2px 2px;
+  border-radius: 6px 6px 2px 2px;
   background: var(--chart-ink);
-  box-shadow: 0 8px 18px rgba(18, 27, 17, 0.08);
   transform-origin: bottom;
   animation: bar-grow 360ms var(--ease-product) both;
-  transition: box-shadow 150ms var(--ease-product), opacity 150ms var(--ease-product);
+  transition: background-color 150ms var(--ease-product), opacity 150ms var(--ease-product);
 }
 
 .daily-rhythm-hit:hover .daily-rhythm-outcomes,
 .daily-rhythm-hit:focus-visible .daily-rhythm-outcomes,
 .daily-rhythm-hit.active .daily-rhythm-outcomes {
-  box-shadow: 0 9px 24px rgba(18, 27, 17, 0.16), 0 0 0 2px rgba(130, 189, 57, 0.18);
+  background: var(--ink);
 }
 
-.daily-rhythm-outcomes.empty {
+.daily-rhythm-outcomes.is-empty {
   height: 3px;
   border-radius: 3px;
   background: rgba(23, 25, 20, 0.1);
@@ -1325,16 +1339,16 @@
    outcomes while giving the range a compact, interactive composition. */
 .activity-donut {
   display: grid;
-  grid-template-columns: 148px minmax(0, 1fr);
+  grid-template-columns: 120px minmax(0, 1fr);
   align-items: center;
-  gap: 18px;
+  gap: 14px;
   min-width: 0;
 }
 
 .activity-donut-figure {
   position: relative;
-  width: 148px;
-  height: 148px;
+  width: 120px;
+  height: 120px;
 }
 
 .activity-donut-figure svg {
@@ -1379,8 +1393,8 @@
   inset: 0;
   display: grid;
   place-content: center;
-  gap: 4px;
-  padding: 0 28px;
+  gap: 3px;
+  padding: 0 24px;
   text-align: center;
   pointer-events: none;
 }
@@ -1947,15 +1961,16 @@
 }
 
 .daily-rhythm-outcomes {
+  display: block;
   position: static;
   left: auto;
   bottom: auto;
   width: min(32px, 50%);
   min-height: 0;
   transform: none;
-  border-radius: 8px 8px 2px 2px;
+  border-radius: 6px 6px 2px 2px;
   background: var(--chart-ink);
-  transition: box-shadow 150ms var(--ease-product), opacity 150ms var(--ease-product);
+  transition: background-color 150ms var(--ease-product), opacity 150ms var(--ease-product);
 }
 
 .daily-rhythm-plot > b {

@@ -1,4 +1,4 @@
-import { Mail, Phone, Search, Users } from "lucide-react";
+import { Activity, Mail, Phone, Search, Users } from "lucide-react";
 import { SelectField } from "./ui";
 import EvidenceLedger from "./EvidenceLedger";
 import { buildDateRange, evidenceShortDate } from "./evidenceModel";
@@ -78,6 +78,7 @@ export default function EvidenceRecordView({
   const dates = buildDateRange(pulseFrom, pulseTo);
   const max = Math.max(...dates.map((date) => pulse.get(date) ?? 0), 1);
   const peakDate = dates.reduce((best, date) => ((pulse.get(date) ?? 0) > (pulse.get(best) ?? 0) ? date : best), dates[0]);
+  const axisDates = dates.length <= 2 ? dates : [dates[0], dates[Math.floor((dates.length - 1) / 2)], dates[dates.length - 1]];
   const callCount = filters.kind === "all" || filters.kind === "calls" ? counts.calls : 0;
   const emailCount = filters.kind === "all" || filters.kind === "emails" ? counts.emails : 0;
 
@@ -85,7 +86,7 @@ export default function EvidenceRecordView({
     <section className="evidence-record" aria-label="Evidence record">
       <div className="evidence-index">
         <div className="evidence-index-primary">
-          <p className="evidence-index-kicker">In this view</p>
+          <p className="evidence-index-kicker"><Activity size={12} aria-hidden /> In this view</p>
           <div className="evidence-index-number">{capped && !loading ? "≥" : ""}{loading ? "—" : viewTotal.toLocaleString("en-US")}<small>record{viewTotal === 1 ? "" : "s"}</small></div>
           <p className="evidence-index-scope">{scopeLabel}</p>
         </div>
@@ -106,14 +107,14 @@ export default function EvidenceRecordView({
               <div className="evidence-pulse" role="group" aria-label="Evidence volume over the last 14 days">
                 {dates.map((date) => {
                   const count = pulse.get(date) ?? 0;
-                  const height = count === 0 ? 3 : Math.max(4, Math.round((count / max) * 34));
+                  const height = count === 0 ? 3 : Math.max(4, Math.round((count / max) * 38));
                   const selected = filters.from === date && filters.to === date;
                   const inRange = date >= filters.from && date <= filters.to;
                   return (
                     <button
                       key={date}
                       type="button"
-                      className={`${count ? "has-data" : ""}${inRange ? " is-in-range" : ""}${selected ? " is-selected" : ""}`.trim()}
+                      className={`${count ? "has-data" : "is-zero"}${inRange ? " is-in-range" : ""}${selected ? " is-selected" : ""}`.trim()}
                       style={{ height }}
                       title={`${evidenceShortDate(date)} · ${count} record${count === 1 ? "" : "s"}`}
                       aria-label={`${evidenceShortDate(date)}, ${count} records`}
@@ -122,7 +123,7 @@ export default function EvidenceRecordView({
                   );
                 })}
               </div>
-              <div className="evidence-pulse-axis"><span>{evidenceShortDate(dates[0])}</span><span>{evidenceShortDate(dates[dates.length - 1])}</span></div>
+              <div className="evidence-pulse-axis">{axisDates.map((date, index) => <span key={`${date}-${index}`}>{evidenceShortDate(date)}</span>)}</div>
             </>
           )}
         </div>

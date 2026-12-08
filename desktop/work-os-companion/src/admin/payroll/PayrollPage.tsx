@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus } from "lucide-react";
+import { ArrowRight, BriefcaseBusiness, Plus } from "lucide-react";
 import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateForThrough, payrollStandardWindow, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
 import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import type { PayrollAuditFilters, PayrollAuditPage, PayrollAuditRow, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { ADMIN_STALE_MS, statusLabel } from "../data";
-import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, SelectField, TextField } from "../ui";
+import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Empty, Notice, Pill, SelectField, TextField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import { PayrollDeleteControl, type PayrollDeleteStage } from "./PayrollDeleteControl";
@@ -36,6 +36,12 @@ const STATUS_OPTIONS = [
   { value: "draft", label: "Draft" }, { value: "reopened", label: "Reopened" },
   { value: "failed", label: "Failed" }, { value: "stale", label: "Stale" },
 ];
+
+function analysisTone(status: string | null | undefined) {
+  if (status === "done") return "ok";
+  if (status === "failed") return "err";
+  return status ? "warn" : "quiet";
+}
 
 /** The retained-audit history is the companion's single payroll page: one row
  * per audit window across every pay period. The browser workspace also keeps a
@@ -140,6 +146,7 @@ export default function PayrollPage({ organizationId, userId }: {
   return (
     <div className="admin-grid payroll-native">
       <AdminCard
+        icon={BriefcaseBusiness}
         title="Audits"
         detail={audits.data
           ? `${audits.data.total} ${auditFiltered ? "matching" : "retained"} audit${audits.data.total === 1 ? "" : "s"}`
@@ -184,19 +191,24 @@ export default function PayrollPage({ organizationId, userId }: {
                 return (
                   <tr key={row.reviewId} className="payroll-open-row" onClick={open}>
                     <td data-label="Employee">
-                      <b>{row.displayName}</b>
-                      {row.active ? null : <small className="admin-quiet"> Inactive</small>}
+                      <span className="payroll-employee">
+                        <Avatar name={row.displayName} size={30} />
+                        <span>
+                          <b>{row.displayName}</b>
+                          {row.active ? null : <small className="admin-quiet">Inactive</small>}
+                        </span>
+                      </span>
                     </td>
-                    <td data-label="Audit period">{dates}</td>
+                    <td data-label="Audit period" title={dates}>{dates}</td>
                     <td data-label="Pay date">{payrollFullDate(row.payDate)}</td>
                     <td data-label="Review status"><Pill tone={row.status === "approved" ? "ok" : row.status === "needs_review" ? "warn" : "neutral"}>{statusLabel(row.status)}</Pill></td>
-                    <td data-label="Analysis">{row.analysisStatus ? statusLabel(row.analysisStatus) : "Not available"}{row.analysisRevision > 0 ? ` · rev ${row.analysisRevision}` : ""}</td>
+                    <td data-label="Analysis"><span className="payroll-analysis" data-tone={analysisTone(row.analysisStatus)}><i />{row.analysisStatus ? statusLabel(row.analysisStatus) : "Not available"}{row.analysisRevision > 0 ? ` · rev ${row.analysisRevision}` : ""}</span></td>
                     <td data-label="Open" className="actions">
                       <span className="payroll-row-actions">
-                        <button type="button" className="admin-record-open"
+                        <button type="button" className="admin-record-open payroll-open-action"
                           aria-label={`Open ${row.displayName} payroll audit for ${dates}`}
                           onClick={(event) => { event.stopPropagation(); open(); }}>
-                          Open audit
+                          <span>Open audit</span><ArrowRight size={12} aria-hidden />
                         </button>
                         {row.canDelete ? <PayrollDeleteControl
                           stage={armed?.reviewId === row.reviewId ? armed.stage : 0}

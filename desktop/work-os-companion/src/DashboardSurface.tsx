@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, Pencil, Plus, RefreshCw, Target, X } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, ListTodo, Pencil, Plus, RefreshCw, Target, TrendingUp, Undo2, X } from "lucide-react";
 import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
 import { dashboardRemainingLabel, type WorkdayDashboardModel } from "./dashboardModel";
 import type { DashboardWeekData } from "./types";
@@ -127,18 +127,26 @@ function DashboardHelp({ label, children }: { label: string; children: ReactNode
 /** One count in the workday band. A zero has nowhere useful to go, so it is a
  *  plain fact rather than a disabled control, and the accessible name starts
  *  with the visible value and label (WCAG 2.5.3) before naming the destination. */
-function BandFact({ value, label, detail, review, danger = false, onClick }: {
+function BandFact({ value, label, detail, review, icon, tone = "neutral", danger = false, onClick }: {
   value: number;
   label: string;
   detail: string;
   review: string;
+  icon?: ReactNode;
+  tone?: "neutral" | "good" | "warn" | "danger";
   danger?: boolean;
   onClick: () => void;
 }) {
-  const content = <><span className="band-fact-label">{label}</span><strong className={danger && value > 0 ? "is-danger" : undefined}>{value}</strong><span className="band-fact-detail">{detail}</span></>;
+  const content = <>
+    <span className="band-fact-label">{label}</span>
+    <strong className={danger && value > 0 ? "is-danger" : undefined}>{value}</strong>
+    <span className="band-fact-detail">{detail}</span>
+    {icon ? <span className="band-fact-icon" aria-hidden="true">{icon}</span> : null}
+  </>;
+  const className = `band-fact${value > 0 ? "" : " is-empty"}${tone === "neutral" ? "" : ` is-${tone}`}`;
   return value > 0
-    ? <button type="button" className="band-fact" aria-label={`${value} ${label}. ${review}`} onClick={onClick}>{content}</button>
-    : <span className="band-fact is-empty">{content}</span>;
+    ? <button type="button" className={className} aria-label={`${value} ${label}. ${review}`} onClick={onClick}>{content}</button>
+    : <span className={className}>{content}</span>;
 }
 
 function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenTask, onToggleTask, onRetryPendingTask, onDismissPendingTask, actions }: {
@@ -224,7 +232,26 @@ function PulseTimeline({ model, showPosition = true, expanded = false }: { model
   </div>;
 }
 
+/** Smooth cubic path through the seven daily points. Control points stay
+ * inside the plot so the curve never bows above the top gridline or below the
+ * baseline. */
+function smoothWeekPath(points: Array<{ x: number; y: number }>, top: number, bottom: number) {
+  if (points.length < 2) return "";
+  let path = `M${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[index - 1] ?? points[index];
+    const current = points[index];
+    const next = points[index + 1];
+    const after = points[index + 2] ?? next;
+    const control1 = [current.x + (next.x - previous.x) / 6, current.y + (next.y - previous.y) / 6] as const;
+    const control2 = [next.x - (after.x - current.x) / 6, next.y - (after.y - current.y) / 6] as const;
+    path += ` C${control1[0].toFixed(1)} ${Math.max(top, Math.min(bottom, control1[1])).toFixed(1)} ${control2[0].toFixed(1)} ${Math.max(top, Math.min(bottom, control2[1])).toFixed(1)} ${next.x.toFixed(1)} ${next.y.toFixed(1)}`;
+  }
+  return path;
+}
+
 function WeekInstrument({ week, loading = false, error = false, currentDate }: { week?: DashboardWeekData | null; loading?: boolean; error?: boolean; currentDate: string }) {
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
   const days = week?.days ?? [];
   const values = days.map((entry) => Number(entry.tasksCompleted ?? 0));
   const total = values.reduce((sum, value) => sum + value, 0);
@@ -236,7 +263,7 @@ function WeekInstrument({ week, loading = false, error = false, currentDate }: {
     y: chartY(Number(entry.tasksCompleted ?? 0)),
     date: entry.date,
   }));
-  const line = points.map((point, index) => `${index ? "L" : "M"}${point.x.toFixed(1)} ${point.y.toFixed(1)}`).join(" ");
+  const line = smoothWeekPath(points, chartY(max), chartY(0));
   const area = points.length
     ? `${line} L${points[points.length - 1].x.toFixed(1)} 122 L${points[0].x.toFixed(1)} 122 Z`
     : "";
@@ -245,18 +272,24 @@ function WeekInstrument({ week, loading = false, error = false, currentDate }: {
   const heading = week?.range === "day" ? "Today" : week?.range === "30d" ? "Last 30 days" : "This week";
   return <section className="dashboard-instrument dashboard-week" aria-labelledby="dashboard-week-title">
     <header className="dashboard-instrument-head">
-      <h2 id="dashboard-week-title">{heading}</h2>
+      <h2 id="dashboard-week-title"><TrendingUp size={14} aria-hidden="true" />{heading}</h2>
       <span><strong>{total}</strong> completed</span>
     </header>
     {days.length ? <>
       <svg className="dashboard-week-chart" viewBox="0 0 340 156" role="img" aria-label={`Tasks completed each day: ${label}.`}>
+        <defs>
+          <linearGradient id={`week-${gradientId}`} x1="0" x2="0" y1="0" y2="1">
+            <stop offset="0" stopColor="var(--chart-1)" stopOpacity="0.2" />
+            <stop offset="1" stopColor="var(--chart-1)" stopOpacity="0.01" />
+          </linearGradient>
+        </defs>
         <line className="dashboard-week-grid" x1="34" y1={chartY(max)} x2="330" y2={chartY(max)} />
         <line className="dashboard-week-grid" x1="34" y1={chartY(max / 2)} x2="330" y2={chartY(max / 2)} />
         <line className="dashboard-week-grid" x1="34" y1={chartY(0)} x2="330" y2={chartY(0)} />
         <text className="dashboard-week-axis" x="6" y={chartY(max) + 3}>{max}</text>
         <text className="dashboard-week-axis" x="6" y={chartY(max / 2) + 3}>{max / 2}</text>
         <text className="dashboard-week-axis" x="6" y={chartY(0) + 3}>0</text>
-        {points.length > 1 ? <path className="dashboard-week-area" d={area} /> : null}
+        {points.length > 1 ? <path className="dashboard-week-area" d={area} style={{ fill: `url(#week-${gradientId})` }} /> : null}
         {points.length > 1 ? <path className="dashboard-week-line" pathLength={1} d={line} /> : null}
         {points.map((point, index) => <circle key={`${point.date}-dot`} className={index === todayIndex ? "dashboard-week-dot is-today" : "dashboard-week-dot"} cx={point.x} cy={point.y} r={index === todayIndex ? 4.2 : 3.4} />)}
         {days.map((entry, index) => <text key={`${entry.date}-label`} className={index === todayIndex ? "dashboard-week-day is-today" : "dashboard-week-day"} x={points[index]?.x ?? 0} y="146" textAnchor="middle">{index === todayIndex ? "Today" : weekdayInitial(entry.date)}</text>)}
@@ -293,13 +326,14 @@ function DashboardMargin({ week, weekLoading = false, weekError = false, current
     <WeekInstrument week={week} loading={weekLoading} error={weekError} currentDate={currentDate} />
     {reliability.length ? <section className="dashboard-instrument dashboard-reliability" aria-labelledby="dashboard-reliability-title">
       <header className="dashboard-instrument-head">
-        <h2 id="dashboard-reliability-title">Plan reliability</h2>
+        <h2 id="dashboard-reliability-title"><Target size={14} aria-hidden="true" />Plan reliability</h2>
         <span>{dayCount} {dayCount === 1 ? "day" : "days"}</span>
       </header>
       <div className="dashboard-rel-rows">
         {reliability.map((row) => <div className="dashboard-rel-row" key={row.label}>
-          <div className="dashboard-rel-top"><span>{row.label}</span><small>{row.value} · {row.percent}%</small></div>
-          <div className="dashboard-rel-track"><i className={row.quiet ? "is-quiet" : undefined} style={{ width: `${row.percent}%` }} /></div>
+          <div className="dashboard-rel-top"><span>{row.label}</span><strong>{row.percent}%</strong></div>
+          <div className="dashboard-rel-track" role="img" aria-label={`${row.label}: ${row.percent}%`}><i className={row.quiet ? "is-quiet" : undefined} style={{ width: `${row.percent}%` }} /></div>
+          <small className="dashboard-rel-detail">{row.value}</small>
         </div>)}
       </div>
     </section> : null}
@@ -419,10 +453,10 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         </div>
       </div>}
       <div className="workday-band-facts" aria-label="Workday counts">
-        <BandFact value={model.metrics.planned} label="planned" detail="on today’s list" review="Review today’s tasks" onClick={() => onOpenTasks("today")} />
-        <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
-        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={() => onOpenTasks("unfinished")} />
-        <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
+        <BandFact value={model.metrics.planned} label="planned" detail="on today’s list" review="Review today’s tasks" icon={<ListTodo size={13} />} onClick={() => onOpenTasks("today")} />
+        <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" icon={<Undo2 size={13} />} tone="warn" onClick={onOpenCarryover} />
+        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" icon={<AlertTriangle size={13} />} tone="danger" danger onClick={() => onOpenTasks("unfinished")} />
+        <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" icon={<CheckCircle2 size={13} />} tone="good" onClick={() => onOpenTasks("completed")} />
       </div>
       <section className="day-focus-strip" aria-label="Today’s focus">
         <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Focus</span>
@@ -515,10 +549,10 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
         </div>}
       </div>
       <div className="workday-band-facts" aria-label="Workday counts">
-        <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
-        <BandFact value={model.metrics.open} label="open today" detail="attributed to today" review="Review open tasks for today" onClick={() => onOpenTasks("today")} />
-        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={() => onOpenTasks("unfinished")} />
-        <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
+        <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" icon={<CheckCircle2 size={13} />} tone="good" onClick={() => onOpenTasks("completed")} />
+        <BandFact value={model.metrics.open} label="open today" detail="attributed to today" review="Review open tasks for today" icon={<ListTodo size={13} />} onClick={() => onOpenTasks("today")} />
+        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" icon={<AlertTriangle size={13} />} tone="danger" danger onClick={() => onOpenTasks("unfinished")} />
+        <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" icon={<Undo2 size={13} />} tone="warn" onClick={onOpenCarryover} />
       </div>
       <section className="day-focus-strip" aria-label="Today’s focus">
         <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Focus</span>

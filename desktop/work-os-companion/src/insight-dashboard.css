@@ -77,10 +77,11 @@
   align-content: start;
   gap: 7px;
   min-width: 0;
-  padding: 15px 16px 13px;
-  border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
-  border-radius: 14px;
-  background: var(--surface-raised, #fbfcf8);
+  min-height: 138px;
+  padding: 14px 15px 12px;
+  border: 1px solid color-mix(in srgb, var(--line) 88%, transparent);
+  border-radius: 13px;
+  background: var(--white);
 }
 
 /* A KPI that opens the record it measures is a real control: same surface,
@@ -96,8 +97,8 @@
   transition: border-color 160ms var(--ease-product), background-color 160ms var(--ease-product), transform 160ms var(--ease-product);
 }
 
-.insight-kpi.is-action > small {
-  padding-right: 24px;
+.insight-kpi.is-action .insight-kpi-label {
+  padding-right: 22px;
 }
 
 .insight-kpi.is-action:hover {
@@ -141,30 +142,78 @@
   }
 }
 
-.insight-kpi > small {
+.insight-kpi-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
   color: var(--muted);
   font-size: 10.5px;
   font-weight: 640;
   letter-spacing: 0.01em;
+  line-height: 1.25;
 }
 
-.insight-kpi > strong {
-  color: var(--ink);
-  font: 720 27px/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  letter-spacing: -0.03em;
-  font-variant-numeric: tabular-nums;
+.insight-kpi-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
-.insight-kpi.attention > strong {
-  color: var(--danger);
+.insight-kpi-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--inset);
+  color: var(--muted);
 }
 
-.insight-kpi-foot {
+.insight-kpi-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
+.insight-kpi-attention {
+  flex: none;
+  width: 5px;
+  height: 5px;
+  margin-left: auto;
+  border-radius: 50%;
+  background: var(--danger);
+}
+
+.insight-kpi-value {
   display: flex;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 6px 9px;
-  min-height: 22px;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.insight-kpi-value > strong {
+  color: var(--ink);
+  font: 720 clamp(25px, 2.1vw, 29px)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.insight-kpi-value .delta-badge-wrap {
+  display: grid;
+  flex: none;
+  justify-items: end;
+  gap: 2px;
+}
+
+.insight-kpi-value .delta-caption {
+  font-size: 9.5px;
+}
+
+.insight-kpi.attention .insight-kpi-value > strong {
+  color: var(--danger);
 }
 
 .insight-kpi-detail {
@@ -177,9 +226,40 @@
   display: block;
   align-self: end;
   width: 100%;
-  height: 30px;
-  margin-top: 2px;
-  opacity: 0.85;
+  height: 34px;
+  margin-top: auto;
+  overflow: visible;
+  opacity: 1;
+}
+
+.insight-kpi .sparkline-line {
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+
+.insight-kpi .sparkline-dot {
+  stroke: var(--white);
+  stroke-width: 1.4;
+}
+
+.insight-kpi-meter {
+  display: block;
+  align-self: end;
+  height: 6px;
+  margin-top: auto;
+  border-radius: 999px;
+  overflow: hidden;
+  background: var(--inset);
+}
+
+.insight-kpi-meter > i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--chart-1), var(--focus));
+  transition: width 280ms var(--ease-product);
 }
 
 /* --- Band grid ----------------------------------------------------------- */
@@ -243,22 +323,23 @@
   height: 6px;
   border-radius: 999px;
   overflow: hidden;
-  background: #eceee6;
+  background: var(--inset);
 }
 
 .ratio-track i {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8ac63f, var(--signal));
+  background: var(--chart-1);
   transition: width 280ms var(--ease-product);
 }
 
 .ratio-detail {
   margin: 7px 0 0;
   color: var(--muted);
-  font-size: 11px;
+  font-size: 10.5px;
   line-height: 1.45;
+  font-variant-numeric: tabular-nums;
 }
 
 .insight-reliability-note {
@@ -280,8 +361,8 @@
 .flow-stage-plot {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
-  height: 150px;
+  gap: 8px;
+  height: 138px;
   padding-top: 4px;
   border-bottom: 1px solid var(--line);
 }
@@ -297,7 +378,7 @@
 .flow-stage > i {
   display: block;
   width: 100%;
-  border-radius: 8px 8px 0 0;
+  border-radius: 7px 7px 0 0;
   background: var(--muted);
   transform-origin: bottom;
   animation: flow-stage-rise 320ms var(--ease-product) both;
@@ -375,6 +456,73 @@
   opacity: 0.55;
 }
 
+/* --- Page controls ------------------------------------------------------- */
+
+.insights-heading {
+  gap: 20px;
+}
+
+.insights-heading .page-intro {
+  max-width: 760px;
+  margin: 10px 0 16px;
+}
+
+.insights-heading .page-intro h2 {
+  margin: 6px 0 7px;
+  font-size: clamp(28px, 3vw, 34px);
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+}
+
+.insights-heading .page-intro p {
+  max-width: 720px;
+  font-size: 12.5px;
+  line-height: 1.55;
+}
+
+.insights-heading .page-intro > span {
+  font-size: 9.5px;
+  letter-spacing: 0.12em;
+}
+
+.insights-heading .range-switch {
+  margin-bottom: 18px;
+}
+
+.range-switch {
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid color-mix(in srgb, var(--line) 84%, transparent);
+  border-radius: 10px;
+  background: var(--inset);
+}
+
+.range-switch button {
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 7px;
+  color: var(--muted);
+  font-size: 10.5px;
+  font-weight: 600;
+  transition: background-color 140ms var(--ease-product), color 140ms var(--ease-product), box-shadow 140ms var(--ease-product);
+}
+
+.range-switch button:hover {
+  color: var(--ink);
+}
+
+.range-switch button.active {
+  background: var(--white);
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(20, 30, 18, 0.08);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .range-switch button {
+    transition: none;
+  }
+}
+
 /* --- Responsive ---------------------------------------------------------- */
 
 @media (max-width: 1150px) {
@@ -403,7 +551,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .ratio-track i {
+  .ratio-track i,
+  .insight-kpi-meter > i {
     transition: none;
   }
 

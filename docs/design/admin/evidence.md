@@ -18,8 +18,14 @@
 **Evidence** separates evidence from activity recaps, filters by date range,
 person, source, and disputed state, and groups rows by day. The record opens
 with a labeled volume chart and a bounded list (first 60 items, then Show
-more). The detail drawer exposes provenance and, for flagged or disputed items
-only, restricted screenshot access with a recorded reason and audit entry.
+more). The coverage view is a people × 14-day atlas: each cell is a record-count
+bucket (0, 1–9, 10–49, 50–99, 100+) with an email marker, Monday starts carry a
+divider, and the person and total columns stay pinned while the days scroll. A
+footer totals each day and the range, using the same provider counts as the
+drill ledger. The volume pulse names its peak and three dates; zero days stay a
+visible baseline, and hovering one bar quiets the rest. The detail drawer
+exposes provenance and, for flagged or disputed items only, restricted
+screenshot access with a recorded reason and audit entry.
 
 ## Evidence integrations
 

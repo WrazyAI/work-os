@@ -19,9 +19,12 @@
 The employee Insights dashboard (companion first, replicated in the web
 workspace) leads with the record itself:
 
-- A five-tile KPI strip: label, exact value, an equal-earlier-period pill only
-  when the response actually carries a comparison (never a drop against zero),
-  and an optional per-day sparkline. The value is always rendered as text.
+- A five-tile KPI strip: a quiet measure icon, label, exact value, an
+  equal-earlier-period pill only when the response actually carries a comparison
+  (never a drop against zero), and an optional per-day sparkline with a soft
+  area wash. The value is always rendered as text. A rate tile uses a bounded
+  meter instead of a daily percentage series, so an unplanned day is never
+  drawn as zero percent.
 - Banded cards under it: the primary daily chart; plan reliability (recorded
   ratio rows — on-time outcomes, days with an update, days recorded — each a
   percentage, a bounded track, and the exact counts behind it); the record mix
@@ -47,10 +50,11 @@ the people × days/weeks matrix.
 
 - **Matrix measures.** Session time (default), outcomes, updates, and evidence.
   A cell is the selected measure for one teammate in one day (7d) or one
-  Monday-based week (30/90d). Session time is clock-in to clock-out minus
-  pauses; it is not app/site tracking and never a productivity score. Outcomes
-  are completed task outcomes, updates are recorded check-ins, and evidence
-  counts output + activity evidence rows.
+  Monday-based week (30/90d). The footer totals each bucket and the range for
+  the active measure. Session time is clock-in to clock-out minus pauses; it is
+  not app/site tracking and never a productivity score. Outcomes are completed
+  task outcomes, updates are recorded check-ins, and evidence counts output +
+  activity evidence rows.
 - **Exact facts.** The row header keeps the teammate's range outcomes and
   commitment rate; the right total is the selected measure's total over the
   displayed buckets. Hovering or focusing a cell always shows the full record

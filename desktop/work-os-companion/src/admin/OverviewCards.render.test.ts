@@ -54,6 +54,8 @@ describe("administration overview signal board", () => {
     expect(markup).toContain("1 evidence item is disputed and needs a decision.");
     expect(markup).toContain("Observed time");
     expect(markup).toContain("Observed work time per workday for the last 14 workdays, split by teammate");
+    expect(markup).toContain("ovp-chart-yaxis");
+    expect(markup).toContain("admin-stack-yaxis");
     expect(markup).toContain("Sources and freshness");
     expect(markup).not.toContain("Consistency across the fortnight");
   });

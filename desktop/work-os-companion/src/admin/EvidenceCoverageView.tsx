@@ -1,11 +1,19 @@
-import { List, Mail } from "lucide-react";
+import { CalendarDays, Grid3X3, List, Mail } from "lucide-react";
 import { AdminButton, AdminRowsSkeleton, Notice } from "./ui";
 import EvidenceLedger from "./EvidenceLedger";
-import { buildCoverageRows, coverageCell, coverageLevel, evidenceKindOf, evidenceShortDate } from "./evidenceModel";
+import { buildCoverageRows, coverageCell, coverageDayTotals, coverageLevel, evidenceKindOf, evidenceShortDate } from "./evidenceModel";
 import type { EvidenceRow, EvidenceSummary } from "./types";
 
-function dayLabel(date: string) {
-  return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", day: "numeric", timeZone: "UTC" });
+function dayParts(date: string) {
+  const value = new Date(`${date}T12:00:00Z`);
+  return {
+    weekday: value.toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" }),
+    day: value.toLocaleDateString("en-US", { day: "numeric", timeZone: "UTC" }),
+  };
+}
+
+function startsWeek(date: string) {
+  return new Date(`${date}T12:00:00Z`).getUTCDay() === 1;
 }
 
 function initials(name: string) {
@@ -47,22 +55,26 @@ export default function EvidenceCoverageView({
   const emails = drillRows.filter((row) => evidenceKindOf(row) === "email").length;
   const cellTotal = selectedRow?.total ?? 0;
   const drillPartial = !!selectedRow && cellTotal > drillRows.length;
-  const columnStyle = { gridTemplateColumns: `180px repeat(${dates.length}, minmax(26px, 1fr)) 64px` };
+  const dayTotals = coverageDayTotals(rows, dates);
+  const rangeTotal = rows.reduce((sum, row) => sum + row.total, 0);
+  const rangeEmails = rows.reduce((sum, row) => sum + row.emails, 0);
+  const columnStyle = { gridTemplateColumns: `210px repeat(${dates.length}, minmax(26px, 1fr)) 72px` };
 
   return (
     <section className="evidence-coverage" aria-label="Evidence coverage">
       <div className="evidence-coverage-head">
         <div>
-          <h2>Coverage</h2>
+          <h2><Grid3X3 size={15} aria-hidden />Coverage</h2>
           <p>Every day a source recorded something. Select a cell to read its ledger, then open it in Record.</p>
         </div>
-        <div className="evidence-legend">
+        <div className="evidence-legend" role="group" aria-label="Coverage scale">
+          <span className="evidence-legend-label">Records per cell</span>
           <span><i className="evidence-legend-swatch" />0</span>
           <span><i className="evidence-legend-swatch l1" />1–9</span>
           <span><i className="evidence-legend-swatch l2" />10–49</span>
           <span><i className="evidence-legend-swatch l3" />50–99</span>
           <span><i className="evidence-legend-swatch l4" />100+</span>
-          <span><Mail size={10} aria-hidden /> email</span>
+          <span className="evidence-legend-email"><Mail size={10} aria-hidden /> email</span>
         </div>
       </div>
 
@@ -79,27 +91,37 @@ export default function EvidenceCoverageView({
           <div className="evidence-atlas-grid">
             <div className="evidence-atlas-row is-head" style={columnStyle}>
               <div className="evidence-atlas-corner">{dates.length} days · {evidenceShortDate(dates[0])} – {evidenceShortDate(dates[dates.length - 1])}</div>
-              {dates.map((date) => <div key={date} className="evidence-atlas-day">{dayLabel(date)}</div>)}
+              {dates.map((date, index) => {
+                const parts = dayParts(date);
+                return (
+                  <div key={date} className={`evidence-atlas-day${index > 0 && startsWeek(date) ? " is-week-start" : ""}`}>
+                    <span>{parts.weekday}</span>
+                    <b>{parts.day}</b>
+                  </div>
+                );
+              })}
               <div className="evidence-atlas-total">Total</div>
             </div>
             {rows.map((row) => (
               <div key={row.key} className="evidence-atlas-row" style={columnStyle}>
                 <div className="evidence-atlas-who">
                   <span className={`avatar ${row.personId ? "" : "is-unknown"}`}>{row.personId ? initials(row.name) : "—"}</span>
-                  <span><b>{row.name}</b><small>{row.note}</small></span>
+                  <span><b title={row.name}>{row.name}</b><small title={row.note}>{row.note}</small></span>
                 </div>
-                {dates.map((date) => {
+                {dates.map((date, index) => {
                   const cell = coverageCell(row, date);
                   const selected = selection?.personId === row.personId && selection.date === date;
+                  const weekStart = index > 0 && startsWeek(date);
                   if (!cell.count) {
-                    return <span key={date} className="evidence-atlas-cell is-empty" title={`${row.name} · ${evidenceShortDate(date)} · no record`}>·</span>;
+                    return <span key={date} className={`evidence-atlas-cell is-empty${weekStart ? " is-week-start" : ""}`} title={`${row.name} · ${evidenceShortDate(date)} · no record`}>·</span>;
                   }
                   return (
                     <button
                       key={date}
                       type="button"
-                      className={`evidence-atlas-cell${selected ? " is-selected" : ""}`}
+                      className={`evidence-atlas-cell${selected ? " is-selected" : ""}${weekStart ? " is-week-start" : ""}`}
                       data-level={coverageLevel(cell.count)}
+                      aria-pressed={selected}
                       title={`${row.name} · ${evidenceShortDate(date)} · ${cell.count} records${cell.emails ? ` · ${cell.emails} email` : ""}`}
                       aria-label={`${row.name}, ${evidenceShortDate(date)}, ${cell.count} records${cell.emails ? `, ${cell.emails} email` : ""}`}
                       onClick={() => onSelect(row.personId, date)}
@@ -108,16 +130,31 @@ export default function EvidenceCoverageView({
                     </button>
                   );
                 })}
-                <div className="evidence-atlas-total">{row.total}<small>records</small></div>
+                <div className="evidence-atlas-total" aria-label={`${row.name} total, ${row.total} records`}>{row.total}<small>records</small></div>
               </div>
             ))}
+            <div className="evidence-atlas-row is-sum" style={columnStyle}>
+              <div className="evidence-atlas-sum-label">Day total</div>
+              {dates.map((date, index) => (
+                <div
+                  key={date}
+                  className={`evidence-atlas-sum${dayTotals[index] ? "" : " is-zero"}${index > 0 && startsWeek(date) ? " is-week-start" : ""}`}
+                  aria-label={`${evidenceShortDate(date)} total, ${dayTotals[index]} records`}
+                >
+                  {dayTotals[index]}
+                </div>
+              ))}
+              <div className="evidence-atlas-grand" title={`${rangeTotal} records${rangeEmails ? ` · ${rangeEmails} email${rangeEmails === 1 ? "" : "s"}` : ""}`} aria-label={`Range total, ${rangeTotal} records${rangeEmails ? `, ${rangeEmails} email${rangeEmails === 1 ? "" : "s"}` : ""}`}>
+                {rangeTotal}<small>records</small>
+              </div>
+            </div>
           </div>
         </div>
       )}
 
       <div className="evidence-coverage-drill-head">
         <div>
-          <h2>{selectedRow ? `${selectedRow.name} · ${evidenceShortDate(selection?.date ?? "")}` : "Select a cell"}</h2>
+          <h2><CalendarDays size={14} aria-hidden />{selectedRow ? `${selectedRow.name} · ${evidenceShortDate(selection?.date ?? "")}` : "Select a cell"}</h2>
           <span>{drillLoading ? "Loading ledger…" : drillPartial ? `${drillRows.length} of ${cellTotal} records loaded` : `${drillRows.length} records · ${calls} calls · ${emails} email${emails === 1 ? "" : "s"}`}</span>
         </div>
         <AdminButton variant="secondary" icon={List} disabled={!selection} onClick={onOpenRecord}>Open in Record</AdminButton>
