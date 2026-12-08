@@ -2,7 +2,7 @@
 
 import { adminFetch } from "../api";
 import type {
-  Page, PayrollAuditFilters, PayrollAuditPage, PayrollCitation, PayrollDayResult, PayrollEvidenceCard,
+  Page, PayrollAuditFilters, PayrollAuditPage, PayrollCitation, PayrollDayResult, PayrollDeleteResult, PayrollEvidenceCard,
   PayrollFinding, PayrollReview, PayrollRosterPage, PayrollRun,
 } from "@/modules/work-os/payroll/contracts";
 
@@ -16,6 +16,7 @@ export const payrollKeys = {
   rosterPages: (payDate: string, view: PayrollListView) => ["work-os", "admin", "payroll", "roster-pages", payDate, view] as const,
   audits: (filters: PayrollAuditFilters) => ["work-os", "admin", "payroll", "audits",
     filters.q ?? "", filters.status ?? "", filters.from ?? "", filters.through ?? "", filters.payDate ?? ""] as const,
+  auditsRoot: ["work-os", "admin", "payroll", "audits"] as const,
   review: (reviewId: string) => ["work-os", "admin", "payroll", "review", reviewId] as const,
   days: (reviewId: string) => ["work-os", "admin", "payroll", "days", reviewId] as const,
   findings: (reviewId: string, revision: number, status: string, cursor: string | null) => ["work-os", "admin", "payroll", "findings", reviewId, revision, status, cursor] as const,
@@ -66,6 +67,8 @@ export const payrollApi = {
   },
   decide: (reviewId: string, body: Record<string, unknown>) =>
     adminFetch<PayrollReview>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/decisions`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
+  deleteAudit: (reviewId: string, requestKey: string) =>
+    adminFetch<PayrollDeleteResult>(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/delete`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ requestKey }) }),
   approve: (reviewId: string, body: Record<string, unknown>) =>
     adminFetch(`/api/work-os/admin/payroll/reviews/${encodeURIComponent(reviewId)}/approve`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }),
   reopen: (reviewId: string, body: Record<string, unknown>) =>

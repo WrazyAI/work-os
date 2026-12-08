@@ -35,7 +35,7 @@ async function assertLiveReview(access: WorkOsAccess, reviewId: string): Promise
   if (access.role !== "admin") throw new WorkOsValidationError("Payroll records are admin-only.");
   const review = await queryOne<WorkPayrollReviewRow>(
     getPool(),
-    `SELECT * FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2`,
+    `SELECT * FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL`,
     [access.organizationId, reviewId],
   );
   if (!review) throw new WorkOsValidationError("Payroll review not found");
@@ -72,7 +72,7 @@ export async function listPayrollRoster(access: WorkOsAccess, filters: { payDate
     FROM work_people p LEFT JOIN LATERAL (
       SELECT r.id,r.status,r.totals FROM work_payroll_reviews r
       WHERE r.organization_id=p.organization_id AND r.person_id=p.id
-        AND r.pay_date=$2::date AND r.retention_expires_at > now()
+        AND r.pay_date=$2::date AND r.retention_expires_at > now() AND r.deleted_at IS NULL
       ORDER BY (r.status='approved') DESC, r.period_end DESC, r.period_start, r.updated_at DESC LIMIT 1
     ) r ON true
     WHERE p.organization_id=$1 AND ${rosterFilter}
@@ -86,7 +86,7 @@ export async function listPayrollRoster(access: WorkOsAccess, filters: { payDate
     `SELECT count(*)::int AS n FROM work_people p LEFT JOIN LATERAL (
       SELECT r.id FROM work_payroll_reviews r
       WHERE r.organization_id=p.organization_id AND r.person_id=p.id
-        AND r.pay_date=$2::date AND r.retention_expires_at > now()
+        AND r.pay_date=$2::date AND r.retention_expires_at > now() AND r.deleted_at IS NULL
       ORDER BY (r.status='approved') DESC, r.period_end DESC, r.period_start, r.updated_at DESC LIMIT 1
     ) r ON true
     WHERE p.organization_id=$1 AND ${rosterFilter}`,
@@ -96,7 +96,7 @@ export async function listPayrollRoster(access: WorkOsAccess, filters: { payDate
     getPool(),
     `WITH latest AS (
       SELECT DISTINCT ON (person_id) person_id,status FROM work_payroll_reviews
-      WHERE organization_id=$1 AND pay_date=$2::date AND retention_expires_at > now()
+      WHERE organization_id=$1 AND pay_date=$2::date AND retention_expires_at > now() AND deleted_at IS NULL
       ORDER BY person_id, (status='approved') DESC, period_end DESC, period_start, updated_at DESC
     ) SELECT status,count(*)::int AS n FROM latest GROUP BY status`,
     [scope.organizationId, filters.payDate],
@@ -119,7 +119,7 @@ type PayrollAuditQueryRow = {
   review_id: string; status: PayrollReviewStatus; totals: Record<string, unknown> | null;
   pay_date: string; period_start: string; period_end: string;
   person_id: string; display_name: string | null; active: boolean;
-  audit_status: string | null; analysis_revision: number;
+  audit_status: string | null; analysis_revision: number; can_delete: boolean;
 };
 type PayrollAuditCursor = { payDate: string; through: string; from: string; name: string; person: string; review: string };
 
@@ -154,7 +154,7 @@ function decodeAuditCursor(value: string | null): PayrollAuditCursor | null {
 }
 
 function auditWhere(organizationId: string, filters: PayrollAuditFilters, includeStatus: boolean) {
-  const conditions = ["r.organization_id=$1", "r.retention_expires_at > now()"];
+  const conditions = ["r.organization_id=$1", "r.retention_expires_at > now()", "r.deleted_at IS NULL"];
   const values: unknown[] = [organizationId];
   const q = filters.q?.trim() ?? "";
   if (q.length > 80) throw new WorkOsValidationError("Search text is too long.");
@@ -219,7 +219,8 @@ export async function listPayrollAudits(
       p.id AS person_id,p.display_name,p.active,
       (SELECT u.status FROM work_payroll_runs u
         WHERE u.organization_id=r.organization_id AND u.review_id=r.id AND u.person_id=r.person_id
-        ORDER BY u.target_revision DESC LIMIT 1) AS audit_status
+        ORDER BY u.target_revision DESC LIMIT 1) AS audit_status,
+      (r.status <> 'approved' AND r.current_approval_id IS NULL AND coalesce(r.usage_status,'') <> 'used') AS can_delete
     FROM work_payroll_reviews r
     JOIN work_people p ON p.organization_id=r.organization_id AND p.id=r.person_id
     WHERE ${query.where} ${after}
@@ -253,6 +254,7 @@ export async function listPayrollAudits(
       analysisStatus: (row.audit_status as PayrollRunStatus | null) ?? null,
       analysisRevision: Number(row.analysis_revision),
       totals: totals(row.totals),
+      canDelete: row.can_delete === true,
     })),
     total: Number(total?.n ?? 0),
     nextCursor: rows.length > limit && last ? encodeCursor({

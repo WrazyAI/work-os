@@ -41,4 +41,11 @@ describe("native payroll audit history", () => {
     expect(markup).not.toContain("Clear filters");
   });
 
+  it("offers the three-step delete on removable audits only", () => {
+    const markup = render();
+    expect((markup.match(/data-payroll-delete-trigger/g) ?? []).length).toBe(3);
+    expect(markup).toContain('aria-label="Audit actions for Ada Okafor');
+    expect(markup).not.toContain('aria-label="Audit actions for Luis Moreno');
+  });
+
 });

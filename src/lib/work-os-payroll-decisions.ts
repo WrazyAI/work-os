@@ -44,7 +44,7 @@ function requireAdmin(access: WorkOsAccess): void {
   if (access.role !== "admin") throw new WorkOsValidationError("Payroll review is admin-only.");
 }
 export async function reviewScope(access: WorkOsAccess, reviewId: string): Promise<PayrollScope> {
-  const { rows } = await getPool().query(`SELECT person_id FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2`, [access.organizationId, reviewId]);
+  const { rows } = await getPool().query(`SELECT person_id FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL`, [access.organizationId, reviewId]);
   if (!rows.length) throw new WorkOsValidationError("Payroll review not found");
   return { organizationId: access.organizationId, personId: String(rows[0].person_id) };
 }
@@ -81,7 +81,7 @@ export async function payrollTransaction<T>(scope: PayrollScope, run: (client: P
 }
 
 export async function loadPayrollReviewRow(client: PoolClient, scope: PayrollScope, reviewId: string, lock = false): Promise<Row> {
-  const { rows } = await client.query(`SELECT * FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND person_id=$3${lock ? " FOR UPDATE" : ""}`, [scope.organizationId, reviewId, scope.personId]);
+  const { rows } = await client.query(`SELECT * FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND person_id=$3 AND deleted_at IS NULL${lock ? " FOR UPDATE" : ""}`, [scope.organizationId, reviewId, scope.personId]);
   if (!rows.length) throw new WorkOsValidationError("Payroll review not found");
   return rows[0];
 }
@@ -121,7 +121,7 @@ export async function loadPayrollReview(access: WorkOsAccess, reviewId: string):
         FROM work_payroll_runs WHERE organization_id=r.organization_id AND review_id=r.id AND person_id=r.person_id
         ORDER BY target_revision DESC LIMIT 1
       ) u ON true
-      WHERE r.organization_id=$1 AND r.id=$2 AND r.person_id=$3`, [scope.organizationId, reviewId, scope.personId]);
+      WHERE r.organization_id=$1 AND r.id=$2 AND r.person_id=$3 AND r.deleted_at IS NULL`, [scope.organizationId, reviewId, scope.personId]);
     const review = rows[0];
     if (!review) throw new WorkOsValidationError("Payroll review not found");
     const expiry = review.retention_expires_at instanceof Date ? review.retention_expires_at.getTime() : Date.parse(String(review.retention_expires_at ?? ""));
@@ -313,7 +313,7 @@ export async function resolvePayrollFindings(access: WorkOsAccess, reviewId: str
 
 async function loadFindingForCorrection(access: WorkOsAccess, reviewId: string, findingKey: string): Promise<PayrollFinding | null> {
   const review = await getPool().query(`SELECT analysis_revision FROM work_payroll_reviews
-    WHERE organization_id=$1 AND id=$2`, [access.organizationId, reviewId]);
+    WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL`, [access.organizationId, reviewId]);
   if (!review.rows.length) return null;
   const { rows } = await getPool().query(`SELECT finding_key,kind,required_action FROM work_payroll_findings
     WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3 AND finding_key=$4`,

@@ -109,7 +109,7 @@ export async function createPayrollExport(access: WorkOsAccess, input: {
       r.current_approval_id, r.timezone, r.retention_expires_at
     FROM work_payroll_approvals a JOIN work_payroll_reviews r
       ON r.organization_id=a.organization_id AND r.id=a.review_id AND r.person_id=a.person_id
-    WHERE a.organization_id=$1 AND a.id=ANY($2::uuid[]) ORDER BY a.id`,
+    WHERE a.organization_id=$1 AND a.id=ANY($2::uuid[]) AND r.deleted_at IS NULL ORDER BY a.id`,
     [access.organizationId, ids],
   );
   if (rows.length !== ids.length) throw new WorkOsValidationError("One or more payroll approvals were not found.");
@@ -194,7 +194,7 @@ export async function loadPayrollPrint(access: WorkOsAccess, approvalId: string)
     `SELECT a.*, r.current_approval_id, r.timezone, r.pay_date AS review_pay_date
     FROM work_payroll_approvals a JOIN work_payroll_reviews r
       ON r.organization_id=a.organization_id AND r.id=a.review_id AND r.person_id=a.person_id
-    WHERE a.organization_id=$1 AND a.id=$2`,
+    WHERE a.organization_id=$1 AND a.id=$2 AND r.deleted_at IS NULL`,
     [access.organizationId, approvalId],
   );
   if (!row) throw new WorkOsValidationError("Payroll approval not found.");

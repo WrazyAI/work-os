@@ -52,7 +52,7 @@ export async function approvePayrollReview(access: WorkOsAccess, reviewId: strin
   const scope = await reviewScope(access, reviewId);
   const preflight = await queryOne<Pick<WorkPayrollReviewRow, "pay_date" | "period_start" | "period_end" | "timezone">>(
     getPool(),
-    `SELECT pay_date,period_start,period_end,timezone FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND person_id=$3`,
+    `SELECT pay_date,period_start,period_end,timezone FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND person_id=$3 AND deleted_at IS NULL`,
     [scope.organizationId, reviewId, scope.personId],
   );
   if (!preflight) throw new WorkOsValidationError("Payroll review not found");
@@ -255,7 +255,7 @@ export async function approvePayrollReview(access: WorkOsAccess, reviewId: strin
     );
     const after = await queryOne<Pick<WorkPayrollReviewRow, "row_version" | "status">>(
       client,
-      `SELECT row_version,status FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2`,
+      `SELECT row_version,status FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL`,
       [scope.organizationId, reviewId],
     );
     if (!after || String(after.status) !== "approved" || Number(after.row_version) !== Number(review.row_version) + 1) {

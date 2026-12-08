@@ -140,7 +140,7 @@ export async function startPayrollRun(access: WorkOsAccess, input: {
     const review = await client.query(`INSERT INTO work_payroll_reviews
       (organization_id,person_id,period_start,period_end,pay_date,timezone,status,retention_expires_at,window_key)
       VALUES ($1,$2,$3::date,$4::date,$5::date,$6,'draft',$5::date + interval '30 days',$7)
-      ON CONFLICT (organization_id,person_id,window_key) DO UPDATE SET updated_at=now()
+      ON CONFLICT (organization_id,person_id,window_key) DO UPDATE SET deleted_at=NULL,deleted_by=NULL,updated_at=now()
       RETURNING *`, [access.organizationId, input.personId, period.from, period.through, period.payDate, timezone, windowKey]);
     const reviewRow = review.rows[0];
     if (String(reviewRow.status) === "approved") throw new WorkOsConflictError("Reopen the approved payroll review before analyzing it again.", "payroll_approved");
@@ -298,7 +298,7 @@ export async function advancePayrollRun(scope: PayrollScope, runId: string, deps
     return row.rows.length ? progress(row.rows[0]) : { phase: "recaps", message: "Run not found.", daysDone: 0, days: 0, framesClassified: 0, framesReused: 0, findings: 0, remaining: 0, status: "failed", nextAttemptAt: null };
   }
   const { run, token } = claim;
-  const reviewQuery = await getPool().query(`SELECT * FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2`, [scope.organizationId, run.review_id]);
+  const reviewQuery = await getPool().query(`SELECT * FROM work_payroll_reviews WHERE organization_id=$1 AND id=$2 AND deleted_at IS NULL`, [scope.organizationId, run.review_id]);
   const review = reviewQuery.rows[0];
   if (!review) { await release(scope, runId, token); return progress(run); }
   const period = periodOf(review);

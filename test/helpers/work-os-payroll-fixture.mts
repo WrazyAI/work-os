@@ -7,6 +7,7 @@ export const payrollMigration = async () => [
   await readFile(new URL("../../supabase/migrations/0085_work_payroll_screenshot_person_scope.sql", import.meta.url), "utf8"),
   await readFile(new URL("../../supabase/migrations/0086_work_payroll_analysis_windows.sql", import.meta.url), "utf8"),
   await readFile(new URL("../../supabase/migrations/0088_work_payroll_usage_attestation.sql", import.meta.url), "utf8"),
+  await readFile(new URL("../../supabase/migrations/0090_work_payroll_review_soft_delete.sql", import.meta.url), "utf8"),
 ].join("\n");
 
 /** Real SQL, isolated memory DB. This fixture cannot prove row-lock races. */

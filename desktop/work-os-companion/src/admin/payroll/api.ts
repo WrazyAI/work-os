@@ -1,6 +1,6 @@
 import { apiRequest, apiRequestRaw } from "../../api";
 import type {
-  Page, PayrollAuditFilters, PayrollAuditPage, PayrollCitation, PayrollCommand, PayrollDayResult,
+  Page, PayrollAuditFilters, PayrollAuditPage, PayrollCitation, PayrollCommand, PayrollDayResult, PayrollDeleteResult,
   PayrollEvidenceCard, PayrollFinding, PayrollReview, PayrollRosterPage, PayrollRun,
 } from "@wrazy/work-os-shared/payroll/contracts";
 
@@ -36,6 +36,8 @@ export function desktopPayroll(organizationId: string) {
         from: filters.from ?? null, through: filters.through ?? null, payDate: filters.payDate ?? null, cursor,
       }), signal),
     review: (id: string, signal?: AbortSignal) => get<PayrollReview>(reviewPath(id), signal),
+    deleteAudit: (id: string, requestKey: string) =>
+      post<PayrollDeleteResult>(`${reviewPath(id)}/delete`, { requestKey }),
     days: (id: string, signal?: AbortSignal) => get<Page<PayrollDayResult>>(`${reviewPath(id)}/days?limit=100`, signal),
     findings: findingsPage,
     citation: (id: string, citation: PayrollCitation, signal?: AbortSignal) =>
