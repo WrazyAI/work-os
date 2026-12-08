@@ -32,8 +32,9 @@ new destination instead of rendering a dead tab.
 
 The host console's Work OS sidebar owns section navigation. The masthead does
 not repeat it: it is one title and one quiet meta line (date, workspace, schema
-state) with the view switch and page refresh on the right. The page guide is a
-small quiet mark beside the title, not a peer of those actions. The old
+state) with the view switch and page refresh on the right. The companion adds
+the page guide as a small quiet mark beside the title, not a peer of those
+actions; the web masthead keeps the title, meta line, and utilities. The old
 `Work OS` eyebrow is gone, and the page leads. This is a
 deliberate revision of the earlier horizontal-in-masthead nav: the sidebar
 already lists those destinations, and a second nav only duplicated them.
@@ -73,9 +74,9 @@ they show — so it renders no page refresh.
 
 ## Page header rhythm
 
-Every section keeps one header rhythm: the section's name and its guide mark
-own the first row, and its filters and toolbar controls sit in grouped rows
-beneath it (`.admin-controls`, [inputs, search, and filters](../patterns/controls.md#inputs-search-and-filters)). The task record keeps
+Every section keeps one header rhythm: the section's name (and, in the
+companion, its guide mark) owns the first row, and its filters and toolbar
+controls sit in grouped rows beneath it (`.admin-controls`, [inputs, search, and filters](../patterns/controls.md#inputs-search-and-filters)). The task record keeps
 segmented views, search, selects, and the primary Add task on one compact
 controls row that wraps deliberately at narrow widths. Overview stays quiet meta
 only; Settings gives each field group its own gutter section instead of a
