@@ -19,7 +19,9 @@ on the page surface — never a card and never the settings row grid: on the
 left, the configured mascot mark in a quiet framed tile, the heading
 `What Otto remembers`, and the one-line model statement; on the right, the
 counts (`Remembered`, `Need review`, the latter amber only while candidates
-exist) and one dark `View` action. The band never lists facts.
+exist) and one dark `View` action. The band never lists facts. The statement
+explains that today's proposals may give Otto temporary context and only kept
+facts are remembered across days.
 
 `View` opens a centered management modal (`role="dialog"`, `aria-modal`) that
 owns the facts. It carries the same title and model statement, one close
@@ -41,8 +43,8 @@ The modal body is the only scroll region and uses the shared edge dissolve;
 Escape, backdrop press, and the close control all dismiss it, and focus returns
 to `View`. Below 720px the summary stacks with its counts and action in one row
 beneath the copy, and below 560px the modal takes the viewport inset. Keep,
-reject, and forget keep their exact existing behavior and states; nothing is
-remembered without a keep.
+reject, and forget keep their existing behavior and states; a proposal only
+becomes a durable fact when the employee keeps it.
 
 Saved facts and proposals have independent server-side pages and complete
 counts. A new proposal can never displace a kept fact from its collection.

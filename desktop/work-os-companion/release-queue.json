@@ -791,6 +791,13 @@
       "summary": "Otto shows a yellow clock while on break, keeping the blue sleep marks for off-shift time.",
       "verification": "Branch codex/mascot-break-clock. Focused companion checks 205 passed; full Companion Vitest 256 files / 2,245 tests passed; companion production build, work-os:typecheck, mascot guard, and changed-source ESLint passed. Playwright verified both mascot sizes, light/dark, 1280px and 390px viewports, normal/reduced motion, paused-active-off-shift transitions, keyboard opening, noninteractive clock bounds, and zero page errors. Details: docs/verification/2026-12-07-mascot-break-clock.md.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-memory-temporary-context-copy",
+      "type": "fix",
+      "summary": "Memory explains that Otto may use today's proposals temporarily and only remembers facts across days when you keep them.",
+      "verification": "MemorySettings 11/11; activity interval 41/41; work-os:typecheck passed. Rendered 1200px and 390px memory fixtures verified the copy, Keep, empty and paging-error states, keyboard opening and Escape. TestSprite was blocked by its workspace billing hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

@@ -60,8 +60,9 @@ recaps.
 When Work Memory is enabled for the person, the synthesizer also receives a
 bounded additional-context block: the live day snapshot (focus, agenda,
 completed and deferred items, recent substantive updates, shift state) and a
-recalled-history block retrieved for the interval's own work (the day's stated
-focus plus the observed apps and possible task references). That context exists
+memory block containing confirmed facts, same-day tentative proposals, and
+dated history retrieved for the interval's own work (the day's stated focus
+plus the observed apps and possible task references). That context exists
 only so the recap understands what the employee is currently working on. It is
 labeled informational, is never screenshot evidence, can never add completion,
 progress, or activity claims, and can never contradict the frames. It is
