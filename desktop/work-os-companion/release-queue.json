@@ -854,6 +854,13 @@
       "summary": "Admin Insights is easier to scan: the people-by-time matrix is denser, totals each day or week, and the record table aligns every number for comparison.",
       "verification": "Branch codex/desktop-dashboard-polish. Companion Vitest 256 files / 2,245 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 7d, 30d, 90d at 1440 light/dark and 1000 narrow; the matrix totals row, scale ramp, and aligned record table hold.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-evidence-coverage-polish",
+      "type": "feature",
+      "summary": "Evidence coverage is easier to read: the people-by-day atlas has a full scale, day and range totals, and a clearer 14-day volume pulse with aligned ledger rows.",
+      "verification": "Branch codex/desktop-dashboard-polish. Companion Vitest 256 files / 2,246 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 1440 light/dark, 1000 record, and 760 coverage; per-day and range totals, week dividers, sticky columns, and the pulse hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

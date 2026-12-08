@@ -3,6 +3,7 @@ import {
   buildCoverageRows,
   buildDateRange,
   coverageCell,
+  coverageDayTotals,
   coverageLevel,
   evidenceActor,
   evidenceAssignee,
@@ -166,5 +167,20 @@ describe("coverage model", () => {
     expect(coverageLevel(100)).toBe(4);
     expect(buildDateRange("2026-11-07", "2026-11-20")).toHaveLength(14);
     expect(buildDateRange("bad", "2026-11-20")).toEqual([]);
+  });
+
+  it("totals each coverage day across people, including the uncredited row", () => {
+    const summaryWithAnotherDay: EvidenceSummary = {
+      ...summary,
+      coverage: {
+        people: [
+          { personId: "p1", days: [{ date: "2026-11-16", count: 102, emails: 1 }, { date: "2026-11-17", count: 4, emails: 0 }] },
+          { personId: null, days: [{ date: "2026-11-16", count: 5, emails: 0 }] },
+        ],
+      },
+    };
+    const rows = buildCoverageRows(summaryWithAnotherDay, [{ id: "p1", display_name: "Aden Badon" }], ["2026-11-16", "2026-11-17", "2026-11-18"]);
+    expect(coverageDayTotals(rows, ["2026-11-16", "2026-11-17", "2026-11-18"])).toEqual([107, 4, 0]);
+    expect(rows.reduce((sum, row) => sum + row.total, 0)).toBe(111);
   });
 });

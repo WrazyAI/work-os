@@ -374,3 +374,9 @@ export function buildCoverageRows(
 export function coverageCell(row: CoverageRow, date: string) {
   return row.days.get(date) ?? { count: 0, emails: 0 };
 }
+
+/** One total per requested day; the row totals and this series agree because
+ * both are sums of the same per-cell counts. */
+export function coverageDayTotals(rows: CoverageRow[], dates: string[]): number[] {
+  return dates.map((date) => rows.reduce((sum, row) => sum + coverageCell(row, date).count, 0));
+}
