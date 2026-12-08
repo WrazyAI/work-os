@@ -539,3 +539,1308 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
     width: 100%;
   }
 }
+
+/* Payroll report, ObsidianUI dashboard language on the companion's material.
+ *
+ * One report surface: a quiet cover, a payable hero with the composition
+ * spine, a Status Bars daily strip, and a sticky action rail. The page keeps
+ * the admin ledger's hairlines and tokens; no new accent palette and no
+ * resting shadow. */
+
+.payroll-report {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  color: var(--ink);
+}
+
+/* The report no longer carries the fixed ask bar; keep the closing whitespace
+ * quiet instead of reserving the old 96px strip. */
+.payroll-native.payroll-native-report {
+  padding-bottom: 32px;
+}
+
+.payroll-eyebrow {
+  margin: 0;
+  color: var(--muted);
+  font-size: 9.5px;
+  font-weight: 750;
+  letter-spacing: .09em;
+  line-height: 1.2;
+  text-transform: uppercase;
+}
+
+/* Cover ------------------------------------------------------------------ */
+
+.payroll-report-cover {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 4px 2px 0;
+}
+
+.payroll-report-cover-copy {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.payroll-report-cover h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 720 30px/1.08 Manrope, Inter, "Segoe UI Variable Text", sans-serif;
+  letter-spacing: -.035em;
+  text-wrap: balance;
+}
+
+.payroll-report-period {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.payroll-report-cover-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 14px;
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.4;
+}
+
+.payroll-report-cover-actions {
+  display: flex;
+  flex: none;
+  gap: 8px;
+  padding-bottom: 2px;
+}
+
+.payroll-report-cover-actions .admin-button {
+  min-height: 36px;
+}
+
+/* Grid and rail ----------------------------------------------------------- */
+
+.payroll-report-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 312px;
+  gap: 16px;
+  align-items: start;
+}
+
+.payroll-report-main {
+  display: grid;
+  grid-column: 1;
+  grid-row: 1;
+  gap: 16px;
+  min-width: 0;
+}
+
+.payroll-report-rail {
+  position: sticky;
+  top: 12px;
+  display: grid;
+  grid-column: 2;
+  grid-row: 1;
+  gap: 12px;
+  min-width: 0;
+}
+
+@media (min-width: 1121px) {
+  .payroll-report-rail {
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+}
+
+/* Cards ------------------------------------------------------------------ */
+
+.payroll-report-card {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.payroll-report .payroll-report-card.panel {
+  background: var(--paper);
+  box-shadow: none;
+}
+
+/* Hero ------------------------------------------------------------------- */
+
+.payroll-hero {
+  display: grid;
+  gap: 18px;
+}
+
+.payroll-hero-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 24px;
+  align-items: start;
+}
+
+.payroll-hero-copy {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.payroll-hero-amount {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 2px 0 0;
+}
+
+.payroll-hero-amount .payroll-amount {
+  color: var(--ink);
+  font: 720 54px/.94 Manrope, Inter, "Segoe UI Variable Text", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.055em;
+  line-height: 1;
+}
+
+.payroll-hero-amount small {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.payroll-hero-caption {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.payroll-hero-facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(82px, 1fr));
+  align-self: stretch;
+  border-left: 1px solid var(--line);
+}
+
+.payroll-fact {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+  padding: 2px 0 2px 16px;
+  border: 0;
+  border-left: 1px solid var(--line);
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+
+.payroll-fact:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+
+.payroll-fact span {
+  color: var(--muted);
+  font-size: 9.5px;
+  line-height: 1.3;
+}
+
+.payroll-fact b {
+  color: var(--ink);
+  font: 700 22px/1 Manrope, Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.03em;
+  transition: color .15s ease;
+}
+
+.payroll-fact small {
+  overflow: hidden;
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+}
+
+.payroll-fact:hover b {
+  color: var(--signal-deep);
+}
+
+.payroll-fact:focus-visible {
+  outline: 2px solid var(--signal-deep);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+/* Composition ------------------------------------------------------------ */
+
+.payroll-composition {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-composition-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--muted);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-composition .payroll-stack {
+  height: 14px;
+  gap: 2px;
+  border-radius: 4px;
+  background: var(--inset);
+  overflow: hidden;
+}
+
+.payroll-composition .payroll-stack i {
+  border-radius: 2px;
+}
+
+.payroll-composition .payroll-legend {
+  margin-top: 2px;
+}
+
+/* Daily Status Bars strip ------------------------------------------------ */
+
+.payroll-day-chart {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-day-chart-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 14px;
+}
+
+.payroll-day-chart-hint {
+  max-width: 48ch;
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.4;
+  text-align: right;
+}
+
+.payroll-day-chart-layout {
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 8px;
+  padding-bottom: 20px;
+}
+
+.payroll-day-axis {
+  position: relative;
+  height: 190px;
+}
+
+.payroll-day-axis span {
+  position: absolute;
+  right: 0;
+  transform: translateY(50%);
+  color: var(--faint);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.payroll-day-plot {
+  position: relative;
+  height: 190px;
+  min-width: 0;
+  outline: none;
+  touch-action: pan-y;
+}
+
+.payroll-day-plot:focus-visible {
+  border-radius: 4px;
+  outline: 2px solid var(--signal-deep);
+  outline-offset: 4px;
+}
+
+.payroll-day-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.payroll-day-grid i {
+  position: absolute;
+  right: 0;
+  left: 0;
+  border-top: 1px dashed var(--line);
+}
+
+.payroll-day-bars {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  gap: 6px;
+  align-items: stretch;
+}
+
+.payroll-day-column {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.payroll-day-bar {
+  display: flex;
+  width: min(34px, 72%);
+  min-height: 2px;
+  flex-direction: column-reverse;
+  border-radius: 4px 4px 2px 2px;
+  background: var(--inset);
+  overflow: hidden;
+  transition: filter .15s ease, transform .15s ease;
+}
+
+.payroll-day-column[data-active] .payroll-day-bar {
+  filter: saturate(1.12) brightness(1.02);
+  transform: translateY(-2px);
+}
+
+.payroll-day-bar i {
+  display: block;
+  width: 100%;
+  min-height: 1px;
+}
+
+.payroll-day-tick {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  transform: translateX(-50%);
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.payroll-day-tick b {
+  font-weight: 600;
+}
+
+.payroll-day-tick small {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Report tabs ------------------------------------------------------------ */
+
+.payroll-report-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  box-shadow: 0 6px 20px rgba(20, 30, 18, .05);
+  overflow-x: auto;
+  scrollbar-width: none;
+  backdrop-filter: blur(12px) saturate(1.4);
+}
+
+.payroll-report-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.payroll-report-tabs a {
+  display: inline-flex;
+  min-height: 34px;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 5px;
+  padding: 0 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1;
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease;
+}
+
+.payroll-report-tabs a:hover {
+  background: var(--inset);
+  color: var(--ink);
+}
+
+.payroll-report-tabs a[aria-current="location"] {
+  background: var(--ink);
+  color: var(--white);
+}
+
+.payroll-report-tabs a small {
+  display: inline-flex;
+  min-width: 16px;
+  height: 16px;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--inset);
+  color: var(--faint);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-report-tabs a[aria-current="location"] small {
+  background: rgba(255, 255, 255, .18);
+  color: var(--white);
+}
+
+/* Report sections -------------------------------------------------------- */
+
+.payroll-report-section {
+  display: grid;
+  gap: 14px;
+  scroll-margin-top: 68px;
+}
+
+.payroll-section-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.payroll-section-head > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.payroll-report .payroll-section-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 650 18px/1.2 Manrope, Inter, "Segoe UI Variable Text", sans-serif;
+  letter-spacing: -.015em;
+}
+
+.payroll-section-head > p {
+  max-width: 48ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+  text-align: right;
+}
+
+/* Findings --------------------------------------------------------------- */
+
+.payroll-attention {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-attention-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) auto;
+  gap: 8px 14px;
+  align-items: start;
+  padding: 16px 2px;
+  border-bottom: 1px solid var(--line);
+}
+
+.payroll-attention-row:last-child {
+  padding-bottom: 2px;
+  border-bottom: 0;
+}
+
+.payroll-finding-index {
+  display: grid;
+  width: 26px;
+  height: 26px;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--faint);
+  font-size: 9px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+}
+
+.payroll-finding-body {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.payroll-finding-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+
+.payroll-finding-title h4 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.payroll-finding-meta {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.payroll-finding-reason {
+  margin: 0;
+  max-width: 70ch;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.payroll-finding-hint {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.payroll-attention-actions {
+  display: flex;
+  max-width: 320px;
+  align-items: flex-start;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.payroll-attention-actions .admin-button {
+  min-height: 34px;
+}
+
+.payroll-pager {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  color: var(--faint);
+  font-size: 10px;
+}
+
+.payroll-note {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+/* Excluded rules --------------------------------------------------------- */
+
+.payroll-excluded-groups {
+  display: grid;
+}
+
+.payroll-report .payroll-rule {
+  padding: 14px 0;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-report .payroll-rule:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+
+.payroll-report .payroll-rule:last-child {
+  padding-bottom: 0;
+}
+
+.payroll-rule-head p {
+  font-size: 10.5px;
+}
+
+.payroll-rule-row {
+  grid-template-columns: 128px 112px 64px minmax(0, 1fr);
+  font-size: 10.5px;
+}
+
+/* Daily record ----------------------------------------------------------- */
+
+.payroll-day-list-head {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.5fr) repeat(3, minmax(70px, .6fr)) 16px;
+  gap: 12px;
+  padding: 0 6px 7px;
+  margin-inline: -6px;
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+.payroll-day-list-head span:not(:first-child) {
+  text-align: right;
+}
+
+.payroll-day-list {
+  display: grid;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-day-row {
+  border-bottom: 1px solid var(--line);
+}
+
+.payroll-day-row:last-child {
+  border-bottom: 0;
+}
+
+.payroll-day-summary {
+  display: grid;
+  grid-template-columns: minmax(190px, 1.5fr) repeat(3, minmax(70px, .6fr)) 16px;
+  gap: 12px;
+  min-height: 48px;
+  align-items: center;
+  padding: 10px 6px;
+  margin-inline: -6px;
+  border-radius: 8px;
+  cursor: pointer;
+  list-style: none;
+}
+
+.payroll-day-summary:hover {
+  background: color-mix(in srgb, var(--inset) 65%, transparent);
+}
+
+.payroll-day-summary:focus-visible {
+  outline: 2px solid var(--signal-deep);
+  outline-offset: 2px;
+}
+
+.payroll-day-summary::-webkit-details-marker {
+  display: none;
+}
+
+.payroll-day-date {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.payroll-day-date b {
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.payroll-day-date small {
+  color: var(--faint);
+  font-size: 9.5px;
+}
+
+.payroll-day-value {
+  display: grid;
+  gap: 1px;
+  text-align: right;
+}
+
+.payroll-day-summary > span small {
+  color: var(--faint);
+  font-size: 9px;
+  line-height: 1.3;
+}
+
+/* The column header names Payable, Recorded and Excluded; the row does not
+ * repeat those labels. The date's frame count stays attached to the record. */
+.payroll-day-summary > span:not(.payroll-day-date) small {
+  display: none;
+}
+
+.payroll-day-summary > span b {
+  color: var(--ink);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1.3;
+}
+
+.payroll-day-chevron {
+  width: 7px;
+  height: 7px;
+  justify-self: end;
+  border-right: 1.5px solid var(--faint);
+  border-bottom: 1.5px solid var(--faint);
+  transform: rotate(45deg);
+  transition: transform .18s ease;
+}
+
+.payroll-day-row[open] .payroll-day-chevron {
+  transform: rotate(225deg);
+}
+
+.payroll-day-detail {
+  display: grid;
+  gap: 10px;
+  padding: 0 2px 14px;
+}
+
+.payroll-day-detail .payroll-native-totals {
+  grid-template-columns: repeat(auto-fit, minmax(106px, 1fr));
+  gap: 8px 16px;
+  padding-block: 10px;
+  border-block: 1px solid var(--line);
+}
+
+/* Briefs and apps -------------------------------------------------------- */
+
+.payroll-report .payroll-briefs {
+  gap: 10px;
+}
+
+.payroll-report .payroll-brief-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  padding: 16px;
+}
+
+.payroll-report .payroll-brief-head h3 {
+  font: 650 15px/1.3 Manrope, Inter, "Segoe UI Variable Text", sans-serif;
+}
+
+.payroll-report .payroll-apps {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 9px;
+}
+
+.payroll-report .payroll-app-row {
+  grid-template-columns: minmax(150px, .8fr) minmax(0, 1.6fr) 112px;
+}
+
+.payroll-report .payroll-track {
+  height: 7px;
+}
+
+.payroll-report .payroll-app-time {
+  font-size: 10px;
+}
+
+/* Rail ------------------------------------------------------------------- */
+
+.payroll-rail-card {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.payroll-rail-card.panel {
+  background: var(--paper);
+  box-shadow: none;
+}
+
+.payroll-rail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.payroll-rail-amount {
+  display: grid;
+  gap: 2px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+.payroll-rail-amount b {
+  color: var(--ink);
+  font: 700 28px/1 Manrope, Inter, "Segoe UI Variable Text", sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -.04em;
+}
+
+.payroll-rail-amount small {
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.payroll-rail-expiry {
+  margin: 0;
+  color: var(--faint);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.payroll-rail-recaps {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  padding: 10px;
+  border-radius: 10px;
+  background: var(--inset);
+}
+
+.payroll-rail-recaps span {
+  display: grid;
+  gap: 1px;
+  color: var(--faint);
+  font-size: 8.5px;
+  line-height: 1.3;
+}
+
+.payroll-rail-recaps b {
+  color: var(--ink);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+  font-weight: 650;
+  line-height: 1.2;
+}
+
+.payroll-rail-recaps span[data-tone="warn"] b {
+  color: var(--warning-ink);
+}
+
+.payroll-rail-note {
+  margin: 0;
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.payroll-rail-blockers {
+  margin: 0;
+  padding-left: 16px;
+  color: var(--warning-ink);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.payroll-rail-action {
+  display: grid;
+  gap: 7px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-rail-action .admin-button {
+  width: 100%;
+  min-height: 40px;
+  justify-content: center;
+}
+
+.payroll-receipt {
+  display: grid;
+  gap: 6px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+
+.payroll-receipt b {
+  color: var(--ink);
+  font-size: 11px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+
+.payroll-receipt .admin-button {
+  width: 100%;
+  min-height: 38px;
+  justify-content: center;
+}
+
+/* The Payroll use control becomes a rail card instead of a top strip. */
+.payroll-report-rail .payroll-use {
+  display: grid;
+  gap: 10px;
+  align-items: stretch;
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+
+.payroll-report-rail .payroll-use-summary {
+  display: grid;
+  gap: 4px;
+  align-items: start;
+}
+
+.payroll-report-rail .payroll-use-summary .payroll-label {
+  font-size: 9.5px;
+}
+
+.payroll-report-rail .payroll-use-status {
+  justify-self: start;
+}
+
+.payroll-report-rail .payroll-use-note {
+  color: var(--faint);
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.payroll-report-rail .payroll-use-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  width: 100%;
+  margin-left: 0;
+}
+
+.payroll-report-rail .payroll-use-actions button {
+  min-height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--white);
+  color: var(--muted);
+  font-size: 10.5px;
+}
+
+.payroll-report-rail .payroll-use-actions button:hover {
+  border-color: var(--line-strong);
+  color: var(--ink);
+}
+
+.payroll-report-rail .payroll-use-actions button[aria-pressed="true"] {
+  border-color: var(--line-strong);
+  background: var(--inset);
+  color: var(--ink);
+  box-shadow: inset 0 0 0 1px var(--line-strong);
+}
+
+.payroll-report-rail .payroll-use-actions button:disabled {
+  opacity: .55;
+}
+
+.payroll-report-rail .payroll-use-confirm {
+  position: static;
+  width: 100%;
+  margin-top: 0;
+  box-shadow: none;
+}
+
+.payroll-ask-card {
+  gap: 7px;
+}
+
+.payroll-ask-card p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.payroll-ask-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px;
+  border: 1px dashed var(--line);
+  border-radius: 10px;
+  color: var(--faint);
+  font-size: 10px;
+}
+
+/* Empty and pager -------------------------------------------------------- */
+
+.payroll-report-empty {
+  display: grid;
+  gap: 8px;
+}
+
+.payroll-report-empty h3 {
+  margin: 0;
+  color: var(--ink);
+  font: 650 18px/1.3 Manrope, Inter, sans-serif;
+}
+
+.payroll-report-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.payroll-report-empty-line {
+  margin: 0;
+  color: var(--faint);
+  font-size: 11.5px;
+}
+
+/* Responsive ------------------------------------------------------------- */
+
+@media (max-width: 1120px) {
+  .payroll-report-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .payroll-report-main,
+  .payroll-report-rail {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  /* The rail stops being a box so its cards can join the report grid. The
+   * Payroll use card then sticks against the whole report, not a short rail. */
+  .payroll-report-rail {
+    display: contents;
+  }
+
+  .payroll-report-rail .payroll-use {
+    position: sticky;
+    top: 0;
+    z-index: 25;
+    grid-column: auto;
+  }
+
+  .payroll-ask-card {
+    display: none;
+  }
+}
+
+@media (min-width: 721px) and (max-width: 1120px) {
+  /* The hero follows immediately in the same column; do not repeat its number. */
+  .payroll-rail-amount {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  .payroll-hero-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+
+  .payroll-hero-facts {
+    border-top: 1px solid var(--line);
+    border-left: 0;
+    padding-top: 14px;
+  }
+
+  .payroll-fact {
+    padding-left: 14px;
+  }
+
+  .payroll-attention-row {
+    grid-template-columns: 28px minmax(0, 1fr);
+  }
+
+  .payroll-attention-actions {
+    grid-column: 2;
+    max-width: none;
+    justify-content: flex-start;
+  }
+}
+
+@media (max-width: 720px) {
+  .payroll-report-cover {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+  }
+
+  .payroll-report-cover-actions {
+    width: 100%;
+  }
+
+  .payroll-report-cover-actions .admin-button {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .payroll-report-card,
+  .payroll-rail-card,
+  .payroll-report-rail .payroll-use {
+    padding: 16px;
+  }
+
+  .payroll-report-cover h2 {
+    font-size: 26px;
+  }
+
+  .payroll-hero-amount .payroll-amount {
+    font-size: 44px;
+  }
+
+  .payroll-hero-facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .payroll-fact {
+    padding-left: 10px;
+  }
+
+  .payroll-fact b {
+    font-size: 18px;
+  }
+
+  .payroll-day-chart-hint {
+    display: none;
+  }
+
+  .payroll-day-chart-layout {
+    grid-template-columns: 36px minmax(0, 1fr);
+  }
+
+  .payroll-day-axis,
+  .payroll-day-plot {
+    height: 160px;
+  }
+
+  .payroll-section-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 5px;
+  }
+
+  .payroll-section-head > p {
+    text-align: left;
+  }
+
+  .payroll-day-summary,
+  .payroll-day-list-head {
+    grid-template-columns: minmax(0, 1fr) minmax(64px, .6fr) 16px;
+  }
+
+  .payroll-day-value:nth-child(3),
+  .payroll-day-value:nth-child(4),
+  .payroll-day-list-head > span:nth-child(3),
+  .payroll-day-list-head > span:nth-child(4) {
+    display: none;
+  }
+
+  .payroll-report-tabs {
+    border-radius: 10px;
+  }
+}
+
+@media (max-width: 560px) {
+  .payroll-report-cover h2 {
+    font-size: 23px;
+  }
+
+  .payroll-report-period {
+    font-size: 11.5px;
+  }
+
+  .payroll-report-cover-meta {
+    gap: 4px 10px;
+    font-size: 9.5px;
+  }
+
+  .payroll-hero-amount {
+    gap: 3px 7px;
+  }
+
+  .payroll-hero-amount .payroll-amount {
+    font-size: 37px;
+  }
+
+  .payroll-hero-amount small {
+    font-size: 10.5px;
+  }
+
+  .payroll-fact {
+    padding-left: 8px;
+  }
+
+  .payroll-fact span {
+    font-size: 8.5px;
+  }
+
+  .payroll-fact b {
+    font-size: 16px;
+  }
+
+  .payroll-fact small {
+    font-size: 8px;
+  }
+
+  .payroll-day-bars {
+    gap: 3px;
+  }
+
+  .payroll-day-tick {
+    gap: 2px;
+    font-size: 8px;
+  }
+
+  .payroll-attention-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+
+  .payroll-finding-index {
+    display: none;
+  }
+
+  .payroll-attention-actions {
+    grid-column: 1;
+  }
+
+  .payroll-day-summary {
+    gap: 8px;
+  }
+
+  .payroll-rule-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .payroll-rule-row > :nth-child(2) {
+    display: none;
+  }
+
+  .payroll-report-tabs a {
+    min-height: 36px;
+    padding: 0 10px;
+    font-size: 10.5px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .payroll-fact b,
+  .payroll-day-bar,
+  .payroll-day-chevron,
+  .payroll-report-tabs a {
+    transition: none;
+  }
+
+  .payroll-day-column[data-active] .payroll-day-bar {
+    transform: none;
+  }
+}
