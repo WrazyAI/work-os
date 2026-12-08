@@ -636,7 +636,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   background: var(--paper);
 }
 .payroll-stat-icon { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 7px; background: var(--inset); color: var(--muted); }
-.payroll-stat .payroll-label { font-size: 8.5px; }
+.payroll-stat .payroll-label { display: flex; align-items: center; min-height: 24px; font-size: 8.5px; line-height: 1; }
 .payroll-stat strong { margin-top: 2px; font-size: 22px; font-weight: 750; letter-spacing: -.03em; line-height: 1; }
 .payroll-stat > div > span:last-child { display: block; margin-top: 2px; color: var(--faint); font-size: 9.5px; }
 
