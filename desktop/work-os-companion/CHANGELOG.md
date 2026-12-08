@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Memory explains that Otto can use today's proposals temporarily and only keeps facts across days when you choose Keep.
+- Insights charts stay visible in screenshots and PDFs, and the daily breakdown scrolls inside its own panel instead of stretching the page.
 
 ## 0.5.59 — 2026-12-07
 

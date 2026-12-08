@@ -798,6 +798,13 @@
       "summary": "Memory explains that Otto may use today's proposals temporarily and only remembers facts across days when you keep them.",
       "verification": "MemorySettings 11/11; activity interval 41/41; work-os:typecheck passed. Rendered 1200px and 390px memory fixtures verified the copy, Keep, empty and paging-error states, keyboard opening and Escape. TestSprite was blocked by its workspace billing hold.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-insights-capture-visibility",
+      "type": "fix",
+      "summary": "Insights charts stay visible in screenshots and PDFs, and the exact-value table scrolls inside its own panel instead of stretching the page.",
+      "verification": "Companion visualizations and insightCharts 63/63; work-os:typecheck passed. Rendered 1024px, 720px, and 390px: first-paint marks visible, keyboard disclosure, bounded internal scroll with page overscroll, print color, empty state, and zero page errors. CodeRabbit fresh review: zero findings.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
