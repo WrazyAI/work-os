@@ -96,3 +96,49 @@ describe("native payroll draft state", () => {
     expect(markup).not.toContain('aria-label="Payroll use"');
   });
 });
+
+describe("native payroll report chrome", () => {
+  it("leads with the payable cover, daily strip, and action rail", () => {
+    const session = { organizationId: "org-preview", userId: "user-preview" };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    seedPayrollPreview(client, session, false);
+    const keys = desktopPayrollKey(session.organizationId, session.userId);
+    const record = client.getQueryData<PayrollReview>([...keys, "review", "fixture-payroll-audit"])!;
+
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(PayrollAuditDetail, {
+        organizationId: session.organizationId, userId: session.userId,
+        reviewId: record.id, personId: record.scope.personId, name: "Ada Okafor",
+        payDate: record.period.payDate, onBack: () => undefined,
+      })));
+
+    expect(markup).toContain("payroll-report-cover");
+    expect(markup).toContain("payroll-hero");
+    expect(markup).toContain("payroll-day-chart");
+    expect(markup).toContain("payroll-report-tabs");
+    expect(markup).toContain("payroll-report-rail");
+    expect(markup).toContain("Estimated payable");
+    expect(markup).toContain("Daily hours");
+    expect(markup).toContain("Approve payable hours");
+    expect(markup).toContain("Settle pending recaps before approving.");
+    expect(markup).not.toContain("payroll-askbar");
+  });
+
+  it("keeps exact daily values available without a hover", () => {
+    const session = { organizationId: "org-preview", userId: "user-preview" };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    seedPayrollPreview(client, session, false);
+    const keys = desktopPayrollKey(session.organizationId, session.userId);
+    const record = client.getQueryData<PayrollReview>([...keys, "review", "fixture-payroll-audit"])!;
+
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client },
+      createElement(PayrollAuditDetail, {
+        organizationId: session.organizationId, userId: session.userId,
+        reviewId: record.id, personId: record.scope.personId, name: "Ada Okafor",
+        payDate: record.period.payDate, onBack: () => undefined,
+      })));
+
+    expect(markup).toContain("December 1, 2026: 5h 29m payable of 5h 59m recorded. Unpaid break 30m.");
+    expect(markup).toContain('aria-label="Daily hours for');
+  });
+});
