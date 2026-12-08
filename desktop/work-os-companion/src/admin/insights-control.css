@@ -96,6 +96,35 @@
   line-height: 1.3;
 }
 
+.control-metric-label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.control-metric-label-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.control-metric-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+  background: var(--inset);
+  color: var(--muted);
+}
+
+.control-metric-icon svg {
+  width: 12px;
+  height: 12px;
+}
+
 .control-metric > strong {
   font: 700 27px/1 Manrope, Inter, sans-serif;
   letter-spacing: -.03em;

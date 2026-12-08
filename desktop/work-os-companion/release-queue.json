@@ -819,6 +819,34 @@
       "summary": "Administration pages drop their subtitle lines, and the page help button now sits beside the title on both administration and employee views.",
       "verification": "Branch codex/work-os-admin-header-help. Full Companion Vitest 256 files / 2,247 tests passed; full Work OS suite 1,758 tests / 1,742 passed / 16 opt-in skipped / 0 failed; Companion tsc and production build passed; work-os:typecheck and Next webpack build passed. Rendered 1440, 760 and 600 light and dark: zero admin-purpose nodes, 26px guide mark centered beside each title, guide opens and returns focus, no horizontal overflow.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-dashboard-kpi-polish",
+      "type": "feature",
+      "summary": "Insights and Overview are easier to scan: compact KPI tiles with measure icons, color-coded trend lines, clearer change pills, and cleaner weekly charts.",
+      "verification": "Branch codex/desktop-dashboard-polish. Companion Vitest 256 files / 2,245 tests passed with a 20s interaction timeout (the known task-pagination test times out at the default 5s under load and passes alone); Companion tsc and work-os:typecheck passed. Rendered Playwright checks at 1280, 900, and 1440 in light and dark, including admin Insights. Fixed an empty-state class collision that stretched zero-day chart bars.",
+      "macosSpecific": false
+    },
+    {
+      "id": "companion-my-day-instrument-polish",
+      "type": "feature",
+      "summary": "Today's workday counts and weekly record are easier to scan, with measure icons, a smoother week chart, and plan reliability percentages that read at a glance.",
+      "verification": "Branch codex/desktop-dashboard-polish. DashboardSurface render tests 13 passed; full Companion Vitest 256 files / 2,245 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 1280 light/dark, 1024 compact, 900 narrow, and pre-shift. No page errors.",
+      "macosSpecific": false
+    },
+    {
+      "id": "companion-insights-chart-polish",
+      "type": "feature",
+      "summary": "The rest of Insights is easier to scan: update kinds have their own colors, app names fit beside the activity mix, and tracked-time bars use the cool observation tone.",
+      "verification": "Branch codex/desktop-dashboard-polish. Companion Vitest 256 files / 2,245 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 7d and 30d at 1280 light/dark and 900 narrow; the tracked-time labels and activity names no longer collide or truncate.",
+      "macosSpecific": false
+    },
+    {
+      "id": "companion-admin-overview-board-polish",
+      "type": "feature",
+      "summary": "Admin Overview reads as one instrument: the daily chart names its scale and follows the selected measure, observed time names its minute scale, and the live, people, and decision rows have more room.",
+      "verification": "Branch codex/desktop-dashboard-polish. Overview render and admin primitive tests 14 passed; full Companion Vitest 256 files / 2,245 tests passed with the 20s interaction timeout; Companion tsc and work-os:typecheck passed. Rendered 1440 light/dark and 1000 narrow, including the Updates measure switch.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

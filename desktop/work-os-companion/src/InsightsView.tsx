@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, ChevronRight, Fingerprint, Gauge, Inbox, Layers, MessageSquareText, Target } from "lucide-react";
+import { AlertTriangle, CalendarDays, CheckCircle2, ChevronRight, Clock3, Fingerprint, Gauge, Inbox, Layers, MessageSquareText, Target, Undo2 } from "lucide-react";
 import { apiRequest } from "./api";
 import { formatWorkOsDate, formatWorkOsDateTime } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
@@ -120,6 +120,15 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
     ? { key: "commitment-rate", label: "Commitment rate", current: rangeSummary.commitmentRate, previous: rangeSummary.commitmentRate - rangeSummary.commitmentRateDelta, delta: rangeSummary.commitmentRateDelta, unit: "percent" as const, goodDirection: true }
     : null;
   const hasUpdateChart = updateSlices.some((slice) => slice.value > 0);
+  const carryOverSpark = data?.days
+    .filter((day) => {
+      const parsed = new Date(`${day.date}T12:00:00Z`);
+      return Number.isFinite(parsed.getTime()) && parsed.getUTCDay() !== 0 && parsed.getUTCDay() !== 6;
+    })
+    .map((day) => Number(day.carryOver ?? 0)) ?? [];
+  const commitmentMeter = rangeSummary?.commitmentRate != null
+    ? { percent: rangeSummary.commitmentRate, label: `Commitment rate: ${rangeSummary.commitmentRate}%` }
+    : undefined;
 
   return <main className="page insights-page">
     <div className="insights-heading">
@@ -149,11 +158,52 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         <button type="button" className="primary" onClick={onOpenToday}>Open today</button>
       </section> : <>
       <div className="insight-kpi-strip" aria-label={`Key measurements for ${rangeLabel}`}>
-        <KpiCard label="Outcomes completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} spark={series.map((point) => point.outcomes)} sparkLabel={`Completed outcomes per day for ${rangeLabel}`} />
-        <KpiCard label="Commitment rate" value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"} delta={commitmentPill} detail={rangeSummary?.commitmentRate != null ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned` : "No planned commitments in this range"} />
-        <KpiCard label="Updates recorded" value={String(data.totals.updates)} delta={pillFor("updates")} spark={series.map((point) => point.updates)} sparkLabel={`Recorded updates per day for ${rangeLabel}`} />
-        <KpiCard label="Observed context" value={durationLabel(data.totals.observedSeconds)} delta={pillFor("observedMinutes")} spark={series.map((point) => point.observedMinutes)} sparkLabel={`Observed minutes per day for ${rangeLabel}`} />
-        <KpiCard label="Closing carry-over" value={String(carryOverCount)} delta={carryOverDelta} attention={carryOverCount > 0} detail={carryOverCount > 0 ? "Still open at the close" : "Nothing carried at the close"} />
+        <KpiCard
+          label="Outcomes completed"
+          value={String(data.totals.tasksCompleted)}
+          delta={pillFor("tasksCompleted")}
+          spark={series.map((point) => point.outcomes)}
+          sparkLabel={`Completed outcomes per day for ${rangeLabel}`}
+          sparkColor="var(--chart-1)"
+          icon={<CheckCircle2 size={13} />}
+        />
+        <KpiCard
+          label="Commitment rate"
+          value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"}
+          delta={commitmentPill}
+          detail={rangeSummary?.commitmentRate != null ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned` : "No planned commitments in this range"}
+          meter={commitmentMeter}
+          icon={<Target size={13} />}
+        />
+        <KpiCard
+          label="Updates recorded"
+          value={String(data.totals.updates)}
+          delta={pillFor("updates")}
+          spark={series.map((point) => point.updates)}
+          sparkLabel={`Recorded updates per day for ${rangeLabel}`}
+          sparkColor="var(--chart-7)"
+          icon={<MessageSquareText size={13} />}
+        />
+        <KpiCard
+          label="Observed context"
+          value={durationLabel(data.totals.observedSeconds)}
+          delta={pillFor("observedMinutes")}
+          spark={series.map((point) => point.observedMinutes)}
+          sparkLabel={`Observed minutes per day for ${rangeLabel}`}
+          sparkColor="var(--observed)"
+          icon={<Clock3 size={13} />}
+        />
+        <KpiCard
+          label="Closing carry-over"
+          value={String(carryOverCount)}
+          delta={carryOverDelta}
+          attention={carryOverCount > 0}
+          detail={carryOverCount > 0 ? "Still open at the close" : "Nothing carried at the close"}
+          spark={carryOverSpark}
+          sparkLabel={`Closing carry-over per day for ${rangeLabel}`}
+          sparkColor="var(--chart-2)"
+          icon={<Undo2 size={13} />}
+        />
       </div>
       <InsightSynthesisCard state={synthesis} onSynthesize={synthesize} />
 

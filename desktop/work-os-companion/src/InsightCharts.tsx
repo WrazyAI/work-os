@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowUpRight, Minus } from "lucide-react";
 import type { DeltaStat, FlowKey, FlowSlice, HeatmapCell, InsightSeriesPoint, UpdateKindSlice } from "./insights";
 import { durationLabel, heatmapColumns, minutesLabel, sharePercent, trendAxis, trendLineSegments, trendSummary } from "./insights";
@@ -10,23 +10,62 @@ import { formatWorkOsDate } from "./dateFormat";
  * reserves its geometry while loading. Charts never scroll vertically; wide
  * charts scroll horizontally with edge fades. */
 
-export function Sparkline({ values, label, className = "" }: { values: number[]; label: string; className?: string }) {
-  const width = 104;
-  const height = 30;
+/** Smooth cubic path through every point. Control points are clamped to the
+ * plot so a short spike can never bow outside the sparkline's own box. */
+function smoothSparkPath(points: Array<[number, number]>, top: number, bottom: number) {
+  if (points.length < 2) return "";
+  let path = `M${points[0][0].toFixed(1)} ${points[0][1].toFixed(1)}`;
+  for (let index = 0; index < points.length - 1; index += 1) {
+    const previous = points[index - 1] ?? points[index];
+    const current = points[index];
+    const next = points[index + 1];
+    const after = points[index + 2] ?? next;
+    const control1 = [current[0] + (next[0] - previous[0]) / 6, current[1] + (next[1] - previous[1]) / 6] as const;
+    const control2 = [next[0] - (after[0] - current[0]) / 6, next[1] - (after[1] - current[1]) / 6] as const;
+    path += ` C${control1[0].toFixed(1)} ${Math.max(top, Math.min(bottom, control1[1])).toFixed(1)} ${control2[0].toFixed(1)} ${Math.max(top, Math.min(bottom, control2[1])).toFixed(1)} ${next[0].toFixed(1)} ${next[1].toFixed(1)}`;
+  }
+  return path;
+}
+
+/** A compact trend for a KPI tile: one series, one colour, an area wash that
+ * fades to the baseline, and a mark on the latest value. The exact numbers
+ * stay in the tile copy and the accessible label. */
+export function Sparkline({ values, label, color = "var(--chart-ink)", className = "" }: {
+  values: number[];
+  label: string;
+  color?: string;
+  className?: string;
+}) {
+  const gradientId = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const width = 120;
+  const height = 34;
   const pad = 3;
-  const max = Math.max(1, ...values);
+  const max = Math.max(0, ...values);
+  const min = Math.min(...values);
+  const span = max - min || (max === 0 ? 1 : max);
+  const flat = max === min;
   const step = values.length > 1 ? (width - pad * 2) / (values.length - 1) : 0;
-  const points = (values.length ? values : [0]).map((value, index) => {
+  const points = values.map((value, index) => {
     const x = pad + index * step;
-    const y = height - pad - (Math.max(0, value) / max) * (height - pad * 2);
-    return `${x.toFixed(1)} ${y.toFixed(1)}`;
+    const y = flat
+      ? height / 2
+      : height - pad - ((Math.max(0, value) - min) / span) * (height - pad * 2);
+    return [x, y] as [number, number];
   });
-  const line = points.map((point, index) => `${index ? "L" : "M"}${point}`).join(" ");
+  const line = smoothSparkPath(points, pad, height - pad);
   const area = `${line} L${(pad + Math.max(0, values.length - 1) * step).toFixed(1)} ${height - pad} L${pad} ${height - pad} Z`;
+  const last = points[points.length - 1] ?? [0, 0];
   return (
     <svg className={`sparkline ${className}`.trim()} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
-      <path className="sparkline-area" d={area} />
-      <path className="sparkline-line" d={line} />
+      <defs>
+        <linearGradient id={`spark-${gradientId}`} x1="0" x2="0" y1="0" y2="1">
+          <stop offset="0" stopColor={color} stopOpacity="0.2" />
+          <stop offset="1" stopColor={color} stopOpacity="0" />
+        </linearGradient>
+      </defs>
+      <path className="sparkline-area" d={area} style={{ fill: `url(#spark-${gradientId})` }} />
+      <path className="sparkline-line" d={line} style={{ stroke: color }} />
+      <circle className="sparkline-dot" cx={last[0]} cy={last[1]} r={2.4} style={{ fill: color, stroke: "var(--white)" }} />
     </svg>
   );
 }
@@ -78,13 +117,21 @@ export function DeltaBadge({ stat }: { stat: DeltaStat }) {
 /** One tile in the insights KPI strip: the recorded value leads, the equal-
  * period pill and an optional per-day sparkline give it context. The value
  * always renders as text — a chart never carries the only copy of a number. */
-export function KpiCard({ label, value, delta, detail, spark, sparkLabel, attention = false, onSelect, actionLabel }: {
+export function KpiCard({ label, value, delta, detail, spark, sparkLabel, sparkColor, icon, meter, attention = false, onSelect, actionLabel }: {
   label: string;
   value: string;
   delta?: DeltaStat | null;
   detail?: string;
   spark?: number[];
   sparkLabel?: string;
+  /** The series colour. Defaults to the chart ink so a tile without a
+   * specified measure stays inside the same instrument vocabulary. */
+  sparkColor?: string;
+  icon?: ReactNode;
+  /** A ratio measure fills the tile foot with a bounded track instead of a
+   * sparkline, because a daily percentage series would invent zeroes on days
+   * with no planned commitments. */
+  meter?: { percent: number; label: string };
   attention?: boolean;
   /** When supplied the card is a real control that opens the record it
    * measures; a measure without a destination stays a static article. */
@@ -94,12 +141,23 @@ export function KpiCard({ label, value, delta, detail, spark, sparkLabel, attent
 }) {
   const body = (
     <>
-      <small>{label}</small>
-      <strong>{value}</strong>
-      <span className="insight-kpi-foot">
-        {delta ? <DeltaBadge stat={delta} /> : detail ? <span className="insight-kpi-detail">{detail}</span> : null}
+      <small className="insight-kpi-label">
+        {icon ? <span className="insight-kpi-icon" aria-hidden="true">{icon}</span> : null}
+        <span className="insight-kpi-label-text">{label}</span>
+        {attention ? <span className="insight-kpi-attention" aria-hidden="true" /> : null}
+      </small>
+      <span className="insight-kpi-value">
+        <strong>{value}</strong>
+        {delta ? <DeltaBadge stat={delta} /> : null}
       </span>
-      {spark && spark.length > 1 ? <Sparkline values={spark} label={sparkLabel ?? `${label} per day`} /> : null}
+      {detail ? <span className="insight-kpi-detail">{detail}</span> : null}
+      {spark && spark.length > 1
+        ? <Sparkline values={spark} label={sparkLabel ?? `${label} per day`} color={sparkColor} />
+        : meter
+          ? <span className="insight-kpi-meter" role="img" aria-label={meter.label}>
+              <i style={{ width: `${Math.max(0, Math.min(100, meter.percent))}%` }} />
+            </span>
+          : null}
     </>
   );
   const className = `insight-kpi${attention ? " attention" : ""}${onSelect ? " is-action" : ""}`;
@@ -224,7 +282,6 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
             <div className="trend-days" role="group" aria-label={`Observed work time and planned-commitment completion by day for ${rangeLabel}`}>
               {points.map((point, index) => {
                 const label = `${formatWorkOsDate(point.date)}: ${minutesLabel(point.observedMinutes)} observed, ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}, ${point.outcomes} outcome${point.outcomes === 1 ? "" : "s"}, ${point.updates} update${point.updates === 1 ? "" : "s"}${point.blocked ? `, ${point.blocked} blocker${point.blocked === 1 ? "" : "s"}` : ""}`;
-                const showLabel = index % labelStride === 0 || index === points.length - 1;
                 return (
                   <div className="trend-day" key={point.date}>
                     <button
@@ -236,11 +293,10 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
                       onBlur={() => setActive(null)}
                     >
                       <span
-                        className={`trend-bar${point.observedMinutes > 0 ? "" : " empty"}`}
+                        className={`trend-bar${point.observedMinutes > 0 ? "" : " is-empty"}`}
                         style={point.observedMinutes > 0 ? { height: `${Math.min(100, (point.observedMinutes / axis.max) * 100)}%` } : undefined}
                       />
                     </button>
-                    <span className={`trend-day-label${showLabel ? "" : " sparse"}`}>{showLabel ? point.label : ""}</span>
                   </div>
                 );
               })}
@@ -448,7 +504,7 @@ export function ActivityDonut({ items, total, ariaLabel }: {
 }
 
 export function BarBreakdown({ rows, ariaLabel, total, emptyNote }: {
-  rows: Array<{ key: string; label: string; value: number; detail?: string; attention?: boolean }>;
+  rows: Array<{ key: string; label: string; value: number; detail?: string; attention?: boolean; color?: string }>;
   ariaLabel: string;
   total?: number;
   emptyNote?: string;
@@ -462,13 +518,17 @@ export function BarBreakdown({ rows, ariaLabel, total, emptyNote }: {
         return (
           <li key={row.key} className={row.value > 0 && row.attention ? "attention" : undefined}>
             <span className="bar-head">
-              <i className="bar-swatch" aria-hidden="true" />
+              <i className="bar-swatch" aria-hidden="true" style={row.color ? { background: row.color } : undefined} />
               <span className="bar-label">{row.label}{row.value > 0 && row.attention ? <em>needs attention</em> : null}</span>
               <b>{row.value}<small>{row.detail ? ` ${row.detail}` : ""} · {share}%</small></b>
             </span>
             <span className="bar-track" aria-hidden="true">
               <i
-                style={{ width: `${row.value > 0 ? Math.max(share, 2) : 0}%`, ["--bar-index" as string]: index } as React.CSSProperties}
+                style={{
+                  width: `${row.value > 0 ? Math.max(share, 2) : 0}%`,
+                  ...(row.color ? { background: row.color } : {}),
+                  ["--bar-index" as string]: index,
+                } as React.CSSProperties}
               />
             </span>
           </li>
@@ -536,7 +596,7 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
                   onBlur={() => setActive(null)}
                 >
                   <i
-                    className={`daily-rhythm-outcomes${point.outcomes > 0 ? "" : " empty"}`}
+                    className={`daily-rhythm-outcomes${point.outcomes > 0 ? "" : " is-empty"}`}
                     style={point.outcomes > 0 ? { height: `${Math.max(10, (point.outcomes / maxOutcomes) * 100)}%` } : undefined}
                     aria-hidden="true"
                   />
@@ -618,11 +678,26 @@ export function HeatmapGrid({ cells, rangeLabel }: { cells: HeatmapCell[]; range
   );
 }
 
+const UPDATE_KIND_COLORS: Record<string, string> = {
+  progress: "var(--chart-1)",
+  starting: "var(--chart-5)",
+  completionClaim: "var(--chart-4)",
+  blocked: "var(--danger)",
+  priorityChange: "var(--warning)",
+  unplannedWork: "var(--faint)",
+};
+
 export function UpdateKindChart({ slices }: { slices: UpdateKindSlice[] }) {
   return (
     <BarBreakdown
       ariaLabel="Progress updates by kind, including blockers and priority changes"
-      rows={slices.map((slice) => ({ key: slice.key, label: slice.label, value: slice.value, attention: slice.attention }))}
+      rows={slices.map((slice) => ({
+        key: slice.key,
+        label: slice.label,
+        value: slice.value,
+        attention: slice.attention,
+        color: UPDATE_KIND_COLORS[String(slice.key)],
+      }))}
       emptyNote="No updates recorded in this range."
     />
   );
@@ -644,7 +719,7 @@ export function ConsistencyChips({ chips }: { chips: Array<{ key: string; label:
 
 export function TrackedBars({ points, rangeLabel }: { points: InsightSeriesPoint[]; rangeLabel: string }) {
   const max = Math.max(1, ...points.map((point) => point.trackedMinutes));
-  const stride = points.length <= 14 ? 1 : Math.ceil(points.length / 8);
+  const stride = points.length <= 7 ? 1 : Math.ceil(points.length / 5);
   return (
     <div className="tracked-bars" role="img" aria-label={`Tracked activity minutes per day for ${rangeLabel}`}>
       <div className="tracked-bars-plot" aria-hidden="true">
@@ -655,7 +730,9 @@ export function TrackedBars({ points, rangeLabel }: { points: InsightSeriesPoint
         ))}
       </div>
       <div className="tracked-bars-labels" aria-hidden="true">
-        {points.map((point, index) => <span key={point.date}>{index % stride === 0 || index === points.length - 1 ? point.label : ""}</span>)}
+        {points.map((point, index) => (index % stride === 0 || index === points.length - 1)
+          ? <span key={point.date} style={{ left: `${((index + 0.5) / Math.max(1, points.length)) * 100}%` }}>{point.label}</span>
+          : null)}
       </div>
     </div>
   );

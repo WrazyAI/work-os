@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Gauge, Minus, TriangleAlert } from "lucide-react";
+import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, FileCheck2, Gauge, Minus, Target, TriangleAlert, Users } from "lucide-react";
 import { PlanReliability, type ReliabilityRow } from "../InsightCharts";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { ShareBars, StackedTimeBars } from "./charts";
@@ -153,10 +153,13 @@ function DeltaMark({ current, previous, unit = "count", tone = "neutral" }: {
   );
 }
 
-function Metric({ label, value, detail, tone = "neutral" }: { label: string; value: ReactNode; detail?: ReactNode; tone?: "neutral" | "signal" | "warn" }) {
+function Metric({ label, value, detail, icon, tone = "neutral" }: { label: string; value: ReactNode; detail?: ReactNode; icon?: ReactNode; tone?: "neutral" | "signal" | "warn" }) {
   return (
     <div className={`control-metric ${tone === "signal" ? "is-signal" : tone === "warn" ? "is-warn" : ""}`}>
-      <span>{label}</span>
+      <span className="control-metric-label">
+        {icon ? <span className="control-metric-icon" aria-hidden="true">{icon}</span> : null}
+        <span className="control-metric-label-text">{label}</span>
+      </span>
       <strong>{value}</strong>
       {detail ? <small>{detail}</small> : null}
     </div>
@@ -420,10 +423,10 @@ export default function InsightsControlRoom({
             <span>{data.notes.summary}</span>
           </div>
           <div className="control-ribbon">
-            <Metric label="Outcomes" value={data.totals.outcomesCompleted} detail={<DeltaMark current={data.totals.outcomesCompleted} previous={data.previous.outcomesCompleted} />} />
-            <Metric label="Commitments landed" value={derived.commitment === null ? "—" : `${derived.commitment}%`} tone="signal" detail={`${data.totals.plannedCompleted} of ${data.totals.planned} planned`} />
-            <Metric label="People with work" value={`${data.totals.activePeople}/${derived.people.length}`} detail={`${derived.peopleLate} with late outcomes`} />
-            <Metric label="EOD submitted" value={data.totals.eodSubmitted} detail={`${data.totals.eodApproved} approved · ${data.totals.eodRejected} returned`} />
+            <Metric label="Outcomes" value={data.totals.outcomesCompleted} icon={<CheckCircle2 size={13} />} detail={<DeltaMark current={data.totals.outcomesCompleted} previous={data.previous.outcomesCompleted} />} />
+            <Metric label="Commitments landed" value={derived.commitment === null ? "—" : `${derived.commitment}%`} icon={<Target size={13} />} tone="signal" detail={`${data.totals.plannedCompleted} of ${data.totals.planned} planned`} />
+            <Metric label="People with work" value={`${data.totals.activePeople}/${derived.people.length}`} icon={<Users size={13} />} detail={`${derived.peopleLate} with late outcomes`} />
+            <Metric label="EOD submitted" value={data.totals.eodSubmitted} icon={<FileCheck2 size={13} />} detail={`${data.totals.eodApproved} approved · ${data.totals.eodRejected} returned`} />
           </div>
         </header>
 

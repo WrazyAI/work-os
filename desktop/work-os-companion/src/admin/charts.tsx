@@ -12,7 +12,6 @@ import type { AdminTimeSeriesPoint } from "./types";
  * region announces the focused point. Numbers are never hover-only. */
 
 export const ADMIN_PALETTE = [
-  "var(--chart-ink)",
   "var(--chart-1)",
   "var(--chart-5)",
   "var(--chart-2)",
@@ -20,6 +19,7 @@ export const ADMIN_PALETTE = [
   "var(--chart-4)",
   "var(--chart-7)",
   "var(--chart-8)",
+  "var(--chart-6)",
 ] as const;
 
 function assignColors(people: Array<{ personId: string; name: string; minutes: number }>) {
@@ -227,51 +227,61 @@ export function StackedTimeBars({ points, ariaLabel, onSelectPerson }: {
     detail: `${formatMinutes(days[activeDay].point.totalMinutes)} observed that day`,
   } : null;
 
+  const axisMinutes = (minutes: number) => minutes >= 60 ? `${Math.round(minutes / 60)}h` : `${minutes}m`;
   return (
     <figure className="admin-chart" onKeyDown={(event) => { if (event.key === "Escape") setLegendFocus(null); }}>
-      <div
-        className="admin-stack"
-        role="group"
-        aria-label={ariaLabel}
-        aria-describedby={hintId}
-        tabIndex={0}
-        onKeyDown={handlePlotKeyDown}
-        onMouseLeave={() => setActive(null)}
-        onBlur={() => setActive(null)}
-      >
-        {days.map((day, dayIndex) => (
+      <div className="admin-stack-frame">
+        <div className="admin-stack-yaxis" aria-hidden>
+          <span>{axisMinutes(max)}</span>
+          <span>{axisMinutes(Math.round(max / 2))}</span>
+          <span>0m</span>
+        </div>
+        <div className="admin-stack-main">
           <div
-            className={`admin-stack-col${activeDay === dayIndex ? " is-active" : ""}`}
-            key={day.point.date}
-            onMouseMove={(event) => {
-              if (event.target !== event.currentTarget) return;
-              const top = day.segments[0];
-              if (!top) return;
-              setActive({ day: dayIndex, personId: top.personId });
-              setAnnouncement("");
-            }}
+            className="admin-stack"
+            role="group"
+            aria-label={ariaLabel}
+            aria-describedby={hintId}
+            tabIndex={0}
+            onKeyDown={handlePlotKeyDown}
+            onMouseLeave={() => setActive(null)}
+            onBlur={() => setActive(null)}
           >
-            {day.segments.map((person) => {
-              const isPoint = activeDay === dayIndex && active?.personId === person.personId;
-              const classes = [isPoint ? "is-active" : "", highlight ? (highlight === person.personId ? "is-highlighted" : "is-dimmed") : ""];
-              return (
-                <i
-                  key={person.personId}
-                  className={classes.filter(Boolean).join(" ")}
-                  style={{ height: `${Math.max(1.5, (person.minutes / max) * 100)}%`, background: colors.get(person.personId) ?? ADMIN_PALETTE[0] }}
-                  onMouseEnter={() => {
-                    setActive({ day: dayIndex, personId: person.personId });
-                    setAnnouncement("");
-                  }}
-                />
-              );
-            })}
+            {days.map((day, dayIndex) => (
+              <div
+                className={`admin-stack-col${activeDay === dayIndex ? " is-active" : ""}`}
+                key={day.point.date}
+                onMouseMove={(event) => {
+                  if (event.target !== event.currentTarget) return;
+                  const top = day.segments[0];
+                  if (!top) return;
+                  setActive({ day: dayIndex, personId: top.personId });
+                  setAnnouncement("");
+                }}
+              >
+                {day.segments.map((person) => {
+                  const isPoint = activeDay === dayIndex && active?.personId === person.personId;
+                  const classes = [isPoint ? "is-active" : "", highlight ? (highlight === person.personId ? "is-highlighted" : "is-dimmed") : ""];
+                  return (
+                    <i
+                      key={person.personId}
+                      className={classes.filter(Boolean).join(" ")}
+                      style={{ height: `${Math.max(1.5, (person.minutes / max) * 100)}%`, background: colors.get(person.personId) ?? ADMIN_PALETTE[0] }}
+                      onMouseEnter={() => {
+                        setActive({ day: dayIndex, personId: person.personId });
+                        setAnnouncement("");
+                      }}
+                    />
+                  );
+                })}
+              </div>
+            ))}
+            {readout ? <ChartReadout key={`${activeDay}-${activePerson?.personId}`} readout={readout} /> : null}
           </div>
-        ))}
-        {readout ? <ChartReadout key={`${activeDay}-${activePerson?.personId}`} readout={readout} /> : null}
-      </div>
-      <div className="admin-stack-axis" aria-hidden>
-        {points.map((point, index) => <span key={point.date}>{index % stride === 0 ? shortDate(`${point.date}T12:00:00Z`) : ""}</span>)}
+          <div className="admin-stack-axis" aria-hidden>
+            {points.map((point, index) => <span key={point.date}>{index % stride === 0 ? shortDate(`${point.date}T12:00:00Z`) : ""}</span>)}
+          </div>
+        </div>
       </div>
       {order.length ? (
         <ul className="admin-chart-legend is-interactive" aria-label="Legend: teammate by color" onMouseLeave={() => setLegendHover(null)}>
