@@ -10,7 +10,7 @@
 
 .admin-page {
   display: grid;
-  gap: 12px;
+  gap: 16px;
 }
 
 .admin-field-hint {
@@ -30,8 +30,9 @@
   align-items: center;
   column-gap: 20px;
   height: auto;
-  min-height: 86px;
-  padding: 14px 0 12px;
+  min-height: 90px;
+  margin-bottom: 24px;
+  padding: 18px 0 16px;
 }
 
 .admin-masthead-copy {
@@ -159,7 +160,7 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-card .admin-card-body.is-padded {
-  padding: 16px 20px 18px;
+  padding: 20px 20px 22px;
 }
 
 .admin-card-body {
@@ -181,7 +182,7 @@ body:has(.admin-workspace) .notifications-card {
 .admin-card-title {
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 10px 16px;
 }
 
 .admin-card-title > span {
@@ -561,15 +562,15 @@ body:has(.admin-workspace) .notifications-card {
    of width. */
 .admin-card-controls {
   display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .admin-card-controls .admin-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 10px;
+  gap: 10px 12px;
   min-width: 0;
 }
 
@@ -577,7 +578,7 @@ body:has(.admin-workspace) .notifications-card {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 10px;
+  gap: 10px 12px;
   min-width: 0;
 }
 
@@ -652,7 +653,7 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-card:has(> .admin-card-controls) > .admin-card-title {
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 
 /* Narrow layout: one row per group, full-width fields, and 40px touch targets
@@ -884,7 +885,7 @@ body:has(.admin-workspace) .notifications-card {
 .admin-record-open .overflow-pan { max-width: 100%; }
 
 .admin-table thead th {
-  padding: 9px 18px;
+  padding: 11px 18px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
@@ -895,10 +896,47 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-table tbody td {
-  padding: 11px 18px;
+  padding: 14px 18px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   color: var(--ink);
   vertical-align: middle;
+}
+
+/* The roster is the one seven-column record. Below the wide class it takes a
+   fixed, wrapping layout with a tighter horizontal inset, so the table reads
+   in place instead of forcing a sideways scroll. The wide layout keeps its
+   natural columns. */
+@media (max-width: 1200px) {
+  .admin-people-table {
+    table-layout: fixed;
+  }
+
+  .admin-people-table thead th,
+  .admin-people-table tbody td {
+    padding-inline: 12px;
+  }
+
+  .admin-people-table thead th {
+    white-space: normal;
+  }
+
+  .admin-people-table td.admin-numeric {
+    white-space: normal;
+  }
+
+  .admin-people-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .admin-people-table th:nth-child(1) { width: 23%; }
+  .admin-people-table th:nth-child(2) { width: 12%; }
+  .admin-people-table th:nth-child(3) { width: 13%; }
+  .admin-people-table th:nth-child(4) { width: 14%; }
+  .admin-people-table th:nth-child(5) { width: 16%; }
+  .admin-people-table th:nth-child(6) { width: 14%; }
+  .admin-people-table th:nth-child(7) { width: 8%; }
 }
 
 .admin-table tbody tr:not(.static) {
