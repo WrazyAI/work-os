@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { apiRequestBlob } from "./api";
@@ -7,6 +7,18 @@ import { useModalScrollLock } from "./modalScrollLock";
 
 const clock = (value: string) => value.slice(11, 16) || "—";
 const altLabel = (item: EodScreenshotItem) => `Screenshot captured at ${clock(item.capturedAt)}${item.visibleApp ? ` in ${item.visibleApp}` : ""}`;
+
+function keepScreenshotFocus(event: KeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "Tab") return;
+  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  if (!first || !last) return;
+  if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
 
 const blobUrls = new Map<string, Promise<string>>();
 function screenshotUrl(summaryId: string, size: "thumb" | "preview" | "full") {
@@ -126,14 +138,14 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
       {gallery && gallery.unavailable > 0 ? ` · ${gallery.unavailable} unavailable` : ""}
     </small>
     {gridOpen && createPortal(
-      <div className="eod-shot-modal" role="dialog" aria-modal="true" aria-label="All screenshots for this day" onPointerDown={(event) => { if (event.target === event.currentTarget) { setGridOpen(false); restoreFocusRef.current?.focus?.(); } }}>
+      <div className="eod-shot-modal" role="dialog" aria-modal="true" aria-label="All screenshots for this day" onKeyDown={keepScreenshotFocus} onPointerDown={(event) => { if (event.target === event.currentTarget) { setGridOpen(false); restoreFocusRef.current?.focus?.(); } }}>
         <div className="eod-shot-modal-panel">
           <header>
             <strong>{viewable.length} screenshot{viewable.length === 1 ? "" : "s"} this day</strong>
             <button type="button" className="icon" aria-label="Close screenshots" autoFocus onClick={() => { setGridOpen(false); restoreFocusRef.current?.focus?.(); }}><X size={16} /></button>
           </header>
           <div className="eod-shot-grid">
-            {viewable.map((item) => <button key={item.summaryId} type="button" className="eod-shot-grid-item" onClick={(event) => openLightbox(item, event.currentTarget)}>
+            {viewable.map((item) => <button key={item.summaryId} type="button" className="eod-shot-grid-item" onClick={() => openLightbox(item, restoreFocusRef.current)}>
               <ScreenshotImage summaryId={item.summaryId} size="thumb" srcOverride={resolveSrc?.(item.summaryId, "thumb")} alt={altLabel(item)} className="eod-shot-grid-image" />
               <span><time>{clock(item.capturedAt)}</time>{item.visibleApp ? <small>{item.visibleApp}</small> : null}</span>
             </button>)}
@@ -143,7 +155,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
       portalTarget ?? document.body,
     )}
     {lightbox && createPortal(
-      <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
+      <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onKeyDown={keepScreenshotFocus} onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
         <figure>
           <ScreenshotImage summaryId={lightbox.summaryId} size="preview" srcOverride={resolveSrc?.(lightbox.summaryId, "preview")} alt={altLabel(lightbox)} className="eod-shot-lightbox-image" />
           <figcaption><time>{clock(lightbox.capturedAt)}</time>{lightbox.visibleApp ? ` · ${lightbox.visibleApp}` : ""}{lightbox.summary ? ` — ${lightbox.summary}` : ""}</figcaption>

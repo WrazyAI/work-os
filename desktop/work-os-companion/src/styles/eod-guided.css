@@ -146,7 +146,10 @@
 .eod-desk-lines { display: grid; gap: 4px; }
 .eod-desk-line { display: grid; grid-template-columns: 6px minmax(0, 1fr) 40px; align-items: start; gap: 6px; }
 .eod-desk-bullet { width: 4px; height: 4px; margin-top: 19px; border-radius: 50%; background: var(--muted); }
-.eod-desk-line textarea {
+.eod-desk-entry { display: grid; min-width: 0; }
+.eod-desk-entry textarea, .eod-desk-entry::after {
+  grid-area: 1 / 1;
+  min-width: 0;
   width: 100%;
   min-height: 42px;
   padding: 8px;
@@ -158,9 +161,11 @@
   font-size: 16px;
   line-height: 1.45;
   overflow-wrap: anywhere;
-  resize: vertical;
+  white-space: pre-wrap;
 }
-@supports (field-sizing: content) { .eod-desk-line textarea { field-sizing: content; resize: none; } }
+/* The hidden mirror grows the grid row in webviews without field-sizing. */
+.eod-desk-entry::after { content: attr(data-draft-line) " "; visibility: hidden; }
+.eod-desk-entry textarea { resize: none; overflow: hidden; }
 .eod-desk-line textarea:hover, .eod-desk-line textarea:focus, .eod-desk-line textarea:placeholder-shown { border-color: var(--line); background: var(--surface-raised); }
 .eod-desk-line textarea::placeholder, .eod-evidence-loom input::placeholder { color: var(--muted); opacity: 1; }
 .eod-desk-line-remove, .eod-desk-add, .eod-desk-suggest-toggle {

@@ -531,10 +531,12 @@ export function EodStructuredComposer({
               <div className="eod-desk-lines">
                 {linesOf(step).map((line, index) => <div key={index} className="eod-desk-line">
                   <span className="eod-desk-bullet" aria-hidden />
-                  <textarea ref={(node) => { entryFields.current[index] = node; }} rows={1} value={line}
-                    onChange={(event) => updateLine(step, index, event.target.value)}
-                    readOnly={locked} aria-label={`${FIELD_META[step].title} line ${index + 1}`}
-                    maxLength={EOD_MAX_LINE_CHARS} placeholder={index === 0 ? FIELD_META[step].placeholder : "Add another line…"} />
+                  <div className="eod-desk-entry" data-draft-line={line}>
+                    <textarea ref={(node) => { entryFields.current[index] = node; }} rows={1} value={line}
+                      onChange={(event) => updateLine(step, index, event.target.value)}
+                      readOnly={locked} aria-label={`${FIELD_META[step].title} line ${index + 1}`}
+                      maxLength={EOD_MAX_LINE_CHARS} placeholder={index === 0 ? FIELD_META[step].placeholder : "Add another line…"} />
+                  </div>
                   <button type="button" className="eod-desk-line-remove" onClick={() => removeLine(step, index)}
                     aria-label={`Delete ${FIELD_META[step].title} line ${index + 1}`} title="Delete this line" disabled={locked}>
                     <Trash2 size={15} aria-hidden />
