@@ -837,5 +837,11 @@
     }
   ],
   "emergency": null,
-  "operatorOverride": null
+  "operatorOverride": {
+    "version": "0.5.61",
+    "updateId": "recap-notification-and-admin-employee-filters",
+    "approvedBy": "operator",
+    "reason": "Operator requested merge and deploy of the recap notification and admin employee filters.",
+    "approvedAt": "2026-12-09"
+  }
 }
