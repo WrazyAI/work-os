@@ -1,0 +1,114 @@
+# Administration employee concerns
+
+**Use when:** Operating, debugging, or changing the employee concern sweep,
+the aggregate admin notification, or the People concern ledger.
+
+## What a concern is
+
+A concern is one durable, admin-only exception derived from the attendance,
+recap, and EOD record. It is not an employee notification, it never changes an
+employee session, and it does not advance `last_substantive_update_at`.
+Concerns are organization-scoped and visible only to administrators.
+
+The ledger lives in **People → Concerns**. Pending is the admin to-do queue;
+Resolved is the decision history. The People rail carries a separate count
+badge, and the bell carries one aggregate row for the whole pending batch.
+
+## Rules and thresholds
+
+All times are employee-local. A scheduled shift is required; flexible,
+unscheduled, and leave days produce no concern.
+
+| Kind | Trigger | Evidence |
+|---|---|---|
+| `late_clock_in` | Shift start + 30 minutes with no clock-in, or a clock-in at least 30 minutes late | Schedule window; clock-in time; actual late minutes |
+| `no_clock_in_2h` | Shift start + 2 hours with no clock-in, or a clock-in at least 2 hours late | Same; the shift must be longer than 2 hours for the live stage |
+| `no_clock_in` | Shift end + 15 minutes with no clock-in | Schedule window; shift end |
+| `inactivity` | Open active session and newest Worktivity sample at least 15 minutes old | `attendance_status` in `clock_in`/`working`; `attendance_observed_at`; quiet minutes |
+| `no_recap` | Shift end + 2 hours: at least one ready recap and zero employee-reviewed recaps | Ready/reviewed counts; payroll auto-approval is not an employee review |
+| `eod_missing` | Next scheduled shift start: the prior scheduled workday has a clock-in or plan and no submitted EOD | Report status/date; prior workday |
+
+Details:
+
+- **Attendance escalates.** `late_clock_in` → `no_clock_in_2h` → `no_clock_in`.
+  The newer stage supersedes the older pending stage, which moves to Resolved
+  with `resolution = 'superseded'`. Only one attendance concern stays pending
+  per teammate/workday.
+- **Idle and break are not inactivity.** Only a frozen Worktivity sample on a
+  genuinely active session counts. The existing five-minute timebot no-activity
+  gap is separate; this concern waits 15 minutes.
+- **No recap** requires that the system asked: zero reviewed out of at least
+  one ready recap.
+- **EOD missing** requires recorded work (a clock-in or a daily plan) on the
+  prior scheduled workday. A draft or rejected report is not submitted; a
+  submitted report clears the concern.
+- **Manual resolution.** A condition that clears (activity resumes, a late EOD
+  is submitted, recaps are reviewed) records `condition_cleared_at` and shows
+  `Condition cleared`, but the row stays pending until an administrator
+  resolves it. Only a superseded attendance stage moves automatically.
+
+## Detection and scheduling
+
+The engine is `src/lib/work-os-admin-concerns.ts`. The sweep is bounded to
+200 people per tick, reads schedules, exceptions, sessions, reports, recap
+counts, and plans in batch, and returns aggregate counts only (no names or
+person ids).
+
+- The five-minute `attendance/sync-due` route runs the sweep in its `after()`
+  block, after the provider observations for that tick are persisted.
+- `POST /api/work-os/admin/concerns/run-scheduled` is the explicit
+  operations/future-timer entry point. It requires `CRON_SECRET`.
+- The sweep is idempotent per `(organization_id, person_id, dedupe_key)`.
+  Re-running it never duplicates a concern. A condition-cleared update never
+  resolves a row; only an administrator or a supersede does.
+
+## APIs
+
+| Method | Path | Purpose |
+|---|---|---|
+| `GET` | `/api/work-os/admin/concerns/summary` | Aggregate count, latest pending concern, the current administrator's acknowledgement, and the bell copy |
+| `GET` | `/api/work-os/admin/concerns` | Filtered ledger (`status`, `kind`, `personId`, `from`, `to`, `q`, `limit`; max 500) |
+| `POST` | `/api/work-os/admin/concerns/:id/resolve` | Resolve one pending concern; idempotent; optional `note` |
+| `POST` | `/api/work-os/admin/concerns/acknowledge` | Acknowledge the aggregate notification for this administrator |
+| `POST` | `/api/work-os/admin/concerns/run-scheduled` | Service-only bounded sweep (`CRON_SECRET`) |
+
+All admin routes use `requireWorkOsAdmin` and scope every query to the
+authorized organization. The resolve route writes the resolver's display-name
+snapshot and an `admin_concern.resolved` audit action. Acknowledgement is a
+read marker, not a business decision.
+
+## Notification behavior
+
+- One aggregate row: `N unresolved employee concerns`, with the teammate count
+  and up to three type counts. One concern keeps its specific sentence.
+- `View` acknowledges the batch and opens **People → Concerns**. `Dismiss`
+  acknowledges only. The concerns stay pending in People.
+- Acknowledgement is per administrator and per batch. A new concern after the
+  acknowledgement makes the row unread again. Resolving a concern does not
+  acknowledge it; dismissing does not resolve it.
+- The bell suppresses the broader `eod_outstanding` decision while an
+  immediate `eod_missing` concern is pending. The Overview keeps the backlog.
+- Otto receives one aggregate attention card/bubble per new batch, the same
+  gold state used for submitted EODs and reviewed recaps. Its toast is
+  count-only and never puts a teammate name on a lock screen.
+
+## Data
+
+`work_admin_concerns` stores the concern kind, employee-local concern date,
+dedupe key, timezone, status, severity, occurrence/detection instants,
+condition-cleared instant, evidence JSON, and the resolution fields
+(`resolved_by`, `resolved_by_name`, `resolution`, `resolution_note`,
+`superseded_by_id`). `work_admin_concern_acknowledgements` stores one row per
+administrator and organization. Both tables are service-role only; there are
+no client RLS policies.
+
+## Deployment
+
+- Apply only `supabase/migrations/0091_work_admin_concerns.sql` to an
+  established database. Verify the resolved host before writing; never replay
+  the historical migration set.
+- Deploy server changes through the Agent OS checkout's atomic
+  `npm run redeploy`.
+- This is an admin-facing companion outcome. Do not bump companion versions or
+  dispatch packaging from the feature branch; it does not count toward the
+  five employee-facing updates in the Nightly threshold.

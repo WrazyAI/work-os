@@ -24,7 +24,7 @@ export const ADMIN_ATTENTION_DISMISSED_KEY = "work-os.admin-attention.dismissed.
 /** Only the two arrivals that earn an interrupt: a report submitted for review
  * and a reviewed recap delivered to the administration inbox. Overdue tasks,
  * evidence disputes, and configuration blockers stay in the bell. */
-export type AdminAttentionKind = "eod_submitted" | "recap_reviewed";
+export type AdminAttentionKind = "eod_submitted" | "recap_reviewed" | "concerns";
 
 export type AdminAttentionItem = {
   /** Stable per event group, so a dismissal and a re-announcement agree. */
@@ -35,7 +35,7 @@ export type AdminAttentionItem = {
   title: string;
   body: string;
   /** The administration destination that resolves it. */
-  section: "review" | "recaps";
+  section: "review" | "recaps" | "people";
   /** Present only when the item names exactly one person. */
   personId: string | null;
   at: string;
@@ -183,7 +183,9 @@ export function recapAttentionItem(input: {
 
 /** The sentence the compact bubble and the expanded card show for this item. */
 export function adminAttentionActionLabel(item: AdminAttentionItem): string {
-  return item.kind === "recap_reviewed" ? "View recaps" : "Review reports";
+  if (item.kind === "recap_reviewed") return "View recaps";
+  if (item.kind === "concerns") return "View concerns";
+  return "Review reports";
 }
 
 export function adminAttentionSeenKey(scope: { userId: string; organizationId: string }): string {
@@ -255,13 +257,23 @@ export function parseAdminAttentionEvent(value: unknown): AdminAttentionEvent | 
 }
 
 function sanitizeAdminAttentionItem(item: AdminAttentionItem): AdminAttentionItem {
+  const kind: AdminAttentionKind = item.kind === "recap_reviewed"
+    ? "recap_reviewed"
+    : item.kind === "concerns"
+      ? "concerns"
+      : "eod_submitted";
+  const section: AdminAttentionItem["section"] = kind === "recap_reviewed"
+    ? "recaps"
+    : kind === "concerns"
+      ? "people"
+      : "review";
   return {
     id: clean(item.id, ID_LIMIT),
-    kind: item.kind === "recap_reviewed" ? "recap_reviewed" : "eod_submitted",
+    kind,
     count: Math.max(1, Math.trunc(item.count)),
     title: clean(item.title) || "Something needs your review",
     body: clean(item.body) || "Open Administration to review it.",
-    section: item.section === "recaps" ? "recaps" : "review",
+    section,
     personId: typeof item.personId === "string" && item.personId ? item.personId.slice(0, ID_LIMIT) : null,
     at: validIso(item.at) ? item.at : new Date().toISOString(),
   };
@@ -271,10 +283,10 @@ function parseAdminAttentionItem(value: unknown): AdminAttentionItem | null {
   if (!value || typeof value !== "object" || Array.isArray(value)) return null;
   const raw = value as Record<string, unknown>;
   if (typeof raw.id !== "string" || !raw.id || raw.id.length > ID_LIMIT) return null;
-  if (raw.kind !== "eod_submitted" && raw.kind !== "recap_reviewed") return null;
+  if (raw.kind !== "eod_submitted" && raw.kind !== "recap_reviewed" && raw.kind !== "concerns") return null;
   if (typeof raw.count !== "number" || !Number.isSafeInteger(raw.count) || raw.count < 1) return null;
   if (typeof raw.title !== "string" || typeof raw.body !== "string") return null;
-  if (raw.section !== "review" && raw.section !== "recaps") return null;
+  if (raw.section !== "review" && raw.section !== "recaps" && raw.section !== "people") return null;
   if (raw.personId !== null && (typeof raw.personId !== "string" || raw.personId.length > ID_LIMIT)) return null;
   if (!validIso(raw.at)) return null;
   return sanitizeAdminAttentionItem(raw as unknown as AdminAttentionItem);

@@ -5,6 +5,12 @@
  * Next.js modules. Rows whose database shape is wide stay loose on purpose. */
 
 import type { EvidenceKind } from "@wrazy/work-os-shared/evidence-kinds";
+import type {
+  ConcernKind,
+  ConcernSeverity,
+  ConcernStatus,
+  ConcernTone,
+} from "@wrazy/work-os-shared/admin-concerns";
 
 export type AdminSection = "overview" | "people" | "tasks" | "review" | "payroll" | "insights" | "evidence" | "settings";
 
@@ -27,6 +33,10 @@ export interface AdminSectionFocus {
   updateId?: string;
   /** The settings page an administration entry should open, e.g. profile. */
   settingsPage?: string;
+  /** People opens either the roster or the concern ledger. */
+  peopleView?: "roster" | "concerns";
+  /** A single concern to focus when the notification names exactly one. */
+  concernId?: string;
 }
 
 export type WorkOsOrgRole = "employee" | "manager" | "admin";
@@ -502,4 +512,54 @@ export interface SystemStatusResponse {
 export function one<T extends Record<string, any>>(value: unknown): T | null {
   if (Array.isArray(value)) return (value[0] as T) ?? null;
   return value && typeof value === "object" ? (value as T) : null;
+}
+
+/** One durable administration concern, as the People ledger renders it. */
+export interface AdminConcernRow {
+  id: string;
+  personId: string;
+  personName: string;
+  personEmail: string | null;
+  kind: ConcernKind;
+  kindLabel: string;
+  severity: ConcernSeverity;
+  tone: ConcernTone;
+  status: ConcernStatus;
+  concernDate: string;
+  timezone: string;
+  occurredAt: string;
+  detectedAt: string;
+  conditionClearedAt: string | null;
+  label: string;
+  title: string;
+  detail: string;
+  evidence: Record<string, unknown>;
+  resolvedAt: string | null;
+  resolvedByName: string | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | null;
+  resolutionNote: string | null;
+  supersededById: string | null;
+}
+
+export interface AdminConcernSummary {
+  generatedAt: string;
+  counts: { pending: number; pendingPeople: number; resolvedLast30: number };
+  pendingByKind: Record<ConcernKind, number>;
+  oldestPendingAt: string | null;
+  latestPendingAt: string | null;
+  acknowledgedAt: string | null;
+  unread: number;
+  latest: AdminConcernRow | null;
+  notification: { title: string; body: string } | null;
+}
+
+export interface AdminConcernList {
+  generatedAt: string;
+  status: ConcernStatus;
+  from: string | null;
+  to: string | null;
+  counts: { pending: number; pendingPeople: number; resolved: number; filtered: number };
+  pendingByKind: Record<ConcernKind, number>;
+  concerns: AdminConcernRow[];
+  truncated: boolean;
 }

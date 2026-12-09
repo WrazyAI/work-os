@@ -2,6 +2,9 @@ import { apiRequest } from "../api";
 import { workOsQueryClient } from "../queryClient";
 import { readinessQueryOptions, type AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
 import type {
+  AdminConcernList,
+  AdminConcernRow,
+  AdminConcernSummary,
   AdminInsights,
   AdminInsightRange,
   AdminInsightTotals,
@@ -30,9 +33,25 @@ import type {
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import type { EvidenceKind } from "@wrazy/work-os-shared/evidence-kinds";
+import {
+  CONCERN_KINDS,
+  CONCERN_LABELS,
+  CONCERN_RESOLUTIONS,
+  CONCERN_SEVERITIES,
+  CONCERN_STATUSES,
+  CONCERN_TONES,
+  type ConcernKind,
+  type ConcernResolution,
+  type ConcernSeverity,
+  type ConcernStatus,
+  type ConcernTone,
+} from "@wrazy/work-os-shared/admin-concerns";
 
 /** Response contracts the desktop shares with the web admin module. */
 export type {
+  AdminConcernList,
+  AdminConcernRow,
+  AdminConcernSummary,
   AdminInsights,
   AdminInsightRange,
   AdminInsightTotals,
@@ -105,6 +124,8 @@ export const ADMIN_DETAIL_STALE_MS = 60_000;
 export const adminKeys = {
   session: () => ["work-os", "session"] as const,
   overview: (date: string) => ["work-os", "admin", "overview", date] as const,
+  concernSummary: () => ["work-os", "admin", "concerns", "summary"] as const,
+  concerns: (filters: Record<string, string>) => ["work-os", "admin", "concerns", "list", filters] as const,
   insights: (range: AdminInsightRange, personId: string) => ["work-os", "admin", "insights", range, personId] as const,
   people: () => ["work-os", "admin", "people"] as const,
   projects: () => ["work-os", "admin", "projects"] as const,
@@ -169,6 +190,14 @@ export const adminReadinessQueryOptions = () => readinessQueryOptions(fetchAdmin
 export const fetchAdminInsights = (range: AdminInsightRange, personId: string, through?: string) =>
   getNormalized(`/api/work-os/admin/insights${buildQuery({ range, personId, through })}`, normalizeAdminInsights);
 export const fetchPeople = () => getNormalized("/api/work-os/people", normalizePeople);
+export const fetchAdminConcernSummary = () =>
+  getNormalized("/api/work-os/admin/concerns/summary", normalizeAdminConcernSummary);
+export const fetchAdminConcerns = (filters: Record<string, string>) =>
+  getNormalized(`/api/work-os/admin/concerns${buildQuery(filters)}`, normalizeAdminConcernList);
+export const resolveAdminConcern = (concernId: string, note?: string) =>
+  send<{ concern: AdminConcernRow }>(`/api/work-os/admin/concerns/${encodeURIComponent(concernId)}/resolve`, "POST", note ? { note } : {});
+export const acknowledgeAdminConcerns = () =>
+  send<{ acknowledgedAt: string }>("/api/work-os/admin/concerns/acknowledge", "POST", {});
 export const fetchProjects = () => getNormalized("/api/work-os/projects", normalizeProjects);
 export const fetchPersonDetail = (personId: string) => getNormalized(`/api/work-os/admin/people/${encodeURIComponent(personId)}`, normalizePersonDetail);
 export const fetchPersonEngagement = (personId: string, from: string, to: string) =>
@@ -424,6 +453,89 @@ export function normalizeAdminOverview(raw: unknown): AdminOverview {
       lastReportSubmittedAt: asIsoOrNull(freshness.lastReportSubmittedAt),
     },
     readiness: source.readiness ?? null,
+  };
+}
+
+function concernKindCounts(value: unknown): Record<ConcernKind, number> {
+  const source = asRecord(value);
+  return Object.fromEntries(CONCERN_KINDS.map((kind) => [kind, asNumber(source[kind])])) as Record<ConcernKind, number>;
+}
+
+function normalizeConcernRow(raw: unknown): AdminConcernRow {
+  const row = asRecord(raw);
+  const kind = oneOf(row.kind, CONCERN_KINDS, "late_clock_in");
+  const severity = oneOf(row.severity, CONCERN_SEVERITIES, CONCERN_LABELS[kind].severity);
+  const resolution = row.resolution == null
+    ? null
+    : oneOf(row.resolution, CONCERN_RESOLUTIONS, "admin_resolved") as ConcernResolution;
+  return {
+    id: asText(row.id),
+    personId: asText(row.personId ?? row.person_id),
+    personName: asText(row.personName ?? row.person_name, "A teammate"),
+    personEmail: asTextOrNull(row.personEmail ?? row.person_email),
+    kind,
+    kindLabel: asText(row.kindLabel ?? row.kind_label, CONCERN_LABELS[kind].label),
+    severity,
+    tone: oneOf(row.tone, CONCERN_TONES, severity === "error" ? "alert" : "watch") as ConcernTone,
+    status: oneOf(row.status, CONCERN_STATUSES, "pending"),
+    concernDate: asText(row.concernDate ?? row.concern_date),
+    timezone: asText(row.timezone, "UTC"),
+    occurredAt: asIsoOrNull(row.occurredAt ?? row.occurred_at) ?? "",
+    detectedAt: asIsoOrNull(row.detectedAt ?? row.detected_at) ?? "",
+    conditionClearedAt: asIsoOrNull(row.conditionClearedAt ?? row.condition_cleared_at),
+    label: asText(row.label),
+    title: asText(row.title),
+    detail: asText(row.detail),
+    evidence: asRecord(row.evidence),
+    resolvedAt: asIsoOrNull(row.resolvedAt ?? row.resolved_at),
+    resolvedByName: asTextOrNull(row.resolvedByName ?? row.resolved_by_name),
+    resolution,
+    resolutionNote: asTextOrNull(row.resolutionNote ?? row.resolution_note),
+    supersededById: asTextOrNull(row.supersededById ?? row.superseded_by_id),
+  };
+}
+
+export function normalizeAdminConcernSummary(raw: unknown): AdminConcernSummary {
+  const source = asRecord(raw);
+  const counts = asRecord(source.counts);
+  const notification = asRecord(source.notification);
+  const latest = source.latest;
+  return {
+    generatedAt: asIsoOrNull(source.generatedAt ?? source.generated_at) ?? "",
+    counts: {
+      pending: asNumber(counts.pending),
+      pendingPeople: asNumber(counts.pendingPeople ?? counts.pending_people),
+      resolvedLast30: asNumber(counts.resolvedLast30 ?? counts.resolved_last30),
+    },
+    pendingByKind: concernKindCounts(source.pendingByKind ?? source.pending_by_kind),
+    oldestPendingAt: asIsoOrNull(source.oldestPendingAt ?? source.oldest_pending_at),
+    latestPendingAt: asIsoOrNull(source.latestPendingAt ?? source.latest_pending_at),
+    acknowledgedAt: asIsoOrNull(source.acknowledgedAt ?? source.acknowledged_at),
+    unread: asNumber(source.unread),
+    latest: latest == null ? null : normalizeConcernRow(latest),
+    notification: notification.title && notification.body
+      ? { title: asText(notification.title), body: asText(notification.body) }
+      : null,
+  };
+}
+
+export function normalizeAdminConcernList(raw: unknown): AdminConcernList {
+  const source = asRecord(raw);
+  const counts = asRecord(source.counts);
+  return {
+    generatedAt: asIsoOrNull(source.generatedAt ?? source.generated_at) ?? "",
+    status: oneOf(source.status, CONCERN_STATUSES, "pending") as ConcernStatus,
+    from: asTextOrNull(source.from),
+    to: asTextOrNull(source.to),
+    counts: {
+      pending: asNumber(counts.pending),
+      pendingPeople: asNumber(counts.pendingPeople ?? counts.pending_people),
+      resolved: asNumber(counts.resolved),
+      filtered: asNumber(counts.filtered),
+    },
+    pendingByKind: concernKindCounts(source.pendingByKind ?? source.pending_by_kind),
+    concerns: asRows(source.concerns).map(normalizeConcernRow),
+    truncated: asBoolean(source.truncated),
   };
 }
 

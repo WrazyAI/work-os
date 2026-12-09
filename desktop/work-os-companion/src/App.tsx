@@ -1,6 +1,6 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getAllWebviewWindows } from "@tauri-apps/api/webviewWindow";
@@ -94,8 +94,8 @@ import type { AdminNotifications } from "./admin/AdminWorkspace";
 import { emptyAdminNotificationOverview } from "./admin/adminNotificationModel";
 import { bootSurface } from "./bootSurface";
 import { seedAdminFixtures, seedAdminShellNotifications } from "./admin/adminFixtures";
-import { adminKeys, fetchAdminOverview, fetchSession, normalizeAdminOverview, todayIso } from "./admin/data";
-import type { AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
+import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdminOverview, fetchSession, normalizeAdminConcernSummary, normalizeAdminOverview, todayIso } from "./admin/data";
+import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
@@ -110,7 +110,7 @@ import { adminOttoRoleAllowed, personalBootstrapFlags, planAdminOttoBootstrap } 
 import { adminOttoKeys } from "./adminOtto/queryKeys";
 import { adminOttoChangedEvent, captureScopeStillCurrent, createOttoModeController, ottoContextEvent, parseAdminOttoChangedEvent, sameOttoScope, OTTO_CHANGED_EVENT, OTTO_CONTEXT_CLEARED_EVENT, OTTO_CONTEXT_EVENT, type AdminOttoContext, type OttoModeController, type OttoModeSnapshot } from "./adminOtto/mode";
 import { startAuthorizedAdminRecapDelivery, type AdminRecapDeliveryHandle } from "./adminOtto/delivery";
-import { eodArrivalCopy, presentAdminArrival, recapArrivalCopy } from "./adminOtto/notifications";
+import { concernArrivalCopy, eodArrivalCopy, presentAdminArrival, recapArrivalCopy } from "./adminOtto/notifications";
 import { OTTO_ADMIN_ATTENTION_DISMISS_EVENT, OTTO_ADMIN_ATTENTION_EVENT, OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent, adminAttentionSeenKey, eodAttentionFromOverview, parseAdminAttentionEvent, recapAttentionItem, type AdminAttentionItem, type AdminAttentionSeen } from "./adminOtto/attention";
 import { personalBootstrapAccess, runPersonalBootstrapRefresh, type PersonalBootstrapSource } from "./adminOtto/personalBootstrap";
 import { deliveryOwnershipKey, startDeliveryOwnership } from "./adminOtto/ownership";
@@ -1692,6 +1692,7 @@ export default function App() {
         notifications.clearPersistent(`admin-attention:${item.id}`);
         void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, parsed).catch(() => undefined);
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps" });
+        else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
         else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
       });
     }).then((cleanup) => {
@@ -1779,6 +1780,7 @@ export default function App() {
         if (!result.ok) return;
         dismiss();
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps", recap: options.recap ?? null });
+        else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
         else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
       });
     };
@@ -1797,13 +1799,25 @@ export default function App() {
         }]
       : [];
     const actions: NotificationAction[] = [{ label: "Dismiss", kind: "quiet", onClick: dismiss }, ...listen, {
-      label: effectiveWorkspaceRef.current === "employee" ? "Open Admin" : item.kind === "recap_reviewed" ? "View recaps" : "Review reports",
+      label: effectiveWorkspaceRef.current === "employee"
+        ? "Open Admin"
+        : item.kind === "recap_reviewed"
+          ? "View recaps"
+          : item.kind === "concerns"
+            ? "View concerns"
+            : "Review reports",
       kind: listen.length ? "quiet" : "primary",
       onClick: open,
     }];
     notifications.persistent(key, item.body, item.title, "info", { icon: "otto", actions, locked: true });
     if (options.toast !== false) {
-      void presentAdminArrival(item.kind === "recap_reviewed" ? recapArrivalCopy(item.count) : eodArrivalCopy(item.count), {
+      void presentAdminArrival(
+        item.kind === "recap_reviewed"
+          ? recapArrivalCopy(item.count)
+          : item.kind === "concerns"
+            ? concernArrivalCopy(item.count)
+            : eodArrivalCopy(item.count),
+        {
         isWindowVisible: async () => {
           try {
             return isTauri() ? await getCurrentWindow().isVisible() : document.visibilityState !== "hidden";
@@ -2377,6 +2391,26 @@ export default function App() {
     refetchInterval: adminNotificationReadsEnabled && !ADMIN_SHELL_BOOT ? 60_000 : false,
     refetchIntervalInBackground: true,
   });
+  // The aggregate concern row is separate from the decision queue: it carries
+  // the per-administrator acknowledgement and the exact pending batch.
+  const adminConcernSummaryQuery = useQuery<AdminConcernSummary>({
+    queryKey: adminKeys.concernSummary(),
+    queryFn: fetchAdminConcernSummary,
+    select: normalizeAdminConcernSummary,
+    enabled: adminNotificationReadsEnabled && !ADMIN_SHELL_BOOT,
+    staleTime: 30_000,
+    refetchInterval: adminNotificationReadsEnabled && !ADMIN_SHELL_BOOT ? 60_000 : false,
+    refetchIntervalInBackground: true,
+  });
+  const acknowledgeConcerns = useMutation({
+    mutationFn: acknowledgeAdminConcerns,
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.concernSummary() });
+    },
+    onError: (error) => {
+      notifications.error(errorMessage(error, "The concern notification could not be dismissed."), "Dismiss failed");
+    },
+  });
   const adminShellNotificationPin = ADMIN_SHELL_BOOT ? ADMIN_SHELL_NOTIFICATIONS : null;
 
   /* EOD submissions are a team event in either workspace. The overview poll
@@ -2397,6 +2431,27 @@ export default function App() {
     writeAdminAttentionSeen(next);
     if (result.item) announceAdminAttention(result.item);
   }, [adminNotificationQuery.data, announceAdminAttention, syncBypass, workSessionQuery.data]);
+  /* A new pending concern batch wakes Otto through the same persistent card
+     and floating bubble as an EOD or recap arrival. The server acknowledgement
+     remains the durable dismissal; the local card is only the interrupt. */
+  useEffect(() => {
+    if (ADMIN_SHELL_BOOT || syncBypass) return;
+    const summary = adminConcernSummaryQuery.data;
+    const sessionData = workSessionQuery.data;
+    if (!summary || !sessionData || sessionData.role !== "admin") return;
+    if (summary.unread <= 0 || !summary.latestPendingAt) return;
+    const item: AdminAttentionItem = {
+      id: `concerns:${summary.latestPendingAt}`,
+      kind: "concerns",
+      count: Math.max(1, summary.counts.pending),
+      title: summary.notification?.title ?? `${summary.counts.pending} unresolved employee concerns`,
+      body: summary.notification?.body ?? "Open People to review them.",
+      section: "people",
+      personId: null,
+      at: summary.latestPendingAt,
+    };
+    announceAdminAttention(item);
+  }, [adminConcernSummaryQuery.data, announceAdminAttention, syncBypass, workSessionQuery.data]);
   const adminNotificationFeed = workSessionQuery.data?.role === "admin" ? {
     overview: adminShellNotificationPin === "empty" && adminNotificationQuery.data
       ? emptyAdminNotificationOverview(adminNotificationQuery.data)
@@ -2410,6 +2465,13 @@ export default function App() {
       : adminNotificationQuery.error
         ? errorMessage(adminNotificationQuery.error, "Workspace notifications could not be loaded.")
         : null,
+    concerns: ADMIN_SHELL_BOOT ? null : adminConcernSummaryQuery.data ?? null,
+    concernsLoading: !ADMIN_SHELL_BOOT && adminConcernSummaryQuery.isFetching && !adminConcernSummaryQuery.data,
+    concernsError: !ADMIN_SHELL_BOOT && adminConcernSummaryQuery.error
+      ? errorMessage(adminConcernSummaryQuery.error, "Employee concerns could not be loaded.")
+      : null,
+    onRetryConcerns: () => void adminConcernSummaryQuery.refetch(),
+    onAcknowledgeConcerns: () => acknowledgeConcerns.mutate(),
     onRetry: () => void adminNotificationQuery.refetch(),
     onNavigate: (section: AdminSection, focus?: AdminSectionFocus) => {
       setNotificationsOpen(false);
@@ -5722,6 +5784,7 @@ export default function App() {
       <Suspense fallback={<main className="loading" role="status"><p>Loading administration…</p></main>}><AdminWorkspace
         session={workSessionQuery.data}
         notifications={personalNotificationReadsEnabled ? adminNotifications : null}
+        concernSummary={workSessionQuery.data?.role === "admin" ? adminConcernSummaryQuery.data ?? null : null}
         section={adminSection}
         focus={adminFocus}
         onNavigate={navigateAdmin}

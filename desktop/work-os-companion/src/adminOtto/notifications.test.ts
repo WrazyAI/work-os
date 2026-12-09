@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { presentAdminRecapArrival, recapArrivalCopy, type AdminRecapPresentationHost } from "./notifications";
+import { concernArrivalCopy, presentAdminRecapArrival, recapArrivalCopy, type AdminRecapPresentationHost } from "./notifications";
 
 const native = vi.hoisted(() => ({
   isPermissionGranted: vi.fn<() => Promise<boolean>>(),
@@ -18,6 +18,16 @@ function host(overrides: Partial<AdminRecapPresentationHost> = {}): AdminRecapPr
     ...overrides,
   };
 }
+
+describe("admin concern toast copy", () => {
+  it("stays count-only and never puts a teammate name on a lock screen", () => {
+    expect(concernArrivalCopy(1)).toEqual({
+      title: "Employee concerns need attention",
+      body: "1 unresolved concern is waiting in People.",
+    });
+    expect(concernArrivalCopy(3).body).toBe("3 unresolved concerns are waiting in People.");
+  });
+});
 
 describe("admin recap presentation acceptance", () => {
   it("returns false when OS permission is denied and no in-app surface accepted", async () => {

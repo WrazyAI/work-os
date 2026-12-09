@@ -1,4 +1,5 @@
 import { NextResponse, after } from "next/server";
+import { runScheduledConcernDetection } from "@/lib/work-os-admin-concerns";
 import { syncDueWorktivityAttendance } from "@/lib/work-os-attendance";
 import { flushTimebotOutbox } from "@/lib/work-os-cosmos-timebot";
 
@@ -22,6 +23,15 @@ export async function POST(req: Request) {
         await flushTimebotOutbox(20);
       } catch (error) {
         console.error("[work-os] timebot flush failed", {
+          message: error instanceof Error ? error.message : "unknown",
+        });
+      }
+      try {
+        // The concern sweep reads the observations this tick just persisted.
+        // It is bounded and idempotent; a missed tick is covered by the next.
+        await runScheduledConcernDetection();
+      } catch (error) {
+        console.error("[work-os] scheduled concern detection failed", {
           message: error instanceof Error ? error.message : "unknown",
         });
       }
