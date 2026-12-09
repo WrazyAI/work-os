@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { apiRequestBlob } from "./api";
@@ -8,7 +8,7 @@ import { useModalScrollLock } from "./modalScrollLock";
 const clock = (value: string) => value.slice(11, 16) || "—";
 const altLabel = (item: EodScreenshotItem) => `Screenshot captured at ${clock(item.capturedAt)}${item.visibleApp ? ` in ${item.visibleApp}` : ""}`;
 
-function keepScreenshotFocus(event: KeyboardEvent<HTMLDivElement>) {
+function keepScreenshotFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
   if (event.key !== "Tab") return;
   const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
   const first = buttons[0];
