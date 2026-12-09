@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { NotificationsBell, outstandingRowMeta, type AdminNotificationFeed } from "./NotificationsBell";
-import { adminPreviewOverview } from "./admin/adminFixtures";
+import { adminPreviewConcernSummary, adminPreviewOverview } from "./admin/adminFixtures";
 import type { OutstandingEodDay } from "./types";
 
 const noop = () => undefined;
@@ -176,6 +176,72 @@ describe("NotificationsBell audiences", () => {
     });
     expect(failed).toContain("Workspace notifications could not be loaded.");
     expect(failed).toContain("Try again");
+  });
+});
+
+describe("NotificationsBell aggregate employee concerns", () => {
+  const concerns = adminPreviewConcernSummary("dense");
+  const withConcerns: AdminNotificationFeed = {
+    ...admin,
+    concerns,
+    onAcknowledgeConcerns: noop,
+    onRetryConcerns: noop,
+  };
+
+  it("renders one aggregate row instead of one row per concern", () => {
+    const markup = render({ admin: withConcerns, defaultTab: "admin", open: true });
+    expect(markup).toContain("Employee concerns");
+    expect(markup).toContain("3 unresolved employee concerns");
+    expect(markup).toContain("2 teammates");
+    expect(markup).toContain("View");
+    expect(markup).toContain("Dismiss");
+    expect(markup.match(/notifications-concern-row/g)?.length).toBe(1);
+  });
+
+  it("suppresses the duplicate EOD backlog while the immediate concern is present", () => {
+    const markup = render({ admin: withConcerns, defaultTab: "admin", open: true });
+    expect(markup).not.toContain("3 workdays still have an unsubmitted EOD report.");
+    expect(markup).toContain("2 EOD reports are waiting for review");
+  });
+
+  it("hides the row after acknowledgement and keeps the immediate EOD concern authoritative", () => {
+    const acknowledged = { ...concerns, unread: 0, acknowledgedAt: new Date().toISOString() };
+    const markup = render({
+      admin: { ...withConcerns, concerns: acknowledged },
+      defaultTab: "admin",
+      open: true,
+    });
+    expect(markup).not.toContain("Employee concerns");
+    expect(markup).not.toContain("3 workdays still have an unsubmitted EOD report.");
+    expect(markup).toContain("2 EOD reports are waiting for review");
+  });
+
+  it("restores the broader backlog once the immediate concern is gone", () => {
+    const clear = {
+      ...concerns,
+      counts: { ...concerns.counts, pending: 0, pendingPeople: 0 },
+      pendingByKind: { late_clock_in: 0, no_clock_in_2h: 0, no_clock_in: 0, inactivity: 0, no_recap: 0, eod_missing: 0 },
+      unread: 0,
+      latest: null,
+      notification: null,
+    };
+    const markup = render({
+      admin: { ...withConcerns, concerns: clear },
+      defaultTab: "admin",
+      open: true,
+    });
+    expect(markup).not.toContain("Employee concerns");
+    expect(markup).toContain("3 workdays still have an unsubmitted EOD report.");
+  });
+
+  it("keeps a local retry when the concern summary fails", () => {
+    const markup = render({
+      admin: { ...admin, concerns: null, concernsError: "Employee concerns could not be loaded.", onRetryConcerns: noop },
+      defaultTab: "admin",
+      open: true,
+    });
+    expect(markup).toContain("Employee concerns could not be loaded.");
+    expect(markup).toContain("Retry");
   });
 });
 

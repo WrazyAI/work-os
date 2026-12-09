@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, CircleHelp, MessageCircle, RefreshCw } from "lucide-react";
+import { ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import SidebarNav from "../SidebarNav";
 import { NotificationsBell } from "../NotificationsBell";
@@ -20,7 +21,7 @@ import { filterSettingsPages } from "../settingsNavigation";
 import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
 import type { GuideView } from "../guideState";
-import type { AdminSection, AdminSectionFocus, SessionResponse } from "./types";
+import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import "../insight-dashboard.css";
 import "./admin.css";
 
@@ -66,11 +67,14 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ session, notifications, profile, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
   notifications?: AdminNotifications | null;
+  /** The administrator's live concern count. It drives the People masthead
+   * entry and the rail badge; absent means the read is not available yet. */
+  concernSummary?: AdminConcernSummary | null;
   /** Absent renders no avatar: the page-fixture preview mounts the workspace
    * without the account's profile record (see AdminPreview). */
   profile?: AdminProfileEntry | null;
@@ -173,8 +177,10 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
     ? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
     : section === "people"
       ? <PeoplePage
-          key={focus.personId ?? "people"}
+          key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
           initialPersonId={focus.personId}
+          initialView={focus.peopleView}
+          initialConcernId={focus.concernId}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
           onOpenSection={(next, nextFocus) => navigate(next, nextFocus)}
           onOpenRecaps={onOpenRecaps}
@@ -240,6 +246,8 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
         onNewChat={() => onNewChat?.()}
         onSwitchWorkspace={onSwitchToEmployee}
         switchLabel="Switch to employee view"
+        concernCount={concernSummary?.counts.pending ?? 0}
+        onOpenConcerns={() => navigate("people", { peopleView: "concerns" })}
         onWhatsNew={onOpenWhatsNew}
         onSignOut={onSignOut}
       />}
@@ -262,6 +270,19 @@ export default function AdminWorkspace({ session, notifications, profile, onOpen
             </div>
           </div>
           <div className="mast-actions">
+            {section === "people" && concernSummary ? (
+              <button
+                type="button"
+                className={`admin-switch admin-concerns-button is-${concernTone(concernSummary.counts.pending)}`}
+                aria-label={`Open employee concerns, ${concernCountLabel(concernSummary.counts.pending)}`}
+                onClick={() => navigate("people", { peopleView: "concerns" })}
+              >
+                {concernSummary.counts.pending > 0
+                  ? <ShieldAlert size={14} aria-hidden />
+                  : <CircleCheck size={14} aria-hidden />}
+                {concernButtonLabel(concernSummary.counts.pending)}
+              </button>
+            ) : null}
             {openOtto ? (
               <button type="button" className="admin-switch admin-ask-otto" onClick={openOtto}>
                 <MessageCircle size={14} aria-hidden /> Ask Otto
