@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.61 — 2026-12-09
+
 - A recap review notification now opens the recaps tab already filtered to the recaps that still need your approval.
 - Admin Otto's Recaps tab can filter reviewed recaps by employee; the filter button turns green while it is active, and pressing it again shows everyone.
 
