@@ -30,3 +30,13 @@ reviewed again before it can run. An uncertain result is never retried blindly:
 the card checks its authoritative status first. `New chat` is explicit in the
 sheet header, discards the thread, draft, and unconfirmed previews after the
 server fences them, and never reverts recorded work.
+
+**Reviewed-recap employee filter.** The Recaps tab places one employee filter
+beside Refresh. Inactive, it opens a detached single-choice menu of the
+employees represented in the loaded inbox, with each row's recap count; the
+menu says when older rows may add more employees. Choosing one filters the
+loaded list in place, names the employee in the count line, and turns the
+control signal green. Pressing the green control clears the filter in one step.
+The choice survives opening a recap and returning to the inbox, and `New chat`
+resets it. It is a presentation filter over the loaded rows, never an
+authorization boundary.

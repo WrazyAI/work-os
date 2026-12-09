@@ -2447,13 +2447,15 @@ export default function AvatarApp(): React.ReactElement {
     await toggleExpanded(false);
   }, [toggleExpanded, latestRecapQuery.data?.interval, facts.shiftDate]);
 
-  /** The post-approval bubble's one action: open the floating recaps queue. */
+  /** The post-approval bubble's one action: open the floating recaps queue
+   * already filtered to the recaps that still need a decision. */
   const openUnapprovedRecaps = useCallback((): void => {
+    recapFilter.activate();
     setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "opened" }));
     setAvatarTab("tasks");
     clearRecapAutoCollapse();
     void toggleExpanded(true);
-  }, [clearRecapAutoCollapse, toggleExpanded]);
+  }, [clearRecapAutoCollapse, recapFilter.activate, toggleExpanded]);
 
   const navigateToPage = useCallback(async (page: NavigatePage): Promise<void> => {
     void emit("work-os://avatar-navigate", { view: page });

@@ -827,6 +827,13 @@
       "summary": "The payroll report has a clearer cover, a sticky review rail, a daily pay strip, and section tabs, so payable hours and decisions are easier to scan.",
       "verification": "Work OS #292. Full Companion Vitest 256 files / 2,250 tests passed; payroll 10/10; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1,768 tests / 1,752 passed / 16 opt-in skipped / 0 failed. Rendered 1440, 1280, 1024 and 390 in light and dark: payable hero and animated total, stacked daily strip with hover/keyboard exact values, sticky tabs and rail, inline Payroll use confirm, no horizontal overflow. The synthetic preview fixture was used; no production payroll decision, approval, or usage attestation was written.",
       "macosSpecific": false
+    },
+    {
+      "id": "recap-notification-and-admin-employee-filters",
+      "type": "feature",
+      "summary": "Recap notifications open the unapproved queue, and Admin Otto can filter reviewed recaps by employee.",
+      "verification": "Full Companion Vitest 258 files / 2,255 tests passed; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1,768 tests / 1,752 passed / 16 opt-in skipped / 0 failed. Rendered the admin filter at 1440/760/390: open, select, green active, clear, Escape focus return, no horizontal overflow or page errors. The avatar unapproved-recap notification fixture applied and cleared the filter.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

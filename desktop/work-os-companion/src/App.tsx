@@ -254,6 +254,9 @@ export default function App() {
   const [input, setInput] = useState("");
   const [progressComposerOpen, setProgressComposerOpen] = useState(false);
   const [progressPanel, setProgressPanel] = useState<ProgressPanel>("update");
+  /** Monotonic request from a recap notification: the dock must open on the
+   * unapproved queue even if the employee previously cleared the filter. */
+  const [unapprovedRecapFilterRequest, setUnapprovedRecapFilterRequest] = useState(0);
   const [pendingProgressUpdate, setPendingProgressUpdate] = useState("");
   const [progressReceipt, setProgressReceipt] = useState<ProgressReceipt | null>(null);
   const [mascotReceipt, setMascotReceipt] = useState<object | null>(null);
@@ -2220,7 +2223,7 @@ export default function App() {
     void setWorkspaceMode("employee").then((result) => {
       if (!result.ok) return;
       setView("day");
-      openGoalComposer();
+      openGoalComposer({ unapprovedRecaps: true });
     });
   };
   const openEodDayInEmployeeView = (day: OutstandingEodDay) => {
@@ -2837,7 +2840,7 @@ export default function App() {
       }
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("day");
-      openGoalComposer();
+      openGoalComposer({ unapprovedRecaps: true });
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
   }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
@@ -4933,11 +4936,12 @@ export default function App() {
     }));
   }
 
-  function openGoalComposer() {
+  function openGoalComposer(options: { unapprovedRecaps?: boolean } = {}) {
     setProgressPanel("goal");
     setProgressComposerOpen(true);
     setPendingProgressUpdate("");
     setProgressReceipt(null);
+    if (options.unapprovedRecaps) setUnapprovedRecapFilterRequest((current) => current + 1);
   }
 
   function startProgressUpdate() {
@@ -5871,7 +5875,7 @@ export default function App() {
         onClose={() => setNotificationsOpen(false)}
         onSelect={(day: OutstandingEodDay) => requestProfileLeave(() => { setNotificationsOpen(false); setEodLanding(false); setEodDate(day.date); setView("review"); })}
         onOpenMemory={() => { setNotificationsOpen(false); setMemoryOpen(true); }}
-        onOpenRecap={() => { setNotificationsOpen(false); openGoalComposer(); }}
+        onOpenRecap={() => { setNotificationsOpen(false); openGoalComposer({ unapprovedRecaps: true }); }}
         onOpenOverdue={() => requestProfileLeave(openOverdueTasks)}
         onRetry={() => void outstandingQuery.refetch()}
         admin={adminNotificationFeed}
@@ -5953,7 +5957,7 @@ export default function App() {
           <div className="hero-copy"><span className="kicker">{gate.worktivitySynced ? "Worktivity connected" : "Ready when you are"}</span><h2>{gate.worktivitySynced ? "Ready to start." : "Ready when Worktivity is."}</h2><p>{visibleDay?.shift ? `Scheduled ${formatTime(visibleDay?.shift?.startsAt, visibleDay?.shift?.timezone)}–${formatTime(visibleDay?.shift?.endsAt, visibleDay?.shift?.timezone)}.` : "Worktivity will start a synchronized workday when activity begins."}</p>
             <div className="hero-actions"><button className="primary" disabled={busy || !gate.canClockIn} onClick={clockIn}><CirclePlay size={17} /> Clock in</button></div>
             {visibleDay?.attendance && <small className="attendance-context">Observed context: {visibleDay?.attendance?.message}</small>}
-            <div className="hero-focus-line"><small>Today’s focus</small><button onClick={openGoalComposer} aria-label="Update today’s focus"><span>{planIntent || goalSuggestion?.text || "Your open tasks define today’s work."}</span></button>{planSaveState === "saving" ? <FadeArc size={13} /> : planSaveState === "offline" || planSaveState === "conflict" ? <button type="button" className="goal-retry" title={planSaveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} aria-label="Retry saving the goal" onClick={() => setPlanDirty(true)}><RefreshCw size={13} /></button> : null}<em>{planIntent ? goalProvenance === "suggested" ? `Suggested by ${MASCOT.name} · tap to update` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name} · tap to update` : goalProvenance === "accepted_suggestion" ? "Derived from your tasks · tap to update" : "Written by you · tap to update" : goalSuggestion ? "Suggested from your tasks" : "Task record · tap to set a focus"}</em></div>
+            <div className="hero-focus-line"><small>Today’s focus</small><button onClick={() => openGoalComposer()} aria-label="Update today’s focus"><span>{planIntent || goalSuggestion?.text || "Your open tasks define today’s work."}</span></button>{planSaveState === "saving" ? <FadeArc size={13} /> : planSaveState === "offline" || planSaveState === "conflict" ? <button type="button" className="goal-retry" title={planSaveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} aria-label="Retry saving the goal" onClick={() => setPlanDirty(true)}><RefreshCw size={13} /></button> : null}<em>{planIntent ? goalProvenance === "suggested" ? `Suggested by ${MASCOT.name} · tap to update` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name} · tap to update` : goalProvenance === "accepted_suggestion" ? "Derived from your tasks · tap to update" : "Written by you · tap to update" : goalSuggestion ? "Suggested from your tasks" : "Task record · tap to set a focus"}</em></div>
           </div><div className="hero-companion-art"><MascotPet workday="off-shift" className="mascot-hero" artClassName="mascot-hero-art" /></div>
         </section>
         <ShiftPulseCard pulse={pulse} now={pulseNow} shift={visibleDay?.shift ?? null} active={active} attendance={visibleDay?.attendance ?? null} />
@@ -6163,6 +6167,7 @@ export default function App() {
         activityDate={visibleDay?.shiftDate ?? null}
         activityTimezone={dashboardTimezone}
         activityPollMs={60_000}
+        unapprovedRecapFilterRequest={unapprovedRecapFilterRequest}
         voice={voiceAvailable ? voice : undefined}
         onInput={setInput}
         onOpen={() => { setProgressPanel("update"); setProgressComposerOpen(true); }}

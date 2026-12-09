@@ -65,4 +65,32 @@ describe("companion recap filter", () => {
     expect(stream).toContain("filter={filter}");
     expect(read("chat/conversation.css")).toMatch(/\.workos-chat-head \{[^}]*position: relative;[^}]*z-index:/);
   });
+
+  it("applies the unapproved queue when a recap notification opens the stream", () => {
+    const filter = read("RecapFilter.tsx");
+    expect(filter).toContain("activate");
+    expect(filter).toMatch(/if \(activeRef\.current === next\) return/);
+    const composer = read("app/views/ProgressComposer.tsx");
+    expect(composer).toContain("unapprovedRecapFilterRequest");
+    expect(composer).toContain("recapFilter.activate()");
+    const avatar = read("AvatarApp.tsx");
+    expect(avatar).toContain("openUnapprovedRecaps");
+    expect(avatar).toContain("recapFilter.activate()");
+    const app = read("App.tsx");
+    expect(app).toContain("unapprovedRecapFilterRequest");
+    expect(app).toContain("unapprovedRecaps: true");
+  });
+
+  it("gives Admin Otto's recap inbox an employee filter", () => {
+    const inbox = read("adminOtto/AdminRecapInbox.tsx");
+    expect(inbox).toContain("AdminRecapPersonFilter");
+    expect(inbox).toContain("Filter recaps by employee");
+    expect(inbox).toContain("Clear employee filter");
+    expect(inbox).toContain("aria-pressed");
+    expect(inbox).toContain("personFilter");
+    expect(read("adminOtto/AdminOttoChat.tsx")).toContain("onPersonFilterChange={setRecapPersonFilter}");
+    const css = read("adminOtto/adminOtto.css");
+    expect(css).toContain(".admin-recap-filter-menu");
+    expect(css).toContain(".admin-otto-inbox-head .recap-filter-button.is-active");
+  });
 });
