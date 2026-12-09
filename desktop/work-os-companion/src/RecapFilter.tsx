@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ListFilter } from "lucide-react";
 
 /** One filter state for a recap stream: the floating window lifts it into its
@@ -7,6 +7,9 @@ export type RecapFilterState = {
   unapprovedOnly: boolean;
   toast: string | null;
   toggle: () => void;
+  /** Show only ready unapproved recaps. Idempotent: a notification action can
+   * apply the queue filter without toggling an already-active filter off. */
+  activate: () => void;
 };
 
 export function useRecapFilter(): RecapFilterState {
@@ -17,15 +20,17 @@ export function useRecapFilter(): RecapFilterState {
   useEffect(() => () => {
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
   }, []);
-  const toggle = () => {
-    activeRef.current = !activeRef.current;
-    const next = activeRef.current;
+  const apply = useCallback((next: boolean) => {
+    if (activeRef.current === next) return;
+    activeRef.current = next;
     setUnapprovedOnly(next);
     setToast(next ? "Showing only unapproved recaps" : "Showing all recaps");
     if (timerRef.current !== null) window.clearTimeout(timerRef.current);
     timerRef.current = window.setTimeout(() => setToast(null), 2600);
-  };
-  return { unapprovedOnly, toast, toggle };
+  }, []);
+  const toggle = useCallback(() => { apply(!activeRef.current); }, [apply]);
+  const activate = useCallback(() => { apply(true); }, [apply]);
+  return { unapprovedOnly, toast, toggle, activate };
 }
 
 export function RecapFilterButton({ state, className = "" }: {

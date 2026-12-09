@@ -75,7 +75,11 @@ export function fixtureInboxItem(index = 0, recap: ReviewedRecap = FIXTURE_REVIE
       ...FIXTURE_CONFIRMED_RECAP,
       intervalId: `77777777-7777-4777-8777-7777777777${suffix.slice(-2)}`,
       eventId: `88888888-8888-4888-8888-8888888888${suffix.slice(-2)}`,
-      person: { ...FIXTURE_CONFIRMED_RECAP.person, displayName: `Synthetic Teammate ${index + 1}` },
+      person: {
+        ...FIXTURE_CONFIRMED_RECAP.person,
+        id: `33333333-3333-4333-8333-3333333333${suffix.slice(-2)}`,
+        displayName: `Synthetic Teammate ${index + 1}`,
+      },
     },
     seenAt: null,
     listenedAt: index === 1 ? "2026-10-26T12:05:00.000Z" : null,

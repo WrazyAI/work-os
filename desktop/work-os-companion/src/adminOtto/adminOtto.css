@@ -370,6 +370,95 @@
   line-height: 1.45;
 }
 
+.admin-otto-inbox-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+}
+.admin-otto-inbox-head .recap-filter-button {
+  width: 34px;
+  height: 34px;
+}
+.admin-otto-inbox-head .recap-filter-button.is-active {
+  border-color: color-mix(in srgb, var(--conversation-focus, #4a7d22) 55%, transparent);
+  background: color-mix(in srgb, var(--conversation-focus, #4a7d22) 12%, var(--conversation-surface));
+  color: var(--conversation-focus, #4a7d22);
+}
+
+/* The employee filter is a detached single-choice menu. It renders through
+ * document.body so the inbox scroll region cannot clip it, and it always
+ * returns focus to the filter button when it closes. */
+.admin-recap-filter-menu {
+  position: fixed;
+  z-index: 5200;
+  display: grid;
+  gap: 2px;
+  width: min(252px, calc(100vw - 16px));
+  max-height: min(340px, calc(100vh - 16px));
+  overflow-y: auto;
+  padding: 6px;
+  border: 1px solid var(--conversation-line);
+  border-radius: 12px;
+  background: var(--conversation-surface);
+  box-shadow: 0 14px 34px rgba(23, 26, 24, 0.18);
+  color: var(--conversation-ink);
+}
+.admin-recap-filter-menu-label {
+  margin: 4px 8px 2px;
+  color: var(--conversation-muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.admin-recap-filter-menu button {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.admin-recap-filter-menu button:hover,
+.admin-recap-filter-menu button:focus-visible {
+  background: var(--conversation-paper);
+}
+.admin-recap-filter-menu button:focus-visible {
+  outline: 2px solid var(--conversation-focus, #4a7d22);
+  outline-offset: -2px;
+}
+.admin-recap-filter-menu button span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.admin-recap-filter-menu button small {
+  display: inline-flex;
+  min-width: 18px;
+  justify-content: flex-end;
+  color: var(--conversation-muted);
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.admin-recap-filter-menu-note {
+  margin: 4px 8px 2px;
+  color: var(--conversation-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
 .admin-otto-inbox-loading {
   display: grid;
   gap: 8px;
@@ -828,6 +917,8 @@
   .admin-otto-back,
   .admin-otto-inbox-inline-error button,
   .admin-otto-inbox-error button { min-height: 40px; }
+  .admin-otto-inbox-head .recap-filter-button { width: 40px; height: 40px; }
+  .admin-recap-filter-menu button { min-height: 40px; }
   [data-conversation-surface="in-app"] .admin-otto-head .admin-otto-close { width: 40px; height: 40px; }
   .admin-otto-recap-actions .admin-otto-record-link {
     display: inline-flex;
