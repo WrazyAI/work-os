@@ -39,9 +39,9 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
   const id = useId();
   const drawer = useRef<HTMLDialogElement>(null);
   const launcher = useRef<HTMLButtonElement>(null);
-  const [open, setOpen] = useState(false);
+  const [openDrawer, setOpenDrawer] = useState<HTMLDialogElement | null>(null);
   const [source, setSource] = useState("");
-  useModalScrollLock(open);
+  useModalScrollLock(openDrawer !== null);
 
   const tabs = new Map<string, EodEvidenceGroup>();
   for (const group of groups) {
@@ -67,15 +67,17 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
 
   return <>
     <button type="button" ref={launcher} aria-haspopup="dialog" aria-controls={id} className="eod-evidence-launcher" onClick={() => {
-      drawer.current?.showModal();
-      setOpen(true);
+      const dialog = drawer.current;
+      if (!dialog) return;
+      dialog.showModal();
+      setOpenDrawer(dialog);
     }}>
       <span className="eod-evidence-launcher-icon"><Paperclip size={18} aria-hidden /></span>
       <span><strong>Evidence</strong><small>{sources.length ? `${sources.length} ${sources.length === 1 ? "source" : "sources"}` : "No sources"}</small></span>
       <ChevronRight size={16} aria-hidden />
     </button>
     <dialog id={id} ref={drawer} className="eod-evidence-drawer" aria-labelledby={`${id}-title`}
-      onClose={() => { setOpen(false); launcher.current?.focus({ preventScroll: true }); }}
+      onClose={() => { setOpenDrawer(null); launcher.current?.focus({ preventScroll: true }); }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
@@ -88,7 +90,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
         <div><h2 id={`${id}-title`}>Evidence</h2><p>{dayLabel === "today" ? "Today’s report" : dayLabel}</p></div>
         <button type="button" className="quiet-action" aria-label="Close evidence" title="Close evidence" onClick={() => drawer.current?.close()}><X size={18} aria-hidden /></button>
       </header>
-      {open ? <>
+      {openDrawer ? <>
         {sources.length ? <>
           <div className="eod-evidence-tabs" role="tablist" aria-label="Evidence sources" onKeyDown={moveTabFocus}>
             {sources.map(({ source, label, items }, index) => {
@@ -105,7 +107,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
               aria-labelledby={`${id}-source-${index}`} tabIndex={0} hidden={group.source !== selected}>
               {group.source === selected ? <>
                 <RecordedItems group={group} />
-                {group.source === "worktivity" && drawer.current ? screenshots?.(drawer.current) : null}
+                {group.source === "worktivity" ? screenshots?.(openDrawer) : null}
                 {group.source === "loom" ? loomEditor : null}
               </> : null}
             </div>)}

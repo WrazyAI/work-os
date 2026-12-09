@@ -143,6 +143,7 @@ export function EodStructuredComposer({
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string; conflict?: boolean } | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submissionSent, setSubmissionSent] = useState(false);
   const [recoveryAvailable, setRecoveryAvailable] = useState(false);
   const [reloadPending, setReloadPending] = useState(false);
 
@@ -165,7 +166,7 @@ export function EodStructuredComposer({
   const complete = eodCompositionIsComplete(composition);
   const current = eodSummaryIsCurrent({ ...composition, summary, summarySignature });
   const summaryPending = writing || summaryStreaming;
-  const locked = summaryPending || submitting;
+  const locked = summaryPending || submitting || submissionSent;
   const input: EodCompositionInput = {
     ...composition,
     summary,
@@ -383,6 +384,7 @@ export function EodStructuredComposer({
     try {
       const result = await onSubmit(input, crypto.randomUUID());
       dirty.current = false;
+      setSubmissionSent(true);
       if (result === "queued") {
         setNotice({ tone: "info", text: "Queued on this device — your report will be sent when the connection returns." });
       }
@@ -465,14 +467,14 @@ export function EodStructuredComposer({
             <p className="eod-guided-progress"><span aria-hidden>{FIELDS.map((field) => <i key={field} data-filled={composition[field].length > 0} />)}</span>{filledCount} of 3 sections filled</p>
             <ol>
               {FIELDS.map((field, index) => <li key={field}>
-                <button type="button" aria-current={step === field ? "step" : undefined} disabled={submitting}
+                <button type="button" aria-current={step === field ? "step" : undefined} disabled={submitting || submissionSent}
                   onClick={(event) => goToStep(field, event.detail > 0)}>
                   <span className="eod-guided-step-mark" aria-hidden data-filled={composition[field].length > 0}>
                     {composition[field].length > 0 ? <Check size={15} /> : index + 1}
                   </span>{FIELD_META[field].title}
                 </button>
               </li>)}
-              <li><button type="button" aria-current={step === "review" ? "step" : undefined} disabled={submitting}
+              <li><button type="button" aria-current={step === "review" ? "step" : undefined} disabled={submitting || submissionSent}
                 onClick={(event) => goToStep("review", event.detail > 0)}>
                 <span className="eod-guided-step-mark" aria-hidden><FileText size={15} /></span>Review
               </button></li>
@@ -569,10 +571,10 @@ export function EodStructuredComposer({
             <span className={`eod-structured-save is-${saveState}`} role="status"><i aria-hidden /> {saveLabel}</span>
             <div className="eod-guided-forward">
               {step === "review" ? <>
-                <button type="button" className="quiet-action" disabled={submitting} onClick={(event) => goToStep("next", event.detail > 0)}>
+                <button type="button" className="quiet-action" disabled={submitting || submissionSent} onClick={(event) => goToStep("next", event.detail > 0)}>
                   <ArrowLeft size={16} aria-hidden /> Back to draft
                 </button>
-                <button type="button" className="eod-structured-submit" onClick={() => void submit()} disabled={!complete || !current || locked || suppressSave.current}>
+                <button type="button" className="eod-structured-submit" onClick={() => void submit()} disabled={!complete || !current || locked}>
                   {submitting ? "Submitting…" : "Submit for review"} <ArrowRight size={16} aria-hidden />
                 </button>
               </> : <>

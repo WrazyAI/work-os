@@ -314,6 +314,10 @@ export default function EodPreview() {
   const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted" || params.get("preview-eod") === "structured-fresh";
   const structuredFresh = params.get("preview-eod") === "structured-fresh";
   if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh || params.has("blank") || params.has("summary-error")} blank={params.has("blank")} failSummary={params.has("summary-error")} />;
+  return <LegacyEodPreview params={params} />;
+}
+
+function LegacyEodPreview({ params }: { params: URLSearchParams }) {
   const refiningPreview = params.has("refining");
   /* The two states the EOD composer owns beyond the draft itself: an open
      shift (the draft cannot be rebuilt) and the destructive delete action. */
