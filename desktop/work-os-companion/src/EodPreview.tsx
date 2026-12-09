@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, FileCheck2 } from "lucide-react";
 import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "./taskSurfaces";
 import { EodStructuredComposer } from "./EodStructuredComposer";
 import { eodCompositionSignature, normalizeEodStructuredReport, type EodStructuredReport } from "./eodStructured";
 import { CheckedMoment } from "./CheckedMoment";
 import { EodSubmittedReport } from "./EodSubmittedReport";
+import { EodScreenshotPanel } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery } from "./types";
 
@@ -260,9 +261,14 @@ const structuredPreviewMarkdown = [
   "- 2:00–3:30 PM — Confirmed: Settlement reconciliation and handoff",
 ].join("\n");
 
-function StructuredEodPreview({ initialSubmitted = false, fresh = false }: { initialSubmitted?: boolean; fresh?: boolean }) {
+function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: { initialSubmitted: boolean; fresh: boolean; blank: boolean; failSummary: boolean }) {
   const [submitted, setSubmitted] = useState<EodStructuredReport | null>(initialSubmitted ? structuredPreviewReport : null);
-  const report = fresh ? { ...structuredPreviewReport, summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null } : structuredPreviewReport;
+  const failOnce = useRef(failSummary);
+  const [report] = useState<EodStructuredReport>(() => fresh ? {
+    ...structuredPreviewReport,
+    ...(blank ? { completed: [], inProgress: [], next: [], loomUrl: null } : {}),
+    summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null,
+  } : structuredPreviewReport);
   return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
@@ -277,15 +283,24 @@ function StructuredEodPreview({ initialSubmitted = false, fresh = false }: { ini
       structured={report}
       dayLabel="today"
       loomEnabled
+      screenshots={(portalTarget) => <details className="eod-screenshot-context">
+        <summary>{SCREENSHOT_GALLERY.processed} screenshot samples</summary>
+        <div className="eod-screenshot-body"><p>Sampled activity context only.</p><EodScreenshotPanel context={SCREENSHOT_CONTEXT} gallery={SCREENSHOT_GALLERY} resolveSrc={RESOLVE_SRC} portalTarget={portalTarget} /></div>
+      </details>}
       onSave={async () => "saved"}
-      onWriteSummary={async (_input, onChunk, signal) => {
-        const text = "A day of finished threads. The settlement reconciliation and handoff checklist are closed, the companion approvals flow is in review, and tomorrow starts with the intake checklist.";
+      onWriteSummary={async (input, onChunk, signal) => {
+        await new Promise((resolve) => window.setTimeout(resolve, 500));
+        if (failOnce.current) {
+          failOnce.current = false;
+          throw new Error("The summary could not be written. Try again.");
+        }
+        const text = `Completed: ${(input.completed as string[]).join("; ")}. In progress: ${(input.inProgress as string[]).join("; ")}. Next: ${(input.next as string[]).join("; ")}.`;
         for (const chunk of text.match(/.{1,20}/g) ?? []) {
           if (signal.aborted) break;
           onChunk(chunk);
           await new Promise((resolve) => window.setTimeout(resolve, 24));
         }
-        return { source: "otto" as const };
+        return { source: "assembled" as const };
       }}
       onSubmit={async (input) => { setSubmitted(normalizeEodStructuredReport({ ...report, ...input })); return "saved"; }}
       onRedraft={() => undefined}
@@ -298,7 +313,7 @@ export default function EodPreview() {
   const params = new URLSearchParams(window.location.search);
   const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted" || params.get("preview-eod") === "structured-fresh";
   const structuredFresh = params.get("preview-eod") === "structured-fresh";
-  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh} />;
+  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh || params.has("blank") || params.has("summary-error")} blank={params.has("blank")} failSummary={params.has("summary-error")} />;
   const refiningPreview = params.has("refining");
   /* The two states the EOD composer owns beyond the draft itself: an open
      shift (the draft cannot be rebuilt) and the destructive delete action. */

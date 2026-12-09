@@ -44,11 +44,14 @@ export function ScreenshotImage({ summaryId, size, alt, className, srcOverride, 
 
 export type PreviewResolver = (summaryId: string, size: "thumb" | "preview" | "full") => string | null;
 
-export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: {
+export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, portalTarget }: {
   context: { processed: number; hours: EodScreenshotHour[] } | null;
   gallery: EodScreenshotGallery | null;
   limit?: number;
   resolveSrc?: PreviewResolver;
+  /** Inside a native dialog, previews must stay in its top layer instead of
+   * being portaled into the inert document behind it. */
+  portalTarget?: HTMLElement;
 }) {
   const viewable = gallery?.viewable ?? [];
   const recent = viewable.slice(-limit);
@@ -137,7 +140,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: 
           </div>
         </div>
       </div>,
-      document.body,
+      portalTarget ?? document.body,
     )}
     {lightbox && createPortal(
       <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
@@ -151,7 +154,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: 
           <button type="button" className="icon eod-shot-lightbox-close" aria-label="Close screenshot" autoFocus onClick={closeLightbox}><X size={16} /></button>
         </figure>
       </div>,
-      document.body,
+      portalTarget ?? document.body,
     )}
   </>;
 }

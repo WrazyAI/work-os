@@ -178,12 +178,12 @@ export function EodReviewView({
                 onReload={onReloadStructured}
                 onRedraft={onRedraft}
                 onDelete={["draft", "rejected"].includes(String(reviewDay.report.status)) && !reviewDay.report.submitted_at ? onDeleteDraft : undefined}
-                screenshots={screenshotGallery && ((screenshotGallery.processed ?? 0) > 0 || (screenshotGallery.pending ?? 0) > 0 || (screenshotGallery.viewable?.length ?? 0) > 0) ? <>
+                screenshots={screenshotGallery && ((screenshotGallery.processed ?? 0) > 0 || (screenshotGallery.pending ?? 0) > 0 || (screenshotGallery.viewable?.length ?? 0) > 0) ? (portalTarget) => <>
                   {eodScreenshotNotice ? <p className="eod-screenshot-unavailable" role="status">Screenshot context: {eodScreenshotNotice}</p> : null}
                   {eodDraft?.screenshotSyncUnavailable ? <p className="eod-screenshot-unavailable" role="status">Screenshot context was unavailable for this draft. It uses the recorded work only.</p> : null}
                   <details className="eod-screenshot-context" open={false}>
                     <summary>{(screenshotGallery.processed ?? 0)} screenshot sample{(screenshotGallery.processed ?? 0) === 1 ? "" : "s"} analyzed for this day{(screenshotGallery.pending ?? 0) > 0 ? ` · ${screenshotGallery.pending} still analyzing` : ""}</summary>
-                    <div className="eod-screenshot-body"><p>Sampled activity context only. It does not prove task completion, effort, or output quality.</p><EodScreenshotPanel context={eodDraft?.screenshots ?? null} gallery={screenshotGallery} /></div>
+                    <div className="eod-screenshot-body"><p>Sampled activity context only. It does not prove task completion, effort, or output quality.</p><EodScreenshotPanel context={eodDraft?.screenshots ?? null} gallery={screenshotGallery} portalTarget={portalTarget} /></div>
                   </details>
                 </> : null}
               /> : <EodComposer

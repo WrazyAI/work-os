@@ -1,5 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowRight, ChevronDown, ExternalLink, Lock, Plus, RotateCw, Trash2, Video } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check, ChevronDown, Clock3, ExternalLink, FileText, Plus, RotateCw, SquareCheck, Trash2 } from "lucide-react";
+import { EodEvidenceDrawer, type EodScreenshotContent } from "./EodEvidenceDrawer";
+import "./styles/eod-guided.css";
 import {
   EOD_MAX_LINE_CHARS,
   EOD_MAX_LINES,
@@ -8,7 +10,6 @@ import {
   eodCompositionIsComplete,
   eodCompositionSignature,
   eodSummaryIsCurrent,
-  eodSummaryMode,
   normalizeLoomShareUrl,
   saveFailureNotice,
   type EodCompositionInput,
@@ -25,7 +26,7 @@ export type EodStructuredComposerProps = {
   shiftOpen?: boolean;
   loomEnabled?: boolean;
   summaryStreaming?: boolean;
-  screenshots?: ReactNode;
+  screenshots?: EodScreenshotContent | null;
   onOpenDashboard?: () => void;
   onSave: (input: EodCompositionInput) => Promise<EodStructuredSaveResult>;
   onWriteSummary: (
@@ -40,76 +41,58 @@ export type EodStructuredComposerProps = {
 };
 
 type FieldKey = "completed" | "inProgress" | "next";
+type Step = FieldKey | "review";
 type SaveState = "saved" | "saving" | "queued" | "error";
 
-const FIELD_META: Record<FieldKey, { title: string; source: string; placeholder: string }> = {
+const FIELD_META = {
   completed: {
     title: "Completed",
+    question: "What did you finish today?",
+    prompt: "Name the work you finished. A short line is enough.",
+    icon: SquareCheck,
     source: "From today's record",
     placeholder: "Add what landed…",
   },
   inProgress: {
     title: "In progress",
+    question: "What’s still in progress?",
+    prompt: "Name ongoing work your reviewer should know about.",
+    icon: Clock3,
     source: "From your recap",
     placeholder: "Add what is still moving…",
   },
   next: {
     title: "Next",
+    question: "What will you pick up next?",
+    prompt: "Leave a clear next step for when work resumes.",
+    icon: ArrowUpRight,
     source: "From your plan",
     placeholder: "Add where tomorrow starts…",
   },
-};
+} satisfies Record<FieldKey, { title: string; question: string; prompt: string; icon: typeof Check; source: string; placeholder: string }>;
 const FIELDS: FieldKey[] = ["completed", "inProgress", "next"];
 const MAX_LINES = EOD_MAX_LINES;
 const SAVE_DEBOUNCE_MS = 700;
-
-function formatAt(value: string | null): string | null {
-  if (!value) return null;
-  const at = new Date(value);
-  return Number.isNaN(at.getTime()) ? null : at.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-}
 
 function linesFor(value: string[]): string[] {
   return value.length ? value : [""];
 }
 
-/** The suggestion rail scrolls horizontally; a soft blur marks each edge where
- * more suggestions continue, so the last visible chip never ends on a hard
- * border. */
-function SuggestionRail({ label, suggestions, used, disabled, onAdd }: {
+function Suggestions({ label, suggestions, used, disabled, onAdd }: {
   label: string;
   suggestions: string[];
   used: Set<string>;
   disabled: boolean;
   onAdd: (text: string) => void;
 }) {
-  const rail = useRef<HTMLDivElement>(null);
-  const [edges, setEdges] = useState({ start: false, end: false });
-
-  useEffect(() => {
-    const node = rail.current;
-    if (!node) return;
-    const update = () => {
-      const end = node.scrollLeft + node.clientWidth < node.scrollWidth - 2;
-      const start = node.scrollLeft > 2;
-      setEdges((current) => current.start === start && current.end === end ? current : { start, end });
-    };
-    update();
-    node.addEventListener("scroll", update, { passive: true });
-    window.addEventListener("resize", update);
-    return () => {
-      node.removeEventListener("scroll", update);
-      window.removeEventListener("resize", update);
-    };
-  }, [suggestions.length]);
-
   return (
-    <div className={`eod-desk-suggest${edges.start ? " has-start" : ""}${edges.end ? " has-end" : ""}`}>
-      <div className="eod-desk-suggest-rail" ref={rail} role="group" aria-label={label}>
+    <div className="eod-desk-suggest">
+      <p>{label}</p>
+      <div role="group" aria-label={label}>
         {suggestions.map((text) => {
           const consumed = used.has(text.toLowerCase());
           return <button key={text} type="button" className={`eod-desk-chip${consumed ? " is-consumed" : ""}`} onClick={() => onAdd(text)} disabled={disabled || consumed}>
-            <span aria-hidden>+</span><span>{text}</span>
+            <span>{text}</span>{consumed ? <small>Added</small> : <Plus size={15} aria-hidden />}
           </button>;
         })}
       </div>
@@ -144,20 +127,22 @@ export function EodStructuredComposer({
   const [summarySource, setSummarySource] = useState(structured.summarySource);
   const [summarySignature, setSummarySignature] = useState(structured.summarySignature);
   const [writing, setWriting] = useState(false);
+  const [summaryError, setSummaryError] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState("");
   const [loomUrl, setLoomUrl] = useState(structured.loomUrl ?? "");
   const [loomDraft, setLoomDraft] = useState("");
   const [loomError, setLoomError] = useState(false);
-  const [openSource, setOpenSource] = useState<string | null>(structured.evidence[0]?.source ?? null);
   const [suggestOpen, setSuggestOpen] = useState<Record<FieldKey, boolean>>({
-    completed: true,
-    inProgress: true,
-    next: true,
+    completed: false,
+    inProgress: false,
+    next: false,
   });
+  const [step, setStep] = useState<Step>("completed");
+  const [animateStep, setAnimateStep] = useState(false);
+  const [stepNotice, setStepNotice] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [notice, setNotice] = useState<{ tone: "error" | "info"; text: string; conflict?: boolean } | null>(null);
   const [submitting, setSubmitting] = useState(false);
-  const [submitPhase, setSubmitPhase] = useState<"idle" | "summary" | "report">("idle");
   const [recoveryAvailable, setRecoveryAvailable] = useState(false);
   const [reloadPending, setReloadPending] = useState(false);
 
@@ -179,13 +164,8 @@ export function EodStructuredComposer({
   }), [completed, inProgress, next]);
   const complete = eodCompositionIsComplete(composition);
   const current = eodSummaryIsCurrent({ ...composition, summary, summarySignature });
-  const mode = eodSummaryMode({
-    ...composition,
-    summary,
-    summarySignature,
-    writing: writing || summaryStreaming,
-  });
-  const locked = writing || submitting || summaryStreaming;
+  const summaryPending = writing || summaryStreaming;
+  const locked = summaryPending || submitting;
   const input: EodCompositionInput = {
     ...composition,
     summary,
@@ -203,10 +183,18 @@ export function EodStructuredComposer({
   const recovery = useRef<EodCompositionInput | null>(null);
   const suppressSave = useRef(false);
   const busy = useRef(false);
+  const stepHeading = useRef<HTMLHeadingElement>(null);
+  const entryFields = useRef<Array<HTMLTextAreaElement | null>>([]);
+  const nextFocus = useRef<"heading" | number | null>(null);
 
   useEffect(() => { latest.current = input; }, [input]);
   useEffect(() => { busy.current = writing || submitting || summaryStreaming; }, [writing, submitting, summaryStreaming]);
   useEffect(() => { saveRef.current = onSave; }, [onSave]);
+  useEffect(() => {
+    if (nextFocus.current === "heading") stepHeading.current?.focus();
+    if (typeof nextFocus.current === "number") entryFields.current[nextFocus.current]?.focus();
+    nextFocus.current = null;
+  });
   const adoptStructured = useCallback(() => {
     setCompleted(linesFor(structured.completed));
     setInProgress(linesFor(structured.inProgress));
@@ -278,21 +266,29 @@ export function EodStructuredComposer({
     const nextLines = currentLines.length ? [...currentLines] : [""];
     nextLines[index] = value;
     setLines(field, nextLines);
+    setStepNotice(null);
     markDirty();
   };
 
   const removeLine = (field: FieldKey, index: number) => {
     if (locked) return;
     const nextLines = linesOf(field).filter((_, currentIndex) => currentIndex !== index);
+    nextFocus.current = Math.min(index, Math.max(0, nextLines.length - 1));
     setLines(field, nextLines.length ? nextLines : [""]);
     markDirty();
   };
 
   const addLine = (field: FieldKey) => {
     if (locked) return;
-    if (linesOf(field).filter((line) => line.trim()).length >= MAX_LINES) return;
-    setLines(field, [...linesOf(field), ""]);
-    markDirty();
+    const lines = linesOf(field);
+    const blank = lines.findIndex((line) => !line.trim());
+    if (blank >= 0) {
+      entryFields.current[blank]?.focus();
+      return;
+    }
+    if (lines.length >= MAX_LINES) return;
+    nextFocus.current = lines.length;
+    setLines(field, [...lines, ""]);
   };
 
   const addSuggestion = (field: FieldKey, text: string) => {
@@ -300,22 +296,24 @@ export function EodStructuredComposer({
     const currentLines = linesOf(field).filter((line) => line.trim());
     if (currentLines.some((line) => line.toLowerCase() === text.toLowerCase())) return;
     if (currentLines.length >= MAX_LINES) return;
+    nextFocus.current = currentLines.length;
     setLines(field, [...currentLines, text]);
+    setStepNotice(null);
     markDirty();
   };
 
   const writeSummary = async () => {
-    if (!complete || writing) return;
-    summaryAbort.current?.abort();
+    if (!complete || locked || summaryAbort.current) return;
     const controller = new AbortController();
     summaryAbort.current = controller;
     const snapshot = { ...composition };
     setWriting(true);
     setStreamingText("");
-    setNotice(null);
+    setSummaryError(null);
     let text = "";
     try {
       const result = await onWriteSummary(snapshot, (chunk) => {
+        if (controller.signal.aborted) return;
         text += chunk;
         setStreamingText(text);
       }, controller.signal);
@@ -328,16 +326,34 @@ export function EodStructuredComposer({
       setSummarySource(result.source);
       setSummarySignature(eodCompositionSignature(snapshot));
       markDirty();
-      return { text, source: result.source, at };
     } catch (error) {
-      if (controller.signal.aborted) return null;
+      if (controller.signal.aborted) return;
       setStreamingText("");
-      setNotice({ tone: "error", text: error instanceof Error ? error.message : "The summary could not be written. Try again." });
-      return null;
+      setSummaryError(error instanceof Error ? error.message : "The summary could not be written. Try again.");
     } finally {
       if (summaryAbort.current === controller) summaryAbort.current = null;
-      setWriting(false);
+      if (!controller.signal.aborted) setWriting(false);
     }
+  };
+
+  const goToStep = (destination: Step, animate: boolean) => {
+    if (step === destination || submitting || suppressSave.current) return;
+    if (destination === "review") {
+      const missing = FIELDS.find((field) => composition[field].length === 0);
+      if (missing) {
+        nextFocus.current = 0;
+        setStep(missing);
+        setAnimateStep(false);
+        setStepNotice(`Add a line to ${FIELD_META[missing].title.toLowerCase()} before reviewing.`);
+        if (step === missing) entryFields.current[0]?.focus();
+        return;
+      }
+      if (!current) void writeSummary();
+    }
+    nextFocus.current = "heading";
+    setStepNotice(null);
+    setAnimateStep(animate);
+    setStep(destination);
   };
 
   const attachLoom = () => {
@@ -360,31 +376,12 @@ export function EodStructuredComposer({
   };
 
   const submit = async () => {
-    if (!complete || writing || submitting || summaryStreaming) return;
-    const needsSummary = !summary || !current;
+    if (step !== "review" || !complete || !current || locked || suppressSave.current) return;
     suppressSave.current = true;
     setSubmitting(true);
-    setSubmitPhase(needsSummary ? "summary" : "report");
     setNotice(null);
     try {
-      let submission = input;
-      if (needsSummary) {
-        const generated = await writeSummary();
-        if (!generated) {
-          suppressSave.current = false;
-          setSubmitPhase("idle");
-          return;
-        }
-        submission = {
-          ...input,
-          summary: generated.text,
-          summaryGeneratedAt: generated.at,
-          summarySource: generated.source,
-          summarySignature: eodCompositionSignature(composition),
-        };
-        setSubmitPhase("report");
-      }
-      const result = await onSubmit(submission, crypto.randomUUID());
+      const result = await onSubmit(input, crypto.randomUUID());
       dirty.current = false;
       if (result === "queued") {
         setNotice({ tone: "info", text: "Queued on this device — your report will be sent when the connection returns." });
@@ -394,7 +391,6 @@ export function EodStructuredComposer({
       setNotice({ tone: "error", text: error instanceof Error ? error.message : "The report could not be submitted." });
     } finally {
       setSubmitting(false);
-      setSubmitPhase("idle");
     }
   };
 
@@ -424,57 +420,26 @@ export function EodStructuredComposer({
     setNotice(null);
   };
 
-  const reason = submitPhase === "summary"
-    ? "Writing the summary before submitting."
-    : submitPhase === "report"
-      ? "Submitting your report…"
-      : saveState === "saving"
-        ? "Saving your draft…"
-        : saveState === "queued"
-          ? "Saved on this device; it will send when online."
-          : saveState === "error"
-            ? "Not saved. Your text is still here."
-            : !complete
-              ? "Each section needs at least one line."
-              : mode === "writing"
-                ? "Otto is writing the summary."
-                : mode === "ready"
-                  ? "Submit writes the summary first."
-                  : !current
-                    ? "Submit refreshes the summary first."
-                    : "Submit when it reads true.";
-  const submitLabel = submitting
-    ? submitPhase === "summary"
-      ? "Writing summary…"
-      : "Submitting…"
-    : "Submit for review";
   const saveLabel = saveState === "saving"
     ? "Saving…"
     : saveState === "queued"
       ? "Queued — will send when online"
       : saveState === "error"
         ? "Not saved — your text is still here"
-        : "Saved just now";
-  const summaryOwner = summarySource === "assembled"
-    ? structured.summaryLead ? "Assembled from your entries and recorded activity" : "Assembled from your entries"
-    : "Otto · written from your entries and recorded activity";
-  const summaryStateLabel = mode === "empty"
-    ? "Waiting on your entries"
-    : mode === "ready"
-      ? "Ready to write"
-      : mode === "writing"
-        ? "Otto is writing"
-        : mode === "stale"
-          ? "Out of date"
-          : "Up to date";
-  const openGroup = structured.evidence.find((group) => group.source === openSource) ?? null;
+        : "Draft saved";
+  const summaryOwner = summarySource === "assembled" ? "Assembled from your entries"
+    : summarySource === "otto" ? "Otto · written from your entries" : "Summary from your report";
+  const filledCount = FIELDS.filter((field) => composition[field].length > 0).length;
+  const fieldIndex = step === "review" ? -1 : FIELDS.indexOf(step);
+  const previousField = FIELDS[fieldIndex - 1];
+  const nextField = FIELDS[fieldIndex + 1];
+  const activeField = step === "review" ? null : FIELD_META[step];
 
   return (
-    <section className={`panel eod-composer eod-structured eod-structured-${mode}`} aria-label="End-of-day report">
+    <section className="eod-composer eod-structured eod-guided" aria-label="End-of-day report">
       <header className="eod-desk-bar">
         <div className="eod-desk-day">
           <strong>{dayLabel === "today" ? "Today" : dayLabel}</strong>
-          <span className="eod-desk-dot" aria-hidden />
           <span>Draft</span>
         </div>
         <div className="eod-structured-actions">
@@ -495,145 +460,139 @@ export function EodStructuredComposer({
       </p> : null}
 
       <div className="eod-desk-body">
-        <aside className="eod-desk-rail" aria-label="Summary and attachments">
-          <div className="eod-desk-rail-inner">
-            <section className="eod-desk-summary" aria-labelledby="eod-structured-summary-title">
-              <header>
-                <h3 id="eod-structured-summary-title">Summary</h3>
-                <span className="eod-desk-summary-state"><i aria-hidden /> {summaryStateLabel}</span>
-              </header>
-              <div className="eod-desk-summary-body" aria-live="polite" aria-busy={writing || summaryStreaming}>
-                {mode === "empty" ? <p className="eod-desk-placeholder">Add one line to each section and Otto can write the opening paragraph.</p> : null}
-                {mode === "ready" ? <p className="eod-desk-placeholder">All three sections are in. Write the opening paragraph when you’re ready.</p> : null}
-                {mode !== "empty" && mode !== "ready" ? <p className="eod-desk-summary-text">
-                  {writing || summaryStreaming ? (streamingText || "…") : summary}{writing || summaryStreaming ? <span className="eod-structured-cursor" aria-hidden /> : null}
-                </p> : null}
-              </div>
-              <footer>
-                {summary && !writing && !summaryStreaming ? <span className="eod-desk-summary-owner">{summaryOwner}</span> : null}
-                {(mode === "ready" || mode === "stale" || mode === "done") && !locked ? <button type="button" className="eod-desk-summary-action" onClick={() => void writeSummary()} disabled={!complete}>
-                  {mode === "stale" ? "Refresh summary" : mode === "done" ? "Rewrite" : "Write the summary"}
-                </button> : null}
-              </footer>
-            </section>
-
-            <section className="eod-desk-attached" aria-label="Attached to this report">
-              <p className="eod-desk-attached-label">Attached</p>
-              <details className="eod-desk-attach">
-                <summary>
-                  <span>Evidence</span>
-                  <span className="eod-desk-attach-meta">{structured.evidence.length ? `${structured.evidence.length} ${structured.evidence.length === 1 ? "source" : "sources"}` : "None"}</span>
-                  <ChevronDown size={11} aria-hidden />
-                </summary>
-                <div className="eod-desk-attach-body">
-                  <p className="eod-desk-attach-note"><Lock size={10} aria-hidden /> Recorded evidence · Immutable · system-recorded</p>
-                  {structured.evidence.length ? <>
-                    <div className="eod-desk-sources" role="group" aria-label="Evidence sources">
-                      {structured.evidence.map((group) => <button key={group.source} type="button" aria-expanded={openSource === group.source} onClick={() => setOpenSource((value) => value === group.source ? null : group.source)}>
-                        {group.label} <b>{group.items.length}</b><ChevronDown size={11} aria-hidden />
-                      </button>)}
-                    </div>
-                    {openGroup ? <div className="eod-desk-evidence-panel" aria-label={`${openGroup.label} evidence`}>
-                      <header><strong>{openGroup.items.length} {openGroup.items.length === 1 ? "record" : "records"}</strong><span>Read-only · fixed to this report</span></header>
-                      <ul>
-                        {openGroup.items.map((item) => <li key={item.id}>
-                          <div>
-                            {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={10} aria-hidden /></a> : <strong>{item.title}</strong>}
-                            {item.summary ? <p>{item.summary}</p> : null}
-                            {item.meta ? <small>{item.meta}</small> : null}
-                          </div>
-                          {item.at ? <time dateTime={item.at}>{formatAt(item.at)}</time> : null}
-                        </li>)}
-                      </ul>
-                    </div> : null}
-                  </> : <p className="eod-desk-attach-note">No evidence was attached to this report.</p>}
+        <aside className="eod-guided-rail" aria-label="Report steps and evidence">
+          <nav className="eod-guided-steps" aria-label="Report sections">
+            <p className="eod-guided-progress"><span aria-hidden>{FIELDS.map((field) => <i key={field} data-filled={composition[field].length > 0} />)}</span>{filledCount} of 3 sections filled</p>
+            <ol>
+              {FIELDS.map((field, index) => <li key={field}>
+                <button type="button" aria-current={step === field ? "step" : undefined} disabled={submitting}
+                  onClick={(event) => goToStep(field, event.detail > 0)}>
+                  <span className="eod-guided-step-mark" aria-hidden data-filled={composition[field].length > 0}>
+                    {composition[field].length > 0 ? <Check size={15} /> : index + 1}
+                  </span>{FIELD_META[field].title}
+                </button>
+              </li>)}
+              <li><button type="button" aria-current={step === "review" ? "step" : undefined} disabled={submitting}
+                onClick={(event) => goToStep("review", event.detail > 0)}>
+                <span className="eod-guided-step-mark" aria-hidden><FileText size={15} /></span>Review
+              </button></li>
+            </ol>
+          </nav>
+          <EodEvidenceDrawer dayLabel={dayLabel} groups={structured.evidence} screenshots={screenshots} loomEditor={loomEnabled ? (
+            <section className="eod-evidence-loom" aria-label="Your Loom attachment">
+              <p className="eod-evidence-note">Optional · Added by you · Not analyzed by Otto</p>
+              {loomUrl ? <div className="eod-evidence-loom-row">
+                <a href={loomUrl} target="_blank" rel="noreferrer">Open attached Loom <ExternalLink size={14} aria-hidden /></a>
+                <button type="button" className="quiet-action" onClick={removeLoom} disabled={locked}>Remove</button>
+              </div> : <form noValidate onSubmit={(event) => { event.preventDefault(); attachLoom(); }}>
+                <label htmlFor="eod-loom-link">Loom share link</label>
+                <div className="eod-evidence-loom-row">
+                  <input id="eod-loom-link" type="url" value={loomDraft} onChange={(event) => { setLoomDraft(event.target.value); setLoomError(false); }}
+                    placeholder="https://www.loom.com/share/…" readOnly={locked} aria-invalid={loomError} aria-describedby={loomError ? "eod-loom-error" : undefined} />
+                  <button type="submit" className="quiet-action" disabled={locked || !loomDraft.trim()}>Attach</button>
                 </div>
-              </details>
-
-              {screenshots ? <div className="eod-desk-attach-screens">{screenshots}</div> : null}
-
-              {loomEnabled ? <details className="eod-desk-attach">
-                <summary>
-                  <span>Loom</span>
-                  <span className="eod-desk-attach-meta">{loomUrl ? "Attached" : "None"}</span>
-                  <ChevronDown size={11} aria-hidden />
-                </summary>
-                <div className="eod-desk-attach-body">
-                  {loomUrl ? <div className="eod-desk-loom-card">
-                    <Video size={15} aria-hidden />
-                    <span><strong>Loom recording attached</strong><small>{loomUrl.replace(/^https:\/\/(?:www\.)?loom\.com\/share\//, "loom.com/share/")}</small></span>
-                    <a href={loomUrl} target="_blank" rel="noreferrer">Open <ExternalLink size={10} aria-hidden /></a>
-                    <button type="button" onClick={removeLoom} disabled={locked}>Remove</button>
-                  </div> : <>
-                    <p className="eod-desk-attach-note">Optional. A share link, not a download. Stored and linked; not analyzed by Otto.</p>
-                    <div className="eod-desk-loom-input">
-                      <input value={loomDraft} onChange={(event) => { setLoomDraft(event.target.value); setLoomError(false); }} placeholder="https://www.loom.com/share/…" aria-label="Loom share link (optional)" readOnly={locked} />
-                      <button type="button" onClick={attachLoom} disabled={locked || !normalizeLoomShareUrl(loomDraft)}>Attach</button>
-                    </div>
-                    {loomError ? <p className="is-error">Use a loom.com share link.</p> : null}
-                  </>}
-                </div>
-              </details> : null}
+                {loomError ? <p id="eod-loom-error" className="eod-guided-error" role="status">Use a loom.com share link.</p> : null}
+              </form>}
             </section>
-          </div>
+          ) : null} />
         </aside>
 
-        <div className="eod-desk-page">
-          <p className="eod-desk-provenance">Built from the recorded day. Edit anything that isn’t true.</p>
-          {clockedOut ? <small className="eod-desk-clocked-out">Your shift was clocked out automatically when this draft was created.</small> : null}
-          <div className="eod-desk-fields">
-            {FIELDS.map((field) => {
-              const meta = FIELD_META[field];
-              const lines = linesFor(linesOf(field));
-              const used = new Set(composition[field].map((line) => line.toLowerCase()));
-              const suggestions = structured.suggestions[field];
-              const isOpen = suggestOpen[field];
-              return <section key={field} className="eod-desk-field" aria-labelledby={`eod-structured-${field}`}>
-                <div className="eod-desk-field-head">
-                  <h3 id={`eod-structured-${field}`}>{meta.title}</h3>
-                  {suggestions.length ? <button type="button" className="eod-desk-suggest-toggle" aria-expanded={isOpen} onClick={() => setSuggestOpen((current) => ({ ...current, [field]: !current[field] }))} disabled={locked}>
-                    <span>{meta.source}</span> <b>{suggestions.length}</b><ChevronDown size={11} aria-hidden />
-                  </button> : null}
+        <article className="eod-guided-card" aria-labelledby="eod-guided-heading">
+          <header className="eod-guided-card-head">
+            <h2 id="eod-guided-heading" ref={stepHeading} tabIndex={-1}>{activeField?.question ?? "Review your report"}</h2>
+            {activeField ? <span>Step {fieldIndex + 1} of 3</span> : null}
+          </header>
+          <div key={step} className={`eod-guided-content${animateStep ? " eod-guided-enter" : ""}`}>
+            {clockedOut ? <p className="eod-guided-note">Your shift was clocked out automatically when this draft was created.</p> : null}
+            {step === "review" ? <>
+              <section className="eod-guided-summary" aria-labelledby="eod-guided-summary-title">
+                <h3 id="eod-guided-summary-title">Summary</h3>
+                {summaryPending ? <p className="eod-guided-writing" role="status">Otto is writing your summary…</p> : null}
+                <div aria-live="polite" aria-busy={summaryPending}>
+                  {summaryPending ? streamingText && <p className="eod-desk-summary-text">{streamingText}</p>
+                    : current ? <><p className="eod-desk-summary-text">{summary}</p><p className="eod-guided-note">{summaryOwner}</p></>
+                    : <>
+                      <p className={summaryError ? "eod-guided-error" : "eod-guided-note"}>{summaryError ?? "Write a summary from the current report entries."}</p>
+                      {complete ? <button type="button" className="quiet-action" onClick={() => { stepHeading.current?.focus(); void writeSummary(); }}>
+                        {summaryError ? "Retry summary" : "Write summary"}
+                      </button> : null}
+                    </>}
                 </div>
-                <div className="eod-desk-lines">
-                  {lines.map((line, index) => <div key={index} className="eod-desk-line">
-                    <span className="eod-desk-bullet" aria-hidden />
-                    <input
-                      value={line}
-                      onChange={(event) => updateLine(field, index, event.target.value)}
-                      readOnly={locked}
-                      aria-label={`${meta.title} line ${index + 1}`}
-                      maxLength={EOD_MAX_LINE_CHARS}
-                      placeholder={index === 0 ? meta.placeholder : "Add another line…"}
-                    />
-                    <button type="button" className="eod-desk-line-remove" onClick={() => removeLine(field, index)} aria-label={`Delete ${meta.title} line ${index + 1}`} title="Delete this line" disabled={locked}>
-                      <Trash2 size={13} aria-hidden />
-                    </button>
-                  </div>)}
-                </div>
-                <button type="button" className="eod-desk-add" onClick={() => addLine(field)} disabled={locked || composition[field].length >= MAX_LINES}>
-                  <Plus size={12} aria-hidden /> Add a line
+              </section>
+              {FIELDS.map((field) => {
+                const { title, icon: Icon } = FIELD_META[field];
+                return <section key={field} className="eod-guided-readback">
+                  <h3><Icon size={18} aria-hidden />{title}</h3>
+                  {composition[field].length ? <ul>{composition[field].map((line, index) => <li key={index}>{line}</li>)}</ul> : <p className="eod-guided-note">No entry yet.</p>}
+                </section>;
+              })}
+            </> : <>
+              <p className="eod-guided-prompt">{FIELD_META[step].prompt}</p>
+              <div className="eod-desk-lines">
+                {linesOf(step).map((line, index) => <div key={index} className="eod-desk-line">
+                  <span className="eod-desk-bullet" aria-hidden />
+                  <textarea ref={(node) => { entryFields.current[index] = node; }} rows={1} value={line}
+                    onChange={(event) => updateLine(step, index, event.target.value)}
+                    readOnly={locked} aria-label={`${FIELD_META[step].title} line ${index + 1}`}
+                    maxLength={EOD_MAX_LINE_CHARS} placeholder={index === 0 ? FIELD_META[step].placeholder : "Add another line…"} />
+                  <button type="button" className="eod-desk-line-remove" onClick={() => removeLine(step, index)}
+                    aria-label={`Delete ${FIELD_META[step].title} line ${index + 1}`} title="Delete this line" disabled={locked}>
+                    <Trash2 size={15} aria-hidden />
+                  </button>
+                </div>)}
+              </div>
+              <div className="eod-guided-entry-actions">
+                <button type="button" className="eod-desk-add" onClick={() => addLine(step)} disabled={locked || linesOf(step).length >= MAX_LINES}>
+                  <Plus size={16} aria-hidden /> Add a line
                 </button>
-                {suggestions.length && isOpen ? <SuggestionRail label={meta.source} suggestions={suggestions} used={used} disabled={locked || composition[field].length >= MAX_LINES} onAdd={(text) => addSuggestion(field, text)} /> : null}
-              </section>;
-            })}
+                {structured.suggestions[step].length > 0 ? <button type="button" className="eod-desk-suggest-toggle"
+                  aria-expanded={suggestOpen[step]} onClick={() => setSuggestOpen((current) => ({ ...current, [step]: !current[step] }))}>
+                  {structured.suggestions[step].length} {structured.suggestions[step].length === 1 ? "suggestion" : "suggestions"} <ChevronDown size={15} aria-hidden />
+                </button> : null}
+              </div>
+              {suggestOpen[step] ? <Suggestions label={FIELD_META[step].source} suggestions={structured.suggestions[step]}
+                used={new Set(composition[step].map((line) => line.toLowerCase()))}
+                disabled={locked || composition[step].length >= MAX_LINES} onAdd={(text) => addSuggestion(step, text)} /> : null}
+              {stepNotice ? <p className="eod-guided-error" role="status">{stepNotice}</p> : null}
+            </>}
           </div>
-        </div>
+
+          {notice ? <p className={`eod-structured-notice is-${notice.tone}`} role="status">
+            {notice.text}
+            {notice.conflict && onReload ? <button type="button" className="eod-structured-reload" disabled={locked} onClick={reloadReport}>Reload report</button> : null}
+            {recoveryAvailable ? <button type="button" className="eod-structured-reload" disabled={locked} onClick={restoreRecovery}>Restore my text</button> : null}
+          </p> : null}
+
+          <footer className="eod-structured-footer">
+            <span className={`eod-structured-save is-${saveState}`} role="status"><i aria-hidden /> {saveLabel}</span>
+            <div className="eod-guided-forward">
+              {step === "review" ? <>
+                <button type="button" className="quiet-action" disabled={submitting} onClick={(event) => goToStep("next", event.detail > 0)}>
+                  <ArrowLeft size={16} aria-hidden /> Back to draft
+                </button>
+                <button type="button" className="eod-structured-submit" onClick={() => void submit()} disabled={!complete || !current || locked || suppressSave.current}>
+                  {submitting ? "Submitting…" : "Submit for review"} <ArrowRight size={16} aria-hidden />
+                </button>
+              </> : <>
+                {previousField ? <button type="button" className="quiet-action" onClick={(event) => goToStep(previousField, event.detail > 0)}>
+                  <ArrowLeft size={16} aria-hidden /> Back
+                </button> : null}
+                <button type="button" className="eod-structured-submit"
+                  onClick={(event) => {
+                    if (!composition[step].length) {
+                      setStepNotice(`Add a line to ${FIELD_META[step].title.toLowerCase()} before continuing.`);
+                      entryFields.current[0]?.focus();
+                      return;
+                    }
+                    goToStep(nextField ?? "review", event.detail > 0);
+                  }}>
+                  {nextField ? `Continue to ${FIELD_META[nextField].title.toLowerCase()}` : "Review report"} <ArrowRight size={16} aria-hidden />
+                </button>
+              </>}
+            </div>
+          </footer>
+        </article>
       </div>
-
-      {notice ? <p className={`eod-structured-notice is-${notice.tone}`} role="status">
-        {notice.text}
-        {notice.conflict && onReload ? <button type="button" className="eod-structured-reload" onClick={reloadReport}>Reload report</button> : null}
-        {recoveryAvailable ? <button type="button" className="eod-structured-reload" onClick={restoreRecovery}>Restore my text</button> : null}
-      </p> : null}
-
-      <footer className="eod-structured-footer">
-        <span className={`eod-structured-save is-${saveState}`}><i aria-hidden /> {saveLabel}</span>
-        <span className="eod-structured-reason" id="eod-structured-reason">{reason}</span>
-        <button type="button" className="eod-structured-submit" onClick={() => void submit()} disabled={!complete || writing || submitting || summaryStreaming} aria-describedby="eod-structured-reason">
-          {submitLabel} <ArrowRight size={13} aria-hidden />
-        </button>
-      </footer>
     </section>
   );
 }
