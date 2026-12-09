@@ -1,6 +1,8 @@
+import type { Pool } from "pg";
 import { getPool } from "@/lib/db/pool";
+import { NO_ACTIVITY_THRESHOLD_MS } from "@/lib/work-os-inactivity";
 import { addDaysIso } from "@/lib/work-os-dates";
-import { audit, dateOnly, type Json } from "@/lib/work-os-internal";
+import { dateOnly, workOsActorUserId, type Json } from "@/lib/work-os-internal";
 import { WorkOsNotFoundError, WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
 import {
   localDateForTimezone,
@@ -29,7 +31,6 @@ import {
 } from "@wrazy/work-os-shared/admin-concerns";
 
 const OPEN_SESSION_STATES = ["clocked_in", "active", "paused", "eod_due"] as const;
-const ACTIVE_ATTENDANCE_STATUSES = new Set(["clock_in", "working"]);
 
 export const CONCERN_SWEEP_MAX = 200;
 export const LATE_CLOCK_IN_MINUTES = 30;
@@ -44,6 +45,9 @@ export const CONCERN_NOTE_MAX = 500;
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const DAY_MS = 24 * HOUR_MS;
+
+/** A pool and a transaction client expose the same query seam. */
+type QueryExecutor = Pick<Pool, "query">;
 
 export interface ConcernRunResult {
   attempted: number;
@@ -86,6 +90,7 @@ export interface ConcernReportRow {
   organization_id?: string;
   person_id: string;
   report_date: unknown;
+  kind?: string | null;
   status: string;
   submitted_at: unknown;
 }
@@ -105,6 +110,14 @@ export interface ConcernPendingRow {
   status: ConcernStatus;
   evidence: unknown;
 }
+
+export interface ConcernInactivityMarker {
+  session_id: string;
+  event_type: string;
+  observed_at: unknown;
+}
+
+const INACTIVITY_CONCERN_AFTER_MARKER_MS = INACTIVITY_MINUTES * MINUTE_MS - NO_ACTIVITY_THRESHOLD_MS;
 
 export interface AdminConcernRow {
   id: string;
@@ -200,6 +213,10 @@ function toneFor(severity: ConcernSeverity): AdminConcernRow["tone"] {
 
 function submittedReport(report: ConcernReportRow | null | undefined): boolean {
   if (!report) return false;
+  // A rejected report keeps the original submission timestamp. It was sent, but
+  // the employee still owes a resubmission, so it must not clear the missing-EOD
+  // concern. Drafts are likewise not submitted.
+  if (report.status === "draft" || report.status === "rejected") return false;
   if (report.submitted_at) return true;
   return report.status === "pending_review" || report.status === "approved";
 }
@@ -317,30 +334,40 @@ export function evaluateAttendanceConcern(input: AttendanceConcernInput): Concer
   return null;
 }
 
-/** A frozen Worktivity sample on a genuinely active session. Idle and break
- * are not inactivity; the provider still samples them. */
-export function evaluateInactivityConcern(input: { now: Date; session: ConcernSessionRow }): ConcernCandidate | null {
+/** A no-activity gap written by the attendance sync on a successfully read,
+ * genuinely active session. The marker is the durable provider fact: a failed
+ * poll cannot fabricate a clearance, because it does not write a marker.
+ *
+ * The existing timebot marker opens at five quiet minutes. The administration
+ * concern waits until fifteen, so the marker is only a candidate after ten more
+ * minutes. */
+export function evaluateInactivityConcern(input: {
+  now: Date;
+  session: ConcernSessionRow;
+  marker: ConcernInactivityMarker | null;
+}): ConcernCandidate | null {
   const session = input.session;
   if (!OPEN_SESSION_STATES.includes(session.state as (typeof OPEN_SESSION_STATES)[number])) return null;
-  if (!ACTIVE_ATTENDANCE_STATUSES.has(String(session.attendance_status ?? ""))) return null;
-  const observedAt = instant(session.attendance_observed_at);
-  if (!observedAt) return null;
-  const quietMs = input.now.getTime() - Date.parse(observedAt);
-  if (quietMs < INACTIVITY_MINUTES * MINUTE_MS) return null;
+  if (!input.marker || input.marker.event_type !== "no_activity") return null;
+  const quietFrom = instant(input.marker.observed_at);
+  if (!quietFrom) return null;
+  const quietFromMs = Date.parse(quietFrom);
+  if (input.now.getTime() < quietFromMs + INACTIVITY_CONCERN_AFTER_MARKER_MS) return null;
   const concernDate = dateKey(session.shift_date);
   if (!concernDate) return null;
+  const lastActivityAt = quietFromMs - NO_ACTIVITY_THRESHOLD_MS;
   return {
     kind: "inactivity",
     concernDate,
-    dedupeKey: `inactivity:${session.id}:${observedAt}`,
+    dedupeKey: `inactivity:${session.id}:${quietFrom}`,
     timezone: session.timezone ?? "UTC",
     severity: severityFor("inactivity"),
-    occurredAt: new Date(Date.parse(observedAt) + INACTIVITY_MINUTES * MINUTE_MS).toISOString(),
+    occurredAt: new Date(quietFromMs + INACTIVITY_CONCERN_AFTER_MARKER_MS).toISOString(),
     evidence: {
       schedule: null,
       session: sessionEvidence(session),
-      attendance: { status: session.attendance_status, observedAt },
-      quietMinutes: minutesBetween(input.now.getTime(), Date.parse(observedAt)),
+      attendance: { status: session.attendance_status, observedAt: new Date(lastActivityAt).toISOString() },
+      quietMinutes: minutesBetween(input.now.getTime(), lastActivityAt),
     },
   };
 }
@@ -437,6 +464,7 @@ export interface ConcernEvaluationInput {
   recapCounts: Map<string, ConcernRecapCount>;
   planDates: ReadonlySet<string>;
   pending: ConcernPendingRow[];
+  latestMarkers: ReadonlyMap<string, ConcernInactivityMarker>;
 }
 
 export interface ConcernEvaluation {
@@ -484,7 +512,11 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
   }
 
   if (openSession) {
-    const inactivity = evaluateInactivityConcern({ now: input.now, session: openSession });
+    const inactivity = evaluateInactivityConcern({
+      now: input.now,
+      session: openSession,
+      marker: input.latestMarkers.get(openSession.id) ?? null,
+    });
     if (inactivity) candidates.push(inactivity);
   }
 
@@ -524,8 +556,13 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
         clearIds.push(pending.id);
         continue;
       }
-      const current = instant(openSession.attendance_observed_at);
-      if (!ACTIVE_ATTENDANCE_STATUSES.has(String(openSession.attendance_status ?? "")) || (gapStart && current && current > gapStart)) {
+      const marker = input.latestMarkers.get(sessionId) ?? null;
+      const markerAt = marker ? instant(marker.observed_at) : null;
+      // A confirmed return closes the gap. A newer no-activity marker is a new
+      // gap, so the earlier concern is stale. A missing marker is not
+      // evidence of recovery; keep the concern rather than invent a clearance.
+      if (marker?.event_type === "activity_resumed"
+        || (marker?.event_type === "no_activity" && gapStart && markerAt && markerAt !== gapStart)) {
         clearIds.push(pending.id);
       }
       continue;
@@ -789,55 +826,92 @@ export async function resolveAdminConcern(access: WorkOsAccess, concernId: strin
   const noteText = typeof note === "string" ? note.trim() : "";
   if (noteText.length > CONCERN_NOTE_MAX) throw new WorkOsValidationError(`resolution note must be ${CONCERN_NOTE_MAX} characters or fewer`);
   const resolvedByName = access.ctx.profile.displayName?.trim() || access.ctx.profile.email?.trim() || "An administrator";
-  const { rows } = await getPool().query<Json>(`
-    update work_admin_concerns
-       set status = 'resolved',
-           resolved_at = now(),
-           resolved_by = $3,
-           resolved_by_name = $4,
-           resolution = 'admin_resolved',
-           resolution_note = $5,
-           updated_at = now()
-     where organization_id = $1 and id = $2 and status = 'pending'
-     returning *
-  `, [access.organizationId, concernId, access.ctx.user.id, resolvedByName, noteText || null]);
-  const changed = rows.length > 0;
-  let row = rows[0] ?? null;
-  if (!row) {
-    const existing = await getPool().query<Json>(`
-      select * from work_admin_concerns where organization_id = $1 and id = $2 limit 1
-    `, [access.organizationId, concernId]);
-    row = existing.rows[0] ?? null;
-    if (!row) throw new WorkOsNotFoundError("Concern not found");
+  const client = await getPool().connect();
+  let row: Json | null = null;
+  let changed = false;
+  try {
+    // The decision and its required audit action are one transaction. If the
+    // audit cannot be written, the concern stays pending for a clean retry.
+    await client.query("begin");
+    const updated = await client.query<Json>(`
+      update work_admin_concerns
+         set status = 'resolved',
+             resolved_at = now(),
+             resolved_by = $3,
+             resolved_by_name = $4,
+             resolution = 'admin_resolved',
+             resolution_note = $5,
+             updated_at = now()
+       where organization_id = $1 and id = $2 and status = 'pending'
+       returning *
+    `, [access.organizationId, concernId, access.ctx.user.id, resolvedByName, noteText || null]);
+    row = updated.rows[0] ?? null;
+    changed = Boolean(row);
+    if (!row) {
+      const existing = await client.query<Json>(`
+        select * from work_admin_concerns where organization_id = $1 and id = $2 limit 1
+      `, [access.organizationId, concernId]);
+      row = existing.rows[0] ?? null;
+      if (!row) throw new WorkOsNotFoundError("Concern not found");
+    }
+    if (changed) {
+      await client.query(`
+        insert into work_audit_log
+          (organization_id, actor_user_id, action, target_type, target_id, metadata)
+        values ($1, $2, 'admin_concern.resolved', 'work_admin_concern', $3, $4::jsonb)
+      `, [
+        access.organizationId,
+        workOsActorUserId(access),
+        concernId,
+        JSON.stringify({
+          kind: String(row.kind ?? ""),
+          concernDate: dateKey(row.concern_date),
+          resolution: String(row.resolution ?? ""),
+        }),
+      ]);
+    }
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
   }
+  if (!row) throw new WorkOsNotFoundError("Concern not found");
   const person = await getPool().query<{ display_name: string; email: string | null }>(`
     select display_name, email from work_people where organization_id = $1 and id = $2 limit 1
   `, [access.organizationId, String(row.person_id ?? "")]);
   if (!person.rows[0]) throw new WorkOsNotFoundError("Concern person not found");
-  if (changed) {
-    await audit(access, "admin_concern.resolved", "work_admin_concern", concernId, {
-      kind: String(row.kind ?? ""),
-      concernDate: dateKey(row.concern_date),
-      resolution: String(row.resolution ?? ""),
-    });
-  }
   const view = concernView(row, person.rows[0]);
   if (!view) throw new WorkOsNotFoundError("Concern not found");
   return view;
 }
 
-export async function acknowledgeAdminConcerns(access: WorkOsAccess): Promise<{ acknowledgedAt: string }> {
+/** Acknowledge the aggregate notification through the batch marker the
+ * administrator actually saw. Passing a null marker keeps the older callers
+ * working, but the companion always supplies the summary's latest detection so
+ * a concern that arrives during the click stays unread. */
+export async function acknowledgeAdminConcerns(access: WorkOsAccess, through?: unknown): Promise<{ acknowledgedAt: string }> {
+  const hasMarker = through !== undefined && through !== null && through !== "";
+  const marker = hasMarker ? instant(through) : null;
+  if (hasMarker && !marker) throw new WorkOsValidationError("through must be a timestamp");
   const { rows } = await getPool().query<{ acknowledged_at: unknown }>(`
     insert into work_admin_concern_acknowledgements (organization_id, user_id, acknowledged_at)
-    values ($1, $2, now())
-    on conflict (organization_id, user_id) do update set acknowledged_at = now()
+    values ($1, $2, coalesce($3::timestamptz, now()))
+    on conflict (organization_id, user_id) do update
+      set acknowledged_at = greatest(work_admin_concern_acknowledgements.acknowledged_at, excluded.acknowledged_at)
     returning acknowledged_at
-  `, [access.organizationId, access.ctx.user.id]);
+  `, [access.organizationId, access.ctx.user.id, marker]);
   return { acknowledgedAt: instant(rows[0]?.acknowledged_at) ?? new Date().toISOString() };
 }
 
-async function updatePendingConcern(candidate: ConcernCandidate, personId: string, organizationId: string): Promise<void> {
-  await getPool().query(`
+async function updatePendingConcern(
+  candidate: ConcernCandidate,
+  personId: string,
+  organizationId: string,
+  db: QueryExecutor = getPool(),
+): Promise<void> {
+  await db.query(`
     update work_admin_concerns
        set severity = $4,
            occurred_at = least(occurred_at, $5::timestamptz),
@@ -850,19 +924,24 @@ async function updatePendingConcern(candidate: ConcernCandidate, personId: strin
   ]);
 }
 
-async function upsertConcern(candidate: ConcernCandidate, personId: string, organizationId: string): Promise<{ id: string; created: boolean }> {
-  const existing = await getPool().query<{ id: string; status: string }>(`
+async function upsertConcern(
+  candidate: ConcernCandidate,
+  personId: string,
+  organizationId: string,
+  db: QueryExecutor = getPool(),
+): Promise<{ id: string; created: boolean }> {
+  const existing = await db.query<{ id: string; status: string }>(`
     select id, status from work_admin_concerns
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
     limit 1
   `, [organizationId, personId, candidate.dedupeKey]);
   if (existing.rows[0]) {
     if (existing.rows[0].status === "pending") {
-      await updatePendingConcern(candidate, personId, organizationId);
+      await updatePendingConcern(candidate, personId, organizationId, db);
     }
     return { id: existing.rows[0].id, created: false };
   }
-  const inserted = await getPool().query<{ id: string }>(`
+  const inserted = await db.query<{ id: string }>(`
     insert into work_admin_concerns
       (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence)
     values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
@@ -873,13 +952,13 @@ async function upsertConcern(candidate: ConcernCandidate, personId: string, orga
     candidate.dedupeKey, candidate.timezone, candidate.severity, candidate.occurredAt, JSON.stringify(candidate.evidence),
   ]);
   if (inserted.rows[0]?.id) return { id: inserted.rows[0].id, created: true };
-  const raced = await getPool().query<{ id: string; status: string }>(`
+  const raced = await db.query<{ id: string; status: string }>(`
     select id, status from work_admin_concerns
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
     limit 1
   `, [organizationId, personId, candidate.dedupeKey]);
   if (!raced.rows[0]?.id) throw new Error("concern upsert returned no row");
-  if (raced.rows[0].status === "pending") await updatePendingConcern(candidate, personId, organizationId);
+  if (raced.rows[0].status === "pending") await updatePendingConcern(candidate, personId, organizationId, db);
   return { id: raced.rows[0].id, created: false };
 }
 
@@ -889,6 +968,7 @@ async function supersedeAttendanceStages(input: {
   concernDate: string;
   higherId: string;
   higherKind: ConcernKind;
+  db?: QueryExecutor;
 }): Promise<number> {
   const lower = input.higherKind === "no_clock_in"
     ? ["late_clock_in", "no_clock_in_2h"]
@@ -896,7 +976,7 @@ async function supersedeAttendanceStages(input: {
       ? ["late_clock_in"]
       : [];
   if (!lower.length) return 0;
-  const { rowCount } = await getPool().query(`
+  const { rowCount } = await (input.db ?? getPool()).query(`
     update work_admin_concerns
        set status = 'resolved',
            resolved_at = now(),
@@ -943,7 +1023,7 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
     const utcToday = at.toISOString().slice(0, 10);
     const from = addDaysIso(utcToday, -(EOD_LOOKBACK_DAYS + 2));
     const to = addDaysIso(utcToday, 2);
-    const [schedulesResult, exceptionsResult, sessionsResult, reportsResult, recapsResult, plansResult, pendingResult] = await Promise.all([
+    const [schedulesResult, exceptionsResult, sessionsResult, reportsResult, recapsResult, plansResult, pendingResult, markersResult] = await Promise.all([
       pool.query<Json>(`
         select * from work_schedules
         where organization_id = any($1::uuid[]) and person_id = any($2::uuid[])
@@ -963,10 +1043,11 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           and shift_date between $3::date and $4::date
       `, [organizationIds, personIds, from, to]),
       pool.query<ConcernReportRow>(`
-        select id, organization_id, person_id, report_date, status, submitted_at
+        select id, organization_id, person_id, report_date, kind, status, submitted_at
         from work_reports
         where organization_id = any($1::uuid[]) and person_id = any($2::uuid[])
           and report_date between $3::date and $4::date
+          and kind = 'eod'
       `, [organizationIds, personIds, from, to]),
       pool.query<{ person_id: string; local_date: unknown; ready: number | string; reviewed: number | string }>(`
         select person_id, local_date,
@@ -989,6 +1070,15 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
         from work_admin_concerns
         where organization_id = any($1::uuid[]) and person_id = any($2::uuid[]) and status = 'pending'
       `, [organizationIds, personIds]),
+      pool.query<ConcernInactivityMarker>(`
+        select session_id, event_type, observed_at
+        from work_session_events
+        where organization_id = any($1::uuid[]) and person_id = any($2::uuid[])
+          and event_type in ('no_activity', 'activity_resumed')
+          and session_id is not null
+          and observed_at >= $3::timestamptz
+        order by observed_at desc
+      `, [organizationIds, personIds, new Date(at.getTime() - 7 * DAY_MS).toISOString()]),
     ]);
 
     const schedulesByPerson = new Map<string, WorkOsScheduleRule[]>();
@@ -1042,6 +1132,12 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
       list.push(row);
       pendingByPerson.set(row.person_id, list);
     }
+    const latestMarkersBySession = new Map<string, ConcernInactivityMarker>();
+    for (const row of markersResult.rows) {
+      if (row.session_id && !latestMarkersBySession.has(row.session_id)) {
+        latestMarkersBySession.set(row.session_id, row);
+      }
+    }
 
     for (const person of people.rows) {
       try {
@@ -1068,20 +1164,44 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           recapCounts: recapsByPerson.get(person.id) ?? new Map(),
           planDates: planDatesByPerson.get(person.id) ?? new Set(),
           pending: pendingByPerson.get(person.id) ?? [],
+          latestMarkers: latestMarkersBySession,
         });
         result.scanned += 1;
         for (const candidate of evaluation.candidates) {
-          const upserted = await upsertConcern(candidate, person.id, person.organization_id);
-          if (upserted.created) result.created += 1; else result.updated += 1;
-          if (candidate.kind === "no_clock_in_2h" || candidate.kind === "no_clock_in") {
-            result.superseded += await supersedeAttendanceStages({
+          const escalates = candidate.kind === "no_clock_in_2h" || candidate.kind === "no_clock_in";
+          if (!escalates) {
+            const upserted = await upsertConcern(candidate, person.id, person.organization_id);
+            if (upserted.created) result.created += 1; else result.updated += 1;
+            continue;
+          }
+          // The higher attendance stage and the lower-stage supersede are one
+          // operation. A failed write leaves the lower stage pending and is
+          // retried by the next sweep instead of leaving both stages open.
+          const client = await pool.connect();
+          let upserted: { id: string; created: boolean } | null = null;
+          let superseded = 0;
+          try {
+            await client.query("begin");
+            upserted = await upsertConcern(candidate, person.id, person.organization_id, client);
+            superseded = await supersedeAttendanceStages({
               organizationId: person.organization_id,
               personId: person.id,
               concernDate: candidate.concernDate,
               higherId: upserted.id,
               higherKind: candidate.kind,
+              db: client,
             });
+            await client.query("commit");
+          } catch (error) {
+            await client.query("rollback").catch(() => undefined);
+            throw error;
+          } finally {
+            client.release();
           }
+          if (upserted) {
+            if (upserted.created) result.created += 1; else result.updated += 1;
+          }
+          result.superseded += superseded;
         }
         for (const clearId of evaluation.clearIds) {
           const cleared = await pool.query(`

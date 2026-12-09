@@ -62,8 +62,9 @@ keeps the live workspace decision count.
   concern is pending. `View` acknowledges the batch and opens People on its
   Pending ledger; `Dismiss` acknowledges only. Acknowledgement is per
   administrator and server-held, so it follows the account across devices.
-  The concerns remain pending in People until an administrator resolves them;
-  a new concern after acknowledgement makes the row readable again. While an
+  The concerns remain pending in People until an administrator resolves them.
+  Acknowledgement advances only through the latest concern instant the panel
+  displayed, so a concern that arrives during the click stays unread. While an
   immediate `eod_missing` concern is pending, the bell suppresses the broader
   `eod_outstanding` backlog row so one report is not counted twice; the
   Overview keeps the backlog. The row is never marked read by visibility

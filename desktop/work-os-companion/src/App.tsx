@@ -2404,7 +2404,7 @@ export default function App() {
     refetchIntervalInBackground: true,
   });
   const acknowledgeConcerns = useMutation({
-    mutationFn: acknowledgeAdminConcerns,
+    mutationFn: (through: string | null) => acknowledgeAdminConcerns(through),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: adminKeys.concernSummary() });
     },
@@ -2472,7 +2472,7 @@ export default function App() {
       ? errorMessage(adminConcernSummaryQuery.error, "Employee concerns could not be loaded.")
       : null,
     onRetryConcerns: () => void adminConcernSummaryQuery.refetch(),
-    onAcknowledgeConcerns: () => acknowledgeConcerns.mutate(),
+    onAcknowledgeConcerns: (through: string | null) => acknowledgeConcerns.mutate(through),
     onRetry: () => void adminNotificationQuery.refetch(),
     onNavigate: (section: AdminSection, focus?: AdminSectionFocus) => {
       setNotificationsOpen(false);

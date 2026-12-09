@@ -41,7 +41,9 @@ Details:
   one ready recap.
 - **EOD missing** requires recorded work (a clock-in or a daily plan) on the
   prior scheduled workday. A draft or rejected report is not submitted; a
-  submitted report clears the concern.
+  rejected report keeps its original `submitted_at`, so the concern remains
+  until the employee resubmits. Only a `pending_review` or `approved` EOD
+  clears it, and only rows with `kind = 'eod'` are considered.
 - **Manual resolution.** A condition that clears (activity resumes, a late EOD
   is submitted, recaps are reviewed) records `condition_cleared_at` and shows
   `Condition cleared`, but the row stays pending until an administrator
@@ -55,12 +57,23 @@ counts, and plans in batch, and returns aggregate counts only (no names or
 person ids).
 
 - The five-minute `attendance/sync-due` route runs the sweep in its `after()`
-  block, after the provider observations for that tick are persisted.
+  block, after the provider observations for that tick are persisted. It runs
+  before the Timebot outbox flush, so a slow webhook backlog cannot consume the
+  callback lifetime before detection starts.
 - `POST /api/work-os/admin/concerns/run-scheduled` is the explicit
   operations/future-timer entry point. It requires `CRON_SECRET`.
 - The sweep is idempotent per `(organization_id, person_id, dedupe_key)`.
   Re-running it never duplicates a concern. A condition-cleared update never
   resolves a row; only an administrator or a supersede does.
+- The deployment runs one long-lived Next.js process. The in-process sweep
+  guard serializes the attendance and operations entrypoints, and the rotating
+  person offset reaches every person. A multi-process deployment would need a
+  database lease/cursor; never enable two schedulers silently.
+- The batch reads the recent detection window. A pending concern older than
+  that window stays pending for manual resolution; it is never auto-resolved,
+  and a later sweep may not write its condition-cleared note.
+- The ledger is a bounded read of up to 500 rows. When more match, it reports
+  truncation; cursor pagination is a deliberate later addition.
 
 ## APIs
 
@@ -74,8 +87,10 @@ person ids).
 
 All admin routes use `requireWorkOsAdmin` and scope every query to the
 authorized organization. The resolve route writes the resolver's display-name
-snapshot and an `admin_concern.resolved` audit action. Acknowledgement is a
-read marker, not a business decision.
+snapshot and an `admin_concern.resolved` audit action in one transaction: an
+audit failure leaves the concern pending for a clean retry, and a repeat after
+a successful commit returns the original decision without another audit row.
+Acknowledgement is a read marker, not a business decision.
 
 ## Notification behavior
 
@@ -83,9 +98,11 @@ read marker, not a business decision.
   and up to three type counts. One concern keeps its specific sentence.
 - `View` acknowledges the batch and opens **People → Concerns**. `Dismiss`
   acknowledges only. The concerns stay pending in People.
-- Acknowledgement is per administrator and per batch. A new concern after the
-  acknowledgement makes the row unread again. Resolving a concern does not
-  acknowledge it; dismissing does not resolve it.
+- Acknowledgement is per administrator and per batch, through the latest
+  concern instant the panel displayed. A concern that arrives during the click
+  has a later detection instant and stays unread. Resolving a concern does not
+  acknowledge it; dismissing does not resolve it. The acknowledgement marker
+  only moves forward.
 - The bell suppresses the broader `eod_outstanding` decision while an
   immediate `eod_missing` concern is pending. The Overview keeps the backlog.
 - Otto receives one aggregate attention card/bubble per new batch, the same

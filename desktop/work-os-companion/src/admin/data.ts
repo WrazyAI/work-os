@@ -196,8 +196,8 @@ export const fetchAdminConcerns = (filters: Record<string, string>) =>
   getNormalized(`/api/work-os/admin/concerns${buildQuery(filters)}`, normalizeAdminConcernList);
 export const resolveAdminConcern = (concernId: string, note?: string) =>
   send<{ concern: AdminConcernRow }>(`/api/work-os/admin/concerns/${encodeURIComponent(concernId)}/resolve`, "POST", note ? { note } : {});
-export const acknowledgeAdminConcerns = () =>
-  send<{ acknowledgedAt: string }>("/api/work-os/admin/concerns/acknowledge", "POST", {});
+export const acknowledgeAdminConcerns = (through?: string | null) =>
+  send<{ acknowledgedAt: string }>("/api/work-os/admin/concerns/acknowledge", "POST", { through: through ?? null });
 export const fetchProjects = () => getNormalized("/api/work-os/projects", normalizeProjects);
 export const fetchPersonDetail = (personId: string) => getNormalized(`/api/work-os/admin/people/${encodeURIComponent(personId)}`, normalizePersonDetail);
 export const fetchPersonEngagement = (personId: string, from: string, to: string) =>

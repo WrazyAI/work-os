@@ -56,7 +56,9 @@ export type AdminNotificationFeed = {
   concernsLoading?: boolean;
   concernsError?: string | null;
   onRetryConcerns?: () => void;
-  onAcknowledgeConcerns?: () => void;
+  /** Acknowledge through the latest concern instant the panel displayed, so a
+   * concern that arrived during the click remains unread. */
+  onAcknowledgeConcerns?: (through: string | null) => void;
 };
 
 function weekdayLabel(date: string) {
@@ -418,7 +420,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     const concerns = admin.concerns;
     const concernUnread = concerns?.unread ?? 0;
     const concernCopy = concerns?.notification;
-    const acknowledgeConcerns = () => admin.onAcknowledgeConcerns?.();
+    const acknowledgeConcerns = () => admin.onAcknowledgeConcerns?.(concerns?.latestPendingAt ?? null);
     return <>
       {admin.error && <div className="notifications-notice is-inline" role="status">
         <span>{admin.error} Showing the last workspace record.</span>
