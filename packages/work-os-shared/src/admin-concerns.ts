@@ -340,6 +340,7 @@ export function concernDetail(kind: ConcernKind, evidence: ConcernEvidence, conc
   const due = formatConcernDate(report?.date ?? concernDate);
   if (!report || !report.status) return `No EOD was submitted for ${due}.`;
   if (report.status === "draft") return `EOD for ${due} is still a draft.`;
+  if (report.status === "rejected") return `EOD for ${due} was returned for changes.`;
   return `No submitted EOD for ${due}.`;
 }
 

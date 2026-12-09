@@ -20,18 +20,20 @@ export async function POST(req: Request) {
     // the response: a slow Cosmos must not hold the sweep open.
     after(async () => {
       try {
-        await flushTimebotOutbox(20);
+        // Run first: the concern sweep reads the observations this tick just
+        // persisted, and a slow Timebot webhook backlog must not consume the
+        // callback lifetime before detection starts. Both are bounded; a missed
+        // tick is covered by the next.
+        await runScheduledConcernDetection();
       } catch (error) {
-        console.error("[work-os] timebot flush failed", {
+        console.error("[work-os] scheduled concern detection failed", {
           message: error instanceof Error ? error.message : "unknown",
         });
       }
       try {
-        // The concern sweep reads the observations this tick just persisted.
-        // It is bounded and idempotent; a missed tick is covered by the next.
-        await runScheduledConcernDetection();
+        await flushTimebotOutbox(20);
       } catch (error) {
-        console.error("[work-os] scheduled concern detection failed", {
+        console.error("[work-os] timebot flush failed", {
           message: error instanceof Error ? error.message : "unknown",
         });
       }

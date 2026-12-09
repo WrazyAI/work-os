@@ -122,12 +122,27 @@ test("a short shift never reaches the 2-hour stage before the missed-shift stage
   assert.equal(evaluateAttendanceConcern({ now: new Date("2026-12-09T10:00:00.000Z"), window: short, session: shortSession })?.kind, "no_clock_in");
 });
 
-test("inactivity ignores idle and break and only opens after 15 quiet minutes", () => {
+test("inactivity uses the durable no-activity marker and survives a failed poll", () => {
+  const marker = (eventType: string, observedAt: string) => ({ session_id: "session-1", event_type: eventType, observed_at: observedAt });
   const at = new Date("2026-12-09T09:15:00.000Z");
-  assert.equal(evaluateInactivityConcern({ now: at, session: session({ attendance_observed_at: "2026-12-09T09:00:00.000Z" }) })?.kind, "inactivity");
-  assert.equal(evaluateInactivityConcern({ now: at, session: session({ attendance_observed_at: "2026-12-09T09:01:00.000Z" }) }), null);
-  assert.equal(evaluateInactivityConcern({ now: at, session: session({ attendance_status: "idle" }) }), null);
-  assert.equal(evaluateInactivityConcern({ now: at, session: session({ state: "paused", attendance_status: "break" }) }), null);
+  // The marker opens at 09:05 after the last 09:00 sample. The admin concern
+  // waits until 09:15, and a failed poll writing "unknown" does not clear it.
+  assert.equal(evaluateInactivityConcern({
+    now: at,
+    session: session({ attendance_status: "unknown" }),
+    marker: marker("no_activity", "2026-12-09T09:05:00.000Z"),
+  })?.kind, "inactivity");
+  assert.equal(evaluateInactivityConcern({
+    now: new Date("2026-12-09T09:14:59.000Z"),
+    session: session(),
+    marker: marker("no_activity", "2026-12-09T09:05:00.000Z"),
+  }), null);
+  assert.equal(evaluateInactivityConcern({
+    now: at,
+    session: session(),
+    marker: marker("activity_resumed", "2026-12-09T09:10:00.000Z"),
+  }), null);
+  assert.equal(evaluateInactivityConcern({ now: at, session: session(), marker: null }), null);
   assert.equal(INACTIVITY_MINUTES, 15);
 });
 
@@ -148,6 +163,9 @@ test("EOD missing waits for the next shift start and clears on a submitted repor
   assert.equal(due?.kind, "eod_missing");
   assert.equal(due?.concernDate, "2026-12-08");
   assert.equal(evaluateEodMissingConcern({ now: new Date("2026-12-09T09:05:00.000Z"), todayWindow: window(), prior, report: report({ status: "pending_review", submitted_at: "2026-12-09T08:00:00.000Z" }) }), null);
+  assert.equal(evaluateEodMissingConcern({ now: new Date("2026-12-09T09:05:00.000Z"), todayWindow: window(), prior, report: report({ status: "approved", submitted_at: "2026-12-09T08:00:00.000Z" }) }), null);
+  // A rejected report was sent, but the employee still owes a resubmission.
+  assert.equal(evaluateEodMissingConcern({ now: new Date("2026-12-09T09:05:00.000Z"), todayWindow: window(), prior, report: report({ status: "rejected", submitted_at: "2026-12-09T08:00:00.000Z" }) })?.kind, "eod_missing");
 });
 
 test("prior workday skips days without recorded work and leave days", () => {
@@ -184,6 +202,7 @@ test("a pending condition clears when its evidence changes, without resolving th
     reports: [report({ report_date: "2026-12-08", status: "pending_review", submitted_at: "2026-12-09T10:00:00.000Z" })],
     recapCounts: new Map([["2026-12-09", { ready: 3, reviewed: 1 }]]),
     planDates: new Set(),
+    latestMarkers: new Map(),
     pending: [
       pending({ id: "inactivity-1" }),
       pending({ id: "recap-1", kind: "no_recap", dedupe_key: "no_recap:2026-12-09" }),
@@ -256,7 +275,10 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
     );
     create table work_reports (
       id uuid primary key default gen_random_uuid(), organization_id uuid, person_id uuid,
-      report_date date, status text, submitted_at timestamptz
+      report_date date, kind text not null default 'eod', status text, submitted_at timestamptz
+    );
+    create table work_session_events (
+      organization_id uuid, person_id uuid, session_id uuid, event_type text, observed_at timestamptz
     );
     create table work_activity_intervals (
       id uuid primary key default gen_random_uuid(), organization_id uuid, person_id uuid,
@@ -286,15 +308,17 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
   const originalPool = globalThis.__workOsPgPool;
   const originalSecret = process.env.CRON_SECRET;
   process.env.CRON_SECRET = "test-concern-secret";
+  const runQuery = async (sql: string, values?: unknown[]) => {
+    const result = await db.query(sql, values as unknown[]);
+    const affected = (result as unknown as { affectedRows?: number }).affectedRows;
+    return {
+      ...result,
+      rowCount: (result as unknown as { rowCount?: number }).rowCount ?? affected ?? result.rows.length,
+    };
+  };
   globalThis.__workOsPgPool = {
-    query: async (sql: string, values?: unknown[]) => {
-      const result = await db.query(sql, values as unknown[]);
-      const affected = (result as unknown as { affectedRows?: number }).affectedRows;
-      return {
-        ...result,
-        rowCount: (result as unknown as { rowCount?: number }).rowCount ?? affected ?? result.rows.length,
-      };
-    },
+    query: runQuery,
+    connect: async () => ({ query: runQuery, release: () => undefined }),
   } as unknown as Pool;
   t.after(async () => {
     globalThis.__workOsPgPool = originalPool;
@@ -344,10 +368,29 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
   assert.equal(summaryBefore.counts.pendingPeople, 1);
   assert.equal(summaryBefore.unread, 1);
   assert.equal(summaryBefore.notification?.title, "Aden didn't clock in on Dec 9");
-  await acknowledgeAdminConcerns(access);
+  await acknowledgeAdminConcerns(access, summaryBefore.latestPendingAt);
   const summaryAfter = await loadAdminConcernSummary(access);
   assert.equal(summaryAfter.unread, 0);
   assert.equal(summaryAfter.counts.pending, 1);
+
+  // A concern arriving after the displayed batch stays unread, and an older
+  // acknowledgement cannot move the marker backward.
+  const markerConcern = await db.query<{ id: string }>(`
+    insert into work_admin_concerns
+      (organization_id, person_id, kind, concern_date, dedupe_key, occurred_at, detected_at, evidence)
+    values
+      ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003',
+       'no_recap','2026-12-09','marker-test:2026-12-09','2026-12-09T19:00:00.000Z',
+       now() + interval '1 second','{}')
+    returning id
+  `);
+  const marked = await loadAdminConcernSummary(access);
+  assert.equal(marked.unread, 2, "the aggregate row becomes unread with the whole pending batch");
+  await acknowledgeAdminConcerns(access, summaryAfter.acknowledgedAt);
+  assert.equal((await loadAdminConcernSummary(access)).unread, 2, "the old marker cannot acknowledge a newer concern");
+  await acknowledgeAdminConcerns(access, marked.latestPendingAt);
+  assert.equal((await loadAdminConcernSummary(access)).unread, 0);
+  await db.query(`delete from work_admin_concerns where id = $1`, [markerConcern.rows[0]!.id]);
 
   const resolved = await resolveAdminConcern(access, pendingRows.rows[0]!.id, "Checked with Aden");
   assert.equal(resolved.status, "resolved");
@@ -373,4 +416,21 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
   `);
   const tenantList = await listAdminConcerns(access, normalizeAdminConcernFilters({ status: "pending" }));
   assert.equal(tenantList.concerns.some((row) => row.personName === "Other Person"), false);
+
+  // A submitted report of another kind is not an EOD. Making the seeded EOD a
+  // weekly report must expose the missing EOD, not suppress it.
+  await db.query(`update work_reports set kind = 'weekly' where organization_id = $1 and report_date = $2`, [
+    "00000000-0000-4000-8000-000000000001", "2026-12-08",
+  ]);
+  await db.query(`delete from work_admin_concerns where organization_id = $1 and kind = 'eod_missing'`, [
+    "00000000-0000-4000-8000-000000000001",
+  ]);
+  await run("2026-12-10T09:05:00.000Z");
+  const eodRows = await db.query<{ kind: string; concern_date: string }>(`
+    select kind, concern_date::text as concern_date
+    from work_admin_concerns
+    where organization_id = $1 and kind = 'eod_missing'
+  `, ["00000000-0000-4000-8000-000000000001"]);
+  assert.equal(eodRows.rows.length, 1);
+  assert.equal(eodRows.rows[0]?.concern_date, "2026-12-08");
 });

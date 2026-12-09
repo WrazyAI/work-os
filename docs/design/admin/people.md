@@ -41,8 +41,9 @@ value with no record stays a quiet fact.
 Otto. It is calm green/grey with no unresolved concerns, amber for one to ten,
 and red above ten. It opens a day-banded ledger of employee exceptions rather
 than a card grid; Pending is the actionable queue and Resolved is the decision
-history. Pending always shows every open concern; Resolved defaults to the last
-30 days with 30/90/180-day options. Search by person and a type filter narrow
+history. Pending reads the open-concern record in one bounded 500-row read and
+names any truncation honestly; Resolved defaults to the last 30 days with
+30/90/180-day options. Search by person and a type filter narrow
 the rows without changing the status counts. Each row names the time, the
 issue, the teammate, and one Resolve action; the evidence disclosure shows the
 schedule, clock-in, last Worktivity sample, recap counts, and EOD status. A

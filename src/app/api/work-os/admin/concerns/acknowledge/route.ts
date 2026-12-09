@@ -12,7 +12,8 @@ export async function POST(req: Request) {
   const auth = await requireWorkOsAdmin(req.headers.get("x-work-os-organization-id"), req.headers.get("authorization"));
   if ("response" in auth) return auth.response;
   try {
-    return NextResponse.json(await acknowledgeAdminConcerns(auth.access), {
+    const body = await req.json().catch(() => ({}));
+    return NextResponse.json(await acknowledgeAdminConcerns(auth.access, body?.through), {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {
