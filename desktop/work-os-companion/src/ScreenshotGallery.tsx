@@ -86,11 +86,16 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
 
   useEffect(() => {
     if (!gridOpen && !lightbox) return;
+    const closeOverlay = (event: Event) => {
+      event.preventDefault();
+      if (lightbox) closeLightbox();
+      else { setGridOpen(false); restoreFocusRef.current?.focus(); }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        event.preventDefault();
-        if (lightbox) closeLightbox();
-        else { setGridOpen(false); restoreFocusRef.current?.focus?.(); }
+        // Inside the native Evidence dialog, cancel owns Escape. Closing from
+        // keydown too could remove this guard before the dialog's default runs.
+        if (!portalTarget) closeOverlay(event);
         return;
       }
       if (!lightbox || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
@@ -99,8 +104,12 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
       if (next >= 0 && next < viewable.length) setLightbox(viewable[next] ?? null);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [closeLightbox, gridOpen, lightbox, viewable]);
+    portalTarget?.addEventListener("cancel", closeOverlay);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      portalTarget?.removeEventListener("cancel", closeOverlay);
+    };
+  }, [closeLightbox, gridOpen, lightbox, portalTarget, viewable]);
 
   const hours = (gallery?.hours?.length ? gallery.hours : context?.hours) ?? [];
   const bySummaryId = new Map(viewable.map((item) => [item.summaryId, item]));

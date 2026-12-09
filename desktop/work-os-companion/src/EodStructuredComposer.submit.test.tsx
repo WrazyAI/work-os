@@ -51,6 +51,44 @@ function press(host: HTMLElement, label: string) {
 const openReview = (host: HTMLElement) => press(host, "Review");
 const submitReport = (host: HTMLElement) => press(host, "Submit for review");
 
+it("keeps a queued draft visible until the server echoes the queued composition", async () => {
+  vi.useFakeTimers();
+  const onWriteSummary = vi.fn(async (_input: EodCompositionInput, onChunk: (text: string) => void) => {
+    onChunk("A summary written while offline.");
+    return { source: "otto" as const };
+  });
+  const onSubmit = vi.fn();
+  const { host, root } = render(onWriteSummary, onSubmit);
+  const onSave = vi.fn(async () => "queued" as const);
+  const show = (report: EodStructuredReport) => act(async () => root.render(
+    <EodStructuredComposer reportId="r-1" structured={report} onSave={onSave}
+      onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
+  ));
+  try {
+    await show(structured);
+    await openReview(host);
+    await act(async () => { await vi.advanceTimersByTimeAsync(700); });
+    expect(onSave).toHaveBeenCalledTimes(1);
+    await show({ ...structured, completed: ["An older server entry"] });
+    expect(host.textContent).toContain("A summary written while offline.");
+    expect(host.textContent).toContain("Shipped the handoff");
+    expect(host.textContent).not.toContain("An older server entry");
+    expect(host.textContent).toContain("Queued — will send when online");
+
+    await show({
+      ...structured,
+      summary: "A summary written while offline.",
+      summarySource: "otto",
+      summarySignature: eodCompositionSignature(composition),
+    });
+    expect(host.textContent).toContain("Draft saved");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.useRealTimers();
+  }
+});
+
 it("starts the summary on Review and waits for an explicit submission", async () => {
   const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
     onChunk("A finished day.");

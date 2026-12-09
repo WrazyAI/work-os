@@ -51,6 +51,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
   if (screenshots && !tabs.has("worktivity")) tabs.set("worktivity", { source: "worktivity", label: "Worktivity", items: [] });
   if (loomEditor && !tabs.has("loom")) tabs.set("loom", { source: "loom", label: "Loom", items: [] });
   const sources = [...tabs.values()];
+  const recordedSourceCount = sources.filter((group) => group.items.length || (group.source === "worktivity" && screenshots)).length;
   const selected = tabs.has(source) ? source : sources[0]?.source;
 
   const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -73,7 +74,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
       setOpenDrawer(dialog);
     }}>
       <span className="eod-evidence-launcher-icon"><Paperclip size={18} aria-hidden /></span>
-      <span><strong>Evidence</strong><small>{sources.length ? `${sources.length} ${sources.length === 1 ? "source" : "sources"}` : "No sources"}</small></span>
+      <span><strong>Evidence</strong><small>{recordedSourceCount ? `${recordedSourceCount} recorded ${recordedSourceCount === 1 ? "source" : "sources"}` : "No recorded sources"}</small></span>
       <ChevronRight size={16} aria-hidden />
     </button>
     <dialog id={id} ref={drawer} className="eod-evidence-drawer" aria-labelledby={`${id}-title`}

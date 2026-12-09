@@ -82,10 +82,15 @@ three short sections the employee signs their name to.
   A failure keeps the draft and offers a retry. Only `Submit for review` sends
   the report, once the summary matches the current entries.
 - **Evidence opens from the right.** The launcher sits at the bottom of the
-  desktop rail. The drawer uses keyboard-switchable source pills with provider
-  marks. Recorded items and screenshot access remain read-only and unchanged;
-  the optional, employee-provided Loom link stays distinct from recorded
-  evidence. Escape closes the topmost preview or the drawer and restores focus.
+  desktop rail and names the recorded sources it holds; the optional Loom
+  editor never inflates that count. The drawer is anchored to the viewport and
+  uses keyboard-switchable source pills with provider marks. Recorded items and
+  screenshot access remain read-only and unchanged; the Loom link stays
+  distinct from recorded evidence. Escape closes the topmost preview or the
+  drawer and restores focus.
+- **The footer holds the decision.** Save state and the single forward action
+  stay sticky in the report card. At the small class the footer clears the
+  bottom navigation bar.
 - **Editing pauses during generation and submission.** Lines, rebuild, delete
   and Loom changes wait for the in-flight action. Draft autosave, failure
   recovery, and the queued and submitted outcomes keep their existing meaning.

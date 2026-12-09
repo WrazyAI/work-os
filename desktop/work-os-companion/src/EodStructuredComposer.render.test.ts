@@ -42,6 +42,14 @@ const base = {
 };
 
 describe("EodStructuredComposer", () => {
+  it("does not count the optional Loom editor as a recorded source", () => {
+    const markup = renderToStaticMarkup(createElement(EodStructuredComposer, {
+      ...base,
+      structured: { ...structured, evidence: [] },
+    }));
+    expect(markup).toContain("No recorded sources");
+  });
+
   it("shows progress and the first question with one editable section", () => {
     const markup = renderToStaticMarkup(createElement(EodStructuredComposer, base));
     expect(markup).toContain("0 of 3 sections filled");

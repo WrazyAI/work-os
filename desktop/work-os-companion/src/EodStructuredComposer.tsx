@@ -5,7 +5,9 @@ import "./styles/eod-guided.css";
 import {
   EOD_MAX_LINE_CHARS,
   EOD_MAX_LINES,
+  EOD_MAX_SUMMARY_CHARS,
   cleanEodLines,
+  cleanEodText,
   createSaveFlight,
   eodCompositionIsComplete,
   eodCompositionSignature,
@@ -76,6 +78,15 @@ const SAVE_DEBOUNCE_MS = 700;
 
 function linesFor(value: string[]): string[] {
   return value.length ? value : [""];
+}
+
+function draftFingerprint({ completed, inProgress, next, summary, summarySignature, loomUrl }: EodCompositionInput) {
+  return JSON.stringify([
+    eodCompositionSignature({ completed, inProgress, next }),
+    cleanEodText(summary, EOD_MAX_SUMMARY_CHARS),
+    summarySignature ?? null,
+    normalizeLoomShareUrl(loomUrl),
+  ]);
 }
 
 function Suggestions({ label, suggestions, used, disabled, onAdd }: {
@@ -178,6 +189,7 @@ export function EodStructuredComposer({
 
   const latest = useRef(input);
   const dirty = useRef(false);
+  const queuedSnapshot = useRef<string | null>(null);
   const firstRender = useRef(true);
   const saveRef = useRef(onSave);
   const summaryAbort = useRef<AbortController | null>(null);
@@ -189,7 +201,7 @@ export function EodStructuredComposer({
   const nextFocus = useRef<"heading" | number | null>(null);
 
   useEffect(() => { latest.current = input; }, [input]);
-  useEffect(() => { busy.current = writing || submitting || summaryStreaming; }, [writing, submitting, summaryStreaming]);
+  useEffect(() => { busy.current = locked; }, [locked]);
   useEffect(() => { saveRef.current = onSave; }, [onSave]);
   useEffect(() => {
     if (nextFocus.current === "heading") stepHeading.current?.focus();
@@ -206,11 +218,18 @@ export function EodStructuredComposer({
     setSummarySignature(structured.summarySignature);
     setLoomUrl(structured.loomUrl ?? "");
     dirty.current = false;
+    queuedSnapshot.current = null;
   }, [structured]);
 
   useEffect(() => {
     if (busy.current) return;
     if (dirty.current && !reloadPending) return;
+    if (queuedSnapshot.current && !reloadPending) {
+      // A local queue acknowledgement does not mean a parent refresh has the
+      // new draft. Keep it visible until the server returns the same content.
+      if (queuedSnapshot.current !== draftFingerprint(structured)) return;
+      setSaveState("saved");
+    }
     adoptStructured();
     setReloadPending(false);
   }, [structured, reloadPending, adoptStructured]);
@@ -223,6 +242,7 @@ export function EodStructuredComposer({
     setSaveState("saving");
     try {
       const result = await saveRef.current(snapshot);
+      queuedSnapshot.current = result === "queued" ? draftFingerprint(snapshot) : null;
       setSaveState(result);
       setNotice(null);
       if (JSON.stringify(snapshot) === JSON.stringify(latest.current)) dirty.current = false;

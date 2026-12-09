@@ -220,7 +220,14 @@
 .eod-guided-readback h3 svg { color: var(--focus); flex: none; }
 .eod-guided-readback ul { margin: 0; padding-left: 21px; font-size: 16px; line-height: 1.55; overflow-wrap: anywhere; }
 .eod-guided-readback li + li { margin-top: 4px; }
-.eod-structured-footer { border-top: 1px solid var(--line); }
+.eod-structured-footer {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  border-top: 1px solid var(--line);
+  border-radius: 0 0 15px 15px;
+  background: var(--paper);
+}
 .eod-guided-forward { justify-content: flex-end; margin-left: auto; }
 .eod-structured-save { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 12px; }
 .eod-structured-save i { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--focus); }
@@ -355,7 +362,17 @@
   .eod-evidence-tabs button { flex: 1 1 calc(50% - 5px); }
 }
 
+@media (max-width: 560px) {
+  .workspace:has(> .sidebar-nav) .eod-structured-footer {
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .eod-guided-enter { animation: none; }
+  .eod-guided-enter,
+  .eod-evidence-drawer[open]::backdrop,
+  .eod-evidence-drawer .eod-shot-modal,
+  .eod-evidence-drawer .eod-shot-modal-panel,
+  .eod-evidence-drawer .eod-shot-lightbox { animation: none; }
   .eod-evidence-drawer[open] { animation: eod-evidence-fade-in 120ms var(--eod-ease-out); }
 }

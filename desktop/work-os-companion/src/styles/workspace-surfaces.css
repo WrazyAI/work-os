@@ -2884,6 +2884,5 @@
 }
 
 @media (max-width: 560px) {
-  .eod-structured-footer { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
   .eod-submitted-queued { width: 56px; height: 56px; }
 }
