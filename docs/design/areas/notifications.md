@@ -42,6 +42,11 @@ keeps the live workspace decision count.
   state is held per person on the server, so opening the panel on one device
   clears the badge on another. Read-but-pending rows stay visible. The Admin
   tab stays a live decision count rather than an inbox.
+- **Rail counts** — the employee rail's Tasks, EOD Review, and Settings count
+  pills state pending work, not unread notifications ([desktop shell](desktop-shell.md#navigation-states)).
+  They clear when a task is completed, an EOD is submitted, or a proposed
+  memory is reviewed — not when the destination is opened. They cap at `99+`
+  and disappear at zero; the bell remains the one unread inbox.
 - **Admin rows** — the Admin tab reads the same live overview as the Overview
   page. `Needs your decision` carries every attention record the record
   reports — EOD reports awaiting review, teammates with unsubmitted EOD days,

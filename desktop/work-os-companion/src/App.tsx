@@ -48,7 +48,7 @@ import { secureState, abandonVaultOpen, resetLocalVault, type WorkOsConversation
 import { sessionNotice } from "./sessionState";
 import { runVaultGate, type VaultGateSettled, type VaultGateState, type VaultAttempt } from "./vaultGate";
 import { clearWorkOsAccountCache, resetSessionScopedReads, restoreWorkOsQueryCache, TASK_OPTIONS_STALE_MS, workOsKeys } from "./queryClient";
-import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
+import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, usePendingTaskCountQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
 import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
@@ -1460,6 +1460,7 @@ export default function App() {
     void queryClient.invalidateQueries({ queryKey: workOsKeys.day("compact") });
     void queryClient.invalidateQueries({ queryKey: workOsKeys.day("details") });
     void queryClient.invalidateQueries({ queryKey: workOsKeys.taskBacklog() });
+    void queryClient.invalidateQueries({ queryKey: workOsKeys.taskPendingCount() });
     void queryClient.invalidateQueries({ queryKey: ["work-os", "insights"] });
   }, [queryClient]);
   /** One inline decision on a recap next-step suggestion from the shared
@@ -2338,6 +2339,7 @@ export default function App() {
   const notificationReadsEnabled = (signedIn || ADMIN_SHELL_BOOT) && !syncBypass && personalNotificationReadsEnabled
     && ADMIN_SHELL_NOTIFICATIONS !== "loading" && ADMIN_SHELL_NOTIFICATIONS !== "error";
   const outstandingQuery = useOutstandingEodsQuery({ enabled: notificationReadsEnabled });
+  const pendingTaskCountQuery = usePendingTaskCountQuery({ enabled: notificationReadsEnabled && effectiveWorkspace === "employee" });
   const notificationReadsQuery = useNotificationReadsQuery({ enabled: notificationReadsEnabled });
   const notificationKeysQuery = useNotificationKeysQuery({ enabled: notificationReadsEnabled });
   const notificationReadKeys = useMemo(() => new Set(notificationReadsQuery.data?.reads.map((read) => read.key) ?? []), [notificationReadsQuery.data]);
@@ -3632,6 +3634,7 @@ export default function App() {
       if (label.startsWith("task.") || label.startsWith("workspace.")) {
         void queryClient.invalidateQueries({ queryKey: workOsKeys.taskHistory(), refetchType: "none" });
         void queryClient.invalidateQueries({ queryKey: workOsKeys.day("details"), refetchType: "none" });
+        void queryClient.invalidateQueries({ queryKey: workOsKeys.taskPendingCount() });
         void queryClient.invalidateQueries({ queryKey: ["work-os", "insights"], refetchType: "none" });
         // These writes change which tasks belong to the day's plan, so the
         // compact day cannot wait for its 60s poll to tell the focus strip.
@@ -4063,6 +4066,15 @@ export default function App() {
   }, [view, reviewDay, eodLanding, eodDate, visibleDay?.shiftDate, applyReportToDay]);
 
   const outstandingDays = outstandingQuery.data?.days ?? [];
+  const employeeSidebarCounts = useMemo(() => {
+    const pendingTasks = pendingTaskCountQuery.data?.counts?.open ?? 0;
+    const eodReports = outstandingDays.length;
+    return {
+      tasks: { count: pendingTasks, label: `${pendingTasks} pending task${pendingTasks === 1 ? "" : "s"}` },
+      review: { count: eodReports, label: `${eodReports} EOD report${eodReports === 1 ? " needs" : "s need"} attention` },
+      settings: { count: memoryCandidateCount, label: `${memoryCandidateCount} Otto ${memoryCandidateCount === 1 ? "memory needs" : "memories need"} review` },
+    };
+  }, [memoryCandidateCount, outstandingDays.length, pendingTaskCountQuery.data]);
   const eodBellKeys = useMemo(() => outstandingDays.map((day) => eodNotificationKey(day.date, day.status)), [outstandingDays]);
   const markBellSeen = useCallback((keys: readonly string[], clicked: boolean) => {
     if (!keys.length) return;
@@ -4490,6 +4502,7 @@ export default function App() {
     // Draw the server record into the open lists without waiting on a manual
     // refresh; replaceTaskInCaches revalidates the active history variants.
     void queryClient.invalidateQueries({ queryKey: workOsKeys.taskBacklog() });
+    void queryClient.invalidateQueries({ queryKey: workOsKeys.taskPendingCount() });
     if (result.providerStatus !== "work_os_confirmed" && result.providerStatus !== "nifty_confirmed") notifications.info(`Task submitted · ${result.mirrorStatus}`, "Task processing");
   }
 
@@ -5928,6 +5941,7 @@ export default function App() {
       hasPersonalRecord={!!visibleOnboarding}
       displayName={visibleOnboarding?.profile.displayName}
       avatarUrl={visibleOnboarding?.profile.avatarUrl}
+      counts={{ otto: employeeSidebarCounts.settings }}
     /> : <SidebarNav
       activeView={view}
       onNavigate={navigateToView}
@@ -5935,6 +5949,7 @@ export default function App() {
       onSignOut={() => { void logout(); }}
       onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => setWorkspaceMode("admin")) : undefined}
       switchLabel="Open administration"
+      counts={employeeSidebarCounts}
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
       <header className="masthead"><div><p>{formatWorkOsDate(visibleDay?.shiftDate)}</p><div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "tasks" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell

@@ -76,6 +76,19 @@ navigation rail itself; it is not allowed beside content rows, task rows, cards,
 or selected records. The Settings destination names its shortcut in its tooltip;
 [keyboard and focus](../patterns/controls.md#keyboard-and-focus) defines the shortcut inventory.
 
+Employee destinations may carry one quiet amber count pill for pending work.
+The pill is part of the destination's one action and its accessible name, not a
+second control. Tasks counts every open task assigned to the person, including
+today's work and the unfinished backlog. EOD Review counts outstanding workdays
+— no draft, a draft that was not submitted, or changes requested. Settings
+counts proposed Otto memories awaiting review; while Settings is open, the same
+count moves to the Otto memory settings row. Counts disappear at zero and cap
+at `99+`. They state pending work, not unread notification state: completing,
+submitting, or reviewing the work clears them, opening the destination does not.
+The bell remains the unread inbox ([notifications](notifications.md)). In the
+collapsed rail and the 560px bottom bar, the count sits at the destination's
+trailing corner so the icon and name keep their slots.
+
 The companion sidebar intentionally does not render a persistent Chats section
 or an empty recent-chat placeholder. Chat remains available through New chat and
 the shared launcher; a future history surface must use real conversation data

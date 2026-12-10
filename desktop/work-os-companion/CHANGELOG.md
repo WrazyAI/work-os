@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- The sidebar shows how many tasks, EOD reports, and Otto memories are waiting for you.
+
 ## 0.5.64 — 2026-12-11
 
 - EOD reports and person records show an employee's unresolved concern count; the count opens their concerns in People.
