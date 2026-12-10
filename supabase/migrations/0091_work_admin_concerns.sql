@@ -37,7 +37,11 @@ create table if not exists work_admin_concerns (
   condition_cleared_at timestamptz,
   evidence jsonb not null default '{}'::jsonb,
   resolved_at timestamptz,
-  resolved_by uuid references auth.users(id) on delete set null,
+  -- The deployed auth schema is Better Auth (neon_auth.user + profiles), and
+  -- the existing work_audit_log/work_org_members attribution columns carry no
+  -- cross-schema auth foreign key. Keep the actor id as a bare uuid and keep
+  -- the display-name snapshot for durable attribution.
+  resolved_by uuid,
   resolved_by_name text,
   resolution text check (resolution is null or resolution in (
     'admin_resolved',
@@ -65,7 +69,9 @@ create index if not exists work_admin_concerns_org_date_idx
 
 create table if not exists work_admin_concern_acknowledgements (
   organization_id uuid not null references work_organizations(id) on delete cascade,
-  user_id uuid not null references auth.users(id) on delete cascade,
+  -- Better Auth user id; no cross-schema FK, matching work_org_members.user_id
+  -- and work_audit_log.actor_user_id in the deployed schema.
+  user_id uuid not null,
   acknowledged_at timestamptz not null default now(),
   primary key (organization_id, user_id)
 );
