@@ -230,8 +230,79 @@ details[open] > summary > .eod-reading-chevron { transform: rotate(180deg); }
 .eod-admin-report-backdrop .admin-report-appendix,
 .eod-admin-report-backdrop .admin-details,
 .eod-admin-report-backdrop .eod-submitted-source { border: 0; }
-.eod-admin-report-backdrop .admin-report-appendix { margin-top: 0; }
+.eod-admin-report-backdrop .admin-report-appendix { margin: 0; padding: 0; }
 .eod-admin-report-backdrop .admin-details { padding-top: 0; }
+
+.eod-admin-report-backdrop .eod-submitted-source > summary {
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+}
+.eod-admin-report-backdrop .eod-submitted-source > summary small {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.eod-admin-context-body,
+.eod-admin-report-backdrop .admin-report-appendix-body {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+  margin: 0;
+  padding: 4px 8px 12px 28px;
+  overflow-wrap: anywhere;
+}
+
+.eod-admin-context-meta,
+.eod-admin-context-facts {
+  display: grid;
+  margin: 0;
+  gap: 12px 16px;
+}
+.eod-admin-context-meta {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+}
+.eod-admin-context-facts {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 104px), 1fr));
+}
+.eod-admin-context-meta + .eod-admin-context-facts {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.eod-admin-context-meta dt,
+.eod-admin-context-facts dt { color: var(--muted); font-size: 12px; }
+.eod-admin-context-body dd { margin: 2px 0 0; color: var(--ink); font-size: 14px; font-weight: 650; }
+.eod-admin-context-facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.eod-admin-context-facts dd { margin: 0 0 2px; font-size: 16px; font-variant-numeric: tabular-nums; }
+.eod-admin-context-body > .admin-pill { justify-self: start; }
+
+.eod-admin-report-backdrop .admin-report-appendix-body .admin-report-section { margin: 0; gap: 6px; }
+.eod-admin-report-backdrop .admin-report-appendix-body h3 {
+  gap: 8px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: normal;
+  text-transform: none;
+}
+.eod-admin-report-backdrop .admin-report-appendix-body h3.is-observed { color: var(--observed); }
+.admin-report-appendix-body h3 small { color: var(--muted); font-size: 12px; font-weight: 500; }
+.eod-admin-report-backdrop .admin-report-appendix-body ul { padding-inline-start: 1.25em; list-style: disc; }
+.eod-admin-report-backdrop .admin-report-appendix-body li { display: list-item; font-size: 13px; }
+.admin-report-appendix-body li::marker { color: var(--muted); }
+.admin-report-appendix-body li.note { list-style: none; }
+
+.eod-admin-report-backdrop .eod-admin-raw > pre {
+  min-width: 0;
+  margin: 0;
+  padding: 16px;
+  background: var(--inset);
+  color: var(--ink);
+  font-size: 12px;
+}
 
 @media (max-width: 560px) {
   .eod-submitted-outcome .eod-submitted-date { flex-basis: 100%; margin-inline-start: 52px; }

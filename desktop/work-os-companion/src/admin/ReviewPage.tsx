@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Camera, Check, ChevronDown, FileCheck2, FilePlus2, Filter, ScrollText, X, type LucideIcon } from "lucide-react";
+import { Activity, Archive, ArrowUpRight, Camera, Check, ChevronDown, FileCheck2, FilePlus2, FileText, Filter, ScrollText, X, type LucideIcon } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsFullDate } from "../dateFormat";
 import {
@@ -623,42 +623,38 @@ function ReportBody({ report, onOpenEvidence, onOpenRecaps }: { report: WorkOsRe
   const facts = eodMetricFacts(report.metrics);
 
   const renderEodSection = (section: (typeof document.sections)[number]) => (
-    <div key={section.heading} className="admin-report-section">
+    <section key={section.heading} className="admin-report-section">
       <h3 className={/activity context/i.test(section.heading) ? "is-observed" : undefined}>
         <EodSectionIcon heading={section.heading} size={12} />
-        <span>{section.heading}</span>
+        <span>{section.appendix ? section.heading.replace(/\s*\(\d+\)\s*$/, "") : section.heading}</span>
+        {section.appendix ? <small>{section.lines.filter((line) => line.kind === "bullet").length}</small> : null}
       </h3>
       <ul>
         {section.lines.map((line, index) => (
           <li key={`${section.heading}-${index}`} className={line.kind === "note" ? "note" : undefined}>
-            {line.kind === "bullet" ? <span className="admin-dot ok" aria-hidden /> : null}
+            {line.kind === "bullet" && !section.appendix ? <span className="admin-dot ok" aria-hidden /> : null}
             {line.text}
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
-  const context = <>
-    <div className="admin-chips">
-      {!structuredReport ? <Pill tone={reportTone(report.status)}>{statusLabel(report.status)}</Pill> : null}
-      {facts.map((fact) => <Pill key={fact.label}>{fact.label}: {fact.value}</Pill>)}
-      {report.manager_notes ? <Pill tone="info">Notes on record</Pill> : null}
-    </div>
-    {document.meta.length ? (
-      <div className="admin-kv-grid">
-        {document.meta.map((meta) => (
-          <div className="admin-kv" key={meta.label}><span>{meta.label}</span><b>{meta.value}</b></div>
-        ))}
-      </div>
-    ) : null}
-  </>;
 
   return (
     <div className="admin-grid admin-drawer-grid">
       {structuredReport ? (
         <EodStructuredReadingView report={structuredReport} variant="admin" status={report.status} />
       ) : <>
-        {context}
+        <div className="admin-chips">
+          <Pill tone={reportTone(report.status)}>{statusLabel(report.status)}</Pill>
+          {facts.map((fact) => <Pill key={fact.label}>{fact.label}: {fact.value}</Pill>)}
+          {report.manager_notes ? <Pill tone="info">Notes on record</Pill> : null}
+        </div>
+        {document.meta.length ? <div className="admin-kv-grid">
+          {document.meta.map((meta) => (
+            <div className="admin-kv" key={meta.label}><span>{meta.label}</span><b>{meta.value}</b></div>
+          ))}
+        </div> : null}
         <section className="admin-block">
           {document.sections.map((section) => section.key === "evidence" ? (
             <details className="eod-submitted-source" key={section.heading}>
@@ -686,14 +682,25 @@ function ReportBody({ report, onOpenEvidence, onOpenRecaps }: { report: WorkOsRe
       </section>
 
       <section className="admin-block">
-        {structuredReport && (facts.length || report.manager_notes || document.meta.length) ? <details className="eod-submitted-source">
+        {structuredReport && (facts.length || report.manager_notes || document.meta.length) ? <details className="eod-submitted-source eod-admin-context">
           <summary><ScrollText size={16} aria-hidden /> Report context <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
-          {context}
+          <div className="eod-admin-context-body">
+            {document.meta.length ? <dl className="eod-admin-context-meta" aria-label="Workday details">
+              {document.meta.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl> : null}
+            {facts.length ? <dl className="eod-admin-context-facts" aria-label="Recorded counts">
+              {facts.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}
+            </dl> : null}
+            {report.manager_notes ? <Pill tone="info">Notes on record</Pill> : null}
+          </div>
         </details> : null}
         {document.appendix.length ? (
-          <details className="admin-report-appendix">
+          <details className="admin-report-appendix eod-submitted-source">
             <summary>
-              Full record · {document.appendix.reduce((count, section) => count + section.lines.filter((line) => line.kind === "bullet").length, 0)} rows
+              <Archive size={16} aria-hidden />
+              <span>Full record</span>
+              <small>{document.appendix.reduce((count, section) => count + section.lines.filter((line) => line.kind === "bullet").length, 0)} rows</small>
+              <ChevronDown size={14} className="eod-reading-chevron" aria-hidden />
             </summary>
             <div className="admin-report-appendix-body">{document.appendix.map(renderEodSection)}</div>
           </details>
@@ -701,8 +708,8 @@ function ReportBody({ report, onOpenEvidence, onOpenRecaps }: { report: WorkOsRe
         {document.closing ? <p className="admin-quiet">{document.closing}</p> : null}
       </section>
 
-      <details className="admin-details">
-        <summary>Raw report text</summary>
+      <details className="admin-details eod-submitted-source eod-admin-raw">
+        <summary><FileText size={16} aria-hidden /> Raw report text <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
         <pre>{report.submitted_markdown ?? report.markdown}</pre>
       </details>
       {report.versions?.length ? (
