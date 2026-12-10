@@ -57,7 +57,7 @@ it("shows the exact unresolved count and hides the shortcut when that day's coun
   const fixture = adminPreviewConcerns("dense", "pending");
   const scope = { personId: "p-2", personName: "Ben Sato", date: "2026-11-01" };
   const key = adminKeys.concerns({ status: "pending", personId: "p-2", from: "2026-11-01", to: "2026-11-01", limit: "1" });
-  const client = new QueryClient();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   client.setQueryData(key, { ...fixture, counts: { ...fixture.counts, pending: 12, filtered: 2 } });
   const host = document.createElement("div");
   document.body.append(host);
@@ -71,6 +71,12 @@ it("shows the exact unresolved count and hides the shortcut when that day's coun
     expect(button?.textContent).toBe("Unresolved concerns2");
     await act(async () => button?.click());
     expect(onOpen).toHaveBeenCalledWith(scope);
+    vi.mocked(apiRequest).mockRejectedValue(new Error("Offline"));
+    await act(async () => {
+      await client.invalidateQueries({ queryKey: key });
+      await new Promise((resolve) => setTimeout(resolve, 15));
+    });
+    expect(host.querySelector("button")?.textContent).toBe("Unresolved concerns2");
     await act(async () => {
       client.setQueryData(key, { ...fixture, counts: { ...fixture.counts, pending: 10, filtered: 0 } });
       await new Promise((resolve) => setTimeout(resolve, 15));

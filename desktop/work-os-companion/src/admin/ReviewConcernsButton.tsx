@@ -18,7 +18,9 @@ export function ReviewConcernsButton({ scope, onOpen }: {
     staleTime: 30_000,
   });
   const count = concerns.data?.counts.filtered ?? 0;
-  if (!scope.personId || !date || !count || concerns.isError) return null;
+  // A failed refresh keeps the last usable count; only an initial load with
+  // no data or a confirmed zero hides the shortcut.
+  if (!scope.personId || !date || !concerns.data || !count) return null;
 
   const label = date === todayIso() ? "Unresolved concerns today" : "Unresolved concerns";
   return <button type="button" className="review-concerns-button" onClick={() => onOpen({ ...scope, date })}

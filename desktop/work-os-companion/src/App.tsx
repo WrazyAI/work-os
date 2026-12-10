@@ -5878,10 +5878,12 @@ export default function App() {
           onListen={(recap) => void adminAudio.listen(recap)}
           onStopListening={adminAudio.stop}
           onOpenRecord={openAdminRecord}
-          onOpenConcerns={(concernScope) => {
+          onOpenConcerns={(concernScope) => requestProfileLeave(() => {
+            // Closing the sheet is part of the same route change: a dirty
+            // profile keeps Otto open until the administrator decides.
             setAdminOttoEntryOpen(false);
             navigateAdmin("people", { peopleView: "concerns", concernScope });
-          }}
+          })}
           transcriptionEnabled={ADMIN_SHELL_BOOT || adminOttoContextQuery.data?.transcriptionAvailable === true}
           audioEpoch={adminOttoEpoch}
           transcribe={ADMIN_SHELL_BOOT
