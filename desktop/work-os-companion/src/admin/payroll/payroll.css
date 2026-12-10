@@ -403,12 +403,6 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 }
 
 /* Native structural corrections */
-.payroll-native-correction { display: grid; gap: 7px; min-width: min(100%, 320px); max-width: 360px; }
-.payroll-native-corrections { display: grid; gap: 4px; }
-.payroll-native-corrections label { display: flex; align-items: flex-start; gap: 7px; color: var(--muted); font-size: 10.5px; line-height: 1.4; cursor: pointer; }
-.payroll-native-corrections input { margin: 2px 0 0; accent-color: var(--chart-1); flex: none; }
-.payroll-native-correction .admin-quiet { margin: 0; }
-.payroll-native-correction > .admin-button { justify-self: start; }
 
 /* Native readable, clickable evidence sources */
 .payroll-source-link { display: inline; border: 0; padding: 0; background: none; color: var(--ink); font: inherit; text-align: left; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
@@ -436,7 +430,6 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 @media (max-width: 640px) {
   .payroll-native-skeleton-hours { grid-template-columns: minmax(0, 1fr); }
   .payroll-native-skeleton-stats { grid-template-columns: minmax(0, 1fr); }
-  .payroll-native-correction { min-width: 0; max-width: none; }
 }
 
 /* Sticky payroll-use attestation */
@@ -1003,33 +996,42 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   display: none;
 }
 
-.payroll-report-tabs a {
+.payroll-report-tabs button {
   display: inline-flex;
   min-height: 34px;
   flex: 0 0 auto;
   align-items: center;
   gap: 5px;
   padding: 0 12px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
   color: var(--muted);
+  font-family: inherit;
   font-size: 11px;
   font-weight: 650;
   line-height: 1;
   text-decoration: none;
+  cursor: pointer;
   transition: background-color .15s ease, color .15s ease;
 }
 
-.payroll-report-tabs a:hover {
+.payroll-report-tabs button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.payroll-report-tabs button:hover {
   background: var(--inset);
   color: var(--ink);
 }
 
-.payroll-report-tabs a[aria-current="location"] {
+.payroll-report-tabs button[aria-selected="true"] {
   background: var(--ink);
   color: var(--white);
 }
 
-.payroll-report-tabs a small {
+.payroll-report-tabs button small {
   display: inline-flex;
   min-width: 16px;
   height: 16px;
@@ -1043,7 +1045,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   font-variant-numeric: tabular-nums;
 }
 
-.payroll-report-tabs a[aria-current="location"] small {
+.payroll-report-tabs button[aria-selected="true"] small {
   background: rgba(255, 255, 255, .18);
   color: var(--white);
 }
@@ -1089,7 +1091,6 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 
 .payroll-attention {
   display: grid;
-  border-top: 1px solid var(--line);
 }
 
 .payroll-attention-row {
@@ -1148,21 +1149,6 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   line-height: 1.4;
 }
 
-.payroll-finding-reason {
-  margin: 0;
-  max-width: 70ch;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.payroll-finding-hint {
-  margin: 0;
-  color: var(--faint);
-  font-size: 10px;
-  line-height: 1.4;
-}
-
 .payroll-attention-actions {
   display: flex;
   max-width: 320px;
@@ -1174,6 +1160,143 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
 
 .payroll-attention-actions .admin-button {
   min-height: 34px;
+}
+
+.payroll-report-main > [role="tabpanel"] {
+  scroll-margin-top: 64px;
+}
+
+.payroll-report-main > [role="tabpanel"]:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* Finding review drawer --------------------------------------------------- */
+
+.payroll-review {
+  gap: 16px;
+}
+
+.payroll-review-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  color: var(--faint);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.payroll-review-reason {
+  margin: 0;
+  max-width: 72ch;
+  color: var(--ink);
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.payroll-review-frames {
+  display: grid;
+  gap: 10px;
+}
+
+/* The review drawer keeps the frames visible without letting a 52vh stage
+   push the resolution choices below the fold. Click opens the full view. */
+.payroll-review-frames .payroll-frame-stage {
+  height: clamp(150px, 24vh, 230px);
+}
+
+.payroll-review-frames .payroll-frame-thumb {
+  width: 72px;
+  height: 46px;
+}
+
+.payroll-review-frame-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.payroll-review-frame-head h3 {
+  margin: 0;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 650;
+}
+
+.payroll-review-frame-head span {
+  color: var(--faint);
+  font-size: 10.5px;
+}
+
+.payroll-review-choices {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.payroll-review-choices legend {
+  margin: 0 0 2px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.payroll-review-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--white);
+  cursor: pointer;
+  transition: border-color .15s ease, background-color .15s ease;
+}
+
+.payroll-review-choice:hover {
+  border-color: var(--line-strong, var(--line));
+}
+
+.payroll-review-choice[data-selected="true"] {
+  border-color: color-mix(in srgb, var(--ink) 38%, var(--line));
+  background: var(--inset);
+}
+
+.payroll-review-choice:focus-within {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.payroll-review-choice input {
+  flex: none;
+  margin: 2px 0 0;
+  accent-color: var(--ink);
+}
+
+.payroll-review-choice span {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.payroll-review-choice b {
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 650;
+  line-height: 1.35;
+}
+
+.payroll-review-choice small {
+  color: var(--muted);
+  font-size: 11px;
+  line-height: 1.5;
 }
 
 .payroll-pager {
@@ -1856,7 +1979,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
     display: none;
   }
 
-  .payroll-report-tabs a {
+  .payroll-report-tabs button {
     min-height: 36px;
     padding: 0 10px;
     font-size: 10.5px;
@@ -1867,7 +1990,7 @@ details.payroll-rule > summary .payroll-rule-head { margin: 0; }
   .payroll-fact b,
   .payroll-day-bar,
   .payroll-day-chevron,
-  .payroll-report-tabs a {
+  .payroll-report-tabs button {
     transition: none;
   }
 

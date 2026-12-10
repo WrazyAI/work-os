@@ -2,10 +2,11 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
-import type { PayrollDayResult, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
+import type { PayrollDayResult, PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { desktopPayrollKey } from "./api";
-import { PayrollAuditDetail } from "./PayrollAuditDetail";
+import { findingResolutions, PayrollAuditDetail } from "./PayrollAuditDetail";
+import { PayrollReportTabs } from "./PayrollReportChrome";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import { seedPayrollPreview } from "./preview";
 import { formatMinutes } from "../data";
@@ -117,13 +118,52 @@ describe("native payroll report chrome", () => {
     expect(markup).toContain("payroll-report-cover");
     expect(markup).toContain("payroll-hero");
     expect(markup).toContain("payroll-day-chart");
-    expect(markup).toContain("payroll-report-tabs");
+    expect(markup).toContain('role="tablist"');
+    expect(markup).toContain('aria-selected="true"');
     expect(markup).toContain("payroll-report-rail");
     expect(markup).toContain("Estimated payable");
     expect(markup).toContain("Daily hours");
     expect(markup).toContain("Approve payable hours");
     expect(markup).toContain("Settle pending recaps before approving.");
     expect(markup).not.toContain("payroll-askbar");
+    // Each tab is a view, so only Hours is mounted on the first tab.
+    expect(markup).not.toContain("Needs attention");
+    expect(markup).not.toContain("Excluded by rule");
+    expect(markup).not.toContain("Daily evidence");
+  });
+
+  it("renders the report tabs as a controlled tablist, not anchor links", () => {
+    const markup = renderToStaticMarkup(createElement(PayrollReportTabs, {
+      items: [
+        { id: "payroll-hours", label: "Hours" },
+        { id: "payroll-findings", label: "Findings", count: 21 },
+      ],
+      active: "payroll-findings",
+      onChange: () => undefined,
+    }));
+    expect(markup).toContain('role="tablist"');
+    expect(markup.match(/role="tab"/g)).toHaveLength(2);
+    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
+    expect(markup).toContain('aria-controls="payroll-findings"');
+    expect(markup).not.toContain('href="#');
+    expect(markup).toContain("Findings");
+  });
+
+  it("turns each finding into explicit, bounded resolutions", () => {
+    const session = { organizationId: "org-preview", userId: "user-preview" };
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    seedPayrollPreview(client, session, false);
+    const keys = desktopPayrollKey(session.organizationId, session.userId);
+    const record = client.getQueryData<PayrollReview>([...keys, "review", "fixture-payroll-audit"])!;
+    const findings = client.getQueryData<{ items: PayrollFinding[] }>([...keys, "findings", record.id, record.token.analysisRevision])!.items;
+
+    const coverage = findingResolutions(findings.find((finding) => finding.kind === "unverified_gap")!);
+    expect(coverage.map((option) => option.label)).toEqual(["Keep this time payable", "Exclude this time from pay"]);
+    expect(coverage.map((option) => option.cta)).toEqual(["Approve time", "Exclude time"]);
+
+    const structural = findingResolutions(findings.find((finding) => finding.kind === "no_schedule")!);
+    expect(structural.map((option) => option.action)).toEqual(["corrected", "corrected", "corrected"]);
+    expect(structural.map((option) => option.correction)).toContain("exclude_day");
   });
 
   it("keeps exact daily values available without a hover", () => {
