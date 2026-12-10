@@ -169,14 +169,28 @@ describe("bell read state", () => {
       memory: ["memory:1", "memory:2"],
       recap: "recap:r1:1",
       overdue: ["overdue:t1:2026-12-04"],
+      overdueDigest: "overdue:digest:2026-12-04",
       eod: ["eod:2026-12-03:no_draft", "eod:2026-12-02:draft_unsubmitted"],
     };
     expect(employeeBellItemKeys(keys)).toEqual([
-      "memory:1", "memory:2", "recap:r1:1", "overdue:t1:2026-12-04",
+      "memory:1", "memory:2", "recap:r1:1", "overdue:t1:2026-12-04", "overdue:digest:2026-12-04",
       "eod:2026-12-03:no_draft", "eod:2026-12-02:draft_unsubmitted",
     ]);
     expect(unreadBellCount(keys, new Set(["memory:1", "recap:r1:1"]))).toBe(4);
     expect(unreadBellCount(keys, new Set(employeeBellItemKeys(keys)))).toBe(0);
     expect(unreadBellCount({ memory: [], recap: null, overdue: [], eod: [] }, new Set())).toBe(0);
+  });
+
+  it("keeps the daily row key from inflating the overdue badge", () => {
+    const overdue = ["overdue:a:2026-12-01", "overdue:b:2026-12-01", "overdue:c:2026-12-01"];
+    const digest = "overdue:digest:2026-12-10";
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: digest }, new Set())).toBe(3);
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: digest }, new Set(overdue))).toBe(1);
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: digest }, new Set([...overdue, digest]))).toBe(0);
+  });
+
+  it("counts a large returned overdue key set without overflow", () => {
+    const overdue = Array.from({ length: 501 }, (_, index) => `overdue:task-${index}:2026-12-01`);
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: "overdue:digest:2026-12-10" }, new Set())).toBe(501);
   });
 });

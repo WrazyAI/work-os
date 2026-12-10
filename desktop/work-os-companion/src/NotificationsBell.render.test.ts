@@ -86,6 +86,20 @@ describe("NotificationsBell panel", () => {
     expect(markup).toContain("1 task is overdue");
   });
 
+  it("keeps the overdue row unread without inflating the badge", () => {
+    const overdue = ["overdue:a:2026-12-01", "overdue:b:2026-12-01", "overdue:c:2026-12-01"];
+    const markup = render({
+      overdueTasks: 3,
+      overdueKeys: overdue,
+      overdueDigestKey: "overdue:digest:2026-12-10",
+      readKeys: new Set(overdue),
+      open: true,
+    });
+    expect(markup).toContain("notifications-row review overdue is-unread");
+    expect(markup).toContain('aria-label="Notifications, 1 unread"');
+    expect(markup).toContain('data-notification-keys="overdue:a:2026-12-01 overdue:b:2026-12-01 overdue:c:2026-12-01 overdue:digest:2026-12-10"');
+  });
+
   it("shows the caught-up empty state only when nothing is waiting", () => {
     const empty = render({ open: true });
     expect(empty).toContain("caught up");

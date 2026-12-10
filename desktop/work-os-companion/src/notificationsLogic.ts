@@ -150,6 +150,8 @@ export type EmployeeBellItemKeys = {
   memory: readonly string[];
   recap: string | null;
   overdue: readonly string[];
+  /** The row marker that rotates once per workday, not another task item. */
+  overdueDigest?: string | null;
   eod: readonly string[];
 };
 
@@ -160,12 +162,24 @@ export function employeeBellItemKeys(input: EmployeeBellItemKeys): string[] {
     ...input.memory,
     ...(input.recap ? [input.recap] : []),
     ...input.overdue,
+    ...(input.overdueDigest ? [input.overdueDigest] : []),
     ...input.eod,
   ];
 }
 
+/** The overdue row contributes its unread tasks, or one row while only the
+ * daily marker is unread. The marker never adds a fourth item to three tasks. */
 export function unreadBellCount(input: EmployeeBellItemKeys, readKeys: ReadonlySet<string> | readonly string[]): number {
-  return unreadNotificationKeys(employeeBellItemKeys(input), readKeys).length;
+  const read = readKeys instanceof Set ? readKeys : new Set(readKeys);
+  const overdueUnread = Math.max(
+    unreadNotificationKeys(input.overdue, read).length,
+    input.overdueDigest && !read.has(input.overdueDigest) ? 1 : 0,
+  );
+  return unreadNotificationKeys([
+    ...input.memory,
+    ...(input.recap ? [input.recap] : []),
+    ...input.eod,
+  ], read).length + overdueUnread;
 }
 
 /** Everything the badge counts: memories waiting for review, one recap slot,
