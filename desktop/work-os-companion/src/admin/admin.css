@@ -10,7 +10,7 @@
 
 .admin-page {
   display: grid;
-  gap: 16px;
+  gap: 20px;
 }
 
 .admin-field-hint {
@@ -1053,6 +1053,41 @@ body:has(.admin-workspace) .notifications-card {
     text-align: center;
     line-height: 1.25;
   }
+}
+
+/* The EOD queue is five columns. Below the wide class, fixed tracks keep the
+   report date on one line and give the report excerpt the remaining measure. */
+@media (max-width: 1200px) {
+  .admin-eod-table {
+    table-layout: fixed;
+  }
+
+  .admin-eod-table thead th,
+  .admin-eod-table tbody td {
+    padding-inline: 14px;
+  }
+
+  .admin-eod-table th:nth-child(1) { width: 22%; }
+  .admin-eod-table th:nth-child(2) { width: 38%; }
+  .admin-eod-table th:nth-child(3) { width: 13%; }
+  .admin-eod-table th:nth-child(4) { width: 13%; }
+  .admin-eod-table th:nth-child(5) { width: 14%; }
+
+  .admin-eod-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
+/* The draft card is a secondary form, so its field row and hint keep a clear
+   rhythm separate from the queue above. */
+.admin-eod-draft .admin-inline-fields {
+  gap: 12px;
+}
+
+.admin-eod-draft .admin-field-hint {
+  margin-top: 2px;
 }
 
 /* A task's attachment stack sits beside its status. The cards are deliberately
@@ -2133,6 +2168,43 @@ body:has(.admin-workspace) .notifications-card {
 .admin-decision-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The EOD drawer reads as a document rather than a compact person record:
+   give the chips, summary, sections, and evidence a little more air. */
+.admin-drawer .admin-chips {
+  gap: 8px;
+}
+
+.admin-drawer .eod-reading {
+  gap: 18px;
+}
+
+.admin-drawer .eod-reading-summary,
+.admin-drawer .eod-reading-evidence {
+  padding: 20px 22px 22px;
+}
+
+.admin-drawer .eod-reading-summary > p {
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+.admin-drawer .eod-reading-section {
+  padding: 16px 20px;
+}
+
+.admin-drawer .eod-reading-section-body {
+  padding-left: 20px;
+}
+
+.admin-drawer .eod-reading-section-body ul {
+  gap: 8px;
+}
+
+.admin-drawer .eod-reading-sources {
+  margin-top: 14px;
   gap: 8px;
 }
 

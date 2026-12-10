@@ -319,7 +319,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
           <div className="admin-card-body is-padded"><Notice tone="err">{(reports.error as Error).message}</Notice></div>
         ) : list.length ? (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table admin-eod-table">
               <thead><tr><th>Person</th><th>Report</th><th>Date</th><th>Status</th><th>Submitted</th></tr></thead>
               <tbody>
                 {list.map((report) => (
@@ -348,7 +348,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
         )}
       </AdminCard>
 
-      <AdminCard icon={FilePlus2} title="Draft a report" detail="Rebuild a day's structured EOD from the record, for review">
+      <AdminCard className="admin-eod-draft" icon={FilePlus2} title="Draft a report" detail="Rebuild a day's structured EOD from the record, for review">
         <div className="admin-inline-fields">
           <SelectField label="Person" ariaLabel="Draft report person" value={draftPerson} onChange={setDraftPerson} placeholder="Select a person" options={personOptions} />
           <TextField label="Date" type="date" value={draftDate} onChange={setDraftDate} ariaLabel="Draft report date" />
