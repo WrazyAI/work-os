@@ -293,10 +293,14 @@ body {
 .workday-details-window-heading strong { font-size: 23px; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .workday-details-window-heading i { color: var(--dash-muted); font-size: 13px; font-style: normal; font-weight: 500; }
 .workday-details-percent { white-space: nowrap; }
-.workday-details-readings { display: flex; justify-content: space-between; gap: 20px; margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--dash-line); }
+.workday-details-readings { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 20px; margin-top: 24px; padding-top: 19px; border-top: 1px solid var(--dash-line); }
 .workday-details-readings > div { display: grid; gap: 5px; }
 .workday-details-readings > div:last-child { text-align: right; }
 .workday-details-readings strong { font-size: 22px; font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) {
+  .workday-details-readings { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+  .workday-details-readings strong { font-size: 18px; }
+}
 .workday-details-work { padding: 26px 0 22px; border-bottom: 1px solid var(--dash-line); }
 .workday-details-work h3 { margin: 0; font-size: 16px; }
 .workday-details-work p { margin: 4px 0 16px; color: var(--dash-muted); font-size: 11px; }

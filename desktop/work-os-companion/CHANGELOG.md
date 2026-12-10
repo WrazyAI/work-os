@@ -25,6 +25,19 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.62 — 2026-12-10
+
+- The recap notification in the bell now opens My Day first, so the Recaps stream appears from any page.
+- Admin Otto's employee filter now leaves cleanly with Tab and keeps your place when the employee list refreshes.
+- View in app no longer forces the unapproved filter when you opened it from the unfiltered recap list.
+- The workday details card shows break and inactive time beside elapsed and remaining.
+- Administrators get one aggregate employee-concern notification and a Pending/Resolved concern ledger in People, with a Resolve action and a People rail badge.
+
+## 0.5.61 — 2026-12-09
+
+- A recap review notification now opens the recaps tab already filtered to the recaps that still need your approval.
+- Admin Otto's Recaps tab can filter reviewed recaps by employee; the filter button turns green while it is active, and pressing it again shows everyone.
+
 ## 0.5.60 — 2026-12-08
 
 - Page headers are quieter: administrator subtitles are gone, and the help button now sits beside each page title.

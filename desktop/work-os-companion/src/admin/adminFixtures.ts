@@ -2,10 +2,14 @@ import type { InfiniteData, QueryClient } from "@tanstack/react-query";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { adminKeys, ADMIN_STALE_MS, isoDaysAgo, normalizeAdminTaskList, todayIso } from "./data";
 import { evidenceKind, evidenceKindBucket } from "@wrazy/work-os-shared/evidence-kinds";
+import { formatConcernDate } from "@wrazy/work-os-shared/admin-concerns";
 import { workOsKeys } from "../queryClient";
 import type { ReadyRecapSummary } from "../NotificationsBell";
 import type { ActivityInterval, ActivityIntervalsData, MemoryView, OutstandingEodDay, OutstandingEodsData, PendingSuggestion } from "../types";
 import type {
+  AdminConcernList,
+  AdminConcernRow,
+  AdminConcernSummary,
   AdminInsights,
   AdminInsightRange,
   AdminInsightTotals,
@@ -201,6 +205,212 @@ export function adminPreviewOverview(state: "dense" | "empty" | "sparse"): Admin
     };
   }
   return overview();
+}
+
+const CONCERN_PEOPLE = [
+  { id: "p-1", name: "Amara Okafor", email: "amara@example.com" },
+  { id: "p-2", name: "Ben Sato", email: "ben@example.com" },
+] as const;
+
+function previewSchedule(date: string) {
+  return {
+    startsAt: `${date}T09:00:00.000Z`,
+    endsAt: `${date}T17:00:00.000Z`,
+    timezone: "Europe/Berlin",
+    scheduleId: "schedule-preview",
+  };
+}
+
+function previewConcern(overrides: Partial<AdminConcernRow> & Pick<AdminConcernRow, "id" | "personId" | "kind" | "status" | "concernDate" | "label" | "title" | "detail" | "occurredAt">): AdminConcernRow {
+  const person = CONCERN_PEOPLE.find((entry) => entry.id === overrides.personId) ?? CONCERN_PEOPLE[0];
+  return {
+    personName: person.name,
+    personEmail: person.email,
+    kindLabel: "Concern",
+    severity: "warn",
+    tone: "watch",
+    timezone: "Europe/Berlin",
+    detectedAt: overrides.occurredAt,
+    conditionClearedAt: null,
+    evidence: {},
+    resolvedAt: null,
+    resolvedByName: null,
+    resolution: null,
+    resolutionNote: null,
+    supersededById: null,
+    ...overrides,
+  };
+}
+
+function previewPendingConcerns(): AdminConcernRow[] {
+  const today = DATES[DATES.length - 1]!;
+  const previous = DATES[DATES.length - 2]!;
+  return [
+    previewConcern({
+      id: "concern-preview-inactivity",
+      personId: "p-1",
+      kind: "inactivity",
+      kindLabel: "Inactivity",
+      status: "pending",
+      concernDate: today,
+      label: "22 minutes without activity",
+      title: "Amara has been inactive for 22 minutes",
+      detail: "Last Worktivity sample at 9:20 AM. 22 minutes without activity.",
+      occurredAt: `${today}T09:42:00.000Z`,
+      evidence: {
+        session: { id: "session-preview-1", state: "active", clockedInAt: `${today}T09:00:00.000Z`, clockedOutAt: null },
+        attendance: { status: "working", observedAt: `${today}T09:20:00.000Z` },
+        quietMinutes: 22,
+      },
+    }),
+    previewConcern({
+      id: "concern-preview-two-hours",
+      personId: "p-2",
+      kind: "no_clock_in_2h",
+      kindLabel: "No clock-in after 2 hours",
+      severity: "error",
+      tone: "alert",
+      status: "pending",
+      concernDate: today,
+      label: "No clock-in after 2 hours",
+      title: "Ben is 2 hours late",
+      detail: "Scheduled 9:00–5:00. No clock-in recorded after 2 hours.",
+      occurredAt: `${today}T11:00:00.000Z`,
+      evidence: { schedule: previewSchedule(today), session: null, lateMinutes: 120 },
+    }),
+    previewConcern({
+      id: "concern-preview-eod",
+      personId: "p-1",
+      kind: "eod_missing",
+      kindLabel: "Missing EOD",
+      status: "pending",
+      concernDate: previous,
+      label: "EOD not submitted",
+      title: `Amara didn't submit EOD for ${formatConcernDate(previous)}`,
+      detail: `EOD for ${formatConcernDate(previous)} is still a draft.`,
+      occurredAt: `${today}T09:00:00.000Z`,
+      evidence: {
+        schedule: previewSchedule(previous),
+        session: { id: "session-preview-0", state: "clocked_out", clockedInAt: `${previous}T09:00:00.000Z`, clockedOutAt: `${previous}T17:00:00.000Z` },
+        report: { id: null, date: previous, status: "draft", submittedAt: null },
+        priorWorkday: previous,
+      },
+    }),
+  ];
+}
+
+function previewResolvedConcerns(): AdminConcernRow[] {
+  const previous = DATES[DATES.length - 3]!;
+  return [
+    previewConcern({
+      id: "concern-preview-late",
+      personId: "p-2",
+      kind: "late_clock_in",
+      kindLabel: "Late clock-in",
+      status: "resolved",
+      concernDate: previous,
+      label: "Clocked in 42 minutes late",
+      title: "Ben clocked in 42 minutes late",
+      detail: "Scheduled 9:00–5:00. Clocked in at 9:42 (42 minutes late).",
+      occurredAt: `${previous}T09:42:00.000Z`,
+      resolvedAt: `${previous}T10:10:00.000Z`,
+      resolvedByName: "Hugo Berg",
+      resolution: "admin_resolved",
+      evidence: {
+        schedule: previewSchedule(previous),
+        session: { id: "session-preview-2", state: "clocked_out", clockedInAt: `${previous}T09:42:00.000Z`, clockedOutAt: `${previous}T17:00:00.000Z` },
+        lateMinutes: 42,
+      },
+    }),
+    previewConcern({
+      id: "concern-preview-recap",
+      personId: "p-1",
+      kind: "no_recap",
+      kindLabel: "No recap review",
+      status: "resolved",
+      concernDate: previous,
+      label: "No recaps reviewed",
+      title: "Amara didn't review any recaps",
+      detail: "3 recaps ready; 0 reviewed.",
+      occurredAt: `${previous}T19:00:00.000Z`,
+      resolvedAt: `${previous}T19:30:00.000Z`,
+      resolvedByName: "Hugo Berg",
+      resolution: "admin_resolved",
+      evidence: {
+        schedule: previewSchedule(previous),
+        session: { id: "session-preview-3", state: "clocked_out", clockedInAt: `${previous}T09:00:00.000Z`, clockedOutAt: `${previous}T17:00:00.000Z` },
+        readyRecaps: 3,
+        reviewedRecaps: 0,
+      },
+    }),
+  ];
+}
+
+function previewPendingByKind(pending: AdminConcernRow[]) {
+  return {
+    late_clock_in: pending.filter((row) => row.kind === "late_clock_in").length,
+    no_clock_in_2h: pending.filter((row) => row.kind === "no_clock_in_2h").length,
+    no_clock_in: pending.filter((row) => row.kind === "no_clock_in").length,
+    inactivity: pending.filter((row) => row.kind === "inactivity").length,
+    no_recap: pending.filter((row) => row.kind === "no_recap").length,
+    eod_missing: pending.filter((row) => row.kind === "eod_missing").length,
+  };
+}
+
+/** The masthead/rail count and the aggregate bell row for the preview. */
+export function adminPreviewConcernSummary(state: "dense" | "empty" | "sparse"): AdminConcernSummary {
+  if (state !== "dense") {
+    return {
+      generatedAt: new Date().toISOString(),
+      counts: { pending: 0, pendingPeople: 0, resolvedLast30: 0 },
+      pendingByKind: { late_clock_in: 0, no_clock_in_2h: 0, no_clock_in: 0, inactivity: 0, no_recap: 0, eod_missing: 0 },
+      oldestPendingAt: null,
+      latestPendingAt: null,
+      acknowledgedAt: null,
+      unread: 0,
+      latest: null,
+      notification: null,
+    };
+  }
+  const pending = previewPendingConcerns();
+  const latest = pending[1] ?? pending[0] ?? null;
+  return {
+    generatedAt: new Date().toISOString(),
+    counts: { pending: pending.length, pendingPeople: 2, resolvedLast30: 2 },
+    pendingByKind: previewPendingByKind(pending),
+    oldestPendingAt: pending[2]?.occurredAt ?? null,
+    latestPendingAt: latest?.occurredAt ?? null,
+    acknowledgedAt: null,
+    unread: pending.length,
+    latest,
+    notification: {
+      title: "3 unresolved employee concerns",
+      body: "2 teammates · 1 inactivity gap · 1 2-hour late clock-in · 1 missing EOD",
+    },
+  };
+}
+
+/** The People ledger's default pending/resolved reads for the preview. */
+export function adminPreviewConcerns(state: "dense" | "empty" | "sparse", status: "pending" | "resolved"): AdminConcernList {
+  const concerns = state === "dense"
+    ? status === "pending" ? previewPendingConcerns() : previewResolvedConcerns()
+    : [];
+  const pending = state === "dense" ? previewPendingConcerns() : [];
+  return {
+    generatedAt: new Date().toISOString(),
+    status,
+    from: status === "resolved" ? isoDaysAgo(29) : null,
+    to: status === "resolved" ? todayIso() : null,
+    counts: {
+      pending: pending.length,
+      pendingPeople: pending.length ? 2 : 0,
+      resolved: state === "dense" ? 2 : 0,
+      filtered: concerns.length,
+    },
+    pendingByKind: previewPendingByKind(pending),
+    concerns,
+    truncated: false,
+  };
 }
 
 function peopleResponse(): PeopleResponse {
@@ -629,6 +839,12 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   // shell's Settings section; seed it empty so the fixture boot never shows a
   // failure the harness has no backend to answer.
   queryClient.setQueryData(workOsKeys.suggestions(), [] satisfies PendingSuggestion[]);
+  queryClient.setQueryData(adminKeys.concernSummary(), adminPreviewConcernSummary(state));
+  queryClient.setQueryData(adminKeys.concerns({ status: "pending", limit: "500" }), adminPreviewConcerns(state, "pending"));
+  queryClient.setQueryData(
+    adminKeys.concerns({ status: "resolved", from: isoDaysAgo(29), to: today, limit: "500" }),
+    adminPreviewConcerns(state, "resolved"),
+  );
   if (state === "sparse") {
     seedSparseFixtures(queryClient, today);
     return;

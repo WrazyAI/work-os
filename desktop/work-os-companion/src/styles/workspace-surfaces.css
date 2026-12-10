@@ -3339,3 +3339,57 @@
   .eod-structured-footer { bottom: calc(62px + env(safe-area-inset-bottom, 0px)); }
   .eod-submitted-queued { width: 56px; height: 56px; }
 }
+
+/* --- Administration concern notification ------------------------------- */
+
+/* One aggregate row for the whole pending batch. The row itself is not a
+ * button: View and Dismiss are explicit actions, and dismissing only
+ * acknowledges this batch. */
+.notifications-concern-row {
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 12px;
+  cursor: default;
+}
+.notifications-concern-row:hover {
+  background: var(--inset);
+}
+.notifications-concern-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.notifications-concern-actions .notifications-row-action {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 750;
+  cursor: pointer;
+}
+.notifications-concern-actions .notifications-row-action:focus-visible,
+.notifications-concern-dismiss:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+.notifications-concern-dismiss {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font: 650 11px/1.2 Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.notifications-concern-dismiss:hover {
+  color: var(--ink);
+}
+@media (max-width: 420px) {
+  .notifications-concern-row {
+    grid-template-columns: 34px minmax(0, 1fr);
+  }
+  .notifications-concern-actions {
+    grid-column: 2;
+    justify-content: flex-start;
+  }
+}

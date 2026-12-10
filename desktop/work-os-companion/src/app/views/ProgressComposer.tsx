@@ -22,12 +22,15 @@ import { GOAL_COLLAPSE_KEY } from "../constants";
 import type { ComposerMode, ProgressPanel, ProgressReceipt, ProgressUpdateKind } from "../types";
 import { AssistantOperations, WorkingNowTrace } from "./AssistantOperations";
 
-export function ProgressComposer({ headerLeading, mode = "progress", displayName = null, input, open, panel, pending, receipt, history = [], onClearChat, busy, required, goal, goalProvenance, goalSuggestion, saveState, recapVoice = DEFAULT_RECAP_VOICE, onRecapStale, activityDate = null, activityTimezone = null, activityPollMs, interpretation = null, thinking = null, toolContext = { shiftDate: null, personId: null, promptKind: "optional" }, aiUnavailable = null, voice, audioScope = null, audioEpoch = 1, onInput, onOpen, onOpenGoal, onClose, onSubmit, onClassify, onApplyGoal, onRetryGoalSave, onReviewOperations, onMarkSelectedDone, onLoadSubtasks, onNavigateView, onRetryOperation, onReviewHistoryOperations, onRetryHistoryOperation, onDecideNextStep }: {
+export function ProgressComposer({ headerLeading, mode = "progress", displayName = null, input, open, panel, pending, receipt, history = [], onClearChat, busy, required, goal, goalProvenance, goalSuggestion, saveState, recapVoice = DEFAULT_RECAP_VOICE, onRecapStale, activityDate = null, activityTimezone = null, activityPollMs, unapprovedRecapFilterRequest = 0, interpretation = null, thinking = null, toolContext = { shiftDate: null, personId: null, promptKind: "optional" }, aiUnavailable = null, voice, audioScope = null, audioEpoch = 1, onInput, onOpen, onOpenGoal, onClose, onSubmit, onClassify, onApplyGoal, onRetryGoalSave, onReviewOperations, onMarkSelectedDone, onLoadSubtasks, onNavigateView, onRetryOperation, onReviewHistoryOperations, onRetryHistoryOperation, onDecideNextStep }: {
   headerLeading?: ReactNode;
   mode?: ComposerMode; displayName?: string | null;
   input: string; open: boolean; panel: ProgressPanel; pending: string; receipt: ProgressReceipt | null; history?: WorkOsConversationTurn[]; onClearChat?: () => void; busy: boolean; required: boolean; goal: string;
   goalProvenance: "employee" | "suggested" | "accepted_suggestion" | "ai_draft" | null; goalSuggestion: ReturnType<typeof suggestDailyGoal>; saveState: "saved" | "saving" | "offline" | "conflict";
   activityDate?: string | null; activityTimezone?: string | null; activityPollMs?: number;
+  /** A notification asked for the unapproved queue. The token is monotonic so
+   * every notification press still applies the filter after a manual clear. */
+  unapprovedRecapFilterRequest?: number;
   /** How recaps are read aloud on this device (provider voice id). */
   recapVoice?: string;
   /** The recap behind a clip changed while it was synthesized. */
@@ -55,6 +58,12 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
   const goalPanelOpen = open && panel === "goal";
   const [goalEditing, setGoalEditing] = useState(false);
   const recapFilter = useRecapFilter();
+  const lastUnapprovedRecapFilterRequest = useRef(0);
+  useEffect(() => {
+    if (unapprovedRecapFilterRequest === 0 || unapprovedRecapFilterRequest === lastUnapprovedRecapFilterRequest.current) return;
+    lastUnapprovedRecapFilterRequest.current = unapprovedRecapFilterRequest;
+    recapFilter.activate();
+  }, [recapFilter.activate, unapprovedRecapFilterRequest]);
   const [goalCollapsed, setGoalCollapsed] = useState(() => readStoredFlag(GOAL_COLLAPSE_KEY));
   const toggleGoalCollapsed = () => setGoalCollapsed((current) => {
     const next = !current;
@@ -297,7 +306,7 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
                </>}</div>
           </section>
           {recapSpeechError ? <p className="chat-activity-error" role="alert">{recapSpeechError}</p> : null}
-          {activityDate ? <ActivityIntervalStream date={activityDate} timezone={activityTimezone} pollMs={activityPollMs} onListen={voice ? toggleRecapRead : undefined} listeningId={recapSpeech.status !== "idle" ? recapSpeech.intervalId : null} onViewRecaps={onOpenGoal} filter={recapFilter} /> : null}</div></div> : <div className="conversation-scroll-region"><div className="progress-conversation workos-thread" ref={conversationRef}>{visibleHistory.length > 0 && <div className="progress-history">{visibleHistory.map((turn, index) => <Fragment key={turn.id ?? index}>
+          {activityDate ? <ActivityIntervalStream date={activityDate} timezone={activityTimezone} pollMs={activityPollMs} onListen={voice ? toggleRecapRead : undefined} listeningId={recapSpeech.status !== "idle" ? recapSpeech.intervalId : null} onViewRecaps={() => { recapFilter.activate(); onOpenGoal(); }} filter={recapFilter} /> : null}</div></div> : <div className="conversation-scroll-region"><div className="progress-conversation workos-thread" ref={conversationRef}>{visibleHistory.length > 0 && <div className="progress-history">{visibleHistory.map((turn, index) => <Fragment key={turn.id ?? index}>
   {shouldShowChatDivider(visibleHistory, index) ? <ChatTimeDivider at={turn.createdAt} /> : null}
   <HistoryTurn
   turn={{

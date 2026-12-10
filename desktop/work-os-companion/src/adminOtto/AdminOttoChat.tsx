@@ -23,7 +23,7 @@ import { adminEscapeAction, adminRecapOpenFocus, chooseAdminRecapReturnFocus, ty
 import { confirmAdminOttoAction, fetchAdminOttoAction, refreshAdminOttoWorkflow, discardAdminOttoChat, fetchAdminOttoInbox, fetchAdminOttoThread, sendAdminOttoChat, type AdminOttoThreadView } from "./api";
 import { AdminActionBatch, AdminReadCard } from "./AdminToolCards";
 import { AdminWorkflowCard } from "./AdminWorkflowCard";
-import { createAdminOttoEntryController, type AdminOttoEntryController, type AdminOttoEntryRecovery, type AdminOttoEntryTransport } from "./chatEntry";import { AdminRecapInbox } from "./AdminRecapInbox";
+import { createAdminOttoEntryController, type AdminOttoEntryController, type AdminOttoEntryRecovery, type AdminOttoEntryTransport } from "./chatEntry";import { AdminRecapInbox, type AdminRecapPersonFilter } from "./AdminRecapInbox";
 import { AdminRecapView, useReducedMotion, type AdminRecapPlayback } from "./AdminRecapView";
 import { RecapPrompter } from "../RecapPrompter";
 import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
@@ -300,6 +300,7 @@ export function AdminOttoChat({
   const state = useSyncExternalStore(surface.subscribe, surface.snapshot, surface.snapshot);
   const reducedMotion = useReducedMotion();
   const [selectedRecap, setSelectedRecap] = useState<ReviewedRecap | null>(initialRecap);
+  const [recapPersonFilter, setRecapPersonFilter] = useState<AdminRecapPersonFilter | null>(null);
   const lastTabRequest = useRef(tabRequest?.token ?? 0);
   useEffect(() => {
     if (!tabRequest || tabRequest.token === lastTabRequest.current) return;
@@ -345,6 +346,7 @@ export function AdminOttoChat({
     appliedReset.current = resetToken;
     resetAdminOttoConversation({ controller, surface, conversationRef, scope });
     setSelectedRecap(null);
+    setRecapPersonFilter(null);
   }, [resetToken, controller, scope, surface]);
   useEffect(() => {
     // A caller may start a new chat simply by dropping the conversation id.
@@ -355,6 +357,7 @@ export function AdminOttoChat({
     if (previous === null || conversationId !== null) return;
     resetAdminOttoConversation({ controller, surface, conversationRef, scope });
     setSelectedRecap(null);
+    setRecapPersonFilter(null);
   }, [conversationId, controller, scope, surface]);
 
   /* Opening a recap moves focus to the Back control; closing it returns focus
@@ -594,6 +597,7 @@ export function AdminOttoChat({
         surface.selectTab("chat");
         surface.closeRecap();
         setSelectedRecap(null);
+        setRecapPersonFilter(null);
         window.requestAnimationFrame(() => rootRef.current?.querySelector<HTMLTextAreaElement>(".admin-otto-composer textarea")?.focus());
       }
       return true;
@@ -884,6 +888,8 @@ export function AdminOttoChat({
                 refreshRevision={inboxRevision + arrivalRevision + followRevision}
                 playback={playback}
                 recapUpdates={recapUpdates}
+                personFilter={recapPersonFilter}
+                onPersonFilterChange={setRecapPersonFilter}
                 onSnapshot={(snapshot) => {
                   setUnread(snapshot.page?.unread ?? 0);
                 }}
