@@ -3051,6 +3051,18 @@ export default function App() {
     setTaskViewFocusRequest((value) => value + 1);
   }, []);
 
+  // The overdue toast and the floating reminder land on the same filtered
+  // Tasks view, switching out of Administration first when necessary.
+  useEffect(() => {
+    if (!isTauri()) return;
+    let unlisten: (() => void) | undefined;
+    void listen("work-os://avatar-open-overdue", async () => {
+      if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
+      openOverdueTasks();
+    }).then((fn) => { unlisten = fn; }).catch(() => undefined);
+    return () => unlisten?.();
+  }, [requestWorkspaceMode, openOverdueTasks]);
+
   // Newly overdue tasks announce themselves once per task and due date: an in-app
   // reminder with Otto's mark, and a system notification when the window is
   // hidden. The shared registry keeps a reload from re-announcing what the

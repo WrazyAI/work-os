@@ -24,7 +24,7 @@ export async function sendOSNotification(title: string, body: string, cause: str
 /** Shows a companion notification that can deep-link when clicked. Windows
  * toasts go through the click-to-focus command ("memory" opens the review
  * modal); other platforms fall back to the notification plugin. */
-export async function fireCompanionToast(input: { title: string; body: string; target: "main" | "avatar" | "eod" | "memory" }): Promise<void> {
+export async function fireCompanionToast(input: { title: string; body: string; target: "main" | "avatar" | "eod" | "memory" | "overdue" }): Promise<void> {
   try {
     await invoke("notify_focus", { title: input.title, body: input.body, target: input.target });
     diagnostics.info("notification.sent", "Showing companion notification", { cause: `companion:${input.target}` });
