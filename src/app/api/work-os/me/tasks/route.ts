@@ -118,7 +118,7 @@ export async function GET(req: Request) {
         cursor: params.get("cursor"),
         limit,
         order,
-        sortDate: sortDate ?? requestedDate,
+        sortDate: sortDate ?? requestedDate ?? today,
       });
       return NextResponse.json({ ...page, tasks: withTaskCapabilities(page.tasks, actor, today), view, date: requestedDate, cursor: { next: page.nextCursor }, nextOffset: null });
     }

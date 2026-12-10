@@ -72,6 +72,12 @@ export function overdueNotificationKey(taskId: string, dueDate: string): string 
   return `overdue:${taskId}:${dueDate}`;
 }
 
+/** One bell-row key per local workday. The row rotates to unread each day
+ * without inventing an extra task item. */
+export function overdueDigestNotificationKey(localDate: string): string {
+  return `overdue:digest:${localDate}`;
+}
+
 export function eodNotificationKey(date: string, status: string): string {
   return `eod:${date}:${status}`;
 }

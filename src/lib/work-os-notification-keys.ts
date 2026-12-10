@@ -1,8 +1,9 @@
 import { getPool } from "@/lib/db/pool";
-import { todayIso } from "@/lib/work-os-dates";
+import { projectOverdueNotificationKeys, type OverdueKeyTask } from "@/lib/work-os-notification-key-projection";
+import { validateWorkOsDate } from "@/lib/work-os-schedule-validation";
 import { listPersonTaskPage } from "@/lib/work-os-tasks";
 import { workOsOrganizationOwnerId, type WorkOsAccess } from "@/lib/work-os-api";
-import { memoryNotificationKey, overdueNotificationKey } from "@/modules/work-os/engagement";
+import { memoryNotificationKey } from "@/modules/work-os/engagement";
 
 /** The bell's aggregate rows need the complete current key set, not the page
  * the panel happens to have loaded. Bound the projection so one query cannot
@@ -12,10 +13,16 @@ export const NOTIFICATION_KEY_LIMIT = 500;
 export interface CurrentNotificationKeys {
   memory: string[];
   overdue: string[];
+  overdueCount: number;
+  overdueDate: string;
+  overdueDigestKey: string | null;
   truncated: boolean;
 }
 
-export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise<CurrentNotificationKeys> {
+export async function listCurrentNotificationKeys(
+  access: WorkOsAccess,
+  options: { sortDate: string },
+): Promise<CurrentNotificationKeys> {
   if (!access.personId) throw new Error("Work OS person mapping required");
   const personId = access.personId;
   const pool = getPool();
@@ -29,10 +36,10 @@ export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise
   `, [access.organizationId, personId, NOTIFICATION_KEY_LIMIT]);
   const memory = memoryRows.rows.map((row) => memoryNotificationKey(String(row.id)));
 
-  const sortDate = todayIso();
-  const overdue: string[] = [];
+  const sortDate = validateWorkOsDate(options.sortDate, "sortDate");
+  const overdueTasks: OverdueKeyTask[] = [];
+  let overdueCount = 0;
   let cursor: string | null = null;
-  let truncated = false;
   let done = false;
   while (!done) {
     const page = await listPersonTaskPage(workOsOrganizationOwnerId(access), access.organizationId, personId, {
@@ -43,6 +50,7 @@ export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise
       limit: 50,
       overdueFirst: true,
     });
+    overdueCount = Math.max(0, Number(page.counts.overdue) || 0);
     for (const task of page.tasks) {
       if (task.completed === true) continue;
       const dueDate = String(task.due_date ?? "").slice(0, 10);
@@ -51,9 +59,8 @@ export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise
         done = true;
         break;
       }
-      overdue.push(overdueNotificationKey(String(task.id), dueDate));
-      if (overdue.length >= NOTIFICATION_KEY_LIMIT) {
-        truncated = true;
+      overdueTasks.push({ id: String(task.id), due_date: task.due_date, completed: false });
+      if (overdueTasks.length >= NOTIFICATION_KEY_LIMIT) {
         done = true;
         break;
       }
@@ -62,5 +69,14 @@ export async function listCurrentNotificationKeys(access: WorkOsAccess): Promise
     if (!cursor) done = true;
   }
 
-  return { memory, overdue, truncated };
+  return {
+    memory,
+    overdueDate: sortDate,
+    ...projectOverdueNotificationKeys({
+      tasks: overdueTasks,
+      overdueCount,
+      sortDate,
+      limit: NOTIFICATION_KEY_LIMIT,
+    }),
+  };
 }

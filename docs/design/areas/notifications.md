@@ -38,10 +38,11 @@ keeps the live workspace decision count.
 - **Read state** — the employee badge is unread, not total workload. A row is
   seen when it is actually visible in the open panel (half the row for about a
   second) or when the employee opens it; aggregate memory and overdue rows mark
-  every current underlying key, so a later fact or task arrives unread. Read
-  state is held per person on the server, so opening the panel on one device
-  clears the badge on another. Read-but-pending rows stay visible. The Admin
-  tab stays a live decision count rather than an inbox.
+  every current underlying key, and the overdue row also marks its daily row
+  key, so a later fact or task arrives unread. Read state is held per person on
+  the server, so opening the panel on one device clears the badge on another.
+  Read-but-pending rows stay visible. The Admin tab stays a live decision count
+  rather than an inbox.
 - **Admin rows** — the Admin tab reads the same live overview as the Overview
   page. `Needs your decision` carries every attention record the record
   reports — EOD reports awaiting review, teammates with unsubmitted EOD days,
@@ -78,23 +79,41 @@ keeps the live workspace decision count.
   section keeps its day rows, observed-time meta, and status pills. An overdue
   row under `Needs attention` reads `N tasks are overdue` (`1 task is overdue`
   in the singular) with a danger-tinted alert tile, one line of unfinished-work
-  meta, and a `Review` action that opens the Tasks workspace's Unfinished view
-  with the current workday and filters restored, where the overdue section
-  leads. The count covers exactly what that destination shows — work day-scoped
-  to My day stays there and is what the check-in mention surfaces — so the row
-  never counts work its action cannot show, and it disappears the moment the
-  work is done.
-- **Arrival** — a new memory candidate, a ready undecided recap, or a task that
-  newly goes overdue announces itself exactly once per item: an in-app flyout
-  carrying the mascot mark and one `Review` action, a standing panel row until
-  it is resolved, and a system notification when the window is hidden. The
-  floating companion keeps owning recap system delivery so one recap never
-  fires two system toasts. An overdue announcement is keyed to the task and its
-  due date, so moving a due date may announce again while the same overdue
-  state never repeats. The announcement registries remain best-effort local
-  memory: losing them may re-announce once, never lose a reminder, and the panel
-  always reflects live data. The panel's own unread/read state is the
-  server-held record described above, not the local announcement registry.
+  meta, and a `Review` action that opens the Tasks workspace's Overdue view on
+  the current workday. The view is the authoritative overdue set: open tasks
+  with a real due date before the workday, including work also scheduled for My
+  day. The row count, the Tasks Overdue chip, and the digest title are the same
+  server count, so the row never disagrees with its destination, and it
+  disappears the moment the work is done.
+- **Arrival** — a new memory candidate or a ready undecided recap announces
+  itself exactly once per item: an in-app flyout carrying the mascot mark and
+  one `Review` action, a standing panel row until it is resolved, and a system
+  notification when the window is hidden. The floating companion keeps owning
+  recap system delivery so one recap never fires two system toasts. Overdue
+  work uses one daily digest instead of a per-task stream: the first positive
+  overdue count of the employee's workday shows one persistent card (`N tasks
+  are overdue`) with the mascot mark, `Review`, and the existing close control.
+  A zero count records nothing, so the first overdue task later that day can
+  still produce the day's digest; after it shows, further growth only updates
+  the bell. The local digest registry is best-effort per device and never
+  suppresses the bell row. When the main window is hidden the same digest goes
+  out as a companion toast whose `overdue` target opens the same view.
+- **Daily overdue row** — the keys response carries the per-task overdue keys
+  and a separate `overdue:digest:<workday>` row key. The row is unread if
+  either is unread; the daily key rotates at the workday boundary. The badge's
+  overdue category is the larger of the unread per-task count and one for the
+  daily row, so three tasks plus the marker contribute three, and a read task
+  set plus an unread marker contributes one. The marker never adds an extra
+  task item.
+- **Freshness** — the keys query polls every 60 seconds, and task writes that
+  can change completion, due date, creation, archive, or deletion invalidate
+  it. The count and unread keys follow local task writes without waiting for
+  the next launch.
+- **Announcement memory** — the arrival registries, including the daily overdue
+  registry, remain best-effort local memory: losing them may re-announce once,
+  never lose a reminder, and the panel always reflects live data. The panel's
+  own unread/read state is the server-held record described above, not the
+  local announcement registry.
 - **States** — loading reserves geometry with skeleton rows; an error keeps the
   last list and offers an inline retry; the empty state says the employee is
   caught up. Escape, outside press, and the close control dismiss the panel,
@@ -115,8 +134,8 @@ keeps the live workspace decision count.
 **Notifications.** The masthead carries the same notifications bell and panel
 as the employee workspace ([notifications](notifications.md)). Its Employee tab reads the signed-in
 administrator's own notifications: the memory row opens the memory modal in
-place, while recap and outstanding EOD rows switch to the employee view first
-and then open the exact surface they name. Its Admin tab reads the live
+place, while recap, overdue, and outstanding EOD rows switch to the employee
+view first and then open the exact surface they name. Its Admin tab reads the live
 workspace overview — the decision queue, today's pulse, and recent team
 activity — and opens the exact administration section each row names. The bell
 defaults to Admin while Administration is the current workspace and to

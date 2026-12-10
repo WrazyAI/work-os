@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Otto reminds you once a day about overdue tasks; the bell row now opens an Overdue-only task view.
+
 ## 0.5.62 — 2026-12-10
 
 - The recap notification in the bell now opens My Day first, so the Recaps stream appears from any page.

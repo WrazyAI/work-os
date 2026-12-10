@@ -20,7 +20,7 @@ import {
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
 import type { TaskSort } from "./taskWorkspace";
-import { validateTaskFinderFilters, type TaskFinderFilters } from "@wrazy/work-os-shared/task-finder";
+import { validateTaskFinderFilters, type TaskFinderFilters, type TaskFinderStatus } from "@wrazy/work-os-shared/task-finder";
 import { reviewedMemoryPages, reviewedMemorySummary } from "@wrazy/work-os-shared/memory-review-cache";
 
 export type TaskDetails = {
@@ -139,13 +139,56 @@ export function useTaskFinderQuery(options: Parameters<typeof taskFinderQueryOpt
   return useInfiniteQuery(taskFinderQueryOptions(options));
 }
 
-export function useTaskHistoryQuery(options: {
-  enabled: boolean;
+export type TaskHistoryView = "history" | "open" | "day";
+
+/** One URL for every task-history read. The Overdue view is the history view
+ * with the finder's overdue status and open-only completion filter. */
+export function taskHistoryUrl(options: {
+  view?: TaskHistoryView;
   workspace?: boolean;
-  view?: "history" | "open" | "day";
   sort?: TaskSort;
   currentDate?: string;
   completedOnly?: boolean;
+  openOnly?: boolean;
+  status?: TaskFinderStatus;
+  search?: string;
+  fromDate?: string;
+  toDate?: string;
+  excludeToday?: boolean;
+  cursor?: string | null;
+}): string {
+  const view = options.view ?? "history";
+  const workspace = options.workspace !== false;
+  const params = new URLSearchParams({ view, limit: "50" });
+  if (options.cursor) params.set("cursor", options.cursor);
+  if (view === "day" && options.currentDate) params.set("date", options.currentDate);
+  if (view === "open" && options.excludeToday) {
+    params.set("excludeToday", "true");
+    if (options.currentDate) params.set("date", options.currentDate);
+  }
+  if (workspace) {
+    params.set("sort", options.sort?.key === "title" ? "title" : options.sort?.key ?? "due");
+    params.set("direction", options.sort?.direction ?? "desc");
+    if (options.currentDate) params.set("sortDate", options.currentDate);
+    if (options.completedOnly && view === "history") params.set("completed", "true");
+    if (options.openOnly && view === "history") params.set("completed", "false");
+    if (options.status && view === "history") params.set("status", options.status);
+    if (options.search) params.set("search", options.search);
+    if (options.fromDate) params.set("from", options.fromDate);
+    if (options.toDate) params.set("to", options.toDate);
+  }
+  return `/api/work-os/me/tasks?${params}`;
+}
+
+export function useTaskHistoryQuery(options: {
+  enabled: boolean;
+  workspace?: boolean;
+  view?: TaskHistoryView;
+  sort?: TaskSort;
+  currentDate?: string;
+  completedOnly?: boolean;
+  openOnly?: boolean;
+  status?: TaskFinderStatus;
   search?: string;
   fromDate?: string;
   toDate?: string;
@@ -155,34 +198,13 @@ export function useTaskHistoryQuery(options: {
   const view = options.view ?? "history";
   return useInfiniteQuery({
     queryKey: workspace
-      ? [...workOsKeys.taskHistory(), options.completedOnly ? "completed" : "all", view, options.currentDate ?? "", options.sort?.key ?? "due", options.sort?.direction ?? "desc", options.search ?? "", options.fromDate ?? "", options.toDate ?? "", options.excludeToday === true]
+      ? [...workOsKeys.taskHistory(), options.completedOnly ? "completed" : "all", view, options.status ?? "all", options.openOnly === true, options.currentDate ?? "", options.sort?.key ?? "due", options.sort?.direction ?? "desc", options.search ?? "", options.fromDate ?? "", options.toDate ?? "", options.excludeToday === true]
       : workOsKeys.taskHistory(),
     enabled: options.enabled,
     staleTime: TASK_HISTORY_STALE_MS,
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage: TaskHistoryPage) => lastPage.nextCursor ?? lastPage.cursor?.next ?? undefined,
-    queryFn: ({ pageParam, signal }) => {
-      const params = new URLSearchParams({
-        view,
-        limit: "50",
-      });
-      if (pageParam) params.set("cursor", pageParam);
-      if (view === "day" && options.currentDate) params.set("date", options.currentDate);
-      if (view === "open" && options.excludeToday) {
-        params.set("excludeToday", "true");
-        if (options.currentDate) params.set("date", options.currentDate);
-      }
-      if (workspace) {
-        params.set("sort", options.sort?.key === "title" ? "title" : options.sort?.key ?? "due");
-        params.set("direction", options.sort?.direction ?? "desc");
-        if (options.currentDate) params.set("sortDate", options.currentDate);
-        if (options.completedOnly && view === "history") params.set("completed", "true");
-        if (options.search) params.set("search", options.search);
-        if (options.fromDate) params.set("from", options.fromDate);
-        if (options.toDate) params.set("to", options.toDate);
-      }
-      return apiRequest<TaskHistoryPage>(`/api/work-os/me/tasks?${params}`, { signal });
-    },
+    queryFn: ({ pageParam, signal }) => apiRequest<TaskHistoryPage>(taskHistoryUrl({ ...options, workspace, cursor: pageParam }), { signal }),
   });
 }
 
@@ -349,13 +371,19 @@ export function useNotificationReadsQuery(options: { enabled: boolean }) {
   });
 }
 
+export function notificationKeysUrl(date?: string): string {
+  return `/api/work-os/me/notification-keys${date ? `?date=${encodeURIComponent(date)}` : ""}`;
+}
+
 /** Complete keys for the aggregate rows; the bell's loaded pages may be smaller
- * than the record those rows count. */
-export function useNotificationKeysQuery(options: { enabled: boolean }) {
+ * than the record those rows count. The date is the personal workday, so the
+ * daily row key rotates with the employee's day rather than a cached page. */
+export function useNotificationKeysQuery(options: { enabled: boolean; date?: string }) {
   return useQuery({
-    queryKey: workOsKeys.notificationKeys(),
-    queryFn: () => apiRequest<NotificationKeysData>("/api/work-os/me/notification-keys"),
+    queryKey: workOsKeys.notificationKeys(options.date),
+    queryFn: () => apiRequest<NotificationKeysData>(notificationKeysUrl(options.date)),
     staleTime: NOTIFICATION_READS_STALE_MS,
+    refetchInterval: 60_000,
     enabled: options.enabled,
   });
 }

@@ -76,8 +76,13 @@ directly under the column row reads as a second header while only restating the
 status pill every row already carries. The row sequence carries the grouping and
 the view tabs carry the counts. Unfinished is
 open backlog, with overdue work first; the default order applies within each
-group. Completed is historical record. All tasks is the complete inspectable
-set. Every view loads 50 parent
+group. Overdue is the complete current-workday overdue set: open work with a
+real due date before the workday, including work also scheduled for My day. It
+always uses the current workday, clears a pinned history date when selected,
+and hides the masthead date navigator while active; it loads through the
+finder history route with `status=overdue&completed=false`, so the predicate and
+counts apply before pagination. Completed is historical record. All tasks is the
+complete inspectable set. Every view loads 50 parent
 tasks at a time from the authorized server-side result set. `Load more` appends
 the next cursor page and keeps prior rows in place; it is explicit rather than
 automatic. Search, date filters, and sort apply before pagination and reset the

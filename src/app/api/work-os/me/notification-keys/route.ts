@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
 import { listCurrentNotificationKeys } from "@/lib/work-os-notification-keys";
+import { validateWorkOsDate } from "@/lib/work-os-schedule-validation";
+import { employeeToday } from "@/lib/work-os-task-capabilities";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -19,7 +21,11 @@ export async function GET(req: Request) {
       feature: "employee_companion",
     });
     if (auth.response) return auth.response;
-    const keys = await listCurrentNotificationKeys(auth.access);
+    const requestedDate = new URL(req.url).searchParams.get("date");
+    const sortDate = requestedDate
+      ? validateWorkOsDate(requestedDate, "date")
+      : await employeeToday(auth.access);
+    const keys = await listCurrentNotificationKeys(auth.access, { sortDate });
     return NextResponse.json(keys, { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return jsonError(error);

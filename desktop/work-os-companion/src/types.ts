@@ -379,6 +379,9 @@ export interface NotificationReadsData {
 export interface NotificationKeysData {
   memory: string[];
   overdue: string[];
+  overdueCount?: number;
+  overdueDate?: string;
+  overdueDigestKey?: string | null;
   truncated: boolean;
 }
 

@@ -848,6 +848,13 @@
       "summary": "The workday details card shows break and inactive time beside elapsed and remaining.",
       "verification": "Companion interaction test DashboardSurface.workdayDetails.interaction.test.tsx passed; full Companion Vitest 263 files / 2,280 tests passed; Companion tsc and production build passed; rendered 768/390 preview with Elapsed / Break + inactive / Remaining, 30m break, no horizontal overflow.",
       "macosSpecific": false
+    },
+    {
+      "id": "employee-overdue-daily-digest",
+      "type": "feature",
+      "summary": "Otto reminds employees once a day about overdue tasks, and the bell row opens an Overdue-only task view.",
+      "verification": "Full Companion Vitest 260 files / 2,269 tests passed; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1,769 tests / 1,753 passed / 16 opt-in skipped / 0 failed. Rendered 1440/1024/760/390: Overdue tab selected with the My Day task included, exact count 1, no overflow or page errors; bell row bold with badge 1 from the daily key alone and the digest key in data keys; Otto digest card title, body, mascot and close; filtered-empty, empty bell and dense bell states. Synthetic preview fixture; no live account probe.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
