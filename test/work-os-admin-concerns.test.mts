@@ -216,7 +216,8 @@ test("a pending condition clears when its evidence changes, without resolving th
 test("notification copy aggregates multiple concerns and keeps a single concern specific", () => {
   assert.equal(concernTone(0), "clear");
   assert.equal(concernTone(1), "watch");
-  assert.equal(concernTone(10), "watch");
+  assert.equal(concernTone(9), "watch");
+  assert.equal(concernTone(10), "alert");
   assert.equal(concernTone(11), "alert");
   const single = concernNotificationSummary({
     pending: 1,

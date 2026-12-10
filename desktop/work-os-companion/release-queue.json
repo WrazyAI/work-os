@@ -862,6 +862,13 @@
       "summary": "The payroll report tabs are separate views, findings review in a drawer, and linked frames stay in view.",
       "verification": "Work OS #295. Full Companion Vitest 263 files / 2,282 tests passed; full Work OS suite 1,779 tests / 1,763 passed / 16 opt-in skipped / 0 failed. Companion tsc and production build passed; work-os:typecheck passed; focused payroll render tests 12/12. Rendered payroll views at 1440, 1016, 720, and 560 and the review drawer; roving tab focus, finding decisions, linked frames, no horizontal overflow. Commands: npm run work-os:test; vitest run --maxWorkers=2 (desktop/work-os-companion); npm run build (desktop/work-os-companion); npm run work-os:typecheck; focused payroll vitest run src/admin/payroll.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-and-person-concern-flags",
+      "type": "feature",
+      "summary": "EOD reports and person records show a toned unresolved-concern count; pressing it opens the concern ledger filtered to that person.",
+      "verification": "Ledger task c000316d-cd34-431b-9266-c77182afed60. Focused `npx vitest run` on ConcernFlag, PeopleConcerns, adminPersonRecord, adminReviewControls, and adminConcerns passed 6 files / 32 tests; `node --import tsx --test test/work-os-admin-concerns.test.mts` passed 11/11. Full `npx vitest run --maxWorkers=2 --testTimeout=10000` passed 265 files / 2,288 tests; the same full command at the default 5s timeout passed once and later hit only the unrelated adminTaskPagination timing test, which passes alone. Companion `npx tsc --noEmit` and `npm run build` passed; `npm run work-os:typecheck` passed; `npm run work-os:test` passed 1,779 tests / 1,763 passed / 16 skipped / 0 failed. Rendered the person and EOD report drawers at 1024 and 390: the flag sits beside Close, opens the ledger filtered to the person with a removable filter, and has no page errors or horizontal overflow.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

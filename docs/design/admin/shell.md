@@ -42,8 +42,8 @@ already lists those destinations, and a second nav only duplicated them.
 The People destination carries a separate concern count badge when an
 administrator has unresolved employee concerns. The row still opens the
 roster; the badge is its own control and opens the concern ledger. It is amber
-for one to ten and red above ten, and absent at zero. The count is text, so
-color is never the only signal. The People masthead entry carries the same
+for one to nine and red for ten or more, and absent at zero. The count is
+text, so color is never the only signal. The People masthead entry carries the same
 count and is the persistent destination after the bell row is dismissed.
 The Work OS surface paints its own `.work-os-surface` token scope (the [color tokens](../tokens.md#color)
 palette in light and dark) so the workspace reads as one material even inside a

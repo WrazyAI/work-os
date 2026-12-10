@@ -19,6 +19,9 @@ export type AdminSection = "overview" | "people" | "tasks" | "review" | "payroll
  * land on its activity-recap tab. */
 export interface AdminSectionFocus {
   personId?: string;
+  /** The person's display name when the destination is already known, so a
+   * person-filtered ledger can name the filter before its first read lands. */
+  personName?: string;
   reportId?: string;
   taskId?: string;
   /** The task view a person measure opens. Completed is the Outcomes target. */

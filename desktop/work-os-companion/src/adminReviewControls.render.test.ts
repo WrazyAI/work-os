@@ -34,7 +34,7 @@ function report(id: string, overrides: Partial<WorkOsReportRow> = {}): WorkOsRep
   };
 }
 
-function renderQueue(rows: WorkOsReportRow[], options: { status?: string; initialReportId?: string } = {}) {
+function renderQueue(rows: WorkOsReportRow[], options: { status?: string; initialReportId?: string; concernCount?: number } = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const status = options.status ?? "pending_review";
   const response = { reports: rows, counts: { draft: 0, pending_review: rows.length, approved: 0, rejected: 0, total: rows.length } } satisfies ReportsResponse;
@@ -42,6 +42,21 @@ function renderQueue(rows: WorkOsReportRow[], options: { status?: string; initia
   // fall outside the default thirty-day window.
   for (const from of [isoDaysAgo(30), isoDaysAgo(365)]) {
     client.setQueryData(adminKeys.reports({ status: status === "all" ? "" : status, personId: "", from, to: todayIso() }), response);
+  }
+  const selected = rows.find((row) => row.id === options.initialReportId);
+  const personId = selected?.person_id ?? selected?.person?.id;
+  if (selected && personId && options.concernCount != null) {
+    const reportDate = selected.report_date.slice(0, 10);
+    client.setQueryData(adminKeys.concerns({ status: "pending", personId, from: reportDate, to: reportDate, limit: "1" }), {
+      generatedAt: "2026-12-10T12:00:00.000Z",
+      status: "pending",
+      from: reportDate,
+      to: reportDate,
+      counts: { pending: options.concernCount, pendingPeople: 1, resolved: 0, filtered: options.concernCount },
+      pendingByKind: { late_clock_in: 0, no_clock_in_2h: 0, no_clock_in: 0, inactivity: 0, no_recap: 0, eod_missing: 0 },
+      concerns: [],
+      truncated: false,
+    });
   }
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client }, createElement(NotificationProvider, null, createElement(ReviewPage, { initialReportId: options.initialReportId }))),
@@ -127,6 +142,21 @@ describe("review queue order", () => {
     expect(markup).toContain("Casey Old");
     const body = bodyOf(markup);
     expect(body.indexOf("Newest submission")).toBeLessThan(body.indexOf("Oldest submission"));
+  });
+
+  it("shows the report day's unresolved concern count beside the drawer close control", () => {
+    const markup = renderQueue([
+      report("r-concern", {
+        report_date: "2026-10-01",
+        submitted_at: "2026-10-01T17:00:00.000Z",
+        person_id: "p-casey",
+        person: { id: "p-casey", display_name: "Casey Old", email: null },
+      }),
+    ], { status: "all", initialReportId: "r-concern", concernCount: 3 });
+    expect(markup).toContain("admin-drawer-head-actions");
+    expect(markup).toContain("admin-concern-flag is-watch");
+    expect(markup).toContain("3 concerns");
+    expect(markup).toContain('aria-label="Open 3 unresolved concerns for Casey Old on Oct 1"');
   });
 
   it("keeps the card detail line to the counts and names the range on the filter button", () => {

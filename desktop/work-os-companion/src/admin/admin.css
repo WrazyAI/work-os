@@ -2148,6 +2148,13 @@ body:has(.admin-workspace) .notifications-card {
   flex: 0 0 auto;
 }
 
+.admin-drawer-head-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 8px;
+}
+
 .admin-drawer-body {
   flex: 1;
   overflow-y: auto;
@@ -3553,6 +3560,45 @@ dialog.admin-confirm-dialog::backdrop {
 .admin-concerns-button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
+}
+
+/* The report and person drawer's unresolved flag. It sits beside the close
+ * control, names the count in text, and borrows the masthead's one semantic
+ * tone decision. */
+.admin-concern-flag {
+  display: inline-flex;
+  min-height: 36px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--white);
+  color: var(--muted);
+  font: 700 11.5px/1 Manrope, Inter, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.admin-concern-flag svg { flex: 0 0 auto; }
+.admin-concern-flag.is-watch {
+  border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+.admin-concern-flag.is-alert {
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--line));
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.admin-concern-flag:hover {
+  border-color: color-mix(in srgb, currentColor 34%, var(--line));
+}
+.admin-concern-flag:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .admin-concern-flag { min-height: 40px; }
 }
 
 /* The rail badge is its own control: the People row still opens the roster,

@@ -192,13 +192,13 @@ export function concernKindLabel(kind: ConcernKind): string {
   return CONCERN_LABELS[kind].label;
 }
 
-/** The one color decision both the masthead and the sidebar badge read.
- * 0 is calm, 1-10 is a watch state, 11+ is an alert. The count is text, so
- * color is never the only signal. */
+/** The one color decision the masthead, rail badge, report flag, and person
+ * flag read. 0 is calm, 1-9 is a watch state, 10+ is an alert. The count is
+ * text, so color is never the only signal. */
 export function concernTone(count: number): ConcernTone {
   const value = Number.isFinite(count) ? Math.max(0, Math.trunc(count)) : 0;
   if (value <= 0) return "clear";
-  if (value <= 10) return "watch";
+  if (value < 10) return "watch";
   return "alert";
 }
 

@@ -30,6 +30,7 @@ import {
 } from "./data";
 import { AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Empty, KeyValue, Notice, Pill, Segmented, SelectField } from "./ui";
 import PeopleConcerns from "./PeopleConcerns";
+import ConcernFlag from "./ConcernFlag";
 import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse, PersonEngagementResponse, PlanOriginCategory, PromptEngagementSummary } from "./types";
 
 type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
@@ -38,8 +39,9 @@ type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
  * that carries the person's own record — mappings, today's measures, schedule,
  * workdays, today's recaps, reports, and the evidence summary behind their row.
  * Every measure whose record has a destination opens it. */
-export default function PeoplePage({ initialPersonId, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps }: {
+export default function PeoplePage({ initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps }: {
   initialPersonId?: string;
+  initialPersonName?: string;
   initialView?: "roster" | "concerns";
   initialConcernId?: string;
   onOpenReport?: (reportId: string) => void;
@@ -160,6 +162,8 @@ export default function PeoplePage({ initialPersonId, initialView, initialConcer
     return (
       <PeopleConcerns
         initialConcernId={initialConcernId}
+        initialPersonId={initialPersonId}
+        initialPersonName={initialPersonName}
         onBack={() => onOpenSection?.("people", { peopleView: "roster" })}
         onOpenPerson={(personId) => onOpenSection?.("people", { personId, peopleView: "roster" })}
       />
@@ -259,6 +263,19 @@ export default function PeoplePage({ initialPersonId, initialView, initialConcer
         onClose={() => { setSelectedId(null); setReceipt(null); }}
         title={detail.data?.person?.display_name ?? selectedStatus?.displayName ?? "Person"}
         subtitle={detail.data?.person?.email ?? selectedStatus?.email ?? undefined}
+        actions={selectedId ? (
+          <ConcernFlag
+            personId={selectedId}
+            personName={detail.data?.person?.display_name ?? selectedStatus?.displayName}
+            onOpen={() => {
+              const personId = selectedId;
+              const personName = detail.data?.person?.display_name ?? selectedStatus?.displayName;
+              setSelectedId(null);
+              setReceipt(null);
+              onOpenSection?.("people", { personId, personName: personName ?? undefined, peopleView: "concerns" });
+            }}
+          />
+        ) : null}
         width={640}
       >
         {detail.isLoading ? (

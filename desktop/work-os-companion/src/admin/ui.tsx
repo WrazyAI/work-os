@@ -197,11 +197,14 @@ export function KeyValue({ label, value, mono = false }: { label: string; value:
  * backdrop press, and returns focus to the opener. Drawers layer in the order
  * they open: only the topmost answers Escape, so a detail drawer opened over
  * another surface closes alone. */
-export function Drawer({ open, onClose, title, subtitle, children, footer, width = 560 }: {
+export function Drawer({ open, onClose, title, subtitle, actions, children, footer, width = 560 }: {
   open: boolean;
   onClose: () => void;
   title: string;
   subtitle?: string;
+  /** A compact record action that belongs beside the close control, such as
+   * the person's unresolved concern flag. */
+  actions?: ReactNode;
   children: ReactNode;
   footer?: ReactNode;
   width?: number;
@@ -257,9 +260,12 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
             <h2>{title}</h2>
             {subtitle ? <p>{subtitle}</p> : null}
           </div>
-          <button ref={closeRef} type="button" className="icon" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden />
-          </button>
+          <div className="admin-drawer-head-actions">
+            {actions}
+            <button ref={closeRef} type="button" className="icon" aria-label="Close" onClick={onClose}>
+              <X size={16} aria-hidden />
+            </button>
+          </div>
         </header>
         <div className="admin-drawer-body">{children}</div>
         {footer ? <footer className="admin-drawer-foot">{footer}</footer> : null}
