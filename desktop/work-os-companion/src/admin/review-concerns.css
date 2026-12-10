@@ -1,0 +1,42 @@
+.review-concerns-button,
+[data-conversation-surface="in-app"] .progress-header-actions .review-concerns-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  min-height: 36px;
+  width: auto;
+  height: auto;
+  padding: 5px 8px;
+  border: 1px solid var(--warning);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--warning-ink);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.review-concerns-button:hover,
+[data-conversation-surface="in-app"] .progress-header-actions .review-concerns-button:is(:hover, :focus-visible) {
+  border-color: var(--warning);
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+.review-concerns-button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.review-concerns-button svg,
+.review-concerns-count { flex: none; }
+.review-concerns-count { font-variant-numeric: tabular-nums; }
+.admin-drawer-head-actions { display: flex; align-items: center; gap: 8px; flex: 0 0 auto; max-width: 60%; }
+.review-concern-filter { margin: 0 0 0 4px; overflow-wrap: anywhere; }
+
+/* The recap action belongs beside Close; let tabs and actions wrap as groups. */
+.admin-otto-head:has(.review-concerns-button) { flex-wrap: wrap; }
+.admin-otto-head:has(.review-concerns-button) .progress-header-actions { margin-inline-start: auto; }
+
+@media (max-width: 520px) {
+  .admin-drawer-head-actions .review-concerns-button,
+  [data-conversation-surface="in-app"] .progress-header-actions .review-concerns-button { min-height: 40px; }
+}

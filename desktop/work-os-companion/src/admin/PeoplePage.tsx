@@ -38,10 +38,11 @@ type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
  * that carries the person's own record — mappings, today's measures, schedule,
  * workdays, today's recaps, reports, and the evidence summary behind their row.
  * Every measure whose record has a destination opens it. */
-export default function PeoplePage({ initialPersonId, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps }: {
+export default function PeoplePage({ initialPersonId, initialView, initialConcernId, initialConcernScope, onOpenReport, onOpenSection, onOpenRecaps }: {
   initialPersonId?: string;
   initialView?: "roster" | "concerns";
   initialConcernId?: string;
+  initialConcernScope?: AdminSectionFocus["concernScope"];
   onOpenReport?: (reportId: string) => void;
   onOpenSection?: (section: AdminSection, focus?: AdminSectionFocus) => void;
   onOpenRecaps?: () => void;
@@ -160,6 +161,7 @@ export default function PeoplePage({ initialPersonId, initialView, initialConcer
     return (
       <PeopleConcerns
         initialConcernId={initialConcernId}
+        initialScope={initialConcernScope}
         onBack={() => onOpenSection?.("people", { peopleView: "roster" })}
         onOpenPerson={(personId) => onOpenSection?.("people", { personId, peopleView: "roster" })}
       />

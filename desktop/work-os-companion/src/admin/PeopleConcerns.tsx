@@ -12,6 +12,7 @@ import {
   Search,
   ShieldAlert,
   UserX,
+  X,
 } from "lucide-react";
 import {
   CONCERN_KINDS,
@@ -36,7 +37,7 @@ import {
   todayIso,
 } from "./data";
 import { AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Empty, KeyValue, Notice, Segmented, SelectField } from "./ui";
-import type { AdminConcernList, AdminConcernRow } from "./types";
+import type { AdminConcernList, AdminConcernRow, ReviewConcernScope } from "./types";
 import "./concerns.css";
 
 type RangeDays = 30 | 90 | 180;
@@ -217,11 +218,13 @@ function ConcernRow({
 export default function PeopleConcerns({
   initialStatus = "pending",
   initialConcernId,
+  initialScope,
   onBack,
   onOpenPerson,
 }: {
   initialStatus?: ConcernStatus;
   initialConcernId?: string;
+  initialScope?: ReviewConcernScope;
   onBack: () => void;
   onOpenPerson: (personId: string) => void;
 }) {
@@ -229,11 +232,13 @@ export default function PeopleConcerns({
   const notifications = useNotifications();
   const ledgerRef = useRef<HTMLDivElement | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
+  const scopeButton = useRef<HTMLButtonElement | null>(null);
   const pendingFocus = useRef(false);
   const initialFocusDone = useRef(false);
   const leaveTimer = useRef<number | null>(null);
   const resolvingRef = useRef(false);
   const [status, setStatus] = useState<ConcernStatus>(initialStatus);
+  const [scope, setScope] = useState(initialScope);
   const [kind, setKind] = useState("");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -241,6 +246,10 @@ export default function PeopleConcerns({
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [resolvingId, setResolvingId] = useState<string | null>(null);
   const [leavingId, setLeavingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (initialScope) scopeButton.current?.focus();
+  }, [initialScope]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
@@ -251,9 +260,10 @@ export default function PeopleConcerns({
     status,
     ...(kind ? { kind } : {}),
     ...(debouncedQuery ? { q: debouncedQuery } : {}),
-    ...(status === "resolved" ? { from: isoDaysAgo(rangeDays - 1), to: todayIso() } : {}),
+    ...(scope ? { personId: scope.personId, from: scope.date, to: scope.date }
+      : status === "resolved" ? { from: isoDaysAgo(rangeDays - 1), to: todayIso() } : {}),
     limit: "500",
-  }), [status, kind, debouncedQuery, rangeDays]);
+  }), [status, kind, debouncedQuery, rangeDays, scope]);
 
   // The administration cache contract keeps Overview as the one deliberate
   // poll. The ledger revalidates on focus, tab changes, and confirmed writes.
@@ -341,8 +351,10 @@ export default function PeopleConcerns({
   const pending = data?.counts.pending ?? 0;
   const pendingPeople = data?.counts.pendingPeople ?? 0;
   const resolved = data?.counts.resolved ?? 0;
-  const hasFilters = Boolean(kind || debouncedQuery);
-  const detail = status === "pending"
+  const hasFilters = Boolean(scope || kind || debouncedQuery);
+  const detail = scope
+    ? `${scope.personName} · ${formatWorkOsFullDate(scope.date)}`
+    : status === "pending"
     ? pending === 0
       ? "No unresolved concerns"
       : `${pending} unresolved · ${plural(pendingPeople, "teammate")}`
@@ -351,6 +363,7 @@ export default function PeopleConcerns({
     setKind("");
     setQuery("");
     setDebouncedQuery("");
+    setScope(undefined);
   };
 
   return (
@@ -373,11 +386,17 @@ export default function PeopleConcerns({
                 onChange={setStatus}
                 ariaLabel="Concern status"
                 options={[
-                  { value: "pending", label: "Pending", count: pending },
-                  { value: "resolved", label: "Resolved", count: resolved },
+                  { value: "pending", label: "Pending", count: scope ? (status === "pending" ? data?.counts.filtered : undefined) : pending },
+                  { value: "resolved", label: "Resolved", count: scope ? (status === "resolved" ? data?.counts.filtered : undefined) : resolved },
                 ]}
               />
             </AdminControlsGroup>
+            {scope ? <AdminControlsGroup>
+              <button ref={scopeButton} type="button" className="admin-button secondary review-concern-filter"
+                aria-label="Clear employee and date filters" onClick={() => setScope(undefined)}>
+                {scope.personName} · {formatWorkOsFullDate(scope.date)} <X size={14} aria-hidden />
+              </button>
+            </AdminControlsGroup> : null}
             <AdminControlsGroup>
               <label className="admin-search">
                 <Search size={14} aria-hidden />
@@ -398,7 +417,7 @@ export default function PeopleConcerns({
                 placeholder="All types"
                 options={KIND_OPTIONS}
               />
-              {status === "resolved" ? (
+              {status === "resolved" && !scope ? (
                 <SelectField
                   ariaLabel="Resolved concern range"
                   value={String(rangeDays)}
@@ -431,7 +450,7 @@ export default function PeopleConcerns({
               <Empty
                 title={hasFilters ? "No concerns match these filters" : status === "pending" ? "No unresolved concerns" : "Nothing resolved in this range"}
                 body={hasFilters
-                  ? "Clear the search or type filter to read the full record."
+                  ? "Clear filters to read the full record."
                   : status === "pending"
                     ? "Everyone with a scheduled shift is accounted for. Resolved concerns stay in the Resolved tab."
                     : "Concerns you resolve in this range will appear here with who resolved them and when."}

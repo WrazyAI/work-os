@@ -6,7 +6,7 @@ import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { AdminOttoChat } from "../adminOtto/AdminOttoChat";
 import { AdminOttoSettings } from "../adminOtto/AdminOttoSettings";
 import { adminPreviewConcernSummary, adminPreviewNotifications, adminPreviewOverview, seedAdminFixtures } from "./adminFixtures";
-import { adminKeys } from "./data";
+import { adminKeys, todayIso } from "./data";
 import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import type { AdminOttoPendingAction, AdminRead } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { ADMIN_FIXTURE_TRANSPORT, ADMIN_OTTO_FOLLOW_SCENARIOS, FIXTURE_ACTIONS, adminFixtureSpeak, createAdminOttoFollowFixture, fixtureInboxPage, FIXTURE_CONFIRMED_RECAP, FIXTURE_REVIEWED_RECAP } from "../adminOtto/fixtures";
@@ -57,6 +57,15 @@ export default function AdminPreview() {
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
+  const today = todayIso();
+  const concernRecap = ottoState === "concerns" ? {
+    ...FIXTURE_REVIEWED_RECAP,
+    person: { ...FIXTURE_REVIEWED_RECAP.person, id: "p-2", displayName: "Ben Sato" },
+    localDate: today,
+    windowStart: `${today}T10:00:00.000Z`,
+    windowEnd: `${today}T11:00:00.000Z`,
+    reviewedAt: `${today}T12:00:00.000Z`,
+  } : null;
   const requestedSettings = params.get("settings");
   const settingsState: AdminOttoFollowFixtureScenario = ADMIN_OTTO_FOLLOW_SCENARIOS.find((state) => state === requestedSettings) ?? "all";
   const settingsAccount = params.get("settings-account") === "two" ? "two" : "one";
@@ -314,7 +323,7 @@ export default function AdminPreview() {
           conversationId={ottoConversation}
           initialTab={ottoTab}
           tabRequest={ottoTabRequest}
-          initialRecap={ottoState === "single" ? FIXTURE_REVIEWED_RECAP : null}
+          initialRecap={concernRecap ?? (ottoState === "single" ? FIXTURE_REVIEWED_RECAP : null)}
           initialDraft={ottoDraft}
           resetToken={ottoResetToken}
           onRecoveryChange={(recovery) => setOttoDraft(recovery.draft)}
@@ -333,6 +342,11 @@ export default function AdminPreview() {
           recapUpdates={audio.recapUpdates}
           onListen={(recap) => void audio.listen(recap)}
           onStopListening={audio.stop}
+          onOpenConcerns={(concernScope) => {
+            setSection("people");
+            setFocus({ peopleView: "concerns", concernScope });
+            setOttoOpen(false);
+          }}
           onOpenRecord={(url) => {
             const target = parseAdminRecordHref(url);
             if (!target) return;

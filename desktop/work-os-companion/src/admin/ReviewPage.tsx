@@ -26,11 +26,12 @@ import {
 import { parseEodMarkdown, eodMetricFacts, eodSnippet } from "./eod";
 import EodSectionIcon from "../EodSectionIcon";
 import { EodEvidenceIcon } from "../EodEvidenceIcon";
+import { ReviewConcernsButton } from "./ReviewConcernsButton";
 import { EodStructuredReadingView } from "../EodStructuredReadingView";
 import { eodStructuredFromReport } from "../eodStructured";
 import { ScreenshotImage } from "../ScreenshotGallery";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Notice, Pill, Segmented, SelectField, TextField } from "./ui";
-import { one, type EvidenceRow, type EvidenceResponse, type ReportsResponse, type WorkOsReportRow } from "./types";
+import { one, type EvidenceRow, type EvidenceResponse, type ReportsResponse, type ReviewConcernScope, type WorkOsReportRow } from "./types";
 
 type StatusFilter = "pending_review" | "all" | "approved" | "rejected" | "draft";
 
@@ -195,11 +196,12 @@ export function ReportRangeControl({ from, to, onFromChange, onToChange, initial
 
 /** EOD review: the queue, the report as a structured document beside its
  * sourced evidence and interval recaps, and the decision record. */
-export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvidence, onOpenRecaps }: {
+export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
   initialReportId?: string;
   initialPersonId?: string;
   onOpenEvidence?: (personId: string) => void;
   onOpenRecaps?: () => void;
+  onOpenConcerns?: (scope: ReviewConcernScope) => void;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -369,6 +371,11 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
         subtitle={selected ? `${selected.title || `EOD report · ${formatWorkOsFullDate(selected.report_date)}`}${selected.submitted_at ? ` · submitted ${relativeTime(selected.submitted_at)}` : ""}` : undefined}
         width={720}
         backdropClassName="eod-admin-report-backdrop"
+        headerAction={selected?.person_id && onOpenConcerns ? <ReviewConcernsButton scope={{
+          personId: selected.person_id,
+          personName: selected.person?.display_name ?? "Employee",
+          date: selected.report_date,
+        }} onOpen={onOpenConcerns} /> : null}
         footer={selected ? (
           <div className="admin-decision">
             <TextField label="Notes for the employee" value={notes} onChange={setNotes} ariaLabel="Manager notes" placeholder="What to keep, what to change" />

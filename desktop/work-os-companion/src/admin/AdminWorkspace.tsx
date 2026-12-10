@@ -177,10 +177,11 @@ export default function AdminWorkspace({ session, notifications, profile, concer
     ? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
     : section === "people"
       ? <PeoplePage
-          key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
+          key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}:${focus.concernScope?.personId ?? ""}:${focus.concernScope?.date ?? ""}`}
           initialPersonId={focus.personId}
           initialView={focus.peopleView}
           initialConcernId={focus.concernId}
+          initialConcernScope={focus.concernScope}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
           onOpenSection={(next, nextFocus) => navigate(next, nextFocus)}
           onOpenRecaps={onOpenRecaps}
@@ -199,6 +200,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
+              onOpenConcerns={(concernScope) => navigate("people", { peopleView: "concerns", concernScope })}
               onOpenRecaps={onOpenRecaps}
             />
           : section === "payroll"

@@ -16,6 +16,7 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
     ["work-os", "admin", "overview"], // OverviewPage: overview(date)
   ],
   people: [
+    ["work-os", "admin", "concerns"], // PeopleConcerns: concerns(filters) and summary
     ["work-os", "admin", "overview"], // PeoplePage: overview(today) roster context
     ["work-os", "admin", "people"], // PeoplePage: people()
     ["work-os", "admin", "person"], // PeoplePage: person(id) drawer record
@@ -27,6 +28,7 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
     ["work-os", "admin", "task"], // TasksPage: taskDetails(id) drawer record
   ],
   review: [
+    ["work-os", "admin", "concerns", "list"], // Drawer: exact employee and day
     ["work-os", "admin", "reports"], // ReviewPage: reports(filters)
     ["work-os", "admin", "people"], // ReviewPage: people() reviewer context
     ["work-os", "admin", "report-evidence"], // ReviewPage: reportEvidence(personId, date)

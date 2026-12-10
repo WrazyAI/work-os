@@ -30,6 +30,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - View in app no longer forces the unapproved filter when you opened it from the unfiltered recap list.
 - Administrators get one aggregate employee-concern notification and a Pending/Resolved concern ledger in People, with a Resolve action and a People rail badge.
 - Submitted EODs open on a readable day summary, with work updates up front and evidence tucked behind labeled source icons.
+- Admins can open unresolved concerns for the employee and workday directly from an EOD or reviewed recap.
 
 ## 0.5.61 — 2026-12-09
 

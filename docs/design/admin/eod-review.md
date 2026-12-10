@@ -24,6 +24,10 @@ In the companion, the drawer leads with the employee's filed summary and work
 entries. Recorded evidence opens by source, with each disclosure collapsed on
 entry. Employee-provided Loom, sourced evidence, recaps, and supporting report
 context remain separately identifiable and available on demand.
+An orange-outlined concern count sits beside Close only when the employee has
+unresolved concerns for that report's workday. It opens People → Concerns on
+Pending, scoped to that employee and day. Reviewed recaps use the same
+shortcut and the interval's recorded workday.
 The queue keeps one row per report: person, report date, one line of context,
 submission time. Status earns ink only when it is not the view's default.
 Drafting an EOD is a secondary action on the controls row, never the primary.

@@ -197,7 +197,7 @@ export function KeyValue({ label, value, mono = false }: { label: string; value:
  * backdrop press, and returns focus to the opener. Drawers layer in the order
  * they open: only the topmost answers Escape, so a detail drawer opened over
  * another surface closes alone. */
-export function Drawer({ open, onClose, title, subtitle, children, footer, width = 560, backdropClassName }: {
+export function Drawer({ open, onClose, title, subtitle, children, footer, width = 560, backdropClassName, headerAction }: {
   open: boolean;
   onClose: () => void;
   title: string;
@@ -206,6 +206,7 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
   footer?: ReactNode;
   width?: number;
   backdropClassName?: string;
+  headerAction?: ReactNode;
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const lastFocus = useRef<Element | null>(null);
@@ -258,9 +259,12 @@ export function Drawer({ open, onClose, title, subtitle, children, footer, width
             <h2>{title}</h2>
             {subtitle ? <p>{subtitle}</p> : null}
           </div>
-          <button ref={closeRef} type="button" className="icon" aria-label="Close" onClick={onClose}>
-            <X size={16} aria-hidden />
-          </button>
+          <div className="admin-drawer-head-actions">
+            {headerAction}
+            <button ref={closeRef} type="button" className="icon" aria-label="Close" onClick={onClose}>
+              <X size={16} aria-hidden />
+            </button>
+          </div>
         </header>
         <div className="admin-drawer-body">{children}</div>
         {footer ? <footer className="admin-drawer-foot">{footer}</footer> : null}

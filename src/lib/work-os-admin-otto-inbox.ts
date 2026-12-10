@@ -330,10 +330,11 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
       FROM ${VISIBLE_FROM}
       WHERE ${VISIBLE_WHERE}`, params);
     const { rows } = await client.query<{
-      event_id: string; event_sequence: string | number | bigint; payload: ReviewedRecap;
+      event_id: string; event_sequence: string | number | bigint; payload: ReviewedRecap; local_date: string | null;
       seen_at: Date | string | null; listened_at: Date | string | null;
-    }>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at
+    }>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at, i.local_date::text AS local_date
       FROM ${VISIBLE_FROM}
+      LEFT JOIN work_activity_intervals i ON i.organization_id = r.organization_id AND i.id = r.interval_id
       WHERE ${VISIBLE_WHERE}
         AND ($4::bigint IS NULL OR r.event_sequence < $4::bigint)
       ORDER BY r.event_sequence DESC
@@ -344,7 +345,7 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
     const visible = hasMore ? rows.slice(0, limit) : rows;
     const items: InboxItem[] = visible.map((row) => ({
       deliveryId: row.event_id,
-      recap: row.payload,
+      recap: { ...row.payload, localDate: row.local_date ?? row.payload.localDate },
       seenAt: iso(row.seen_at),
       listenedAt: iso(row.listened_at),
     }));

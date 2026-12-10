@@ -5878,6 +5878,10 @@ export default function App() {
           onListen={(recap) => void adminAudio.listen(recap)}
           onStopListening={adminAudio.stop}
           onOpenRecord={openAdminRecord}
+          onOpenConcerns={(concernScope) => {
+            setAdminOttoEntryOpen(false);
+            navigateAdmin("people", { peopleView: "concerns", concernScope });
+          }}
           transcriptionEnabled={ADMIN_SHELL_BOOT || adminOttoContextQuery.data?.transcriptionAvailable === true}
           audioEpoch={adminOttoEpoch}
           transcribe={ADMIN_SHELL_BOOT

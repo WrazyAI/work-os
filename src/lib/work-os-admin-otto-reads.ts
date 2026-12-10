@@ -1173,7 +1173,7 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
       SELECT i.id AS interval_id, i.person_id,
         coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
           timestamptz '0001-01-01 00:00:00+00') AS reviewed_at,
-        r.payload, r.version,
+        r.payload || jsonb_build_object('localDate', i.local_date::text) AS payload, r.version,
         ${input.latest ? `row_number() OVER (
           PARTITION BY i.person_id
           ORDER BY coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end) DESC NULLS LAST,

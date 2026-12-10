@@ -37,6 +37,7 @@ export interface AdminSectionFocus {
   peopleView?: "roster" | "concerns";
   /** A single concern to focus when the notification names exactly one. */
   concernId?: string;
+  concernScope?: ReviewConcernScope;
 }
 
 export type WorkOsOrgRole = "employee" | "manager" | "admin";
@@ -551,6 +552,12 @@ export interface AdminConcernSummary {
   unread: number;
   latest: AdminConcernRow | null;
   notification: { title: string; body: string } | null;
+}
+
+export interface ReviewConcernScope {
+  personId: string;
+  personName: string;
+  date: string;
 }
 
 export interface AdminConcernList {

@@ -848,6 +848,20 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   queryClient.setQueryData(workOsKeys.suggestions(), [] satisfies PendingSuggestion[]);
   queryClient.setQueryData(adminKeys.concernSummary(), adminPreviewConcernSummary(state));
   queryClient.setQueryData(adminKeys.concerns({ status: "pending", limit: "500" }), adminPreviewConcerns(state, "pending"));
+  for (const { person_id, report_date } of reportsResponse("").reports) {
+    if (!person_id) continue;
+    const filters = { personId: person_id, from: report_date, to: report_date };
+    for (const status of ["pending", "resolved"] as const) {
+      const ledger = adminPreviewConcerns(state, status);
+      const concerns = ledger.concerns.filter((row) => row.personId === person_id && row.concernDate === report_date);
+      for (const limit of ["1", "500"]) {
+        queryClient.setQueryData(adminKeys.concerns({ status, ...filters, limit }), {
+          ...ledger, from: report_date, to: report_date,
+          concerns: concerns.slice(0, Number(limit)), counts: { ...ledger.counts, filtered: concerns.length },
+        } satisfies AdminConcernList);
+      }
+    }
+  }
   queryClient.setQueryData(
     adminKeys.concerns({ status: "resolved", from: isoDaysAgo(29), to: today, limit: "500" }),
     adminPreviewConcerns(state, "resolved"),
