@@ -926,9 +926,16 @@ test("notification aggregate keys are owner-scoped and bounded", async () => {
   assert.match(route, /requireWorkOsAccess/);
   assert.match(route, /requirePerson: true/);
   assert.match(route, /listCurrentNotificationKeys/);
+  assert.match(route, /employeeToday/);
+  assert.match(route, /validateWorkOsDate/);
   assert.match(lib, /NOTIFICATION_KEY_LIMIT = 500/);
   assert.match(lib, /kind='profile_fact' and review_status='candidate'/);
   assert.match(lib, /overdueFirst: true/);
   assert.match(lib, /memoryNotificationKey/);
   assert.match(lib, /overdueNotificationKey/);
+  assert.match(lib, /overdueDigestNotificationKey/);
+  assert.match(lib, /overdueCount/);
+  assert.match(lib, /overdueDate/);
+  assert.match(lib, /overdueDigestKey/);
+  assert.match(lib, /counts\.overdue/);
 });
