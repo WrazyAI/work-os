@@ -19,12 +19,12 @@ function RecordedItems({ group }: { group: EodEvidenceGroup }) {
     <p className="eod-evidence-note">Recorded evidence · Read-only</p>
     <ul className="eod-evidence-records">
       {group.items.map((item, index) => <li key={`${item.id}-${index}`}>
-        <div>
-          {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={13} aria-hidden /></a> : <strong>{item.title}</strong>}
-          {item.summary ? <p>{item.summary}</p> : null}
+        {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={13} aria-hidden /></a> : <strong>{item.title}</strong>}
+        {item.summary ? <p>{item.summary}</p> : null}
+        {item.meta || item.at ? <div className="eod-evidence-record-meta">
           {item.meta ? <small>{item.meta}</small> : null}
-        </div>
-        {item.at ? <time dateTime={item.at}>{new Date(item.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time> : null}
+          {item.at ? <time dateTime={item.at}>{new Date(item.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</time> : null}
+        </div> : null}
       </li>)}
     </ul>
   </>;
