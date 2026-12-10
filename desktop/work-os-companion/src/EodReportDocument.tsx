@@ -1,4 +1,5 @@
 import { parseEodInline, parseEodMarkdown, splitEodNoteRow, splitEodRecapRow, splitEodTaskRow, type EodDocument, type EodSection, type EodSectionLine } from "@wrazy/work-os-shared/eod-document";
+import { ChevronDown } from "lucide-react";
 import EodSectionIcon from "./EodSectionIcon";
 
 function Inline({ text }: { text: string }) {
@@ -139,7 +140,7 @@ function Section({ section }: { section: EodSection }) {
   );
 }
 
-export default function EodReportDocument({ markdown }: { markdown: string }) {
+export default function EodReportDocument({ markdown, collapseEvidence = false }: { markdown: string; collapseEvidence?: boolean }) {
   const document = parseEodMarkdown(markdown);
   const summary = document.summary?.lines.find((line) => line.text)?.text ?? "";
   const sections = document.sections.filter((section) => section.key !== "summary");
@@ -170,7 +171,12 @@ export default function EodReportDocument({ markdown }: { markdown: string }) {
       ) : null}
       {summary ? <p className="eod-doc-summary"><Inline text={summary} /></p> : null}
       <div className="eod-doc-sections">
-        {sections.map((section) => <Section key={`${section.level}:${section.heading}`} section={section} />)}
+        {sections.map((section) => collapseEvidence && section.key === "evidence" ? (
+          <details className="eod-submitted-source" key={`${section.level}:${section.heading}`}>
+            <summary><EodSectionIcon heading={section.heading} /> {section.heading} <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
+            <Section section={section} />
+          </details>
+        ) : <Section key={`${section.level}:${section.heading}`} section={section} />)}
       </div>
       {document.closing ? <p className="eod-doc-closing"><Inline text={document.closing} /></p> : null}
       {document.appendix.length ? (

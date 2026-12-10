@@ -37,6 +37,23 @@ measures sit in a three-column grid at the wide drawer class and two columns
 at narrow widths; a measure with a destination underlines its value, while a
 value with no record stays a quiet fact.
 
+**Concern ledger.** The People masthead carries one Concerns entry beside Ask
+Otto. It is calm green/grey with no unresolved concerns, amber for one to ten,
+and red above ten. It opens a day-banded ledger of employee exceptions rather
+than a card grid; Pending is the actionable queue and Resolved is the decision
+history. Pending reads the open-concern record in one bounded 500-row read and
+names any truncation honestly; Resolved defaults to the last 30 days with
+30/90/180-day options. Search by person and a type filter narrow
+the rows without changing the status counts. Each row names the time, the
+issue, the teammate, and one Resolve action; the evidence disclosure shows the
+schedule, clock-in, last Worktivity sample, recap counts, and EOD status. A
+resolved row names the administrator and the time, or says the concern was
+superseded by a newer stage. A concern whose condition clears stays pending
+with a quiet `Condition cleared` note until an administrator resolves it. The
+People rail row keeps the roster as its destination and carries the count as a
+separate Concerns control; the masthead entry and the notification View lead
+to the same ledger.
+
 **Delivery and presence.** The drawer's seven-day Engagement section answers
 whether scheduled prompts reached the person and what they did next. A
 three-row ledger (Recap, EOD, Morning plan) carries Shown, Opened, Done, and the

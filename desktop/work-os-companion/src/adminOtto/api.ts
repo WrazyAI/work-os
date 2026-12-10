@@ -140,6 +140,7 @@ function recapValue(value: unknown): ReviewedRecap {
     reviewSource: record.reviewSource === "payroll_auto" || record.reviewSource === "admin" || record.reviewSource === "employee"
       ? record.reviewSource : undefined,
     payrollDate: typeof record.payrollDate === "string" ? record.payrollDate : null,
+    localDate: typeof record.localDate === "string" ? record.localDate : null,
     reviewedAt: text(record.reviewedAt, "Admin Otto recap review time"),
     windowStart: text(record.windowStart, "Admin Otto recap window start"),
     windowEnd: text(record.windowEnd, "Admin Otto recap window end"),

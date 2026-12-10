@@ -232,6 +232,7 @@ test("amended_words_and_labels_match_prompter", async () => {
     employee_feedback: "I also cleared the deploy.",
     structured_summary: { activities: [{ description: "7:21 PM Reviewed the code" }] },
     revision: 2,
+    local_date: "2026-10-21",
     window_start: "2026-10-22T17:00:00.000Z",
     window_end: "2026-10-22T18:00:00.000Z",
     timezone: "UTC",
@@ -242,6 +243,7 @@ test("amended_words_and_labels_match_prompter", async () => {
     id: personA, displayName: "Alex Rivera", active: true, timezone: "UTC",
   });
   assert.equal(projected.reviewStatus, "amended");
+  assert.equal(projected.localDate, "2026-10-21", "the recap carries the recorded workday instead of its window or review date");
   assert.deepEqual(projected.speechLines.slice(0, 1), [{ text: "Original AI summary.", time: null }]);
   assert.ok(projected.speechLines.some((line) => line.text === "Employee correction."));
   assert.ok(projected.speechLines.some((line) => line.text === "I also cleared the deploy."));

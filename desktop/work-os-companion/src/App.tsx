@@ -1,6 +1,6 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { getAllWebviewWindows } from "@tauri-apps/api/webviewWindow";
@@ -95,8 +95,8 @@ import type { AdminNotifications } from "./admin/AdminWorkspace";
 import { emptyAdminNotificationOverview } from "./admin/adminNotificationModel";
 import { bootSurface } from "./bootSurface";
 import { seedAdminFixtures, seedAdminShellNotifications } from "./admin/adminFixtures";
-import { adminKeys, fetchAdminOverview, fetchSession, normalizeAdminOverview, todayIso } from "./admin/data";
-import type { AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
+import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdminOverview, fetchSession, normalizeAdminConcernSummary, normalizeAdminOverview, todayIso } from "./admin/data";
+import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
@@ -111,7 +111,7 @@ import { adminOttoRoleAllowed, personalBootstrapFlags, planAdminOttoBootstrap } 
 import { adminOttoKeys } from "./adminOtto/queryKeys";
 import { adminOttoChangedEvent, captureScopeStillCurrent, createOttoModeController, ottoContextEvent, parseAdminOttoChangedEvent, sameOttoScope, OTTO_CHANGED_EVENT, OTTO_CONTEXT_CLEARED_EVENT, OTTO_CONTEXT_EVENT, type AdminOttoContext, type OttoModeController, type OttoModeSnapshot } from "./adminOtto/mode";
 import { startAuthorizedAdminRecapDelivery, type AdminRecapDeliveryHandle } from "./adminOtto/delivery";
-import { eodArrivalCopy, presentAdminArrival, recapArrivalCopy } from "./adminOtto/notifications";
+import { concernArrivalCopy, eodArrivalCopy, presentAdminArrival, recapArrivalCopy } from "./adminOtto/notifications";
 import { OTTO_ADMIN_ATTENTION_DISMISS_EVENT, OTTO_ADMIN_ATTENTION_EVENT, OTTO_ADMIN_ATTENTION_OPEN_EVENT, adminAttentionEvent, adminAttentionSeenKey, eodAttentionFromOverview, parseAdminAttentionEvent, recapAttentionItem, type AdminAttentionItem, type AdminAttentionSeen } from "./adminOtto/attention";
 import { personalBootstrapAccess, runPersonalBootstrapRefresh, type PersonalBootstrapSource } from "./adminOtto/personalBootstrap";
 import { deliveryOwnershipKey, startDeliveryOwnership } from "./adminOtto/ownership";
@@ -178,7 +178,8 @@ import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
 import { eodStructuredFromReport, shouldPrepareStructuredEod, type EodCompositionInput } from "./eodStructured";
-import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod } from "./eodStructuredApi";
+import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod, type EodStructuredWriteResult } from "./eodStructuredApi";
+import type { EodSubmission } from "./app/views/EodReviewView";
 import { LoadingScreen } from "./app/views/LoadingScreen";
 import { ProgressComposer } from "./app/views/ProgressComposer";
 import { ShiftPulseCard } from "./app/views/ShiftPulseCard";
@@ -308,10 +309,8 @@ export default function App() {
   const eodPrepareCancelRef = useRef(false);
   const eodPrepareAbandonRef = useRef(false);
   const eodPrepareAbortRef = useRef<AbortController | null>(null);
-  const [eodSubmitted, setEodSubmitted] = useState(false);
+  const [eodSubmission, setEodSubmission] = useState<EodSubmission | null>(null);
   const [eodLanding, setEodLanding] = useState(false);
-  /** A queued submission has not reached the server yet. */
-  const [eodQueued, setEodQueued] = useState(false);
   const [eodGate, setEodGate] = useState<{ gate: string; detail: string } | null>(null);
   const [eodClockedOut, setEodClockedOut] = useState(false);
   /** The day a draft was refused because the shift was still open, with the
@@ -351,6 +350,11 @@ export default function App() {
    * The overview read owns EODs; the delivery loop owns recaps. */
   const adminAttentionSeenRef = useRef<AdminAttentionSeen | null>(readAdminAttentionSeen());
   const adminAttentionAnnouncedRef = useRef<string | null>(null);
+  /** Concern batches have their own dedupe and card key. A recap arrival
+   * replaces `adminAttentionAnnouncedRef`, but it must never make the same
+   * concern batch announce twice. */
+  const concernAnnouncedBatchRef = useRef<string | null>(null);
+  const concernCardKeyRef = useRef<string | null>(null);
   /** Stable across App renders, including the New chat state updates. The
    * callback still reads the latest published scope from the ref. */
   const handleAdminOttoConversation = useCallback((conversationId: string) => {
@@ -1693,6 +1697,7 @@ export default function App() {
         notifications.clearPersistent(`admin-attention:${item.id}`);
         void emit(OTTO_ADMIN_ATTENTION_DISMISS_EVENT, parsed).catch(() => undefined);
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps" });
+        else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
         else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
       });
     }).then((cleanup) => {
@@ -1780,6 +1785,7 @@ export default function App() {
         if (!result.ok) return;
         dismiss();
         if (item.kind === "recap_reviewed") openAdminOttoSurface({ tab: "recaps", recap: options.recap ?? null });
+        else if (item.kind === "concerns") navigateAdmin("people", { peopleView: "concerns" });
         else navigateAdmin("review", item.personId ? { personId: item.personId } : undefined);
       });
     };
@@ -1798,13 +1804,25 @@ export default function App() {
         }]
       : [];
     const actions: NotificationAction[] = [{ label: "Dismiss", kind: "quiet", onClick: dismiss }, ...listen, {
-      label: effectiveWorkspaceRef.current === "employee" ? "Open Admin" : item.kind === "recap_reviewed" ? "View recaps" : "Review reports",
+      label: effectiveWorkspaceRef.current === "employee"
+        ? "Open Admin"
+        : item.kind === "recap_reviewed"
+          ? "View recaps"
+          : item.kind === "concerns"
+            ? "View concerns"
+            : "Review reports",
       kind: listen.length ? "quiet" : "primary",
       onClick: open,
     }];
     notifications.persistent(key, item.body, item.title, "info", { icon: "otto", actions, locked: true });
     if (options.toast !== false) {
-      void presentAdminArrival(item.kind === "recap_reviewed" ? recapArrivalCopy(item.count) : eodArrivalCopy(item.count), {
+      void presentAdminArrival(
+        item.kind === "recap_reviewed"
+          ? recapArrivalCopy(item.count)
+          : item.kind === "concerns"
+            ? concernArrivalCopy(item.count)
+            : eodArrivalCopy(item.count),
+        {
         isWindowVisible: async () => {
           try {
             return isTauri() ? await getCurrentWindow().isVisible() : document.visibilityState !== "hidden";
@@ -2378,6 +2396,26 @@ export default function App() {
     refetchInterval: adminNotificationReadsEnabled && !ADMIN_SHELL_BOOT ? 60_000 : false,
     refetchIntervalInBackground: true,
   });
+  // The aggregate concern row is separate from the decision queue: it carries
+  // the per-administrator acknowledgement and the exact pending batch.
+  const adminConcernSummaryQuery = useQuery<AdminConcernSummary>({
+    queryKey: adminKeys.concernSummary(),
+    queryFn: fetchAdminConcernSummary,
+    select: normalizeAdminConcernSummary,
+    enabled: adminNotificationReadsEnabled && !ADMIN_SHELL_BOOT,
+    staleTime: 30_000,
+    refetchInterval: adminNotificationReadsEnabled && !ADMIN_SHELL_BOOT ? 60_000 : false,
+    refetchIntervalInBackground: true,
+  });
+  const acknowledgeConcerns = useMutation({
+    mutationFn: (through: string | null) => acknowledgeAdminConcerns(through),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.concernSummary() });
+    },
+    onError: (error) => {
+      notifications.error(errorMessage(error, "The concern notification could not be dismissed."), "Dismiss failed");
+    },
+  });
   const adminShellNotificationPin = ADMIN_SHELL_BOOT ? ADMIN_SHELL_NOTIFICATIONS : null;
 
   /* EOD submissions are a team event in either workspace. The overview poll
@@ -2398,6 +2436,42 @@ export default function App() {
     writeAdminAttentionSeen(next);
     if (result.item) announceAdminAttention(result.item);
   }, [adminNotificationQuery.data, announceAdminAttention, syncBypass, workSessionQuery.data]);
+  /* A new pending concern batch wakes Otto through the same persistent card
+     and floating bubble as an EOD or recap arrival. The server acknowledgement
+     remains the durable dismissal; the local card is only the interrupt. */
+  useEffect(() => {
+    if (ADMIN_SHELL_BOOT || syncBypass) return;
+    const summary = adminConcernSummaryQuery.data;
+    const sessionData = workSessionQuery.data;
+    if (!summary || !sessionData || sessionData.role !== "admin") return;
+    if (summary.unread <= 0 || !summary.latestPendingAt) {
+      if (concernCardKeyRef.current) {
+        notifications.clearPersistent(concernCardKeyRef.current);
+        concernCardKeyRef.current = null;
+      }
+      concernAnnouncedBatchRef.current = null;
+      return;
+    }
+    const batch = summary.latestPendingAt;
+    if (concernAnnouncedBatchRef.current === batch) return;
+    concernAnnouncedBatchRef.current = batch;
+    const item: AdminAttentionItem = {
+      id: `concerns:${batch}`,
+      kind: "concerns",
+      count: Math.max(1, summary.counts.pending),
+      title: summary.notification?.title ?? `${summary.counts.pending} unresolved employee concerns`,
+      body: summary.notification?.body ?? "Open People to review them.",
+      section: "people",
+      personId: null,
+      at: batch,
+    };
+    const key = `admin-attention:${item.id}`;
+    if (concernCardKeyRef.current && concernCardKeyRef.current !== key) {
+      notifications.clearPersistent(concernCardKeyRef.current);
+    }
+    concernCardKeyRef.current = key;
+    announceAdminAttention(item);
+  }, [adminConcernSummaryQuery.data, announceAdminAttention, notifications, syncBypass, workSessionQuery.data]);
   const adminNotificationFeed = workSessionQuery.data?.role === "admin" ? {
     overview: adminShellNotificationPin === "empty" && adminNotificationQuery.data
       ? emptyAdminNotificationOverview(adminNotificationQuery.data)
@@ -2411,6 +2485,13 @@ export default function App() {
       : adminNotificationQuery.error
         ? errorMessage(adminNotificationQuery.error, "Workspace notifications could not be loaded.")
         : null,
+    concerns: ADMIN_SHELL_BOOT ? null : adminConcernSummaryQuery.data ?? null,
+    concernsLoading: !ADMIN_SHELL_BOOT && adminConcernSummaryQuery.isFetching && !adminConcernSummaryQuery.data,
+    concernsError: !ADMIN_SHELL_BOOT && adminConcernSummaryQuery.error
+      ? errorMessage(adminConcernSummaryQuery.error, "Employee concerns could not be loaded.")
+      : null,
+    onRetryConcerns: () => void adminConcernSummaryQuery.refetch(),
+    onAcknowledgeConcerns: (through: string | null) => acknowledgeConcerns.mutate(through),
     onRetry: () => void adminNotificationQuery.refetch(),
     onNavigate: (section: AdminSection, focus?: AdminSectionFocus) => {
       setNotificationsOpen(false);
@@ -2478,7 +2559,7 @@ export default function App() {
     eodPrepareCancelRef.current = true;
     eodPrepareAbandonRef.current = true;
     eodPrepareAbortRef.current?.abort();
-    setEodDraft(null); setEodSubmitted(false); setEodQueued(false); setEodGate(null); setEodRedrafting(false); setEodClockedOut(false); setEodPreparing(null); setEodScreenshotNotice(null); setEodShiftRefused(null); setEodDeleteConfirmation(false);
+    setEodDraft(null); setEodSubmission(null); setEodGate(null); setEodRedrafting(false); setEodClockedOut(false); setEodPreparing(null); setEodScreenshotNotice(null); setEodShiftRefused(null); setEodDeleteConfirmation(false);
   }, [eodDate]);
   useEffect(() => {
     if (historicalQuery.error) showError(historicalQuery.error, "Daily workspace history could not be loaded.", "History unavailable");
@@ -3270,12 +3351,17 @@ export default function App() {
     }
   };
 
-  const applyReportToDay = useCallback((date: string | null, report: NonNullable<DayData["report"]>) => {
+  const applyReportToDay = useCallback((date: string | null, report: NonNullable<DayData["report"]>, submittedDay?: string) => {
+    const update = (current: DayData) => {
+      // A submit can finish after the workspace has rolled into a new day.
+      if (submittedDay && (current.shiftDate !== submittedDay || current.report?.id !== report.id)) return current;
+      return { ...current, report };
+    };
     if (!date) {
-      setDay((current) => current ? { ...current, report } : current);
+      setDay((current) => current ? update(current) : current);
       return;
     }
-    queryClient.setQueryData<DayData>(workOsKeys.reportDay(date), (current) => current ? { ...current, report } : current);
+    queryClient.setQueryData<DayData>(workOsKeys.reportDay(date), (current) => current ? update(current) : current);
   }, [queryClient]);
 
   const createEodDraft = async (target: DayData | null) => {
@@ -3354,27 +3440,34 @@ export default function App() {
 
 
 
+  function finishEodSubmission(target: DayData, result: EodStructuredWriteResult | null) {
+    const queued = result?.queued === true;
+    // Only the matched server snapshot can supply the receipt's filed text.
+    const responseReport = result?.report;
+    const report = !queued && responseReport && responseReport.id === target.report?.id && submittedEodStatus(responseReport)
+      ? responseReport
+      : null;
+    if (report) applyReportToDay(eodDate, report, target.shiftDate);
+    setEodSubmission({ date: target.shiftDate, queued, report });
+    invalidateOutstandingEods();
+    if (eodDate) void queryClient.invalidateQueries({ queryKey: workOsKeys.reportDay(eodDate) });
+    return queued;
+  }
+
   function submitEod(target: DayData | null, markdown: string, idempotencyKey: string) {
     const reportId = String(target?.report?.id ?? "");
-    if (!reportId) return;
-    const finish = () => {
-      setEodSubmitted(true);
-      invalidateOutstandingEods();
-      if (eodDate) void queryClient.invalidateQueries({ queryKey: workOsKeys.reportDay(eodDate) });
-    };
+    if (!target || !reportId) return;
     if (syncBypassRef.current || (debugRef.current.enabled && !debugScenario.liveWrites)) {
-      finish();
+      finishEodSubmission(target, null);
       notifications.success("Your EOD was submitted (offline playground — nothing reached the server).", "EOD submitted");
       return;
     }
     void act("report.submit", async () => {
-      const result = await sendOrQueue(`/api/work-os/reports/${encodeURIComponent(reportId)}/submit`, "PATCH", { markdown, submission_idempotency_key: idempotencyKey }) as { queued?: boolean } | null;
+      const result = await sendOrQueue(`/api/work-os/reports/${encodeURIComponent(reportId)}/submit`, "PATCH", { markdown, submission_idempotency_key: idempotencyKey }) as EodStructuredWriteResult | null;
       // A queued write has not reached the server: the confirmation says so
       // instead of claiming the report is already with the manager, and the
       // action's queued handling keeps the notification honest too.
-      const queued = Boolean(result?.queued);
-      setEodQueued(queued);
-      finish();
+      const queued = finishEodSubmission(target, result);
       if (queued) return { queued: true } as const;
     });
   }
@@ -3396,13 +3489,9 @@ export default function App() {
 
   async function submitStructuredComposition(input: EodCompositionInput, idempotencyKey: string) {
     const reportId = String(reviewDay?.report?.id ?? "");
-    if (!reportId) throw new Error("The report is not ready to submit.");
+    if (!reviewDay || !reportId) throw new Error("The report is not ready to submit.");
     const result = await submitStructuredEod(reportId, input, idempotencyKey);
-    const queued = result.queued === true;
-    setEodQueued(queued);
-    setEodSubmitted(true);
-    invalidateOutstandingEods();
-    if (eodDate) void queryClient.invalidateQueries({ queryKey: workOsKeys.reportDay(eodDate) });
+    const queued = finishEodSubmission(reviewDay, result);
     return queued ? "queued" as const : "saved" as const;
   }
 
@@ -5724,6 +5813,7 @@ export default function App() {
       <Suspense fallback={<main className="loading" role="status"><p>Loading administration…</p></main>}><AdminWorkspace
         session={workSessionQuery.data}
         notifications={personalNotificationReadsEnabled ? adminNotifications : null}
+        concernSummary={workSessionQuery.data?.role === "admin" ? adminConcernSummaryQuery.data ?? null : null}
         section={adminSection}
         focus={adminFocus}
         onNavigate={navigateAdmin}
@@ -5788,6 +5878,12 @@ export default function App() {
           onListen={(recap) => void adminAudio.listen(recap)}
           onStopListening={adminAudio.stop}
           onOpenRecord={openAdminRecord}
+          onOpenConcerns={(concernScope) => requestProfileLeave(() => {
+            // Closing the sheet is part of the same route change: a dirty
+            // profile keeps Otto open until the administrator decides.
+            setAdminOttoEntryOpen(false);
+            navigateAdmin("people", { peopleView: "concerns", concernScope });
+          })}
           transcriptionEnabled={ADMIN_SHELL_BOOT || adminOttoContextQuery.data?.transcriptionAvailable === true}
           audioEpoch={adminOttoEpoch}
           transcribe={ADMIN_SHELL_BOOT
@@ -6090,8 +6186,7 @@ export default function App() {
       />}
       {view === "review" && <Suspense fallback={<TaskListSkeleton />}><EodReviewView
         eodDate={eodDate}
-        eodSubmitted={eodSubmitted}
-        eodQueued={eodQueued}
+        submission={eodSubmission}
         eodLanding={eodLanding}
         reviewSubmittedStatus={reviewSubmittedStatus}
         reviewDay={reviewDay}
@@ -6127,7 +6222,7 @@ export default function App() {
         onStructuredSummary={writeStructuredSummary}
         onStructuredSubmit={submitStructuredComposition}
         onReloadStructured={reloadStructuredReport}
-        onResetSubmitted={() => { setEodSubmitted(false); setEodDate(null); setEodLanding(true); }}
+        onResetSubmitted={() => { setEodSubmission(null); setEodDate(null); setEodLanding(true); }}
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}

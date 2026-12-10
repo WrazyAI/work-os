@@ -29,6 +29,7 @@ import {
   updateAdminPerson,
 } from "./data";
 import { AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Empty, KeyValue, Notice, Pill, Segmented, SelectField } from "./ui";
+import PeopleConcerns from "./PeopleConcerns";
 import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse, PersonEngagementResponse, PlanOriginCategory, PromptEngagementSummary } from "./types";
 
 type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
@@ -37,25 +38,34 @@ type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
  * that carries the person's own record — mappings, today's measures, schedule,
  * workdays, today's recaps, reports, and the evidence summary behind their row.
  * Every measure whose record has a destination opens it. */
-export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSection, onOpenRecaps }: {
+export default function PeoplePage({ initialPersonId, initialView, initialConcernId, initialConcernScope, onOpenReport, onOpenSection, onOpenRecaps }: {
   initialPersonId?: string;
+  initialView?: "roster" | "concerns";
+  initialConcernId?: string;
+  initialConcernScope?: AdminSectionFocus["concernScope"];
   onOpenReport?: (reportId: string) => void;
   onOpenSection?: (section: AdminSection, focus?: AdminSectionFocus) => void;
   onOpenRecaps?: () => void;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
+  // The parent's focus is the source of truth: returning to the roster and
+  // opening a person from the ledger both update the focus, which remounts this
+  // page with the destination already selected.
+  const view = initialView ?? "roster";
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [attendance, setAttendance] = useState<AttendanceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
   const [receipt, setReceipt] = useState<string | null>(null);
+  const rosterEnabled = view === "roster";
 
   const overview = useQuery<AdminOverview>({
     queryKey: adminKeys.overview(todayIso()),
     queryFn: () => fetchAdminOverview(),
     select: normalizeAdminOverview,
     staleTime: ADMIN_STALE_MS,
+    enabled: rosterEnabled,
   });
   const roster = useQuery({
     queryKey: adminKeys.people(),
@@ -64,12 +74,13 @@ export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSectio
     // The roster is a list read: the same `adminKeys.people()` entry five
     // sections share, so it carries the list TTL like every other reader.
     staleTime: ADMIN_STALE_MS,
+    enabled: rosterEnabled,
   });
   const detail = useQuery<PersonDetailResponse>({
     queryKey: adminKeys.person(selectedId ?? ""),
     queryFn: () => fetchPersonDetail(selectedId!),
     select: normalizePersonDetail,
-    enabled: !!selectedId,
+    enabled: rosterEnabled && !!selectedId,
     staleTime: ADMIN_DETAIL_STALE_MS,
   });
   // Delivery and presence are a supporting part of the record, not a page of
@@ -80,7 +91,7 @@ export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSectio
     queryKey: adminKeys.engagement(selectedId ?? "", engagementFrom, engagementTo),
     queryFn: () => fetchPersonEngagement(selectedId!, engagementFrom, engagementTo),
     select: normalizePersonEngagement,
-    enabled: !!selectedId,
+    enabled: rosterEnabled && !!selectedId,
     staleTime: ADMIN_DETAIL_STALE_MS,
   });
   // The receipt names exactly the persisted change the response carried; the
@@ -145,6 +156,17 @@ export default function PeoplePage({ initialPersonId, onOpenReport, onOpenSectio
     if (onOpenSection && personRecord?.person.id) openSection("review", { reportId, personId: personRecord.person.id });
     else onOpenReport?.(reportId);
   };
+
+  if (view === "concerns") {
+    return (
+      <PeopleConcerns
+        initialConcernId={initialConcernId}
+        initialScope={initialConcernScope}
+        onBack={() => onOpenSection?.("people", { peopleView: "roster" })}
+        onOpenPerson={(personId) => onOpenSection?.("people", { personId, peopleView: "roster" })}
+      />
+    );
+  }
 
   return (
     <div className="admin-grid">

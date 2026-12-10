@@ -56,6 +56,19 @@ keeps the live workspace decision count.
   person's Completed tasks, a report opens their EOD review, evidence opens
   their evidence, and an update or recap opens their People record. The footer
   opens the overview that owns the full record.
+- **Employee concerns** — one aggregate row above the decision queue, never a
+  row per concern. It reads `N unresolved employee concerns` with the teammate
+  count and a short type breakdown, or the specific sentence when only one
+  concern is pending. `View` acknowledges the batch and opens People on its
+  Pending ledger; `Dismiss` acknowledges only. Acknowledgement is per
+  administrator and server-held, so it follows the account across devices.
+  The concerns remain pending in People until an administrator resolves them.
+  Acknowledgement advances only through the latest concern instant the panel
+  displayed, so a concern that arrives during the click stays unread. While an
+  immediate `eod_missing` concern is pending, the bell suppresses the broader
+  `eod_outstanding` backlog row so one report is not counted twice; the
+  Overview keeps the backlog. The row is never marked read by visibility
+  alone, because its actions are explicit.
 - **Rows** — agent-authored reminders wear the configured mascot mark, the
   same identity the chat window uses, never a generic tone glyph. The memory
   row reads `This is what Otto remembers about you so far` with its proposed

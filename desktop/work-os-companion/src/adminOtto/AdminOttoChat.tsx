@@ -25,6 +25,8 @@ import { AdminActionBatch, AdminReadCard } from "./AdminToolCards";
 import { AdminWorkflowCard } from "./AdminWorkflowCard";
 import { createAdminOttoEntryController, type AdminOttoEntryController, type AdminOttoEntryRecovery, type AdminOttoEntryTransport } from "./chatEntry";import { AdminRecapInbox, type AdminRecapPersonFilter } from "./AdminRecapInbox";
 import { AdminRecapView, useReducedMotion, type AdminRecapPlayback } from "./AdminRecapView";
+import { ReviewConcernsButton } from "../admin/ReviewConcernsButton";
+import type { ReviewConcernScope } from "../admin/types";
 import { RecapPrompter } from "../RecapPrompter";
 import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
 import { safeAdminRecordHref } from "./recordLinks";
@@ -203,6 +205,7 @@ export type AdminOttoChatProps = {
   isCurrent?: () => boolean;
   refreshRevision?: number;
   onOpenRecord: (url: string) => void;
+  onOpenConcerns?: (scope: ReviewConcernScope) => void;
   onListen: (recap: ReviewedRecap) => void;
   /** Shared chat surface options. */
   initialTab?: AdminTab;
@@ -289,6 +292,7 @@ export function AdminOttoChat({
   onNewChat,
   onRecoveryChange,
   onClose,
+  onOpenConcerns,
   transport,
   previewOnly = false,
   onArrivalSeen,
@@ -698,6 +702,10 @@ export function AdminOttoChat({
             >
               {resetting ? <FadeArc size={15} aria-hidden="true" /> : <SquarePen size={15} aria-hidden="true" />}
             </button>
+            {state.tab === "recaps" && activeRecap?.localDate && onOpenConcerns ? <ReviewConcernsButton
+              scope={{ personId: activeRecap.person.id, personName: activeRecap.person.displayName, date: activeRecap.localDate }}
+              onOpen={onOpenConcerns}
+            /> : null}
             {onClose ? (
               <button type="button" className="admin-otto-close" aria-label={presentationSurface === "floating" ? "Collapse companion" : "Close admin Otto"} title={presentationSurface === "floating" ? "Collapse companion" : "Close"} onClick={onClose}>
                 <X size={16} aria-hidden="true" />

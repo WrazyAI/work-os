@@ -20,6 +20,8 @@ export type ReviewedRecap = {
    * that absence as `employee`, never as a system approval. */
   reviewSource?: "employee" | "admin" | "payroll_auto";
   payrollDate?: string | null;
+  /** The interval's recorded workday, which can differ from its start date on overnight shifts. */
+  localDate?: string | null;
   reviewedAt: string;
   windowStart: string; windowEnd: string; timezone: string;
   original: { headline: string; detail: string; activities: string[] };

@@ -37,7 +37,7 @@ export function buildReviewedRecap(row: ActivityIntervalRecord, version: number,
     intervalId: String(row.id), eventId, person, reviewVersion: version,
     reviewKey: hash([row.organization_id, row.id, version, scriptHash, reviewSource, payrollDate]),
     sourceRevision: intervalRevision(row), scriptHash,
-    reviewStatus: status, reviewSource, payrollDate,
+    reviewStatus: status, reviewSource, payrollDate, localDate: payrollDateKey(row.local_date),
     reviewedAt: isoInstant(row.reviewed_at) ?? isoInstant(row.generated_at) ?? isoInstant(row.window_end) ?? "",
     windowStart: isoInstant(row.window_start) ?? "", windowEnd: isoInstant(row.window_end) ?? "",
     timezone: String(row.timezone ?? "UTC"), original, employeeFeedback: feedback,
@@ -147,7 +147,7 @@ async function latest(client: PoolClient, row: ActivityIntervalRecord): Promise<
  * organization clock lock: detail, speech and record pages read constantly, and
  * that lock also serializes employee decisions across the organization. */
 async function latestExisting(access: WorkOsAccess, intervalId: string): Promise<ReviewedRecap | null> {
-  const { rows } = await getPool().query<{ payload: ReviewedRecap }>(`SELECT r.payload
+  const { rows } = await getPool().query<{ payload: ReviewedRecap; local_date: string | null }>(`SELECT r.payload, i.local_date::text AS local_date
     FROM work_recap_reviews r
     JOIN work_activity_intervals i
       ON i.organization_id = r.organization_id AND i.id = r.interval_id
@@ -156,7 +156,7 @@ async function latestExisting(access: WorkOsAccess, intervalId: string): Promise
       AND ($3::boolean OR i.person_id = $4::uuid)
     ORDER BY r.version DESC LIMIT 1`,
   [access.organizationId, intervalId, access.role === "admin", access.personId]);
-  return rows[0]?.payload ? normalizeReviewedRecap(rows[0].payload) : null;
+  return rows[0]?.payload ? normalizeReviewedRecap({ ...rows[0].payload, localDate: rows[0].local_date }) : null;
 }
 
 async function append(client: PoolClient, row: ActivityIntervalRecord, version: number, arrivalEligible: boolean): Promise<ReviewEvent> {
