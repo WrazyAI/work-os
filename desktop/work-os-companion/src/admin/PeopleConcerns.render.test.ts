@@ -8,18 +8,28 @@ import { adminPreviewConcerns } from "./adminFixtures";
 import { adminKeys, isoDaysAgo, todayIso } from "./data";
 import type { AdminConcernRow } from "./types";
 
-const filtersFor = (status: "pending" | "resolved"): Record<string, string> => status === "pending"
-  ? { status, limit: "500" }
-  : { status, from: isoDaysAgo(29), to: todayIso(), limit: "500" };
+const filtersFor = (status: "pending" | "resolved", personId?: string): Record<string, string> => ({
+  status,
+  ...(personId ? { personId } : {}),
+  ...(status === "resolved" ? { from: isoDaysAgo(29), to: todayIso() } : {}),
+  limit: "500",
+});
 
-function render(status: "pending" | "resolved" = "pending", state: "dense" | "empty" = "dense") {
+function render(status: "pending" | "resolved" = "pending", state: "dense" | "empty" = "dense", personId?: string) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  client.setQueryData(adminKeys.concerns(filtersFor(status)), adminPreviewConcerns(state, status));
+  const data = adminPreviewConcerns(state, status);
+  if (personId) {
+    const concerns = data.concerns.filter((row) => row.personId === personId);
+    data.concerns = concerns;
+    data.counts = { ...data.counts, filtered: concerns.length };
+  }
+  client.setQueryData(adminKeys.concerns(filtersFor(status, personId)), data);
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client },
       createElement(NotificationProvider, null,
         createElement(PeopleConcerns, {
           initialStatus: status,
+          initialPersonId: personId,
           onBack: () => undefined,
           onOpenPerson: () => undefined,
         }))),
@@ -76,6 +86,18 @@ describe("PeopleConcerns", () => {
     expect(markup).toContain("Resolved by Hugo Berg");
     expect(markup).toContain("No recaps reviewed");
     expect(markup).not.toContain("concern-resolve");
+  });
+
+  it("filters the ledger to one person and names the reversible filter", () => {
+    const markup = render("pending", "dense", "p-1");
+    expect(markup).toContain("2 unresolved concerns for Amara Okafor");
+    expect(markup).toContain("Showing concerns for");
+    expect(markup).toContain("Amara Okafor");
+    expect(markup).toContain("Show everyone");
+    expect(markup).toContain("22 minutes without activity");
+    expect(markup).toContain("EOD not submitted");
+    expect(markup).not.toContain("Ben Sato");
+    expect(markup).not.toContain("Ben is 2 hours late");
   });
 
   it("states the honest empty pending and resolved records", () => {

@@ -38,10 +38,10 @@ at narrow widths; a measure with a destination underlines its value, while a
 value with no record stays a quiet fact.
 
 **Concern ledger.** The People masthead carries one Concerns entry beside Ask
-Otto. It is calm green/grey with no unresolved concerns, amber for one to ten,
-and red above ten. It opens a day-banded ledger of employee exceptions rather
-than a card grid; Pending is the actionable queue and Resolved is the decision
-history. Pending reads the open-concern record in one bounded 500-row read and
+Otto. It is calm green/grey with no unresolved concerns, amber for one to nine,
+and red for ten or more. It opens a day-banded ledger of employee exceptions
+rather than a card grid; Pending is the actionable queue and Resolved is the
+decision history. Pending reads the open-concern record in one bounded 500-row read and
 names any truncation honestly; Resolved defaults to the last 30 days with
 30/90/180-day options. Search by person and a type filter narrow
 the rows without changing the status counts. Each row names the time, the
@@ -52,7 +52,12 @@ superseded by a newer stage. A concern whose condition clears stays pending
 with a quiet `Condition cleared` note until an administrator resolves it. The
 People rail row keeps the roster as its destination and carries the count as a
 separate Concerns control; the masthead entry and the notification View lead
-to the same ledger.
+to the same ledger. A person record whose employee has unresolved concerns
+carries the same toned count beside the drawer's close control; it opens the
+ledger filtered to that person, with the filter named and reversible above the
+day bands. A single EOD report carries the same flag for that person's
+concerns on the report's day, so the review record names the day's exceptions
+without leaving the document.
 
 **Delivery and presence.** The drawer's seven-day Engagement section answers
 whether scheduled prompts reached the person and what they did next. A

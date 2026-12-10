@@ -29,6 +29,7 @@ import { EodStructuredReadingView } from "../EodStructuredReadingView";
 import { eodStructuredFromReport } from "../eodStructured";
 import { ScreenshotImage } from "../ScreenshotGallery";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Notice, Pill, Segmented, SelectField, TextField } from "./ui";
+import ConcernFlag from "./ConcernFlag";
 import { one, type EvidenceRow, type EvidenceResponse, type ReportsResponse, type WorkOsReportRow } from "./types";
 
 type StatusFilter = "pending_review" | "all" | "approved" | "rejected" | "draft";
@@ -194,11 +195,12 @@ export function ReportRangeControl({ from, to, onFromChange, onToChange, initial
 
 /** EOD review: the queue, the report as a structured document beside its
  * sourced evidence and interval recaps, and the decision record. */
-export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvidence, onOpenRecaps }: {
+export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
   initialReportId?: string;
   initialPersonId?: string;
   onOpenEvidence?: (personId: string) => void;
   onOpenRecaps?: () => void;
+  onOpenConcerns?: (personId: string, personName?: string | null) => void;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -274,6 +276,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
   const counts = reports.data?.counts;
   const personOptions = (people.data?.people ?? []).map((person) => ({ value: String(person.id), label: String(person.display_name ?? "Unnamed") }));
   const pendingOnly = selected?.status === "pending_review";
+  const selectedPersonId = selected?.person_id ?? selected?.person?.id ?? null;
 
   return (
     <div className="admin-grid">
@@ -366,6 +369,18 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
         onClose={() => setSelectedId(null)}
         title={selected?.person?.display_name ?? "Report"}
         subtitle={selected ? `${selected.title || `EOD report · ${formatWorkOsFullDate(selected.report_date)}`}${selected.submitted_at ? ` · submitted ${relativeTime(selected.submitted_at)}` : ""}` : undefined}
+        actions={selectedPersonId && selected ? (
+          <ConcernFlag
+            personId={selectedPersonId}
+            personName={selected.person?.display_name}
+            date={selected.report_date}
+            onOpen={() => {
+              const personId = selectedPersonId;
+              setSelectedId(null);
+              onOpenConcerns?.(personId, selected.person?.display_name);
+            }}
+          />
+        ) : null}
         width={680}
         footer={selected ? (
           <div className="admin-decision">

@@ -7,10 +7,22 @@ import { seedAdminFixtures } from "./admin/adminFixtures";
 import { adminKeys, todayIso } from "./admin/data";
 import PeoplePage from "./admin/PeoplePage";
 
-function renderRecord(detail: Record<string, unknown>) {
+function renderRecord(detail: Record<string, unknown>, concernCount?: number) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   seedAdminFixtures(client, "dense");
   client.setQueryData(adminKeys.person("p-1"), detail);
+  if (concernCount != null) {
+    client.setQueryData(adminKeys.concerns({ status: "pending", personId: "p-1", limit: "1" }), {
+      generatedAt: "2026-12-10T12:00:00.000Z",
+      status: "pending",
+      from: null,
+      to: null,
+      counts: { pending: concernCount, pendingPeople: 1, resolved: 0, filtered: concernCount },
+      pendingByKind: { late_clock_in: 0, no_clock_in_2h: 0, no_clock_in: 0, inactivity: 0, no_recap: 0, eod_missing: 0 },
+      concerns: [],
+      truncated: false,
+    });
+  }
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client },
       createElement(NotificationProvider, null,
@@ -106,6 +118,14 @@ describe("admin person record", () => {
     expect(markup).toContain("1h 30m");
     expect(markup).toContain("3 recaps · 1 reviewed");
     expect(markup).toContain("1 recap · 1 reviewed");
+  });
+
+  it("puts the person's unresolved concern count beside the drawer close control", () => {
+    const markup = renderRecord(personDetail(), 4);
+    expect(markup).toContain("admin-drawer-head-actions");
+    expect(markup).toContain("admin-concern-flag is-watch");
+    expect(markup).toContain("4 concerns");
+    expect(markup).toContain('aria-label="Open 4 unresolved concerns for Amara Okafor"');
   });
 
   it("reads observed time and recap counts from the older payload shape", () => {

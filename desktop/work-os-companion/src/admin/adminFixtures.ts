@@ -845,6 +845,34 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     adminKeys.concerns({ status: "resolved", from: isoDaysAgo(29), to: today, limit: "500" }),
     adminPreviewConcerns(state, "resolved"),
   );
+  // Record headers read a bounded person or person-day count. Seed the same
+  // scoped read so the fixture's EOD report and person drawers show their flag
+  // rather than an honest empty state that belongs to an unseeded query.
+  const scopedPending = state === "dense" ? previewPendingConcerns() : [];
+  const scopedSource = adminPreviewConcerns(state, "pending");
+  const scopedList = (rows: AdminConcernRow[]) => ({
+    ...scopedSource,
+    counts: { ...scopedSource.counts, filtered: rows.length },
+    concerns: rows.slice(0, 1),
+    truncated: rows.length > 1,
+  });
+  for (const personId of new Set(scopedPending.map((row) => row.personId))) {
+    const rows = scopedPending.filter((row) => row.personId === personId);
+    queryClient.setQueryData(adminKeys.concerns({ status: "pending", personId, limit: "1" }), scopedList(rows));
+    queryClient.setQueryData(adminKeys.concerns({ status: "pending", personId, limit: "500" }), {
+      ...scopedSource,
+      counts: { ...scopedSource.counts, filtered: rows.length },
+      concerns: rows,
+      truncated: false,
+    });
+  }
+  for (const row of scopedPending) {
+    const rows = scopedPending.filter((entry) => entry.personId === row.personId && entry.concernDate === row.concernDate);
+    queryClient.setQueryData(
+      adminKeys.concerns({ status: "pending", personId: row.personId, from: row.concernDate, to: row.concernDate, limit: "1" }),
+      scopedList(rows),
+    );
+  }
   if (state === "sparse") {
     seedSparseFixtures(queryClient, today);
     return;

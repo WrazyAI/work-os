@@ -23,6 +23,10 @@ manager version, and the raw markdown stays available behind a disclosure.
 The queue keeps one row per report: person, report date, one line of context,
 submission time. Status earns ink only when it is not the view's default.
 Drafting an EOD is a secondary action on the controls row, never the primary.
+When the report's employee has unresolved concerns for that report day, the
+record header carries one toned count beside the close control. It states the
+count in text, opens the concern ledger filtered to that person, and stays
+absent when the day has no open concern.
 
 ## Review order and range
 
