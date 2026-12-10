@@ -52,9 +52,15 @@ test("finder route validates filters and forwards only the authoritative employe
   assert.equal(options.search, "needle");
   assert.equal(options.fromDate, "2026-11-01");
   assert.equal(options.toDate, "2026-11-11");
+  const overdue = await request("view=history&status=overdue&completed=false");
+  assert.equal(overdue.status, 200);
+  const overdueOptions = calls[1][3] as Record<string, unknown>;
+  assert.equal(overdueOptions.finderStatus, "overdue");
+  assert.equal(overdueOptions.completed, "false");
+  assert.equal(overdueOptions.sortDate, "2026-11-11");
   rejected = true;
   assert.equal((await request("view=history&status=all")).status, 401);
-  assert.equal(calls.length, 1);
+  assert.equal(calls.length, 2);
 });
 
 test("finder SQL intersects state/text/date before paging and keeps tenant and parent boundaries", async () => {

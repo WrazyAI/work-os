@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIVITY_INTERVAL_ENSURE_TIMEOUT_MS, ACTIVITY_INTERVALS_PAGE_SIZE, activityIntervalDecisionBody, activityIntervalsUrl, dashboardInsightsUrl, latestActivityIntervalUrl, openTaskCountUrl } from "./workOsQueries";
+import { ACTIVITY_INTERVAL_ENSURE_TIMEOUT_MS, ACTIVITY_INTERVALS_PAGE_SIZE, activityIntervalDecisionBody, activityIntervalsUrl, dashboardInsightsUrl, latestActivityIntervalUrl, openTaskCountUrl, taskHistoryUrl } from "./workOsQueries";
 import { deliverActivityIntervalPrompt, taskFinderQueryOptions, updateTaskHistoryPages } from "./workOsQueries";
 import { workOsKeys } from "./queryClient";
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
@@ -19,6 +19,26 @@ it("delivers only a settled recap and sends its exact observed slot", async () =
   expect(bodies, "a transport timeout must not claim a later slot").toEqual([{ expectedSlot: slot }]);
   await deliverActivityIntervalPrompt({ status: "ready", slot, mayAdvance: true }, "older-nudge", "2026-11-12T14:00:00Z");
   expect(bodies).toHaveLength(1);
+});
+
+it("builds the overdue history view through the finder status", () => {
+  const url = new URL(taskHistoryUrl({
+    view: "history",
+    currentDate: "2026-12-10",
+    sort: { key: "due", direction: "desc" },
+    status: "overdue",
+    openOnly: true,
+    search: "needle",
+    fromDate: "2026-12-01",
+    toDate: "2026-12-10",
+  }), "https://fixture.invalid");
+  expect(url.pathname).toBe("/api/work-os/me/tasks");
+  expect(url.searchParams.get("view")).toBe("history");
+  expect(url.searchParams.get("status")).toBe("overdue");
+  expect(url.searchParams.get("completed")).toBe("false");
+  expect(url.searchParams.get("sortDate")).toBe("2026-12-10");
+  expect(url.searchParams.get("search")).toBe("needle");
+  expect(url.searchParams.has("excludeToday")).toBe(false);
 });
 
 describe("task finder query", () => {
