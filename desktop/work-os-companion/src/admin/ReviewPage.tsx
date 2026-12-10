@@ -1,6 +1,6 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, ArrowUpRight, Camera, Check, ChevronDown, FileCheck2, FilePlus2, FileText, Filter, Github, ScrollText, Video, X, type LucideIcon } from "lucide-react";
+import { Activity, ArrowUpRight, Camera, Check, ChevronDown, FileCheck2, FilePlus2, Filter, ScrollText, X, type LucideIcon } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsFullDate } from "../dateFormat";
 import {
@@ -25,6 +25,7 @@ import {
 } from "./data";
 import { parseEodMarkdown, eodMetricFacts, eodSnippet } from "./eod";
 import EodSectionIcon from "../EodSectionIcon";
+import { EodEvidenceIcon } from "../EodEvidenceIcon";
 import { EodStructuredReadingView } from "../EodStructuredReadingView";
 import { eodStructuredFromReport } from "../eodStructured";
 import { ScreenshotImage } from "../ScreenshotGallery";
@@ -381,7 +382,8 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
             }}
           />
         ) : null}
-        width={680}
+        width={720}
+        backdropClassName="eod-admin-report-backdrop"
         footer={selected ? (
           <div className="admin-decision">
             <TextField label="Notes for the employee" value={notes} onChange={setNotes} ariaLabel="Manager notes" placeholder="What to keep, what to change" />
@@ -556,7 +558,7 @@ function ReportEvidencePanel({ personId, date }: { personId: string; date: strin
                   </button>
                 ) : (
                   <span className="admin-evidence-thumb is-empty">
-                    {row.source === "loom" ? <Video size={15} aria-hidden /> : row.source === "github" ? <Github size={15} aria-hidden /> : row.source === "nifty" ? <FileText size={15} aria-hidden /> : <Camera size={15} aria-hidden />}
+                    <EodEvidenceIcon source={row.source} />
                   </span>
                 )}
                 <span className="admin-evidence-copy">
@@ -636,34 +638,58 @@ function ReportBody({ report, onOpenEvidence, onOpenRecaps }: { report: WorkOsRe
       </ul>
     </div>
   );
+  const context = <>
+    <div className="admin-chips">
+      {!structuredReport ? <Pill tone={reportTone(report.status)}>{statusLabel(report.status)}</Pill> : null}
+      {facts.map((fact) => <Pill key={fact.label}>{fact.label}: {fact.value}</Pill>)}
+      {report.manager_notes ? <Pill tone="info">Notes on record</Pill> : null}
+    </div>
+    {document.meta.length ? (
+      <div className="admin-kv-grid">
+        {document.meta.map((meta) => (
+          <div className="admin-kv" key={meta.label}><span>{meta.label}</span><b>{meta.value}</b></div>
+        ))}
+      </div>
+    ) : null}
+  </>;
 
   return (
     <div className="admin-grid admin-drawer-grid">
-      <div className="admin-chips">
-        <Pill tone={reportTone(report.status)}>{statusLabel(report.status)}</Pill>
-        {facts.map((fact) => <Pill key={fact.label}>{fact.label}: {fact.value}</Pill>)}
-        {report.manager_notes ? <Pill tone="info">Notes on record</Pill> : null}
-      </div>
-      {report.person_id && onOpenEvidence ? (
-        <div className="admin-drawer-quick">
-          <AdminButton variant="secondary" icon={ArrowUpRight} onClick={() => onOpenEvidence(report.person_id!)}>
-            More Evidence
-          </AdminButton>
-        </div>
-      ) : null}
-
-      {document.meta.length ? (
+      {structuredReport ? (
+        <EodStructuredReadingView report={structuredReport} variant="admin" status={report.status} />
+      ) : <>
+        {context}
         <section className="admin-block">
-          <div className="admin-kv-grid">
-            {document.meta.map((meta) => (
-              <div className="admin-kv" key={meta.label}><span>{meta.label}</span><b>{meta.value}</b></div>
-            ))}
-          </div>
+          {document.sections.map((section) => section.key === "evidence" ? (
+            <details className="eod-submitted-source" key={section.heading}>
+              <summary><EodEvidenceIcon source="evidence" /> {section.heading} <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
+              {renderEodSection(section)}
+            </details>
+          ) : renderEodSection(section))}
         </section>
-      ) : null}
+      </>}
+
+      <section className="admin-block admin-drawer-accordions">
+        <AdminAccordion title="Sourced evidence" icon={Camera}>
+          <ReportEvidencePanel personId={report.person_id ?? ""} date={report.report_date} />
+          {report.person_id && onOpenEvidence ? (
+            <div className="admin-drawer-quick">
+              <AdminButton variant="secondary" icon={ArrowUpRight} onClick={() => onOpenEvidence(report.person_id!)}>
+                More Evidence
+              </AdminButton>
+            </div>
+          ) : null}
+        </AdminAccordion>
+        <AdminAccordion title="Interval recaps" icon={Activity}>
+          <ReportRecapsPanel personId={report.person_id ?? ""} date={report.report_date} onOpenRecaps={onOpenRecaps} />
+        </AdminAccordion>
+      </section>
 
       <section className="admin-block">
-        {structuredReport ? <EodStructuredReadingView report={structuredReport} variant="admin" /> : document.sections.map(renderEodSection)}
+        {structuredReport && (facts.length || report.manager_notes || document.meta.length) ? <details className="eod-submitted-source">
+          <summary><ScrollText size={16} aria-hidden /> Report context <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
+          {context}
+        </details> : null}
         {document.appendix.length ? (
           <details className="admin-report-appendix">
             <summary>
@@ -673,15 +699,6 @@ function ReportBody({ report, onOpenEvidence, onOpenRecaps }: { report: WorkOsRe
           </details>
         ) : null}
         {document.closing ? <p className="admin-quiet">{document.closing}</p> : null}
-      </section>
-
-      <section className="admin-block admin-drawer-accordions">
-        <AdminAccordion title="Sourced evidence" icon={Camera}>
-          <ReportEvidencePanel personId={report.person_id ?? ""} date={report.report_date} />
-        </AdminAccordion>
-        <AdminAccordion title="Interval recaps" icon={Activity}>
-          <ReportRecapsPanel personId={report.person_id ?? ""} date={report.report_date} onOpenRecaps={onOpenRecaps} />
-        </AdminAccordion>
       </section>
 
       <details className="admin-details">

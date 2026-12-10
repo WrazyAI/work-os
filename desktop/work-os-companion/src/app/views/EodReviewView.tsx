@@ -129,18 +129,19 @@ export function EodReviewView({
   const structuredReview = eodStructuredFromReport(reviewDay?.report);
   return <main className="page">
     {eodDate && !eodSubmitted && !reviewSubmittedStatus && <div className="eod-day-context"><button type="button" onClick={onClearEodDate}><ArrowLeft size={14} /> Back to today</button><span>EOD for {formatWorkOsDate(eodDate)}.</span></div>}
-    {eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} />
-      : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body="The day's recorded work is unavailable right now. Check your connection and try again." /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
-        : reviewDay?.report && !detailsReady && !eodSubmitted ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
-        : reviewSubmittedStatus && !eodSubmitted && !eodLanding ? <EodSubmittedReport
-            status={reviewSubmittedStatus}
-            markdown={reviewDay?.report?.markdown}
-            report={reviewDay?.report}
-            date={reviewDay?.shiftDate ?? ""}
-            onAllEods={onShowAllEods}
-            onToday={() => { onClearEodDate(); onOpenView("day"); }}
-          />
-        : eodGate && !eodSubmitted ? <section className="panel"><Empty
+    {reviewSubmittedStatus && !(eodSubmitted && eodQueued) && (detailsReady || eodSubmitted) && (!eodLanding || eodSubmitted) ? <EodSubmittedReport
+             status={reviewSubmittedStatus}
+             markdown={reviewDay?.report?.submitted_markdown ?? reviewDay?.report?.markdown}
+             report={reviewDay?.report}
+             date={reviewDay?.shiftDate ?? ""}
+             focusReceipt={eodSubmitted}
+             onAllEods={eodSubmitted ? onResetSubmitted : onShowAllEods}
+             onToday={() => { if (eodSubmitted) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
+           />
+         : eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} />
+         : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body="The day's recorded work is unavailable right now. Check your connection and try again." /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
+         : reviewDay?.report && !detailsReady && !eodSubmitted ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
+         : eodGate && !eodSubmitted ? <section className="panel"><Empty
             title={eodGate.gate === "no_tasks" ? "No tasks submitted for this day" : "No work activity recorded"}
             body={eodGate.detail}
           /><div className="today-actions"><button onClick={() => onOpenView("tasks")}>Open Tasks <ChevronRight size={14} /></button><button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</button></div></section>

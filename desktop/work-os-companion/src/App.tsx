@@ -3452,11 +3452,12 @@ export default function App() {
       return;
     }
     void act("report.submit", async () => {
-      const result = await sendOrQueue(`/api/work-os/reports/${encodeURIComponent(reportId)}/submit`, "PATCH", { markdown, submission_idempotency_key: idempotencyKey }) as { queued?: boolean } | null;
+      const result = await sendOrQueue(`/api/work-os/reports/${encodeURIComponent(reportId)}/submit`, "PATCH", { markdown, submission_idempotency_key: idempotencyKey }) as { queued?: boolean; report?: NonNullable<DayData["report"]> } | null;
       // A queued write has not reached the server: the confirmation says so
       // instead of claiming the report is already with the manager, and the
       // action's queued handling keeps the notification honest too.
       const queued = Boolean(result?.queued);
+      if (!queued && result?.report) applyReportToDay(eodDate, result.report);
       setEodQueued(queued);
       finish();
       if (queued) return { queued: true } as const;
@@ -3483,6 +3484,7 @@ export default function App() {
     if (!reportId) throw new Error("The report is not ready to submit.");
     const result = await submitStructuredEod(reportId, input, idempotencyKey);
     const queued = result.queued === true;
+    if (!queued && result.report) applyReportToDay(eodDate, result.report as NonNullable<DayData["report"]>);
     setEodQueued(queued);
     setEodSubmitted(true);
     invalidateOutstandingEods();
@@ -6225,7 +6227,7 @@ export default function App() {
         onStructuredSummary={writeStructuredSummary}
         onStructuredSubmit={submitStructuredComposition}
         onReloadStructured={reloadStructuredReport}
-        onResetSubmitted={() => { setEodSubmitted(false); setEodDate(null); setEodLanding(true); }}
+        onResetSubmitted={() => { setEodSubmitted(false); setEodQueued(false); setEodDate(null); setEodLanding(true); }}
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}

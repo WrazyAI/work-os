@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Submitted EODs open on a readable day summary, with work updates up front and evidence tucked behind labeled source icons.
+
 ## 0.5.65 — 2026-12-11
 
 - Find the tasks, EOD reports, and Otto memories waiting for you in the sidebar.

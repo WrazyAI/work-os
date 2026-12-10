@@ -1,13 +1,11 @@
-import { useState, type ReactNode } from "react";
-import { ArrowRight, Check, ChevronDown, CircleDashed, ExternalLink, Lock, Video } from "lucide-react";
+import { useId, type ReactNode } from "react";
+import { ArrowRight, Check, ChevronDown, CircleDashed, ExternalLink, Lock } from "lucide-react";
 import { formatWorkOsFullDate } from "./dateFormat";
+import { EodEvidenceIcon } from "./EodEvidenceIcon";
 import type { EodEvidenceGroup, EodStructuredReport } from "./eodStructured";
+import "./styles/eod-reader.css";
 
-function sourceLabel(group: EodEvidenceGroup): string {
-  return group.label || group.source;
-}
-
-function statusLabel(status: string | null | undefined): string | null {
+function statusLabel(status: string | null): string | null {
   if (status === "approved") return "Approved";
   if (status === "pending_review" || status === "submitted") return "Pending review";
   if (status === "rejected") return "Changes requested";
@@ -26,18 +24,42 @@ function Section({ icon, title, lines }: { icon: ReactNode; title: string; lines
     <section className="eod-reading-section">
       <header>
         <span className="eod-reading-section-icon">{icon}</span>
-        <strong>{title}</strong>
+        <h4>{title}</h4>
         <span className="eod-reading-section-count">{lines.length}</span>
       </header>
-      <div className="eod-reading-section-body">
-        {lines.length ? <ul>{lines.map((line, index) => <li key={`${line}-${index}`}>{line}</li>)}</ul> : <p>No line was written.</p>}
-      </div>
+      {lines.length ? <ul>{lines.map((line, index) => <li key={`${line}-${index}`}>{line}</li>)}</ul> : <p>No entry recorded.</p>}
     </section>
   );
 }
 
-/** Read-only structured EOD for the employee's submitted view and the admin
- * review. The composer owns edits; this view never exposes one. */
+function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
+  const count = group.items.length;
+  return (
+    <details className="eod-reading-source">
+      <summary>
+        <EodEvidenceIcon source={group.source} />
+        <span className="eod-reading-source-label">{group.label || group.source}</span>
+        <small>{count} {count === 1 ? "record" : "records"}</small>
+        <ChevronDown size={14} className="eod-reading-chevron" aria-hidden />
+      </summary>
+      {count ? <ul className="eod-reading-records">
+        {group.items.map((item) => {
+          const time = formatAt(item.at);
+          return <li key={item.id}>
+            <div>
+              {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={12} aria-hidden /></a> : <strong>{item.title}</strong>}
+              {item.summary ? <p>{item.summary}</p> : null}
+              {item.meta ? <small>{item.meta}</small> : null}
+            </div>
+            {time && item.at ? <time dateTime={item.at}>{time}</time> : null}
+          </li>;
+        })}
+      </ul> : <p className="eod-reading-empty">No records from this source.</p>}
+    </details>
+  );
+}
+
+/** The employee receipt and admin review share the filed content and provenance. */
 export function EodStructuredReadingView({
   report,
   variant = "admin",
@@ -53,7 +75,7 @@ export function EodStructuredReadingView({
   status?: string | null;
   fullRecord?: ReactNode;
 }) {
-  const [openSource, setOpenSource] = useState<string | null>(report.evidence[0]?.source ?? null);
+  const id = useId();
   const summaryOwner = report.summarySource === "assembled"
     ? report.summaryLead
       ? variant === "employee" ? "Assembled from your entries and recorded activity" : "Assembled from the employee's entries and recorded activity"
@@ -62,7 +84,6 @@ export function EodStructuredReadingView({
       ? variant === "employee" ? "Otto · written from your entries and recorded activity" : "Otto · written from the employee's entries and recorded activity"
       : variant === "employee" ? "Summary from your report" : "Summary from the employee's report";
   const statusText = statusLabel(status);
-  const openGroup = report.evidence.find((group) => group.source === openSource) ?? null;
 
   return (
     <div className="eod-reading" data-variant={variant}>
@@ -71,56 +92,45 @@ export function EodStructuredReadingView({
         {date ? <span>{formatWorkOsFullDate(date)}</span> : null}
         {statusText ? <span>{statusText}</span> : null}
       </div> : null}
-
-      <section className="eod-reading-summary" aria-labelledby="eod-reading-summary-title">
+      <section className="eod-reading-summary" aria-labelledby={`${id}-summary`}>
         <header>
-          <span className="eod-reading-eyebrow">Summary</span>
-          <h3 id="eod-reading-summary-title" className="eod-reading-summary-title">{summaryOwner}</h3>
+          <h3 id={`${id}-summary`}>Day summary</h3>
+          {summaryOwner && report.summary ? <span>{summaryOwner}</span> : null}
         </header>
         <p>{report.summary || "No summary was written."}</p>
       </section>
 
-      <div className="eod-reading-sections">
-        <Section icon={<Check size={12} aria-hidden />} title="Completed" lines={report.completed} />
-        <Section icon={<CircleDashed size={12} aria-hidden />} title="In progress" lines={report.inProgress} />
-        <Section icon={<ArrowRight size={12} aria-hidden />} title="Next" lines={report.next} />
+      <div className="eod-reading-body">
+        <section className="eod-reading-entries" aria-labelledby={`${id}-entries`}>
+          <h3 id={`${id}-entries`}>Work update</h3>
+          <Section icon={<Check size={15} aria-hidden />} title="Completed" lines={report.completed} />
+          <Section icon={<CircleDashed size={15} aria-hidden />} title="In progress" lines={report.inProgress} />
+          <Section icon={<ArrowRight size={15} aria-hidden />} title="Next" lines={report.next} />
+        </section>
+
+        <section className="eod-reading-evidence" aria-labelledby={`${id}-evidence`}>
+          <header>
+            <h3 id={`${id}-evidence`}>Recorded evidence</h3>
+            <span><Lock size={12} aria-hidden /> Read-only</span>
+          </header>
+          {report.evidence.length ? (
+            <div className="eod-reading-sources">
+              {report.evidence.map((group) => <EvidenceSource key={group.source} group={group} />)}
+            </div>
+          ) : <p className="eod-reading-empty">No evidence was recorded for this report.</p>}
+          {report.loomUrl ? <details className="eod-reading-source eod-reading-attachment">
+            <summary>
+              <EodEvidenceIcon source="loom" />
+              <span className="eod-reading-source-label">Loom recording attached</span>
+              <ChevronDown size={14} className="eod-reading-chevron" aria-hidden />
+            </summary>
+            <div className="eod-reading-attachment-body">
+              <small>{variant === "employee" ? "Added by you" : "Added by the employee"}</small>
+              <a href={report.loomUrl} target="_blank" rel="noreferrer">Open recording <ExternalLink size={12} aria-hidden /></a>
+            </div>
+          </details> : null}
+        </section>
       </div>
-
-      {report.loomUrl ? <a className="eod-reading-loom" href={report.loomUrl} target="_blank" rel="noreferrer">
-        <Video size={18} aria-hidden />
-        <span><strong>Loom recording attached</strong><small>{report.loomUrl.replace(/^https:\/\/(?:www\.)?loom\.com\/share\//, "loom.com/share/")}</small></span>
-        <ExternalLink size={12} aria-hidden />
-      </a> : null}
-
-      <section className="eod-reading-evidence" aria-labelledby="eod-reading-evidence-title">
-        <header>
-          <div>
-            <span className="eod-reading-eyebrow">Recorded</span>
-            <h3 id="eod-reading-evidence-title" className="eod-reading-evidence-title">Evidence</h3>
-          </div>
-          <span className="eod-reading-lock"><Lock size={10} aria-hidden /> Immutable · system-recorded</span>
-        </header>
-        {report.evidence.length ? <>
-          <div className="eod-reading-sources" role="group" aria-label="Evidence sources">
-            {report.evidence.map((group) => <button key={group.source} type="button" aria-expanded={openSource === group.source} onClick={() => setOpenSource((current) => current === group.source ? null : group.source)}>
-              {sourceLabel(group)} <b>{group.items.length}</b><ChevronDown size={11} aria-hidden />
-            </button>)}
-          </div>
-          {openGroup ? <div className="eod-reading-evidence-panel" aria-label={`${sourceLabel(openGroup)} evidence`}>
-            <header><strong>{openGroup.items.length} {openGroup.items.length === 1 ? "record" : "records"}</strong><span>Read-only</span></header>
-            <ul>
-              {openGroup.items.map((item) => <li key={item.id}>
-                <div>
-                  {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={10} aria-hidden /></a> : <strong>{item.title}</strong>}
-                  {item.summary ? <p>{item.summary}</p> : null}
-                  {item.meta ? <small>{item.meta}</small> : null}
-                </div>
-                {item.at ? <time dateTime={item.at}>{formatAt(item.at)}</time> : null}
-              </li>)}
-            </ul>
-          </div> : null}
-        </> : <p className="eod-reading-empty">No evidence was attached to this report.</p>}
-      </section>
 
       {fullRecord}
     </div>

@@ -70,12 +70,12 @@ that scrolls away:
   the checked animation on its completed frame, one line of outcome copy, and a
   single `OK`. There is no close glyph, no second action, and no auto-dismiss;
   `OK`, Escape, or a press outside the card dismisses it.
-- The EOD keeps the page. The submitted state embeds the same animation where
-  the report was, with the outcome copy and `All EODs` at the top-left returning
-  to the EOD list; it stays until the employee leaves it. Reopening a submitted
-  or approved report later shows the same confirmation above the read-only day
-  edition, with `All EODs` and `Return to today`; the report is never presented
-  as an editable draft again.
+- The EOD keeps the page. Once the server confirms submission, a compact
+  receipt with the same animation sits above the filed, read-only day edition.
+  Focus moves to the confirmation heading. `All EODs` returns to the list and
+  `Return to today` returns to the workday. Reopening a submitted or approved
+  report uses the same reader. A queued submission keeps its separate
+  on-device receipt until delivery is confirmed.
 - The animation plays exactly once and parks on the completed check. The source
   art fades its check out over the final frames, so the completed state is the
   held frame — never the faded tail. Under reduced motion the completed frame
