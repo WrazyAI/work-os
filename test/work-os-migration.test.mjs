@@ -84,6 +84,7 @@ const migrations = [
     "supabase/migrations/0087_work_timebot_reopened_activity.sql",
     "supabase/migrations/0088_work_payroll_usage_attestation.sql",
     "supabase/migrations/0089_work_engagement_telemetry.sql",
+    "supabase/migrations/0091_work_admin_concerns.sql",
   ];
 
 test("Work OS companion migration is complete and idempotent", async () => {
@@ -114,6 +115,7 @@ test("Work OS companion migration is complete and idempotent", async () => {
     "work_sessions", "work_daily_plans", "work_daily_plan_items", "work_daily_plan_builds", "work_session_events", "work_task_day_events",
     "work_activity_intervals", "work_activity_interval_evidence",
     "work_engagement_events", "work_companion_presence", "work_notification_reads",
+    "work_admin_concerns", "work_admin_concern_acknowledgements",
   ];
   const tables = await db.query(`
     select table_name from information_schema.tables

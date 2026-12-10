@@ -30,6 +30,7 @@
     "./ui/WorkArrangementFields": "./src/ui/WorkArrangementFields.tsx",
     "./ui/ArrangementReview": "./src/ui/ArrangementReview.tsx",
     "./eod-structured": "./src/eod-structured.ts",
-    "./engagement": "./src/engagement.ts"
+    "./engagement": "./src/engagement.ts",
+    "./admin-concerns": "./src/admin-concerns.ts"
   }
 }

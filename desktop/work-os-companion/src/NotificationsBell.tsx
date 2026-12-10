@@ -25,14 +25,14 @@ import { MASCOT } from "./mascot";
 import { MascotMark } from "./chat/MascotMark";
 import { renderViewportSurface } from "./viewportSurface";
 import { eodNotificationKey } from "@wrazy/work-os-shared/engagement";
+import { concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { notificationsBadgeCount, overdueSummary, unreadBellCount } from "./notificationsLogic";
 import {
   adminNotificationActivity,
-  adminNotificationDecisionCount,
   adminNotificationDecisions,
   adminNotificationPulse,
 } from "./admin/adminNotificationModel";
-import type { AdminOverview, AdminSection, AdminSectionFocus } from "./admin/types";
+import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus } from "./admin/types";
 import type { OutstandingEodDay, OutstandingEodStatus } from "./types";
 
 export const OUTSTANDING_STATUS_META: Record<OutstandingEodStatus, { label: string; className: string }> = {
@@ -50,6 +50,15 @@ export type AdminNotificationFeed = {
   error: string | null;
   onRetry: () => void;
   onNavigate: (section: AdminSection, focus?: AdminSectionFocus) => void;
+  /** One aggregate concern row. The row is unread only when a concern arrived
+   * after this administrator's last acknowledgement. */
+  concerns?: AdminConcernSummary | null;
+  concernsLoading?: boolean;
+  concernsError?: string | null;
+  onRetryConcerns?: () => void;
+  /** Acknowledge through the latest concern instant the panel displayed, so a
+   * concern that arrived during the click remains unread. */
+  onAcknowledgeConcerns?: (through: string | null) => void;
 };
 
 function weekdayLabel(date: string) {
@@ -155,7 +164,14 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     ? unreadBellCount({ memory: memoryKeys ?? [], recap: recapKey ?? null, overdue: overdueKeys ?? [], eod: eodKeys ?? [] }, readKeys ?? new Set<string>())
     : notificationsBadgeCount({ memoryCandidates, recapReady: !!recap, overdueTasks, outstandingEodDays: days.length });
   const hasEmployeeItems = memoryCandidates > 0 || !!recap || overdueTasks > 0 || days.length > 0;
-  const adminCount = adminNotificationDecisionCount(admin?.overview);
+  // The immediate EOD concern replaces the broader 7-day backlog row in the
+  // bell, so one missing report is not counted twice. The Overview page keeps
+  // the full backlog record.
+  const adminDecisions = admin?.overview ? adminNotificationDecisions(admin.overview) : [];
+  const suppressEodBacklog = (admin?.concerns?.pendingByKind.eod_missing ?? 0) > 0;
+  const visibleAdminDecisions = adminDecisions.filter((decision) => !(suppressEodBacklog && decision.code === "eod_outstanding"));
+  const adminCount = visibleAdminDecisions.reduce((total, decision) => total + decision.count, 0)
+    + (admin?.concerns?.unread ?? 0);
   const showTabs = Boolean(admin);
   const activeTab = showTabs ? tab : "employee";
   // While the panel is open the badge follows the audience being read; when it
@@ -398,14 +414,48 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
         <button type="button" onClick={admin.onRetry}><RefreshCw size={14} /> Try again</button>
       </div>;
     }
-    const decisions = adminNotificationDecisions(admin.overview);
+    const decisions = visibleAdminDecisions;
     const pulse = adminNotificationPulse(admin.overview);
     const activity = adminNotificationActivity(admin.overview);
+    const concerns = admin.concerns;
+    const concernUnread = concerns?.unread ?? 0;
+    const concernCopy = concerns?.notification;
+    const acknowledgeConcerns = () => admin.onAcknowledgeConcerns?.(concerns?.latestPendingAt ?? null);
     return <>
       {admin.error && <div className="notifications-notice is-inline" role="status">
         <span>{admin.error} Showing the last workspace record.</span>
         <button type="button" onClick={admin.onRetry}><RefreshCw size={13} /> Retry</button>
       </div>}
+      {admin.concernsError ? <div className="notifications-notice is-inline" role="status">
+        <span>{admin.concernsError}</span>
+        {admin.onRetryConcerns ? <button type="button" onClick={admin.onRetryConcerns}><RefreshCw size={13} /> Retry</button> : null}
+      </div> : null}
+      {concerns && concerns.counts.pending > 0 && concernUnread > 0 ? <section className="notifications-section" aria-label="Employee concerns">
+        <span className="notifications-section-title">Employee concerns</span>
+        <ul className="notifications-list">
+          <li>
+            <div className="notifications-row notifications-concern-row is-unread">
+              <span className={`notifications-lead is-${concernTone(concerns.counts.pending) === "alert" ? "error" : "warn"}`} aria-hidden="true"><ShieldAlert size={16} /></span>
+              <span className="notifications-row-main">
+                <span className="notifications-row-title">
+                  {concernCopy?.title ?? `${concerns.counts.pending} unresolved employee concern${concerns.counts.pending === 1 ? "" : "s"}`}
+                </span>
+                <span className="notifications-row-meta">{concernCopy?.body ?? "Open People to review them."}</span>
+              </span>
+              <span className="notifications-concern-actions">
+                <button type="button" className="notifications-row-action" onClick={() => {
+                  acknowledgeConcerns();
+                  admin.onNavigate("people", {
+                    peopleView: "concerns",
+                    ...(concerns.counts.pending === 1 && concerns.latest ? { concernId: concerns.latest.id } : {}),
+                  });
+                }}>View</button>
+                <button type="button" className="notifications-concern-dismiss" onClick={acknowledgeConcerns}>Dismiss</button>
+              </span>
+            </div>
+          </li>
+        </ul>
+      </section> : null}
       <section className="notifications-section" aria-label="Needs your decision">
         <span className="notifications-section-title">Needs your decision</span>
         {decisions.length ? <ul className="notifications-list">{decisions.map((decision) => <li key={decision.id}>

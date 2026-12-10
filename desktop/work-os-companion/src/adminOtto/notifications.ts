@@ -13,6 +13,19 @@ export function recapArrivalCopy(count: number): { title: string; body: string }
   };
 }
 
+/** Notification copy for an employee concern batch. Count-only: the person's
+ * name and the concern detail belong to the in-app card and ledger, never a
+ * lock-screen toast. */
+export function concernArrivalCopy(count: number): { title: string; body: string } {
+  const safe = Math.max(1, Math.trunc(count));
+  return {
+    title: "Employee concerns need attention",
+    body: safe === 1
+      ? "1 unresolved concern is waiting in People."
+      : `${safe} unresolved concerns are waiting in People.`,
+  };
+}
+
 /** Notification copy for a submitted EOD report. It names the decision, never
  * the person: the name belongs to the in-app card, not a lock-screen toast. */
 export function eodArrivalCopy(count: number): { title: string; body: string } {

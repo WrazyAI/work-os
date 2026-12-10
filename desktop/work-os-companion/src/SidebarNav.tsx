@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import wordmark from "./assets/work-os-mark.png";
 import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
+import { concernTone, type ConcernTone } from "@wrazy/work-os-shared/admin-concerns";
 import type { AdminSection } from "./admin/types";
 
 export type SidebarView = "day" | "tasks" | "review" | "insights" | "evidence" | "settings";
@@ -44,6 +45,10 @@ export type SidebarNavProps = {
    * opens the bundled changelog. The employee rail reaches it from Settings,
    * so it never passes this. */
   onWhatsNew?: (() => void) | undefined;
+  /** Administration only: unresolved employee concerns. The People row keeps
+   * its roster destination; the count is its own Concerns entry. */
+  concernCount?: number;
+  onOpenConcerns?: (() => void) | undefined;
 };
 
 type Destination = {
@@ -133,6 +138,7 @@ function SidebarRow({
   hint,
   onClick,
   className = "",
+  badge,
 }: {
   icon: LucideIcon;
   label: string;
@@ -141,25 +147,46 @@ function SidebarRow({
   hint?: string | undefined;
   onClick?: () => void;
   className?: string;
+  badge?: {
+    count: number;
+    tone: ConcernTone;
+    label: string;
+    onOpen?: (() => void) | undefined;
+  } | undefined;
 }) {
   return (
-    <button
-      type="button"
-      data-sidebar-row
-      data-sidebar-nav-option
-      data-label={label}
-      title={hint ? `${label} (${hint})` : label}
-      aria-label={label}
-      aria-current={active ? "page" : undefined}
-      className={`sidebar-row ${active ? "active" : ""} ${className}`}
-      onClick={onClick}
-    >
-      <span className="sidebar-row-icon"><Icon size={18} strokeWidth={1.85} /></span>
-      <span className="sidebar-row-copy">
-        <span className="sidebar-row-copy-full">{label}</span>
-        <span className="sidebar-row-copy-short" aria-hidden="true">{shortLabel ?? label}</span>
-      </span>
-    </button>
+    <div className={`sidebar-row-shell ${className}`} data-sidebar-row>
+      <button
+        type="button"
+        data-sidebar-nav-option
+        data-label={label}
+        title={hint ? `${label} (${hint})` : label}
+        aria-label={label}
+        aria-current={active ? "page" : undefined}
+        className={`sidebar-row ${active ? "active" : ""}`}
+        onClick={onClick}
+      >
+        <span className="sidebar-row-icon"><Icon size={18} strokeWidth={1.85} /></span>
+        <span className="sidebar-row-copy">
+          <span className="sidebar-row-copy-full">{label}</span>
+          <span className="sidebar-row-copy-short" aria-hidden="true">{shortLabel ?? label}</span>
+        </span>
+      </button>
+      {badge && badge.count > 0 ? (
+        <button
+          type="button"
+          className={`sidebar-concern-badge is-${badge.tone}`}
+          aria-label={badge.label}
+          title={badge.label}
+          onClick={(event) => {
+            event.stopPropagation();
+            badge.onOpen?.();
+          }}
+        >
+          {badge.count > 99 ? "99+" : badge.count}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -284,6 +311,8 @@ export default function SidebarNav({
   onSwitchWorkspace,
   switchLabel,
   onWhatsNew,
+  concernCount = 0,
+  onOpenConcerns,
 }: SidebarNavProps) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -431,7 +460,20 @@ export default function SidebarNav({
           <nav className="sidebar-navigation" aria-label="Work OS administration">
             <SidebarGlideGroup className="nav-group nav-core">
               {primary.map(({ id, label, shortLabel, icon: Icon }) => (
-                <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} onClick={() => navigate(id)} />
+                <SidebarRow
+                  key={id}
+                  icon={Icon}
+                  label={label}
+                  shortLabel={shortLabel}
+                  active={activeId === id}
+                  onClick={() => navigate(id)}
+                  badge={id === "people" && concernCount > 0 ? {
+                    count: concernCount,
+                    tone: concernTone(concernCount),
+                    label: `Open ${concernCount} unresolved employee concern${concernCount === 1 ? "" : "s"}`,
+                    onOpen: onOpenConcerns,
+                  } : undefined}
+                />
               ))}
             </SidebarGlideGroup>
             <SidebarGlideGroup className="nav-group nav-context">

@@ -163,6 +163,27 @@ describe("reviewed recap attention", () => {
   });
 });
 
+describe("employee concern attention", () => {
+  const item: AdminAttentionItem = {
+    id: "concerns:2026-11-18T17:00:00.000Z",
+    kind: "concerns",
+    count: 3,
+    title: "3 unresolved employee concerns",
+    body: "2 teammates · 1 late clock-in · 1 missed shift · 1 missing EOD",
+    section: "people",
+    personId: null,
+    at: "2026-11-18T17:00:00.000Z",
+  };
+
+  it("names the aggregate count and the People destination", () => {
+    expect(adminAttentionActionLabel(item)).toBe("View concerns");
+    const event = adminAttentionEvent({ userId: "u", organizationId: "o", mode: "admin" }, 2, item);
+    expect(event.item).toMatchObject({ kind: "concerns", section: "people", count: 3 });
+    expect(parseAdminAttentionEvent(event)?.item?.kind).toBe("concerns");
+    expect(parseAdminAttentionEvent(event)?.item?.section).toBe("people");
+  });
+});
+
 describe("admin attention dismissal", () => {
   const item: AdminAttentionItem = {
     id: "eod:2026-11-18T16:30:00.000Z", kind: "eod_submitted", count: 1,

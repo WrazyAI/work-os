@@ -22,7 +22,9 @@ export function AdminAttentionBubble({
   const title = otherWorkspace ? "Admin notifications" : item.title;
   const body = otherWorkspace && item.kind === "eod_submitted"
     ? item.count === 1 ? "A teammate submitted an EOD." : `${item.count} EOD reports were submitted.`
-    : item.body;
+    : otherWorkspace && item.kind === "concerns"
+      ? item.count === 1 ? "1 employee concern needs attention." : `${item.count} employee concerns need attention.`
+      : item.body;
   const copy = <><strong>{title}</strong><span>{body}</span></>;
   return (
     <div className={`${compact ? "avatar-prompt-bubble" : "avatar-workspace-notice"} avatar-admin-attention-bubble is-${item.kind}`} data-admin-attention={item.kind}>
