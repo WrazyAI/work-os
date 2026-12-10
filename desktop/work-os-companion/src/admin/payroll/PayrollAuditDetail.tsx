@@ -195,6 +195,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     setReviewFinding(finding);
   };
   const closeReview = () => {
+    if (decide.isPending) return;
     decide.reset();
     setReviewFinding(null);
   };
@@ -313,11 +314,20 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     // tab press there should bring its view into view, not leave it below the
     // fold; in the wide layout the cover stays put.
     const belowFold = rect ? rect.top > containerTop + viewport * 0.6 : false;
+    const shouldScroll = stuck || belowFold;
     setView(id);
-    if (!stuck && !belowFold) return;
+    if (!shouldScroll) return;
     window.requestAnimationFrame(() => {
       document.getElementById(id)?.scrollIntoView({ block: "start" });
     });
+  };
+  // The fact buttons live inside the Hours panel, so switching views unmounts
+  // the activated button. Move focus to the new panel for keyboard readers;
+  // the tab buttons stay mounted and keep their own focus behavior.
+  const focusView = (id: string) => {
+    selectView(id);
+    if (typeof document === "undefined") return;
+    window.requestAnimationFrame(() => document.getElementById(id)?.focus({ preventScroll: true }));
   };
 
   return <>
@@ -409,13 +419,13 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
                   <p className="payroll-hero-caption">Recorded time reconciled against the schedule and evidence.</p>
                 </div>
                 <div className="payroll-hero-facts" aria-label="Report facts">
-                  <button type="button" className="payroll-fact" onClick={() => selectView("payroll-findings")}>
+                  <button type="button" className="payroll-fact" onClick={() => focusView("payroll-findings")}>
                     <span>Flags</span><b>{findings.isSuccess ? allFindings.length : "—"}</b><small>{findings.isSuccess ? `${attention.length} need attention` : findings.error ? "Unavailable" : "Loading findings"}</small>
                   </button>
-                  <button type="button" className="payroll-fact" onClick={() => selectView("payroll-excluded")}>
+                  <button type="button" className="payroll-fact" onClick={() => focusView("payroll-excluded")}>
                     <span>Excluded</span><b>{findings.isSuccess ? excludedCount : "—"}</b><small>{findings.isSuccess ? `${formatMinutes(excludedMinutes)} removed` : findings.error ? "Unavailable" : "Loading rules"}</small>
                   </button>
-                  <button type="button" className="payroll-fact" onClick={() => selectView("payroll-daily")}>
+                  <button type="button" className="payroll-fact" onClick={() => focusView("payroll-daily")}>
                     <span>Days</span><b>{days.isSuccess ? dayItems.length : "—"}</b><small>{days.isSuccess ? "with a daily record" : days.error ? "Unavailable" : "Loading days"}</small>
                   </button>
                 </div>
@@ -732,6 +742,9 @@ function PayrollFrameGallery({ urls, busy, error }: { urls: string[]; busy: bool
       tabIndex={urls.length > 1 ? 0 : undefined}
       aria-label={urls.length > 1 ? "Evidence frames. Use the arrow keys to move between frames." : undefined}
       onKeyDown={(event) => {
+        // The fullscreen viewer owns arrows while it is open; handling them
+        // here too would advance two frames per press.
+        if (fullscreen) return;
         if (event.key === "ArrowRight" && urls.length > 1) { event.preventDefault(); step(1); }
         if (event.key === "ArrowLeft" && urls.length > 1) { event.preventDefault(); step(-1); }
       }}
