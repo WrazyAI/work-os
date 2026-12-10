@@ -198,6 +198,17 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
     decide.reset();
     setReviewFinding(null);
   };
+  // A refetch can resolve or replace the selected finding while the drawer is
+  // open. Close on an external change so a decision never applies to content
+  // the reviewer did not inspect; the optimistic update for our own decision
+  // is skipped while `deciding` is set, and onError keeps the drawer open.
+  useEffect(() => {
+    if (!reviewFinding || !findings.data || deciding) return;
+    const current = findings.data.items.find((item) => item.key === reviewFinding.key);
+    if (!current || current.status !== reviewFinding.status || current.sourceHash !== reviewFinding.sourceHash) {
+      setReviewFinding(null);
+    }
+  }, [deciding, findings.data, reviewFinding]);
   const attest = useMutation({
     mutationFn: (status: PayrollUsageStatus) => api.attestUsage(record.id, {
       ...record.token, requestKey: crypto.randomUUID(), status,
@@ -645,6 +656,7 @@ function usePayrollFrameUrls(record: PayrollReview, finding: PayrollFinding) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const live = useRef<string[]>([]);
+  const generation = useRef(0);
   const api = desktopPayroll(record.scope.organizationId);
   const summaries = finding.frameSummaryIds ?? [];
 
@@ -653,7 +665,7 @@ function usePayrollFrameUrls(record: PayrollReview, finding: PayrollFinding) {
     live.current = next;
     setUrls(next);
   };
-  const load = async (value: string) => {
+  const load = async (value: string, request = generation.current) => {
     if (!summaries.length) return;
     const trimmed = value.trim();
     if (!trimmed || busy) return;
@@ -661,18 +673,34 @@ function usePayrollFrameUrls(record: PayrollReview, finding: PayrollFinding) {
     const next: string[] = [];
     try {
       for (const summaryId of summaries) {
-        next.push(URL.createObjectURL(await api.previewFrame(record.id, finding.key, summaryId, trimmed)));
+        const url = URL.createObjectURL(await api.previewFrame(record.id, finding.key, summaryId, trimmed));
+        if (request !== generation.current) {
+          URL.revokeObjectURL(url);
+          next.forEach((created) => URL.revokeObjectURL(created));
+          return;
+        }
+        next.push(url);
+      }
+      if (request !== generation.current) {
+        next.forEach((url) => URL.revokeObjectURL(url));
+        return;
       }
       replace(next);
     } catch (issue) {
       next.forEach((url) => URL.revokeObjectURL(url));
+      if (request !== generation.current) return;
       replace([]);
       setError((issue as Error).message);
-    } finally { setBusy(false); }
+    } finally {
+      if (request === generation.current) setBusy(false);
+    }
   };
   useEffect(() => {
-    void load(FRAME_REASON);
+    const request = generation.current + 1;
+    generation.current = request;
+    void load(FRAME_REASON, request);
     return () => {
+      generation.current += 1;
       live.current.forEach((url) => URL.revokeObjectURL(url));
       live.current = [];
     };
