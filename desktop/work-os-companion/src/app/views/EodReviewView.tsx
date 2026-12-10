@@ -2,7 +2,7 @@ import { ArrowLeft, ChevronRight, FileCheck2 } from "lucide-react";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import { CheckedMoment } from "../../CheckedMoment";
 import { formatWorkOsDate } from "../../dateFormat";
-import { EodSubmittedReport } from "../../EodSubmittedReport";
+import { EodSubmittedReport, submittedEodStatus } from "../../EodSubmittedReport";
 import { OUTSTANDING_STATUS_META, outstandingRowMeta } from "../../NotificationsBell";
 import { Empty } from "../../SharedUi";
 import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "../../taskSurfaces";
@@ -34,10 +34,15 @@ export interface EodGateState {
   detail: string;
 }
 
+export interface EodSubmission {
+  date: string;
+  queued: boolean;
+  report: DayData["report"];
+}
+
 export function EodReviewView({
   eodDate,
-  eodSubmitted,
-  eodQueued,
+  submission,
   eodLanding,
   reviewSubmittedStatus,
   reviewDay,
@@ -78,8 +83,7 @@ export function EodReviewView({
   onCreateDraft,
 }: {
   eodDate: string | null;
-  eodSubmitted: boolean;
-  eodQueued: boolean;
+  submission: EodSubmission | null;
   eodLanding: boolean;
   reviewSubmittedStatus: "submitted" | "approved" | null;
   reviewDay: DayData | null;
@@ -127,21 +131,26 @@ export function EodReviewView({
   onCreateDraft: () => void;
 }) {
   const structuredReview = eodStructuredFromReport(reviewDay?.report);
+  const filedReport = submission ? submission.report : reviewDay?.report;
+  const filedStatus = submission
+    ? submission.queued ? null : submittedEodStatus(filedReport)
+    : detailsReady && !eodLanding ? reviewSubmittedStatus : null;
   return <main className="page">
-    {eodDate && !eodSubmitted && !reviewSubmittedStatus && <div className="eod-day-context"><button type="button" onClick={onClearEodDate}><ArrowLeft size={14} /> Back to today</button><span>EOD for {formatWorkOsDate(eodDate)}.</span></div>}
-    {reviewSubmittedStatus && !(eodSubmitted && eodQueued) && (detailsReady || eodSubmitted) && (!eodLanding || eodSubmitted) ? <EodSubmittedReport
-             status={reviewSubmittedStatus}
-             markdown={reviewDay?.report?.submitted_markdown ?? reviewDay?.report?.markdown}
-             report={reviewDay?.report}
-             date={reviewDay?.shiftDate ?? ""}
-             focusReceipt={eodSubmitted}
-             onAllEods={eodSubmitted ? onResetSubmitted : onShowAllEods}
-             onToday={() => { if (eodSubmitted) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
+    {eodDate && !submission && !reviewSubmittedStatus && <div className="eod-day-context"><button type="button" onClick={onClearEodDate}><ArrowLeft size={14} /> Back to today</button><span>EOD for {formatWorkOsDate(eodDate)}.</span></div>}
+    {filedStatus ? <EodSubmittedReport
+             status={filedStatus}
+             markdown={filedReport?.submitted_markdown ?? filedReport?.markdown}
+             report={filedReport}
+             date={submission?.date ?? reviewDay?.shiftDate ?? ""}
+             focusReceipt={Boolean(submission)}
+             onAllEods={submission ? onResetSubmitted : onShowAllEods}
+             onToday={() => { if (submission) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
            />
+         : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
          : eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} />
          : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body="The day's recorded work is unavailable right now. Check your connection and try again." /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
-         : reviewDay?.report && !detailsReady && !eodSubmitted ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
-         : eodGate && !eodSubmitted ? <section className="panel"><Empty
+         : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
+         : eodGate ? <section className="panel"><Empty
             title={eodGate.gate === "no_tasks" ? "No tasks submitted for this day" : "No work activity recorded"}
             body={eodGate.detail}
           /><div className="today-actions"><button onClick={() => onOpenView("tasks")}>Open Tasks <ChevronRight size={14} /></button><button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</button></div></section>
@@ -153,8 +162,8 @@ export function EodReviewView({
               : `${eodPreparing.analyzed} of ${eodPreparing.total} frames analyzed${eodPreparing.pending > 0 ? ` — ${eodPreparing.pending} still analyzing` : ""}.`}
             onDraftAnyway={onDraftAnyway}
           />
-            : reviewDay?.report && !eodSubmitted && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} />
-            : reviewDay?.report && !eodSubmitted && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ? <EodStructuredComposer
+             : reviewDay?.report && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} />
+             : reviewDay?.report && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ? <EodStructuredComposer
                 key={String(reviewDay.report.id)}
                 reportId={String(reviewDay.report.id)}
                 structured={structuredReview}
@@ -201,8 +210,7 @@ export function EodReviewView({
                 onRefine={onRefine}
                 onSubmit={onSubmit}
               />)
-              : eodSubmitted ? <EodSubmitReceipt queued={eodQueued} date={eodDate} onAllEods={onResetSubmitted} />
-                : eodLanding || !reviewDay?.report ? <section className="panel eod-start">
+               : eodLanding || !reviewDay?.report ? <section className="panel eod-start">
                     <header className="eod-start-head">
                       <FileCheck2 size={20} />
                       <div>

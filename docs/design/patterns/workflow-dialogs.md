@@ -74,8 +74,9 @@ that scrolls away:
   receipt with the same animation sits above the filed, read-only day edition.
   Focus moves to the confirmation heading. `All EODs` returns to the list and
   `Return to today` returns to the workday. Reopening a submitted or approved
-  report uses the same reader. A queued submission keeps its separate
-  on-device receipt until delivery is confirmed.
+  report uses the same reader. A queued submission gets a separate on-device
+  receipt. Reopening from the list uses the server's status, so a report still
+  awaiting sync does not appear filed.
 - The animation plays exactly once and parks on the completed check. The source
   art fades its check out over the final frames, so the completed state is the
   held frame — never the faded tail. Under reduced motion the completed frame

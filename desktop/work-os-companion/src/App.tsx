@@ -177,7 +177,8 @@ import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
 import { eodStructuredFromReport, shouldPrepareStructuredEod, type EodCompositionInput } from "./eodStructured";
-import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod } from "./eodStructuredApi";
+import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod, type EodStructuredWriteResult } from "./eodStructuredApi";
+import type { EodSubmission } from "./app/views/EodReviewView";
 import { LoadingScreen } from "./app/views/LoadingScreen";
 import { ProgressComposer } from "./app/views/ProgressComposer";
 import { ShiftPulseCard } from "./app/views/ShiftPulseCard";
@@ -307,10 +308,8 @@ export default function App() {
   const eodPrepareCancelRef = useRef(false);
   const eodPrepareAbandonRef = useRef(false);
   const eodPrepareAbortRef = useRef<AbortController | null>(null);
-  const [eodSubmitted, setEodSubmitted] = useState(false);
+  const [eodSubmission, setEodSubmission] = useState<EodSubmission | null>(null);
   const [eodLanding, setEodLanding] = useState(false);
-  /** A queued submission has not reached the server yet. */
-  const [eodQueued, setEodQueued] = useState(false);
   const [eodGate, setEodGate] = useState<{ gate: string; detail: string } | null>(null);
   const [eodClockedOut, setEodClockedOut] = useState(false);
   /** The day a draft was refused because the shift was still open, with the
@@ -2477,7 +2476,7 @@ export default function App() {
     eodPrepareCancelRef.current = true;
     eodPrepareAbandonRef.current = true;
     eodPrepareAbortRef.current?.abort();
-    setEodDraft(null); setEodSubmitted(false); setEodQueued(false); setEodGate(null); setEodRedrafting(false); setEodClockedOut(false); setEodPreparing(null); setEodScreenshotNotice(null); setEodShiftRefused(null); setEodDeleteConfirmation(false);
+    setEodDraft(null); setEodSubmission(null); setEodGate(null); setEodRedrafting(false); setEodClockedOut(false); setEodPreparing(null); setEodScreenshotNotice(null); setEodShiftRefused(null); setEodDeleteConfirmation(false);
   }, [eodDate]);
   useEffect(() => {
     if (historicalQuery.error) showError(historicalQuery.error, "Daily workspace history could not be loaded.", "History unavailable");
@@ -3268,12 +3267,17 @@ export default function App() {
     }
   };
 
-  const applyReportToDay = useCallback((date: string | null, report: NonNullable<DayData["report"]>) => {
+  const applyReportToDay = useCallback((date: string | null, report: NonNullable<DayData["report"]>, submittedDay?: string) => {
+    const update = (current: DayData) => {
+      // A submit can finish after the workspace has rolled into a new day.
+      if (submittedDay && (current.shiftDate !== submittedDay || current.report?.id !== report.id)) return current;
+      return { ...current, report };
+    };
     if (!date) {
-      setDay((current) => current ? { ...current, report } : current);
+      setDay((current) => current ? update(current) : current);
       return;
     }
-    queryClient.setQueryData<DayData>(workOsKeys.reportDay(date), (current) => current ? { ...current, report } : current);
+    queryClient.setQueryData<DayData>(workOsKeys.reportDay(date), (current) => current ? update(current) : current);
   }, [queryClient]);
 
   const createEodDraft = async (target: DayData | null) => {
@@ -3352,28 +3356,34 @@ export default function App() {
 
 
 
+  function finishEodSubmission(target: DayData, result: EodStructuredWriteResult | null) {
+    const queued = result?.queued === true;
+    // Only the matched server snapshot can supply the receipt's filed text.
+    const responseReport = result?.report;
+    const report = !queued && responseReport && responseReport.id === target.report?.id && submittedEodStatus(responseReport)
+      ? responseReport
+      : null;
+    if (report) applyReportToDay(eodDate, report, target.shiftDate);
+    setEodSubmission({ date: target.shiftDate, queued, report });
+    invalidateOutstandingEods();
+    if (eodDate) void queryClient.invalidateQueries({ queryKey: workOsKeys.reportDay(eodDate) });
+    return queued;
+  }
+
   function submitEod(target: DayData | null, markdown: string, idempotencyKey: string) {
     const reportId = String(target?.report?.id ?? "");
-    if (!reportId) return;
-    const finish = () => {
-      setEodSubmitted(true);
-      invalidateOutstandingEods();
-      if (eodDate) void queryClient.invalidateQueries({ queryKey: workOsKeys.reportDay(eodDate) });
-    };
+    if (!target || !reportId) return;
     if (syncBypassRef.current || (debugRef.current.enabled && !debugScenario.liveWrites)) {
-      finish();
+      finishEodSubmission(target, null);
       notifications.success("Your EOD was submitted (offline playground — nothing reached the server).", "EOD submitted");
       return;
     }
     void act("report.submit", async () => {
-      const result = await sendOrQueue(`/api/work-os/reports/${encodeURIComponent(reportId)}/submit`, "PATCH", { markdown, submission_idempotency_key: idempotencyKey }) as { queued?: boolean; report?: NonNullable<DayData["report"]> } | null;
+      const result = await sendOrQueue(`/api/work-os/reports/${encodeURIComponent(reportId)}/submit`, "PATCH", { markdown, submission_idempotency_key: idempotencyKey }) as EodStructuredWriteResult | null;
       // A queued write has not reached the server: the confirmation says so
       // instead of claiming the report is already with the manager, and the
       // action's queued handling keeps the notification honest too.
-      const queued = Boolean(result?.queued);
-      if (!queued && result?.report) applyReportToDay(eodDate, result.report);
-      setEodQueued(queued);
-      finish();
+      const queued = finishEodSubmission(target, result);
       if (queued) return { queued: true } as const;
     });
   }
@@ -3395,14 +3405,9 @@ export default function App() {
 
   async function submitStructuredComposition(input: EodCompositionInput, idempotencyKey: string) {
     const reportId = String(reviewDay?.report?.id ?? "");
-    if (!reportId) throw new Error("The report is not ready to submit.");
+    if (!reviewDay || !reportId) throw new Error("The report is not ready to submit.");
     const result = await submitStructuredEod(reportId, input, idempotencyKey);
-    const queued = result.queued === true;
-    if (!queued && result.report) applyReportToDay(eodDate, result.report as NonNullable<DayData["report"]>);
-    setEodQueued(queued);
-    setEodSubmitted(true);
-    invalidateOutstandingEods();
-    if (eodDate) void queryClient.invalidateQueries({ queryKey: workOsKeys.reportDay(eodDate) });
+    const queued = finishEodSubmission(reviewDay, result);
     return queued ? "queued" as const : "saved" as const;
   }
 
@@ -6090,8 +6095,7 @@ export default function App() {
       />}
       {view === "review" && <Suspense fallback={<TaskListSkeleton />}><EodReviewView
         eodDate={eodDate}
-        eodSubmitted={eodSubmitted}
-        eodQueued={eodQueued}
+        submission={eodSubmission}
         eodLanding={eodLanding}
         reviewSubmittedStatus={reviewSubmittedStatus}
         reviewDay={reviewDay}
@@ -6127,7 +6131,7 @@ export default function App() {
         onStructuredSummary={writeStructuredSummary}
         onStructuredSubmit={submitStructuredComposition}
         onReloadStructured={reloadStructuredReport}
-        onResetSubmitted={() => { setEodSubmitted(false); setEodQueued(false); setEodDate(null); setEodLanding(true); }}
+        onResetSubmitted={() => { setEodSubmission(null); setEodDate(null); setEodLanding(true); }}
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}

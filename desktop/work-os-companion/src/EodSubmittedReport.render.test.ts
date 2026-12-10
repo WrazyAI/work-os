@@ -6,25 +6,24 @@ import { EodReviewView } from "./app/views/EodReviewView";
 
 const props = { status: "submitted" as const, date: "2026-11-04", onAllEods: () => undefined, onToday: () => undefined };
 
-function submittedPage({ queued, failedRefresh }: { queued: boolean; failedRefresh: boolean }) {
+function submittedPage({ queued, failedRefresh, rolledOver = false, withSnapshot = !queued }: { queued: boolean; failedRefresh: boolean; rolledOver?: boolean; withSnapshot?: boolean }) {
   const unusedAction = () => { throw new Error("The receipt must not run a draft action."); };
   const view: Parameters<typeof EodReviewView>[0] = {
     eodDate: props.date,
-    eodSubmitted: true,
-    eodQueued: queued,
+    submission: { date: props.date, queued, report: withSnapshot ? { id: "filed-report", submitted_at: "2026-11-04T17:00:00Z", submitted_markdown: "Filed handoff notes." } : null },
     eodLanding: false,
     reportDayLoading: false,
     reportDayError: failedRefresh,
     reviewSubmittedStatus: "submitted",
     reviewDay: {
       at: "2026-11-04T17:00:00Z",
-      shiftDate: props.date,
+      shiftDate: rolledOver ? "2026-11-05" : props.date,
       shift: null,
       prompt: { kind: null, nextPromptAt: null, required: false, reason: "" },
       tasks: [],
       evidence: [],
       proposals: [],
-      report: { submitted_markdown: "Filed handoff notes.", markdown: "Old draft." },
+      report: { id: rolledOver ? "next-report" : "filed-report", submitted_markdown: rolledOver ? null : "Filed handoff notes.", markdown: "Old draft." },
       session: null,
       plan: null,
     },
@@ -79,6 +78,20 @@ describe("submitted EOD review", () => {
     expect(html).toContain("EOD queued");
     expect(html).not.toContain("Filed handoff notes.");
     expect(html).not.toContain("with your manager");
+  });
+
+  it("keeps the submitted day and snapshot if the workspace rolls into the next day", () => {
+    const html = submittedPage({ queued: false, failedRefresh: false, rolledOver: true });
+    expect(html).toContain("Nov 4, 2026");
+    expect(html).toContain("Filed handoff notes.");
+    expect(html).not.toContain("Old draft.");
+  });
+
+  it("does not show cached report text when the submission response has no filed snapshot", () => {
+    const html = submittedPage({ queued: false, failedRefresh: false, withSnapshot: false });
+    expect(html).toContain("EOD submitted");
+    expect(html).not.toContain("Filed handoff notes.");
+    expect(html).not.toContain("Old draft.");
   });
 
   it.each([
