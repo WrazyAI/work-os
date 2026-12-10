@@ -2429,8 +2429,9 @@ export default function AvatarApp(): React.ReactElement {
   }, [toggleExpanded, facts.shiftDate]);
 
   // "View in app" on the Recent activity header opens the dock's Recaps tab,
-  // where the same recaps live beneath the daily goal.
-  const openFocusInApp = useCallback(async (): Promise<void> => {
+  // where the same recaps live beneath the daily goal. It preserves the main
+  // window's own filter choice; the unapproved reminder asks for the queue.
+  const openFocusInApp = useCallback(async (options: { unapprovedRecaps?: boolean } = {}): Promise<void> => {
     const interval = latestRecapQuery.data?.interval;
     if (interval) {
       recordPromptEvent("prompt.clicked", {
@@ -2442,7 +2443,7 @@ export default function AvatarApp(): React.ReactElement {
         idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
       });
     }
-    void emit("work-os://avatar-open-focus");
+    void emit("work-os://avatar-open-focus", { unapprovedRecaps: options.unapprovedRecaps === true });
     await invoke("focus_main").catch(() => undefined);
     await toggleExpanded(false);
   }, [toggleExpanded, latestRecapQuery.data?.interval, facts.shiftDate]);
@@ -3264,7 +3265,7 @@ export default function AvatarApp(): React.ReactElement {
     ? eodDue && !promptDismissed
       ? { copy: "Your end-of-day report is still open.", open: openEodReview, dismiss: dismissCurrentPrompt }
       : !recapDismissed && (pendingRecap || pendingUnapprovedRecaps > 0)
-        ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: openFocusInApp, dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
+        ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: () => openFocusInApp({ unapprovedRecaps: true }), dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
         : contextualPrompt.kind === "agenda" && !promptDismissed
           ? { copy: "Your day still needs a goal.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
           : null

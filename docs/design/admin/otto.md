@@ -37,6 +37,9 @@ employees represented in the loaded inbox, with each row's recap count; the
 menu says when older rows may add more employees. Choosing one filters the
 loaded list in place, names the employee in the count line, and turns the
 control signal green. Pressing the green control clears the filter in one step.
+Arrow keys move between options; Escape and an outside press close the menu.
+Tab and Shift+Tab leave the menu and close it, moving to the next control or
+back to the trigger, and a refresh that adds employees keeps the focused option.
 The choice survives opening a recap and returning to the inbox, and `New chat`
 resets it. It is a presentation filter over the loaded rows, never an
 authorization boundary.

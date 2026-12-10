@@ -53,6 +53,7 @@ import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
 import { MEMORY_SEEN_KEY, OVERDUE_NOTIFIED_KEY, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, overdueNotifyKey, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
+import { avatarOpenFocusRequest } from "./avatarFocus";
 import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
 import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
 import { fireCompanionToast } from "./scheduler";
@@ -2826,7 +2827,8 @@ export default function App() {
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
-    void listen("work-os://avatar-open-focus", async () => {
+    void listen<unknown>("work-os://avatar-open-focus", async (event) => {
+      const request = avatarOpenFocusRequest(event.payload);
       const interval = latestRecapQuery.data?.interval;
       if (interval) {
         void recordEngagementEvents([engagementEvent("prompt.clicked", {
@@ -2840,7 +2842,7 @@ export default function App() {
       }
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("day");
-      openGoalComposer({ unapprovedRecaps: true });
+      openGoalComposer({ unapprovedRecaps: request.unapprovedRecaps });
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
   }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
@@ -5875,7 +5877,7 @@ export default function App() {
         onClose={() => setNotificationsOpen(false)}
         onSelect={(day: OutstandingEodDay) => requestProfileLeave(() => { setNotificationsOpen(false); setEodLanding(false); setEodDate(day.date); setView("review"); })}
         onOpenMemory={() => { setNotificationsOpen(false); setMemoryOpen(true); }}
-        onOpenRecap={() => { setNotificationsOpen(false); openGoalComposer({ unapprovedRecaps: true }); }}
+        onOpenRecap={() => requestProfileLeave(openRecapInEmployeeView)}
         onOpenOverdue={() => requestProfileLeave(openOverdueTasks)}
         onRetry={() => void outstandingQuery.refetch()}
         admin={adminNotificationFeed}
