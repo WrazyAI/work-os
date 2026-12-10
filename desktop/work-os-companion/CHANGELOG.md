@@ -25,6 +25,11 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.63 — 2026-12-10
+
+- Administration pages have more room, with roomier tables and clearer reading space at narrower window widths.
+- The payroll report's tabs are separate views, so findings and linked evidence stay in view instead of one long scroll.
+
 ## 0.5.62 — 2026-12-10
 
 - The recap notification in the bell now opens My Day first, so the Recaps stream appears from any page.

@@ -848,14 +848,28 @@
       "summary": "The workday details card shows break and inactive time beside elapsed and remaining.",
       "verification": "Companion interaction test DashboardSurface.workdayDetails.interaction.test.tsx passed; full Companion Vitest 263 files / 2,280 tests passed; Companion tsc and production build passed; rendered 768/390 preview with Elapsed / Break + inactive / Remaining, 30m break, no horizontal overflow.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-admin-spacing-pass",
+      "type": "fix",
+      "summary": "Administration pages keep records and controls whole from 1440 to 560, with roomier tables and reading space across People, Overview, Tasks, EOD Review, Payroll, Insights, Evidence, and Settings.",
+      "verification": "Work OS #295. Full Companion Vitest 263 files / 2,282 tests passed; a repeat run's only failure was an unrelated task-pagination 5s timeout that passed alone in 2.0s. Full Work OS suite 1,779 tests / 1,763 passed / 16 opt-in skipped / 0 failed. Companion tsc and production build passed; work-os:typecheck passed. Rendered all eight pages at 1440, 1016, 720, and 600 (Settings also 800/900/960): no page overflow; fixed or stacked records at the narrow classes. CodeRabbit: payroll-drawer findings fixed. Commands: npm run work-os:test; vitest run --maxWorkers=2 (desktop/work-os-companion); npm run build (desktop/work-os-companion); npm run work-os:typecheck.",
+      "macosSpecific": false
+    },
+    {
+      "id": "companion-payroll-report-views",
+      "type": "feature",
+      "summary": "The payroll report tabs are separate views, findings review in a drawer, and linked frames stay in view.",
+      "verification": "Work OS #295. Full Companion Vitest 263 files / 2,282 tests passed; full Work OS suite 1,779 tests / 1,763 passed / 16 opt-in skipped / 0 failed. Companion tsc and production build passed; work-os:typecheck passed; focused payroll render tests 12/12. Rendered payroll views at 1440, 1016, 720, and 560 and the review drawer; roving tab focus, finding decisions, linked frames, no horizontal overflow. Commands: npm run work-os:test; vitest run --maxWorkers=2 (desktop/work-os-companion); npm run build (desktop/work-os-companion); npm run work-os:typecheck; focused payroll vitest run src/admin/payroll.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.62",
-    "updateId": "workday-break-inactive-elapsed",
+    "version": "0.5.63",
+    "updateId": "companion-admin-spacing-pass",
     "approvedBy": "operator",
-    "reason": "Operator requested the companion release containing the employee concern UI and workday break reading.",
+    "reason": "Operator requested deployment of the administration spacing pass and payroll report views after the spacing PR.",
     "approvedAt": "2026-12-10"
   }
 }
