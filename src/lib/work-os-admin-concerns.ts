@@ -500,15 +500,15 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
     const session = dateSessions.find((row) => Boolean(row.clocked_in_at)) ?? dateSessions[0] ?? null;
     const attendance = evaluateAttendanceConcern({ now: input.now, window, session });
     if (attendance) candidates.push(attendance);
-    if (windowEnd + NO_RECAP_GRACE_MINUTES * MINUTE_MS <= input.now.getTime()) {
-      const recap = evaluateNoRecapConcern({
-        now: input.now,
-        window,
-        session,
-        counts: input.recapCounts.get(window.shiftDate) ?? { ready: 0, reviewed: 0 },
-      });
-      if (recap) candidates.push(recap);
-    }
+    // The evaluator applies the two-hour grace to the stamped session end; an
+    // outer gate on the current schedule end would skip a restamped session.
+    const recap = evaluateNoRecapConcern({
+      now: input.now,
+      window,
+      session,
+      counts: input.recapCounts.get(window.shiftDate) ?? { ready: 0, reviewed: 0 },
+    });
+    if (recap) candidates.push(recap);
   }
 
   if (openSession) {
@@ -671,49 +671,93 @@ export async function loadAdminConcernCounts(access: WorkOsAccess): Promise<{
 }
 
 export async function loadAdminConcernSummary(access: WorkOsAccess): Promise<AdminConcernSummary> {
-  const counts = await loadAdminConcernCounts(access);
-  const [{ rows: latestRows }, { rows: ackRows }] = await Promise.all([
-    getPool().query<Json>(`
+  // Counts, the latest row, the acknowledgement, and the unread comparison come
+  // from one statement so a concurrent resolve cannot return "one pending" with
+  // no latest row. The unread comparison runs in SQL to keep the full timestamp
+  // precision that JavaScript's millisecond Date would lose.
+  const { rows } = await getPool().query<{
+    pending: number | string;
+    pending_people: number | string;
+    resolved_last30: number | string;
+    oldest_pending_at: unknown;
+    latest_pending_at: unknown;
+    late_clock_in: number | string;
+    no_clock_in_2h: number | string;
+    no_clock_in: number | string;
+    inactivity: number | string;
+    no_recap: number | string;
+    eod_missing: number | string;
+    latest: Json | null;
+    acknowledged_at: unknown;
+    has_unread: boolean;
+  }>(`
+    with counts as (
+      select
+        count(*) filter (where status = 'pending')::int as pending,
+        count(distinct person_id) filter (where status = 'pending')::int as pending_people,
+        count(*) filter (where status = 'resolved' and resolved_at >= now() - interval '30 days')::int as resolved_last30,
+        min(occurred_at) filter (where status = 'pending') as oldest_pending_at,
+        max(detected_at) filter (where status = 'pending') as latest_pending_at,
+        count(*) filter (where status = 'pending' and kind = 'late_clock_in')::int as late_clock_in,
+        count(*) filter (where status = 'pending' and kind = 'no_clock_in_2h')::int as no_clock_in_2h,
+        count(*) filter (where status = 'pending' and kind = 'no_clock_in')::int as no_clock_in,
+        count(*) filter (where status = 'pending' and kind = 'inactivity')::int as inactivity,
+        count(*) filter (where status = 'pending' and kind = 'no_recap')::int as no_recap,
+        count(*) filter (where status = 'pending' and kind = 'eod_missing')::int as eod_missing
+      from work_admin_concerns
+      where organization_id = $1
+    ), ack as (
+      select acknowledged_at from work_admin_concern_acknowledgements
+      where organization_id = $1 and user_id = $2
+    ), latest as (
       select c.*, p.display_name, p.email
       from work_admin_concerns c
       join work_people p on p.id = c.person_id and p.organization_id = c.organization_id
       where c.organization_id = $1 and c.status = 'pending'
       order by c.detected_at desc, c.created_at desc
       limit 1
-    `, [access.organizationId]),
-    getPool().query<{ acknowledged_at: unknown }>(`
-      select acknowledged_at from work_admin_concern_acknowledgements
-      where organization_id = $1 and user_id = $2
-    `, [access.organizationId, access.ctx.user.id]),
-  ]);
-  const latestRow = latestRows[0];
-  const latest = latestRow ? concernView(latestRow, {
-    display_name: String(latestRow.display_name ?? "A teammate"),
-    email: typeof latestRow.email === "string" ? latestRow.email : null,
+    )
+    select counts.*,
+      (select row_to_json(latest) from latest) as latest,
+      (select acknowledged_at from ack) as acknowledged_at,
+      exists(
+        select 1 from work_admin_concerns c
+        where c.organization_id = $1 and c.status = 'pending'
+          and c.detected_at > coalesce((select acknowledged_at from ack), '-infinity'::timestamptz)
+      ) as has_unread
+    from counts
+  `, [access.organizationId, access.ctx.user.id]);
+  const row = rows[0];
+  const pendingByKind = emptyKindCounts();
+  for (const kind of CONCERN_KINDS) {
+    pendingByKind[kind] = Math.max(0, Number(row?.[kind] ?? 0));
+  }
+  const pending = Number(row?.pending ?? 0);
+  const pendingPeople = Number(row?.pending_people ?? 0);
+  const latestRaw = row?.latest ?? null;
+  const latest = latestRaw ? concernView(latestRaw, {
+    display_name: String(latestRaw.display_name ?? "A teammate"),
+    email: typeof latestRaw.email === "string" ? latestRaw.email : null,
   }) : null;
-  const acknowledgedAt = instant(ackRows[0]?.acknowledged_at);
-  const ackMs = acknowledgedAt ? Date.parse(acknowledgedAt) : null;
-  const latestMs = counts.latestPendingAt ? Date.parse(counts.latestPendingAt) : null;
-  const unread = counts.pending > 0 && (ackMs === null || (latestMs !== null && latestMs > ackMs))
-    ? counts.pending
-    : 0;
+  const acknowledgedAt = instant(row?.acknowledged_at);
+  const unread = row?.has_unread && pending > 0 ? pending : 0;
   return {
     generatedAt: new Date().toISOString(),
     counts: {
-      pending: counts.pending,
-      pendingPeople: counts.pendingPeople,
-      resolvedLast30: counts.resolvedLast30,
+      pending,
+      pendingPeople,
+      resolvedLast30: Number(row?.resolved_last30 ?? 0),
     },
-    pendingByKind: counts.pendingByKind,
-    oldestPendingAt: counts.oldestPendingAt,
-    latestPendingAt: counts.latestPendingAt,
+    pendingByKind,
+    oldestPendingAt: instant(row?.oldest_pending_at),
+    latestPendingAt: instant(row?.latest_pending_at),
     acknowledgedAt,
     unread,
     latest,
     notification: concernNotificationSummary({
-      pending: counts.pending,
-      pendingPeople: counts.pendingPeople,
-      pendingByKind: counts.pendingByKind,
+      pending,
+      pendingPeople,
+      pendingByKind,
       latest: latest ? { title: latest.title, detail: latest.detail } : null,
     }),
   };
@@ -929,17 +973,16 @@ async function upsertConcern(
   personId: string,
   organizationId: string,
   db: QueryExecutor = getPool(),
-): Promise<{ id: string; created: boolean }> {
+): Promise<{ id: string; created: boolean; updated: boolean }> {
   const existing = await db.query<{ id: string; status: string }>(`
     select id, status from work_admin_concerns
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
     limit 1
   `, [organizationId, personId, candidate.dedupeKey]);
   if (existing.rows[0]) {
-    if (existing.rows[0].status === "pending") {
-      await updatePendingConcern(candidate, personId, organizationId, db);
-    }
-    return { id: existing.rows[0].id, created: false };
+    const updated = existing.rows[0].status === "pending";
+    if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
+    return { id: existing.rows[0].id, created: false, updated };
   }
   const inserted = await db.query<{ id: string }>(`
     insert into work_admin_concerns
@@ -951,15 +994,16 @@ async function upsertConcern(
     organizationId, personId, candidate.kind, candidate.concernDate,
     candidate.dedupeKey, candidate.timezone, candidate.severity, candidate.occurredAt, JSON.stringify(candidate.evidence),
   ]);
-  if (inserted.rows[0]?.id) return { id: inserted.rows[0].id, created: true };
+  if (inserted.rows[0]?.id) return { id: inserted.rows[0].id, created: true, updated: false };
   const raced = await db.query<{ id: string; status: string }>(`
     select id, status from work_admin_concerns
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
     limit 1
   `, [organizationId, personId, candidate.dedupeKey]);
   if (!raced.rows[0]?.id) throw new Error("concern upsert returned no row");
-  if (raced.rows[0].status === "pending") await updatePendingConcern(candidate, personId, organizationId, db);
-  return { id: raced.rows[0].id, created: false };
+  const updated = raced.rows[0].status === "pending";
+  if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
+  return { id: raced.rows[0].id, created: false, updated };
 }
 
 async function supersedeAttendanceStages(input: {
@@ -1008,7 +1052,6 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
     const total = Number(totalRows.rows[0]?.total ?? 0);
     if (!total) return result;
     const offset = total > bounded ? candidateOffset % total : 0;
-    candidateOffset = total > bounded ? (offset + bounded) % total : 0;
     const people = await pool.query<{ id: string; organization_id: string; display_name: string; email: string | null }>(`
       select id, organization_id, display_name, email
       from work_people
@@ -1016,6 +1059,9 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
       order by organization_id, id
       limit $1 offset $2
     `, [bounded, offset]);
+    // Advance by the rows actually returned. A final short page would otherwise
+    // skip past the start when the cursor advanced by the full page size.
+    if (total > bounded) candidateOffset = people.rows.length ? (offset + people.rows.length) % total : 0;
     if (!people.rows.length) return result;
     result.attempted = people.rows.length;
     const personIds = people.rows.map((person) => person.id);
@@ -1150,7 +1196,8 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
         const exceptions = exceptionsByPerson.get(person.id) ?? [];
         const todayWindow = resolveShiftWindowForDate(rules, exceptions, today);
         const yesterdayWindow = resolveShiftWindowForDate(rules, exceptions, yesterday);
-        if (!todayWindow && !yesterdayWindow) { result.skipped += 1; continue; }
+        // No scheduled window is not a reason to skip an existing concern's
+        // recovery. Detection stays window-based; clearance still runs.
         const evaluation = evaluatePersonConcerns({
           now: at,
           person,
@@ -1171,14 +1218,15 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           const escalates = candidate.kind === "no_clock_in_2h" || candidate.kind === "no_clock_in";
           if (!escalates) {
             const upserted = await upsertConcern(candidate, person.id, person.organization_id);
-            if (upserted.created) result.created += 1; else result.updated += 1;
+            if (upserted.created) result.created += 1;
+            else if (upserted.updated) result.updated += 1;
             continue;
           }
           // The higher attendance stage and the lower-stage supersede are one
           // operation. A failed write leaves the lower stage pending and is
           // retried by the next sweep instead of leaving both stages open.
           const client = await pool.connect();
-          let upserted: { id: string; created: boolean } | null = null;
+          let upserted: { id: string; created: boolean; updated: boolean } | null = null;
           let superseded = 0;
           try {
             await client.query("begin");
@@ -1199,15 +1247,17 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
             client.release();
           }
           if (upserted) {
-            if (upserted.created) result.created += 1; else result.updated += 1;
+            if (upserted.created) result.created += 1;
+            else if (upserted.updated) result.updated += 1;
           }
           result.superseded += superseded;
         }
         for (const clearId of evaluation.clearIds) {
           const cleared = await pool.query(`
             update work_admin_concerns
-               set condition_cleared_at = coalesce(condition_cleared_at, now()), updated_at = now()
+               set condition_cleared_at = now(), updated_at = now()
              where organization_id = $1 and id = $2 and status = 'pending'
+               and condition_cleared_at is null
           `, [person.organization_id, clearId]);
           result.cleared += cleared.rowCount ?? 0;
         }

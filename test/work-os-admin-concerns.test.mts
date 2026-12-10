@@ -252,6 +252,7 @@ test("concern copy names the employee and the date without stale relative wordin
 
 test("the scheduler persists one attendance ladder and the summary/resolve/acknowledge reads agree", async (t) => {
   const db = new PGlite();
+  t.after(async () => { await db.close(); });
   await db.exec(`
     create schema if not exists auth;
     create table auth.users (id uuid primary key);
@@ -324,7 +325,6 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
     globalThis.__workOsPgPool = originalPool;
     if (originalSecret === undefined) delete process.env.CRON_SECRET;
     else process.env.CRON_SECRET = originalSecret;
-    await db.close();
   });
 
   const access = {
