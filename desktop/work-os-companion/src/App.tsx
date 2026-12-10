@@ -52,7 +52,7 @@ import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodSc
 import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
-import { MEMORY_SEEN_KEY, OVERDUE_NOTIFIED_KEY, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, overdueNotifyKey, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
+import { MEMORY_SEEN_KEY, memoryCandidateIds, mergeSeenIds, overdueDigestDecision, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds } from "./notificationsLogic";
 import { avatarOpenFocusRequest } from "./avatarFocus";
 import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
 import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
@@ -163,12 +163,14 @@ import {
   NOTIFICATION_POLL_MS,
   proposalFilingTransport,
   readAdminAttentionSeen,
+  readOverdueDigestState,
   readSeenIds,
   timeRemaining,
   views,
   WORKSPACE_MODE_KEY,
   worktivityControlTransport,
   writeAdminAttentionSeen,
+  writeOverdueDigestState,
   writeSeenIds,
 } from "./app/constants";
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
@@ -3063,36 +3065,39 @@ export default function App() {
     return () => unlisten?.();
   }, [requestWorkspaceMode, openOverdueTasks]);
 
-  // Newly overdue tasks announce themselves once per task and due date: an in-app
-  // reminder with Otto's mark, and a system notification when the window is
-  // hidden. The shared registry keeps a reload from re-announcing what the
-  // employee already saw.
-  const overdueNotifiedRef = useRef<string[] | null>(null);
+  // One overdue digest per account and workday. The server's daily key decides
+  // whether the bell is unread; this local registry only keeps one device from
+  // showing the card twice. A zero count records nothing, so the first overdue
+  // task later in the day can still produce the day's digest.
   useEffect(() => {
-    if (!overdueBacklog.length) return;
-    const keys = overdueBacklog.map((task) => overdueNotifyKey(task));
-    const seen = overdueNotifiedRef.current ?? readSeenIds(OVERDUE_NOTIFIED_KEY);
-    const unseen = unseenOverdueKeys(keys, seen);
-    if (unseen.length > 0) {
-      notifications.notify(
-        "warning",
-        "Unfinished work is past its due date — review the Unfinished view.",
-        overdueSummary(unseen.length),
-        { label: "Review", onClick: openOverdueTasks },
-        { icon: "otto" },
-      );
-      if (document.hidden) {
-        void fireCompanionToast({
-          title: overdueSummary(unseen.length),
-          body: "Unfinished work is past its due date.",
-          target: "main",
-        });
-      }
+    if (!notificationReadsEnabled || !notificationKeysQuery.data || !notificationReadsQuery.data) return;
+    const digestKey = notificationKeysQuery.data.overdueDigestKey ?? null;
+    const digestDate = notificationKeysQuery.data.overdueDate ?? null;
+    const count = notificationKeysQuery.data.overdueCount ?? 0;
+    const account = workSessionQuery.data?.personId
+      ? `${workSessionQuery.data.organizationId}:${workSessionQuery.data.personId}`
+      : null;
+    const state = readOverdueDigestState();
+    if (!overdueDigestDecision({ account, date: digestDate, count, digestKey, readKeys: notificationReadKeys, state })) return;
+    writeOverdueDigestState({ account: account!, date: digestDate! });
+    notifications.persistent("overdue-digest", "Unfinished work is past its due date.", overdueSummary(count), "warning", {
+      icon: "otto",
+      action: {
+        label: "Review",
+        onClick: () => {
+          notifications.clearPersistent("overdue-digest");
+          requestProfileLeave(openOverdueInEmployeeView);
+        },
+      },
+    });
+    if (document.hidden) {
+      void fireCompanionToast({
+        title: overdueSummary(count),
+        body: "Open Tasks to review overdue work.",
+        target: "overdue",
+      });
     }
-    const merged = mergeOverdueKeys(seen, keys);
-    overdueNotifiedRef.current = merged;
-    writeSeenIds(OVERDUE_NOTIFIED_KEY, merged);
-  }, [overdueBacklog, notifications]); // eslint-disable-line react-hooks/exhaustive-deps -- openOverdueTasks only calls stable setters
+  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
 
   /** Keep, reject, or forget a memory fact, then refresh every surface that
    * shows the same list (panel badge, settings band, modal). */

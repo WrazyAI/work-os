@@ -29,4 +29,14 @@ describe("overdue surfaces", () => {
     expect(readRust("src-tauri/src/lib.rs")).toContain('work-os://avatar-open-overdue');
     expect(read("App.tsx")).toContain('listen("work-os://avatar-open-overdue"');
   });
+
+  it("shows one persistent digest and removes the per-task announcement", () => {
+    const app = read("App.tsx");
+    expect(app).not.toContain("OVERDUE_NOTIFIED_KEY");
+    expect(app).not.toContain("unseenOverdueKeys");
+    expect(app).toContain("overdueDigestDecision");
+    expect(app).toContain("readOverdueDigestState");
+    expect(app).toContain('notifications.persistent("overdue-digest"');
+    expect(app).toContain('target: "overdue"');
+  });
 });

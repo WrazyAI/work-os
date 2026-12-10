@@ -6,8 +6,6 @@ import type { ActivityInterval, MemoryFact } from "./types";
  * whether a NEW arrival may pop a flyout or a system toast, so a reload never
  * re-announces something the employee already saw. */
 export const MEMORY_SEEN_KEY = "work-os.notifications.memory-seen.v1";
-/** Kept until the daily digest replaces the one-shot App effect. */
-export const OVERDUE_NOTIFIED_KEY = "work-os.notifications.overdue-notified.v1";
 
 /** Cap on retained seen ids so the registry cannot grow without bound. */
 const SEEN_LIMIT = 120;
@@ -153,24 +151,6 @@ export function overdueDigestDecision(input: {
   if (!input.account || !input.date || !input.digestKey || input.count <= 0) return false;
   if (input.readKeys.has(input.digestKey)) return false;
   return !(input.state?.account === input.account && input.state.date === input.date);
-}
-
-/** The one-shot announcement helpers stay until Task 8 removes their last
- * App consumer. The daily digest above is their replacement. */
-export function overdueNotifyKey(task: { id: string; dueDate: string }): string {
-  return `overdue:${task.id}:${task.dueDate}`;
-}
-
-export function unseenOverdueKeys(keys: readonly string[], seenIds: readonly string[]): string[] {
-  const seen = new Set(seenIds);
-  return keys.filter((key) => !seen.has(key));
-}
-
-export function mergeOverdueKeys(seenIds: readonly string[], currentKeys: readonly string[]): string[] {
-  const current = new Set(currentKeys);
-  const older = seenIds.filter((id) => !current.has(id));
-  const keepOlder = Math.max(0, Math.max(SEEN_LIMIT, currentKeys.length) - currentKeys.length);
-  return [...older.slice(-keepOlder), ...currentKeys].slice(-Math.max(SEEN_LIMIT, currentKeys.length));
 }
 
 export type EmployeeBellItemKeys = {
