@@ -1,7 +1,7 @@
 # Employee overdue daily digest and Overdue task view
 
 **Date:** 2026-12-10
-**Status:** Draft for approval
+**Status:** Approved
 **Owner:** Work OS companion
 
 ## Intent
@@ -118,9 +118,11 @@ tasks.
 - The row's unread and seen key set includes both. The daily key rotates at the
   workday boundary, so the row becomes unread once per workday. A newly overdue
   task also adds a new unread per-task key mid-day.
-- The badge counts the per-task keys only. The daily row key marks the row
-  seen; it is not an extra item, so “3 tasks are overdue” still contributes 3,
-  not 4.
+- The overdue category contributes the larger of the unread per-task keys and
+  the daily row key treated as one row. Three unread tasks plus the daily key
+  contribute 3, not 4. If every task key is already read but today's daily key
+  is not, the row contributes 1 rather than leaving the badge at 0 beside a
+  bold row.
 - The row's meta and `Review` action stay as they are; the action now opens
   Tasks → Overdue instead of Unfinished.
 - The row's copy stays `N tasks are overdue` / `1 task is overdue`, with the
@@ -168,9 +170,10 @@ When the Overdue view is active and search or date filters are applied, the
 chip and `Showing N of M` use that page's filtered `counts.overdue` and
 `totalCount`.
 
-The bell badge deliberately does not add the daily row key: it counts the
-per-task keys (the tasks), not the row marker. The row's own unread state does
-include the daily key.
+The bell badge never adds the daily row key as an extra item. The overdue
+category is the larger of the unread per-task count and one for the row while
+the daily key alone is unread. The row's own unread state includes the daily
+key.
 
 ## Technical design
 
@@ -339,8 +342,9 @@ Storage helpers live beside the other best-effort registries in
   and due key.
 - **Bell opened before the digest effect**: the digest key is read, so the
   flyout is suppressed; the row was visible.
-- **Badge count**: the daily row key never adds one to the badge. The badge
-  counts the per-task keys; the row's unread state includes the row key.
+- **Badge count**: the daily row key never adds a fourth to three unread tasks.
+  The overdue category is `max(unread task keys, daily key unread ? 1 : 0)`, so
+  the row can be bold without a zero badge.
 - **Read state unavailable or offline**: the local registry still dedupes this
   device; the bell falls back to the existing backlog keys. The Overdue view
   remains available and exact when the server answers.
@@ -381,8 +385,8 @@ Storage helpers live beside the other best-effort registries in
   for the same day, a new day, a read key, a zero count, and a missing account;
   state parsing; `overdueDigestNotificationKey`.
 - `desktop/work-os-companion/src/NotificationsBell.render.test.ts`: overdue
-  row count and keys, unread daily key, Review callback, and a badge that does
-  not count the daily row key.
+  row count and keys, unread daily key, Review callback, and the badge's
+  `max(task keys, daily row)` behavior.
 - `desktop/work-os-companion/src/tasksWorkspace.render.test.ts`: Overdue chip
   and order, rows, empty state, `Showing N of M`.
 - `desktop/work-os-companion/src/workOsQueries.test.ts`:
@@ -401,7 +405,7 @@ Storage helpers live beside the other best-effort registries in
   `completed: "false"`.
 - Full Companion Vitest suite; `npm run work-os:typecheck`; full
   `npm run work-os:test`; Companion production build.
-- Rendered verification at 1440, 760, and 390: bell row read and unread, digest
+- Rendered verification at 1440, 1024, 760, and 390: bell row read and unread, digest
   card, Review to Overdue, empty, filtered, dense, error, keyboard tablist and
   focus return, no overflow.
 - Live probe: read-only notification keys with and without overdue tasks; task
@@ -473,8 +477,9 @@ settled here without changing the user-approved shape.
    the pinned history date and task date pin. The query always uses the current
    workday, so the chip, `Showing N of M`, and keys count cannot disagree.
 5. **Badge count.** The daily row key is a separate `overdueDigestKey`, not an
-   item in the `overdue` per-task array. The row's unread/seen set includes it;
-   the badge counts only the tasks.
+   item in the `overdue` per-task array. The overdue category is the larger of
+   the unread task count and one row marker, so it can bold the row without
+   inflating three tasks to four or leaving a bold row with a zero badge.
 6. **Mid-day freshness.** The keys query polls every 60 seconds and task
    mutations invalidate the `notification-keys` prefix. The bell count, unread
    keys, and digest candidate update within a minute and immediately after a
