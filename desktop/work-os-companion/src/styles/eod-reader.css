@@ -68,8 +68,7 @@
   display: grid;
   gap: 8px;
   align-items: start;
-  padding: 12px 0;
-  border-top: 1px solid var(--line);
+  padding: 8px 0;
 }
 
 .eod-reading-section > header {
@@ -107,8 +106,6 @@
 }
 
 .eod-reading-evidence > header > span { display: inline-flex; align-items: center; gap: 4px; }
-.eod-reading-source { border-top: 1px solid var(--line); }
-.eod-reading-sources > :last-child { border-bottom: 1px solid var(--line); }
 
 .eod-reading-source > summary,
 .eod-submitted-source > summary {
@@ -152,7 +149,6 @@ details[open] > summary > .eod-reading-chevron { transform: rotate(180deg); }
 }
 
 .eod-reading-records > li { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
-.eod-reading-records > li + li { padding-top: 8px; border-top: 1px solid var(--line); }
 .eod-reading-records p { margin: 2px 0; color: var(--muted); }
 .eod-reading-records small,
 .eod-reading-records time,
@@ -163,12 +159,16 @@ details[open] > summary > .eod-reading-chevron { transform: rotate(180deg); }
 .eod-reading-records a svg,
 .eod-reading-attachment-body a svg { display: inline; vertical-align: middle; }
 .eod-reading-source > .eod-reading-empty { padding: 4px 4px 12px 32px; }
-.eod-reading-attachment { margin-top: 12px; border-bottom: 1px solid var(--line); }
+.eod-reading-attachment { margin-top: 12px; }
 .eod-reading-attachment-body { display: grid; justify-items: start; gap: 4px; padding: 4px 4px 12px 32px; font-size: var(--eod-reader-body); }
 
 @container (min-width: 560px) {
   .eod-reading-section { grid-template-columns: minmax(124px, 1fr) minmax(0, 2.4fr); gap: 16px; }
   .eod-reading-section-count { margin-left: 0; }
+}
+
+@container (max-width: 679px) {
+  .eod-reading-evidence { padding-top: 16px; border-top: 1px solid var(--line); }
 }
 
 @container (min-width: 680px) {
@@ -224,6 +224,14 @@ details[open] > summary > .eod-reading-chevron { transform: rotate(180deg); }
 
 /* The report is modal, including when the workspace rail docks to the bottom. */
 .admin-drawer-backdrop.eod-admin-report-backdrop { z-index: 110; }
+
+.eod-admin-report-backdrop .admin-drawer-accordions { padding-top: 8px; }
+.eod-admin-report-backdrop .admin-accordion,
+.eod-admin-report-backdrop .admin-report-appendix,
+.eod-admin-report-backdrop .admin-details,
+.eod-admin-report-backdrop .eod-submitted-source { border: 0; }
+.eod-admin-report-backdrop .admin-report-appendix { margin-top: 0; }
+.eod-admin-report-backdrop .admin-details { padding-top: 0; }
 
 @media (max-width: 560px) {
   .eod-submitted-outcome .eod-submitted-date { flex-basis: 100%; margin-inline-start: 52px; }
