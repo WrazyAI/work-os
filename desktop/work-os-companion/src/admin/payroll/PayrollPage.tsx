@@ -176,7 +176,7 @@ export default function PayrollPage({ organizationId, userId }: {
           body={auditFiltered ? "Clear the filters or start a new audit." : "Start a new audit to create one."} /> : null}
         {auditRows.length > 0 ? (
           <div className="admin-table-wrap">
-            <table className="admin-table payroll-records-table">
+            <table className="admin-table payroll-records-table admin-payroll-table">
               <thead><tr><th scope="col">Employee</th><th scope="col">Audit period</th><th scope="col">Pay date</th><th scope="col">Review status</th><th scope="col">Analysis</th><th scope="col" className="actions">Open</th></tr></thead>
               <tbody>{auditRows.map((row) => {
                 const dates = payrollDateRange(row.window.from, row.window.through);

@@ -118,6 +118,37 @@
   min-height: 34px;
 }
 
+/* The retained-audit table is the one six-column payroll record. Below the
+   wide class, fixed tracks keep the pay date and analysis readable, and reserve
+   the Open column for both the open action and the armed delete control. */
+@media (max-width: 1200px) {
+  .admin-payroll-table {
+    table-layout: fixed;
+  }
+
+  .admin-payroll-table thead th,
+  .admin-payroll-table tbody td {
+    padding-inline: 14px;
+  }
+
+  .admin-payroll-table thead th {
+    white-space: normal;
+  }
+
+  .admin-payroll-table th:nth-child(1) { width: 13%; }
+  .admin-payroll-table th:nth-child(2) { width: 23%; }
+  .admin-payroll-table th:nth-child(3) { width: 18%; }
+  .admin-payroll-table th:nth-child(4) { width: 13%; }
+  .admin-payroll-table th:nth-child(5) { width: 14%; }
+  .admin-payroll-table th:nth-child(6) { width: 19%; }
+
+  .admin-payroll-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
 .payroll-delete-slot {
   display: inline-grid;
   width: 64px;
