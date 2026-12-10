@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ArrowLeft, FileCheck2 } from "lucide-react";
 import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "./taskSurfaces";
 import { EodStructuredComposer } from "./EodStructuredComposer";
-import { eodCompositionSignature, type EodStructuredReport } from "./eodStructured";
+import { eodCompositionSignature, normalizeEodStructuredReport, type EodStructuredReport } from "./eodStructured";
 import { CheckedMoment } from "./CheckedMoment";
 import { EodSubmittedReport } from "./EodSubmittedReport";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
@@ -119,7 +119,7 @@ const structuredPreviewReport: EodStructuredReport = (() => {
         ],
       },
     ],
-    loomUrl: "https://www.loom.com/share/6f2a9c4b8e1d4f5a6b7c8d9e0f1a2b3c",
+    loomUrl: "https://www.loom.com/share/2f3959cb20de4ec794dde08f1e478d42",
     preparedAt: "2026-09-14T16:50:00.000Z",
     source: "scheduled",
   };
@@ -260,16 +260,17 @@ const structuredPreviewMarkdown = [
 ].join("\n");
 
 function StructuredEodPreview({ initialSubmitted = false, fresh = false }: { initialSubmitted?: boolean; fresh?: boolean }) {
-  const [submitted, setSubmitted] = useState(initialSubmitted);
+  const [submitted, setSubmitted] = useState<EodStructuredReport | null>(initialSubmitted ? structuredPreviewReport : null);
   const report = fresh ? { ...structuredPreviewReport, summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null } : structuredPreviewReport;
   return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
       date="2026-09-14"
       markdown={structuredPreviewMarkdown}
-      report={{ structured_report: structuredPreviewReport, markdown: structuredPreviewMarkdown }}
-      onAllEods={() => setSubmitted(false)}
-      onToday={() => setSubmitted(false)}
+      report={{ structured_report: submitted, markdown: structuredPreviewMarkdown }}
+      focusReceipt={!initialSubmitted}
+      onAllEods={() => setSubmitted(null)}
+      onToday={() => setSubmitted(null)}
     /> : <EodStructuredComposer
       reportId="preview-structured-eod"
       structured={report}
@@ -285,7 +286,7 @@ function StructuredEodPreview({ initialSubmitted = false, fresh = false }: { ini
         }
         return { source: "otto" as const };
       }}
-      onSubmit={async () => { setSubmitted(true); return "saved"; }}
+      onSubmit={async (input) => { setSubmitted(normalizeEodStructuredReport({ ...report, ...input })); return "saved"; }}
       onRedraft={() => undefined}
       onDelete={() => undefined}
     />}
