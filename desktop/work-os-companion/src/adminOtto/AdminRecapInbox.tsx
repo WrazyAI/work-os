@@ -291,6 +291,8 @@ function AdminRecapEmployeeFilter({ people, selected, hasMore, onSelect }: {
   const triggerRef = useRef<HTMLButtonElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
+  // Reposition when the menu opens or its option count changes. Focus is a
+  // separate open-only effect so a refresh cannot steal the reader's option.
   useLayoutEffect(() => {
     if (!open) return;
     const trigger = triggerRef.current;
@@ -302,8 +304,12 @@ function AdminRecapEmployeeFilter({ people, selected, hasMore, onSelect }: {
       viewport: { width: window.innerWidth, height: window.innerHeight },
     });
     setPosition({ top: placement.top, left: placement.left });
-    menu.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus();
   }, [open, people.length]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitemradio"]')?.focus();
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -326,7 +332,29 @@ function AdminRecapEmployeeFilter({ people, selected, hasMore, onSelect }: {
     };
   }, [open]);
 
+  const leaveMenu = (backwards: boolean) => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    if (backwards) {
+      trigger.focus();
+      return;
+    }
+    const selector = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+    const candidates = [...document.querySelectorAll<HTMLElement>(selector)]
+      .filter((element) => !menuRef.current?.contains(element) && element.tabIndex >= 0);
+    const index = candidates.indexOf(trigger);
+    const next = index >= 0 ? candidates[index + 1] : null;
+    if (next) next.focus();
+    else trigger.focus();
+  };
+
   const moveMenuFocus = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "Tab") {
+      event.preventDefault();
+      setOpen(false);
+      leaveMenu(event.shiftKey);
+      return;
+    }
     if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
     const items = [...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]') ?? [])];
     if (!items.length) return;
@@ -386,6 +414,7 @@ function AdminRecapEmployeeFilter({ people, selected, hasMore, onSelect }: {
               key={person.id}
               type="button"
               role="menuitemradio"
+              tabIndex={-1}
               aria-checked={selected?.id === person.id}
               aria-label={`${person.displayName}, ${recapCountLabel(person.count)}`}
               onClick={() => choose(person)}

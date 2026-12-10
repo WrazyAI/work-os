@@ -138,7 +138,9 @@ a page never yanks the reader's position.
 A notification action that names unapproved recaps opens this stream with the
 unapproved-only filter already active. Activation is idempotent, so a repeated
 notification press never toggles the queue back to every recap; the visible
-filter control still lets the employee show all recaps.
+filter control still lets the employee show all recaps. The floating stream's
+plain `View in app` action preserves the main window's own filter choice; only
+the unapproved reminder asks the dock to activate it.
 
 ## Due recap review bubble
 

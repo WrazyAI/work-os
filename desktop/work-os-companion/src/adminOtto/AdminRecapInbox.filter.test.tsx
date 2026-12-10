@@ -89,3 +89,78 @@ it("closes the employee menu with Escape and returns focus to its button", async
     host.remove();
   }
 });
+
+it("keeps the focused employee when a refresh adds another employee", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  let refresh: (() => Promise<void>) | null = null;
+  let reads = 0;
+  const transport = async () => {
+    reads += 1;
+    return reads === 1
+      ? fixtureInboxPage({ count: 2, total: 2, nextCursor: null })
+      : fixtureInboxPage({ count: 3, total: 3, nextCursor: null });
+  };
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(
+      <AdminRecapInbox
+        scope={scope}
+        onOpenRecap={() => undefined}
+        onListen={() => undefined}
+        initialPage={fixtureInboxPage({ count: 2, total: 2, nextCursor: null })}
+        transport={transport}
+        controllerRef={(controller) => { refresh = controller ? controller.refresh : null; }}
+      />,
+    ));
+    const filter = host.querySelector<HTMLButtonElement>('button[aria-label="Filter recaps by employee"]')!;
+    await act(async () => filter.click());
+    const menu = document.querySelector<HTMLElement>(".admin-recap-filter-menu")!;
+    const items = [...menu.querySelectorAll<HTMLButtonElement>('[role="menuitemradio"]')];
+    expect(items).toHaveLength(2);
+    await act(async () => items[1]!.focus());
+    expect(document.activeElement).toBe(items[1]);
+
+    await act(async () => { await refresh?.(); });
+    expect(document.querySelector(".admin-recap-filter-menu")).not.toBeNull();
+    expect(document.activeElement).toBe(items[1]);
+    expect(menu.querySelectorAll('[role="menuitemradio"]')).toHaveLength(3);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("treats Tab and Shift+Tab as menu exits", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(
+      <AdminRecapInbox
+        scope={scope}
+        onOpenRecap={() => undefined}
+        onListen={() => undefined}
+        initialPage={fixtureInboxPage({ count: 2, total: 2, nextCursor: null })}
+        previewOnly
+      />,
+    ));
+    const filter = host.querySelector<HTMLButtonElement>('button[aria-label="Filter recaps by employee"]')!;
+
+    await act(async () => filter.click());
+    const forwardMenu = document.querySelector<HTMLElement>(".admin-recap-filter-menu")!;
+    await act(async () => forwardMenu.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", bubbles: true, cancelable: true })));
+    expect(document.querySelector(".admin-recap-filter-menu")).toBeNull();
+    expect(document.activeElement).not.toBe(filter);
+    expect(document.activeElement?.closest(".admin-recap-filter-menu")).toBeNull();
+
+    await act(async () => filter.click());
+    const backwardMenu = document.querySelector<HTMLElement>(".admin-recap-filter-menu")!;
+    await act(async () => backwardMenu.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })));
+    expect(document.querySelector(".admin-recap-filter-menu")).toBeNull();
+    expect(document.activeElement).toBe(filter);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
