@@ -2,10 +2,42 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EodSubmittedReport, submittedEodStatus } from "./EodSubmittedReport";
+import { EodReviewView } from "./app/views/EodReviewView";
 
 const props = { status: "submitted" as const, date: "2026-11-04", onAllEods: () => undefined, onToday: () => undefined };
 
+function submittedPage({ queued, failedRefresh }: { queued: boolean; failedRefresh: boolean }) {
+  // Only the receipt path is mounted. The unrelated draft controls and queries
+  // have no role in rendering a retained submission.
+  const view = {
+    eodDate: props.date,
+    eodSubmitted: true,
+    eodQueued: queued,
+    eodLanding: false,
+    reportDayError: failedRefresh,
+    reviewSubmittedStatus: "submitted",
+    reviewDay: { shiftDate: props.date, report: { submitted_markdown: "Filed handoff notes.", markdown: "Old draft." } },
+    onResetSubmitted: props.onAllEods,
+  } as Parameters<typeof EodReviewView>[0];
+  return renderToStaticMarkup(createElement(EodReviewView, view));
+}
+
 describe("submitted EOD review", () => {
+  it("keeps the filed receipt visible if the subsequent detail refresh fails", () => {
+    const html = submittedPage({ queued: false, failedRefresh: true });
+    expect(html).toContain("EOD submitted");
+    expect(html).toContain("Filed handoff notes.");
+    expect(html).not.toContain("Old draft.");
+    expect(html).not.toContain("That day could not be loaded");
+  });
+
+  it("displays an offline submission as queued", () => {
+    const html = submittedPage({ queued: true, failedRefresh: false });
+    expect(html).toContain("EOD queued");
+    expect(html).not.toContain("Filed handoff notes.");
+    expect(html).not.toContain("with your manager");
+  });
+
   it.each([
     [{ status: "submitted" }, "submitted"],
     [{ status: "approved" }, "approved"],

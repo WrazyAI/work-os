@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Submitted EODs open on a readable day summary, with work updates up front and evidence tucked behind labeled source icons.
+
 ## 0.5.61 — 2026-12-09
 
 - A recap review notification now opens the recaps tab already filtered to the recaps that still need your approval.

@@ -834,6 +834,13 @@
       "summary": "Recap notifications open the unapproved queue, and Admin Otto can filter reviewed recaps by employee.",
       "verification": "Full Companion Vitest 258 files / 2,255 tests passed at maxWorkers=2; the default-concurrency run flaked only in the unrelated vaultPersistence timing tests, which pass alone. Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1,768 tests / 1,752 passed / 16 opt-in skipped / 0 failed. Rendered the admin filter at 1440/760/390: open, select, green active, clear, Escape focus return, no horizontal overflow or page errors. The avatar unapproved-recap notification fixture applied and cleared the filter.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-submitted-eod-reader",
+      "type": "feature",
+      "summary": "Submitted EODs lead with the day summary and work updates. Employees and admins can open evidence by source.",
+      "verification": "Work OS task 216c41b2-c370-454c-8716-80a5c85c1036. Focused companion tests passed. Chromium exercised employee and admin reports at 1440, 1024, and 390 px, including keyboard disclosures, local provider marks, reduced motion, enlarged text, receipt focus, and unobstructed admin controls. TestSprite did not start because of the workspace billing hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
