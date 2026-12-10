@@ -804,12 +804,18 @@ Expected: all pass.
 
 Run:
 `npm run work-os:test`
+`npm --prefix desktop/work-os-companion test`
 `npm --prefix desktop/work-os-companion run build`
-Expected: the full Work OS suite, Companion tsc, and Vite build pass. The 11 opt-in PostgreSQL tests may skip.
+Expected: the full Work OS suite, full Companion Vitest suite, Companion tsc, and Vite build pass. The 11 opt-in PostgreSQL tests may skip.
 
 - [ ] **Step 6: Verify rendered states**
 
-Using the companion dev fixture, inspect at 1440, 1024, 760, and 390:
+Using the companion dev fixture (`?preview-tasks&view=overdue`,
+`?preview-tasks&view=overdue&scenario=filtered-empty`,
+`?preview-outstanding&state=normal`, `?preview-outstanding&state=empty`,
+`?preview-outstanding&state=dense`, and
+`?preview-outstanding&state=selected&digest=overdue`), inspect at 1440, 1024,
+760, and 390:
 
 - bell closed with the daily overdue row unread and the badge max;
 - bell open with task keys read but the daily key unread (row bold, badge 1);
