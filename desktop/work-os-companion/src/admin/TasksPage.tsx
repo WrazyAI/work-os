@@ -657,7 +657,7 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
           <div className="admin-card-body is-padded"><Notice tone="err" action={<AdminButton onClick={() => void tasks.refetch()}>Retry</AdminButton>}>Couldn’t load tasks.</Notice></div>
         ) : rows.length ? (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table admin-tasks-table">
               <TaskTableHead sort={sort} onSort={(key) => setSort((current) => nextTaskSort(current, key))} />
               <tbody>
                 {sortedRows.map((task) => {

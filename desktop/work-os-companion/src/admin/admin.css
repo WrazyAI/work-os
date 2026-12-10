@@ -1008,6 +1008,53 @@ body:has(.admin-workspace) .notifications-card {
   border-bottom: 0;
 }
 
+/* The task cell carries a title, description, and project/priority line; give
+   the three levels a little air without changing the row's table rhythm. */
+.admin-task-record-card .admin-record {
+  gap: 3px;
+}
+
+.admin-task-record-card .admin-record b {
+  line-height: 1.35;
+}
+
+.admin-task-record-card .admin-record small {
+  line-height: 1.4;
+}
+
+/* The sortable header takes the same vertical air as the record rows. */
+.admin-task-record-card .admin-table thead th.admin-sort-head .admin-sort-button {
+  min-height: 38px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+/* The task record is the one dense table. Below the wide class, fixed columns
+   keep the title measure instead of letting the date and status cells squeeze
+   it; sort labels and status pills wrap rather than overflow. */
+@media (max-width: 1200px) {
+  .admin-tasks-table {
+    table-layout: fixed;
+  }
+
+  .admin-tasks-table th:nth-child(1) { width: 34%; }
+  .admin-tasks-table th:nth-child(2) { width: 12%; }
+  .admin-tasks-table th:nth-child(3) { width: 12%; }
+  .admin-tasks-table th:nth-child(4) { width: 12%; }
+  .admin-tasks-table th:nth-child(5) { width: 12%; }
+  .admin-tasks-table th:nth-child(6) { width: 18%; }
+
+  .admin-tasks-table .admin-sort-button {
+    white-space: normal;
+  }
+
+  .admin-tasks-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
 /* A task's attachment stack sits beside its status. The cards are deliberately
    small and tilted; hover/focus lifts them and reveals one fixed tooltip that
    names the file and image counts. */
