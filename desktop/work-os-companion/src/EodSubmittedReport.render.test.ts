@@ -7,18 +7,61 @@ import { EodReviewView } from "./app/views/EodReviewView";
 const props = { status: "submitted" as const, date: "2026-11-04", onAllEods: () => undefined, onToday: () => undefined };
 
 function submittedPage({ queued, failedRefresh }: { queued: boolean; failedRefresh: boolean }) {
-  // Only the receipt path is mounted. The unrelated draft controls and queries
-  // have no role in rendering a retained submission.
-  const view = {
+  const unusedAction = () => { throw new Error("The receipt must not run a draft action."); };
+  const view: Parameters<typeof EodReviewView>[0] = {
     eodDate: props.date,
     eodSubmitted: true,
     eodQueued: queued,
     eodLanding: false,
+    reportDayLoading: false,
     reportDayError: failedRefresh,
     reviewSubmittedStatus: "submitted",
-    reviewDay: { shiftDate: props.date, report: { submitted_markdown: "Filed handoff notes.", markdown: "Old draft." } },
+    reviewDay: {
+      at: "2026-11-04T17:00:00Z",
+      shiftDate: props.date,
+      shift: null,
+      prompt: { kind: null, nextPromptAt: null, required: false, reason: "" },
+      tasks: [],
+      evidence: [],
+      proposals: [],
+      report: { submitted_markdown: "Filed handoff notes.", markdown: "Old draft." },
+      session: null,
+      plan: null,
+    },
+    visibleDay: null,
+    eodGate: null,
+    eodPreparing: null,
+    eodDraft: null,
+    eodRedrafting: false,
+    eodClockedOut: true,
+    screenshotGallery: null,
+    eodScreenshotNotice: null,
+    reviewShiftOpen: false,
+    outstandingDays: [],
+    busy: false,
+    detailsReady: true,
+    onClearEodDate: props.onAllEods,
+    onRetryReportDay: unusedAction,
+    onShowAllEods: props.onAllEods,
+    onOpenView: props.onToday,
+    onOpenNotifications: unusedAction,
+    onSelectOutstandingDay: unusedAction,
+    onRetryEodGate: unusedAction,
+    onDraftAnyway: unusedAction,
+    onLoomPreview: unusedAction,
+    onLoomDraft: unusedAction,
+    onRedraft: unusedAction,
+    onDeleteDraft: unusedAction,
+    onRefine: unusedAction,
+    onSubmit: unusedAction,
+    onStructuredSave: unusedAction,
+    onStructuredSummary: unusedAction,
+    onStructuredSubmit: unusedAction,
+    onReloadStructured: unusedAction,
     onResetSubmitted: props.onAllEods,
-  } as Parameters<typeof EodReviewView>[0];
+    onHideLanding: unusedAction,
+    onCreateDraft: unusedAction,
+  };
   return renderToStaticMarkup(createElement(EodReviewView, view));
 }
 
