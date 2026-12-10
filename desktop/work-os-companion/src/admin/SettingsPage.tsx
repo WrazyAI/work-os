@@ -225,7 +225,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
   const teamOptions = teams.map((team) => ({ value: String(team.id), label: String(team.name ?? "Team") }));
 
   return (
-    <div className="admin-grid" data-active-card={activeCard ?? "all"}>
+    <div className="admin-grid admin-settings-page" data-active-card={activeCard ?? "all"}>
       <h2 className="sr-only">Workspace settings</h2>
       {personalSettings ? <div className="admin-personal-settings">{personalSettings}</div> : null}
       {error ? <Notice tone="err">{(error as Error).message}</Notice> : null}
