@@ -1,8 +1,9 @@
 import { getPool } from "@/lib/db/pool";
+import { projectOverdueNotificationKeys, type OverdueKeyTask } from "@/lib/work-os-notification-key-projection";
 import { validateWorkOsDate } from "@/lib/work-os-schedule-validation";
 import { listPersonTaskPage } from "@/lib/work-os-tasks";
 import { workOsOrganizationOwnerId, type WorkOsAccess } from "@/lib/work-os-api";
-import { memoryNotificationKey, overdueDigestNotificationKey, overdueNotificationKey } from "@/modules/work-os/engagement";
+import { memoryNotificationKey } from "@/modules/work-os/engagement";
 
 /** The bell's aggregate rows need the complete current key set, not the page
  * the panel happens to have loaded. Bound the projection so one query cannot
@@ -36,10 +37,9 @@ export async function listCurrentNotificationKeys(
   const memory = memoryRows.rows.map((row) => memoryNotificationKey(String(row.id)));
 
   const sortDate = validateWorkOsDate(options.sortDate, "sortDate");
-  const overdue: string[] = [];
+  const overdueTasks: OverdueKeyTask[] = [];
   let overdueCount = 0;
   let cursor: string | null = null;
-  let truncated = false;
   let done = false;
   while (!done) {
     const page = await listPersonTaskPage(workOsOrganizationOwnerId(access), access.organizationId, personId, {
@@ -59,9 +59,8 @@ export async function listCurrentNotificationKeys(
         done = true;
         break;
       }
-      overdue.push(overdueNotificationKey(String(task.id), dueDate));
-      if (overdue.length >= NOTIFICATION_KEY_LIMIT) {
-        truncated = true;
+      overdueTasks.push({ id: String(task.id), due_date: task.due_date, completed: false });
+      if (overdueTasks.length >= NOTIFICATION_KEY_LIMIT) {
         done = true;
         break;
       }
@@ -72,10 +71,12 @@ export async function listCurrentNotificationKeys(
 
   return {
     memory,
-    overdue,
-    overdueCount,
     overdueDate: sortDate,
-    overdueDigestKey: overdueCount > 0 ? overdueDigestNotificationKey(sortDate) : null,
-    truncated,
+    ...projectOverdueNotificationKeys({
+      tasks: overdueTasks,
+      overdueCount,
+      sortDate,
+      limit: NOTIFICATION_KEY_LIMIT,
+    }),
   };
 }

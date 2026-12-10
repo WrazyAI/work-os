@@ -1,4 +1,4 @@
-import { unreadNotificationKeys } from "@wrazy/work-os-shared/engagement";
+import { overdueDigestNotificationKey, unreadNotificationKeys } from "@wrazy/work-os-shared/engagement";
 import type { ActivityInterval, MemoryFact } from "./types";
 
 /** Review notifications derive from live query data only. The panel always
@@ -151,6 +151,19 @@ export function overdueDigestDecision(input: {
   if (!input.account || !input.date || !input.digestKey || input.count <= 0) return false;
   if (input.readKeys.has(input.digestKey)) return false;
   return !(input.state?.account === input.account && input.state.date === input.date);
+}
+
+/** Older servers omit the daily fields; derive the same key and date locally
+ * and use the live backlog count so the digest still appears once per workday. */
+export function overdueDigestCandidate(input: {
+  keys: { overdueCount?: number; overdueDate?: string; overdueDigestKey?: string | null } | null | undefined;
+  workdayDate: string | null;
+  backlogCount: number;
+}): { digestKey: string | null; digestDate: string | null; count: number } {
+  const digestDate = input.keys?.overdueDate ?? input.workdayDate;
+  const digestKey = input.keys?.overdueDigestKey ?? (digestDate ? overdueDigestNotificationKey(digestDate) : null);
+  const count = input.keys?.overdueCount ?? input.backlogCount;
+  return { digestKey, digestDate, count };
 }
 
 export type EmployeeBellItemKeys = {

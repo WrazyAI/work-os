@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { employeeBellItemKeys, latestReadyRecap, memoryCandidateIds, mergeSeenIds, notificationsBadgeCount, overdueDigestDecision, overdueSummary, parseOverdueDigestState, readyRecap, recapSurfaceDecision, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, unreadBellCount, unseenMemoryIds } from "./notificationsLogic";
+import { employeeBellItemKeys, latestReadyRecap, memoryCandidateIds, mergeSeenIds, notificationsBadgeCount, overdueDigestCandidate, overdueDigestDecision, overdueSummary, parseOverdueDigestState, readyRecap, recapSurfaceDecision, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, unreadBellCount, unseenMemoryIds } from "./notificationsLogic";
 import type { ActivityInterval, MemoryFact } from "./types";
 import { scopedPendingRecap } from "./notificationsLogic";
 
@@ -154,6 +154,12 @@ describe("overdue digest", () => {
     expect(overdueDigestDecision({ ...base, count: 0 })).toBe(false);
     expect(overdueDigestDecision({ ...base, account: null })).toBe(false);
     expect(overdueDigestDecision({ ...base, digestKey: null })).toBe(false);
+  });
+
+  it("falls back to the local workday and backlog count on an older server", () => {
+    expect(overdueDigestCandidate({ keys: undefined, workdayDate: "2026-12-10", backlogCount: 2 })).toEqual({ digestKey: "overdue:digest:2026-12-10", digestDate: "2026-12-10", count: 2 });
+    expect(overdueDigestCandidate({ keys: { overdueCount: 3 }, workdayDate: "2026-12-10", backlogCount: 2 })).toEqual({ digestKey: "overdue:digest:2026-12-10", digestDate: "2026-12-10", count: 3 });
+    expect(overdueDigestCandidate({ keys: undefined, workdayDate: null, backlogCount: 2 })).toEqual({ digestKey: null, digestDate: null, count: 2 });
   });
 
   it("parses only a bounded account and calendar date", () => {

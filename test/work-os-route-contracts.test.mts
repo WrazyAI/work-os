@@ -923,6 +923,7 @@ test("admin engagement reads are manager/admin scoped and bounded", async () => 
 test("notification aggregate keys are owner-scoped and bounded", async () => {
   const route = await source("src/app/api/work-os/me/notification-keys/route.ts");
   const lib = await source("src/lib/work-os-notification-keys.ts");
+  const projection = await source("src/lib/work-os-notification-key-projection.ts");
   assert.match(route, /requireWorkOsAccess/);
   assert.match(route, /requirePerson: true/);
   assert.match(route, /listCurrentNotificationKeys/);
@@ -932,10 +933,12 @@ test("notification aggregate keys are owner-scoped and bounded", async () => {
   assert.match(lib, /kind='profile_fact' and review_status='candidate'/);
   assert.match(lib, /overdueFirst: true/);
   assert.match(lib, /memoryNotificationKey/);
-  assert.match(lib, /overdueNotificationKey/);
-  assert.match(lib, /overdueDigestNotificationKey/);
+  assert.match(lib, /projectOverdueNotificationKeys/);
   assert.match(lib, /overdueCount/);
   assert.match(lib, /overdueDate/);
   assert.match(lib, /overdueDigestKey/);
   assert.match(lib, /counts\.overdue/);
+  assert.match(projection, /overdueNotificationKey/);
+  assert.match(projection, /overdueDigestNotificationKey/);
+  assert.match(projection, /truncated/);
 });

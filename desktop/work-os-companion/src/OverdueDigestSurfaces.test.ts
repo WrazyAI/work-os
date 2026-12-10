@@ -34,6 +34,7 @@ describe("overdue surfaces", () => {
     const app = read("App.tsx");
     expect(app).not.toContain("OVERDUE_NOTIFIED_KEY");
     expect(app).not.toContain("unseenOverdueKeys");
+    expect(app).toContain("overdueDigestCandidate");
     expect(app).toContain("overdueDigestDecision");
     expect(app).toContain("readOverdueDigestState");
     expect(app).toContain('notifications.persistent("overdue-digest"');

@@ -52,7 +52,7 @@ import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodSc
 import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
-import { MEMORY_SEEN_KEY, memoryCandidateIds, mergeSeenIds, overdueDigestDecision, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds } from "./notificationsLogic";
+import { MEMORY_SEEN_KEY, memoryCandidateIds, mergeSeenIds, overdueDigestCandidate, overdueDigestDecision, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds } from "./notificationsLogic";
 import { avatarOpenFocusRequest } from "./avatarFocus";
 import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
 import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
@@ -3071,16 +3071,18 @@ export default function App() {
   // task later in the day can still produce the day's digest.
   useEffect(() => {
     if (!notificationReadsEnabled || !notificationKeysQuery.data || !notificationReadsQuery.data) return;
-    const digestKey = notificationKeysQuery.data.overdueDigestKey ?? null;
-    const digestDate = notificationKeysQuery.data.overdueDate ?? null;
-    const count = notificationKeysQuery.data.overdueCount ?? 0;
+    const digest = overdueDigestCandidate({
+      keys: notificationKeysQuery.data,
+      workdayDate: personalWorkdayDate ?? null,
+      backlogCount: overdueBacklog.length,
+    });
     const account = workSessionQuery.data?.personId
       ? `${workSessionQuery.data.organizationId}:${workSessionQuery.data.personId}`
       : null;
     const state = readOverdueDigestState();
-    if (!overdueDigestDecision({ account, date: digestDate, count, digestKey, readKeys: notificationReadKeys, state })) return;
-    writeOverdueDigestState({ account: account!, date: digestDate! });
-    notifications.persistent("overdue-digest", "Unfinished work is past its due date.", overdueSummary(count), "warning", {
+    if (!overdueDigestDecision({ account, date: digest.digestDate, count: digest.count, digestKey: digest.digestKey, readKeys: notificationReadKeys, state })) return;
+    writeOverdueDigestState({ account: account!, date: digest.digestDate! });
+    notifications.persistent("overdue-digest", "Unfinished work is past its due date.", overdueSummary(digest.count), "warning", {
       icon: "otto",
       action: {
         label: "Review",
@@ -3092,12 +3094,12 @@ export default function App() {
     });
     if (document.hidden) {
       void fireCompanionToast({
-        title: overdueSummary(count),
+        title: overdueSummary(digest.count),
         body: "Open Tasks to review overdue work.",
         target: "overdue",
       });
     }
-  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
+  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data, personalWorkdayDate, overdueBacklog]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
 
   /** Keep, reject, or forget a memory fact, then refresh every surface that
    * shows the same list (panel badge, settings band, modal). */

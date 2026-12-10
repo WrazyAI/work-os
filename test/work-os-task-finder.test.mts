@@ -76,6 +76,7 @@ test("finder SQL intersects state/text/date before paging and keeps tenant and p
         assignee_person_ids uuid[] default '{}',assignee_provider_ids text[] default '{}',raw jsonb default '{}',
         due_date date,completed_at timestamptz,provider_created_at timestamptz,created_at timestamptz default now(),
         provider_updated_at timestamptz,updated_at timestamptz default now());`);
+    await db.exec(await readFile(new URL("../supabase/migrations/0067_work_task_assigner_visibility.sql", import.meta.url), "utf8"));
     await db.exec(await readFile(new URL("../supabase/migrations/0073_work_task_finder_status.sql", import.meta.url), "utf8"));
     for (let i = 1; i <= 61; i++) {
       await db.query(`insert into work_tasks(id,user_id,organization_id,title,due_date,assignee_person_ids,workflow_status,completed)
@@ -99,5 +100,13 @@ test("finder SQL intersects state/text/date before paging and keeps tenant and p
     // Visibility through delegation survives even when a state filter selects open work.
     await db.exec(`update work_tasks set assignee_person_ids='{}',assigned_by_person_id='${person}' where title='Needle 56';`);
     assert.equal(Number((await page("overdue"))[0].total_count), 2);
+    // The bell's exact overdue count is the personal open backlog: the
+    // assigned-by row stays out even though the finder can show it.
+    const notificationRows = (await db.query<{ task: Record<string, unknown> | null; total_overdue: number }>(
+      `select * from work_list_person_task_page(p_user_id=>$1::uuid,p_organization_id=>$2::uuid,p_person_id=>$3::uuid,
+        p_completed=>false,p_sort_date=>'2026-11-11'::date,p_overdue_first=>true,p_limit=>50)`,
+      [user, org, person])).rows;
+    assert.equal(Number(notificationRows[0].total_overdue), 1);
+    assert.equal(notificationRows[0].task?.title, "Needle 57");
   } finally { await db.close(); }
 });
