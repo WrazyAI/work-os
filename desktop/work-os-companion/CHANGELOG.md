@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.62 — 2026-12-10
+
 - The recap notification in the bell now opens My Day first, so the Recaps stream appears from any page.
 - Admin Otto's employee filter now leaves cleanly with Tab and keeps your place when the employee list refreshes.
 - View in app no longer forces the unapproved filter when you opened it from the unfiltered recap list.
