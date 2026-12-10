@@ -88,6 +88,10 @@ three short sections the employee signs their name to.
   screenshot access remain read-only and unchanged; the Loom link stays
   distinct from recorded evidence. Escape closes the topmost preview or the
   drawer and restores focus.
+- **Loom has a direct entry from the draft.** When Loom is enabled,
+  `Attach Loom` (or `Manage Loom`) opens the same drawer directly on Loom.
+  Focus lands on the link field or the existing attachment and returns to the
+  same launcher when the drawer closes.
 - **The footer holds the decision.** Save state and the single forward action
   stay sticky in the report card. At the small class the footer clears the
   bottom navigation bar.

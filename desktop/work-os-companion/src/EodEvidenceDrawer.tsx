@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronRight, ExternalLink, FolderOpen, Paperclip, X } from "lucide-react";
 import type { EodEvidenceGroup } from "./eodStructured";
 import { useModalScrollLock } from "./modalScrollLock";
@@ -30,15 +30,17 @@ function RecordedItems({ group }: { group: EodEvidenceGroup }) {
   </>;
 }
 
-export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }: {
+export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttached, dayLabel }: {
   groups: readonly EodEvidenceGroup[];
   screenshots?: EodScreenshotContent | null;
   loomEditor?: ReactNode;
+  loomAttached?: boolean;
   dayLabel: string;
 }) {
   const id = useId();
   const drawer = useRef<HTMLDialogElement>(null);
-  const launcher = useRef<HTMLButtonElement>(null);
+  const loomLauncher = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const [openDrawer, setOpenDrawer] = useState<HTMLDialogElement | null>(null);
   const [source, setSource] = useState("");
   useModalScrollLock(openDrawer !== null);
@@ -54,6 +56,21 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
   const recordedSourceCount = sources.filter((group) => group.items.length || (group.source === "worktivity" && screenshots)).length;
   const selected = tabs.has(source) ? source : sources[0]?.source;
 
+  useLayoutEffect(() => {
+    if (openDrawer && opener.current === loomLauncher.current) {
+      openDrawer.querySelector<HTMLElement>('.eod-evidence-loom input, .eod-evidence-loom a')?.focus();
+    }
+  }, [openDrawer]);
+
+  const open = (trigger: HTMLButtonElement, preferredSource?: string) => {
+    const dialog = drawer.current;
+    if (!dialog) return;
+    opener.current = trigger;
+    if (preferredSource) setSource(preferredSource);
+    dialog.showModal();
+    setOpenDrawer(dialog);
+  };
+
   const moveTabFocus = (event: KeyboardEvent<HTMLDivElement>) => {
     if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
     const buttons = [...event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
@@ -67,18 +84,20 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, dayLabel }:
   };
 
   return <>
-    <button type="button" ref={launcher} aria-haspopup="dialog" aria-controls={id} className="eod-evidence-launcher" onClick={() => {
-      const dialog = drawer.current;
-      if (!dialog) return;
-      dialog.showModal();
-      setOpenDrawer(dialog);
-    }}>
-      <span className="eod-evidence-launcher-icon"><Paperclip size={18} aria-hidden /></span>
-      <span><strong>Evidence</strong><small>{recordedSourceCount ? `${recordedSourceCount} recorded ${recordedSourceCount === 1 ? "source" : "sources"}` : "No recorded sources"}</small></span>
-      <ChevronRight size={16} aria-hidden />
-    </button>
+    <div className="eod-evidence-actions">
+      {loomEditor ? <button type="button" ref={loomLauncher} aria-haspopup="dialog" aria-controls={id} className="eod-loom-launcher"
+        onClick={(event) => open(event.currentTarget, "loom")}>
+        <img src={SOURCE_MARKS.get("loom")} width={16} height={16} alt="" />
+        {loomAttached ? "Manage Loom" : "Attach Loom"}
+      </button> : null}
+      <button type="button" aria-haspopup="dialog" aria-controls={id} className="eod-evidence-launcher" onClick={(event) => open(event.currentTarget)}>
+        <span className="eod-evidence-launcher-icon"><Paperclip size={18} aria-hidden /></span>
+        <span><strong>Evidence</strong><small>{recordedSourceCount ? `${recordedSourceCount} recorded ${recordedSourceCount === 1 ? "source" : "sources"}` : "No recorded sources"}</small></span>
+        <ChevronRight size={16} aria-hidden />
+      </button>
+    </div>
     <dialog id={id} ref={drawer} className="eod-evidence-drawer" aria-labelledby={`${id}-title`}
-      onClose={() => { setOpenDrawer(null); launcher.current?.focus({ preventScroll: true }); }}
+      onClose={() => { setOpenDrawer(null); opener.current?.focus({ preventScroll: true }); }}
       onClick={(event) => {
         if (event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();

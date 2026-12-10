@@ -500,7 +500,7 @@ export function EodStructuredComposer({
               </button></li>
             </ol>
           </nav>
-          <EodEvidenceDrawer dayLabel={dayLabel} groups={structured.evidence} screenshots={screenshots} loomEditor={loomEnabled ? (
+          <EodEvidenceDrawer dayLabel={dayLabel} groups={structured.evidence} screenshots={screenshots} loomAttached={Boolean(loomUrl)} loomEditor={loomEnabled ? (
             <section className="eod-evidence-loom" aria-label="Your Loom attachment">
               <p className="eod-evidence-note">Optional · Added by you · Not analyzed by Otto</p>
               {loomUrl ? <div className="eod-evidence-loom-row">

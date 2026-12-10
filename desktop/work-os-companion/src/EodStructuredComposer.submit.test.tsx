@@ -51,6 +51,28 @@ function press(host: HTMLElement, label: string) {
 const openReview = (host: HTMLElement) => press(host, "Review");
 const submitReport = (host: HTMLElement) => press(host, "Submit for review");
 
+it("opens the optional Loom editor directly from the draft rail", async () => {
+  const { host, root, onWriteSummary, onSubmit } = render(vi.fn(), vi.fn());
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
+    ));
+
+    await press(host, "Attach Loom");
+
+    const drawer = host.querySelector("dialog");
+    expect(drawer?.open).toBe(true);
+    expect(drawer?.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("Loom");
+    expect(drawer?.querySelector('input[type="url"]')).toBe(document.activeElement);
+    await act(async () => drawer?.close());
+    expect(document.activeElement?.textContent).toBe("Attach Loom");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 it("keeps a queued draft visible until the server echoes the queued composition", async () => {
   vi.useFakeTimers();
   const onWriteSummary = vi.fn(async (_input: EodCompositionInput, onChunk: (text: string) => void) => {
@@ -361,7 +383,7 @@ it("opens evidence during Review and changes the visible source with the arrow k
       onRedraft={() => undefined}
     />));
     await openReview(host);
-    const opener = host.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]');
+    const opener = host.querySelector<HTMLButtonElement>(".eod-evidence-launcher");
     expect(opener?.textContent).toContain("Evidence");
     await act(async () => { opener?.click(); });
     const dialog = host.querySelector("dialog[open]");

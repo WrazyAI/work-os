@@ -266,7 +266,8 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: {
   const failOnce = useRef(failSummary);
   const [report] = useState<EodStructuredReport>(() => fresh ? {
     ...structuredPreviewReport,
-    ...(blank ? { completed: [], inProgress: [], next: [], loomUrl: null } : {}),
+    ...(blank ? { completed: [], inProgress: [], next: [] } : {}),
+    loomUrl: null,
     summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null,
   } : structuredPreviewReport);
   return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
