@@ -5,8 +5,9 @@ import { useNotifications } from "../NotificationFlyouts";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { AdminOttoChat } from "../adminOtto/AdminOttoChat";
 import { AdminOttoSettings } from "../adminOtto/AdminOttoSettings";
-import { adminPreviewNotifications, adminPreviewOverview, seedAdminFixtures } from "./adminFixtures";
-import type { AdminSection, AdminSectionFocus, SessionResponse } from "./types";
+import { adminPreviewConcernSummary, adminPreviewNotifications, adminPreviewOverview, seedAdminFixtures } from "./adminFixtures";
+import { adminKeys } from "./data";
+import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import type { AdminOttoPendingAction, AdminRead } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { ADMIN_FIXTURE_TRANSPORT, ADMIN_OTTO_FOLLOW_SCENARIOS, FIXTURE_ACTIONS, adminFixtureSpeak, createAdminOttoFollowFixture, fixtureInboxPage, FIXTURE_CONFIRMED_RECAP, FIXTURE_REVIEWED_RECAP } from "../adminOtto/fixtures";
 import type { AdminOttoFollowFixtureScenario } from "../adminOtto/fixtures";
@@ -50,6 +51,7 @@ export default function AdminPreview() {
   const params = new URLSearchParams(window.location.search);
   const toastFixture = params.get("toasts");
   const requested = params.get("section");
+  const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const requestedState = params.get("state");
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
@@ -70,7 +72,7 @@ export default function AdminPreview() {
   }));
   const stubApi = params.get("api") === "stub";
   const [section, setSection] = useState<AdminSection>(initialSection);
-  const [focus, setFocus] = useState<AdminSectionFocus>({});
+  const [focus, setFocus] = useState<AdminSectionFocus>(requestedPeopleView ? { peopleView: requestedPeopleView } : {});
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [ottoOpen, setOttoOpen] = useState(!!ottoState);
   const [ottoTab, setOttoTab] = useState<"chat" | "recaps">(ottoState && ottoState !== "chat" && ottoState !== "evidence" ? "recaps" : "chat");
@@ -237,6 +239,19 @@ export default function AdminPreview() {
       overview: adminPreviewOverview(state),
       loading: false,
       error: null,
+      concerns: adminPreviewConcernSummary(state),
+      concernsLoading: false,
+      concernsError: null,
+      onRetryConcerns: () => undefined,
+      onAcknowledgeConcerns: () => {
+        const current = queryClient.getQueryData<AdminConcernSummary>(adminKeys.concernSummary());
+        if (!current) return;
+        queryClient.setQueryData(adminKeys.concernSummary(), {
+          ...current,
+          unread: 0,
+          acknowledgedAt: new Date().toISOString(),
+        });
+      },
       onRetry: () => undefined,
       onNavigate: (next, nextFocus) => {
         setSection(next);
@@ -272,6 +287,7 @@ export default function AdminPreview() {
       <AdminWorkspace
         session={PREVIEW_SESSION}
         notifications={notifications}
+        concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}

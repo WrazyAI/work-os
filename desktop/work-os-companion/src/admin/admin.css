@@ -3364,3 +3364,84 @@ dialog.admin-confirm-dialog::backdrop {
     justify-content: flex-start;
   }
 }
+
+/* --- Administration employee concerns ---------------------------------- */
+
+/* The People masthead entry. It is the one place the unresolved count turns
+ * into color; the ledger itself stays quiet. */
+.admin-concerns-button {
+  border: 1px solid var(--line);
+  background: var(--white);
+  color: var(--muted);
+}
+.admin-concerns-button svg { flex: 0 0 auto; }
+.admin-concerns-button.is-clear {
+  border-color: color-mix(in srgb, var(--signal-deep) 20%, var(--line));
+  background: color-mix(in srgb, var(--inset) 70%, var(--white));
+  color: var(--signal-deep);
+}
+.admin-concerns-button.is-watch {
+  border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
+  background: var(--warning-soft);
+  color: var(--warning-ink);
+}
+.admin-concerns-button.is-alert {
+  border-color: color-mix(in srgb, var(--danger) 38%, var(--line));
+  background: var(--danger-soft);
+  color: var(--danger);
+}
+.admin-concerns-button:hover {
+  border-color: color-mix(in srgb, currentColor 34%, var(--line));
+}
+.admin-concerns-button:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* The rail badge is its own control: the People row still opens the roster,
+ * while the count opens the concern ledger. */
+.sidebar-row-shell {
+  position: relative;
+  display: block;
+  width: 100%;
+}
+.sidebar-concern-badge {
+  position: absolute;
+  z-index: 2;
+  top: 50%;
+  right: 8px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  transform: translateY(-50%);
+  border: 1px solid var(--white);
+  border-radius: 999px;
+  font: 750 9.5px/16px Manrope, Inter, sans-serif;
+  text-align: center;
+  cursor: pointer;
+}
+.sidebar-concern-badge.is-watch {
+  background: var(--warning);
+  color: #2b2000;
+}
+.sidebar-concern-badge.is-alert {
+  background: var(--danger);
+  color: #2b0a0a;
+}
+.sidebar-concern-badge:hover {
+  filter: brightness(1.05);
+}
+.sidebar-concern-badge:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-concern-badge {
+  top: 5px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  transform: none;
+  font-size: 9px;
+  line-height: 14px;
+}

@@ -166,7 +166,7 @@ export default function TodayPreview() {
   const activeNow = new Date("2026-08-25T13:46:00Z");
   const activeShift = { startsAt: "2026-08-25T09:00:00Z", endsAt: "2026-08-25T17:00:00Z", timezone: "UTC", breaks: [] };
   const activeAttendance = { source: "worktivity" as const, state: "active" as const, status: "working" as const, observedAt: "2026-08-25T13:46:00Z", clockedInAt: "2026-08-25T09:00:00Z", clockedOutAt: null, stale: false, fallbackAllowed: false, message: "Activity observed" };
-  const activeSession = { id: "preview-session", state: "active" as const, scheduled_starts_at: activeShift.startsAt, scheduled_ends_at: activeShift.endsAt, clocked_in_at: activeShift.startsAt, clocked_out_at: null, paused_seconds: 0 };
+  const activeSession = { id: "preview-session", state: "active" as const, scheduled_starts_at: activeShift.startsAt, scheduled_ends_at: activeShift.endsAt, clocked_in_at: activeShift.startsAt, clocked_out_at: null, paused_seconds: 1_800 };
   const activePulse = shiftPulse(activeSession, activeShift, activeNow, false, activeAttendance);
   const activeTasks = [...pendingRows, ...taskRows];
   const activeModel = buildWorkdayDashboardModel({ active: true, paused: false, observedOnly, currentDate: "2026-08-25", shift: activeShift, attendance: activeAttendance, activityWatch: watchMode, pulse: activePulse, tasks: activeTasks, carryover: [...previousTasks, ...otherTasks], focus: goal, focusSource: "Your focus note", niftySync: { fresh: true, syncedAt: "2026-08-25T13:42:00Z" } }, activeNow.getTime());

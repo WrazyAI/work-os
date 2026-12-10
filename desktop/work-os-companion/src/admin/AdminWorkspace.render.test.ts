@@ -4,6 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { NotificationProvider } from "../NotificationFlyouts";
+import { adminPreviewConcernSummary } from "./adminFixtures";
 import type { AdminSection, SessionResponse } from "./types";
 import SidebarNav from "../SidebarNav";
 
@@ -65,6 +66,52 @@ describe("native Payroll navigation", () => {
   it("is absent from the personal workspace rail", () => {
     const markup = renderToStaticMarkup(createElement(SidebarNav, { mode: "employee", activeView: "day", onNavigate: noop, onNewChat: noop }));
     expect(markup).not.toContain('aria-label="Payroll"');
+  });
+});
+
+describe("administration People concern entry", () => {
+  it("colors and labels the masthead entry from the pending count", () => {
+    const markup = render({ section: "people", concernSummary: adminPreviewConcernSummary("dense") });
+    expect(markup).toContain("admin-concerns-button is-watch");
+    expect(markup).toContain("3 concerns");
+    expect(markup).toContain('aria-label="Open employee concerns, 3 unresolved concerns"');
+  });
+
+  it("is calm at zero and stays on the People section", () => {
+    const clear = render({ section: "people", concernSummary: adminPreviewConcernSummary("empty") });
+    expect(clear).toContain("admin-concerns-button is-clear");
+    expect(clear).toContain("Concerns");
+    const overview = render({ section: "overview", concernSummary: adminPreviewConcernSummary("dense") });
+    expect(overview).not.toContain("admin-concerns-button");
+  });
+});
+
+describe("administration concern rail badge", () => {
+  const nav = (concernCount: number) => renderToStaticMarkup(createElement(SidebarNav, {
+    mode: "admin",
+    activeView: "day",
+    onNavigate: noop,
+    onNewChat: noop,
+    adminSection: "people",
+    onAdminNavigate: noop,
+    concernCount,
+    onOpenConcerns: noop,
+  }));
+
+  it("keeps the People row on the roster and gives the count its own Concerns control", () => {
+    const markup = nav(12);
+    expect(markup).toContain('aria-label="People"');
+    expect(markup).toContain('aria-label="Open 12 unresolved employee concerns"');
+    expect(markup).toContain('class="sidebar-concern-badge is-alert"');
+  });
+
+  it("uses the watch tone for a small unresolved batch", () => {
+    expect(nav(3)).toContain('class="sidebar-concern-badge is-watch"');
+  });
+
+  it("renders no badge when the ledger is clear", () => {
+    expect(nav(0)).not.toContain("sidebar-concern-badge");
+    expect(nav(0)).toContain('aria-label="People"');
   });
 });
 
