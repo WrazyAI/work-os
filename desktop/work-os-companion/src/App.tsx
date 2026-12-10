@@ -424,6 +424,7 @@ export default function App() {
   const [historicalPlan, setHistoricalPlan] = useState<DailyPlan | null>(null);
   const [historicalTasks, setHistoricalTasks] = useState<Array<Record<string, any>>>([]);
   const [taskView, setTaskView] = useState<TaskView>("today");
+  const [taskViewFocusRequest, setTaskViewFocusRequest] = useState(0);
   const [taskWorkspaceSort, setTaskWorkspaceSort] = useState<TaskSort>(() => readTaskSort(TASKS_SORT_STORAGE_KEY));
   const [taskSearch, setTaskSearch] = useState("");
   const [taskFinderOpen, setTaskFinderOpen] = useState(false);
@@ -2294,6 +2295,18 @@ export default function App() {
     toDate: taskFilterTo,
     excludeToday: true,
   });
+  const overdueHistoryQuery = useTaskHistoryQuery({
+    enabled: employeePageEnabled && view === "tasks" && taskView === "overdue" && !!visibleDay?.shiftDate,
+    workspace: true,
+    view: "history",
+    status: "overdue",
+    openOnly: true,
+    sort: taskWorkspaceSort,
+    currentDate: visibleDay?.shiftDate ?? "",
+    search: taskSearchQuery,
+    fromDate: taskFilterFrom,
+    toDate: taskFilterTo,
+  });
   const todayTaskHistoryQuery = useTaskHistoryQuery({
     enabled: employeePageEnabled && view === "tasks" && (taskView === "today" || selectedTaskDateIsHistorical) && !!selectedTaskDate,
     workspace: true,
@@ -2313,12 +2326,14 @@ export default function App() {
         : []
       : null;
   const unfinishedTaskHistory = syncBypass || !unfinishedHistoryQuery.data ? null : unfinishedHistoryQuery.data.pages.flatMap((page) => page.tasks);
+  const overdueTaskHistory = syncBypass || !overdueHistoryQuery.data ? null : overdueHistoryQuery.data.pages.flatMap((page) => page.tasks);
   const activeTaskHistoryQuery = view !== "tasks" ? historyQuery
-    : selectedTaskDateIsHistorical ? todayTaskHistoryQuery
-      : taskView === "completed" ? completedHistoryQuery
-      : taskView === "all" ? workspaceHistoryQuery
-        : taskView === "unfinished" ? unfinishedHistoryQuery
-          : todayTaskHistoryQuery;
+    : taskView === "overdue" ? overdueHistoryQuery
+      : selectedTaskDateIsHistorical ? todayTaskHistoryQuery
+        : taskView === "completed" ? completedHistoryQuery
+        : taskView === "all" ? workspaceHistoryQuery
+          : taskView === "unfinished" ? unfinishedHistoryQuery
+            : todayTaskHistoryQuery;
   const backlogQuery = useTaskBacklogQuery({ enabled: employeePageEnabled && (view === "day" || carryOverOpen), sortDate: visibleDay?.shiftDate });
   const openTaskCountQuery = useOpenTaskCountQuery({
     enabled: personalNotificationReadsEnabled && !employeePageEnabled,
@@ -2339,7 +2354,8 @@ export default function App() {
     && ADMIN_SHELL_NOTIFICATIONS !== "loading" && ADMIN_SHELL_NOTIFICATIONS !== "error";
   const outstandingQuery = useOutstandingEodsQuery({ enabled: notificationReadsEnabled });
   const notificationReadsQuery = useNotificationReadsQuery({ enabled: notificationReadsEnabled });
-  const notificationKeysQuery = useNotificationKeysQuery({ enabled: notificationReadsEnabled });
+  const personalWorkdayDate = sharedStatusQuery.data?.shiftDate ?? dayMonitor.sharedDay?.shiftDate ?? visibleDay?.shiftDate;
+  const notificationKeysQuery = useNotificationKeysQuery({ enabled: notificationReadsEnabled, date: personalWorkdayDate });
   const notificationReadKeys = useMemo(() => new Set(notificationReadsQuery.data?.reads.map((read) => read.key) ?? []), [notificationReadsQuery.data]);
   // Review-notification sources: what Otto remembers waiting for review, and a
   // recap waiting to be confirmed. Both poll only while the app is open.
@@ -3017,7 +3033,7 @@ export default function App() {
       .map((task) => ({ id: String(task.id ?? task.provider_task_id ?? ""), title: safeTaskText(task.title, "Untitled task"), dueDate: String(task.due_date ?? "").slice(0, 10) }))
       .filter((task) => task.id);
   }, [backlogQuery.data?.tasks, visibleDay?.tasks, visibleDay?.shiftDate, planItems, taskHistory]);
-  const overdueTaskCount = backlogQuery.data?.counts?.overdue ?? openTaskCountQuery.data?.counts?.overdue ?? overdueBacklog.length;
+  const overdueTaskCount = notificationKeysQuery.data?.overdueCount ?? backlogQuery.data?.counts?.overdue ?? openTaskCountQuery.data?.counts?.overdue ?? overdueBacklog.length;
   const overdueBellKeys = useMemo(() => notificationKeysQuery.data?.overdue ?? overdueBacklog.map((task) => overdueNotificationKey(task.id, task.dueDate)), [notificationKeysQuery.data, overdueBacklog]);
   const openOverdueTasks = useCallback(() => {
     setNotificationsOpen(false);
@@ -3030,8 +3046,9 @@ export default function App() {
     setTaskSearchQuery("");
     setTaskFilterFrom("");
     setTaskFilterTo("");
-    setTaskView("unfinished");
+    setTaskView("overdue");
     setView("tasks");
+    setTaskViewFocusRequest((value) => value + 1);
   }, []);
 
   // Newly overdue tasks announce themselves once per task and due date: an in-app
@@ -5766,6 +5783,7 @@ export default function App() {
       days: outstandingQuery.data?.days ?? [],
       memoryKeys: memoryBellKeys,
       overdueKeys: overdueBellKeys,
+      overdueDigestKey: notificationKeysQuery.data?.overdueDigestKey ?? null,
       recapKey: recapBellKey,
       eodKeys: eodBellKeys,
       readKeys: notificationReadKeys,
@@ -5937,13 +5955,14 @@ export default function App() {
       switchLabel="Open administration"
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div><p>{formatWorkOsDate(visibleDay?.shiftDate)}</p><div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "tasks" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
+      <header className="masthead"><div><p>{formatWorkOsDate(visibleDay?.shiftDate)}</p><div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
         memoryCandidates={memoryCandidateCount}
         recap={recapSummary}
         overdueTasks={overdueTaskCount}
         days={outstandingQuery.data?.days ?? []}
         memoryKeys={memoryBellKeys}
         overdueKeys={overdueBellKeys}
+        overdueDigestKey={notificationKeysQuery.data?.overdueDigestKey ?? null}
         recapKey={recapBellKey}
         eodKeys={eodBellKeys}
         readKeys={notificationReadKeys}
@@ -6108,6 +6127,7 @@ export default function App() {
         suggestion={goalSuggestion}
         saveState={planSaveState}
         taskView={taskView}
+        focusViewRequest={taskViewFocusRequest}
         taskSort={taskWorkspaceSort}
         todayTasks={syncBypass
           ? visibleTodayTasks
@@ -6125,6 +6145,8 @@ export default function App() {
         workspaceHistory={workspaceTaskHistory}
         completedHistory={completedTaskHistory}
         unfinishedHistory={unfinishedTaskHistory}
+        overdueHistory={overdueTaskHistory}
+        overdueCount={overdueTaskCount}
         pageCounts={syncBypass ? null : activeTaskHistoryQuery.data?.pages[0]?.counts ?? null}
         pageTotal={syncBypass ? null : activeTaskHistoryQuery.data?.pages[0]?.totalCount ?? null}
         taskSearch={taskSearch}
@@ -6148,7 +6170,14 @@ export default function App() {
         hasMore={!!activeTaskHistoryQuery.hasNextPage}
         busy={busy}
         loading={tasksInitialLoading}
-        onTaskView={setTaskView}
+        onTaskView={(next) => {
+          if (next === "overdue") {
+            taskDatePinnedRef.current = false;
+            setPlanHistoryDate("");
+            setTaskViewFocusRequest((value) => value + 1);
+          }
+          setTaskView(next);
+        }}
         onTaskSort={setTaskWorkspaceSort}
         onTaskSearch={setTaskSearch}
         onFilterFrom={setTaskFilterFrom}

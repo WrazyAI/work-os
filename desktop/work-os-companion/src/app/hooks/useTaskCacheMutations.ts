@@ -43,6 +43,12 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
     void queryClient.invalidateQueries({ queryKey: workOsKeys.taskHistory(), refetchType: "active" });
   }, [queryClient]);
 
+  /** A task write can change the bell's overdue count and unread keys; the
+   * 60-second keys poll covers provider-side changes, this covers local ones. */
+  const revalidateNotificationKeys = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ["work-os", "notification-keys"] });
+  }, [queryClient]);
+
   /** Surgical cache updates: a task write patches loaded rows immediately, then
    * active sorted pages revalidate so changed sort keys cannot stay misplaced. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -112,7 +118,8 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
       return { tasks, counts: { ...current.counts, total: Math.max(0, current.counts.total - removed), open: Math.max(0, current.counts.open - removed) } };
     });
     revalidateTaskHistoryVariants();
-  }, [queryClient, revalidateTaskHistoryVariants, updateTaskHistoryVariants]);
+    revalidateNotificationKeys();
+  }, [queryClient, revalidateNotificationKeys, revalidateTaskHistoryVariants, updateTaskHistoryVariants]);
 
   /** Swap a pending row for the server row in the same slot, so the list
    * never loses or gains a row while the swap happens. */
@@ -139,7 +146,8 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
       tasks: current.tasks.map((row) => taskRowId(row) === rowId ? task : row),
     } : current);
     revalidateTaskHistoryVariants();
-  }, [queryClient, revalidateTaskHistoryVariants, updateTaskHistoryVariants]);
+    revalidateNotificationKeys();
+  }, [queryClient, revalidateNotificationKeys, revalidateTaskHistoryVariants, updateTaskHistoryVariants]);
 
   /** Optimistically insert a task into loaded list caches, respecting completed-only history variants. */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -163,7 +171,8 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
       if (!current.counts) return { ...current, tasks: [task, ...current.tasks] };
       return { tasks: [task, ...current.tasks], counts: { ...current.counts, total: current.counts.total + 1, open: current.counts.open + 1 } };
     });
-  }, [queryClient, updateTaskHistoryVariants]);
+    revalidateNotificationKeys();
+  }, [queryClient, revalidateNotificationKeys, updateTaskHistoryVariants]);
 
   /** Optimistic adds are cache rows like any other, carrying `pending_status`
    * until the server record replaces them in place. Two commits (one for the

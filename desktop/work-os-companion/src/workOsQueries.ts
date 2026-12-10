@@ -371,13 +371,19 @@ export function useNotificationReadsQuery(options: { enabled: boolean }) {
   });
 }
 
+export function notificationKeysUrl(date?: string): string {
+  return `/api/work-os/me/notification-keys${date ? `?date=${encodeURIComponent(date)}` : ""}`;
+}
+
 /** Complete keys for the aggregate rows; the bell's loaded pages may be smaller
- * than the record those rows count. */
-export function useNotificationKeysQuery(options: { enabled: boolean }) {
+ * than the record those rows count. The date is the personal workday, so the
+ * daily row key rotates with the employee's day rather than a cached page. */
+export function useNotificationKeysQuery(options: { enabled: boolean; date?: string }) {
   return useQuery({
-    queryKey: workOsKeys.notificationKeys(),
-    queryFn: () => apiRequest<NotificationKeysData>("/api/work-os/me/notification-keys"),
+    queryKey: workOsKeys.notificationKeys(options.date),
+    queryFn: () => apiRequest<NotificationKeysData>(notificationKeysUrl(options.date)),
     staleTime: NOTIFICATION_READS_STALE_MS,
+    refetchInterval: 60_000,
     enabled: options.enabled,
   });
 }
