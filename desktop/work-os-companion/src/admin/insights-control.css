@@ -7,10 +7,10 @@
 
 .insights-control-page {
   display: grid;
-  gap: 14px;
+  gap: 20px;
   max-width: 1240px;
   margin: 0 auto;
-  padding: 0 0 48px;
+  padding: 0 0 44px;
   color: var(--ink);
 }
 
@@ -29,7 +29,7 @@
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
+  gap: 12px 16px;
   min-width: 0;
 }
 
@@ -79,9 +79,9 @@
 
 .control-metric {
   display: grid;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
-  padding: 2px 18px;
+  padding: 2px 20px;
   border-left: 1px solid var(--line);
 }
 
@@ -214,16 +214,16 @@
 
 .control-head {
   display: grid;
-  grid-template-columns: minmax(250px, .8fr) minmax(0, 1.7fr);
-  gap: 30px;
+  grid-template-columns: minmax(260px, .82fr) minmax(0, 1.68fr);
+  gap: 32px;
   align-items: center;
-  padding: 24px 28px;
+  padding: 26px 30px;
   border-bottom: 1px solid var(--line);
 }
 
 .control-title {
   display: grid;
-  gap: 4px;
+  gap: 6px;
 }
 
 .control-title p {
@@ -239,9 +239,11 @@
 }
 
 .control-title span {
+  max-width: 66ch;
   color: var(--muted);
   font-size: 10.5px;
-  line-height: 1.5;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .control-ribbon {
@@ -252,12 +254,12 @@
 
 .control-grid {
   display: grid;
-  grid-template-columns: minmax(0, 1.65fr) minmax(270px, .62fr);
+  grid-template-columns: minmax(0, 1.62fr) minmax(286px, .68fr);
 }
 
 .control-matrix {
   min-width: 0;
-  padding: 22px 26px 18px;
+  padding: 24px 28px 20px;
   border-right: 1px solid var(--line);
 }
 
@@ -266,7 +268,7 @@
   align-items: flex-end;
   justify-content: space-between;
   gap: 18px;
-  margin-bottom: 12px;
+  margin-bottom: 14px;
 }
 
 .control-section-head h2 {
@@ -276,10 +278,11 @@
 }
 
 .control-section-head p {
-  margin: 3px 0 0;
+  margin: 4px 0 0;
   color: var(--muted);
   font-size: 10.5px;
-  line-height: 1.4;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 
 .control-section-head > span {
@@ -294,7 +297,7 @@
 
 .control-matrix-grid {
   display: grid;
-  gap: 3px;
+  gap: 4px;
   align-items: center;
   min-width: 690px;
 }
@@ -324,6 +327,7 @@
   position: sticky;
   right: 0;
   z-index: 2;
+  border-left: 1px solid var(--line);
   background: var(--paper);
 }
 
@@ -346,9 +350,9 @@
 
 .control-matrix-person {
   display: grid;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
-  padding: 5px 6px;
+  padding: 6px 8px;
   border: 0;
   border-radius: 6px;
   background: var(--paper);
@@ -412,9 +416,9 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 16px;
+  gap: 10px 18px;
   min-height: 18px;
-  margin-top: 10px;
+  margin-top: 12px;
   color: var(--muted);
   font-size: 9.5px;
 }
@@ -433,22 +437,30 @@
 }
 
 .control-matrix-note {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: 9.5px;
-  line-height: 1.5;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .control-rail {
   display: grid;
-  gap: 18px;
+  gap: 20px;
   align-content: start;
-  padding: 22px 22px 18px;
+  padding: 24px 24px 20px;
   background: var(--inset);
 }
 
 .control-rail section {
   display: grid;
+  gap: 10px;
+}
+
+/* The rail is the narrowest place ShareBars appears; give its label slightly
+   more of the row than the chart track so a two-word kind never ellipsizes. */
+.control-rail .admin-share li {
+  grid-template-columns: minmax(0, 1.2fr) minmax(64px, 1fr) auto;
   gap: 8px;
 }
 
@@ -465,7 +477,7 @@
 
 .control-lower > section {
   min-width: 0;
-  padding: 22px 26px;
+  padding: 24px 26px;
 }
 
 .control-lower > section:first-child {
@@ -473,11 +485,11 @@
 }
 
 .control-chart {
-  min-height: 190px;
+  min-height: 210px;
 }
 
 .control-table-section {
-  padding: 22px 26px 18px;
+  padding: 24px 28px 20px;
   border-top: 1px solid var(--line);
 }
 
@@ -493,16 +505,16 @@
 }
 
 .control-table th {
-  padding: 8px 10px;
+  padding: 11px 12px;
   border-bottom: 1px solid var(--line);
   color: var(--muted);
-  font-size: 9px;
-  font-weight: 600;
+  font-size: 9.5px;
+  font-weight: 650;
   text-align: left;
 }
 
 .control-table td {
-  padding: 9px 10px;
+  padding: 14px 12px;
   border-bottom: 1px solid var(--line);
 }
 
@@ -525,7 +537,7 @@
 
 .control-person {
   display: grid;
-  gap: 1px;
+  gap: 2px;
 }
 
 .control-person small {
@@ -534,21 +546,22 @@
 }
 
 .control-table-note {
-  margin: 10px 0 0;
+  margin: 12px 0 0;
   color: var(--muted);
   font-size: 9.5px;
-  line-height: 1.5;
+  line-height: 1.55;
+  text-wrap: pretty;
 }
 
 .control-context {
-  padding: 22px 26px;
+  padding: 24px 28px;
   border-top: 1px solid var(--line);
 }
 
 .control-context-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.3fr) minmax(260px, .7fr);
-  gap: 40px;
+  gap: 44px;
   align-items: start;
 }
 
@@ -641,12 +654,12 @@
 
 .control-drawer {
   display: grid;
-  gap: 22px;
+  gap: 26px;
 }
 
 .control-drawer-section {
   display: grid;
-  gap: 10px;
+  gap: 12px;
 }
 
 .control-drawer-section h3,
@@ -670,7 +683,7 @@
 .control-kv-grid {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px 18px;
+  gap: 14px 20px;
 }
 
 .control-kv-grid div {
@@ -694,7 +707,6 @@
 
 .control-drawer-days {
   display: grid;
-  gap: 1px;
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 9px;
@@ -705,7 +717,7 @@
   grid-template-columns: 1fr auto auto;
   gap: 12px;
   align-items: center;
-  padding: 8px 10px;
+  padding: 10px 12px;
   background: var(--paper);
   font-size: 11px;
 }
@@ -742,10 +754,71 @@
 
 /* Responsive -------------------------------------------------------------- */
 
+/* The person record is nine columns. Below the wide class it takes a fixed,
+   wrapping layout so the row stays in place at 1016; below the compact
+   desktop class the table keeps its measure and scrolls inside the section. */
+@media (max-width: 1200px) {
+  .control-table {
+    table-layout: fixed;
+  }
+
+  .control-table th,
+  .control-table td {
+    padding-inline: 10px;
+  }
+
+  .control-table th {
+    white-space: normal;
+  }
+
+  .control-table th:nth-child(1) { width: 19%; }
+  .control-table th:nth-child(2) { width: 9%; }
+  .control-table th:nth-child(3) { width: 7%; }
+  .control-table th:nth-child(4) { width: 9%; }
+  .control-table th:nth-child(5) { width: 11%; }
+  .control-table th:nth-child(6) { width: 7%; }
+  .control-table th:nth-child(7) { width: 10%; }
+  .control-table th:nth-child(8) { width: 11%; }
+  .control-table th:nth-child(9) { width: 17%; }
+}
+
+@media (max-width: 840px) {
+  .control-table {
+    min-width: 760px;
+  }
+}
+
 @media (max-width: 1120px) {
+  /* The ribbon needs the whole card once the instrument drops to one column;
+     four range facts beside a 250px title squeeze their labels at 1016. */
+  .control-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+
   .control-grid,
   .control-lower {
     grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* Supporting record: the three rails share the width instead of stacking
+     into one long strip under the matrix. */
+  .control-rail {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px 28px;
+    padding: 24px 28px;
+  }
+
+  .control-rail .control-freshness {
+    grid-column: 1 / -1;
+  }
+
+  /* A square cell would double the matrix height once it owns the full card;
+     keep the row compact and let the cell width carry the measure. */
+  .control-cell {
+    aspect-ratio: auto;
+    min-height: 62px;
   }
 
   .control-matrix {
@@ -765,6 +838,11 @@
 }
 
 @media (max-width: 840px) {
+  .control-rail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
   .control-toolbar {
     align-items: flex-start;
   }
@@ -796,6 +874,77 @@
   .control-section-head {
     align-items: flex-start;
     flex-direction: column;
+  }
+}
+
+/* Below the tablet class the person record becomes one labeled card per
+   person, matching the shared admin table pattern. The head stays available
+   to assistive technology while each value repeats its label. */
+@media (max-width: 720px) {
+  .control-table-wrap {
+    overflow: visible;
+  }
+
+  .control-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .control-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .control-table tbody {
+    display: grid;
+    gap: 10px;
+  }
+
+  .control-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+  }
+
+  .control-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .control-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font: 700 9px/1.2 Manrope, Inter, sans-serif;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+
+  .control-table tbody td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .control-table tbody td:first-child::before {
+    display: none;
+  }
+
+  .control-table tbody td:first-child .control-person {
+    font-size: 13px;
+    font-weight: 600;
   }
 }
 
