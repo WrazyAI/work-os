@@ -3,7 +3,7 @@
 
 .evidence-hybrid {
   display: grid;
-  gap: 12px;
+  gap: 16px;
   min-width: 0;
 }
 
@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  gap: 12px;
   min-width: 0;
 }
 
@@ -53,7 +53,7 @@
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 8px;
+  gap: 10px;
   min-width: 0;
 }
 .evidence-viewbar-controls .admin-field { min-width: 126px; }
@@ -118,7 +118,7 @@
   grid-template-columns: 250px minmax(0, 1fr) 390px;
   background: var(--paper);
 }
-.evidence-index > * { padding: 16px 20px; }
+.evidence-index > * { padding: 20px 24px; }
 .evidence-index > * + * { border-left: 1px solid var(--line); }
 .evidence-index-kicker {
   margin: 0 0 5px;
@@ -148,11 +148,13 @@
   color: var(--muted);
   font-size: 11px;
   font-weight: 550;
+  text-wrap: pretty;
 }
+.evidence-index-scope .evidence-scope-part { white-space: nowrap; }
 .evidence-index-facts {
   display: flex;
   align-items: center;
-  gap: 26px;
+  gap: 30px;
   height: 100%;
 }
 .evidence-fact { min-width: 0; }
@@ -193,15 +195,15 @@
   align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  margin-bottom: 9px;
+  margin-bottom: 10px;
 }
 .evidence-pulse-head span { color: var(--faint); font-size: 10px; font-weight: 650; }
 .evidence-pulse-head b { color: var(--muted); font-size: 9.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .evidence-pulse {
   display: flex;
   align-items: flex-end;
-  gap: 3px;
-  height: 40px;
+  gap: 4px;
+  height: 44px;
   padding-top: 4px;
   border-bottom: 1px solid var(--line);
 }
@@ -221,8 +223,8 @@
 .evidence-pulse-unavailable {
   display: flex;
   align-items: center;
-  height: 40px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 0 12px;
   border-bottom: 1px solid var(--line);
   color: var(--faint);
   font-size: 10px;
@@ -230,7 +232,7 @@
 .evidence-pulse-axis {
   display: flex;
   justify-content: space-between;
-  margin-top: 5px;
+  margin-top: 6px;
   color: var(--faint);
   font-size: 8.5px;
   font-variant-numeric: tabular-nums;
@@ -242,8 +244,8 @@
   display: flex;
   align-items: flex-end;
   flex-wrap: wrap;
-  gap: 7px;
-  padding: 10px 14px;
+  gap: 10px;
+  padding: 14px 18px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--paper);
@@ -273,13 +275,13 @@
 }
 .evidence-search input::placeholder { color: var(--faint); }
 .evidence-query .admin-field { min-width: 128px; }
-.evidence-kinds { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
+.evidence-kinds { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .evidence-chip {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 30px;
-  padding: 0 9px;
+  height: 32px;
+  padding: 0 10px;
   border: 1px solid transparent;
   border-radius: 999px;
   background: transparent;
@@ -296,12 +298,12 @@
 .evidence-chip:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 .evidence-partial {
-  padding: 9px 20px;
+  padding: 11px 24px;
   border-bottom: 1px solid var(--line);
   background: var(--warning-soft);
   color: var(--warning-ink);
   font-size: 10.5px;
-  line-height: 1.45;
+  line-height: 1.5;
 }
 
 /* ---------- Ledger ---------- */
@@ -310,12 +312,12 @@
 .evidence-day-head {
   display: flex;
   align-items: baseline;
-  gap: 9px;
-  padding: 10px 20px;
+  gap: 10px;
+  padding: 14px 24px;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
-.evidence-day-head h3 { margin: 0; color: var(--ink); font-size: 11.5px; font-weight: 750; }
+.evidence-day-head h3 { margin: 0; color: var(--ink); font-size: 12px; font-weight: 750; }
 .evidence-day-head > span { color: var(--faint); font-size: 10px; font-weight: 600; }
 .evidence-day-email {
   display: inline-flex;
@@ -333,10 +335,10 @@
   display: grid;
   grid-template-columns: 82px 28px minmax(0, 1fr) 138px 94px 92px 20px;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   width: 100%;
-  min-height: 57px;
-  padding: 8px 20px;
+  min-height: 66px;
+  padding: 12px 24px;
   border: 0;
   border-bottom: 1px solid var(--line);
   background: transparent;
@@ -349,7 +351,7 @@
 .evidence-row:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 .evidence-row.is-disputed { background: linear-gradient(90deg, var(--danger-soft), transparent 32%); }
 .evidence-row.is-disputed:hover { background: linear-gradient(90deg, var(--danger-soft), var(--inset) 42%); }
-.evidence-row.is-call-row { min-height: 38px; padding-top: 5px; padding-bottom: 5px; background: var(--paper); }
+.evidence-row.is-call-row { min-height: 44px; padding-top: 8px; padding-bottom: 8px; background: var(--paper); }
 .evidence-row.is-call-row:hover { background: var(--inset); }
 .evidence-row.is-call-row .evidence-title { font-size: 11px; font-weight: 600; color: var(--ink-soft); }
 .evidence-row.is-call-row .evidence-sub { margin-top: 0; color: var(--muted); }
@@ -441,8 +443,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
-  padding: 10px 20px;
+  gap: 14px;
+  padding: 14px 24px;
   border-top: 1px solid var(--line);
   background: var(--paper);
   color: var(--faint);
@@ -475,15 +477,15 @@
   align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 16px;
-  padding: 15px 20px 13px;
+  gap: 18px;
+  padding: 18px 24px 16px;
   border-bottom: 1px solid var(--line);
   background: var(--paper);
 }
 .evidence-recap-tools { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 8px; }
 .evidence-coverage-head h2 { margin: 0; color: var(--ink); font-size: 15px; font-weight: 750; letter-spacing: -0.01em; }
-.evidence-coverage-head p { margin: 4px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-.evidence-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; color: var(--faint); font-size: 9px; white-space: nowrap; }
+.evidence-coverage-head p { margin: 5px 0 0; color: var(--muted); font-size: 10.5px; line-height: 1.55; text-wrap: pretty; }
+.evidence-legend { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; color: var(--faint); font-size: 9px; white-space: nowrap; }
 .evidence-legend > span { display: inline-flex; align-items: center; gap: 4px; }
 .evidence-legend-swatch { width: 13px; height: 9px; border: 1px solid var(--line); border-radius: 2px; background: var(--paper); }
 .evidence-legend-swatch.l1 { background: color-mix(in srgb, var(--observed) 12%, var(--white)); }
@@ -495,14 +497,14 @@
 .evidence-atlas-row {
   display: grid;
   align-items: center;
-  gap: 4px;
-  padding: 4px 16px 4px 0;
+  gap: 5px;
+  padding: 6px 18px 6px 0;
   border-bottom: 1px solid var(--line);
 }
 .evidence-atlas-row:last-child { border-bottom: 0; }
 .evidence-atlas-row.is-head { background: var(--paper); }
 .evidence-atlas-corner { padding-left: 18px; color: var(--faint); font-size: 9.5px; font-weight: 700; }
-.evidence-atlas-day { display: flex; align-items: center; justify-content: center; height: 30px; color: var(--faint); font-size: 8.5px; font-weight: 650; }
+.evidence-atlas-day { display: flex; align-items: center; justify-content: center; height: 32px; color: var(--faint); font-size: 8.5px; font-weight: 650; }
 .evidence-atlas-who { display: flex; align-items: center; gap: 8px; min-width: 0; padding-left: 18px; }
 .evidence-atlas-who .avatar { width: 23px; height: 23px; flex: 0 0 23px; font-size: 8px; }
 .evidence-atlas-who b { display: block; overflow: hidden; color: var(--ink); font-size: 10.5px; font-weight: 700; text-overflow: ellipsis; white-space: nowrap; }
@@ -513,7 +515,7 @@
   align-items: center;
   justify-content: center;
   gap: 1px;
-  height: 34px;
+  height: 36px;
   border: 1px solid var(--line);
   border-radius: 5px;
   background: var(--paper);
@@ -537,8 +539,8 @@
 .evidence-coverage-drill-head {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
+  gap: 12px;
+  padding: 16px 24px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   background: var(--paper);
@@ -549,24 +551,35 @@
 
 /* ---------- Detail ---------- */
 
-.evidence-detail-pills { display: flex; flex-wrap: wrap; gap: 5px; }
-.evidence-who-grid { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr; gap: 9px; }
+/* The detail drawer is one record read in sections: a hairline and a breath
+   separate what happened, who, provenance, and the shipped artifact. */
+.evidence-detail { gap: 22px; }
+.evidence-detail > .admin-block { gap: 12px; }
+.evidence-detail > .admin-block + .admin-block {
+  padding-top: 20px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
+}
+.evidence-detail .admin-kv-grid { gap: 12px 20px; }
+.evidence-detail .admin-quiet { line-height: 1.55; }
+
+.evidence-detail-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.evidence-who-grid { display: grid; grid-template-columns: 1.1fr 1fr 0.8fr; gap: 12px; }
 .evidence-who-grid span { display: block; color: var(--faint); font-size: 9px; font-weight: 650; }
 .evidence-who-grid b { display: block; margin-top: 2px; color: var(--ink); font-size: 10.5px; font-weight: 700; line-height: 1.35; }
 
 @media (max-width: 1240px) {
   .evidence-index { grid-template-columns: 220px minmax(0, 1fr) 320px; }
-  .evidence-index-facts { gap: 18px; }
-  .evidence-row { grid-template-columns: 76px 28px minmax(0, 1fr) 120px 90px 80px 18px; padding-left: 16px; padding-right: 16px; }
-  .evidence-day-head { padding-left: 16px; padding-right: 16px; }
+  .evidence-index-facts { gap: 22px; }
+  .evidence-row { grid-template-columns: 76px 28px minmax(0, 1fr) 120px 90px 80px 18px; padding-left: 20px; padding-right: 20px; }
+  .evidence-day-head { padding-left: 20px; padding-right: 20px; }
 }
 
 @media (max-width: 1080px) {
   .evidence-index { grid-template-columns: 190px minmax(0, 1fr) 260px; }
-  .evidence-index > * { padding: 14px 16px; }
-  .evidence-index-facts { gap: 12px; }
+  .evidence-index > * { padding: 18px 20px; }
+  .evidence-index-facts { gap: 16px; }
   .evidence-index-note { display: none; }
-  .evidence-row { grid-template-columns: 70px 26px minmax(0, 1fr) 104px 82px 70px 18px; gap: 8px; }
+  .evidence-row { grid-template-columns: 70px 26px minmax(0, 1fr) 104px 82px 70px 18px; gap: 10px; }
   .evidence-query .admin-field { min-width: 112px; }
   .evidence-search { max-width: 250px; }
 }
@@ -579,13 +592,13 @@
   .evidence-viewbar-controls .admin-field { flex: 1 1 120px; }
   .evidence-index { grid-template-columns: 1fr; }
   .evidence-index > * + * { border-left: 0; border-top: 1px solid var(--line); }
-  .evidence-index-facts { flex-wrap: wrap; gap: 18px; }
+  .evidence-index-facts { flex-wrap: wrap; gap: 20px; }
   .evidence-pulse-wrap { min-width: 0; }
   .evidence-query { align-items: stretch; }
   .evidence-search { max-width: none; flex: 1 1 100%; }
   .evidence-query .admin-field { flex: 1 1 130px; }
   .evidence-disputed { margin-left: 0; }
-  .evidence-row { grid-template-columns: 64px 26px minmax(0, 1fr) 88px 18px; min-height: 60px; }
+  .evidence-row { grid-template-columns: 64px 26px minmax(0, 1fr) 88px 18px; min-height: 64px; }
   .evidence-row .evidence-person, .evidence-row .evidence-source { display: none; }
   .evidence-coverage-head { align-items: flex-start; flex-direction: column; }
   .evidence-coverage-drill-head { align-items: flex-start; flex-wrap: wrap; }
@@ -597,11 +610,14 @@
 }
 
 @media (max-width: 560px) {
-  .evidence-index > * { padding: 14px 15px; }
-  .evidence-row { grid-template-columns: 56px 24px minmax(0, 1fr) 18px; padding-left: 12px; padding-right: 10px; }
+  .evidence-index > * { padding: 18px 16px; }
+  .evidence-row { grid-template-columns: 56px 24px minmax(0, 1fr) 18px; padding-left: 14px; padding-right: 12px; }
   .evidence-row .evidence-status { display: none; }
-  .evidence-day-head { padding-left: 12px; padding-right: 12px; }
-  .evidence-foot { align-items: flex-start; flex-direction: column; gap: 4px; padding-left: 12px; padding-right: 12px; }
+  .evidence-disputed { margin-left: auto; }
+  .evidence-day-head { padding-left: 14px; padding-right: 14px; }
+  .evidence-foot { align-items: flex-start; flex-direction: column; gap: 6px; padding-left: 14px; padding-right: 14px; }
+  .evidence-coverage-head,
+  .evidence-coverage-drill-head { padding-left: 16px; padding-right: 16px; }
   .evidence-who-grid { grid-template-columns: 1fr 1fr; }
   .evidence-legend { white-space: normal; }
 }

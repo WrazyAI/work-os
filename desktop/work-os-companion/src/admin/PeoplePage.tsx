@@ -203,7 +203,7 @@ export default function PeoplePage({ initialPersonId, initialView, initialConcer
           <div className="admin-card-body is-padded"><Notice tone="err">{((overview.error || roster.error) as Error).message}</Notice></div>
         ) : people.length ? (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table admin-people-table">
               <thead>
                 <tr><th>Person</th><th>Role profile</th><th>Schedule</th><th>Status now</th><th>Today</th><th>EOD</th><th>Last recap</th></tr>
               </thead>

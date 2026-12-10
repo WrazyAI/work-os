@@ -10,7 +10,7 @@
 
 .admin-page {
   display: grid;
-  gap: 12px;
+  gap: 20px;
 }
 
 .admin-field-hint {
@@ -30,8 +30,9 @@
   align-items: center;
   column-gap: 20px;
   height: auto;
-  min-height: 86px;
-  padding: 14px 0 12px;
+  min-height: 90px;
+  margin-bottom: 24px;
+  padding: 18px 0 16px;
 }
 
 .admin-masthead-copy {
@@ -159,7 +160,7 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-card .admin-card-body.is-padded {
-  padding: 16px 20px 18px;
+  padding: 20px 20px 22px;
 }
 
 .admin-card-body {
@@ -181,7 +182,7 @@ body:has(.admin-workspace) .notifications-card {
 .admin-card-title {
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 14px;
+  gap: 10px 16px;
 }
 
 .admin-card-title > span {
@@ -561,15 +562,15 @@ body:has(.admin-workspace) .notifications-card {
    of width. */
 .admin-card-controls {
   display: grid;
-  gap: 8px;
-  margin-bottom: 16px;
+  gap: 10px;
+  margin-bottom: 20px;
 }
 
 .admin-card-controls .admin-controls {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 10px;
+  gap: 10px 12px;
   min-width: 0;
 }
 
@@ -577,7 +578,7 @@ body:has(.admin-workspace) .notifications-card {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
-  gap: 8px 10px;
+  gap: 10px 12px;
   min-width: 0;
 }
 
@@ -652,7 +653,7 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-card:has(> .admin-card-controls) > .admin-card-title {
-  margin-bottom: 10px;
+  margin-bottom: 14px;
 }
 
 /* Narrow layout: one row per group, full-width fields, and 40px touch targets
@@ -884,7 +885,7 @@ body:has(.admin-workspace) .notifications-card {
 .admin-record-open .overflow-pan { max-width: 100%; }
 
 .admin-table thead th {
-  padding: 9px 18px;
+  padding: 11px 18px;
   border-top: 1px solid var(--line);
   border-bottom: 1px solid var(--line);
   color: var(--muted);
@@ -895,10 +896,47 @@ body:has(.admin-workspace) .notifications-card {
 }
 
 .admin-table tbody td {
-  padding: 11px 18px;
+  padding: 14px 18px;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   color: var(--ink);
   vertical-align: middle;
+}
+
+/* The roster is the one seven-column record. Below the wide class it takes a
+   fixed, wrapping layout with a tighter horizontal inset, so the table reads
+   in place instead of forcing a sideways scroll. The wide layout keeps its
+   natural columns. */
+@media (max-width: 1200px) {
+  .admin-people-table {
+    table-layout: fixed;
+  }
+
+  .admin-people-table thead th,
+  .admin-people-table tbody td {
+    padding-inline: 12px;
+  }
+
+  .admin-people-table thead th {
+    white-space: normal;
+  }
+
+  .admin-people-table td.admin-numeric {
+    white-space: normal;
+  }
+
+  .admin-people-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+
+  .admin-people-table th:nth-child(1) { width: 23%; }
+  .admin-people-table th:nth-child(2) { width: 12%; }
+  .admin-people-table th:nth-child(3) { width: 13%; }
+  .admin-people-table th:nth-child(4) { width: 14%; }
+  .admin-people-table th:nth-child(5) { width: 16%; }
+  .admin-people-table th:nth-child(6) { width: 14%; }
+  .admin-people-table th:nth-child(7) { width: 8%; }
 }
 
 .admin-table tbody tr:not(.static) {
@@ -968,6 +1006,88 @@ body:has(.admin-workspace) .notifications-card {
 
 .admin-task-record-card .admin-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+/* The task cell carries a title, description, and project/priority line; give
+   the three levels a little air without changing the row's table rhythm. */
+.admin-task-record-card .admin-record {
+  gap: 3px;
+}
+
+.admin-task-record-card .admin-record b {
+  line-height: 1.35;
+}
+
+.admin-task-record-card .admin-record small {
+  line-height: 1.4;
+}
+
+/* The sortable header takes the same vertical air as the record rows. */
+.admin-task-record-card .admin-table thead th.admin-sort-head .admin-sort-button {
+  min-height: 38px;
+  padding-top: 11px;
+  padding-bottom: 11px;
+}
+
+/* The task record is the one dense table. Below the wide class, fixed columns
+   keep the title measure instead of letting the date and status cells squeeze
+   it; sort labels and status pills wrap rather than overflow. */
+@media (max-width: 1200px) {
+  .admin-tasks-table {
+    table-layout: fixed;
+  }
+
+  .admin-tasks-table th:nth-child(1) { width: 34%; }
+  .admin-tasks-table th:nth-child(2) { width: 12%; }
+  .admin-tasks-table th:nth-child(3) { width: 12%; }
+  .admin-tasks-table th:nth-child(4) { width: 12%; }
+  .admin-tasks-table th:nth-child(5) { width: 12%; }
+  .admin-tasks-table th:nth-child(6) { width: 18%; }
+
+  .admin-tasks-table .admin-sort-button {
+    white-space: normal;
+  }
+
+  .admin-tasks-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
+/* The EOD queue is five columns. Below the wide class, fixed tracks keep the
+   report date on one line and give the report excerpt the remaining measure. */
+@media (max-width: 1200px) {
+  .admin-eod-table {
+    table-layout: fixed;
+  }
+
+  .admin-eod-table thead th,
+  .admin-eod-table tbody td {
+    padding-inline: 14px;
+  }
+
+  .admin-eod-table th:nth-child(1) { width: 22%; }
+  .admin-eod-table th:nth-child(2) { width: 38%; }
+  .admin-eod-table th:nth-child(3) { width: 13%; }
+  .admin-eod-table th:nth-child(4) { width: 13%; }
+  .admin-eod-table th:nth-child(5) { width: 14%; }
+
+  .admin-eod-table .admin-pill {
+    white-space: normal;
+    text-align: center;
+    line-height: 1.25;
+  }
+}
+
+/* The draft card is a secondary form, so its field row and hint keep a clear
+   rhythm separate from the queue above. */
+.admin-eod-draft .admin-inline-fields {
+  gap: 12px;
+}
+
+.admin-eod-draft .admin-field-hint {
+  margin-top: 2px;
 }
 
 /* A task's attachment stack sits beside its status. The cards are deliberately
@@ -2048,6 +2168,43 @@ body:has(.admin-workspace) .notifications-card {
 .admin-decision-actions {
   display: flex;
   justify-content: flex-end;
+  gap: 8px;
+}
+
+/* The EOD drawer reads as a document rather than a compact person record:
+   give the chips, summary, sections, and evidence a little more air. */
+.admin-drawer .admin-chips {
+  gap: 8px;
+}
+
+.admin-drawer .eod-reading {
+  gap: 18px;
+}
+
+.admin-drawer .eod-reading-summary,
+.admin-drawer .eod-reading-evidence {
+  padding: 20px 22px 22px;
+}
+
+.admin-drawer .eod-reading-summary > p {
+  margin-top: 14px;
+  line-height: 1.6;
+}
+
+.admin-drawer .eod-reading-section {
+  padding: 16px 20px;
+}
+
+.admin-drawer .eod-reading-section-body {
+  padding-left: 20px;
+}
+
+.admin-drawer .eod-reading-section-body ul {
+  gap: 8px;
+}
+
+.admin-drawer .eod-reading-sources {
+  margin-top: 14px;
   gap: 8px;
 }
 
@@ -3444,4 +3601,114 @@ dialog.admin-confirm-dialog::backdrop {
   transform: none;
   font-size: 9px;
   line-height: 14px;
+}
+
+/* --- Administration settings -------------------------------------------- */
+
+/* Settings is a stack of decision cards. The page gap matches the other
+   administration surfaces, and repeated list rows keep the ledger rhythm
+   instead of tightening around their controls. */
+.admin-settings-page {
+  gap: 20px;
+}
+
+.admin-settings-page .admin-feature-list > li {
+  padding-block: 14px;
+}
+
+.admin-settings-page .admin-rows.spaced > li {
+  padding-block: 12px;
+}
+
+/* The members record carries a select and a password action in its trailing
+   cells. Between the compact and wide classes it takes fixed tracks so 1016
+   keeps the role, active state, and reset action in view instead of clipping
+   the last column. */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .admin-card-members .admin-table {
+    table-layout: fixed;
+    min-width: 0;
+  }
+
+  .admin-card-members .admin-table thead th,
+  .admin-card-members .admin-table tbody td {
+    padding-inline: 9px;
+  }
+
+  .admin-card-members .admin-table thead th {
+    white-space: normal;
+  }
+
+  .admin-card-members .admin-table th:nth-child(1) { width: 21%; }
+  .admin-card-members .admin-table th:nth-child(2) { width: 10%; }
+  .admin-card-members .admin-table th:nth-child(3) { width: 24%; }
+  .admin-card-members .admin-table th:nth-child(4) { width: 19%; }
+  .admin-card-members .admin-table th:nth-child(5) { width: 26%; }
+}
+
+/* Between 721 and 900 the stage is too narrow for the five-column control row.
+   Reuse the shared labeled-card reading so the role, active state, and reset
+   action stay whole; the global table pattern takes over below 720. */
+@media (min-width: 721px) and (max-width: 900px) {
+  .admin-card-members .admin-table-wrap {
+    overflow: visible;
+  }
+
+  .admin-card-members .admin-table {
+    display: block;
+    min-width: 0;
+  }
+
+  .admin-card-members .admin-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+    border: 0;
+  }
+
+  .admin-card-members .admin-table tbody {
+    display: grid;
+    gap: 10px;
+    padding: 0;
+  }
+
+  .admin-card-members .admin-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 14px;
+    padding: 12px 14px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--paper);
+  }
+
+  .admin-card-members .admin-table tbody td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .admin-card-members .admin-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    color: var(--muted);
+    font: 700 9px/1.2 Manrope, Inter, sans-serif;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .admin-card-members .admin-table tbody td:first-child {
+    grid-column: 1 / -1;
+  }
+
+  .admin-card-members .admin-table tbody td:first-child::before {
+    display: none;
+  }
 }

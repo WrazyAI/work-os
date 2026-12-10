@@ -543,15 +543,15 @@ export default function InsightsControlRoom({
                   <tbody>
                     {derived.people.map((person) => (
                       <tr key={person.personId} onClick={() => setSelectedPersonId(person.personId)}>
-                        <td><span className="control-person">{person.displayName}<small>{person.roleProfile ?? "Unmapped role"}</small></span></td>
-                        <td>{person.outcomesCompleted}</td>
-                        <td className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</td>
-                        <td>{person.updates}</td>
-                        <td>{person.commitmentRate === null ? "—" : `${person.commitmentRate}%`}</td>
-                        <td>{person.eodSubmitted}</td>
-                        <td>{person.evidenceOutput + person.evidenceActivity}</td>
-                        <td>{person.trackedMinutes ? formatMinutes(person.trackedMinutes) : "—"}</td>
-                        <td className="is-quiet">{person.lastActivityAt ? relativeTime(person.lastActivityAt) : "—"}</td>
+                        <td data-label="Person"><span className="control-person">{person.displayName}<small>{person.roleProfile ?? "Unmapped role"}</small></span></td>
+                        <td data-label="Outcomes">{person.outcomesCompleted}</td>
+                        <td data-label="Late" className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</td>
+                        <td data-label="Updates">{person.updates}</td>
+                        <td data-label="Commitment">{person.commitmentRate === null ? "—" : `${person.commitmentRate}%`}</td>
+                        <td data-label="EOD">{person.eodSubmitted}</td>
+                        <td data-label="Evidence">{person.evidenceOutput + person.evidenceActivity}</td>
+                        <td data-label="Tracked">{person.trackedMinutes ? formatMinutes(person.trackedMinutes) : "—"}</td>
+                        <td data-label="Last" className="is-quiet">{person.lastActivityAt ? relativeTime(person.lastActivityAt) : "—"}</td>
                       </tr>
                     ))}
                   </tbody>
