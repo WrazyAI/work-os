@@ -13,8 +13,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "unauthorized" }, { status: 401 });
   }
   try {
-    const body = await req.json().catch(() => ({}));
-    const limit = Math.min(CONCERN_SWEEP_MAX, Math.max(1, Number(body.limit) || CONCERN_SWEEP_MAX));
+    const body: unknown = await req.json().catch(() => ({}));
+    if (body !== null && (typeof body !== "object" || Array.isArray(body))) {
+      return NextResponse.json({ error: "invalid request body" }, { status: 400 });
+    }
+    const requested = body && typeof body === "object" ? (body as { limit?: unknown }).limit : undefined;
+    const limit = Math.min(CONCERN_SWEEP_MAX, Math.max(1, Number(requested) || CONCERN_SWEEP_MAX));
     return NextResponse.json(await runScheduledConcernDetection(limit));
   } catch (error) {
     return NextResponse.json({ error: error instanceof Error ? error.message : "scheduled concern detection failed" }, { status: 500 });

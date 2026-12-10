@@ -117,7 +117,10 @@ condition-cleared instant, evidence JSON, and the resolution fields
 (`resolved_by`, `resolved_by_name`, `resolution`, `resolution_note`,
 `superseded_by_id`). `work_admin_concern_acknowledgements` stores one row per
 administrator and organization. Both tables are service-role only; there are
-no client RLS policies.
+no client RLS policies. The deployed `getPool()` connection uses the owning
+database role, which bypasses RLS while the revokes keep client roles out. If
+the runtime role ever changes to a non-owner, grant it explicit table
+privileges and add the required RLS policy before rollout.
 
 ## Deployment
 

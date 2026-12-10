@@ -13,8 +13,16 @@ export async function POST(req: Request, { params }: { params: Promise<{ concern
   if ("response" in auth) return auth.response;
   try {
     const { concernId } = await params;
-    const body = await req.json().catch(() => ({}));
-    return NextResponse.json({ concern: await resolveAdminConcern(auth.access, concernId, body?.note) }, {
+    let body: unknown;
+    try {
+      body = await req.json();
+    } catch {
+      return NextResponse.json({ error: "invalid request body" }, { status: 400 });
+    }
+    if (body === null || typeof body !== "object" || Array.isArray(body)) {
+      return NextResponse.json({ error: "invalid request body" }, { status: 400 });
+    }
+    return NextResponse.json({ concern: await resolveAdminConcern(auth.access, concernId, (body as { note?: unknown }).note) }, {
       headers: { "Cache-Control": "no-store" },
     });
   } catch (error) {

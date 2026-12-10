@@ -133,6 +133,7 @@ function ConcernRow({
   expanded,
   resolving,
   leaving,
+  disabled,
   onToggle,
   onResolve,
   onOpenPerson,
@@ -141,6 +142,7 @@ function ConcernRow({
   expanded: boolean;
   resolving: boolean;
   leaving: boolean;
+  disabled: boolean;
   onToggle: (id: string) => void;
   onResolve: (row: AdminConcernRow) => void;
   onOpenPerson: (personId: string) => void;
@@ -181,7 +183,7 @@ function ConcernRow({
           <button
             type="button"
             className="concern-resolve"
-            disabled={resolving}
+            disabled={disabled || resolving}
             onClick={() => onResolve(row)}
             aria-label={`Resolve ${row.personName}: ${row.label}`}
           >
@@ -226,9 +228,11 @@ export default function PeopleConcerns({
   const queryClient = useQueryClient();
   const notifications = useNotifications();
   const ledgerRef = useRef<HTMLDivElement | null>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
   const pendingFocus = useRef(false);
   const initialFocusDone = useRef(false);
   const leaveTimer = useRef<number | null>(null);
+  const resolvingRef = useRef(false);
   const [status, setStatus] = useState<ConcernStatus>(initialStatus);
   const [kind, setKind] = useState("");
   const [query, setQuery] = useState("");
@@ -261,7 +265,10 @@ export default function PeopleConcerns({
 
   const resolve = useMutation({
     mutationFn: (row: AdminConcernRow) => resolveAdminConcern(row.id),
-    onMutate: (row) => { setResolvingId(row.id); },
+    onMutate: (row) => {
+      resolvingRef.current = true;
+      setResolvingId(row.id);
+    },
     onSuccess: (_result, row) => {
       notifications.success(`${row.personName}'s concern is resolved.`, "Concern resolved");
       setLeavingId(row.id);
@@ -273,8 +280,18 @@ export default function PeopleConcerns({
       }, 160);
     },
     onError: () => notifications.error("That concern could not be resolved. Try again.", "Concern not resolved"),
-    onSettled: () => setResolvingId(null),
+    onSettled: () => {
+      resolvingRef.current = false;
+      setResolvingId(null);
+    },
   });
+
+  // Resolutions are serialized: the next row cannot overwrite the active
+  // row's busy state or its exit timer while the first decision is landing.
+  const requestResolve = (row: AdminConcernRow) => {
+    if (resolvingRef.current || resolvingId || leavingId) return;
+    resolve.mutate(row);
+  };
 
   useEffect(() => () => {
     if (leaveTimer.current !== null) {
@@ -290,10 +307,10 @@ export default function PeopleConcerns({
     if (!pendingFocus.current || resolvingId) return;
     pendingFocus.current = false;
     const frame = window.requestAnimationFrame(() => {
-      const root = ledgerRef.current;
-      const next = root?.querySelector<HTMLButtonElement>(".concern-resolve:not(:disabled)");
+      const next = ledgerRef.current?.querySelector<HTMLButtonElement>(".concern-resolve:not(:disabled)");
       if (next) next.focus();
-      else root?.querySelector<HTMLButtonElement>('.admin-seg button[aria-pressed="true"]')?.focus();
+      // The status control lives in the card controls, outside the ledger.
+      else rootRef.current?.querySelector<HTMLButtonElement>('.admin-seg button[aria-pressed="true"]')?.focus();
     });
     return () => window.cancelAnimationFrame(frame);
   }, [list.data, resolvingId]);
@@ -337,7 +354,7 @@ export default function PeopleConcerns({
   };
 
   return (
-    <div className="admin-grid concerns-view">
+    <div className="admin-grid concerns-view" ref={rootRef}>
       <AdminCard
         icon={ShieldAlert}
         title="Concerns"
@@ -439,8 +456,9 @@ export default function PeopleConcerns({
                   expanded={expanded.has(row.id)}
                   resolving={resolvingId === row.id || leavingId === row.id}
                   leaving={leavingId === row.id}
+                  disabled={resolve.isPending || resolvingId !== null || leavingId !== null}
                   onToggle={toggleExpanded}
-                  onResolve={(target) => resolve.mutate(target)}
+                  onResolve={requestResolve}
                   onOpenPerson={onOpenPerson}
                 />
               ))}

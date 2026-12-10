@@ -268,7 +268,7 @@ export function concernLabel(kind: ConcernKind, evidence: ConcernEvidence): stri
     return "30 minutes late and not clocked in";
   }
   if (kind === "no_clock_in_2h") {
-    if (evidence.session?.clockedInAt) return "Clocked in more than 2 hours late";
+    if (evidence.session?.clockedInAt) return "Clocked in at least 2 hours late";
     return "No clock-in after 2 hours";
   }
   if (kind === "no_clock_in") return "Didn't clock in";
@@ -291,7 +291,7 @@ export function concernTitle(firstName: string, kind: ConcernKind, evidence: Con
     return `${name} is 30 minutes late`;
   }
   if (kind === "no_clock_in_2h") {
-    if (evidence.session?.clockedInAt) return `${name} clocked in more than 2 hours late`;
+    if (evidence.session?.clockedInAt) return `${name} clocked in at least 2 hours late`;
     return `${name} is 2 hours late`;
   }
   if (kind === "no_clock_in") return `${name} didn't clock in on ${formatConcernDate(concernDate)}`;

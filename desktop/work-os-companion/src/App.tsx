@@ -351,6 +351,11 @@ export default function App() {
    * The overview read owns EODs; the delivery loop owns recaps. */
   const adminAttentionSeenRef = useRef<AdminAttentionSeen | null>(readAdminAttentionSeen());
   const adminAttentionAnnouncedRef = useRef<string | null>(null);
+  /** Concern batches have their own dedupe and card key. A recap arrival
+   * replaces `adminAttentionAnnouncedRef`, but it must never make the same
+   * concern batch announce twice. */
+  const concernAnnouncedBatchRef = useRef<string | null>(null);
+  const concernCardKeyRef = useRef<string | null>(null);
   /** Stable across App renders, including the New chat state updates. The
    * callback still reads the latest published scope from the ref. */
   const handleAdminOttoConversation = useCallback((conversationId: string) => {
@@ -2440,19 +2445,34 @@ export default function App() {
     const summary = adminConcernSummaryQuery.data;
     const sessionData = workSessionQuery.data;
     if (!summary || !sessionData || sessionData.role !== "admin") return;
-    if (summary.unread <= 0 || !summary.latestPendingAt) return;
+    if (summary.unread <= 0 || !summary.latestPendingAt) {
+      if (concernCardKeyRef.current) {
+        notifications.clearPersistent(concernCardKeyRef.current);
+        concernCardKeyRef.current = null;
+      }
+      concernAnnouncedBatchRef.current = null;
+      return;
+    }
+    const batch = summary.latestPendingAt;
+    if (concernAnnouncedBatchRef.current === batch) return;
+    concernAnnouncedBatchRef.current = batch;
     const item: AdminAttentionItem = {
-      id: `concerns:${summary.latestPendingAt}`,
+      id: `concerns:${batch}`,
       kind: "concerns",
       count: Math.max(1, summary.counts.pending),
       title: summary.notification?.title ?? `${summary.counts.pending} unresolved employee concerns`,
       body: summary.notification?.body ?? "Open People to review them.",
       section: "people",
       personId: null,
-      at: summary.latestPendingAt,
+      at: batch,
     };
+    const key = `admin-attention:${item.id}`;
+    if (concernCardKeyRef.current && concernCardKeyRef.current !== key) {
+      notifications.clearPersistent(concernCardKeyRef.current);
+    }
+    concernCardKeyRef.current = key;
     announceAdminAttention(item);
-  }, [adminConcernSummaryQuery.data, announceAdminAttention, syncBypass, workSessionQuery.data]);
+  }, [adminConcernSummaryQuery.data, announceAdminAttention, notifications, syncBypass, workSessionQuery.data]);
   const adminNotificationFeed = workSessionQuery.data?.role === "admin" ? {
     overview: adminShellNotificationPin === "empty" && adminNotificationQuery.data
       ? emptyAdminNotificationOverview(adminNotificationQuery.data)
