@@ -491,7 +491,7 @@ function ghlEvidenceLine(facts: EodReportFacts): string | null {
     .map(([kind, count]) => `${count} ${kind}${count === 1 ? "" : "s"}`);
   const parts = [
     performed.length ? `performed ${performed.join(" · ")}` : "",
-    ghl.context ? `${ghl.context} shared, automated, assigned or unknown context item${ghl.context === 1 ? "" : "s"} not credited to the employee` : "",
+    ghl.context ? `${ghl.context} shared, automated, assigned, snapshot or unknown context item${ghl.context === 1 ? "" : "s"} not credited to the employee` : "",
   ].filter(Boolean);
   const degraded = ghl.coverage.filter((coverage) => coverage.state !== "complete");
   if (!parts.length && !degraded.length) return null;

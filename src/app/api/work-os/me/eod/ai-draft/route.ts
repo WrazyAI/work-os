@@ -132,8 +132,10 @@ export async function POST(req: Request) {
         date,
         featureFlags: auth.access.featureFlags,
       });
+      // The employee's draft already carries their Completed lines; the model
+      // must not turn the task ledger into a second, differently counted list.
       grounding.output = {
-        workOutcomes: grounding.completed.length,
+        workOutcomes: 0,
         projects: [],
         github: provider.github?.counts ?? null,
         ghl: provider.ghl?.counts ?? null,
