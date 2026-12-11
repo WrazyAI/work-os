@@ -391,9 +391,9 @@ type TaskRow = {
   assignee_provider_ids: string[] | null;
   created_source: Date | string | null;
   effective_due: Date | string | null;
-  created_key: Date | string;
+  cursor_created_date: string;
   updated_key: Date | string;
-  due_key: Date | string;
+  cursor_due_date: string;
   title_key: string;
 };
 
@@ -525,7 +525,9 @@ export async function listAdminOttoTasks(access: WorkOsAccess, input: {
   const total = Number(count.rows[0]?.total ?? 0);
   if (!total) return { ...emptyPage<TaskCard>(TASK_COVERAGE), asOf: input.now.toISOString() };
   const { rows } = await getPool().query<TaskRow>(`${base}
-    SELECT * FROM eligible e
+    SELECT e.*, to_char(e.created_key, 'YYYY-MM-DD') AS cursor_created_date,
+      to_char(e.due_key, 'YYYY-MM-DD') AS cursor_due_date
+    FROM eligible e
     WHERE $5::date IS NULL
       OR e.created_key < $5::date
       OR (e.created_key = $5::date AND (
@@ -568,9 +570,9 @@ export async function listAdminOttoTasks(access: WorkOsAccess, input: {
     items,
     nextCursor: hasMore && last ? encodeCursor({
       v: 1, k: "tasks", s: scope,
-      c: dateOnlyValue(last.created_key),
+      c: last.cursor_created_date,
       u: iso(last.updated_key)!,
-      d: dateOnlyValue(last.due_key),
+      d: last.cursor_due_date,
       t: String(last.title_key),
       i: String(last.id),
     }) : null,

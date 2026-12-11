@@ -111,5 +111,5 @@ propTest(
       lastOnly.decisionState ?? {},
       `after ${first} then ${second}, decision state differs from ${second} alone`,
     );
-  }),
+  }).example(["excluded", "acknowledged"]),
 );

@@ -28,7 +28,7 @@ function candidate(index: number): ScreenshotWindowCandidate {
 propTest(
   "bounded evidence sampling keeps the first and last frame",
   property(
-    gen.int({ min: 2, max: 8 }),
+    gen.int({ min: 2, max: 12 }),
     gen.int({ min: 1, max: 16 }),
     (maxFrames, extra) => {
       const count = maxFrames + extra;
@@ -43,5 +43,5 @@ propTest(
         `the last frame is not selected (${selected.map((entry) => entry.candidate.externalId).join(", ")})`,
       );
     },
-  ),
+  ).example([2, 1]).example([12, 1]),
 );

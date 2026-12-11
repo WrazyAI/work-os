@@ -6,6 +6,7 @@ import path from "node:path";
 import test from "node:test";
 import ts from "typescript";
 import type { PGlite } from "@electric-sql/pglite";
+import { types as pgTypes } from "pg";
 import * as taskFinder from "../src/modules/work-os/task-finder.ts";
 import * as pool from "../src/lib/db/pool.ts";
 import * as adminTaskPagination from "../src/lib/work-os-admin-task-pagination.ts";
@@ -413,6 +414,37 @@ test("effective_due_count_matches_rendered_overdue", async () => {
       "the server row and the shared helper agree on actual date columns",
     );
   } finally { await f.close(); }
+});
+
+test("SQL task dates keep their day in rendered rows and pagination cursors east of UTC", async () => {
+  const originalTimezone = process.env.TZ;
+  process.env.TZ = "Europe/Berlin";
+  let f: Awaited<ReturnType<typeof fixture>> | undefined;
+  try {
+    f = await fixture({ parsers: { 1082: pgTypes.getTypeParser(1082) } });
+    await seedPerson(f.db, { id: personA, name: "Alex Rivera" });
+    const now = new Date("2026-10-22T10:00:00Z");
+    const first = await seedTask(f.db, {
+      title: "Due today", assignees: [personA], created: "2026-10-21T23:30:00Z", due: "2026-10-22",
+    });
+    const second = await seedTask(f.db, {
+      title: "Earlier", assignees: [personA], created: "2026-10-21T22:30:00Z", due: "2026-10-21",
+    });
+    const { listAdminOttoTasks } = await reads();
+    const input = { personIds: [personA], overdueOnly: false, limit: 1, now };
+    const page = await listAdminOttoTasks(adminAccess, input);
+    assert.equal(page.items[0].id, first);
+    assert.equal(page.items[0].createdDate, "2026-10-21");
+    assert.equal(page.items[0].effectiveDueDate, "2026-10-22");
+    assert.equal(page.items[0].status, "open");
+    assert.ok(page.nextCursor);
+    const next = await listAdminOttoTasks(adminAccess, { ...input, cursor: page.nextCursor });
+    assert.deepEqual(next.items.map(({ id }) => id), [second]);
+  } finally {
+    if (originalTimezone === undefined) delete process.env.TZ;
+    else process.env.TZ = originalTimezone;
+    await f?.close();
+  }
 });
 
 test("server_sort_precedes_pagination", async () => {

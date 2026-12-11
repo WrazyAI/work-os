@@ -1,63 +1,27 @@
-# Tear bug-hunt reproductions
+# Work OS Tear tests
 
-These tests exercise real Work OS modules with Tear. They are exploratory
-reproductions and are intentionally **not** part of `work-os:test` yet: each
-failing property/model below reproduces a current bug, so wiring them into the
-default suite would fail CI until the bugs are fixed.
+Install the repository’s npm dependencies and put Bun on `PATH`. Run all
+passing Tear regressions with `npm run work-os:test:tear`:
 
-## Setup
+- Payroll decisions: acknowledging a gap restores payable time after a prior
+  exclusion. The model exercises repeated decisions over 200 trials.
+- Recap evidence: the oldest and newest frames survive when app transitions
+  exceed the evidence budget. The two-frame and default-budget cases are pinned.
+- Admin tasks: a database `DATE` keeps its recorded day in Berlin, New York,
+  and UTC; timestamp-based creation dates still use the UTC day.
 
-```bash
-npm install --save-dev @anomaly/tear
-# Model tests also need Bun on PATH; property tests run under node:test.
+## Approval lifecycle investigation
+
+This exploratory model is separate from the passing test command. It exercises
+the approval and reopen services with isolated PGlite data and a fixed provider
+verification. It does not verify concurrent transactions or row locks.
+
+```sh
+npx tear test test/tear/payroll-approvals.tear.ts --test payroll-approval-lifecycle \
+  --replay tpbt1_VFBCVAEBKF0RD4F5daICAAABAAAAAAABAgAAAACPllCJ --twice
 ```
 
-Run the model test with the bundled `tear` CLI:
-
-```bash
-npx tear test test/tear/payroll-decisions.tear.ts --runs 200
-```
-
-Run a property test with Node and the `tsx` loader:
-
-```bash
-node --test --import tsx test/tear/<file>.probe.mts
-```
-
-## Reproduced bugs
-
-### 1. A payroll re-decision is not last-decision-wins
-
-`excluded` followed by `acknowledged` on the same `unverified_gap` leaves the
-time in `manualExcluded` while `decisionState` and the finding status say
-`acknowledged`. Applying `acknowledged` alone keeps the time payable. The API
-accepts the second action for an already-resolved finding; a fresh client can
-therefore persist a day whose status and totals disagree.
-
-- Model: `test/tear/payroll-decisions.tear.ts`
-- Property: `test/tear/payroll-decision-path.probe.mts`
-- Model replay: `tpbt1_VFBCVAEBTzPxTlEPwbICAAIDAAAAAAAAAwAAAADflhtM`
-- Property replay: `tpbt1_VFBCVAEAIN1P7VYWyKsCAgMAAAMABAAAAQMAAQABAQMBAQwrKgY`
-
-### 2. Evidence sampling drops the newest frame
-
-When app transitions alone fill the frame budget, `selectIntervalEvidence`
-keeps the first `maxFrames` priorities and slices off the last frame. That
-contradicts its contract to keep the first and last usable frames, and the
-latest screenshot can be missing from the recap evidence (and from the cache
-hash that decides whether to re-synthesize).
-
-- Property: `test/tear/interval-evidence-edges.probe.mts`
-- Replay: `tpbt1_VFBCVAEA3db49KO1qSYCAAcAABAAAgAAAQABAWtdSpU`
-
-### 3. A PostgreSQL DATE shifts a day in UTC+ process timezones
-
-`pg` parses a `date` column as local midnight. `adminTaskCalendarDate` converts
-that `Date` with `toISOString()`, so a process ahead of UTC renders the previous
-calendar day for due/created dates and can change overdue status.
-
-- Property: `test/tear/admin-task-date.probe.mts`
-- Replay (under `TZ=Europe/Berlin`):
-  `tpbt1_VFBCVAEAmmoK7tExHdgDAD0AAAwAABwAAwAAAQABAQACAdZFARc`
-- The same property passes under `TZ=UTC`, which is why the default suite does
-  not see it.
+**Open finding:** Approve a review with 60 payable minutes, then reopen it.
+Reopening removes the active approval and keeps its historical receipt, but the
+live review still returns `totals.approved = 60`. The model fails
+`active-approved-minutes` because a reopened review has no active approval.
