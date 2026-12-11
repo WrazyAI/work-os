@@ -13,6 +13,7 @@
  */
 
 import { clipText, collapseAutomation, formatLocalTime, formatReportDate, humanizeGoalSource } from "@/lib/work-os-eod-facts";
+import { toCompletedOutcome } from "@/lib/work-os-eod-phrasing";
 
 export type EodTaskKind = "work" | "personal" | "test" | "administrative";
 
@@ -327,25 +328,144 @@ export function eodProgressRecaps(facts: EodReportFacts, limit = 3): EodRecap[] 
     .slice(0, limit);
 }
 
+export interface EodOutcomeCounts {
+  workOutcomes: number;
+  /** Project names in ranked order, capped at three. */
+  projects: string[];
+  github: {
+    commits: number;
+    pullRequests: number;
+    mergedPullRequests: number;
+    reviews: number;
+    issues: number;
+  } | null;
+  ghl: {
+    total: number;
+    outboundCalls: number;
+    inboundCalls: number;
+    emailsSent: number;
+    emailsReceived: number;
+    notes: number;
+    tasks: number;
+    appointments: number;
+    opportunities: number;
+  } | null;
+  reviewedIntervals: number;
+}
+
+/** The counted facts an at-a-glance summary may state. Only provider-recorded
+ * activity is included; a missing source stays absent rather than showing 0. */
+export function eodOutcomeCounts(facts: EodReportFacts): EodOutcomeCounts {
+  const deliverables = rankEodCompleted(facts);
+  const projects: string[] = [];
+  for (const item of deliverables) {
+    if (item.project && !projects.includes(item.project)) projects.push(item.project);
+    if (projects.length >= 3) break;
+  }
+
+  const githubFacts = facts.github;
+  const github = githubFacts ? {
+    commits: githubFacts.commits,
+    pullRequests: githubFacts.pullRequests.length || githubFacts.performed.pullRequest,
+    mergedPullRequests: githubFacts.mergedPullRequests ?? 0,
+    reviews: githubFacts.performed.review,
+    issues: githubFacts.performed.issue,
+  } : null;
+  const hasGithub = Boolean(github && (github.commits || github.pullRequests || github.mergedPullRequests || github.reviews || github.issues));
+
+  const ghlFacts = facts.ghl;
+  const ghl = ghlFacts && ghlFacts.totalPerformed > 0 ? {
+    total: ghlFacts.totalPerformed,
+    outboundCalls: ghlFacts.outboundCalls ?? 0,
+    inboundCalls: ghlFacts.inboundCalls ?? 0,
+    emailsSent: ghlFacts.emailsSent ?? 0,
+    emailsReceived: ghlFacts.emailsReceived ?? 0,
+    notes: ghlFacts.performed.note ?? 0,
+    tasks: ghlFacts.performed.task ?? 0,
+    appointments: ghlFacts.performed.appointment ?? 0,
+    opportunities: ghlFacts.performed.opportunity ?? 0,
+  } : null;
+
+  return {
+    workOutcomes: deliverables.length,
+    projects,
+    github: hasGithub ? github : null,
+    ghl,
+    reviewedIntervals: facts.recaps.filter((recap) => recap.provenance === "confirmed" || recap.provenance === "amended").length,
+  };
+}
+
+function countPhrase(count: number, singular: string, plural = `${singular}s`): string {
+  return `${count} ${count === 1 ? singular : plural}`;
+}
+
+/** The opening "at a glance" sentences. Deterministic, so the same day always
+ * produces the same counts and the summary never has to trust a model for them. */
+export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
+  const sentences: string[] = [];
+
+  if (counts.workOutcomes > 0) {
+    const scope = counts.projects.length === 1
+      ? ` in ${counts.projects[0]}`
+      : counts.projects.length === 2
+        ? ` across ${counts.projects[0]} and ${counts.projects[1]}`
+        : counts.projects.length > 2
+          ? ` across ${listPhrase(counts.projects)}`
+          : "";
+    sentences.push(`Delivered ${countPhrase(counts.workOutcomes, "work outcome")}${scope}.`);
+  }
+
+  if (counts.github) {
+    const github = counts.github;
+    const parts = [
+      github.mergedPullRequests ? `merged ${countPhrase(github.mergedPullRequests, "pull request")}` : "",
+      github.pullRequests ? `worked on ${countPhrase(github.pullRequests, "pull request")}` : "",
+      github.commits ? `pushed ${countPhrase(github.commits, "commit")}` : "",
+      github.reviews ? `submitted ${countPhrase(github.reviews, "review")}` : "",
+      github.issues ? `opened or updated ${countPhrase(github.issues, "issue")}` : "",
+    ].filter(Boolean);
+    if (parts.length) sentences.push(`On GitHub, ${listPhrase(parts)}.`);
+  }
+
+  if (counts.ghl) {
+    const ghl = counts.ghl;
+    const calls = ghl.outboundCalls + ghl.inboundCalls;
+    const details = [
+      calls ? `${countPhrase(calls, "call")}${ghl.outboundCalls ? ` (${ghl.outboundCalls} outbound)` : ""}` : "",
+      ghl.emailsSent ? `${countPhrase(ghl.emailsSent, "email")} sent` : "",
+      ghl.emailsReceived ? `${countPhrase(ghl.emailsReceived, "email")} received` : "",
+      ghl.notes ? countPhrase(ghl.notes, "note") : "",
+      ghl.tasks ? countPhrase(ghl.tasks, "GHL task") : "",
+      ghl.appointments ? countPhrase(ghl.appointments, "appointment") : "",
+      ghl.opportunities ? countPhrase(ghl.opportunities, "opportunity") : "",
+    ].filter(Boolean);
+    sentences.push(`Handled ${countPhrase(ghl.total, "GHL action")}${details.length ? `: ${details.join(", ")}` : ""}.`);
+  }
+
+  if (!sentences.length && counts.reviewedIntervals > 0) {
+    sentences.push(`Reviewed ${countPhrase(counts.reviewedIntervals, "activity interval")}.`);
+  }
+
+  return sentences.length ? sentences.join(" ") : null;
+}
+
 export function buildEodSummary(facts: EodReportFacts): string {
   const deliverables = rankEodCompleted(facts);
   const completed = facts.completed.length;
-  const workCount = collapseEodTasks(facts.completed, facts.personName).filter((item) => item.kind === "work").length;
-  const top = deliverables.slice(0, 3).map((item) => shortTitle(item.title));
+  const workCount = deliverables.length;
+  const top = deliverables.slice(0, 3).map((item) => shortTitle(toCompletedOutcome(item.title)));
+  const lead = buildEodOutcomeLead(eodOutcomeCounts(facts));
   const progress = eodProgressRecaps(facts, 1)[0];
   const progressLine = progress ? `Recorded work also covered ${shortTitle(recapHeadline(progress), 110)}.` : "";
 
-  if (!workCount) {
+  if (!lead) {
     if (!completed) return "No completed work was recorded today.";
     if (progress) return `No work deliverables were recorded today. Recorded work covered ${shortTitle(recapHeadline(progress), 110)}.`;
     return `No work deliverables were recorded today; the full record lists ${completed} completed task${completed === 1 ? "" : "s"}.`;
   }
-  const lead = workCount === 1
-    ? `Completed 1 work task today: ${top[0] ?? "1 task"}.`
-    : workCount === 2
-      ? `Completed 2 work tasks today: ${listPhrase(top.slice(0, 2))}.`
-      : `Completed ${workCount} work tasks today, including ${listPhrase(top)}.`;
-  return progressLine ? `${lead} ${progressLine}` : lead;
+  const named = top.length ? `Main outcomes: ${listPhrase(top)}.` : "";
+  const noTask = workCount ? "" : "No task-level outcomes were recorded.";
+  return [lead, named, noTask, progressLine].filter(Boolean).join(" ");
 }
 
 function taskLine(item: CollapsedEodTask, timezone: string, includeProject = true): string {

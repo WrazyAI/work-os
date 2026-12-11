@@ -249,11 +249,55 @@ test("provider-observed sync times never become work times", () => {
   assert.match(observed.outside ?? "", /outside shift/);
 });
 
-test("the summary is a deterministic takeaway, not a missing-update line", () => {
+test("the summary leads with the day's recorded outcomes", () => {
   const summary = document.summary?.lines.map((line) => line.text).join(" ") ?? "";
-  assert.match(summary, /Completed \d+ work tasks today/);
+  assert.match(summary, /Delivered 6 work outcomes across LaunchLoom and Work OS\./);
+  assert.match(summary, /On GitHub, worked on 3 pull requests and pushed 83 commits\./);
+  assert.match(summary, /Main outcomes: /);
   assert.doesNotMatch(summary, /No recorded progress update/);
   assert.match(summary, /Recorded work also covered/);
+});
+
+test("a day with only recorded provider activity still leads with outcomes", () => {
+  const sales = buildEodReportMarkdown({
+    ...facts,
+    completed: [],
+    carried: [],
+    planItems: [],
+    recaps: [],
+    github: null,
+    ghl: {
+      performed: { call: 3, email: 1 },
+      outboundCalls: 2,
+      inboundCalls: 1,
+      emailsSent: 1,
+      emailsReceived: 0,
+      totalPerformed: 4,
+      context: 0,
+      coverage: [],
+    },
+  });
+  const summary = parseEodMarkdown(sales.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
+  assert.match(summary, /Handled 4 GHL actions: 3 calls \(2 outbound\), 1 email sent\./);
+  assert.match(summary, /No task-level outcomes were recorded\./);
+});
+
+test("a merged pull request is stated as merged, never as a generic update", () => {
+  const merged = buildEodReportMarkdown({
+    ...facts,
+    completed: [],
+    carried: [],
+    planItems: [],
+    recaps: [],
+    github: {
+      ...facts.github!,
+      mergedPullRequests: 2,
+      triggered: { ...facts.github!.triggered, pullRequest: 3 },
+    },
+  });
+  const summary = parseEodMarkdown(merged.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
+  assert.match(summary, /merged 2 pull requests/);
+  assert.match(merged.markdown, /GitHub, provider-recorded — performed 53 pushes \(83 commits\) · 3 pull requests; triggered 105 workflow runs · 70 deployments · 2 pull requests merged · 1 pull request update/);
 });
 
 test("only a real plan disagreement appears, never the 190-item plan", () => {
