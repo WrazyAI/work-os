@@ -901,10 +901,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.64",
-    "updateId": "eod-outcome-summaries",
+    "version": "0.5.65",
+    "updateId": "employee-sidebar-pending-counts",
     "approvedBy": "operator",
-    "reason": "Operator requested shipping the EOD outcome summaries update as an early Nightly, then promoting the same version to Stable once the Nightly passes.",
+    "reason": "Operator requested merging the sidebar count outcomes and shipping an early 0.5.65 Nightly, then promoting the same version to Stable once the Nightly passes.",
     "approvedAt": "2026-12-11"
   }
 }
