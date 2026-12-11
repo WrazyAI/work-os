@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, type PGliteOptions } from "@electric-sql/pglite";
 import type { Pool } from "pg";
 import type { WorkOsAccess } from "../../src/lib/work-os-api";
 
@@ -225,8 +225,8 @@ export const migration = async () => (await Promise.all([
   readFile(new URL("../../supabase/migrations/0079_work_payroll_recap_provenance.sql", import.meta.url), "utf8"),
 ])).join("\n");
 
-export async function fixture() {
-  const db = new PGlite();
+export async function fixture(options?: PGliteOptions) {
+  const db = new PGlite(options);
   await db.exec(prerequisites);
   await db.exec(await migration());
   globalThis.__workOsPgPool = {
