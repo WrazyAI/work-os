@@ -418,7 +418,7 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
   if (counts.github && (counts.github.mergedPullRequests || counts.github.pullRequests || counts.github.commits || counts.github.reviews || counts.github.issues)) {
     const github = counts.github;
     const parts = [
-      github.mergedPullRequests ? `merged ${countPhrase(github.mergedPullRequests, "pull request")}` : "",
+      github.mergedPullRequests ? `${countPhrase(github.mergedPullRequests, "pull request")} merged` : "",
       github.pullRequests ? `worked on ${countPhrase(github.pullRequests, "pull request")}` : "",
       github.commits ? `pushed ${countPhrase(github.commits, "commit")}` : "",
       github.reviews ? `submitted ${countPhrase(github.reviews, "review")}` : "",

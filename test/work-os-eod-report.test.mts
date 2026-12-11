@@ -316,7 +316,7 @@ test("a merged pull request is stated as merged, never as a generic update", () 
     },
   });
   const summary = parseEodMarkdown(merged.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
-  assert.match(summary, /merged 2 pull requests/);
+  assert.match(summary, /2 pull requests merged/);
   assert.match(merged.markdown, /GitHub, provider-recorded — performed 53 pushes \(83 commits\) · 3 pull requests; triggered 105 workflow runs · 70 deployments · 2 pull requests merged · 1 pull request update/);
 });
 
