@@ -228,9 +228,16 @@ export async function gatherEodProviderContext(input: {
   date: string;
   featureFlags: Record<string, boolean>;
 }): Promise<EodProviderContext> {
-  const timezone = await screenshotTimezone(createAdminClient(), input.organizationId, input.personId);
-  const window = await eodActivityWindowFor(input.organizationId, input.personId, input.date);
-  const bounds = window ? { startIso: window.startIso, endIso: window.endIso } : localDayBounds(input.date, timezone);
+  let bounds: { startIso: string; endIso: string };
+  try {
+    const timezone = await screenshotTimezone(createAdminClient(), input.organizationId, input.personId);
+    const window = await eodActivityWindowFor(input.organizationId, input.personId, input.date);
+    bounds = window ? { startIso: window.startIso, endIso: window.endIso } : localDayBounds(input.date, timezone);
+  } catch {
+    // Provider context is optional enrichment; a failed window lookup must not
+    // turn a readable EOD summary into an error.
+    return { github: null, ghl: null };
+  }
 
   let github: EodProviderContext["github"] = null;
   if (input.featureFlags.github_evidence === true) {
