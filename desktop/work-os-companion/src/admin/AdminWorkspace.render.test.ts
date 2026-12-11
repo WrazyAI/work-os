@@ -4,7 +4,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { NotificationProvider } from "../NotificationFlyouts";
-import { adminPreviewConcernSummary } from "./adminFixtures";
+import { adminPreviewConcernSummary, adminPreviewOverview } from "./adminFixtures";
 import type { AdminSection, SessionResponse } from "./types";
 import SidebarNav from "../SidebarNav";
 
@@ -112,6 +112,25 @@ describe("administration concern rail badge", () => {
   it("renders no badge when the ledger is clear", () => {
     expect(nav(0)).not.toContain("sidebar-concern-badge");
     expect(nav(0)).toContain('aria-label="People"');
+  });
+});
+
+describe("administration rail pending counts", () => {
+  it("reads the task and EOD counts from the admin overview feed", () => {
+    const markup = render({
+      notifications: {
+        ...notifications,
+        admin: {
+          overview: adminPreviewOverview("dense"),
+          loading: false,
+          error: null,
+          onRetry: noop,
+          onNavigate: noop,
+        },
+      },
+    });
+    expect(markup).toContain('aria-label="Tasks, 5 tasks overdue"');
+    expect(markup).toContain('aria-label="EOD Review, 2 EOD reports awaiting review"');
   });
 });
 

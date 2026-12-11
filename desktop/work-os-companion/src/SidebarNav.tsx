@@ -59,6 +59,8 @@ export type SidebarNavProps = {
   /** Employee only: pending work beside a destination. The destination itself
    * stays the one action; the count is part of its accessible name. */
   counts?: Partial<Record<SidebarView, SidebarCount>> | undefined;
+  /** Administration only: workspace-wide pending work beside a destination. */
+  adminCounts?: Partial<Record<AdminSection, SidebarCount>> | undefined;
 };
 
 type Destination = {
@@ -329,6 +331,7 @@ export default function SidebarNav({
   concernCount = 0,
   onOpenConcerns,
   counts,
+  adminCounts,
 }: SidebarNavProps) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
   const [workspaceOpen, setWorkspaceOpen] = useState(false);
@@ -483,6 +486,7 @@ export default function SidebarNav({
                   shortLabel={shortLabel}
                   active={activeId === id}
                   onClick={() => navigate(id)}
+                  count={adminCounts?.[id as AdminSection]}
                   badge={id === "people" && concernCount > 0 ? {
                     count: concernCount,
                     tone: concernTone(concernCount),
@@ -494,7 +498,7 @@ export default function SidebarNav({
             </SidebarGlideGroup>
             <SidebarGlideGroup className="nav-group nav-context">
               {context.map(({ id, label, shortLabel, icon: Icon }) => (
-                <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} onClick={() => navigate(id)} />
+                <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} count={adminCounts?.[id as AdminSection]} onClick={() => navigate(id)} />
               ))}
             </SidebarGlideGroup>
           </nav>
@@ -503,7 +507,7 @@ export default function SidebarNav({
         <div className="sidebar-footer">
           <SidebarGlideGroup className="nav-group nav-settings">
             {settings.map(({ id, label, shortLabel, icon: Icon }) => (
-              <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} hint={id === "settings" && !admin ? "Ctrl + ," : undefined} count={!admin ? counts?.[id as SidebarView] : undefined} onClick={() => navigate(id)} />
+              <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} hint={id === "settings" && !admin ? "Ctrl + ," : undefined} count={admin ? adminCounts?.[id as AdminSection] : counts?.[id as SidebarView]} onClick={() => navigate(id)} />
             ))}
           </SidebarGlideGroup>
         </div>

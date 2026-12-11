@@ -85,9 +85,11 @@ counts proposed Otto memories awaiting review; while Settings is open, the same
 count moves to the Otto memory settings row. Counts disappear at zero and cap
 at `99+`. They state pending work, not unread notification state: completing,
 submitting, or reviewing the work clears them, opening the destination does not.
-The bell remains the unread inbox ([notifications](notifications.md)). In the
-collapsed rail and the 560px bottom bar, the count sits at the destination's
-trailing corner so the icon and name keep their slots.
+The bell remains the unread inbox ([notifications](notifications.md)). The
+administration rail follows the same pill contract for Tasks and EOD Review,
+reading the workspace overview ([administration shell](../admin/shell.md#shell-and-navigation)).
+In the collapsed rail and the 560px bottom bar, the count sits at the
+destination's trailing corner so the icon and name keep their slots.
 
 The companion sidebar intentionally does not render a persistent Chats section
 or an empty recent-chat placeholder. Chat remains available through New chat and

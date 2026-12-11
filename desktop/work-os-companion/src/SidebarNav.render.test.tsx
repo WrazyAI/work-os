@@ -59,6 +59,29 @@ describe("employee sidebar pending counts", () => {
     expect(markup).toContain("Open 5 unresolved employee concerns");
     expect(markup).not.toContain("sidebar-row-count");
   });
+
+  it("renders the administration task and EOD counts without touching People", () => {
+    const markup = renderToStaticMarkup(createElement(SidebarNav, {
+      mode: "admin",
+      activeView: "day",
+      onNavigate: () => undefined,
+      onNewChat: () => undefined,
+      adminSection: "tasks",
+      initiallyCollapsed: false,
+      concernCount: 5,
+      adminCounts: {
+        tasks: { count: 7, label: "7 tasks overdue" },
+        review: { count: 2, label: "2 EOD reports awaiting review" },
+      },
+    }));
+
+    expect(markup).toContain('aria-label="Tasks, 7 tasks overdue"');
+    expect(markup).toContain('aria-label="EOD Review, 2 EOD reports awaiting review"');
+    expect(markup).toContain('class="sidebar-row-count" aria-hidden="true">7</span>');
+    expect(markup).toContain('class="sidebar-row-count" aria-hidden="true">2</span>');
+    expect(markup).toContain('class="sidebar-concern-badge is-watch"');
+    expect(markup).toContain("Open 5 unresolved employee concerns");
+  });
 });
 
 describe("settings sidebar pending counts", () => {
