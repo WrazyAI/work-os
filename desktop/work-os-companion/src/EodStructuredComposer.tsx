@@ -455,7 +455,7 @@ export function EodStructuredComposer({
       : saveState === "error"
         ? "Not saved — your text is still here"
         : "Saved just now";
-  const summaryOwner = summarySource === "assembled" ? "Assembled from your entries" : "Otto · written from your entries";
+  const summaryOwner = summarySource === "assembled" ? "Assembled from your entries and recorded activity" : "Otto · written from your entries and recorded activity";
   const summaryStateLabel = mode === "empty"
     ? "Waiting on your entries"
     : mode === "ready"

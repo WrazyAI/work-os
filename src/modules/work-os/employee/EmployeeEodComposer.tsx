@@ -681,7 +681,7 @@ export default function EmployeeEodComposer({
           <div className={styles.summaryLabel}>
             <span className={styles.summaryRule} aria-hidden />
             <strong id={`${prefix}-summary`}>Summary</strong>
-            <span className={styles.summaryOwner}>{summarySource === "assembled" ? "Assembled from your entries" : "Otto · written from your entries"}</span>
+            <span className={styles.summaryOwner}>{summarySource === "assembled" ? "Assembled from your entries and recorded activity" : "Otto · written from your entries and recorded activity"}</span>
           </div>
           <span className={styles.summaryState}><span className={styles.stateDot} aria-hidden />{summaryLabel}</span>
         </header>

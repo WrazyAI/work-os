@@ -53,7 +53,7 @@ describe("submitted EOD review", () => {
         },
       },
     }));
-    expect(html).toContain("Otto · written from your entries");
+    expect(html).toContain("Otto · written from your entries and recorded activity");
     expect(html).toContain("Reconcile September settlements");
     expect(html).toContain("Companion approvals review");
     expect(html).toContain("Full recorded day");

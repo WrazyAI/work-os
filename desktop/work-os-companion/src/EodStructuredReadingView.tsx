@@ -55,9 +55,9 @@ export function EodStructuredReadingView({
 }) {
   const [openSource, setOpenSource] = useState<string | null>(report.evidence[0]?.source ?? null);
   const summaryOwner = report.summarySource === "assembled"
-    ? variant === "employee" ? "Assembled from your entries" : "Assembled from the employee's entries"
+    ? variant === "employee" ? "Assembled from your entries and recorded activity" : "Assembled from the employee's entries and recorded activity"
     : report.summarySource === "otto"
-      ? variant === "employee" ? "Otto · written from your entries" : "Otto · written from the employee's entries"
+      ? variant === "employee" ? "Otto · written from your entries and recorded activity" : "Otto · written from the employee's entries and recorded activity"
       : variant === "employee" ? "Summary from your report" : "Summary from the employee's report";
   const statusText = statusLabel(status);
   const openGroup = report.evidence.find((group) => group.source === openSource) ?? null;

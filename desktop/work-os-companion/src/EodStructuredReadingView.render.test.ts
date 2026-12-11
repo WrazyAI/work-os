@@ -39,7 +39,7 @@ describe("EodStructuredReadingView", () => {
   it("renders the structured brief read-only", () => {
     const html = renderToStaticMarkup(createElement(EodStructuredReadingView, { report, variant: "employee" }));
     expect(html).toContain("A day of finished threads.");
-    expect(html).toContain("Otto · written from your entries");
+    expect(html).toContain("Otto · written from your entries and recorded activity");
     expect(html).toContain("Completed");
     expect(html).toContain("In progress");
     expect(html).toContain("Next");
