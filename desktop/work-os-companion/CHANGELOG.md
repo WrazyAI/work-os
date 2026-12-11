@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.65 — 2026-12-11
+
 - Find the tasks, EOD reports, and Otto memories waiting for you in the sidebar.
 - Find overdue tasks and EOD reports waiting for review in the administration sidebar.
 
