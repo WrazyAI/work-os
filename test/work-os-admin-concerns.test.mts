@@ -10,6 +10,7 @@ import {
   normalizeAdminConcernFilters,
   resolveAdminConcern,
   runScheduledConcernDetection,
+  setAdminConcernExclusion,
   INACTIVITY_MINUTES,
   LATE_CLOCK_IN_MINUTES,
   evaluateAttendanceConcern,
@@ -24,6 +25,7 @@ import {
 } from "../src/lib/work-os-admin-concerns";
 import {
   concernNotificationSummary,
+  concernResolutionLabel,
   concernTone,
   concernTitle,
   formatConcernDate,
@@ -249,6 +251,7 @@ test("concern copy names the employee and the date without stale relative wordin
   assert.equal(missed, "Aden didn't clock in on Dec 9");
   const eod = concernTitle("Aden Badon", "eod_missing", {}, "2026-12-08");
   assert.equal(eod, "Aden didn't submit EOD for Dec 8");
+  assert.equal(concernResolutionLabel("excluded"), "Excluded from concern detection");
 });
 
 test("the scheduler persists one attendance ladder and the summary/resolve/acknowledge reads agree", async (t) => {
@@ -258,7 +261,12 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
     create schema if not exists auth;
     create table auth.users (id uuid primary key);
     create table work_organizations (id uuid primary key, name text, slug text, feature_flags jsonb default '{}'::jsonb);
-    create table work_people (id uuid primary key, organization_id uuid, display_name text, email text, active boolean default true);
+    create table work_people (
+      id uuid primary key, organization_id uuid, display_name text, email text,
+      active boolean default true, excluded_from_concerns boolean not null default false,
+      concerns_excluded_at timestamptz, concerns_excluded_by_name text,
+      updated_at timestamptz default now()
+    );
     create table work_schedules (
       id uuid primary key, organization_id uuid, person_id uuid, timezone text,
       shift_start time, shift_end time, break_windows jsonb default '[]'::jsonb,
@@ -307,6 +315,7 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
       values ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','2026-12-08','pending_review','2026-12-08T18:00:00.000Z');
   `);
   await db.exec(await readFile(new URL("../supabase/migrations/0091_work_admin_concerns.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/0092_work_concern_exclusions.sql", import.meta.url), "utf8"));
   const originalPool = globalThis.__workOsPgPool;
   const originalSecret = process.env.CRON_SECRET;
   process.env.CRON_SECRET = "test-concern-secret";
@@ -434,4 +443,55 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
   `, ["00000000-0000-4000-8000-000000000001"]);
   assert.equal(eodRows.rows.length, 1);
   assert.equal(eodRows.rows[0]?.concern_date, "2026-12-08");
+
+  const adenId = "00000000-0000-4000-8000-000000000003";
+  await db.exec(`
+    insert into work_admin_concerns (organization_id, person_id, kind, concern_date, dedupe_key, occurred_at, evidence)
+    values ('00000000-0000-4000-8000-000000000001','${adenId}','no_recap','2026-12-10','exclusion-test','2026-12-10T09:30Z','{}');
+  `);
+  const excluded = await setAdminConcernExclusion(access, adenId, true);
+  assert.equal(excluded.person.excluded_from_concerns, true);
+  assert.equal(excluded.person.concerns_excluded_by_name, "Amara Okafor");
+  assert.equal(excluded.resolvedPending, 2);
+  const excludedConcern = await db.query<{ status: string; resolution: string | null }>(`
+    select status, resolution from work_admin_concerns
+    where organization_id = $1 and person_id = $2 and dedupe_key = 'exclusion-test'
+  `, ["00000000-0000-4000-8000-000000000001", adenId]);
+  assert.deepEqual(excludedConcern.rows, [{ status: "resolved", resolution: "excluded" }]);
+  const afterExclusionSummary = await loadAdminConcernSummary(access);
+  assert.equal(afterExclusionSummary.counts.pending, 0);
+  assert.equal(afterExclusionSummary.notification, null);
+
+  // The sweep skips the excluded person entirely.
+  const excludedRun = await run("2026-12-10T10:30:00.000Z");
+  assert.equal(excludedRun.attempted, 1, "only the other organization's included person remains in the sweep");
+  const noNewConcerns = await db.query<{ total: number }>(`
+    select count(*)::int as total from work_admin_concerns
+    where organization_id = $1 and person_id = $2 and status = 'pending'
+  `, ["00000000-0000-4000-8000-000000000001", adenId]);
+  assert.equal(noNewConcerns.rows[0]?.total, 0);
+
+  // Re-including clears the flag and detection starts again without reopening
+  // the excluded concern.
+  const included = await setAdminConcernExclusion(access, adenId, false);
+  assert.equal(included.person.excluded_from_concerns, false);
+  assert.equal(included.person.concerns_excluded_at, null);
+  assert.equal(included.resolvedPending, 0);
+  const resumedRun = await run("2026-12-10T10:30:00.000Z");
+  assert.equal(resumedRun.attempted, 2);
+  assert.ok(resumedRun.created >= 1);
+  const reopened = await db.query<{ status: string }>(`
+    select status from work_admin_concerns
+    where organization_id = $1 and person_id = $2 and dedupe_key = 'exclusion-test'
+  `, ["00000000-0000-4000-8000-000000000001", adenId]);
+  assert.deepEqual(reopened.rows, [{ status: "resolved" }]);
+  const exclusionAudit = await db.query<{ action: string; metadata: { excluded: boolean; resolvedPending: number } }>(`
+    select action, metadata from work_audit_log
+    where action = 'admin_concern.exclusion_changed'
+    order by created_at, action
+  `);
+  assert.equal(exclusionAudit.rows.length, 2);
+  assert.equal(exclusionAudit.rows[0]?.metadata.excluded, true);
+  assert.equal(exclusionAudit.rows[0]?.metadata.resolvedPending, 2);
+  assert.equal(exclusionAudit.rows[1]?.metadata.excluded, false);
 });

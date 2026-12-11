@@ -183,6 +183,11 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(adminInsightsSource, /evidenceActivity/, "per-person days include activity evidence");
   assert.match(adminInsightsSource, /\.eq\("excluded_from_insights", false\)/, "Insights leaves excluded people out of its population");
   assert.match(await source("src/lib/work-os.ts"), /excluded_from_insights/, "the person update seam accepts the Insights exclusion");
+  const concernExclusionRoute = await source("src/app/api/work-os/admin/people/[personId]/concerns-exclusion/route.ts");
+  assert.match(concernExclusionRoute, /requireWorkOsAdmin/, "only administrators can change concern detection");
+  assert.match(concernExclusionRoute, /setAdminConcernExclusion/, "the exclusion route owns the flag and pending-resolution transaction");
+  assert.match(concernExclusionRoute, /excluded must be a boolean/);
+  assert.match(await source("src/lib/work-os-admin-concerns.ts"), /excluded_from_concerns = false/, "the concern sweep skips excluded people");
   assert.match(await source("src/lib/work-os-admin-overview.ts"), /workdayDates\(addDaysIso/, "overview charts skip weekend dates");
   assert.match(day, /date must be a valid calendar date/);
   assert.match(day, /localDate/);

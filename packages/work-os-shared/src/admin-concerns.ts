@@ -26,7 +26,7 @@ export type ConcernSeverity = (typeof CONCERN_SEVERITIES)[number];
 export const CONCERN_TONES = ["clear", "watch", "alert"] as const;
 export type ConcernTone = (typeof CONCERN_TONES)[number];
 
-export const CONCERN_RESOLUTIONS = ["admin_resolved", "superseded", "condition_cleared"] as const;
+export const CONCERN_RESOLUTIONS = ["admin_resolved", "superseded", "condition_cleared", "excluded"] as const;
 export type ConcernResolution = (typeof CONCERN_RESOLUTIONS)[number];
 
 const KIND_SET = new Set<string>(CONCERN_KINDS);
@@ -381,6 +381,7 @@ export function concernNotificationSummary(input: {
 export function concernResolutionLabel(resolution: ConcernResolution | null | undefined, resolvedByName?: string | null): string {
   if (resolution === "superseded") return "Superseded by a newer stage";
   if (resolution === "condition_cleared") return "Condition cleared";
+  if (resolution === "excluded") return "Excluded from concern detection";
   if (resolvedByName) return `Resolved by ${resolvedByName}`;
   return "Resolved";
 }

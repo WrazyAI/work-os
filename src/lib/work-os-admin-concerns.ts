@@ -140,7 +140,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }
@@ -931,6 +931,91 @@ export async function resolveAdminConcern(access: WorkOsAccess, concernId: strin
   return view;
 }
 
+/** Stop or restart concern detection for one person. Excluding resolves the
+ * person's pending concerns with an explicit `excluded` resolution in the same
+ * transaction, so every active count and notification drops immediately while
+ * the Resolved history remains. Re-including clears only the flag; it never
+ * reopens a previous concern. */
+export async function setAdminConcernExclusion(
+  access: WorkOsAccess,
+  personId: string,
+  excluded: boolean,
+): Promise<{
+  person: {
+    id: string;
+    display_name: string;
+    email: string | null;
+    excluded_from_concerns: boolean;
+    concerns_excluded_at: string | null;
+    concerns_excluded_by_name: string | null;
+  };
+  resolvedPending: number;
+}> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(personId)) {
+    throw new WorkOsValidationError("personId must be a person id");
+  }
+  const actorName = access.ctx.profile.displayName?.trim() || access.ctx.profile.email?.trim() || "An administrator";
+  const client = await getPool().connect();
+  let person: Json | null = null;
+  let resolvedPending = 0;
+  try {
+    await client.query("begin");
+    const updated = await client.query<Json>(`
+      update work_people
+         set excluded_from_concerns = $3,
+             concerns_excluded_at = case when $3 then coalesce(concerns_excluded_at, now()) else null end,
+             concerns_excluded_by_name = case when $3 then coalesce(concerns_excluded_by_name, $4) else null end,
+             updated_at = now()
+       where organization_id = $1 and id = $2
+       returning id, display_name, email, excluded_from_concerns,
+                 concerns_excluded_at, concerns_excluded_by_name
+    `, [access.organizationId, personId, excluded, actorName]);
+    person = updated.rows[0] ?? null;
+    if (!person) throw new WorkOsNotFoundError("Person not found");
+    if (excluded) {
+      const resolved = await client.query(`
+        update work_admin_concerns
+           set status = 'resolved',
+               resolved_at = now(),
+               resolved_by = $3,
+               resolved_by_name = $4,
+               resolution = 'excluded',
+               resolution_note = 'Excluded from employee concern detection',
+               updated_at = now()
+         where organization_id = $1 and person_id = $2 and status = 'pending'
+      `, [access.organizationId, personId, access.ctx.user.id, actorName]);
+      resolvedPending = resolved.rowCount ?? 0;
+    }
+    await client.query(`
+      insert into work_audit_log
+        (organization_id, actor_user_id, action, target_type, target_id, metadata)
+      values ($1, $2, 'admin_concern.exclusion_changed', 'person', $3, $4::jsonb)
+    `, [
+      access.organizationId,
+      workOsActorUserId(access),
+      personId,
+      JSON.stringify({ excluded, resolvedPending }),
+    ]);
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+  return {
+    person: {
+      id: String(person.id),
+      display_name: String(person.display_name ?? "A teammate"),
+      email: typeof person.email === "string" ? person.email : null,
+      excluded_from_concerns: person.excluded_from_concerns === true,
+      concerns_excluded_at: instant(person.concerns_excluded_at),
+      concerns_excluded_by_name: typeof person.concerns_excluded_by_name === "string" ? person.concerns_excluded_by_name : null,
+    },
+    resolvedPending,
+  };
+}
+
 /** Acknowledge the aggregate notification through the batch marker the
  * administrator actually saw. Passing a null marker keeps the older callers
  * working, but the companion always supplies the summary's latest detection so
@@ -973,7 +1058,7 @@ async function upsertConcern(
   personId: string,
   organizationId: string,
   db: QueryExecutor = getPool(),
-): Promise<{ id: string; created: boolean; updated: boolean }> {
+): Promise<{ id: string; created: boolean; updated: boolean } | null> {
   const existing = await db.query<{ id: string; status: string }>(`
     select id, status from work_admin_concerns
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
@@ -984,10 +1069,17 @@ async function upsertConcern(
     if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
     return { id: existing.rows[0].id, created: false, updated };
   }
+  // If an administrator excludes the person after the sweep read the roster,
+  // this insert must not create a new pending concern. The guard makes the
+  // exclusion decisive even when the two transactions overlap.
   const inserted = await db.query<{ id: string }>(`
     insert into work_admin_concerns
       (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence)
-    values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+    select $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb
+    where not exists (
+      select 1 from work_people
+      where organization_id = $1 and id = $2 and excluded_from_concerns = true
+    )
     on conflict (organization_id, person_id, dedupe_key) do nothing
     returning id
   `, [
@@ -1000,7 +1092,14 @@ async function upsertConcern(
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
     limit 1
   `, [organizationId, personId, candidate.dedupeKey]);
-  if (!raced.rows[0]?.id) throw new Error("concern upsert returned no row");
+  if (!raced.rows[0]?.id) {
+    const person = await db.query<{ excluded_from_concerns: boolean }>(`
+      select excluded_from_concerns from work_people
+      where organization_id = $1 and id = $2 limit 1
+    `, [organizationId, personId]);
+    if (person.rows[0]?.excluded_from_concerns === true) return null;
+    throw new Error("concern upsert returned no row");
+  }
   const updated = raced.rows[0].status === "pending";
   if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
   return { id: raced.rows[0].id, created: false, updated };
@@ -1048,14 +1147,18 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
     const pool = getPool();
     const bounded = Math.min(CONCERN_SWEEP_MAX, Math.max(1, Math.trunc(limit)));
     const result: ConcernRunResult = { attempted: 0, scanned: 0, created: 0, updated: 0, superseded: 0, cleared: 0, skipped: 0, failed: 0 };
-    const totalRows = await pool.query<{ total: number | string }>(`select count(*)::int as total from work_people where active = true`);
+    const totalRows = await pool.query<{ total: number | string }>(`
+      select count(*)::int as total
+      from work_people
+      where active = true and excluded_from_concerns = false
+    `);
     const total = Number(totalRows.rows[0]?.total ?? 0);
     if (!total) return result;
     const offset = total > bounded ? candidateOffset % total : 0;
     const people = await pool.query<{ id: string; organization_id: string; display_name: string; email: string | null }>(`
       select id, organization_id, display_name, email
       from work_people
-      where active = true
+      where active = true and excluded_from_concerns = false
       order by organization_id, id
       limit $1 offset $2
     `, [bounded, offset]);
@@ -1218,6 +1321,7 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           const escalates = candidate.kind === "no_clock_in_2h" || candidate.kind === "no_clock_in";
           if (!escalates) {
             const upserted = await upsertConcern(candidate, person.id, person.organization_id);
+            if (!upserted) { result.skipped += 1; continue; }
             if (upserted.created) result.created += 1;
             else if (upserted.updated) result.updated += 1;
             continue;
@@ -1231,14 +1335,16 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           try {
             await client.query("begin");
             upserted = await upsertConcern(candidate, person.id, person.organization_id, client);
-            superseded = await supersedeAttendanceStages({
-              organizationId: person.organization_id,
-              personId: person.id,
-              concernDate: candidate.concernDate,
-              higherId: upserted.id,
-              higherKind: candidate.kind,
-              db: client,
-            });
+            if (upserted) {
+              superseded = await supersedeAttendanceStages({
+                organizationId: person.organization_id,
+                personId: person.id,
+                concernDate: candidate.concernDate,
+                higherId: upserted.id,
+                higherKind: candidate.kind,
+                db: client,
+              });
+            }
             await client.query("commit");
           } catch (error) {
             await client.query("rollback").catch(() => undefined);
@@ -1249,6 +1355,8 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           if (upserted) {
             if (upserted.created) result.created += 1;
             else if (upserted.updated) result.updated += 1;
+          } else {
+            result.skipped += 1;
           }
           result.superseded += superseded;
         }

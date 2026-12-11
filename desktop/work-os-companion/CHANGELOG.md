@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - EOD reports and person records show an employee's unresolved concern count; the count opens their concerns in People.
+- Administrators can exclude a person from concern detection; their pending concerns move to Resolved and new concerns stop.
 
 ## 0.5.63 — 2026-12-10
 

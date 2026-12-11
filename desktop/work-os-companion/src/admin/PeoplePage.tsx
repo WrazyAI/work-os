@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { ArrangementReview } from "@wrazy/work-os-shared/ui/ArrangementReview";
 import { apiRequest } from "../api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarClock, FileCheck2, MessageSquareText, Search, ShieldCheck, Users } from "lucide-react";
+import { Activity, CalendarClock, FileCheck2, MessageSquareText, Search, ShieldAlert, ShieldCheck, Users } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
 import { buildPersonWorkdays, recapDaysFromIntervals, recapReviewLabel, recapsForDay, reportForDay } from "./adminPersonRecord";
@@ -24,6 +24,7 @@ import {
   normalizePersonEngagement,
   relativeTime,
   reportTone,
+  setAdminPersonConcernExclusion,
   statusLabel,
   todayIso,
   updateAdminPerson,
@@ -120,6 +121,28 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
         setReceipt(message);
         notifications.success(message, "Role profile updated");
       }
+    },
+  });
+  // The exclusion write is separate from the legacy person patch because it
+  // resolves that person's pending concerns in the same server transaction.
+  const concernExclusion = useMutation({
+    mutationFn: ({ personId, excluded }: { personId: string; excluded: boolean }) =>
+      setAdminPersonConcernExclusion(personId, excluded),
+    onSuccess: (result, variables) => {
+      void queryClient.invalidateQueries({ queryKey: adminKeys.people() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.person(variables.personId) });
+      void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "concerns"] });
+      void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
+      const name = String(result.person?.display_name ?? detail.data?.person.display_name ?? "The employee");
+      const resolved = Math.max(0, Number(result.resolvedPending ?? 0));
+      const moved = resolved
+        ? ` ${resolved} pending concern${resolved === 1 ? "" : "s"} moved to Resolved.`
+        : "";
+      const message = variables.excluded
+        ? `${name} is excluded from concern detection.${moved}`
+        : `${name} is included in concern detection again.`;
+      setReceipt(message);
+      notifications.success(message, variables.excluded ? "Concerns excluded" : "Concerns included");
     },
   });
 
@@ -222,7 +245,10 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                           <Avatar name={String(person.display_name ?? "Unknown")} size={30} />
                           <span className="min-w-0">
                             <b><button type="button" className="admin-record-open" aria-label={`Open ${String(person.display_name ?? "person")} record`} onClick={(event) => { event.stopPropagation(); setSelectedId(personId); }}>{String(person.display_name ?? "Unknown")}</button></b>
-                            <small>{person.email ? String(person.email) : "No email"}</small>
+                            <small>
+                              {person.email ? String(person.email) : "No email"}
+                              {person.excluded_from_concerns === true ? " · concerns excluded" : ""}
+                            </small>
                           </span>
                         </span>
                       </td>
@@ -357,6 +383,33 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   actionLabel="Open today's EOD report"
                 />
               </div>
+            </section>
+
+            <section className="admin-block">
+              <h3><ShieldAlert size={14} aria-hidden /> Employee concerns</h3>
+              <label className="admin-check">
+                <input
+                  type="checkbox"
+                  checked={!detail.data.person.excluded_from_concerns}
+                  disabled={concernExclusion.isPending}
+                  onChange={(event) => concernExclusion.mutate({
+                    personId: detail.data!.person.id,
+                    excluded: !event.target.checked,
+                  })}
+                />
+                Detect attendance, recap, and EOD concerns
+              </label>
+              <p className="admin-quiet">
+                Excluding this employee stops new concerns and admin notifications. Their resolved concern history stays in the ledger.
+              </p>
+              {detail.data.person.excluded_from_concerns ? (
+                <Pill tone="warn" title="Excluded from concern detection">
+                  Excluded
+                  {detail.data.person.concerns_excluded_by_name ? ` by ${detail.data.person.concerns_excluded_by_name}` : ""}
+                  {detail.data.person.concerns_excluded_at ? ` · ${relativeTime(detail.data.person.concerns_excluded_at)}` : ""}
+                </Pill>
+              ) : null}
+              {concernExclusion.error ? <Notice tone="err">{(concernExclusion.error as Error).message}</Notice> : null}
             </section>
 
             {detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {

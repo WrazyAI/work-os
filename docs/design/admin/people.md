@@ -59,6 +59,13 @@ day bands. A single EOD report carries the same flag for that person's
 concerns on the report's day, so the review record names the day's exceptions
 without leaving the document.
 
+**Concern detection.** The person record carries one quiet control:
+**Detect attendance, recap, and EOD concerns**. Unchecking it excludes the
+person from the concern sweep and resolves their pending concerns with an
+explicit `Excluded from concern detection` history entry; resolved rows stay
+readable. The roster email line names an excluded person, and re-checking the
+control restarts detection without reopening an old concern.
+
 **Delivery and presence.** The drawer's seven-day Engagement section answers
 whether scheduled prompts reached the person and what they did next. A
 three-row ledger (Recap, EOD, Morning plan) carries Shown, Opened, Done, and the

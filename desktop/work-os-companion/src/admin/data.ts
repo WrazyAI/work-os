@@ -229,6 +229,12 @@ export const deleteAdminTask = (taskId: string, mode: "archive" | "delete") =>
   send<Record<string, any>>(`/api/work-os/tasks/${encodeURIComponent(taskId)}?mode=${mode}`, "DELETE");
 export const createAdminTask = (body: Record<string, unknown>) => send<{ task: Record<string, any> }>("/api/work-os/tasks", "POST", body);
 export const updateAdminPerson = (body: Record<string, unknown>) => send<{ person: Record<string, any> }>("/api/work-os/people", "PATCH", body);
+export const setAdminPersonConcernExclusion = (personId: string, excluded: boolean) =>
+  send<{ person: Record<string, any>; resolvedPending: number }>(
+    `/api/work-os/admin/people/${encodeURIComponent(personId)}/concerns-exclusion`,
+    "PATCH",
+    { excluded },
+  );
 export const reviewAdminReport = (reportId: string, body: { status: "approved" | "rejected"; markdown?: string; manager_notes?: string }) =>
   send<{ report: WorkOsReportRow }>(`/api/work-os/reports/${encodeURIComponent(reportId)}/review`, "PATCH", body);
 export const draftAdminReport = (personId: string, date: string) => send<{ report: WorkOsReportRow }>("/api/work-os/reports/eod", "POST", { person_id: personId, date });
@@ -656,6 +662,10 @@ export function normalizePersonDetail(raw: unknown): PersonDetailResponse {
       worktivity_employee_id: asTextOrNull(person.worktivity_employee_id),
       // An absent flag never silently deactivates a person.
       active: asBoolean(person.active, true),
+      // An absent flag keeps concern detection inclusive.
+      excluded_from_concerns: asBoolean(person.excluded_from_concerns, false),
+      concerns_excluded_at: asIsoOrNull(person.concerns_excluded_at),
+      concerns_excluded_by_name: asTextOrNull(person.concerns_excluded_by_name),
       role_profile: roleProfile ? { id: asText(roleProfile.id), name: asText(roleProfile.name, "Unmapped") } : null,
     },
     teams: asRows(source.teams).map((membership) => {
