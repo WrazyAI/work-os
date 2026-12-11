@@ -159,6 +159,43 @@ test("a merged pull request is counted and described as merged", () => {
 
   const counts = tallyGithubActivity([merged!, closed!]);
   assert.equal(counts.mergedPullRequests, 1);
+  assert.equal(counts.triggeredMergedPullRequests, 1);
+  assert.equal(counts.performedMergedPullRequests, 0);
+});
+
+test("a performed merge never hides a separate triggered pull-request update", () => {
+  const performedMerge = classifyGithubEvent(row({
+    event: "pull_request",
+    action: "closed",
+    actor_login: "david-z-9900",
+    pr_user_login: "david-z-9900",
+    pr_number: "50",
+    pr_title: "Shipped outcome summary",
+    pr_merged: true,
+  }), identities, new Set());
+  const triggeredUpdate = classifyGithubEvent(row({
+    event: "pull_request",
+    action: "closed",
+    actor_login: "teammate",
+    pr_user_login: "david-z-9900",
+    pr_number: "51",
+    pr_title: "Still open",
+    pr_merged: false,
+  }), identities, new Set());
+  const counts = tallyGithubActivity([performedMerge!, triggeredUpdate!]);
+  assert.equal(counts.mergedPullRequests, 1);
+  assert.equal(counts.performedMergedPullRequests, 1);
+  assert.equal(counts.triggeredMergedPullRequests, 0);
+  assert.equal(counts.triggered.pull_request, 1);
+  const block = formatGithubActivityBlock({
+    items: [performedMerge!, triggeredUpdate!],
+    counts,
+    scanned: 2,
+    capped: false,
+    identities: { logins: ["david-z-9900"], ids: [] },
+  });
+  assert.match(block, /Triggered by their work: 1 pull request update\./);
+  assert.doesNotMatch(block, /pull request merged/);
 });
 
 test("highlights put performed authored work ahead of consequences", () => {

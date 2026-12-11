@@ -17,6 +17,8 @@ test("regular past forms add the right ending", () => {
   assert.equal(toCompletedOutcome("Try the new flow"), "Tried the new flow");
   assert.equal(toCompletedOutcome("Update the plan"), "Updated the plan");
   assert.equal(toCompletedOutcome("Open the pull request"), "Opened the pull request");
+  assert.equal(toCompletedOutcome("Scan the inbox"), "Scanned the inbox");
+  assert.equal(toCompletedOutcome("Transfer the files"), "Transferred the files");
 });
 
 test("irregular verbs keep their real past form", () => {
@@ -38,6 +40,20 @@ test("a project prefix keeps its name and still reads as done", () => {
     toCompletedOutcome("Work Memory P3: memory API and wider agent reach"),
     "Work Memory P3: memory API and wider agent reach",
   );
+  assert.equal(toCompletedOutcome("Update docs: API section"), "Updated docs: API section");
+  assert.equal(toCompletedOutcome("Review PR: add tests"), "Reviewed PR: add tests");
+});
+
+test("common noun compounds are not mistaken for instructions", () => {
+  assert.equal(toCompletedOutcome("Design review"), "Design review");
+  assert.equal(toCompletedOutcome("Test plan v2"), "Test plan v2");
+  assert.equal(toCompletedOutcome("Demo prep"), "Demo prep");
+  assert.equal(toCompletedOutcome("Release notes"), "Release notes");
+  assert.equal(toCompletedOutcome("Support ticket triage"), "Support ticket triage");
+  assert.equal(toCompletedOutcome("Build pipeline"), "Build pipeline");
+  assert.equal(toCompletedOutcome("Launch plan"), "Launch plan");
+  assert.equal(toCompletedOutcome("Research notes"), "Research notes");
+  assert.equal(toCompletedOutcome("Test suite"), "Test suite");
 });
 
 test("titles that are not instructions stay untouched", () => {

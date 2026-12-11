@@ -3,7 +3,7 @@ import { ensureHourlyScreenshotSummaries, type EodScreenshotHour } from "@/lib/w
 import { automationName, collapseAutomation, formatLocalTime, outsideShiftMarker, outsideWindowLabel } from "@/lib/work-os-eod-facts";
 import { eodActivityWindowFor, withinEodActivityWindow } from "@/lib/work-os-eod-window";
 import { localDayBounds } from "@/modules/work-os/companion";
-import { buildEodOutcomeLead, type EodOutcomeCounts } from "@/lib/work-os-eod-report";
+import { buildEodOutcomeLead, eodGhlOutcomeCounts, type EodOutcomeCounts } from "@/lib/work-os-eod-report";
 import { githubObservedLines, githubPullRequestLabels, listGithubActivity } from "@/lib/work-os-github-activity";
 import { eodGhlFactsFromActivity, formatGhlActivityBlock, listGhlActivity, resolveGhlScope } from "@/lib/work-os-ghl-activity";
 import { AI_TIMEOUTS, AI_TOKEN_BUDGETS, aiRequestBody, EOD_MODEL, recordAiUsage } from "@/lib/work-os-ai-model";
@@ -75,7 +75,7 @@ export function buildEodFactBlock(grounding: EodGrounding): string {
     "Recorded Loom updates:",
     fmt((grounding.media ?? []).map((item) => `${item.title}${length(item.durationSeconds)}${item.digest ? ` — ${item.digest}` : ""} (${item.url})`), "none"),
     "",
-    "Recorded output (provider-counted; the only numbers you may restate):",
+    "Recorded output (context only; never invent a number beyond these):",
     grounding.output ? (buildEodOutcomeLead(grounding.output) ?? "No counted output was recorded.") : "none",
     "",
     "Observed activity context:",
@@ -248,15 +248,19 @@ export async function gatherEodProviderContext(input: {
         windowStart: bounds.startIso,
         windowEnd: bounds.endIso,
       });
+      const labels = githubPullRequestLabels(activity);
       const counts = {
         commits: activity.counts.commitsPushed,
-        pullRequests: githubPullRequestLabels(activity).length,
+        // Match the deterministic report: the unique label list is preferred,
+        // and the performed event count is the fallback when no label exists.
+        pullRequests: labels.length || activity.counts.performed.pull_request,
         mergedPullRequests: activity.counts.mergedPullRequests,
         reviews: activity.counts.performed.review,
         issues: activity.counts.performed.issue,
       };
       const recorded = counts.commits || counts.pullRequests || counts.mergedPullRequests || counts.reviews || counts.issues;
-      github = recorded ? { counts, lines: githubObservedLines(activity) } : null;
+      // A capped scan cannot state an exact count; omit the source instead.
+      github = recorded && !activity.capped ? { counts, lines: githubObservedLines(activity) } : null;
     } catch {
       github = null;
     }
@@ -276,18 +280,10 @@ export async function gatherEodProviderContext(input: {
         });
         const facts = eodGhlFactsFromActivity(activity);
         const block = formatGhlActivityBlock(activity);
-        ghl = facts.totalPerformed > 0 ? {
-          counts: {
-            total: facts.totalPerformed,
-            outboundCalls: facts.outboundCalls,
-            inboundCalls: facts.inboundCalls,
-            emailsSent: facts.emailsSent,
-            emailsReceived: facts.emailsReceived,
-            notes: facts.performed.note ?? 0,
-            tasks: facts.performed.task ?? 0,
-            appointments: facts.performed.appointment ?? 0,
-            opportunities: facts.performed.opportunity ?? 0,
-          },
+        const counts = eodGhlOutcomeCounts(facts);
+        // A capped scan cannot state an exact count; omit the source instead.
+        ghl = counts && !activity.capped ? {
+          counts,
           lines: block ? block.split("\n").filter((line) => line.trim().startsWith("- ")) : [],
         } : null;
       }
@@ -460,7 +456,7 @@ export async function streamEodSummary(
               "You write the short narrative that follows a factual at-a-glance lead in an employee's Work OS end-of-day report.",
               "The lead is already written and displayed before your text. Do not repeat its numbers or its sentences; continue from it.",
               "Write 2 to 3 sentences, 35 to 70 words, in plain past tense for completed work. No bullets, headings, labels, markdown, emojis, or quotation marks around the whole paragraph.",
-              "The employee's three sections are their own words and the only task-level claims you may state. You may restate the provider-recorded counts listed in the facts, but never add a metric, completion, outcome, timing, or evidence claim that is absent from both their lines and the facts.",
+              "The employee's three sections are their own words and the only task-level claims you may state. The lead already states the recorded counts; your narrative must not restate them. Never add a metric, completion, outcome, timing, or evidence claim that is absent from both their lines and the facts.",
               "Connect the main completed outcome to what remains in progress and what starts next. Do not repeat the same sentence pattern.",
             ].join(" "),
           },

@@ -38,6 +38,10 @@ export interface GithubActivityCounts {
   commitsPushed: number;
   /** Pull requests the provider recorded as merged in the window. */
   mergedPullRequests: number;
+  /** Merges split by who performed them, so a performed merge never hides a
+   * separate triggered pull-request update. */
+  performedMergedPullRequests: number;
+  triggeredMergedPullRequests: number;
 }
 
 export interface GithubActivity {
@@ -92,6 +96,8 @@ export const EMPTY_GITHUB_COUNTS: GithubActivityCounts = {
   triggered: { push: 0, pull_request: 0, review: 0, workflow_run: 0, deployment: 0, issue: 0 },
   commitsPushed: 0,
   mergedPullRequests: 0,
+  performedMergedPullRequests: 0,
+  triggeredMergedPullRequests: 0,
 };
 
 const GITHUB_ACTIVITY_LIMIT = 300;
@@ -324,6 +330,8 @@ export function tallyGithubActivity(items: GithubActivityItem[]): GithubActivity
     triggered: { ...EMPTY_GITHUB_COUNTS.triggered },
     commitsPushed: 0,
     mergedPullRequests: 0,
+    performedMergedPullRequests: 0,
+    triggeredMergedPullRequests: 0,
   };
   for (const item of items) {
     counts[item.relation][item.kind] += 1;
@@ -331,7 +339,11 @@ export function tallyGithubActivity(items: GithubActivityItem[]): GithubActivity
       const commits = Number(/(\d+)/.exec(item.description)?.[1] ?? 0) || 0;
       counts.commitsPushed += commits;
     }
-    if (item.kind === "pull_request" && item.merged) counts.mergedPullRequests += 1;
+    if (item.kind === "pull_request" && item.merged) {
+      counts.mergedPullRequests += 1;
+      if (item.relation === "performed") counts.performedMergedPullRequests += 1;
+      else counts.triggeredMergedPullRequests += 1;
+    }
   }
   return counts;
 }
@@ -378,10 +390,11 @@ function tallyLine(counts: GithubActivityCounts): string | null {
   const triggeredParts: string[] = [];
   if (triggered.workflow_run) triggeredParts.push(countLabel(triggered.workflow_run, "workflow run"));
   if (triggered.deployment) triggeredParts.push(countLabel(triggered.deployment, "deployment"));
-  if (counts.mergedPullRequests) triggeredParts.push(countLabel(counts.mergedPullRequests, "pull request merged", "pull requests merged"));
-  // A merged pull request is already stated above; the remaining events are
-  // other updates, so the same merge is never counted twice.
-  const pullRequestUpdates = Math.max(0, triggered.pull_request - counts.mergedPullRequests);
+  if (counts.triggeredMergedPullRequests) triggeredParts.push(countLabel(counts.triggeredMergedPullRequests, "pull request merged", "pull requests merged"));
+  // A triggered merge is already stated above; the remaining triggered events
+  // are other updates. A merge the employee performed stays in the performed
+  // count and never hides an unrelated update.
+  const pullRequestUpdates = Math.max(0, triggered.pull_request - counts.triggeredMergedPullRequests);
   if (pullRequestUpdates) triggeredParts.push(countLabel(pullRequestUpdates, "pull request update"));
   if (triggered.review) triggeredParts.push(countLabel(triggered.review, "review received"));
   if (triggered.issue) triggeredParts.push(countLabel(triggered.issue, "issue update"));

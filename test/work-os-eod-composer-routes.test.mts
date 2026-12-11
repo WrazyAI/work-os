@@ -88,7 +88,7 @@ test("the review findings that protect data are guarded", async () => {
   const composer = await source("src/modules/work-os/employee/EmployeeEodComposer.tsx");
   assert.match(composer, /persistLatest/);
   assert.match(composer, /saveInFlight/, "autosave requests are serialized");
-  assert.match(composer, /assembleEodSummary\(composition\)/, "a broken stream falls back to an assembled summary");
+  assert.match(composer, /assembleEodSummary\(composition, initial\.summaryLead/, "a broken stream falls back to an assembled summary with the recorded lead");
 });
 
 test("the admin review renders the same structured report as the employee", async () => {

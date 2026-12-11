@@ -20,7 +20,9 @@ import {
   outsideWindowLabel,
 } from "@/lib/work-os-eod-facts";
 import {
+  buildEodOutcomeLead,
   buildEodReportMarkdown,
+  eodOutcomeCounts,
   type EodEvidenceFact,
   type EodGhlFacts,
   type EodGithubFacts,
@@ -349,6 +351,7 @@ export async function buildDailyWorkspaceEodContent(
         commits: activity.counts.commitsPushed,
         pullRequests,
         mergedPullRequests: activity.counts.mergedPullRequests,
+        triggeredMergedPullRequests: activity.counts.triggeredMergedPullRequests,
         items: activity.items.slice(0, 12).map((item) => ({
           description: item.description,
           url: item.url,
@@ -445,6 +448,9 @@ export async function buildDailyWorkspaceEodContent(
     ...emptyEodStructuredReport(),
     suggestions: buildEodSuggestions(facts),
     evidence: buildEodEvidenceGroups(facts),
+    // The lead is a day fact, not an employee line; keep it server-owned so a
+    // client fallback can still state the recorded counts.
+    summaryLead: buildEodOutcomeLead(eodOutcomeCounts(facts)),
   };
   return {
     title,
@@ -502,6 +508,7 @@ async function persistDailyWorkspaceEod(
       ...base,
       suggestions: refreshServerData ? content.structured.suggestions : base.suggestions,
       evidence: refreshServerData ? content.structured.evidence : base.evidence,
+      summaryLead: content.structured.summaryLead,
       preparedAt: at,
       source: base.source ?? options.source ?? "employee",
     });

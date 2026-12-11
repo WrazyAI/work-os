@@ -39,14 +39,16 @@ three short sections the employee signs their name to.
 - **Summary last, outcome first.** Once Completed, In progress and Next each
   have a line, the employee can write the summary. A deterministic lead states
   the day's counted output before any prose: work outcomes (with projects when
-  the report knows them), GHL calls (with outbound), emails, notes and other
-  performed actions, and GitHub commits, pull requests, merged pull requests,
-  reviews and issues. Otto then
-  streams the narrative from the employee's own lines and may restate only the
-  counts in the supplied facts. The server stores the composition signature
-  with the summary; any later edit makes it stale, and submission is refused
-  until it is regenerated. A provider outage produces an explicitly labelled
-  assembled fallback that keeps the counted lead rather than blocking the day.
+  the report knows them), performed GHL calls (with the outbound subset), emails
+  sent, notes and other performed actions, and GitHub commits, pull requests,
+  merged pull requests, reviews and issues. Inbound GHL records stay context
+  because the provider does not prove which employee handled them. Otto then
+  streams the narrative from the employee's own lines and does not restate the
+  lead's counts. The server stores the composition signature and the prepared
+  lead with the summary; any later edit makes it stale, and submission is
+  refused until it is regenerated. A provider outage or client failure produces
+  an explicitly labelled assembled fallback that keeps the counted lead rather
+  than blocking the day.
 - **Evidence is fixed.** The evidence snapshot is grouped by source and shown
   as a read-only accordion. The employee cannot edit or remove a source here.
   GitHub and Loom records keep their reviewable links. Raw screenshot evidence

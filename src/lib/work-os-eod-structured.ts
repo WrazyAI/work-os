@@ -158,7 +158,7 @@ export function buildEodEvidenceGroups(facts: EodReportFacts): EodEvidenceGroup[
     }));
     const performed = facts.github.performed;
     const triggered = facts.github.triggered;
-    const merged = facts.github.mergedPullRequests;
+    const merged = facts.github.triggeredMergedPullRequests;
     const pullRequestUpdates = Math.max(0, triggered.pullRequest - merged);
     const performedSummary = [
       facts.github.commits ? `${facts.github.commits} commit${facts.github.commits === 1 ? "" : "s"} pushed` : null,

@@ -71,10 +71,12 @@ const DOUBLES = new Set([
   "map",
   "plan",
   "refer",
+  "scan",
   "ship",
   "stop",
   "submit",
   "tag",
+  "transfer",
 ]);
 
 const REGULAR = [
@@ -103,6 +105,11 @@ const REGULAR = [
 const BASE_VERBS = new Set([...REGULAR, ...DOUBLES, ...Object.keys(IRREGULAR)]);
 const PAST_FORMS = new Set(Object.values(IRREGULAR));
 
+/* A task title can start with a word that is also a verb but is really a noun
+ * modifier: "Design review" is not an instruction to design a review. These
+ * compounds stay as written; the list is deliberately small and common. */
+const NOUN_COMPOUND = /^(?:design|test|demo|release|support|build|research|launch)\s+(?:review|plan|prep|notes?|tickets?|triage|pipeline|suite|migration)\b/i;
+
 function pastOf(base: string): string {
   const irregular = IRREGULAR[base];
   if (irregular) return irregular;
@@ -130,15 +137,22 @@ function isAlreadyPast(word: string): boolean {
 export function toCompletedOutcome(title: string): string {
   const value = String(title ?? "").trim();
   if (!value) return "";
+  if (NOUN_COMPOUND.test(value)) return value;
 
   const prefixed = /^([A-Za-z0-9][^:\n]{0,40}):(\s+)([A-Za-z][A-Za-z0-9'-]*)(.*)$/.exec(value);
   if (prefixed) {
     const [, prefix, gap, first, rest] = prefixed;
-    const base = first.toLowerCase();
-    if (!isAlreadyPast(first) && BASE_VERBS.has(base)) {
-      return `${prefix}:${gap}${preservesCase(first, pastOf(base))}${rest}`;
+    const prefixWord = /^([A-Za-z][A-Za-z0-9'-]*)/.exec(prefix)?.[1]?.toLowerCase() ?? "";
+    // When the text before the colon is itself the instruction ("Update docs:
+    // API section"), the leading-verb branch below owns the conversion.
+    if (!BASE_VERBS.has(prefixWord)) {
+      if (NOUN_COMPOUND.test(`${first}${rest}`)) return value;
+      const base = first.toLowerCase();
+      if (!isAlreadyPast(first) && BASE_VERBS.has(base)) {
+        return `${prefix}:${gap}${preservesCase(first, pastOf(base))}${rest}`;
+      }
+      return value;
     }
-    return value;
   }
 
   const leading = /^([A-Za-z][A-Za-z0-9'-]*)(.*)$/.exec(value);

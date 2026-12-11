@@ -45,6 +45,7 @@ const facts: EodReportFacts = {
     commits: 3,
     pullRequests: ["work-os#482"],
     mergedPullRequests: 0,
+    triggeredMergedPullRequests: 0,
     items: [{ description: "Opened pull request #482", url: "https://github.com/wrazyai/work-os/pull/482", relation: "performed", at: "2026-11-24T21:12:00.000Z", repository: "work-os" }],
   },
   media: [{ title: "Pricing review walkthrough", url: "https://www.loom.com/share/6f2a9c4b8e1d4f5a6b7c8d9e0f1a2b3c", durationSeconds: 372, digest: "Walked through the pricing review." }],
@@ -116,6 +117,13 @@ test("the fallback summary keeps the day's recorded outcome lead", () => {
   const lead = "Delivered 1 work outcome in Work OS. On GitHub, pushed 4 commits.";
   const summary = assembleEodSummary(structured, lead);
   assert.match(summary, /^Delivered 1 work outcome in Work OS\. On GitHub, pushed 4 commits\. Closed the Q4 supplier reconciliation/);
+});
+
+test("the prepared summary lead round-trips and survives a composition merge", () => {
+  const report = normalizeEodStructuredReport({ summaryLead: "Delivered 2 work outcomes." });
+  assert.equal(report.summaryLead, "Delivered 2 work outcomes.");
+  const merged = mergeEodComposition(report, { completed: ["Closed the loop"] });
+  assert.equal(merged.summaryLead, "Delivered 2 work outcomes.");
 });
 
 test("normalization caps, de-duplicates and rejects invalid values", () => {

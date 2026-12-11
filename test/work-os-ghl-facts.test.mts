@@ -38,10 +38,8 @@ const activity: GhlActivity = {
   items: [
     item("call", "sent", "performed", { eventId: "call-out-1" }),
     item("call", "sent", "performed", { eventId: "call-out-2" }),
-    item("call", "received", "performed", { eventId: "call-in-1" }),
     item("email", "sent", "performed", { eventId: "email-out-1" }),
     item("email", "sent", "performed", { eventId: "email-out-2" }),
-    item("email", "received", "performed", { eventId: "email-in-1" }),
     item("note", "created", "performed", { eventId: "note-1" }),
     item("task", "completed", "performed", { eventId: "task-1" }),
     item("appointment", "created", "performed", { eventId: "appointment-1" }),
@@ -57,13 +55,12 @@ const activity: GhlActivity = {
 
 test("GHL facts keep the employee's performed actions by direction", () => {
   const facts = eodGhlFactsFromActivity(activity);
-  assert.equal(facts.performed.call, 3);
-  assert.equal(facts.performed.email, 3);
+  assert.equal(facts.performed.call, 2);
+  assert.equal(facts.performed.email, 2);
   assert.equal(facts.performed.note, 1);
   assert.equal(facts.outboundCalls, 2);
-  assert.equal(facts.inboundCalls, 1);
   assert.equal(facts.emailsSent, 2);
-  assert.equal(facts.emailsReceived, 1);
-  assert.equal(facts.totalPerformed, 10);
+  assert.equal(facts.totalPerformed, 8);
   assert.equal(facts.context, 3, "automation, snapshot, and unknown records stay context");
+  assert.equal("inboundCalls" in facts, false, "an unattributable inbound call is never counted as the employee's");
 });

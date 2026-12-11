@@ -98,10 +98,10 @@ test("a deterministic lead prefixes the narrative and the model is told not to r
         github: { commits: 4, pullRequests: 0, mergedPullRequests: 0, reviews: 0, issues: 0 },
         ghl: {
           total: 4,
+          calls: 3,
+          emails: 1,
           outboundCalls: 3,
-          inboundCalls: 0,
           emailsSent: 1,
-          emailsReceived: 0,
           notes: 0,
           tasks: 0,
           appointments: 0,
@@ -117,7 +117,7 @@ test("a deterministic lead prefixes the narrative and the model is told not to r
     const messages = (captured.body?.messages ?? []) as Array<{ role: string; content: string }>;
     assert.match(messages[0].content, /do not repeat/i);
     assert.match(messages[1].content, /At-a-glance lead already shown/);
-    assert.match(messages[1].content, /Handled 4 GHL actions: 3 calls \(3 outbound\), 1 email sent\./);
+    assert.match(messages[1].content, /Handled 4 GHL actions: 3 outbound calls, 1 email sent\./);
   } finally {
     globalThis.fetch = previousFetch;
     if (previousKey !== undefined) process.env.OPENROUTER_API_KEY = previousKey;

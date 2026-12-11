@@ -48,6 +48,9 @@ export interface EodEvidenceGroup {
 export interface EodStructuredReport {
   version: typeof EOD_STRUCTURED_VERSION;
   summary: string;
+  /** Server-owned at-a-glance lead for this day. Kept separate so an offline
+   * fallback never loses the recorded counts. */
+  summaryLead?: string | null;
   summaryGeneratedAt: string | null;
   /** Whether the model wrote it or the server assembled a fallback from the
    * employee's lines. The UI must not call a fallback "Otto". */
@@ -244,6 +247,7 @@ export function normalizeEodStructuredReport(value: unknown): EodStructuredRepor
   return {
     version: EOD_STRUCTURED_VERSION,
     summary,
+    summaryLead: cleanEodText(row.summaryLead, EOD_MAX_SUMMARY_CHARS) || null,
     summaryGeneratedAt: cleanIso(row.summaryGeneratedAt),
     summarySource: row.summarySource === "otto" || row.summarySource === "assembled" ? row.summarySource : null,
     // An absent signature is deliberately preserved. It means the summary was
@@ -276,6 +280,7 @@ export function mergeEodComposition(
   return {
     ...base,
     summary,
+    summaryLead: base.summaryLead ?? null,
     summaryGeneratedAt: input.summaryGeneratedAt === undefined
       ? base.summaryGeneratedAt
       : cleanIso(input.summaryGeneratedAt),

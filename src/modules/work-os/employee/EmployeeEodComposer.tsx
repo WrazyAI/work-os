@@ -585,7 +585,7 @@ export default function EmployeeEodComposer({
       }
     } catch (error) {
       if (!controller.signal.aborted) {
-        const fallback = assembleEodSummary(composition);
+        const fallback = assembleEodSummary(composition, initial.summaryLead ?? null);
         if (fallback) {
           dirty.current = true;
           setSummary(fallback);
@@ -681,7 +681,9 @@ export default function EmployeeEodComposer({
           <div className={styles.summaryLabel}>
             <span className={styles.summaryRule} aria-hidden />
             <strong id={`${prefix}-summary`}>Summary</strong>
-            <span className={styles.summaryOwner}>{summarySource === "assembled" ? "Assembled from your entries and recorded activity" : "Otto · written from your entries and recorded activity"}</span>
+            <span className={styles.summaryOwner}>{summarySource === "assembled"
+              ? initial.summaryLead ? "Assembled from your entries and recorded activity" : "Assembled from your entries"
+              : "Otto · written from your entries and recorded activity"}</span>
           </div>
           <span className={styles.summaryState}><span className={styles.stateDot} aria-hidden />{summaryLabel}</span>
         </header>

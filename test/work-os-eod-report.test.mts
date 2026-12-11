@@ -67,6 +67,7 @@ const facts: EodReportFacts = {
     commits: 83,
     pullRequests: ["work-os#134", "agent-os#73", "launchloom#177"],
     mergedPullRequests: 0,
+    triggeredMergedPullRequests: 0,
   },
   media: [{ title: "Settlement walkthrough", url: "https://www.loom.com/share/912e89a68ccc42c5ab5096fec7cd63d6", durationSeconds: 326, digest: "Walked through the settlement reconciliation." }],
   evidence: [{ title: "Release notes", summary: "Documented the shipped changes.", url: "https://example.com/release", source: "manual", taskId: "1" }],
@@ -251,7 +252,7 @@ test("provider-observed sync times never become work times", () => {
 
 test("the summary leads with the day's recorded outcomes", () => {
   const summary = document.summary?.lines.map((line) => line.text).join(" ") ?? "";
-  assert.match(summary, /Delivered 6 work outcomes across LaunchLoom and Work OS\./);
+  assert.match(summary, /Delivered 6 work outcomes, including work in LaunchLoom and Work OS\./);
   assert.match(summary, /On GitHub, worked on 3 pull requests and pushed 83 commits\./);
   assert.match(summary, /Main outcomes: /);
   assert.doesNotMatch(summary, /No recorded progress update/);
@@ -265,10 +266,10 @@ test("an empty provider snapshot never becomes zero-activity copy", () => {
     github: { commits: 0, pullRequests: 0, mergedPullRequests: 0, reviews: 0, issues: 0 },
     ghl: {
       total: 0,
+      calls: 0,
+      emails: 0,
       outboundCalls: 0,
-      inboundCalls: 0,
       emailsSent: 0,
-      emailsReceived: 0,
       notes: 0,
       tasks: 0,
       appointments: 0,
@@ -289,9 +290,7 @@ test("a day with only recorded provider activity still leads with outcomes", () 
     ghl: {
       performed: { call: 3, email: 1 },
       outboundCalls: 2,
-      inboundCalls: 1,
       emailsSent: 1,
-      emailsReceived: 0,
       totalPerformed: 4,
       context: 0,
       coverage: [],
@@ -312,11 +311,12 @@ test("a merged pull request is stated as merged, never as a generic update", () 
     github: {
       ...facts.github!,
       mergedPullRequests: 2,
+      triggeredMergedPullRequests: 2,
       triggered: { ...facts.github!.triggered, pullRequest: 3 },
     },
   });
   const summary = parseEodMarkdown(merged.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
-  assert.match(summary, /2 pull requests merged/);
+  assert.match(summary, /worked on 3 pull requests \(2 merged\)/);
   assert.match(merged.markdown, /GitHub, provider-recorded — performed 53 pushes \(83 commits\) · 3 pull requests; triggered 105 workflow runs · 70 deployments · 2 pull requests merged · 1 pull request update/);
 });
 

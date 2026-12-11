@@ -60,8 +60,10 @@ export interface EodGithubFacts {
   commits: number;
   /** Unique performed pull requests, e.g. "work-os#134". */
   pullRequests: string[];
-  /** Provider-proven merges in the window. */
+  /** Provider-proven merges in the window, including the employee's own. */
   mergedPullRequests: number;
+  /** Merges performed by someone else on the employee's pull requests. */
+  triggeredMergedPullRequests: number;
   /** Reviewable provider records. The brief keeps counts; the structured
    * evidence view keeps the actual links and timestamps. */
   items?: Array<{
@@ -76,11 +78,10 @@ export interface EodGithubFacts {
 export interface EodGhlFacts {
   /** Counts of verified employee-performed actions by evidence kind. */
   performed: Record<string, number>;
-  /** Recorded calls and emails by direction; outbound is a sent action. */
+  /** Verified employee-performed calls and emails; direction is a sent action.
+   * Inbound records stay context because GHL does not prove who handled them. */
   outboundCalls: number;
-  inboundCalls: number;
   emailsSent: number;
-  emailsReceived: number;
   /** Every verified employee-performed action, across kinds. */
   totalPerformed: number;
   /** Shared, automation, assigned-only, snapshot or unknown records kept as context. */
@@ -341,16 +342,33 @@ export interface EodOutcomeCounts {
   } | null;
   ghl: {
     total: number;
+    /** Performed calls/emails, with the attributable outbound/sent subset. */
+    calls: number;
+    emails: number;
     outboundCalls: number;
-    inboundCalls: number;
     emailsSent: number;
-    emailsReceived: number;
     notes: number;
     tasks: number;
     appointments: number;
     opportunities: number;
   } | null;
   reviewedIntervals: number;
+}
+
+/** One mapping for the GHL counts the report and the summary both state. */
+export function eodGhlOutcomeCounts(facts: EodGhlFacts): NonNullable<EodOutcomeCounts["ghl"]> | null {
+  if (facts.totalPerformed <= 0) return null;
+  return {
+    total: facts.totalPerformed,
+    calls: facts.performed.call ?? 0,
+    emails: facts.performed.email ?? 0,
+    outboundCalls: facts.outboundCalls ?? 0,
+    emailsSent: facts.emailsSent ?? 0,
+    notes: facts.performed.note ?? 0,
+    tasks: facts.performed.task ?? 0,
+    appointments: facts.performed.appointment ?? 0,
+    opportunities: facts.performed.opportunity ?? 0,
+  };
 }
 
 /** The counted facts an at-a-glance summary may state. Only provider-recorded
@@ -373,18 +391,7 @@ export function eodOutcomeCounts(facts: EodReportFacts): EodOutcomeCounts {
   } : null;
   const hasGithub = Boolean(github && (github.commits || github.pullRequests || github.mergedPullRequests || github.reviews || github.issues));
 
-  const ghlFacts = facts.ghl;
-  const ghl = ghlFacts && ghlFacts.totalPerformed > 0 ? {
-    total: ghlFacts.totalPerformed,
-    outboundCalls: ghlFacts.outboundCalls ?? 0,
-    inboundCalls: ghlFacts.inboundCalls ?? 0,
-    emailsSent: ghlFacts.emailsSent ?? 0,
-    emailsReceived: ghlFacts.emailsReceived ?? 0,
-    notes: ghlFacts.performed.note ?? 0,
-    tasks: ghlFacts.performed.task ?? 0,
-    appointments: ghlFacts.performed.appointment ?? 0,
-    opportunities: ghlFacts.performed.opportunity ?? 0,
-  } : null;
+  const ghl = facts.ghl ? eodGhlOutcomeCounts(facts.ghl) : null;
 
   return {
     workOutcomes: deliverables.length,
@@ -405,21 +412,21 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
   const sentences: string[] = [];
 
   if (counts.workOutcomes > 0) {
-    const scope = counts.projects.length === 1
-      ? ` in ${counts.projects[0]}`
-      : counts.projects.length === 2
-        ? ` across ${counts.projects[0]} and ${counts.projects[1]}`
-        : counts.projects.length > 2
-          ? ` across ${listPhrase(counts.projects)}`
-          : "";
+    const scope = counts.projects.length
+      ? `, including work in ${listPhrase(counts.projects)}`
+      : "";
     sentences.push(`Delivered ${countPhrase(counts.workOutcomes, "work outcome")}${scope}.`);
   }
 
   if (counts.github && (counts.github.mergedPullRequests || counts.github.pullRequests || counts.github.commits || counts.github.reviews || counts.github.issues)) {
     const github = counts.github;
+    // Merged PRs are usually part of the performed pull-request set; state the
+    // merge inside that count instead of adding it as a second PR.
+    const pullRequests = github.pullRequests
+      ? `worked on ${countPhrase(github.pullRequests, "pull request")}${github.mergedPullRequests ? ` (${github.mergedPullRequests} merged)` : ""}`
+      : github.mergedPullRequests ? `merged ${countPhrase(github.mergedPullRequests, "pull request")}` : "";
     const parts = [
-      github.mergedPullRequests ? `${countPhrase(github.mergedPullRequests, "pull request")} merged` : "",
-      github.pullRequests ? `worked on ${countPhrase(github.pullRequests, "pull request")}` : "",
+      pullRequests,
       github.commits ? `pushed ${countPhrase(github.commits, "commit")}` : "",
       github.reviews ? `submitted ${countPhrase(github.reviews, "review")}` : "",
       github.issues ? `opened or updated ${countPhrase(github.issues, "issue")}` : "",
@@ -429,11 +436,23 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
 
   if (counts.ghl && counts.ghl.total > 0) {
     const ghl = counts.ghl;
-    const calls = ghl.outboundCalls + ghl.inboundCalls;
+    const callDetail = ghl.calls
+      ? ghl.outboundCalls === ghl.calls
+        ? countPhrase(ghl.calls, "outbound call")
+        : ghl.outboundCalls
+          ? `${countPhrase(ghl.calls, "call")} (${ghl.outboundCalls} outbound)`
+          : countPhrase(ghl.calls, "call")
+      : "";
+    const emailDetail = ghl.emails
+      ? ghl.emailsSent === ghl.emails
+        ? `${countPhrase(ghl.emails, "email")} sent`
+        : ghl.emailsSent
+          ? `${countPhrase(ghl.emails, "email")} (${ghl.emailsSent} sent)`
+          : countPhrase(ghl.emails, "email")
+      : "";
     const details = [
-      calls ? `${countPhrase(calls, "call")}${ghl.outboundCalls ? ` (${ghl.outboundCalls} outbound)` : ""}` : "",
-      ghl.emailsSent ? `${countPhrase(ghl.emailsSent, "email")} sent` : "",
-      ghl.emailsReceived ? `${countPhrase(ghl.emailsReceived, "email")} received` : "",
+      callDetail,
+      emailDetail,
       ghl.notes ? countPhrase(ghl.notes, "note") : "",
       ghl.tasks ? countPhrase(ghl.tasks, "GHL task") : "",
       ghl.appointments ? countPhrase(ghl.appointments, "appointment") : "",
@@ -521,8 +540,8 @@ function githubEvidenceLine(facts: EodReportFacts): string | null {
   const triggered: string[] = [];
   if (github.triggered.workflowRun) triggered.push(`${github.triggered.workflowRun} workflow run${github.triggered.workflowRun === 1 ? "" : "s"}`);
   if (github.triggered.deployment) triggered.push(`${github.triggered.deployment} deployment${github.triggered.deployment === 1 ? "" : "s"}`);
-  if (github.mergedPullRequests) triggered.push(`${github.mergedPullRequests} pull request${github.mergedPullRequests === 1 ? "" : "s"} merged`);
-  const pullRequestUpdates = Math.max(0, github.triggered.pullRequest - github.mergedPullRequests);
+  if (github.triggeredMergedPullRequests) triggered.push(`${github.triggeredMergedPullRequests} pull request${github.triggeredMergedPullRequests === 1 ? "" : "s"} merged`);
+  const pullRequestUpdates = Math.max(0, github.triggered.pullRequest - github.triggeredMergedPullRequests);
   if (pullRequestUpdates) triggered.push(`${pullRequestUpdates} pull request update${pullRequestUpdates === 1 ? "" : "s"}`);
   if (github.triggered.review) triggered.push(`${github.triggered.review} review update${github.triggered.review === 1 ? "" : "s"}`);
   if (github.triggered.issue) triggered.push(`${github.triggered.issue} issue update${github.triggered.issue === 1 ? "" : "s"}`);
