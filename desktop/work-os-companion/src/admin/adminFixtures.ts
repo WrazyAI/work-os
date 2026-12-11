@@ -660,8 +660,8 @@ function reportsResponse(status: string): ReportsResponse {
             source: "tasks",
             label: "Tasks",
             items: [
-              { id: `${row.id}-task-1`, title: "Shipped retry handling for failed billing webhooks", summary: null, meta: "Billing · completed by you", url: null, at: `${row.date}T15:30:00.000Z`, kind: "completed" },
-              { id: `${row.id}-task-2`, title: "Reviewed two pull requests", summary: null, meta: "Engineering · completed by you", url: null, at: `${row.date}T16:10:00.000Z`, kind: "completed" },
+              { id: `${row.id}-task-1`, title: "Shipped retry handling for failed billing webhooks", summary: null, meta: "Billing · marked complete", url: null, at: `${row.date}T15:30:00.000Z`, kind: "completed" },
+              { id: `${row.id}-task-2`, title: "Reviewed two pull requests", summary: null, meta: "Engineering · marked complete", url: null, at: `${row.date}T16:10:00.000Z`, kind: "completed" },
             ],
           },
           {
@@ -669,6 +669,13 @@ function reportsResponse(status: string): ReportsResponse {
             label: "GitHub",
             items: [
               { id: `${row.id}-gh-1`, title: "Pull request #482 · Retry billing webhooks", summary: null, meta: "Performed by the employee · work-os", url: "https://github.com/WrazyAI/work-os/pull/482", at: `${row.date}T16:12:00.000Z`, kind: "performed" },
+            ],
+          },
+          {
+            source: "worktivity",
+            label: "Worktivity",
+            items: [
+              { id: `${row.id}-recap-1`, title: "Staging retry checks", summary: "Observed the staging dashboard and retry logs during the check-in.", meta: "Activity context · employee confirmed", url: null, at: `${row.date}T16:30:00.000Z`, kind: "recap" },
             ],
           },
         ],
@@ -1063,6 +1070,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   for (const status of ["pending_review", "draft", "rejected", "approved", "all"]) {
     queryClient.setQueryData(adminKeys.reports({ status: status === "all" ? "" : status, personId: "", from: reportFrom, to: today }), reportsResponse(status === "all" ? "" : status));
   }
+  queryClient.setQueryData(adminKeys.reports({ status: "", personId: "", from: isoDaysAgo(365), to: today }), reportsResponse(""));
   const reportDate = DATES[DATES.length - 1];
   const reportEvidence = evidenceResponse();
   const evidencePageFilters = (overrides: Record<string, string> = {}) => ({

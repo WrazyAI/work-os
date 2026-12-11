@@ -72,7 +72,11 @@ export default function AdminPreview() {
   }));
   const stubApi = params.get("api") === "stub";
   const [section, setSection] = useState<AdminSection>(initialSection);
-  const [focus, setFocus] = useState<AdminSectionFocus>(requestedPeopleView ? { peopleView: requestedPeopleView } : {});
+  const [focus, setFocus] = useState<AdminSectionFocus>(() => {
+    const reportId = params.get("report");
+    if (requestedPeopleView) return { peopleView: requestedPeopleView };
+    return initialSection === "review" && reportId ? { reportId } : {};
+  });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [ottoOpen, setOttoOpen] = useState(!!ottoState);
   const [ottoTab, setOttoTab] = useState<"chat" | "recaps">(ottoState && ottoState !== "chat" && ottoState !== "evidence" ? "recaps" : "chat");

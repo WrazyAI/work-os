@@ -2,10 +2,98 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EodSubmittedReport, submittedEodStatus } from "./EodSubmittedReport";
+import { EodReviewView } from "./app/views/EodReviewView";
 
 const props = { status: "submitted" as const, date: "2026-11-04", onAllEods: () => undefined, onToday: () => undefined };
 
+function submittedPage({ queued, failedRefresh, rolledOver = false, withSnapshot = !queued }: { queued: boolean; failedRefresh: boolean; rolledOver?: boolean; withSnapshot?: boolean }) {
+  const unusedAction = () => { throw new Error("The receipt must not run a draft action."); };
+  const view: Parameters<typeof EodReviewView>[0] = {
+    eodDate: props.date,
+    submission: { date: props.date, queued, report: withSnapshot ? { id: "filed-report", submitted_at: "2026-11-04T17:00:00Z", submitted_markdown: "Filed handoff notes." } : null },
+    eodLanding: false,
+    reportDayLoading: false,
+    reportDayError: failedRefresh,
+    reviewSubmittedStatus: "submitted",
+    reviewDay: {
+      at: "2026-11-04T17:00:00Z",
+      shiftDate: rolledOver ? "2026-11-05" : props.date,
+      shift: null,
+      prompt: { kind: null, nextPromptAt: null, required: false, reason: "" },
+      tasks: [],
+      evidence: [],
+      proposals: [],
+      report: { id: rolledOver ? "next-report" : "filed-report", submitted_markdown: rolledOver ? null : "Filed handoff notes.", markdown: "Old draft." },
+      session: null,
+      plan: null,
+    },
+    visibleDay: null,
+    eodGate: null,
+    eodPreparing: null,
+    eodDraft: null,
+    eodRedrafting: false,
+    eodClockedOut: true,
+    screenshotGallery: null,
+    eodScreenshotNotice: null,
+    reviewShiftOpen: false,
+    outstandingDays: [],
+    busy: false,
+    detailsReady: true,
+    onClearEodDate: props.onAllEods,
+    onRetryReportDay: unusedAction,
+    onShowAllEods: props.onAllEods,
+    onOpenView: props.onToday,
+    onOpenNotifications: unusedAction,
+    onSelectOutstandingDay: unusedAction,
+    onRetryEodGate: unusedAction,
+    onDraftAnyway: unusedAction,
+    onLoomPreview: unusedAction,
+    onLoomDraft: unusedAction,
+    onRedraft: unusedAction,
+    onDeleteDraft: unusedAction,
+    onRefine: unusedAction,
+    onSubmit: unusedAction,
+    onStructuredSave: unusedAction,
+    onStructuredSummary: unusedAction,
+    onStructuredSubmit: unusedAction,
+    onReloadStructured: unusedAction,
+    onResetSubmitted: props.onAllEods,
+    onHideLanding: unusedAction,
+    onCreateDraft: unusedAction,
+  } as unknown as Parameters<typeof EodReviewView>[0];
+  return renderToStaticMarkup(createElement(EodReviewView, view));
+}
+
 describe("submitted EOD review", () => {
+  it("keeps the filed receipt visible if the subsequent detail refresh fails", () => {
+    const html = submittedPage({ queued: false, failedRefresh: true });
+    expect(html).toContain("EOD submitted");
+    expect(html).toContain("Filed handoff notes.");
+    expect(html).not.toContain("Old draft.");
+    expect(html).not.toContain("That day could not be loaded");
+  });
+
+  it("displays an offline submission as queued", () => {
+    const html = submittedPage({ queued: true, failedRefresh: false });
+    expect(html).toContain("EOD queued");
+    expect(html).not.toContain("Filed handoff notes.");
+    expect(html).not.toContain("with your manager");
+  });
+
+  it("keeps the submitted day and snapshot if the workspace rolls into the next day", () => {
+    const html = submittedPage({ queued: false, failedRefresh: false, rolledOver: true });
+    expect(html).toContain("Nov 4, 2026");
+    expect(html).toContain("Filed handoff notes.");
+    expect(html).not.toContain("Old draft.");
+  });
+
+  it("does not show cached report text when the submission response has no filed snapshot", () => {
+    const html = submittedPage({ queued: false, failedRefresh: false, withSnapshot: false });
+    expect(html).toContain("EOD submitted");
+    expect(html).not.toContain("Filed handoff notes.");
+    expect(html).not.toContain("Old draft.");
+  });
+
   it.each([
     [{ status: "submitted" }, "submitted"],
     [{ status: "approved" }, "approved"],

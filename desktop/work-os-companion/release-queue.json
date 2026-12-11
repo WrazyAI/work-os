@@ -897,6 +897,13 @@
       "summary": "The administration sidebar shows overdue task and unreviewed EOD counts beside Tasks and EOD Review, capped at 99+.",
       "verification": "Branch codex/employee-sidebar-counts, rebased on c7764509. Focused SidebarNav, admin notification model, and AdminWorkspace render tests 47/47; full Companion Vitest 266 files / 2,299 tests passed at maxWorkers=2 with a 10s timeout (the default 5s run's known task-pagination flake is unrelated); Companion tsc and production build, work-os:typecheck passed; full Work OS suite 1,779 tests / 1,763 passed / 16 opt-in skipped / 0 failed. Rendered the admin rail collapsed and expanded at 1440: Tasks 5, EOD Review 2, People concern badge 3, Payroll/Settings quiet, no page errors or horizontal overflow. Details: docs/verification/2026-12-11-admin-sidebar-counts.md. CodeRabbit: one changelog wording finding fixed.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-submitted-eod-reader",
+      "type": "feature",
+      "summary": "Submitted EODs lead with the day summary and work updates. Employees and admins can open evidence by source.",
+      "verification": "Work OS task 216c41b2-c370-454c-8716-80a5c85c1036. Focused companion tests passed. Chromium exercised employee and admin reports at 1440, 1024, and 390 px, including keyboard disclosures, local provider marks, reduced motion, enlarged text, receipt focus, and unobstructed admin controls. TestSprite did not start because of the workspace billing hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
