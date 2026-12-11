@@ -883,6 +883,20 @@
       "summary": "EOD Completed suggestions read as finished work, and the summary opens with the day's outbound calls, emails, GHL actions, commits, PRs, and merged PRs.",
       "verification": "Ledger task d573afa1-213f-4574-908d-183e72f2178c. Focused Work OS EOD suites 108 passed; full work-os:test 1798 tests / 1782 passed / 16 skipped / 0 failed at 48c4eaa6; companion Vitest 265 files / 2291 tests passed; work-os:typecheck and companion tsc passed; rendered structured EOD preview at 1024 and 390 with no page errors or horizontal overflow. TestSprite unavailable: workspace subscription paused for billing.",
       "macosSpecific": false
+    },
+    {
+      "id": "employee-sidebar-pending-counts",
+      "type": "feature",
+      "summary": "The employee sidebar shows pending task, outstanding EOD, and Otto-memory review counts beside their destinations, capped at 99+.",
+      "verification": "Branch codex/employee-sidebar-counts, rebased on 6d369e71. Full Companion Vitest 264 files / 2,287 tests: 2,286 passed; the one failure was the pre-existing admin task-pagination 5s timeout under load, passing alone in 4.5s with a 15s limit. Companion tsc, production build, and work-os:typecheck passed. Full Work OS suite 1,779 tests / 1,762 passed / 16 opt-in skipped; the one failure was the pre-existing admin-concerns scheduler timing test under concurrent suite load, passing 11/11 alone. Rendered expanded, collapsed, and 390px rails plus the Settings rail in dark and light: Tasks 7, EOD 99+, Settings 3, zero hidden, accessible names include the count, no horizontal overflow. Details: docs/verification/2026-12-10-employee-sidebar-counts.md. CodeRabbit: 0 findings.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-sidebar-pending-counts",
+      "type": "feature",
+      "summary": "The administration sidebar shows overdue task and unreviewed EOD counts beside Tasks and EOD Review, capped at 99+.",
+      "verification": "Branch codex/employee-sidebar-counts, rebased on c7764509. Focused SidebarNav, admin notification model, and AdminWorkspace render tests 47/47; full Companion Vitest 266 files / 2,299 tests passed at maxWorkers=2 with a 10s timeout (the default 5s run's known task-pagination flake is unrelated); Companion tsc and production build, work-os:typecheck passed; full Work OS suite 1,779 tests / 1,763 passed / 16 opt-in skipped / 0 failed. Rendered the admin rail collapsed and expanded at 1440: Tasks 5, EOD Review 2, People concern badge 3, Payroll/Settings quiet, no page errors or horizontal overflow. Details: docs/verification/2026-12-11-admin-sidebar-counts.md. CodeRabbit: one changelog wording finding fixed.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

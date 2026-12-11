@@ -45,6 +45,13 @@ roster; the badge is its own control and opens the concern ledger. It is amber
 for one to nine and red for ten or more, and absent at zero. The count is
 text, so color is never the only signal. The People masthead entry carries the same
 count and is the persistent destination after the bell row is dismissed.
+
+Tasks and EOD Review carry pending-work count pills from the same overview the
+Admin bell reads. Tasks counts overdue tasks across the workspace; EOD Review
+counts submitted reports awaiting review. The pills hide at zero, cap at `99+`,
+and are part of the destination's one action and accessible name rather than a
+second control. Payroll has no rail count until a workspace-wide payroll pending
+summary exists; its audit review count stays page-local.
 The Work OS surface paints its own `.work-os-surface` token scope (the [color tokens](../tokens.md#color)
 palette in light and dark) so the workspace reads as one material even inside a
 host application.

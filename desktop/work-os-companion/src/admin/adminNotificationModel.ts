@@ -146,6 +146,19 @@ export function adminNotificationDecisionCount(overview: AdminOverview | null | 
   return Math.max(0, (overview?.attention ?? []).reduce((total, item) => total + Math.max(0, item.count), 0));
 }
 
+/** The administration rail's two pending-work counts, read from the same
+ * overview the bell uses: overdue tasks across the workspace and submitted EOD
+ * reports awaiting review. Zero counts stay in the object so the rail hides
+ * them without a second condition. */
+export function adminSidebarCounts(overview: AdminOverview | null | undefined) {
+  const overdue = Math.max(0, overview?.counts.tasksOverdue ?? 0);
+  const awaitingReview = Math.max(0, overview?.counts.reportsPendingReview ?? 0);
+  return {
+    tasks: { count: overdue, label: `${overdue} task${overdue === 1 ? "" : "s"} overdue` },
+    review: { count: awaitingReview, label: `${awaitingReview} EOD report${awaitingReview === 1 ? "" : "s"} awaiting review` },
+  };
+}
+
 /** The quiet pulse line: four live measures, never a row of KPI cards. */
 export function adminNotificationPulse(overview: AdminOverview | null | undefined): AdminNotificationPulse[] {
   if (!overview) return [];

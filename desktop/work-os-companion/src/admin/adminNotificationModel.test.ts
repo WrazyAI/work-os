@@ -5,6 +5,7 @@ import {
   adminNotificationDecisionCount,
   adminNotificationDecisions,
   adminNotificationPulse,
+  adminSidebarCounts,
   emptyAdminNotificationOverview,
 } from "./adminNotificationModel";
 import type { AdminOverview } from "./types";
@@ -53,6 +54,25 @@ describe("admin notification decisions", () => {
   it("counts underlying records, not decision categories", () => {
     expect(adminNotificationDecisionCount(overview())).toBe(11);
     expect(adminNotificationDecisionCount(null)).toBe(0);
+  });
+
+  it("reads the administration rail counts from the same overview", () => {
+    expect(adminSidebarCounts(overview())).toEqual({
+      tasks: { count: 5, label: "5 tasks overdue" },
+      review: { count: 2, label: "2 EOD reports awaiting review" },
+    });
+    expect(adminSidebarCounts(null)).toEqual({
+      tasks: { count: 0, label: "0 tasks overdue" },
+      review: { count: 0, label: "0 EOD reports awaiting review" },
+    });
+  });
+
+  it("keeps the rail counts singular for one item", () => {
+    const counts = adminSidebarCounts(overview({
+      counts: { ...overview().counts, tasksOverdue: 1, reportsPendingReview: 1 },
+    }));
+    expect(counts.tasks.label).toBe("1 task overdue");
+    expect(counts.review.label).toBe("1 EOD report awaiting review");
   });
 
   it("keeps the pulse line to the four live workspace measures", () => {

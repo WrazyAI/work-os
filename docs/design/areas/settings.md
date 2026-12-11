@@ -51,7 +51,9 @@ search field, the signed-in account's profile row, and grouped destinations:
 Account (Profile, Workday, Session, and administration's Recap follows), App
 (General, Appearance, Voice, Otto memory, Page guides), Workspace (Workspace
 status, Features, Members, Teams), Integrations (Connections, Blueprints),
-Data & privacy (Diagnostics, Reset), and About.
+Data & privacy (Diagnostics, Reset), and About. Otto memory carries the same
+pending-review count the app rail shows on Settings when proposed memories are
+waiting; the count is part of the row's accessible name and disappears at zero.
 
 Choosing a destination reveals one page in the stage: one title, one purpose
 line, and the existing label/detail/control group rows. Settings groups keep

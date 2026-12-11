@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ACTIVITY_INTERVAL_ENSURE_TIMEOUT_MS, ACTIVITY_INTERVALS_PAGE_SIZE, activityIntervalDecisionBody, activityIntervalsUrl, dashboardInsightsUrl, latestActivityIntervalUrl, openTaskCountUrl } from "./workOsQueries";
+import { ACTIVITY_INTERVAL_ENSURE_TIMEOUT_MS, ACTIVITY_INTERVALS_PAGE_SIZE, activityIntervalDecisionBody, activityIntervalsUrl, dashboardInsightsUrl, latestActivityIntervalUrl, openTaskCountUrl, pendingTaskCountUrl } from "./workOsQueries";
 import { deliverActivityIntervalPrompt, taskFinderQueryOptions, updateTaskHistoryPages } from "./workOsQueries";
 import { workOsKeys } from "./queryClient";
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
@@ -118,6 +118,14 @@ describe("openTaskCountUrl", () => {
     expect(url).toContain("excludeToday=true");
     expect(url).toContain("date=2026-11-04");
     expect(openTaskCountUrl()).not.toContain("date=");
+  });
+});
+
+describe("pendingTaskCountUrl", () => {
+  it("asks for one row and keeps today's open work in the total", () => {
+    expect(pendingTaskCountUrl()).toBe("/api/work-os/me/tasks?view=open&limit=1");
+    expect(pendingTaskCountUrl()).not.toContain("excludeToday");
+    expect(workOsKeys.taskPendingCount()).toEqual(["work-os", "task-pending-count"]);
   });
 });
 
