@@ -46,9 +46,11 @@ three short sections the employee signs their name to.
   streams the narrative from the employee's own lines and does not restate the
   lead's counts. The server stores the composition signature and the prepared
   lead with the summary; any later edit makes it stale, and submission is
-  refused until it is regenerated. A provider outage or client failure produces
-  an explicitly labelled assembled fallback that keeps the counted lead rather
-  than blocking the day.
+  refused until it is regenerated. A changed counted lead also makes the stored
+  summary stale, so late provider activity cannot leave old numbers in a
+  submitted report. A provider outage or client failure produces an explicitly
+  labelled assembled fallback that keeps the counted lead rather than blocking
+  the day.
 - **Evidence is fixed.** The evidence snapshot is grouped by source and shown
   as a read-only accordion. The employee cannot edit or remove a source here.
   GitHub and Loom records keep their reviewable links. Raw screenshot evidence
@@ -182,7 +184,9 @@ for the companion and legacy clients, not the web composer.
 - **GitHub** is reported as unique pull requests, provider-proven merged pull
   requests, and exact commit, workflow, and deployment counts, labelled
   provider-recorded. A closed pull request is never called merged without the
-  provider's merge flag. GitHub activity never becomes task completion.
+  provider's merge flag, and a merge performed by another actor on the
+  employee's pull request is stated as that consequence rather than as the
+  employee's own merge. GitHub activity never becomes task completion.
 - **The server owns the document.** Both the web workspace and the companion
   render the same markdown through the shared parser; the employee may edit the
   source, but the submitted report keeps the same headings and the same
