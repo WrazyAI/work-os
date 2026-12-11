@@ -59,7 +59,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   const [roleFilter, setRoleFilter] = useState("");
   const [attendance, setAttendance] = useState<AttendanceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
-  const [receipt, setReceipt] = useState<string | null>(null);
+  const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
   const rosterEnabled = view === "roster";
 
   const overview = useQuery<AdminOverview>({
@@ -101,12 +101,13 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   const updatePerson = useMutation({
     mutationFn: (body: Record<string, unknown>) => updateAdminPerson(body),
     onSuccess: (result, variables) => {
+      const personId = String(variables.id ?? "");
       void queryClient.invalidateQueries({ queryKey: adminKeys.people() });
-      void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.person(personId) });
       const name = String(result?.person?.display_name ?? detail.data?.person.display_name ?? "The person");
       if (typeof variables.active === "boolean") {
         const message = `${name} is now ${variables.active ? "active" : "inactive"} for planning and evidence.`;
-        setReceipt(message);
+        setReceipt({ personId, message });
         notifications.success(message, variables.active ? "Person activated" : "Person deactivated");
         return;
       }
@@ -118,7 +119,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
           : roleId
             ? `${name}'s role profile was updated.`
             : `${name} is now unmapped from any role profile.`;
-        setReceipt(message);
+        setReceipt({ personId, message });
         notifications.success(message, "Role profile updated");
       }
     },
@@ -141,7 +142,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
       const message = variables.excluded
         ? `${name} is excluded from concern detection.${moved}`
         : `${name} is included in concern detection again.`;
-      setReceipt(message);
+      setReceipt({ personId: variables.personId, message });
       notifications.success(message, variables.excluded ? "Concerns excluded" : "Concerns included");
     },
   });
@@ -337,7 +338,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                 </label>
               </div>
               {updatePerson.error ? <Notice tone="err">{(updatePerson.error as Error).message}</Notice> : null}
-              {receipt ? <Notice tone="ok">{receipt}</Notice> : null}
+              {receipt?.personId === selectedId ? <Notice tone="ok">{receipt.message}</Notice> : null}
               {detail.data.teams.length ? (
                 <div className="admin-chips">
                   {detail.data.teams.map((membership) => (

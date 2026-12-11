@@ -1069,17 +1069,23 @@ async function upsertConcern(
     if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
     return { id: existing.rows[0].id, created: false, updated };
   }
-  // If an administrator excludes the person after the sweep read the roster,
-  // this insert must not create a new pending concern. The guard makes the
-  // exclusion decisive even when the two transactions overlap.
+  // Serialize a new concern against the exclusion write in one statement. The
+  // CTE locks the same work_people row the exclusion transaction updates: if
+  // exclusion wins, this insert sees the committed flag and inserts nothing;
+  // if detection wins, the exclusion transaction waits and then resolves the
+  // concern this statement committed. A separate lock query would release the
+  // lock before the insert on an autocommit connection.
   const inserted = await db.query<{ id: string }>(`
+    with person as (
+      select id, excluded_from_concerns from work_people
+      where organization_id = $1 and id = $2
+      for update
+    )
     insert into work_admin_concerns
       (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence)
     select $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb
-    where not exists (
-      select 1 from work_people
-      where organization_id = $1 and id = $2 and excluded_from_concerns = true
-    )
+    from person
+    where person.excluded_from_concerns = false
     on conflict (organization_id, person_id, dedupe_key) do nothing
     returning id
   `, [

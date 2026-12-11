@@ -13,7 +13,12 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ person
   if ("response" in auth) return auth.response;
   try {
     const { personId } = await params;
-    const body = await req.json();
+    let body: { excluded?: unknown } | null = null;
+    try {
+      body = await req.json();
+    } catch {
+      // An empty or malformed body is a client validation error, not a 500.
+    }
     if (typeof body?.excluded !== "boolean") {
       return NextResponse.json({ error: "excluded must be a boolean" }, { status: 400 });
     }
