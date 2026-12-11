@@ -52,7 +52,7 @@ const facts: EodReportFacts = {
 
 test("suggestions are extracted from completed work, recaps and the plan", () => {
   const suggestions = buildEodSuggestions(facts);
-  assert.deepEqual(suggestions.completed, ["Reconcile the Q4 supplier ledger", "Ship the pricing model review", "Board note · November margin"]);
+  assert.deepEqual(suggestions.completed, ["Reconciled the Q4 supplier ledger", "Shipped the pricing model review", "Board note · November margin"]);
   assert.equal(suggestions.inProgress[0], "Supplier scorecard v2");
   assert.ok(suggestions.next.includes("Finalize the December close checklist"));
   assert.ok(!suggestions.next.includes("Reconcile the Q4 supplier ledger"));
