@@ -368,6 +368,9 @@ export interface PersonDetailResponse {
     nifty_member_id: string | null;
     worktivity_employee_id: string | null;
     active: boolean;
+    excluded_from_concerns: boolean;
+    concerns_excluded_at: string | null;
+    concerns_excluded_by_name: string | null;
     role_profile?: { id: string; name: string } | null;
   };
   teams: Array<{ team_id: string; is_manager: boolean; team?: { id: string; name: string; active: boolean } | null }>;
@@ -539,7 +542,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }

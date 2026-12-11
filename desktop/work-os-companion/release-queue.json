@@ -869,6 +869,13 @@
       "summary": "EOD reports and person records show a toned unresolved-concern count; pressing it opens the concern ledger filtered to that person.",
       "verification": "Ledger task c000316d-cd34-431b-9266-c77182afed60. Focused `npx vitest run` on ConcernFlag, PeopleConcerns, adminPersonRecord, adminReviewControls, and adminConcerns passed 6 files / 32 tests; `node --import tsx --test test/work-os-admin-concerns.test.mts` passed 11/11. Full `npx vitest run --maxWorkers=2 --testTimeout=10000` passed 265 files / 2,290 tests; the default 5s timeout run's only failure was the unrelated adminTaskPagination timing test, which passes alone. Companion `npx tsc --noEmit` and `npm run build` passed; `npm run work-os:typecheck` passed; `npm run work-os:test` passed 1,779 tests / 1,763 passed / 16 skipped / 0 failed. Rendered the person and EOD report drawers at 1024 and 390: the flag sits beside Close, opens the ledger filtered to the person with a removable filter, and has no page errors or horizontal overflow.",
       "macosSpecific": false
+    },
+    {
+      "id": "concern-detection-exclusions",
+      "type": "feature",
+      "summary": "Administrators can exclude a person from concern detection; pending concerns move to Resolved and new concerns stop.",
+      "verification": "Ledger task 86e3cf12-2ce2-433c-969b-532a4f0582fc. `node --import tsx --test test/work-os-admin-concerns.test.mts` passed 11/11 (excluding resolves pending concerns, the sweep skips the person, re-including resumes without reopening the old concern); route contracts passed 32/32; focused Companion render tests passed 4 files / 26 tests. Full Companion Vitest passed 265 files / 2,291 tests at maxWorkers=2; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite passed 1,779 tests / 1,763 passed / 16 skipped / 0 failed. Rendered the included and excluded person records at 1024 and 390: the control, excluded attribution, roster line, and no overflow/page errors. Production migration and live API probe are recorded in the task ledger after deployment.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

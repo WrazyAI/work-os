@@ -48,6 +48,12 @@ Details:
   is submitted, recaps are reviewed) records `condition_cleared_at` and shows
   `Condition cleared`, but the row stays pending until an administrator
   resolves it. Only a superseded attendance stage moves automatically.
+- **Excluded people.** A person record can be excluded from concern detection.
+  The sweep skips excluded people, and excluding resolves that person's pending
+  concerns with `resolution = 'excluded'` in the same transaction, so all active
+  counts, flags, and notifications drop immediately. Resolved history stays in
+  the ledger. Re-including only clears the flag; it never reopens a resolved
+  concern.
 
 ## Detection and scheduling
 
@@ -84,6 +90,7 @@ person ids).
 | `POST` | `/api/work-os/admin/concerns/:id/resolve` | Resolve one pending concern; idempotent; optional `note` |
 | `POST` | `/api/work-os/admin/concerns/acknowledge` | Acknowledge the aggregate notification for this administrator |
 | `POST` | `/api/work-os/admin/concerns/run-scheduled` | Service-only bounded sweep (`CRON_SECRET`) |
+| `PATCH` | `/api/work-os/admin/people/:personId/concerns-exclusion` | Include or exclude one person from detection; excluding resolves their pending concerns |
 
 All admin routes use `requireWorkOsAdmin` and scope every query to the
 authorized organization. The resolve route writes the resolver's display-name
@@ -115,7 +122,8 @@ Acknowledgement is a read marker, not a business decision.
 dedupe key, timezone, status, severity, occurrence/detection instants,
 condition-cleared instant, evidence JSON, and the resolution fields
 (`resolved_by`, `resolved_by_name`, `resolution`, `resolution_note`,
-`superseded_by_id`). `work_admin_concern_acknowledgements` stores one row per
+`superseded_by_id`). `work_people` carries `excluded_from_concerns`, the
+exclusion instant, and the administrator's display-name snapshot. `work_admin_concern_acknowledgements` stores one row per
 administrator and organization. `resolved_by` and `user_id` are bare UUIDs:
 the deployed auth schema is Better Auth (`neon_auth.user` + `profiles`), and
 the existing `work_audit_log.actor_user_id` and `work_org_members.user_id`
@@ -127,11 +135,13 @@ privileges and add the required RLS policy before rollout.
 
 ## Deployment
 
-- Apply only `supabase/migrations/0091_work_admin_concerns.sql` to an
-  established database. Verify the resolved host before writing; never replay
-  the historical migration set.
+- Apply only the new additive migrations to an established database:
+  `0091_work_admin_concerns.sql` on a database that predates concerns, then
+  `0092_work_concern_exclusions.sql`. Verify the resolved host before writing;
+  never replay the historical migration set.
 - Deploy server changes through the Agent OS checkout's atomic
   `npm run redeploy`.
-- This is an admin-facing companion outcome. Do not bump companion versions or
-  dispatch packaging from the feature branch; it does not count toward the
-  five employee-facing updates in the Nightly threshold.
+- This is an admin-facing companion outcome. Record it in
+  `desktop/work-os-companion/release-queue.json` and `## Unreleased`; do not
+  bump companion versions or dispatch packaging from the feature branch unless
+  the accumulated batch reaches the policy threshold.

@@ -46,6 +46,9 @@ function personDetail(overrides: Record<string, unknown> = {}) {
       nifty_member_id: "nifty-p-1",
       worktivity_employee_id: "wt-p-1",
       active: true,
+      excluded_from_concerns: false,
+      concerns_excluded_at: null,
+      concerns_excluded_by_name: null,
     },
     teams: [],
     schedules: [{ shift_start: "09:00", shift_end: "17:30", timezone: "Europe/Berlin", effective_from: "2026-08-14T00:00:00.000Z" }],
@@ -118,6 +121,23 @@ describe("admin person record", () => {
     expect(markup).toContain("1h 30m");
     expect(markup).toContain("3 recaps · 1 reviewed");
     expect(markup).toContain("1 recap · 1 reviewed");
+  });
+
+  it("shows when the person is excluded from concern detection", () => {
+    const base = personDetail();
+    const markup = renderRecord({
+      ...base,
+      person: {
+        ...(base.person as Record<string, unknown>),
+        excluded_from_concerns: true,
+        concerns_excluded_at: "2026-12-10T12:00:00.000Z",
+        concerns_excluded_by_name: "Amara Okafor",
+      },
+    });
+    expect(markup).toContain("Detect attendance, recap, and EOD concerns");
+    expect(markup).toContain('title="Excluded from concern detection"');
+    expect(markup).toContain("Excluded by Amara Okafor");
+    expect(markup).toContain("admin-check");
   });
 
   it("puts the person's unresolved concern count beside the drawer close control", () => {
