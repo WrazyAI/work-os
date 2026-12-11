@@ -3,6 +3,9 @@ import { ensureHourlyScreenshotSummaries, type EodScreenshotHour } from "@/lib/w
 import { automationName, collapseAutomation, formatLocalTime, outsideShiftMarker, outsideWindowLabel } from "@/lib/work-os-eod-facts";
 import { eodActivityWindowFor, withinEodActivityWindow } from "@/lib/work-os-eod-window";
 import { localDayBounds } from "@/modules/work-os/companion";
+import { buildEodOutcomeLead, type EodOutcomeCounts } from "@/lib/work-os-eod-report";
+import { githubObservedLines, githubPullRequestLabels, listGithubActivity } from "@/lib/work-os-github-activity";
+import { eodGhlFactsFromActivity, formatGhlActivityBlock, listGhlActivity, resolveGhlScope } from "@/lib/work-os-ghl-activity";
 import { AI_TIMEOUTS, AI_TOKEN_BUDGETS, aiRequestBody, EOD_MODEL, recordAiUsage } from "@/lib/work-os-ai-model";
 
 /** The employee's onboarding timezone, the same source the day label uses. */
@@ -31,6 +34,8 @@ export interface EodGrounding {
   /** Neutral, sampled activity observations. Hourly rows carry their own
    * readable time range in `text`, so `at` stays null there. */
   observed?: Array<{ at: string | null; text: string; app: string | null }>;
+  /** Deterministically counted output. The only numbers a summary may restate. */
+  output?: EodOutcomeCounts;
   /** Employee-attached Loom recordings for the day. The transcript stays in
    * the check-in claims; the digest is what the report may cite. */
   media?: Array<{ at: string; title: string; url: string; durationSeconds: number | null; digest: string | null; transcriptChars: number }>;
@@ -69,6 +74,9 @@ export function buildEodFactBlock(grounding: EodGrounding): string {
     "",
     "Recorded Loom updates:",
     fmt((grounding.media ?? []).map((item) => `${item.title}${length(item.durationSeconds)}${item.digest ? ` — ${item.digest}` : ""} (${item.url})`), "none"),
+    "",
+    "Recorded output (provider-counted; the only numbers you may restate):",
+    grounding.output ? (buildEodOutcomeLead(grounding.output) ?? "No counted output was recorded.") : "none",
     "",
     "Observed activity context:",
     fmt((grounding.observed ?? []).map((item) => item.text), "none"),
@@ -206,6 +214,85 @@ export async function gatherEodGrounding(organizationId: string, personId: strin
   };
 }
 
+export interface EodProviderContext {
+  github: { counts: NonNullable<EodOutcomeCounts["github"]>; lines: string[] } | null;
+  ghl: { counts: NonNullable<EodOutcomeCounts["ghl"]>; lines: string[] } | null;
+}
+
+/** Provider-recorded output for one EOD day. Both the summary and the
+ * refinement draft read the same bounded window, so the counts they state are
+ * identical. A disabled feature or a provider failure yields null, never zero. */
+export async function gatherEodProviderContext(input: {
+  organizationId: string;
+  personId: string;
+  date: string;
+  featureFlags: Record<string, boolean>;
+}): Promise<EodProviderContext> {
+  const timezone = await screenshotTimezone(createAdminClient(), input.organizationId, input.personId);
+  const window = await eodActivityWindowFor(input.organizationId, input.personId, input.date);
+  const bounds = window ? { startIso: window.startIso, endIso: window.endIso } : localDayBounds(input.date, timezone);
+
+  let github: EodProviderContext["github"] = null;
+  if (input.featureFlags.github_evidence === true) {
+    try {
+      const activity = await listGithubActivity({
+        organizationId: input.organizationId,
+        personId: input.personId,
+        windowStart: bounds.startIso,
+        windowEnd: bounds.endIso,
+      });
+      github = {
+        counts: {
+          commits: activity.counts.commitsPushed,
+          pullRequests: githubPullRequestLabels(activity).length,
+          mergedPullRequests: activity.counts.mergedPullRequests,
+          reviews: activity.counts.performed.review,
+          issues: activity.counts.performed.issue,
+        },
+        lines: githubObservedLines(activity),
+      };
+    } catch {
+      github = null;
+    }
+  }
+
+  let ghl: EodProviderContext["ghl"] = null;
+  if (input.featureFlags.ghl_evidence === true) {
+    try {
+      const scope = await resolveGhlScope(input.organizationId);
+      if (scope) {
+        const activity = await listGhlActivity({
+          scope,
+          personId: input.personId,
+          from: bounds.startIso,
+          through: bounds.endIso,
+          includeOrganizationContext: false,
+        });
+        const facts = eodGhlFactsFromActivity(activity);
+        const block = formatGhlActivityBlock(activity);
+        ghl = {
+          counts: {
+            total: facts.totalPerformed,
+            outboundCalls: facts.outboundCalls,
+            inboundCalls: facts.inboundCalls,
+            emailsSent: facts.emailsSent,
+            emailsReceived: facts.emailsReceived,
+            notes: facts.performed.note ?? 0,
+            tasks: facts.performed.task ?? 0,
+            appointments: facts.performed.appointment ?? 0,
+            opportunities: facts.performed.opportunity ?? 0,
+          },
+          lines: block ? block.split("\n").filter((line) => line.trim().startsWith("- ")) : [],
+        };
+      }
+    } catch {
+      ghl = null;
+    }
+  }
+
+  return { github, ghl };
+}
+
 export interface EodDraftResult {
   ok: boolean;
   markdown?: string;
@@ -268,7 +355,7 @@ export async function refineEodNarrative(grounding: EodGrounding, draft: string,
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify(aiRequestBody(EOD_MODEL, {
         messages: [
-          { role: "system", content: "You revise the brief of a Work OS EOD report from the employee's feedback. Preserve the brief's section headings, keep the manager brief concise, and keep every recorded fact truthful. The full record is preserved separately; never write a Full record section. Apply the feedback, preserve truthful task and progress statements, and never add a Bottleneck section. Do not invent completion, evidence, timing, or outcomes. Write dates as Month D, YYYY (for example, September 19, 2026). Never use ISO or numeric-only dates." },
+          { role: "system", content: "You revise the brief of a Work OS EOD report from the employee's feedback. Preserve the brief's section headings, keep the manager brief concise, and keep every recorded fact truthful. The full record is preserved separately; never write a Full record section. Apply the feedback, preserve truthful task and progress statements, and never add a Bottleneck section. Write every Completed line as a simple past-tense outcome; never phrase completed work as an instruction, present-tense status, or plan. If the summary states provider-recorded counts, preserve every count exactly and never add a metric absent from the facts. Do not invent completion, evidence, timing, or outcomes. Write dates as Month D, YYYY (for example, September 19, 2026). Never use ISO or numeric-only dates." },
           { role: "user", content: `Known Work OS facts:\n${buildEodFactBlock(grounding)}\n\nCurrent report brief:\n${brief}\n\nEmployee feedback:\n${feedback.trim() || "(none)"}\n${annotations.length ? `\nEmployee annotations on the draft:\n${formatEodAnnotations(annotations)}\n` : ""}\nReturn only the revised brief markdown. Do not include a Full record or Bottleneck heading or content. Keep the existing headings and do not add facts that are absent from the report or the facts above.` },
         ],
         temperature: 0.2,
@@ -338,9 +425,11 @@ export interface EodSummaryComposition {
 export async function streamEodSummary(
   grounding: EodGrounding,
   composition: EodSummaryComposition,
+  lead?: string | null,
 ): Promise<{ ok: true; stream: ReadableStream<Uint8Array> } | { ok: false; reason: EodFailure; detail: string }> {
   const key = process.env.OPENROUTER_API_KEY;
   if (!key) return { ok: false, reason: "ai_unconfigured", detail: "OPENROUTER_API_KEY is not set on the server" };
+  const recordedLead = String(lead ?? "").replace(/\s+/g, " ").trim();
   const lines = (items: string[]) => items.length ? items.map((line) => `- ${line}`).join("\n") : "- none";
   const employeeWords = [
     "Completed:",
@@ -362,15 +451,16 @@ export async function streamEodSummary(
           {
             role: "system",
             content: [
-              "You write the opening summary paragraph of an employee's Work OS end-of-day report.",
-              "Write 2 to 4 sentences, 45 to 90 words, in plain past tense. No bullets, headings, labels, markdown, emojis, or quotation marks around the whole paragraph.",
-              "The employee's three sections are their own words and the only claims you may state. Use the recorded facts only to keep names, projects, and context accurate; never add a completion, outcome, timing, or evidence claim that is not in their lines.",
-              "Synthesize rather than copy: connect the main completed outcome to what remains in progress and what starts next. Do not repeat the same sentence pattern.",
+              "You write the short narrative that follows a factual at-a-glance lead in an employee's Work OS end-of-day report.",
+              "The lead is already written and displayed before your text. Do not repeat its numbers or its sentences; continue from it.",
+              "Write 2 to 3 sentences, 35 to 70 words, in plain past tense for completed work. No bullets, headings, labels, markdown, emojis, or quotation marks around the whole paragraph.",
+              "The employee's three sections are their own words and the only task-level claims you may state. You may restate the provider-recorded counts listed in the facts, but never add a metric, completion, outcome, timing, or evidence claim that is absent from both their lines and the facts.",
+              "Connect the main completed outcome to what remains in progress and what starts next. Do not repeat the same sentence pattern.",
             ].join(" "),
           },
           {
             role: "user",
-            content: `Employee's EOD sections:\n${employeeWords}\n\nRecorded day facts (context only; do not add claims):\n${buildEodFactBlock(grounding)}\n\nReturn only the summary paragraph.`,
+            content: `At-a-glance lead already shown:\n${recordedLead || "(none written)"}\n\nEmployee's EOD sections:\n${employeeWords}\n\nRecorded day facts (context only; do not add claims):\n${buildEodFactBlock(grounding)}\n\nReturn only the narrative paragraph.`,
           },
         ],
         temperature: 0.2,
@@ -392,6 +482,7 @@ export async function streamEodSummary(
   let buffer = "";
   let closed = false;
   let terminal = false;
+  let prefixed = !recordedLead;
   return {
     ok: true,
     stream: new ReadableStream<Uint8Array>({
@@ -420,6 +511,12 @@ export async function streamEodSummary(
             if (choice?.finish_reason === "stop") terminal = true;
             const content = choice?.delta?.content;
             if (typeof content === "string" && content) {
+              // The deterministic lead goes out with the first narrative token,
+              // so a summary is never stored without its counted outcomes.
+              if (!prefixed) {
+                controller.enqueue(encoder.encode(`${recordedLead} `));
+                prefixed = true;
+              }
               controller.enqueue(encoder.encode(content));
               return "text";
             }

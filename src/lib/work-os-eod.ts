@@ -30,7 +30,7 @@ import {
   type EodReportFacts,
   type EodTaskFact,
 } from "@/lib/work-os-eod-report";
-import { listGithubActivity } from "@/lib/work-os-github-activity";
+import { githubPullRequestLabels, listGithubActivity } from "@/lib/work-os-github-activity";
 import { eodGhlFactsFromActivity, listGhlActivity, resolveGhlScope } from "@/lib/work-os-ghl-activity";
 import { registerGhlContentForPersonDay } from "@/lib/work-os-ghl-retention";
 import { applyStructuredBrief, buildEodEvidenceGroups, buildEodSuggestions, composeStructuredEodMarkdown } from "@/lib/work-os-eod-structured";
@@ -342,12 +342,7 @@ export async function buildDailyWorkspaceEodContent(
       });
       const performed = activity.counts.performed;
       const triggered = activity.counts.triggered;
-      const pullRequests = [...new Set(activity.items
-        .filter((item) => item.relation === "performed" && item.kind === "pull_request")
-        .map((item) => {
-          const match = item.description.match(/#(\d+)/) ?? item.url?.match(/\/pull\/(\d+)/);
-          return match ? `${item.repository ?? "pull request"}#${match[1]}` : item.url ?? item.description;
-        }))];
+      const pullRequests = githubPullRequestLabels(activity);
       github = {
         performed: { push: performed.push, pullRequest: performed.pull_request, review: performed.review, issue: performed.issue },
         triggered: { workflowRun: triggered.workflow_run, deployment: triggered.deployment, pullRequest: triggered.pull_request, review: triggered.review, issue: triggered.issue },

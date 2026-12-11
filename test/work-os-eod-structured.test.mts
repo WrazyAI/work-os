@@ -107,6 +107,17 @@ test("the fallback summary uses only the employee's own lines", () => {
   assert.doesNotMatch(summary, /legal review/);
 });
 
+test("the fallback summary keeps the day's recorded outcome lead", () => {
+  const structured = normalizeEodStructuredReport({
+    completed: ["Closed the Q4 supplier reconciliation"],
+    inProgress: ["Supplier scorecard v2"],
+    next: ["Finalize the December close checklist"],
+  });
+  const lead = "Delivered 1 work outcome in Work OS. On GitHub, pushed 4 commits.";
+  const summary = assembleEodSummary(structured, lead);
+  assert.match(summary, /^Delivered 1 work outcome in Work OS\. On GitHub, pushed 4 commits\. Closed the Q4 supplier reconciliation/);
+});
+
 test("normalization caps, de-duplicates and rejects invalid values", () => {
   const lines = cleanEodLines(["  One  ", "one", "Two", 3, ""]);
   assert.deepEqual(lines, ["One", "Two"]);

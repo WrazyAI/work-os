@@ -57,6 +57,8 @@ test("the summary is streamed and has an honest fallback", async () => {
   assert.match(route, /streamEodSummary/);
   assert.match(route, /X-Work-OS-Summary-Source/);
   assert.match(route, /assembleEodSummary/);
+  assert.match(route, /gatherEodProviderContext/);
+  assert.match(route, /buildEodOutcomeLead/);
   assert.match(route, /eodDraftShiftGate/);
   const ai = await source("src/lib/aiEod.ts");
   assert.match(ai, /export async function streamEodSummary/);

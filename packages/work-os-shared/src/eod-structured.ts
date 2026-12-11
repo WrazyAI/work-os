@@ -301,8 +301,12 @@ export function emptyEodStructuredReport(): EodStructuredReport {
 }
 
 /** A deterministic, honest opener when the summary model is unavailable. It
- * uses only the employee's own lines; the UI labels it as assembled. */
-export function assembleEodSummary(input: Pick<EodStructuredReport, "completed" | "inProgress" | "next">): string {
+ * uses only the employee's own lines plus the optional recorded outcome lead;
+ * the UI labels it as assembled. */
+export function assembleEodSummary(
+  input: Pick<EodStructuredReport, "completed" | "inProgress" | "next">,
+  lead?: string | null,
+): string {
   const first = input.completed[0];
   const progress = input.inProgress[0];
   const next = input.next[0];
@@ -311,5 +315,6 @@ export function assembleEodSummary(input: Pick<EodStructuredReport, "completed" 
   if (input.completed.length > 1) parts.push(`${input.completed[1]}.`);
   if (progress) parts.push(`${progress} is still in progress.`);
   if (next) parts.push(`Tomorrow starts with ${next.charAt(0).toLowerCase()}${next.slice(1)}.`);
-  return parts.join(" ").trim();
+  const recordedLead = cleanEodText(lead, EOD_MAX_SUMMARY_CHARS);
+  return [recordedLead, parts.join(" ").trim()].filter(Boolean).join(" ");
 }

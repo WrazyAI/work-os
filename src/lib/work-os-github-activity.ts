@@ -336,6 +336,17 @@ export function tallyGithubActivity(items: GithubActivityItem[]): GithubActivity
   return counts;
 }
 
+/** Unique pull requests the employee performed work on, labelled
+ * `repository#number` when the provider event carries them. */
+export function githubPullRequestLabels(activity: GithubActivity): string[] {
+  return [...new Set(activity.items
+    .filter((item) => item.relation === "performed" && item.kind === "pull_request")
+    .map((item) => {
+      const match = item.description.match(/#(\d+)/) ?? item.url?.match(/\/pull\/(\d+)/);
+      return match ? `${item.repository ?? "pull request"}#${match[1]}` : item.url ?? item.description;
+    }))];
+}
+
 const HIGHLIGHT_ORDER: Record<GithubActivityRelation, GithubActivityKind[]> = {
   performed: ["pull_request", "push", "review", "issue", "workflow_run", "deployment"],
   triggered: ["pull_request", "deployment", "review", "workflow_run", "issue", "push"],
