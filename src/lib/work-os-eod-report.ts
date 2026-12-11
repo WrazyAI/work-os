@@ -415,7 +415,7 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
     sentences.push(`Delivered ${countPhrase(counts.workOutcomes, "work outcome")}${scope}.`);
   }
 
-  if (counts.github) {
+  if (counts.github && (counts.github.mergedPullRequests || counts.github.pullRequests || counts.github.commits || counts.github.reviews || counts.github.issues)) {
     const github = counts.github;
     const parts = [
       github.mergedPullRequests ? `merged ${countPhrase(github.mergedPullRequests, "pull request")}` : "",
@@ -427,7 +427,7 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
     if (parts.length) sentences.push(`On GitHub, ${listPhrase(parts)}.`);
   }
 
-  if (counts.ghl) {
+  if (counts.ghl && counts.ghl.total > 0) {
     const ghl = counts.ghl;
     const calls = ghl.outboundCalls + ghl.inboundCalls;
     const details = [

@@ -241,16 +241,15 @@ export async function gatherEodProviderContext(input: {
         windowStart: bounds.startIso,
         windowEnd: bounds.endIso,
       });
-      github = {
-        counts: {
-          commits: activity.counts.commitsPushed,
-          pullRequests: githubPullRequestLabels(activity).length,
-          mergedPullRequests: activity.counts.mergedPullRequests,
-          reviews: activity.counts.performed.review,
-          issues: activity.counts.performed.issue,
-        },
-        lines: githubObservedLines(activity),
+      const counts = {
+        commits: activity.counts.commitsPushed,
+        pullRequests: githubPullRequestLabels(activity).length,
+        mergedPullRequests: activity.counts.mergedPullRequests,
+        reviews: activity.counts.performed.review,
+        issues: activity.counts.performed.issue,
       };
+      const recorded = counts.commits || counts.pullRequests || counts.mergedPullRequests || counts.reviews || counts.issues;
+      github = recorded ? { counts, lines: githubObservedLines(activity) } : null;
     } catch {
       github = null;
     }
@@ -270,7 +269,7 @@ export async function gatherEodProviderContext(input: {
         });
         const facts = eodGhlFactsFromActivity(activity);
         const block = formatGhlActivityBlock(activity);
-        ghl = {
+        ghl = facts.totalPerformed > 0 ? {
           counts: {
             total: facts.totalPerformed,
             outboundCalls: facts.outboundCalls,
@@ -283,7 +282,7 @@ export async function gatherEodProviderContext(input: {
             opportunities: facts.performed.opportunity ?? 0,
           },
           lines: block ? block.split("\n").filter((line) => line.trim().startsWith("- ")) : [],
-        };
+        } : null;
       }
     } catch {
       ghl = null;

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildEodReportMarkdown, rankEodCompleted, type EodReportFacts } from "../src/lib/work-os-eod-report";
+import { buildEodOutcomeLead, buildEodReportMarkdown, rankEodCompleted, type EodReportFacts } from "../src/lib/work-os-eod-report";
 import { eodSectionIconKind, parseEodInline, parseEodMarkdown, splitEodNoteRow, splitEodRecapRow, splitEodTaskRow } from "../src/modules/work-os/eod-document";
 import { eodSnippet } from "../src/modules/work-os/admin/eod";
 import { buildEodFactBlock, preservesEodStructure, splitEodBrief } from "../src/lib/aiEod";
@@ -256,6 +256,26 @@ test("the summary leads with the day's recorded outcomes", () => {
   assert.match(summary, /Main outcomes: /);
   assert.doesNotMatch(summary, /No recorded progress update/);
   assert.match(summary, /Recorded work also covered/);
+});
+
+test("an empty provider snapshot never becomes zero-activity copy", () => {
+  assert.equal(buildEodOutcomeLead({
+    workOutcomes: 0,
+    projects: [],
+    github: { commits: 0, pullRequests: 0, mergedPullRequests: 0, reviews: 0, issues: 0 },
+    ghl: {
+      total: 0,
+      outboundCalls: 0,
+      inboundCalls: 0,
+      emailsSent: 0,
+      emailsReceived: 0,
+      notes: 0,
+      tasks: 0,
+      appointments: 0,
+      opportunities: 0,
+    },
+    reviewedIntervals: 0,
+  }), null);
 });
 
 test("a day with only recorded provider activity still leads with outcomes", () => {

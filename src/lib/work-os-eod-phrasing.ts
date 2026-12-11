@@ -131,7 +131,7 @@ export function toCompletedOutcome(title: string): string {
   const value = String(title ?? "").trim();
   if (!value) return "";
 
-  const prefixed = /^([A-Za-z0-9][^:\n]{0,40}):(\s+)([A-Za-z][A-Za-z0-9'-]*)(.*)$/s.exec(value);
+  const prefixed = /^([A-Za-z0-9][^:\n]{0,40}):(\s+)([A-Za-z][A-Za-z0-9'-]*)(.*)$/.exec(value);
   if (prefixed) {
     const [, prefix, gap, first, rest] = prefixed;
     const base = first.toLowerCase();
@@ -141,7 +141,7 @@ export function toCompletedOutcome(title: string): string {
     return value;
   }
 
-  const leading = /^([A-Za-z][A-Za-z0-9'-]*)(.*)$/s.exec(value);
+  const leading = /^([A-Za-z][A-Za-z0-9'-]*)(.*)$/.exec(value);
   if (!leading) return value;
   const [, first, rest] = leading;
   const base = first.toLowerCase();
