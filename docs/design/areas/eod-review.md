@@ -38,9 +38,10 @@ three short sections the employee signs their name to.
   type their own. The structured draft starts with empty fields.
 - **Summary last, outcome first.** Once Completed, In progress and Next each
   have a line, the employee can write the summary. A deterministic lead states
-  the day's counted output before any prose: work outcomes and projects, GHL
-  calls (with outbound), emails, notes and other performed actions, and GitHub
-  commits, pull requests, merged pull requests, reviews and issues. Otto then
+  the day's counted output before any prose: work outcomes (with projects when
+  the report knows them), GHL calls (with outbound), emails, notes and other
+  performed actions, and GitHub commits, pull requests, merged pull requests,
+  reviews and issues. Otto then
   streams the narrative from the employee's own lines and may restate only the
   counts in the supplied facts. The server stores the composition signature
   with the summary; any later edit makes it stale, and submission is refused
