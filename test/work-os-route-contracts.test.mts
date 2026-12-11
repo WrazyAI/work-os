@@ -49,7 +49,7 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(await source("src/lib/aiEod.ts"), /outsideShiftMarker/, "the AI draft labels out-of-shift facts");
   assert.match(await source("src/lib/work-os-screenshot-hours.ts"), /eodActivityWindowFor/, "hourly EOD rollups follow the workday window");
   assert.match(await source("src/lib/aiEod.ts"), /eodActivityWindowFor/, "the EOD screenshot context follows the workday window");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /eodActivityWindowFor/, "the EOD draft's GitHub evidence follows the workday window");
+  assert.match(await source("src/lib/aiEod.ts"), /gatherEodProviderContext/, "the EOD draft's provider evidence follows the workday window");
   const scheduledShots = await source("src/app/api/work-os/evidence/screenshots/run-scheduled/route.ts");
   assert.match(scheduledShots, /runScheduledScreenshotAnalysis/);
   assert.match(scheduledShots, /CRON_SECRET/);
@@ -104,10 +104,11 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(activityEngine, /githubUsed/, "interval coverage records whether GitHub context was used");
   assert.match(activityEngine, /recorded_activity/, "the synthesis schema carries recorded GitHub activity");
   assert.match(activityEngine, /githubRecordedActivityAllowlist/, "recorded activity is validated against the recorded list");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /listGithubActivity/, "the EOD draft receives attributed GitHub activity");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /github_evidence/, "the EOD draft reads GitHub activity only behind the feature flag");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /listGhlActivity/, "the EOD draft receives attributed GHL activity on the same terms as GitHub");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /ghl_evidence/, "the EOD draft reads GHL activity only behind the feature flag");
+  assert.match(await source("src/lib/aiEod.ts"), /listGithubActivity/, "the EOD provider context receives attributed GitHub activity");
+  assert.match(await source("src/lib/aiEod.ts"), /github_evidence/, "the EOD provider context reads GitHub activity only behind the feature flag");
+  assert.match(await source("src/lib/aiEod.ts"), /listGhlActivity/, "the EOD provider context receives attributed GHL activity on the same terms as GitHub");
+  assert.match(await source("src/lib/aiEod.ts"), /ghl_evidence/, "the EOD provider context reads GHL activity only behind the feature flag");
+  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /gatherEodProviderContext/, "the EOD draft reads the shared provider context");
   assert.match(activityEngine, /ghlRecordedActivityAllowlist/, "recap recorded activity includes GHL items the record proves");
   assert.match(await source("src/lib/work-os-eod-report.ts"), /ghlEvidenceLine/, "the deterministic report states GHL evidence");
   assert.match(await source("src/lib/work-os-planning-context.ts"), /ghlEvidence/, "the agenda plan receives GHL continuity context");

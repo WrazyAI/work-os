@@ -68,15 +68,16 @@ const draft = [
 
 const structuredPreviewReport: EodStructuredReport = (() => {
   const completed = [
-    "Reconcile September settlements",
-    "Ship the handoff checklist",
-    "Refine companion approvals and controls",
+    "Reconciled September settlements",
+    "Shipped the handoff checklist",
+    "Refined companion approvals and controls",
   ];
   const inProgress = ["Work OS retry screen and preview failure"];
   const next = ["Update the intake checklist"];
   return {
     version: 1,
-    summary: "A day of finished threads. The settlement reconciliation and handoff checklist are closed, the companion approvals flow is in review, and tomorrow starts with the intake checklist.",
+    summary: "Delivered 3 work outcomes in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits. Finished the settlement reconciliation and handoff checklist, with the companion approvals flow still in review; tomorrow starts with the intake checklist.",
+    summaryLead: "Delivered 3 work outcomes in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits.",
     summaryGeneratedAt: "2026-09-14T17:01:00.000Z",
     summarySource: "otto",
     summarySignature: eodCompositionSignature({ completed, inProgress, next }),
@@ -84,7 +85,7 @@ const structuredPreviewReport: EodStructuredReport = (() => {
     inProgress,
     next,
     suggestions: {
-      completed: ["Verify the EOD refinement flow", "Review the intake checklist", "Confirm the settlement handoff", "Update the release notes", "Check the companion Nightly queue"],
+      completed: ["Verified the EOD refinement flow", "Reviewed the intake checklist", "Confirmed the settlement handoff", "Updated the release notes", "Checked the companion Nightly queue"],
       inProgress: ["Companion approvals and controls", "Review the retry screen copy", "Confirm the payroll audit list", "Tidy the dossier handoff"],
       next: ["Confirm the settlement handoff", "Review the intake checklist", "Finish the release notes", "Check the Nightly queue"],
     },

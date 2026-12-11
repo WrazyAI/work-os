@@ -876,14 +876,21 @@
       "summary": "Administrators can exclude a person from concern detection; pending concerns move to Resolved and new concerns stop.",
       "verification": "Ledger task 86e3cf12-2ce2-433c-969b-532a4f0582fc. `node --import tsx --test test/work-os-admin-concerns.test.mts` passed 11/11 (excluding resolves pending concerns, the sweep skips the person, re-including resumes without reopening the old concern); route contracts passed 32/32; focused Companion render tests passed 4 files / 26 tests. Full Companion Vitest passed 265 files / 2,291 tests at maxWorkers=2; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite passed 1,779 tests / 1,763 passed / 16 skipped / 0 failed. Rendered the included and excluded person records at 1024 and 390: the control, excluded attribution, roster line, and no overflow/page errors. Production migration and live API probe are recorded in the task ledger after deployment.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-outcome-summaries",
+      "type": "feature",
+      "summary": "EOD Completed suggestions read as finished work, and the summary opens with the day's outbound calls, emails, GHL actions, commits, PRs, and merged PRs.",
+      "verification": "Ledger task d573afa1-213f-4574-908d-183e72f2178c. Focused Work OS EOD suites 108 passed; full work-os:test 1798 tests / 1782 passed / 16 skipped / 0 failed at 48c4eaa6; companion Vitest 265 files / 2291 tests passed; work-os:typecheck and companion tsc passed; rendered structured EOD preview at 1024 and 390 with no page errors or horizontal overflow. TestSprite unavailable: workspace subscription paused for billing.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.63",
-    "updateId": "companion-admin-spacing-pass",
+    "version": "0.5.64",
+    "updateId": "eod-outcome-summaries",
     "approvedBy": "operator",
-    "reason": "Operator requested deployment of the administration spacing pass and payroll report views after the spacing PR.",
-    "approvedAt": "2026-12-10"
+    "reason": "Operator requested shipping the EOD outcome summaries update as an early Nightly, then promoting the same version to Stable once the Nightly passes.",
+    "approvedAt": "2026-12-11"
   }
 }

@@ -136,9 +136,11 @@ export default function EodStructuredView({ report, variant = "admin" }: { repor
             <span className={styles.eyebrow}>Summary</span>
             <h3 id="structured-eod-summary" className={styles.summaryTitle}>
               {report.summarySource === "assembled"
-                ? variant === "employee" ? "Assembled from your entries" : "Assembled from the employee's entries"
+                ? report.summaryLead
+                  ? variant === "employee" ? "Assembled from your entries and recorded activity" : "Assembled from the employee's entries and recorded activity"
+                  : variant === "employee" ? "Assembled from your entries" : "Assembled from the employee's entries"
                 : report.summarySource === "otto"
-                  ? variant === "employee" ? "Otto · written from your entries" : "Otto · written from the employee's entries"
+                  ? variant === "employee" ? "Otto · written from your entries and recorded activity" : "Otto · written from the employee's entries and recorded activity"
                   : variant === "employee" ? "Summary from your report" : "Summary from the employee's report"}
             </h3>
           </div>

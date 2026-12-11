@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { gatherEodGrounding, streamEodSummary } from "@/lib/aiEod";
+import { gatherEodGrounding, gatherEodProviderContext, streamEodSummary } from "@/lib/aiEod";
 import { eodDraftShiftGate } from "@/lib/work-os-eod-shift-gate";
 import { EOD_SHIFT_OPEN_REASON } from "@/lib/work-os-shift-gate";
 import { assembleEodSummary } from "@/lib/work-os-eod-structured";
+import { buildEodOutcomeLead } from "@/lib/work-os-eod-report";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
 import { cleanEodLines, emptyEodStructuredReport } from "@/modules/work-os/eod-structured";
 
@@ -45,13 +46,32 @@ export async function POST(req: Request) {
       .eq("id", personId)
       .maybeSingle();
     if (person.error) throw new Error(`load EOD person for summary: ${person.error.message}`);
-    const grounding = await gatherEodGrounding(
-      auth.access.organizationId,
-      personId,
-      date,
-      String(person.data?.display_name ?? "The employee"),
-    );
-    const result = await streamEodSummary(grounding, { completed, inProgress, next });
+    const [grounding, provider] = await Promise.all([
+      gatherEodGrounding(
+        auth.access.organizationId,
+        personId,
+        date,
+        String(person.data?.display_name ?? "The employee"),
+      ),
+      gatherEodProviderContext({
+        organizationId: auth.access.organizationId,
+        personId,
+        date,
+        featureFlags: auth.access.featureFlags,
+      }),
+    ]);
+    // The employee's own Completed lines are the task-level outcomes; the
+    // provider counts are the day's recorded output. Projects are unknown here,
+    // so the lead never guesses one.
+    grounding.output = {
+      workOutcomes: completed.length,
+      projects: [],
+      github: provider.github?.counts ?? null,
+      ghl: provider.ghl?.counts ?? null,
+      reviewedIntervals: 0,
+    };
+    const lead = buildEodOutcomeLead(grounding.output);
+    const result = await streamEodSummary(grounding, { completed, inProgress, next }, lead);
     if (result.ok) {
       return new Response(result.stream, {
         headers: {
@@ -66,7 +86,7 @@ export async function POST(req: Request) {
       completed,
       inProgress,
       next,
-    });
+    }, lead);
     if (!fallback) {
       return NextResponse.json({ error: "The summary could not be written. Try again." }, { status: 503 });
     }

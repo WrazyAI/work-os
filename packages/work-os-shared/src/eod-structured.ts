@@ -48,6 +48,9 @@ export interface EodEvidenceGroup {
 export interface EodStructuredReport {
   version: typeof EOD_STRUCTURED_VERSION;
   summary: string;
+  /** Server-owned at-a-glance lead for this day. Kept separate so an offline
+   * fallback never loses the recorded counts. */
+  summaryLead?: string | null;
   summaryGeneratedAt: string | null;
   /** Whether the model wrote it or the server assembled a fallback from the
    * employee's lines. The UI must not call a fallback "Otto". */
@@ -230,6 +233,24 @@ export function eodSummaryIsCurrent(value: Pick<EodStructuredReport, "summary" |
   return value.summarySignature === signature;
 }
 
+/** A stored summary is stale when the day's counted lead changes, even if the
+ * employee's lines did not. Clearing the signature forces a regeneration. */
+export function eodSummarySignatureAfterLeadRefresh(input: {
+  summary: unknown;
+  summarySignature: unknown;
+  previousLead: unknown;
+  nextLead: unknown;
+}): string | null {
+  const summary = cleanEodText(input.summary, EOD_MAX_SUMMARY_CHARS);
+  const signature = typeof input.summarySignature === "string" && input.summarySignature.trim()
+    ? input.summarySignature.trim().slice(0, 16_000)
+    : null;
+  if (!summary) return signature;
+  const previous = cleanEodText(input.previousLead, EOD_MAX_SUMMARY_CHARS) || null;
+  const next = cleanEodText(input.nextLead, EOD_MAX_SUMMARY_CHARS) || null;
+  return previous === next ? signature : null;
+}
+
 export function eodEvidenceCount(groups: EodEvidenceGroup[] | null | undefined): number {
   return (groups ?? []).reduce((total, group) => total + group.items.length, 0);
 }
@@ -244,6 +265,7 @@ export function normalizeEodStructuredReport(value: unknown): EodStructuredRepor
   return {
     version: EOD_STRUCTURED_VERSION,
     summary,
+    summaryLead: cleanEodText(row.summaryLead, EOD_MAX_SUMMARY_CHARS) || null,
     summaryGeneratedAt: cleanIso(row.summaryGeneratedAt),
     summarySource: row.summarySource === "otto" || row.summarySource === "assembled" ? row.summarySource : null,
     // An absent signature is deliberately preserved. It means the summary was
@@ -276,6 +298,7 @@ export function mergeEodComposition(
   return {
     ...base,
     summary,
+    summaryLead: base.summaryLead ?? null,
     summaryGeneratedAt: input.summaryGeneratedAt === undefined
       ? base.summaryGeneratedAt
       : cleanIso(input.summaryGeneratedAt),
@@ -301,8 +324,12 @@ export function emptyEodStructuredReport(): EodStructuredReport {
 }
 
 /** A deterministic, honest opener when the summary model is unavailable. It
- * uses only the employee's own lines; the UI labels it as assembled. */
-export function assembleEodSummary(input: Pick<EodStructuredReport, "completed" | "inProgress" | "next">): string {
+ * uses only the employee's own lines plus the optional recorded outcome lead;
+ * the UI labels it as assembled. */
+export function assembleEodSummary(
+  input: Pick<EodStructuredReport, "completed" | "inProgress" | "next">,
+  lead?: string | null,
+): string {
   const first = input.completed[0];
   const progress = input.inProgress[0];
   const next = input.next[0];
@@ -311,5 +338,6 @@ export function assembleEodSummary(input: Pick<EodStructuredReport, "completed" 
   if (input.completed.length > 1) parts.push(`${input.completed[1]}.`);
   if (progress) parts.push(`${progress} is still in progress.`);
   if (next) parts.push(`Tomorrow starts with ${next.charAt(0).toLowerCase()}${next.slice(1)}.`);
-  return parts.join(" ").trim();
+  const recordedLead = cleanEodText(lead, EOD_MAX_SUMMARY_CHARS);
+  return [recordedLead, parts.join(" ").trim()].filter(Boolean).join(" ");
 }

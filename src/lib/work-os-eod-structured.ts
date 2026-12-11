@@ -18,6 +18,7 @@ import {
 import { cleanEodText, type EodEvidenceGroup, type EodEvidenceItem, type EodStructuredReport, type EodSuggestions } from "@/modules/work-os/eod-structured";
 export { assembleEodSummary } from "@/modules/work-os/eod-structured";
 import { clipText, formatLocalTime } from "@/lib/work-os-eod-facts";
+import { toCompletedOutcome } from "@/lib/work-os-eod-phrasing";
 
 function unique(values: Array<string | null | undefined>, limit: number): string[] {
   const seen = new Set<string>();
@@ -59,7 +60,9 @@ function taskMeta(item: ReturnType<typeof collapseEodTasks>[number], facts: EodR
 
 /** What the composer offers before the employee writes a single line. */
 export function buildEodSuggestions(facts: EodReportFacts): EodSuggestions {
-  const completedTasks = rankEodCompleted(facts).map((item) => item.title);
+  // Task titles are instructions; a Completed suggestion states what landed.
+  const completedSources = rankEodCompleted(facts).map((item) => item.title);
+  const completedTasks = completedSources.map((title) => toCompletedOutcome(title));
   const completed = unique([
     ...completedTasks,
     ...facts.evidence.map((item) => item.title),
@@ -72,7 +75,9 @@ export function buildEodSuggestions(facts: EodReportFacts): EodSuggestions {
     5,
   );
 
-  const taken = new Set([...completed, ...inProgress].map((text) => text.toLowerCase()));
+  // A plan title is the instruction form of a completed suggestion; either
+  // shape means the same work, so it must not reappear under Next.
+  const taken = new Set([...completed, ...completedSources, ...inProgress].map((text) => text.toLowerCase()));
   const next = unique([
     ...collapseEodTasks(facts.carried, facts.personName).map((item) => item.title),
     ...facts.planItems
@@ -153,6 +158,8 @@ export function buildEodEvidenceGroups(facts: EodReportFacts): EodEvidenceGroup[
     }));
     const performed = facts.github.performed;
     const triggered = facts.github.triggered;
+    const merged = facts.github.triggeredMergedPullRequests;
+    const pullRequestUpdates = Math.max(0, triggered.pullRequest - merged);
     const performedSummary = [
       facts.github.commits ? `${facts.github.commits} commit${facts.github.commits === 1 ? "" : "s"} pushed` : null,
       performed.pullRequest ? `${performed.pullRequest} pull request${performed.pullRequest === 1 ? "" : "s"}` : null,
@@ -162,7 +169,8 @@ export function buildEodEvidenceGroups(facts: EodReportFacts): EodEvidenceGroup[
     const triggeredSummary = [
       triggered.workflowRun ? `${triggered.workflowRun} workflow run${triggered.workflowRun === 1 ? "" : "s"} triggered` : null,
       triggered.deployment ? `${triggered.deployment} deployment${triggered.deployment === 1 ? "" : "s"} triggered` : null,
-      triggered.pullRequest ? `${triggered.pullRequest} pull request${triggered.pullRequest === 1 ? "" : "s"} merged` : null,
+      merged ? `${merged} pull request${merged === 1 ? "" : "s"} merged` : null,
+      pullRequestUpdates ? `${pullRequestUpdates} pull request update${pullRequestUpdates === 1 ? "" : "s"}` : null,
       triggered.review ? `${triggered.review} review${triggered.review === 1 ? "" : "s"} on your work` : null,
       triggered.issue ? `${triggered.issue} issue${triggered.issue === 1 ? "" : "s"} on your work` : null,
     ].filter(Boolean).join(" · ");

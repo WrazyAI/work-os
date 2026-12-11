@@ -30,16 +30,27 @@ three short sections the employee signs their name to.
   employee never presses a "Draft EOD" button.
 - **Suggestions are the analysis, not a filled report.** Up to five lines per
   field come from the day's completed work, the employee-reviewed activity
-  recaps, and the carried plan. They render as a horizontally scrollable pill
-  rail (two visible at a time on desktop). Clicking a pill adds one reviewable
-  line; the employee can type their own. The structured draft starts with empty
-  fields.
-- **Summary last.** Once Completed, In progress and Next each have a line, the
-  employee can write the summary. The model streams a short paragraph from the
-  employee's own lines, grounded in the recorded facts. The server stores the
-  composition signature with the summary; any later edit makes it stale, and
-  submission is refused until it is regenerated. A provider outage produces an
-  explicitly labelled assembled fallback rather than blocking the day.
+  recaps, and the carried plan. Completed suggestions state the work as done
+  (`Redeployed…`, `Compared…`) rather than repeating the task's instruction
+  form; a title whose leading verb is not confidently recognized stays as
+  written. They render as a horizontally scrollable pill rail (two visible at a
+  time on desktop). Clicking a pill adds one reviewable line; the employee can
+  type their own. The structured draft starts with empty fields.
+- **Summary last, outcome first.** Once Completed, In progress and Next each
+  have a line, the employee can write the summary. A deterministic lead states
+  the day's counted output before any prose: work outcomes (with projects when
+  the report knows them), performed GHL calls (with the outbound subset), emails
+  sent, notes and other performed actions, and GitHub commits, pull requests,
+  merged pull requests, reviews and issues. Inbound GHL records stay context
+  because the provider does not prove which employee handled them. Otto then
+  streams the narrative from the employee's own lines and does not restate the
+  lead's counts. The server stores the composition signature and the prepared
+  lead with the summary; any later edit makes it stale, and submission is
+  refused until it is regenerated. A changed counted lead also makes the stored
+  summary stale, so late provider activity cannot leave old numbers in a
+  submitted report. A provider outage or client failure produces an explicitly
+  labelled assembled fallback that keeps the counted lead rather than blocking
+  the day.
 - **Evidence is fixed.** The evidence snapshot is grouped by source and shown
   as a read-only accordion. The employee cannot edit or remove a source here.
   GitHub and Loom records keep their reviewable links. Raw screenshot evidence
@@ -142,11 +153,12 @@ their explicit availability rule below; they have no scheduled end to wait for.
 
 The draft is deterministic. The same recorded facts always produce the same
 document; no model decides what the day contained. The web composer is the one
-place a model writes: its summary is constrained to the employee's own three
-sections and is stored with the signature of the composition it was written
-for. It never chooses what the day contained, and the full record appendix
-below it stays deterministic. The older `Refine draft` and Loom-analysis paths
-remain for the companion and legacy clients, not the web composer.
+place a model writes: its narrative is constrained to the employee's own three
+sections plus the recorded output counts, and is stored with the signature of
+the composition it was written for. The counted lead itself is deterministic,
+so no model chooses what the day contained. The full record appendix below it
+stays deterministic. The older `Refine draft` and Loom-analysis paths remain
+for the companion and legacy clients, not the web composer.
 
 - **The brief** is the first reading depth: `Summary`, `Completed today` (at
   most eight ranked work deliverables), `In progress` (at most three confirmed
@@ -169,9 +181,12 @@ remain for the companion and legacy clients, not the web composer.
   progress` unless a completed task already carries that work. Inferred recaps,
   full detail, and hourly rollups stay in the full record. Activity context is
   never completion, and the closing disclaimer says so.
-- **GitHub** is reported as unique pull requests and exact commit, workflow,
-  and deployment counts, labelled provider-recorded. It never becomes task
-  completion.
+- **GitHub** is reported as unique pull requests, provider-proven merged pull
+  requests, and exact commit, workflow, and deployment counts, labelled
+  provider-recorded. A closed pull request is never called merged without the
+  provider's merge flag, and a merge performed by another actor on the
+  employee's pull request is stated as that consequence rather than as the
+  employee's own merge. GitHub activity never becomes task completion.
 - **The server owns the document.** Both the web workspace and the companion
   render the same markdown through the shared parser; the employee may edit the
   source, but the submitted report keeps the same headings and the same

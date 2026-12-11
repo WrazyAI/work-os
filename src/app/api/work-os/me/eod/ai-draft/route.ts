@@ -1,10 +1,9 @@
 import { NextResponse } from "next/server";
-import { gatherEodGrounding, gatherEodScreenshotContext, refineEodNarrative, sanitizeEodAnnotations } from "@/lib/aiEod";
+import { gatherEodGrounding, gatherEodProviderContext, gatherEodScreenshotContext, refineEodNarrative, sanitizeEodAnnotations } from "@/lib/aiEod";
 import { draftWorkOsEod, renderDailyWorkspaceEod, type EodLoomContext } from "@/lib/work-os-eod";
 import { intervalProvenanceLabel, listActivityIntervalActivityLines } from "@/lib/work-os-activity-intervals";
 import { analyzeLoomForAgent } from "@/lib/aiLoom";
 import { formatReportDate } from "@/lib/work-os-eod-facts";
-import { eodActivityWindowFor } from "@/lib/work-os-eod-window";
 import { eodDraftExists, eodDraftShiftGate } from "@/lib/work-os-eod-shift-gate";
 import { EOD_SHIFT_OPEN_REASON } from "@/lib/work-os-shift-gate";
 import type { EodScreenshotHour } from "@/lib/work-os-screenshot-hours";
@@ -14,10 +13,6 @@ import { loadShiftData } from "@/lib/work-os-internal";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildMemoryPromptBlock, memoryEnabled } from "@/lib/work-memory";
 import { buildTodaySnapshot } from "@/lib/work-memory-today";
-import { githubObservedLines, listGithubActivity } from "@/lib/work-os-github-activity";
-import { formatGhlActivityBlock, listGhlActivity, resolveGhlScope } from "@/lib/work-os-ghl-activity";
-import { personTimezone } from "@/lib/work-os-screenshots";
-import { localDayBounds } from "@/modules/work-os/companion";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -129,58 +124,31 @@ export async function POST(req: Request) {
       const intervalLines = await listActivityIntervalActivityLines(auth.access.organizationId, personId, date).catch(() => []);
       const coveredHours = new Set(intervalLines.flatMap((line) => line.hourStarts));
       const observedHours = screenshots.hours.filter((hour) => !coveredHours.has(hour.hourStart));
-      // Attributed GitHub activity is provider-recorded fact; it joins the
-      // observed context so the draft can quantify what actually shipped.
-      let githubLines: string[] = [];
-      if (auth.access.featureFlags.github_evidence === true) {
-        try {
-          const timezone = await personTimezone(auth.access.organizationId, personId);
-          const window = await eodActivityWindowFor(auth.access.organizationId, personId, date);
-          const bounds = window ? { startIso: window.startIso, endIso: window.endIso } : localDayBounds(date, timezone);
-          const activity = await listGithubActivity({
-            organizationId: auth.access.organizationId,
-            personId,
-            windowStart: bounds.startIso,
-            windowEnd: bounds.endIso,
-          });
-          githubLines = githubObservedLines(activity);
-        } catch {
-          githubLines = [];
-        }
-      }
-      // GHL reaches the draft on the same terms as the deterministic report and
-      // the recaps: only activity the record proves the employee performed is
-      // stated as theirs, and the workday window bounds the query.
-      let ghlLines: string[] = [];
-      if (auth.access.featureFlags.ghl_evidence === true) {
-        try {
-          const scope = await resolveGhlScope(auth.access.organizationId);
-          if (scope) {
-            const timezone = await personTimezone(auth.access.organizationId, personId);
-            const window = await eodActivityWindowFor(auth.access.organizationId, personId, date);
-            const bounds = window ? { startIso: window.startIso, endIso: window.endIso } : localDayBounds(date, timezone);
-            const activity = await listGhlActivity({
-              scope,
-              personId,
-              from: bounds.startIso,
-              through: bounds.endIso,
-              includeOrganizationContext: false,
-            });
-            const block = formatGhlActivityBlock(activity);
-            ghlLines = block ? block.split("\n").filter((line) => line.trim().startsWith("- ")) : [];
-          }
-        } catch {
-          ghlLines = [];
-        }
-      }
+      // Provider-recorded output is the same bounded read the summary uses, so
+      // the refinement and the summary state identical counts.
+      const provider = await gatherEodProviderContext({
+        organizationId: auth.access.organizationId,
+        personId,
+        date,
+        featureFlags: auth.access.featureFlags,
+      });
+      // The employee's draft already carries their Completed lines; the model
+      // must not turn the task ledger into a second, differently counted list.
+      grounding.output = {
+        workOutcomes: 0,
+        projects: [],
+        github: provider.github?.counts ?? null,
+        ghl: provider.ghl?.counts ?? null,
+        reviewedIntervals: intervalLines.length,
+      };
       grounding.observed = [
         ...intervalLines.map((line) => ({
           at: null,
           text: `${line.label} — ${intervalProvenanceLabel(line.provenance, line.reviewSource)}: ${line.detail}`,
           app: null,
         })),
-        ...githubLines.map((text) => ({ at: null, text, app: "GitHub" })),
-        ...ghlLines.map((text) => ({ at: null, text, app: "GHL" })),
+        ...(provider.github?.lines ?? []).map((text) => ({ at: null, text, app: "GitHub" })),
+        ...(provider.ghl?.lines ?? []).map((text) => ({ at: null, text, app: "GHL" })),
         ...observedHours.map((hour) => ({ at: null, text: `${hour.label}: ${hour.summary}`, app: null })),
       ];
       const result = await refineEodNarrative(grounding, body.draft as string, feedback, annotations);

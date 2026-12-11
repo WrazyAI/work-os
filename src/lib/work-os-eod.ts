@@ -20,7 +20,9 @@ import {
   outsideWindowLabel,
 } from "@/lib/work-os-eod-facts";
 import {
+  buildEodOutcomeLead,
   buildEodReportMarkdown,
+  eodOutcomeCounts,
   type EodEvidenceFact,
   type EodGhlFacts,
   type EodGithubFacts,
@@ -30,7 +32,7 @@ import {
   type EodReportFacts,
   type EodTaskFact,
 } from "@/lib/work-os-eod-report";
-import { listGithubActivity } from "@/lib/work-os-github-activity";
+import { githubPullRequestLabels, listGithubActivity } from "@/lib/work-os-github-activity";
 import { eodGhlFactsFromActivity, listGhlActivity, resolveGhlScope } from "@/lib/work-os-ghl-activity";
 import { registerGhlContentForPersonDay } from "@/lib/work-os-ghl-retention";
 import { applyStructuredBrief, buildEodEvidenceGroups, buildEodSuggestions, composeStructuredEodMarkdown } from "@/lib/work-os-eod-structured";
@@ -38,6 +40,7 @@ import {
   emptyEodStructuredReport,
   eodCompositionIsComplete,
   eodSummaryIsCurrent,
+  eodSummarySignatureAfterLeadRefresh,
   mergeEodComposition,
   normalizeEodStructuredReport,
   normalizeLoomShareUrl,
@@ -342,17 +345,14 @@ export async function buildDailyWorkspaceEodContent(
       });
       const performed = activity.counts.performed;
       const triggered = activity.counts.triggered;
-      const pullRequests = [...new Set(activity.items
-        .filter((item) => item.relation === "performed" && item.kind === "pull_request")
-        .map((item) => {
-          const match = item.description.match(/#(\d+)/) ?? item.url?.match(/\/pull\/(\d+)/);
-          return match ? `${item.repository ?? "pull request"}#${match[1]}` : item.url ?? item.description;
-        }))];
+      const pullRequests = githubPullRequestLabels(activity);
       github = {
         performed: { push: performed.push, pullRequest: performed.pull_request, review: performed.review, issue: performed.issue },
         triggered: { workflowRun: triggered.workflow_run, deployment: triggered.deployment, pullRequest: triggered.pull_request, review: triggered.review, issue: triggered.issue },
         commits: activity.counts.commitsPushed,
         pullRequests,
+        mergedPullRequests: activity.counts.mergedPullRequests,
+        triggeredMergedPullRequests: activity.counts.triggeredMergedPullRequests,
         items: activity.items.slice(0, 12).map((item) => ({
           description: item.description,
           url: item.url,
@@ -449,6 +449,9 @@ export async function buildDailyWorkspaceEodContent(
     ...emptyEodStructuredReport(),
     suggestions: buildEodSuggestions(facts),
     evidence: buildEodEvidenceGroups(facts),
+    // The lead is a day fact, not an employee line; keep it server-owned so a
+    // client fallback can still state the recorded counts.
+    summaryLead: buildEodOutcomeLead(eodOutcomeCounts(facts)),
   };
   return {
     title,
@@ -502,13 +505,25 @@ async function persistDailyWorkspaceEod(
     // The scheduled analysis may refresh its suggestions and evidence until the
     // employee starts writing. Once they have, their evidence record is fixed.
     const refreshServerData = !hasComposition || current.evidence.length === 0;
-    const buildStructured = (base: EodStructuredReport, at: string): EodStructuredReport => ({
-      ...base,
-      suggestions: refreshServerData ? content.structured.suggestions : base.suggestions,
-      evidence: refreshServerData ? content.structured.evidence : base.evidence,
-      preparedAt: at,
-      source: base.source ?? options.source ?? "employee",
-    });
+    const buildStructured = (base: EodStructuredReport, at: string): EodStructuredReport => {
+      const nextLead = content.structured.summaryLead ?? null;
+      return {
+        ...base,
+        suggestions: refreshServerData ? content.structured.suggestions : base.suggestions,
+        evidence: refreshServerData ? content.structured.evidence : base.evidence,
+        summaryLead: nextLead,
+        // A changed counted lead makes the stored summary stale even when the
+        // employee's lines did not change.
+        summarySignature: eodSummarySignatureAfterLeadRefresh({
+          summary: base.summary,
+          summarySignature: base.summarySignature,
+          previousLead: base.summaryLead,
+          nextLead,
+        }),
+        preparedAt: at,
+        source: base.source ?? options.source ?? "employee",
+      };
+    };
     const structured = buildStructured(current, preparedAt);
     const composed = composeStructuredEodMarkdown(content.facts, structured);
     const saveDraft = (row: Json, nextStructured: EodStructuredReport, markdown: string, metrics: ReturnType<typeof composeStructuredEodMarkdown>["metrics"], at: string) =>
