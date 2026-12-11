@@ -44,6 +44,7 @@ const facts: EodReportFacts = {
     triggered: { workflowRun: 1, deployment: 0, pullRequest: 0, review: 0, issue: 0 },
     commits: 3,
     pullRequests: ["work-os#482"],
+    mergedPullRequests: 0,
     items: [{ description: "Opened pull request #482", url: "https://github.com/wrazyai/work-os/pull/482", relation: "performed", at: "2026-11-24T21:12:00.000Z", repository: "work-os" }],
   },
   media: [{ title: "Pricing review walkthrough", url: "https://www.loom.com/share/6f2a9c4b8e1d4f5a6b7c8d9e0f1a2b3c", durationSeconds: 372, digest: "Walked through the pricing review." }],

@@ -353,6 +353,7 @@ export async function buildDailyWorkspaceEodContent(
         triggered: { workflowRun: triggered.workflow_run, deployment: triggered.deployment, pullRequest: triggered.pull_request, review: triggered.review, issue: triggered.issue },
         commits: activity.counts.commitsPushed,
         pullRequests,
+        mergedPullRequests: activity.counts.mergedPullRequests,
         items: activity.items.slice(0, 12).map((item) => ({
           description: item.description,
           url: item.url,

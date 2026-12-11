@@ -158,6 +158,8 @@ export function buildEodEvidenceGroups(facts: EodReportFacts): EodEvidenceGroup[
     }));
     const performed = facts.github.performed;
     const triggered = facts.github.triggered;
+    const merged = facts.github.mergedPullRequests;
+    const pullRequestUpdates = Math.max(0, triggered.pullRequest - merged);
     const performedSummary = [
       facts.github.commits ? `${facts.github.commits} commit${facts.github.commits === 1 ? "" : "s"} pushed` : null,
       performed.pullRequest ? `${performed.pullRequest} pull request${performed.pullRequest === 1 ? "" : "s"}` : null,
@@ -167,7 +169,8 @@ export function buildEodEvidenceGroups(facts: EodReportFacts): EodEvidenceGroup[
     const triggeredSummary = [
       triggered.workflowRun ? `${triggered.workflowRun} workflow run${triggered.workflowRun === 1 ? "" : "s"} triggered` : null,
       triggered.deployment ? `${triggered.deployment} deployment${triggered.deployment === 1 ? "" : "s"} triggered` : null,
-      triggered.pullRequest ? `${triggered.pullRequest} pull request${triggered.pullRequest === 1 ? "" : "s"} merged` : null,
+      merged ? `${merged} pull request${merged === 1 ? "" : "s"} merged` : null,
+      pullRequestUpdates ? `${pullRequestUpdates} pull request update${pullRequestUpdates === 1 ? "" : "s"}` : null,
       triggered.review ? `${triggered.review} review${triggered.review === 1 ? "" : "s"} on your work` : null,
       triggered.issue ? `${triggered.issue} issue${triggered.issue === 1 ? "" : "s"} on your work` : null,
     ].filter(Boolean).join(" · ");

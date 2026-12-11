@@ -31,6 +31,7 @@ const row = (overrides: Partial<GithubActivityRow>): GithubActivityRow => ({
   pr_user_id: null,
   pr_number: null,
   pr_title: null,
+  pr_merged: null,
   issue_user_login: null,
   issue_user_id: null,
   issue_number: null,
@@ -127,6 +128,37 @@ test("the tally counts kinds, relations, and pushed commits", () => {
   const block = formatGithubActivityBlock({ items: [noCommits!], counts: noCommitTally, scanned: 1, capped: false, identities: { logins: [], ids: [] } });
   assert.match(block, /Performed by this employee: 1 push\./);
   assert.doesNotMatch(block, /0 commits/);
+});
+
+test("a merged pull request is counted and described as merged", () => {
+  const merged = classifyGithubEvent(row({
+    event: "pull_request",
+    action: "closed",
+    actor_login: "teammate",
+    pr_user_login: "david-z-9900",
+    pr_number: "42",
+    pr_title: "Outcome summaries",
+    pr_merged: true,
+  }), identities, new Set());
+  assert.equal(merged?.relation, "triggered");
+  assert.equal(merged?.merged, true);
+  assert.equal(merged?.description, "Your pull request #42 (Outcome summaries) was merged by teammate");
+
+  const closed = classifyGithubEvent(row({
+    event: "pull_request",
+    action: "closed",
+    actor_login: "teammate",
+    pr_user_login: "david-z-9900",
+    pr_number: "43",
+    pr_title: "Abandoned experiment",
+    pr_merged: false,
+  }), identities, new Set());
+  assert.equal(closed?.relation, "triggered");
+  assert.equal(closed?.merged, false);
+  assert.equal(closed?.description, "Your pull request #43 (Abandoned experiment) was closed by teammate");
+
+  const counts = tallyGithubActivity([merged!, closed!]);
+  assert.equal(counts.mergedPullRequests, 1);
 });
 
 test("highlights put performed authored work ahead of consequences", () => {

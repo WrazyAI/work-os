@@ -59,6 +59,8 @@ export interface EodGithubFacts {
   commits: number;
   /** Unique performed pull requests, e.g. "work-os#134". */
   pullRequests: string[];
+  /** Provider-proven merges in the window. */
+  mergedPullRequests: number;
   /** Reviewable provider records. The brief keeps counts; the structured
    * evidence view keeps the actual links and timestamps. */
   items?: Array<{
@@ -73,7 +75,14 @@ export interface EodGithubFacts {
 export interface EodGhlFacts {
   /** Counts of verified employee-performed actions by evidence kind. */
   performed: Record<string, number>;
-  /** Shared, automation, assigned-only or unknown records kept as context. */
+  /** Recorded calls and emails by direction; outbound is a sent action. */
+  outboundCalls: number;
+  inboundCalls: number;
+  emailsSent: number;
+  emailsReceived: number;
+  /** Every verified employee-performed action, across kinds. */
+  totalPerformed: number;
+  /** Shared, automation, assigned-only, snapshot or unknown records kept as context. */
   context: number;
   coverage: Array<{ kind: string; state: string }>;
 }
@@ -392,7 +401,9 @@ function githubEvidenceLine(facts: EodReportFacts): string | null {
   const triggered: string[] = [];
   if (github.triggered.workflowRun) triggered.push(`${github.triggered.workflowRun} workflow run${github.triggered.workflowRun === 1 ? "" : "s"}`);
   if (github.triggered.deployment) triggered.push(`${github.triggered.deployment} deployment${github.triggered.deployment === 1 ? "" : "s"}`);
-  if (github.triggered.pullRequest) triggered.push(`${github.triggered.pullRequest} pull request update${github.triggered.pullRequest === 1 ? "" : "s"}`);
+  if (github.mergedPullRequests) triggered.push(`${github.mergedPullRequests} pull request${github.mergedPullRequests === 1 ? "" : "s"} merged`);
+  const pullRequestUpdates = Math.max(0, github.triggered.pullRequest - github.mergedPullRequests);
+  if (pullRequestUpdates) triggered.push(`${pullRequestUpdates} pull request update${pullRequestUpdates === 1 ? "" : "s"}`);
   if (github.triggered.review) triggered.push(`${github.triggered.review} review update${github.triggered.review === 1 ? "" : "s"}`);
   if (github.triggered.issue) triggered.push(`${github.triggered.issue} issue update${github.triggered.issue === 1 ? "" : "s"}`);
   const parts = [

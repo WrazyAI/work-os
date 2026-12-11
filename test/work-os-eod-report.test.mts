@@ -66,6 +66,7 @@ const facts: EodReportFacts = {
     triggered: { workflowRun: 105, deployment: 70, pullRequest: 0, review: 0, issue: 0 },
     commits: 83,
     pullRequests: ["work-os#134", "agent-os#73", "launchloom#177"],
+    mergedPullRequests: 0,
   },
   media: [{ title: "Settlement walkthrough", url: "https://www.loom.com/share/912e89a68ccc42c5ab5096fec7cd63d6", durationSeconds: 326, digest: "Walked through the settlement reconciliation." }],
   evidence: [{ title: "Release notes", summary: "Documented the shipped changes.", url: "https://example.com/release", source: "manual", taskId: "1" }],
