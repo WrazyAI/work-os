@@ -27,6 +27,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - EOD reports and person records show an employee's unresolved concern count; the count opens their concerns in People.
 - Administrators can exclude a person from concern detection; their pending concerns move to Resolved and new concerns stop.
+- EOD Completed suggestions read as finished work, and the summary opens with the day's calls, emails, GHL actions, commits, and merged pull requests.
 
 ## 0.5.63 — 2026-12-10
 
