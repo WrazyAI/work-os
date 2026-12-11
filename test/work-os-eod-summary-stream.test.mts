@@ -95,7 +95,7 @@ test("a deterministic lead prefixes the narrative and the model is told not to r
       output: {
         workOutcomes: 2,
         projects: ["Work OS"],
-        github: { commits: 4, pullRequests: 0, mergedPullRequests: 0, reviews: 0, issues: 0 },
+        github: { commits: 4, pullRequests: 0, mergedPullRequests: 0, performedMergedPullRequests: 0, triggeredMergedPullRequests: 0, reviews: 0, issues: 0 },
         ghl: {
           total: 4,
           calls: 3,

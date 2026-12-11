@@ -337,6 +337,8 @@ export interface EodOutcomeCounts {
     commits: number;
     pullRequests: number;
     mergedPullRequests: number;
+    performedMergedPullRequests: number;
+    triggeredMergedPullRequests: number;
     reviews: number;
     issues: number;
   } | null;
@@ -382,10 +384,14 @@ export function eodOutcomeCounts(facts: EodReportFacts): EodOutcomeCounts {
   }
 
   const githubFacts = facts.github;
+  const triggeredMerged = githubFacts?.triggeredMergedPullRequests ?? 0;
+  const merged = githubFacts?.mergedPullRequests ?? 0;
   const github = githubFacts ? {
     commits: githubFacts.commits,
     pullRequests: githubFacts.pullRequests.length || githubFacts.performed.pullRequest,
-    mergedPullRequests: githubFacts.mergedPullRequests ?? 0,
+    mergedPullRequests: merged,
+    performedMergedPullRequests: Math.max(0, merged - triggeredMerged),
+    triggeredMergedPullRequests: triggeredMerged,
     reviews: githubFacts.performed.review,
     issues: githubFacts.performed.issue,
   } : null;
@@ -421,12 +427,19 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
   if (counts.github && (counts.github.mergedPullRequests || counts.github.pullRequests || counts.github.commits || counts.github.reviews || counts.github.issues)) {
     const github = counts.github;
     // Merged PRs are usually part of the performed pull-request set; state the
-    // merge inside that count instead of adding it as a second PR.
+    // merge inside that count instead of adding it as a second PR. Without a
+    // performed PR, keep an employee's own merge apart from someone else's
+    // merge of their PR.
     const pullRequests = github.pullRequests
       ? `worked on ${countPhrase(github.pullRequests, "pull request")}${github.mergedPullRequests ? ` (${github.mergedPullRequests} merged)` : ""}`
-      : github.mergedPullRequests ? `merged ${countPhrase(github.mergedPullRequests, "pull request")}` : "";
+      : "";
+    const mergeParts = github.pullRequests ? [] : [
+      github.performedMergedPullRequests ? `merged ${countPhrase(github.performedMergedPullRequests, "pull request")}` : "",
+      github.triggeredMergedPullRequests ? `had ${countPhrase(github.triggeredMergedPullRequests, "pull request")} merged` : "",
+    ];
     const parts = [
       pullRequests,
+      ...mergeParts,
       github.commits ? `pushed ${countPhrase(github.commits, "commit")}` : "",
       github.reviews ? `submitted ${countPhrase(github.reviews, "review")}` : "",
       github.issues ? `opened or updated ${countPhrase(github.issues, "issue")}` : "",

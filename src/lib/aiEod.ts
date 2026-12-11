@@ -255,6 +255,8 @@ export async function gatherEodProviderContext(input: {
         // and the performed event count is the fallback when no label exists.
         pullRequests: labels.length || activity.counts.performed.pull_request,
         mergedPullRequests: activity.counts.mergedPullRequests,
+        performedMergedPullRequests: activity.counts.performedMergedPullRequests,
+        triggeredMergedPullRequests: activity.counts.triggeredMergedPullRequests,
         reviews: activity.counts.performed.review,
         issues: activity.counts.performed.issue,
       };

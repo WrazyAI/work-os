@@ -40,6 +40,7 @@ import {
   emptyEodStructuredReport,
   eodCompositionIsComplete,
   eodSummaryIsCurrent,
+  eodSummarySignatureAfterLeadRefresh,
   mergeEodComposition,
   normalizeEodStructuredReport,
   normalizeLoomShareUrl,
@@ -504,14 +505,25 @@ async function persistDailyWorkspaceEod(
     // The scheduled analysis may refresh its suggestions and evidence until the
     // employee starts writing. Once they have, their evidence record is fixed.
     const refreshServerData = !hasComposition || current.evidence.length === 0;
-    const buildStructured = (base: EodStructuredReport, at: string): EodStructuredReport => ({
-      ...base,
-      suggestions: refreshServerData ? content.structured.suggestions : base.suggestions,
-      evidence: refreshServerData ? content.structured.evidence : base.evidence,
-      summaryLead: content.structured.summaryLead,
-      preparedAt: at,
-      source: base.source ?? options.source ?? "employee",
-    });
+    const buildStructured = (base: EodStructuredReport, at: string): EodStructuredReport => {
+      const nextLead = content.structured.summaryLead ?? null;
+      return {
+        ...base,
+        suggestions: refreshServerData ? content.structured.suggestions : base.suggestions,
+        evidence: refreshServerData ? content.structured.evidence : base.evidence,
+        summaryLead: nextLead,
+        // A changed counted lead makes the stored summary stale even when the
+        // employee's lines did not change.
+        summarySignature: eodSummarySignatureAfterLeadRefresh({
+          summary: base.summary,
+          summarySignature: base.summarySignature,
+          previousLead: base.summaryLead,
+          nextLead,
+        }),
+        preparedAt: at,
+        source: base.source ?? options.source ?? "employee",
+      };
+    };
     const structured = buildStructured(current, preparedAt);
     const composed = composeStructuredEodMarkdown(content.facts, structured);
     const saveDraft = (row: Json, nextStructured: EodStructuredReport, markdown: string, metrics: ReturnType<typeof composeStructuredEodMarkdown>["metrics"], at: string) =>

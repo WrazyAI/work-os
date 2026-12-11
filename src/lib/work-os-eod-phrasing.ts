@@ -65,6 +65,7 @@ const DOUBLES = new Set([
   "chat",
   "commit",
   "control",
+  "debug",
   "drop",
   "format",
   "log",

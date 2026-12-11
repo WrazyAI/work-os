@@ -263,7 +263,7 @@ test("an empty provider snapshot never becomes zero-activity copy", () => {
   assert.equal(buildEodOutcomeLead({
     workOutcomes: 0,
     projects: [],
-    github: { commits: 0, pullRequests: 0, mergedPullRequests: 0, reviews: 0, issues: 0 },
+    github: { commits: 0, pullRequests: 0, mergedPullRequests: 0, performedMergedPullRequests: 0, triggeredMergedPullRequests: 0, reviews: 0, issues: 0 },
     ghl: {
       total: 0,
       calls: 0,
@@ -299,6 +299,25 @@ test("a day with only recorded provider activity still leads with outcomes", () 
   const summary = parseEodMarkdown(sales.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
   assert.match(summary, /Handled 4 GHL actions: 3 calls \(2 outbound\), 1 email sent\./);
   assert.match(summary, /No task-level outcomes were recorded\./);
+});
+
+test("a merge performed by someone else is not stated as the employee's action", () => {
+  const base = {
+    workOutcomes: 0,
+    projects: [],
+    ghl: null,
+    reviewedIntervals: 0,
+  };
+  const triggered = buildEodOutcomeLead({
+    ...base,
+    github: { commits: 0, pullRequests: 0, mergedPullRequests: 1, performedMergedPullRequests: 0, triggeredMergedPullRequests: 1, reviews: 0, issues: 0 },
+  });
+  assert.equal(triggered, "On GitHub, had 1 pull request merged.");
+  const performed = buildEodOutcomeLead({
+    ...base,
+    github: { commits: 0, pullRequests: 0, mergedPullRequests: 1, performedMergedPullRequests: 1, triggeredMergedPullRequests: 0, reviews: 0, issues: 0 },
+  });
+  assert.equal(performed, "On GitHub, merged 1 pull request.");
 });
 
 test("a merged pull request is stated as merged, never as a generic update", () => {

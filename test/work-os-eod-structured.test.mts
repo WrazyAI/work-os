@@ -8,6 +8,7 @@ import {
   eodCompositionSignature,
   eodEvidenceCount,
   eodSummaryIsCurrent,
+  eodSummarySignatureAfterLeadRefresh,
   mergeEodComposition,
   normalizeEodStructuredReport,
   normalizeLoomShareUrl,
@@ -117,6 +118,27 @@ test("the fallback summary keeps the day's recorded outcome lead", () => {
   const lead = "Delivered 1 work outcome in Work OS. On GitHub, pushed 4 commits.";
   const summary = assembleEodSummary(structured, lead);
   assert.match(summary, /^Delivered 1 work outcome in Work OS\. On GitHub, pushed 4 commits\. Closed the Q4 supplier reconciliation/);
+});
+
+test("a changed counted lead invalidates the stored summary", () => {
+  assert.equal(eodSummarySignatureAfterLeadRefresh({
+    summary: "Finished the close.",
+    summarySignature: "abc123",
+    previousLead: "Delivered 1 work outcome.",
+    nextLead: "Delivered 2 work outcomes.",
+  }), null);
+  assert.equal(eodSummarySignatureAfterLeadRefresh({
+    summary: "Finished the close.",
+    summarySignature: "abc123",
+    previousLead: "Delivered 1 work outcome.",
+    nextLead: "Delivered 1 work outcome.",
+  }), "abc123");
+  assert.equal(eodSummarySignatureAfterLeadRefresh({
+    summary: "",
+    summarySignature: null,
+    previousLead: null,
+    nextLead: "Delivered 1 work outcome.",
+  }), null);
 });
 
 test("the prepared summary lead round-trips and survives a composition merge", () => {

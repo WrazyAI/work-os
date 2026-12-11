@@ -19,6 +19,7 @@ test("regular past forms add the right ending", () => {
   assert.equal(toCompletedOutcome("Open the pull request"), "Opened the pull request");
   assert.equal(toCompletedOutcome("Scan the inbox"), "Scanned the inbox");
   assert.equal(toCompletedOutcome("Transfer the files"), "Transferred the files");
+  assert.equal(toCompletedOutcome("Debug the login flow"), "Debugged the login flow");
 });
 
 test("irregular verbs keep their real past form", () => {

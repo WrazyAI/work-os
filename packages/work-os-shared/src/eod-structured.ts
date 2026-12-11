@@ -233,6 +233,24 @@ export function eodSummaryIsCurrent(value: Pick<EodStructuredReport, "summary" |
   return value.summarySignature === signature;
 }
 
+/** A stored summary is stale when the day's counted lead changes, even if the
+ * employee's lines did not. Clearing the signature forces a regeneration. */
+export function eodSummarySignatureAfterLeadRefresh(input: {
+  summary: unknown;
+  summarySignature: unknown;
+  previousLead: unknown;
+  nextLead: unknown;
+}): string | null {
+  const summary = cleanEodText(input.summary, EOD_MAX_SUMMARY_CHARS);
+  const signature = typeof input.summarySignature === "string" && input.summarySignature.trim()
+    ? input.summarySignature.trim().slice(0, 16_000)
+    : null;
+  if (!summary) return signature;
+  const previous = cleanEodText(input.previousLead, EOD_MAX_SUMMARY_CHARS) || null;
+  const next = cleanEodText(input.nextLead, EOD_MAX_SUMMARY_CHARS) || null;
+  return previous === next ? signature : null;
+}
+
 export function eodEvidenceCount(groups: EodEvidenceGroup[] | null | undefined): number {
   return (groups ?? []).reduce((total, group) => total + group.items.length, 0);
 }
