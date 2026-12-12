@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { apiRequestBlob } from "./api";
@@ -7,6 +7,18 @@ import { useModalScrollLock } from "./modalScrollLock";
 
 const clock = (value: string) => value.slice(11, 16) || "—";
 const altLabel = (item: EodScreenshotItem) => `Screenshot captured at ${clock(item.capturedAt)}${item.visibleApp ? ` in ${item.visibleApp}` : ""}`;
+
+function keepScreenshotFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
+  if (event.key !== "Tab") return;
+  const buttons = event.currentTarget.querySelectorAll<HTMLButtonElement>("button:not(:disabled)");
+  const first = buttons[0];
+  const last = buttons[buttons.length - 1];
+  if (!first || !last) return;
+  if (event.shiftKey ? document.activeElement === first : document.activeElement === last) {
+    event.preventDefault();
+    (event.shiftKey ? last : first).focus();
+  }
+}
 
 const blobUrls = new Map<string, Promise<string>>();
 function screenshotUrl(summaryId: string, size: "thumb" | "preview" | "full") {
@@ -44,11 +56,14 @@ export function ScreenshotImage({ summaryId, size, alt, className, srcOverride, 
 
 export type PreviewResolver = (summaryId: string, size: "thumb" | "preview" | "full") => string | null;
 
-export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: {
+export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, portalTarget }: {
   context: { processed: number; hours: EodScreenshotHour[] } | null;
   gallery: EodScreenshotGallery | null;
   limit?: number;
   resolveSrc?: PreviewResolver;
+  /** Inside a native dialog, previews must stay in its top layer instead of
+   * being portaled into the inert document behind it. */
+  portalTarget?: HTMLElement;
 }) {
   const viewable = gallery?.viewable ?? [];
   const recent = viewable.slice(-limit);
@@ -71,11 +86,16 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: 
 
   useEffect(() => {
     if (!gridOpen && !lightbox) return;
+    const closeOverlay = (event: Event) => {
+      event.preventDefault();
+      if (lightbox) closeLightbox();
+      else { setGridOpen(false); restoreFocusRef.current?.focus(); }
+    };
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") {
-        event.preventDefault();
-        if (lightbox) closeLightbox();
-        else { setGridOpen(false); restoreFocusRef.current?.focus?.(); }
+        // Inside the native Evidence dialog, cancel owns Escape. Closing from
+        // keydown too could remove this guard before the dialog's default runs.
+        if (!portalTarget) closeOverlay(event);
         return;
       }
       if (!lightbox || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
@@ -84,8 +104,12 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: 
       if (next >= 0 && next < viewable.length) setLightbox(viewable[next] ?? null);
     };
     document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [closeLightbox, gridOpen, lightbox, viewable]);
+    portalTarget?.addEventListener("cancel", closeOverlay);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      portalTarget?.removeEventListener("cancel", closeOverlay);
+    };
+  }, [closeLightbox, gridOpen, lightbox, portalTarget, viewable]);
 
   const hours = (gallery?.hours?.length ? gallery.hours : context?.hours) ?? [];
   const bySummaryId = new Map(viewable.map((item) => [item.summaryId, item]));
@@ -123,24 +147,24 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: 
       {gallery && gallery.unavailable > 0 ? ` · ${gallery.unavailable} unavailable` : ""}
     </small>
     {gridOpen && createPortal(
-      <div className="eod-shot-modal" role="dialog" aria-modal="true" aria-label="All screenshots for this day" onPointerDown={(event) => { if (event.target === event.currentTarget) { setGridOpen(false); restoreFocusRef.current?.focus?.(); } }}>
+      <div className="eod-shot-modal" role="dialog" aria-modal="true" aria-label="All screenshots for this day" onKeyDown={keepScreenshotFocus} onPointerDown={(event) => { if (event.target === event.currentTarget) { setGridOpen(false); restoreFocusRef.current?.focus?.(); } }}>
         <div className="eod-shot-modal-panel">
           <header>
             <strong>{viewable.length} screenshot{viewable.length === 1 ? "" : "s"} this day</strong>
             <button type="button" className="icon" aria-label="Close screenshots" autoFocus onClick={() => { setGridOpen(false); restoreFocusRef.current?.focus?.(); }}><X size={16} /></button>
           </header>
           <div className="eod-shot-grid">
-            {viewable.map((item) => <button key={item.summaryId} type="button" className="eod-shot-grid-item" onClick={(event) => openLightbox(item, event.currentTarget)}>
+            {viewable.map((item) => <button key={item.summaryId} type="button" className="eod-shot-grid-item" onClick={() => openLightbox(item, restoreFocusRef.current)}>
               <ScreenshotImage summaryId={item.summaryId} size="thumb" srcOverride={resolveSrc?.(item.summaryId, "thumb")} alt={altLabel(item)} className="eod-shot-grid-image" />
               <span><time>{clock(item.capturedAt)}</time>{item.visibleApp ? <small>{item.visibleApp}</small> : null}</span>
             </button>)}
           </div>
         </div>
       </div>,
-      document.body,
+      portalTarget ?? document.body,
     )}
     {lightbox && createPortal(
-      <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
+      <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onKeyDown={keepScreenshotFocus} onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
         <figure>
           <ScreenshotImage summaryId={lightbox.summaryId} size="preview" srcOverride={resolveSrc?.(lightbox.summaryId, "preview")} alt={altLabel(lightbox)} className="eod-shot-lightbox-image" />
           <figcaption><time>{clock(lightbox.capturedAt)}</time>{lightbox.visibleApp ? ` · ${lightbox.visibleApp}` : ""}{lightbox.summary ? ` — ${lightbox.summary}` : ""}</figcaption>
@@ -151,7 +175,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc }: 
           <button type="button" className="icon eod-shot-lightbox-close" aria-label="Close screenshot" autoFocus onClick={closeLightbox}><X size={16} /></button>
         </figure>
       </div>,
-      document.body,
+      portalTarget ?? document.body,
     )}
   </>;
 }

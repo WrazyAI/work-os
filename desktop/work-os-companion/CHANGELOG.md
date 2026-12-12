@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Submitted EODs open on a readable day summary, with work updates up front and evidence tucked behind labeled source icons.
+- Wrap up one question at a time. Otto starts the summary on Review, and Evidence opens from the right with tabs for each source.
 
 ## 0.5.65 — 2026-12-11
 

@@ -2,9 +2,6 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EodStructuredComposer } from "./EodStructuredComposer";
-import { eodCompositionSignature } from "./eodStructured";
-
-const submitTag = (html: string) => html.match(/<button[^>]*class="eod-structured-submit"[^>]*>/)?.[0] ?? "";
 
 const structured = {
   version: 1 as const,
@@ -45,66 +42,31 @@ const base = {
 };
 
 describe("EodStructuredComposer", () => {
-  it("shows the three sections and waits on entries", () => {
+  it("does not count the optional Loom editor as a recorded source", () => {
+    const markup = renderToStaticMarkup(createElement(EodStructuredComposer, {
+      ...base,
+      structured: { ...structured, evidence: [] },
+    }));
+    expect(markup).toContain("No recorded sources");
+  });
+
+  it("shows progress and the first question with one editable section", () => {
     const markup = renderToStaticMarkup(createElement(EodStructuredComposer, base));
-    expect(markup).toContain("Completed");
-    expect(markup).toContain("In progress");
-    expect(markup).toContain("Next");
-    expect(markup).toContain("Waiting on your entries");
-    expect(markup).toContain("Submit for review");
+    expect(markup).toContain("0 of 3 sections filled");
+    expect(markup).toContain("What did you finish today?");
+    expect(markup).toContain('aria-label="Completed line 1"');
+    expect(markup).not.toContain('aria-label="In progress line 1"');
     expect(markup).toContain('maxLength="240"');
-    expect(submitTag(markup)).toContain("disabled");
+    expect(markup).not.toContain("Submit for review");
   });
 
-  it("asks for a current summary before submitting", () => {
+  it("keeps a stale summary out of the guided draft", () => {
     const markup = renderToStaticMarkup(createElement(EodStructuredComposer, {
       ...base,
-      structured: { ...structured, completed: ["Shipped the handoff"], inProgress: ["Review is open"], next: ["Send the note"] },
+      structured: { ...structured, completed: ["Shipped the handoff"], inProgress: ["Review is open"], next: ["Send the note"], summary: "Old draft summary", summarySignature: "old" },
     }));
-    expect(markup).toContain("Ready to write");
-    expect(markup).toContain("Write the summary");
-    expect(markup).toContain("Submit writes the summary first.");
-    expect(submitTag(markup)).not.toContain("disabled");
-  });
-
-  it("renders stale, immutable evidence and an attached Loom", () => {
-    const markup = renderToStaticMarkup(createElement(EodStructuredComposer, {
-      ...base,
-      structured: {
-        ...structured,
-        completed: ["Shipped"],
-        inProgress: ["Review"],
-        next: ["Send"],
-        summary: "A finished day.",
-        summarySignature: "old",
-        loomUrl: "https://www.loom.com/share/0123456789abcdef0123456789abcdef",
-      },
-    }));
-    expect(markup).toContain("Refresh summary");
-    expect(markup).toContain("Recorded evidence");
-    expect(markup).toContain("Immutable");
-    expect(markup).toContain("Loom");
-    expect(markup).toContain("Submit for review");
-    expect(markup).toContain("Submit refreshes the summary first.");
-    expect(submitTag(markup)).not.toContain("disabled");
-  });
-
-  it("enables Submit only for a complete composition with a current summary", () => {
-    const completed = ["Shipped the handoff"];
-    const inProgress = ["Review is open"];
-    const next = ["Send the note"];
-    const markup = renderToStaticMarkup(createElement(EodStructuredComposer, {
-      ...base,
-      structured: {
-        ...structured,
-        completed,
-        inProgress,
-        next,
-        summary: "A finished day.",
-        summarySource: "otto",
-        summarySignature: eodCompositionSignature({ completed, inProgress, next }),
-      },
-    }));
-    expect(submitTag(markup)).not.toContain("disabled");
+    expect(markup).toContain("3 of 3 sections filled");
+    expect(markup).not.toContain("Old draft summary");
+    expect(markup).not.toContain("Submit for review");
   });
 });

@@ -91,6 +91,28 @@ describe("offline action replay", () => {
     expect(mockState.queue[0].body).toMatchObject({ revision: 1, successful_day_intent: "Latest draft" });
   });
 
+  it("collapses offline report autosaves to the latest composition", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+
+    await sendOrQueue("/api/work-os/reports/report-1", "PATCH", { structured: { completed: ["First draft"] } });
+    await sendOrQueue("/api/work-os/reports/report-1", "PATCH", { structured: { completed: ["Latest draft"] } });
+
+    expect(mockState.queue).toHaveLength(1);
+    expect(mockState.queue[0].body.structured).toEqual({ completed: ["Latest draft"] });
+  });
+
+  it("drops an older queued report draft when a newer online save succeeds", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => { throw new TypeError("offline"); }));
+    await sendOrQueue("/api/work-os/reports/report-1", "PATCH", { structured: { completed: ["Offline draft"] } });
+    expect(mockState.queue).toHaveLength(1);
+
+    Object.defineProperty(globalThis.navigator, "onLine", { configurable: true, value: true });
+    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ report: {} })));
+    await sendOrQueue("/api/work-os/reports/report-1", "PATCH", { structured: { completed: ["Newer draft"] } });
+
+    expect(mockState.queue).toEqual([]);
+  });
+
   it("clears a plan save that gave up retrying once a newer plan save succeeds", async () => {
     Object.defineProperty(globalThis.navigator, "onLine", { configurable: true, value: true });
     mockState.queue = [

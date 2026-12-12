@@ -904,6 +904,13 @@
       "summary": "Submitted EODs lead with the day summary and work updates. Employees and admins can open evidence by source.",
       "verification": "Work OS task 216c41b2-c370-454c-8716-80a5c85c1036. Focused companion tests passed. Chromium exercised employee and admin reports at 1440, 1024, and 390 px, including keyboard disclosures, local provider marks, reduced motion, enlarged text, receipt focus, and unobstructed admin controls. TestSprite did not start because of the workspace billing hold.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-guided-employee-eod",
+      "type": "feature",
+      "summary": "Wrap up one question at a time. Otto starts the summary on Review, and Evidence opens from the right with tabs for each source.",
+      "verification": "Work OS task b8560061-bf33-4009-a8a3-75c7c7373ba0. Companion Vitest 256 files / 2,251 tests, companion tsc, Work OS typecheck and focused route contracts passed. Rendered 1440 light, 1024 dark, and 390 reduced motion; verified the right-side drawer, provider tabs, keyboard return, nested screenshot Escape, summary retry, edit/regenerate, validation, and explicit submit with synthetic data. TestSprite was blocked by the workspace billing hold.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

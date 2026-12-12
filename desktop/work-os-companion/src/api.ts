@@ -440,7 +440,11 @@ export async function uploadTaskCompletionEvidence(
 /** Full-state saves: a newer PUT on the same path replaces the whole plan or
  * onboarding payload, so older queued copies are superseded by definition. */
 function isFullStateSave(path: string, method: string) {
-  return (path === "/api/work-os/me/plan" || path === "/api/work-os/me/onboarding") && method === "PUT";
+  if (method === "PUT") return path === "/api/work-os/me/plan" || path === "/api/work-os/me/onboarding";
+  // A structured EOD draft save carries the whole composition. Replaying an
+  // older queued draft after a newer one would silently revert the employee's
+  // latest lines and summary; submission has its own path and is never folded.
+  return method === "PATCH" && /^\/api\/work-os\/reports\/[^/]+$/.test(path);
 }
 
 export async function sendOrQueue(path: string, method: "POST" | "PUT" | "PATCH", body: Record<string, unknown>) {
@@ -456,18 +460,26 @@ export async function sendOrQueue(path: string, method: "POST" | "PUT" | "PATCH"
     attempts: 0,
     status: "pending",
   };
+  const fullState = isFullStateSave(path, method);
+  // Capture only the older copies that exist before this save starts. A newer
+  // draft may be queued while this request is in flight and must survive.
+  const superseded = fullState
+    ? new Set((await secureState.queue())
+      .filter((queued) => queued.path === path && queued.method === method)
+      .map((queued) => queued.id))
+    : null;
   try {
     const result = await apiRequest(path, {
       method,
       headers: { "Idempotency-Key": action.id },
       body: JSON.stringify(replaySafeBody),
     });
-    if (isFullStateSave(path, method)) {
-      // The server now holds this newer payload, so earlier copies that gave
-      // up retrying are stale; leaving them queued keeps reporting "needs
-      // attention" for work this save already replaced.
+    if (superseded) {
+      // The server now holds this newer payload, so earlier copies are stale.
+      // Leaving one queued keeps reporting "needs attention" for work this
+      // save already replaced, and replaying it would revert newer content.
       const queue = await secureState.queue();
-      const live = queue.filter((queued) => !(queued.path === path && queued.method === method && queued.status === "needs_attention"));
+      const live = queue.filter((queued) => !superseded.has(queued.id));
       if (live.length !== queue.length) await secureState.saveQueue(live);
     }
     return result;
