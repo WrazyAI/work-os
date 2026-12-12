@@ -915,10 +915,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.65",
-    "updateId": "employee-sidebar-pending-counts",
+    "version": "0.5.66",
+    "updateId": "companion-guided-employee-eod",
     "approvedBy": "operator",
-    "reason": "Operator requested merging the sidebar count outcomes and shipping an early 0.5.65 Nightly, then promoting the same version to Stable once the Nightly passes.",
-    "approvedAt": "2026-12-11"
+    "reason": "Operator requested merging and deploying the submitted EOD reader and guided employee EOD review, then promoting the same version to Stable once the Nightly passes.",
+    "approvedAt": "2026-12-12"
   }
 }
