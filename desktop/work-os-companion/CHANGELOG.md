@@ -25,6 +25,10 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.67 — 2026-12-12
+
+- In EOD Review, long report names trim cleanly inside the person column at narrower window widths instead of crossing the report excerpt.
+
 ## 0.5.66 — 2026-12-12
 
 - Submitted EODs open on a readable day summary, with work updates up front and evidence tucked behind labeled source icons.
