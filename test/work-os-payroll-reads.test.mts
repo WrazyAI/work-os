@@ -12,6 +12,169 @@ const reviewId = "94000000-0000-4000-8000-000000000001";
 const dayId = "94000000-0000-4000-8000-000000000002";
 const findingKey = "inactivity:0-600000";
 
+// Payroll approval lifecycle regression: live values and immutable receipts.
+// Uses the existing in-memory PGlite fixture and synthetic provider response.
+const lifecycleMinutes = (recommended: number) => ({
+  recorded: recommended + 5, eligibleTracked: recommended + 5, outside: 0,
+  break: 5, inactivity: 0, held: 0, manualExcluded: 0, recommended, approved: 0,
+});
+const lifecycleProvider = {
+  refreshProvider: async () => ({ complete: true, watermark: "2026-11-15T23:00:00Z",
+    verifiedAt: "2026-11-16T06:00:00Z", fingerprint: "provider-a", pages: 1 }),
+};
+const lifecycleCommand = { rowVersion: "0", analysisRevision: 2, sourceHash: "source-a", requestKey: "approve-lifecycle" };
+const lifecycleTotals = { ...lifecycleMinutes(90), recorded: 100, eligibleTracked: 100, break: 10 };
+
+async function seedApprovalLifecycle(f: Awaited<ReturnType<typeof payrollFixture>>) {
+  const { getPool } = await import("../src/lib/db/pool");
+  const { loadPayrollSourceToken } = await import("../src/lib/work-os-payroll-freshness");
+  const client = await getPool().connect();
+  let token: string;
+  try { token = await loadPayrollSourceToken(client, { organizationId: org, personId: person }); }
+  finally { client.release(); }
+  await f.db.query(`INSERT INTO work_payroll_reviews
+    (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,source_hash,totals,retention_expires_at)
+    VALUES ($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','ready',2,'source-a',$4::jsonb,'2099-12-31Z')`,
+  [reviewId, org, person, JSON.stringify(lifecycleTotals)]);
+  for (const revision of [1, 2]) {
+    await f.db.query(`INSERT INTO work_payroll_analysis_revisions
+      (organization_id,review_id,person_id,analysis_revision,source_hash,policy_version,as_of,input_manifest,citation_snapshot,source_token,resolved_policy)
+      VALUES ($1,$2,$3,$4,'source-a','v1','2026-11-16Z','{}','{}',$5,'{"providerFingerprint":"provider-a"}')`,
+    [org, reviewId, person, revision, token]);
+  }
+  // A previous analysis revision must not be rewritten on reopen.
+  for (const [revision, date, recommended, approved] of [
+    [1, "2026-11-02", 15, 15], [2, "2026-11-03", 60, 0], [2, "2026-11-04", 30, 0],
+  ] as const) {
+    const result = { date, minutes: { ...lifecycleMinutes(recommended), approved }, blockers: [] };
+    await f.db.query(`INSERT INTO work_payroll_days
+      (organization_id,review_id,person_id,analysis_revision,local_date,week,status,recommended_minutes,approved_minutes,source_hash,original_result,result)
+      VALUES ($1,$2,$3,$4,$5,1,'resolved',$6,$7,'source-a',$8::jsonb,$9::jsonb)`,
+    [org, reviewId, person, revision, date, recommended, approved,
+      JSON.stringify({ ...result, minutes: { ...result.minutes, approved: 0 } }), JSON.stringify(result)]);
+  }
+}
+
+async function storedLifecycleDays(f: Awaited<ReturnType<typeof payrollFixture>>) {
+  return (await f.db.query<{ analysis_revision: number; approved_minutes: number; recommended_minutes: number;
+    result: { minutes: ReturnType<typeof lifecycleMinutes> }; original_result: unknown }>(
+    `SELECT analysis_revision,approved_minutes,recommended_minutes,result,original_result FROM work_payroll_days
+      WHERE organization_id=$1 AND review_id=$2 ORDER BY analysis_revision,local_date`, [org, reviewId])).rows;
+}
+
+async function storedLifecycleReceipts(f: Awaited<ReturnType<typeof payrollFixture>>) {
+  return (await f.db.query(`SELECT * FROM work_payroll_approvals WHERE organization_id=$1 AND review_id=$2 ORDER BY revision`, [org, reviewId])).rows;
+}
+
+async function assertLiveLifecycle(approved: boolean) {
+  const { loadPayrollReview, listPayrollRoster, listPayrollAudits, listPayrollDays, loadPayrollDay } = await reads();
+  const live = await loadPayrollReview(adminAccess, reviewId);
+  assert.equal(live.status, approved ? "approved" : "reopened");
+  assert.equal(live.approval !== null, approved);
+  const expected = { ...lifecycleTotals, approved: approved ? 90 : 0 };
+  assert.deepEqual(live.totals, expected);
+  const roster = await listPayrollRoster(adminAccess, { payDate: "2026-11-16", cursor: null, limit: 50, recordsOnly: true });
+  assert.deepEqual(roster.items.find((row) => row.reviewId === reviewId)?.totals, expected);
+  const audits = await listPayrollAudits(adminAccess, { cursor: null, limit: 50 });
+  assert.deepEqual(audits.items.find((row) => row.reviewId === reviewId)?.totals, expected);
+  const days = await listPayrollDays(adminAccess, reviewId, { cursor: null, limit: 50 });
+  assert.equal(days.total, 2);
+  assert.deepEqual(days.items.map((day) => day.minutes), [60, 30].map((n) => ({ ...lifecycleMinutes(n), approved: approved ? n : 0 })));
+  for (const day of days.items) {
+    assert.ok(day.id);
+    assert.deepEqual((await loadPayrollDay(adminAccess, reviewId, day.id)).minutes, day.minutes);
+  }
+  return live;
+}
+
+test("approval and reopen synchronize active day and review totals without rewriting receipts or prior revisions", async () => {
+  const f = await payrollFixture();
+  try {
+    await seedApprovalLifecycle(f);
+    const { approvePayrollReview, reopenPayrollReview } = await import("../src/lib/work-os-payroll-approvals");
+    const { loadPayrollPrint } = await import("../src/lib/work-os-payroll-exports");
+    const initialDays = await storedLifecycleDays(f);
+    const receipt = await approvePayrollReview(adminAccess, reviewId, lifecycleCommand, lifecycleProvider);
+    const approved = await assertLiveLifecycle(true);
+    const approvedDays = await storedLifecycleDays(f);
+    assert.deepEqual(approvedDays.map((day) => day.approved_minutes), [15, 60, 30]);
+    assert.deepEqual(approvedDays.map((day) => day.result.minutes.approved), [15, 60, 30]);
+    assert.deepEqual(receipt.days.map((day) => day.minutes.approved), [60, 30]);
+    assert.equal(receipt.totals.approved, 90);
+    const receiptsBefore = await storedLifecycleReceipts(f);
+    assert.equal(receiptsBefore.length, 1);
+
+    // An invalid/stale command must not change live totals or receipts.
+    await assert.rejects(reopenPayrollReview(adminAccess, reviewId, {
+      ...approved.token, rowVersion: "0", requestKey: "stale-reopen", reason: "Synthetic stale token",
+    }), /changed/i);
+    await assertLiveLifecycle(true);
+    assert.deepEqual(await storedLifecycleReceipts(f), receiptsBefore);
+
+    const reopened = await reopenPayrollReview(adminAccess, reviewId, {
+      ...approved.token, requestKey: "reopen-lifecycle", reason: "Synthetic new evidence",
+    });
+    assert.equal(reopened.totals.approved, 0);
+    const reloaded = await assertLiveLifecycle(false);
+    assert.equal(Number(reloaded.token.rowVersion), Number(approved.token.rowVersion) + 1);
+    assert.equal(reloaded.token.analysisRevision, approved.token.analysisRevision);
+    assert.equal(reloaded.token.sourceHash, approved.token.sourceHash);
+    assert.equal(reloaded.retentionExpiresAt, approved.retentionExpiresAt);
+    const { rows: [stored] } = await f.db.query<{ totals: typeof lifecycleTotals; approved_minutes: number | null;
+      current_approval_id: string | null; approved_by: string | null; approved_at: unknown; approval_note: string | null }>(
+      "SELECT totals,approved_minutes,current_approval_id,approved_by,approved_at,approval_note FROM work_payroll_reviews WHERE id=$1", [reviewId]);
+    assert.deepEqual(stored.totals, lifecycleTotals);
+    assert.equal(stored.approved_minutes, null);
+    assert.equal(stored.current_approval_id, null);
+    assert.equal(stored.approved_by, null);
+    assert.equal(stored.approved_at, null);
+    assert.equal(stored.approval_note, null);
+    const reopenedDays = await storedLifecycleDays(f);
+    assert.deepEqual(reopenedDays, initialDays, "only active approval fields may change across approve/reopen");
+    assert.deepEqual(await storedLifecycleReceipts(f), receiptsBefore, "receipt bytes, hash and metadata must not change");
+    const printed = await loadPayrollPrint(adminAccess, receipt.id);
+    assert.equal(printed.snapshotHash, receipt.snapshotHash);
+    assert.deepEqual(printed.totals, receipt.totals);
+    assert.deepEqual(printed.days, receipt.days);
+
+    // Retrying the original key returns the historical receipt, not a new approval.
+    const retry = await approvePayrollReview(adminAccess, reviewId, lifecycleCommand, lifecycleProvider);
+    assert.equal(retry.id, receipt.id);
+    assert.equal(retry.snapshotHash, receipt.snapshotHash);
+    await assertLiveLifecycle(false);
+    assert.deepEqual(await storedLifecycleReceipts(f), receiptsBefore);
+    const audit = await f.db.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM work_audit_log WHERE organization_id=$1 AND target_id=$2 AND action='payroll.reopened'", [org, reviewId]);
+    assert.equal(audit.rows[0].n, 1);
+  } finally { await f.close(); }
+});
+
+test("legacy stale approval JSON and reopened day columns are projected correctly without any backfill", async () => {
+  const f = await payrollFixture();
+  try {
+    await seedApprovalLifecycle(f);
+    const { approvePayrollReview } = await import("../src/lib/work-os-payroll-approvals");
+    await approvePayrollReview(adminAccess, reviewId, lifecycleCommand, lifecycleProvider);
+    const receipts = await storedLifecycleReceipts(f);
+    // Recreate old approve behavior: day scalar set, JSON left at zero.
+    await f.db.query(`UPDATE work_payroll_days SET result=jsonb_set(result,'{minutes,approved}','0'::jsonb,true)
+      WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=2`, [org, reviewId]);
+    await assertLiveLifecycle(true);
+    // Recreate old reopen behavior: aggregate JSON and day scalar stay approved.
+    // This write is to a synthetic in-memory fixture only.
+    await f.db.query(`UPDATE work_payroll_reviews SET status='reopened',current_approval_id=NULL,
+      approved_minutes=NULL,approved_by=NULL,approved_at=NULL,approval_note=NULL,row_version=row_version+1 WHERE id=$1`, [reviewId]);
+    const staleDays = await storedLifecycleDays(f);
+    const rawBefore = await f.db.query("SELECT totals FROM work_payroll_reviews WHERE id=$1", [reviewId]);
+    assert.equal((rawBefore.rows[0] as { totals: { approved: number } }).totals.approved, 90);
+    assert.deepEqual(staleDays.map((day) => day.approved_minutes), [15, 60, 30]);
+    await assertLiveLifecycle(false);
+    assert.deepEqual(await storedLifecycleDays(f), staleDays);
+    assert.deepEqual((await f.db.query("SELECT totals FROM work_payroll_reviews WHERE id=$1", [reviewId])).rows, rawBefore.rows);
+    assert.deepEqual(await storedLifecycleReceipts(f), receipts);
+  } finally { await f.close(); }
+});
+
 async function seed(f: Awaited<ReturnType<typeof payrollFixture>>) {
   const day: PayrollDayResult = {
     id: null, scope: { organizationId: org, personId: person }, date: "2026-11-05", week: 1,

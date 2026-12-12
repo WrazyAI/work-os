@@ -240,7 +240,9 @@ export async function approvePayrollReview(access: WorkOsAccess, reviewId: strin
     if (!approval) throw new WorkOsConflictError("Payroll approval could not be recorded.", "payroll_approval_failed");
     await execSql(
       client,
-      `UPDATE work_payroll_days SET approved_minutes=recommended_minutes, updated_at=now()
+      `UPDATE work_payroll_days SET approved_minutes=recommended_minutes,
+      result=jsonb_set(result,'{minutes,approved}',to_jsonb(recommended_minutes),true),
+      updated_at=now()
       WHERE organization_id=$1 AND review_id=$2 AND analysis_revision=$3`,
       [scope.organizationId, reviewId, review.analysis_revision],
     );
@@ -284,13 +286,19 @@ export async function reopenPayrollReview(access: WorkOsAccess, reviewId: string
   if (!input.reason.trim()) throw new WorkOsValidationError("A reopen reason is required.");
   const scope = await reviewScope(access, reviewId);
   await payrollTransaction(scope, async (client) => {
-    const review = await loadPayrollReviewRow(client, scope, reviewId);
+    const review = await loadPayrollReviewRow(client, scope, reviewId, true);
     verifyCommand(review, input);
     if (String(review.status) !== "approved") throw new WorkOsConflictError("Only an approved payroll review can be reopened.", "payroll_not_approved");
     const expires = review.retention_expires_at instanceof Date ? review.retention_expires_at.getTime() : Date.parse(String(review.retention_expires_at ?? ""));
     if (Number.isFinite(expires) && expires <= Date.now()) throw new WorkOsConflictError("Payroll records for this period expired.", "payroll_expired");
+    // Clear only the live analysis revision; approval receipts are immutable.
+    await client.query(`UPDATE work_payroll_days SET approved_minutes=0,
+      result=jsonb_set(result,'{minutes,approved}','0'::jsonb,true), updated_at=now()
+      WHERE organization_id=$1 AND review_id=$2 AND person_id=$3 AND analysis_revision=$4`,
+    [scope.organizationId, reviewId, scope.personId, review.analysis_revision]);
     await client.query(`UPDATE work_payroll_reviews SET status='reopened', current_approval_id=NULL,
       approved_minutes=NULL, approved_by=NULL, approved_at=NULL, approval_note=NULL,
+      totals=jsonb_set(totals,'{approved}','0'::jsonb,true),
       retention_expires_at=greatest(retention_expires_at, pay_date + interval '30 days'),
       row_version=row_version+1, updated_at=now() WHERE organization_id=$1 AND id=$2`,
     [scope.organizationId, reviewId]);
