@@ -25,6 +25,11 @@ const totals = (value: unknown): PayrollTotals => {
     break: Number(row.break ?? 0), inactivity: Number(row.inactivity ?? 0), held: Number(row.held ?? 0),
     manualExcluded: Number(row.manualExcluded ?? 0), recommended: Number(row.recommended ?? 0), approved: Number(row.approved ?? 0) };
 };
+// Read-only projection also covers rows reopened before the write-side fix.
+// The active approval columns, not old JSON, determine approved minutes.
+const liveReviewTotals = `jsonb_set(r.totals,'{approved}',to_jsonb(CASE
+  WHEN r.status='approved' AND r.current_approval_id IS NOT NULL THEN coalesce(r.approved_minutes,0)
+  ELSE 0 END),true)`;
 function encodeCursor(value: unknown): string { return Buffer.from(JSON.stringify(value), "utf8").toString("base64url"); }
 function decodeCursor(value: string | null): { name?: string; id?: string; date?: string; key?: string } | null {
   if (!value) return null;
@@ -70,7 +75,7 @@ export async function listPayrollRoster(access: WorkOsAccess, filters: { payDate
       WHERE a.organization_id=p.organization_id AND a.person_id=p.id AND a.provider='worktivity'
         AND a.external_account_id=btrim(p.worktivity_employee_id) AND a.verified) AS mapped
     FROM work_people p LEFT JOIN LATERAL (
-      SELECT r.id,r.status,r.totals FROM work_payroll_reviews r
+      SELECT r.id,r.status,${liveReviewTotals} AS totals FROM work_payroll_reviews r
       WHERE r.organization_id=p.organization_id AND r.person_id=p.id
         AND r.pay_date=$2::date AND r.retention_expires_at > now() AND r.deleted_at IS NULL
       ORDER BY (r.status='approved') DESC, r.period_end DESC, r.period_start, r.updated_at DESC LIMIT 1
@@ -214,7 +219,7 @@ export async function listPayrollAudits(
   values.push(limit + 1);
   const rows = await queryRows<PayrollAuditQueryRow>(
     getPool(),
-    `SELECT r.id AS review_id,r.status,r.totals,r.analysis_revision,
+    `SELECT r.id AS review_id,r.status,${liveReviewTotals} AS totals,r.analysis_revision,
       r.pay_date::text AS pay_date,r.period_start::text AS period_start,r.period_end::text AS period_end,
       p.id AS person_id,p.display_name,p.active,
       (SELECT u.status FROM work_payroll_runs u
@@ -266,7 +271,13 @@ export async function listPayrollAudits(
   };
 }
 
-const dayColumns = `d.id,d.result,d.local_date::text,d.schedule_snapshot,
+// Older approvals set the day column but not its JSON; older reopens left the
+// day column set. Resolve both using the active parent in the same SQL read.
+const dayColumns = `d.id,jsonb_set(d.result,'{minutes,approved}',to_jsonb(CASE WHEN EXISTS (
+    SELECT 1 FROM work_payroll_reviews r WHERE r.organization_id=d.organization_id
+      AND r.id=d.review_id AND r.person_id=d.person_id AND r.analysis_revision=d.analysis_revision
+      AND r.status='approved' AND r.current_approval_id IS NOT NULL AND r.deleted_at IS NULL
+  ) THEN d.approved_minutes ELSE 0 END),true) AS result,d.local_date::text,d.schedule_snapshot,
   (SELECT count(*)::int FROM work_payroll_frame_findings f WHERE f.organization_id=d.organization_id
     AND f.review_id=d.review_id AND f.person_id=d.person_id AND f.analysis_revision=d.analysis_revision
     AND f.day_id=d.id) AS sampled_frames`;

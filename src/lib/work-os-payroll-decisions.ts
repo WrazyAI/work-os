@@ -158,7 +158,10 @@ export async function loadPayrollReview(access: WorkOsAccess, reviewId: string):
     return {
       id: String(review.id), scope, period,
       token: { rowVersion: String(review.row_version), analysisRevision: Number(review.analysis_revision), sourceHash: String(review.source_hash ?? "") },
-      status: String(status) as PayrollReview["status"], totals: totalsFromJson(review.totals),
+      status: String(status) as PayrollReview["status"],
+      // Older reopens left approved totals in JSON. Only a current approval counts.
+      totals: { ...totalsFromJson(review.totals),
+        approved: review.status === "approved" && approval ? Number(review.approved_minutes ?? 0) : 0 },
       blockers,
       briefs: briefs.map((brief: Row) => ({
         week: Number(brief.week) as 1 | 2, status: String(brief.status) as PayrollReview["briefs"][number]["status"],
