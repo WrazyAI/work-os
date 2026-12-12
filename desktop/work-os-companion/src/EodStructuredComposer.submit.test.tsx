@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act } from "react";
+import { act, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { EodStructuredComposer } from "./EodStructuredComposer";
@@ -34,7 +34,9 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-function render(onWriteSummary: ReturnType<typeof vi.fn>, onSubmit: ReturnType<typeof vi.fn>) {
+type ComposerProps = ComponentProps<typeof EodStructuredComposer>;
+
+function render(onWriteSummary: ComposerProps["onWriteSummary"], onSubmit: ComposerProps["onSubmit"]) {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const host = document.createElement("div");
   document.body.append(host);
@@ -52,7 +54,9 @@ const openReview = (host: HTMLElement) => press(host, "Review");
 const submitReport = (host: HTMLElement) => press(host, "Submit for review");
 
 it("opens the optional Loom editor directly from the draft rail", async () => {
-  const { host, root, onWriteSummary, onSubmit } = render(vi.fn(), vi.fn());
+  const onWriteSummary = vi.fn(async () => ({ source: "assembled" as const }));
+  const onSubmit = vi.fn(async () => "saved" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
   try {
     await act(async () => root.render(
       <EodStructuredComposer reportId="r-1" structured={structured}
