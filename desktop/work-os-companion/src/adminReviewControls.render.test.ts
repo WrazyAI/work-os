@@ -170,6 +170,19 @@ describe("review queue order", () => {
   });
 });
 
+describe("review queue person cell", () => {
+  it("caps the identity cell so a long report title ellipsizes instead of crossing the Report column", () => {
+    const css = readText(resolve(root, "src/admin/admin.css"));
+    const start = css.indexOf(".admin-person {");
+    expect(start).toBeGreaterThan(-1);
+    const block = css.slice(start, css.indexOf("}", start));
+    // The fixed five-track queue sizes the cell; an inline-flex identity that
+    // keeps its max-content width paints the subtitle over the next column.
+    expect(block).toContain("max-width: 100%");
+    expect(css).toMatch(/\.admin-person > span:not\(\.admin-avatar\) \{[^}]*min-width: 0/);
+  });
+});
+
 describe("review range control", () => {
   const renderRange = (from: string, to: string, initialOpen = false) => renderToStaticMarkup(createElement(ReportRangeControl, {
     from,

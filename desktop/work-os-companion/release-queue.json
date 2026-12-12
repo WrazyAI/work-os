@@ -911,14 +911,21 @@
       "summary": "Wrap up one question at a time. Otto starts the summary on Review, and Evidence opens from the right with tabs for each source.",
       "verification": "Work OS task b8560061-bf33-4009-a8a3-75c7c7373ba0. Companion Vitest 256 files / 2,251 tests, companion tsc, Work OS typecheck and focused route contracts passed. Rendered 1440 light, 1024 dark, and 390 reduced motion; verified the right-side drawer, provider tabs, keyboard return, nested screenshot Escape, summary retry, edit/regenerate, validation, and explicit submit with synthetic data. TestSprite was blocked by the workspace billing hold.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-queue-title-column-overlap",
+      "type": "fix",
+      "summary": "EOD Review report names trim inside the person column at narrower window widths instead of crossing the report excerpt.",
+      "verification": "Work OS task 4a1309ed-4539-4fed-9c3f-9d2ac969ce49. Measured the companion queue at 1024px: the person cell was 183px while its inline-flex identity stayed 238px wide and painted over the Report column; the bounded cell now caps at 155px, the subtitle ellipsizes, and the Report column stays clear. Focused review-queue Vitest 15/15, companion production build, work-os:typecheck, and the full Work OS suite (1,784 passed / 0 failed / 16 skipped) passed; rendered checks at 1440/1024/720/390 in light and dark.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.66",
-    "updateId": "companion-guided-employee-eod",
+    "version": "0.5.67",
+    "updateId": "eod-queue-title-column-overlap",
     "approvedBy": "operator",
-    "reason": "Operator requested merging and deploying the submitted EOD reader and guided employee EOD review, then promoting the same version to Stable once the Nightly passes.",
+    "reason": "Operator requested the EOD Review queue overlap fix ship to Stable, not only Nightly.",
     "approvedAt": "2026-12-12"
   }
 }

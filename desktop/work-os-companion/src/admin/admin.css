@@ -1349,6 +1349,14 @@ body:has(.admin-workspace) .notifications-card {
   align-items: center;
   gap: 10px;
   min-width: 0;
+  max-width: 100%;
+}
+
+/* The identity copy is a flex item with nowrap children. Give it an explicit
+   zero minimum so a bounded cell (the EOD queue's fixed tracks) shrinks it and
+   the subtitle ellipsizes instead of painting over the next column. */
+.admin-person > span:not(.admin-avatar) {
+  min-width: 0;
 }
 
 /* Two-line record cell without an avatar: the name on its own line, the muted
