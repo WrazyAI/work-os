@@ -96,16 +96,21 @@ function iso(value: Date | string | null | undefined): string | null {
 }
 
 type InboxCursor = {
+  version: 1 | 2;
   /** Recency key: the recap window end. Null only for legacy event-sequence
    * cursors issued before recency ordering. */
   time: string | null;
   sequence: bigint;
 };
 
-function encodeCursor(input: { time: Date | string; sequence: string | number | bigint }): string {
+function encodeRecencyCursor(input: { time: Date | string; sequence: string | number | bigint }): string {
   const time = iso(input.time);
   if (!time) throw new Error("recap cursor time is invalid");
   return Buffer.from(JSON.stringify({ v: 2, t: time, s: String(input.sequence) }), "utf8").toString("base64url");
+}
+
+function encodeLegacyCursor(sequence: string | number | bigint): string {
+  return Buffer.from(JSON.stringify({ v: 1, s: String(sequence) }), "utf8").toString("base64url");
 }
 
 const MAX_CURSOR_LENGTH = 256;
@@ -130,6 +135,7 @@ function decodeCursor(value: string | undefined): InboxCursor | null {
       throw new WorkOsValidationError("cursor is invalid");
     }
     return {
+      version: parsed.v,
       time: parsed.v === 2 ? new Date(parsed.t as string).toISOString() : null,
       sequence,
     };
@@ -332,7 +338,7 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
 } = {}): Promise<InboxPage> {
   requireAdmin(access);
   const limit = boundedLimit(input.limit);
-  let before = decodeCursor(input.cursor);
+  const before = decodeCursor(input.cursor);
   return transaction(async (client) => {
     const preference = await lockPreference(client, access);
     if (!preference) return emptyPage();
@@ -340,17 +346,7 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
     if (preference.active !== true || preference.activated_sequence === null) {
       return { ...emptyPage(), catchupPending: false };
     }
-    // Old clients may still hold an event-sequence cursor. Resolve that row's
-    // recency key so its next page continues at the same position in the new
-    // ordering instead of restarting or skipping.
-    if (before && before.time === null) {
-      const legacy = await client.query<{ recap_time: Date | string }>(`SELECT ${RECAP_RECENCY} AS recap_time
-        FROM work_recap_reviews r
-        WHERE r.organization_id = $1 AND r.event_sequence = $2`,
-      [access.organizationId, before.sequence.toString()]);
-      if (!legacy.rows[0]) throw new WorkOsValidationError("cursor is invalid");
-      before = { time: iso(legacy.rows[0].recap_time)!, sequence: before.sequence };
-    }
+    const legacyTraversal = before?.version === 1;
 
     const params = [access.organizationId, access.membershipId, access.ctx.user.id];
     const counts = await client.query<{ total: number | string; unread: number | string }>(`SELECT
@@ -358,19 +354,31 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
         count(*) FILTER (WHERE d.seen_at IS NULL)::int AS unread
       FROM ${VISIBLE_FROM}
       WHERE ${VISIBLE_WHERE}`, params);
-    const { rows } = await client.query<{
+    type InboxRow = {
       event_id: string; event_sequence: string | number | bigint; payload: ReviewedRecap;
-      seen_at: Date | string | null; listened_at: Date | string | null; recap_time: Date | string;
-    }>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at,
+      seen_at: Date | string | null; listened_at: Date | string | null; recap_time?: Date | string;
+    };
+    // A version-1 cursor belongs to the old approval-sequence traversal. Keep
+    // its ordering until it is exhausted; only a fresh read (or refresh)
+    // switches to recap recency.
+    const { rows } = legacyTraversal
+      ? await client.query<InboxRow>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at
+        FROM ${VISIBLE_FROM}
+        WHERE ${VISIBLE_WHERE}
+          AND ($4::bigint IS NULL OR r.event_sequence < $4::bigint)
+        ORDER BY r.event_sequence DESC
+        LIMIT $5`,
+      [...params, before === null ? null : before.sequence.toString(), limit + 1])
+      : await client.query<InboxRow>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at,
           ${RECAP_RECENCY} AS recap_time
-      FROM ${VISIBLE_FROM}
-      WHERE ${VISIBLE_WHERE}
-        AND ($4::timestamptz IS NULL
-          OR ${RECAP_RECENCY} < $4::timestamptz
-          OR (${RECAP_RECENCY} = $4::timestamptz AND r.event_sequence < $5::bigint))
-      ORDER BY ${RECAP_RECENCY} DESC, r.event_sequence DESC
-      LIMIT $6`,
-    [...params, before?.time ?? null, before === null ? null : before.sequence.toString(), limit + 1]);
+        FROM ${VISIBLE_FROM}
+        WHERE ${VISIBLE_WHERE}
+          AND ($4::timestamptz IS NULL
+            OR ${RECAP_RECENCY} < $4::timestamptz
+            OR (${RECAP_RECENCY} = $4::timestamptz AND r.event_sequence < $5::bigint))
+        ORDER BY ${RECAP_RECENCY} DESC, r.event_sequence DESC
+        LIMIT $6`,
+      [...params, before?.time ?? null, before === null ? null : before.sequence.toString(), limit + 1]);
 
     const hasMore = rows.length > limit;
     const visible = hasMore ? rows.slice(0, limit) : rows;
@@ -383,7 +391,11 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
     const last = visible[visible.length - 1];
     return {
       items,
-      nextCursor: hasMore && last ? encodeCursor({ time: last.recap_time, sequence: last.event_sequence }) : null,
+      nextCursor: hasMore && last
+        ? (legacyTraversal
+          ? encodeLegacyCursor(last.event_sequence)
+          : encodeRecencyCursor({ time: last.recap_time!, sequence: last.event_sequence }))
+        : null,
       total: Number(counts.rows[0]?.total ?? 0),
       asOf: new Date().toISOString(),
       coverage: COVERAGE,

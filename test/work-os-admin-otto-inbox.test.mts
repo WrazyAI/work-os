@@ -187,22 +187,22 @@ test("inbox_orders_by_recap_recency_not_employee_approval_order", async () => {
     const { initializeAdminOtto } = await preferences();
     const inbox = await service();
     await initializeAdminOtto(adminAccess);
+    const now = Date.now();
+    const olderStart = new Date(now - 3 * 60 * 60 * 1000).toISOString();
+    const newerStart = new Date(now - 2 * 60 * 60 * 1000).toISOString();
+    const newerEnd = new Date(now - 60 * 60 * 1000).toISOString();
     // The employee approved the newer recap first, then the older one. The
     // inbox must still put the newest recap window at the top.
-    const newerWindow = await seedInterval(f.db, {
-      windowStart: "2026-12-10T23:16:00.000Z", windowEnd: "2026-12-10T23:46:00.000Z",
-    });
-    const olderWindow = await seedInterval(f.db, {
-      windowStart: "2026-12-10T22:46:00.000Z", windowEnd: "2026-12-10T23:16:00.000Z",
-    });
+    const newerWindow = await seedInterval(f.db, { windowStart: newerStart, windowEnd: newerEnd });
+    const olderWindow = await seedInterval(f.db, { windowStart: olderStart, windowEnd: newerStart });
     const newer = await seedEvent(f.db, {
-      intervalId: newerWindow, reviewedAt: "2026-12-10T23:50:00.000Z",
-      windowStart: "2026-12-10T23:16:00.000Z", windowEnd: "2026-12-10T23:46:00.000Z",
+      intervalId: newerWindow, reviewedAt: new Date(now - 30 * 60 * 1000).toISOString(),
+      windowStart: newerStart, windowEnd: newerEnd,
       headline: "Newer window",
     });
     const older = await seedEvent(f.db, {
-      intervalId: olderWindow, reviewedAt: "2026-12-11T01:00:00.000Z",
-      windowStart: "2026-12-10T22:46:00.000Z", windowEnd: "2026-12-10T23:16:00.000Z",
+      intervalId: olderWindow, reviewedAt: new Date(now - 10 * 60 * 1000).toISOString(),
+      windowStart: olderStart, windowEnd: newerStart,
       headline: "Older window",
     });
 
@@ -214,6 +214,17 @@ test("inbox_orders_by_recap_recency_not_employee_approval_order", async () => {
     const second = await inbox.listAdminRecapInbox(adminAccess, { cursor: first.nextCursor!, limit: 1 });
     assert.deepEqual(second.items.map((item) => item.recap.eventId), [older]);
     assert.equal(second.nextCursor, null);
+
+    // An old approval-order cursor keeps its original traversal until the
+    // remaining rows are exhausted, rather than skipping the newer window.
+    const olderSequence = await f.db.query<{ event_sequence: string | number }>(
+      "select event_sequence from work_recap_reviews where id = $1", [older]);
+    const legacyCursor = Buffer.from(JSON.stringify({
+      v: 1, s: String(olderSequence.rows[0]!.event_sequence),
+    }), "utf8").toString("base64url");
+    const legacy = await inbox.listAdminRecapInbox(adminAccess, { cursor: legacyCursor, limit: 1 });
+    assert.deepEqual(legacy.items.map((item) => item.recap.eventId), [newer]);
+    assert.equal(legacy.nextCursor, null);
   } finally { await f.close(); }
 });
 

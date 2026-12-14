@@ -25,7 +25,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- Admin Otto lists reviewed recaps with the most recent recap first, even when employees approved older ones later.
+- Review recaps from newest to oldest, even when older recaps were approved later.
 
 ## 0.5.67 — 2026-12-12
 

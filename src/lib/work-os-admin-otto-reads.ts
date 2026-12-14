@@ -215,7 +215,8 @@ function decodeCursor(value: string | undefined, kind: CursorPayload["k"], scope
     if (!validInstant(parsed.o) || typeof parsed.i !== "string" || !parsed.i) {
       throw new WorkOsValidationError("cursor is invalid");
     }
-  } else if (!validInstant(parsed.o) || !validInstant(parsed.w) || typeof parsed.i !== "string" || !UUID.test(parsed.i)) {
+  } else if (!validInstant(parsed.o) || typeof parsed.i !== "string" || !UUID.test(parsed.i)
+    || (parsed.w !== undefined && !validInstant(parsed.w))) {
     throw new WorkOsValidationError("cursor is invalid");
   }
   return parsed as CursorPayload;
@@ -1130,7 +1131,7 @@ type RecapRow = {
   version: number | string | null;
 };
 
-async function recapPage(access: WorkOsAccess, rows: RecapRow[], scope: string, total: number, latest: boolean, hasMore: boolean): Promise<Page<ReviewedRecap>> {
+async function recapPage(access: WorkOsAccess, rows: RecapRow[], scope: string, total: number, latest: boolean, hasMore: boolean, legacyTraversal: boolean): Promise<Page<ReviewedRecap>> {
   const items: ReviewedRecap[] = [];
   for (const row of rows) {
     let recap = row.payload;
@@ -1142,7 +1143,7 @@ async function recapPage(access: WorkOsAccess, rows: RecapRow[], scope: string, 
     items,
     nextCursor: hasMore && last ? encodeCursor({
       v: 1, k: "recaps", s: scope,
-      w: iso(last.window_end)!,
+      ...(legacyTraversal ? {} : { w: iso(last.window_end)! }),
       o: iso(last.reviewed_at)!,
       i: String(last.interval_id),
     }) : null,
@@ -1164,6 +1165,10 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
   const afterWindow = typeof cursor?.w === "string" ? cursor.w : null;
   const afterReviewed = typeof cursor?.o === "string" ? cursor.o : null;
   const afterId = typeof cursor?.i === "string" ? cursor.i : null;
+  // A cursor without a window key belongs to the old review-time traversal.
+  // Keep its ordering and cursor format until it is exhausted; fresh reads
+  // use recap recency.
+  const legacyTraversal = cursor !== null && afterWindow === null;
   const personIds = windows.map((window) => window.personId);
   const timezones = windows.map((window) => window.timezone);
   const fromDates = windows.map((window) => window.from);
@@ -1179,12 +1184,16 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
         coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
           timestamptz '0001-01-01 00:00:00+00') AS reviewed_at,
         r.payload, r.version,
-        ${input.latest ? `row_number() OVER (
+        ${input.latest ? (legacyTraversal ? `row_number() OVER (
+          PARTITION BY i.person_id
+          ORDER BY coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end) DESC NULLS LAST,
+            coalesce(r.version, 1) DESC, i.id ASC
+        ) AS rank` : `row_number() OVER (
           PARTITION BY i.person_id
           ORDER BY i.window_end DESC NULLS LAST,
             coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end) DESC NULLS LAST,
             coalesce(r.version, 1) DESC, i.id ASC
-        ) AS rank` : "1 AS rank"}
+        ) AS rank`) : "1 AS rank"}
       FROM work_activity_intervals i
       LEFT JOIN LATERAL (
         SELECT rr.* FROM work_recap_reviews rr
@@ -1206,18 +1215,27 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
     SELECT count(*)::int AS total FROM eligible`, [access.organizationId, personIds, timezones, fromDates, throughDates]);
   const total = Number(count.rows[0]?.total ?? 0);
   if (!total) return emptyPage<ReviewedRecap>(input.latest ? LATEST_RECAP_COVERAGE : RECAP_COVERAGE);
-  const { rows } = await getPool().query<RecapRow>(`${candidates}
-    SELECT * FROM eligible e
-    WHERE $6::timestamptz IS NULL
-      OR e.window_end < $6::timestamptz
-      OR (e.window_end = $6::timestamptz AND e.reviewed_at < $7::timestamptz)
-      OR (e.window_end = $6::timestamptz AND e.reviewed_at = $7::timestamptz AND e.interval_id > $8::uuid)
-    ORDER BY e.window_end DESC, e.reviewed_at DESC NULLS LAST, e.interval_id ASC
-    LIMIT $9`,
-  [access.organizationId, personIds, timezones, fromDates, throughDates, afterWindow, afterReviewed, afterId, limit + 1]);
+  const { rows } = legacyTraversal
+    ? await getPool().query<RecapRow>(`${candidates}
+      SELECT * FROM eligible e
+      WHERE $6::timestamptz IS NULL
+        OR e.reviewed_at < $6::timestamptz
+        OR (e.reviewed_at = $6::timestamptz AND e.interval_id > $7::uuid)
+      ORDER BY e.reviewed_at DESC NULLS LAST, e.interval_id ASC
+      LIMIT $8`,
+    [access.organizationId, personIds, timezones, fromDates, throughDates, afterReviewed, afterId, limit + 1])
+    : await getPool().query<RecapRow>(`${candidates}
+      SELECT * FROM eligible e
+      WHERE $6::timestamptz IS NULL
+        OR e.window_end < $6::timestamptz
+        OR (e.window_end = $6::timestamptz AND e.reviewed_at < $7::timestamptz)
+        OR (e.window_end = $6::timestamptz AND e.reviewed_at = $7::timestamptz AND e.interval_id > $8::uuid)
+      ORDER BY e.window_end DESC, e.reviewed_at DESC NULLS LAST, e.interval_id ASC
+      LIMIT $9`,
+    [access.organizationId, personIds, timezones, fromDates, throughDates, afterWindow, afterReviewed, afterId, limit + 1]);
   const hasMore = rows.length > limit;
   const visible = hasMore ? rows.slice(0, limit) : rows;
-  return recapPage(access, visible, scope, total, input.latest, hasMore);
+  return recapPage(access, visible, scope, total, input.latest, hasMore, legacyTraversal);
 }
 
 /** Exact org-scoped detail lookup. An inferred, missing or foreign recap is

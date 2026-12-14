@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -910,12 +910,22 @@ test("recap_pages_terminate_on_the_final_page", async () => {
   try {
     await seedPerson(f.db, { id: personB, name: "Maria Chen" });
     const base = Date.parse("2026-10-01T00:00:00.000Z");
+    const seeded = new Map<string, { windowEnd: string; reviewedAt: string }>();
+    const intervalIds: string[] = [];
     for (let index = 0; index < 55; index += 1) {
-      await seedReviewedInterval(f.db, {
+      const reviewedAt = new Date(base + index * 3_600_000).toISOString();
+      // Deliberately break review-order correlation and repeat windows so the
+      // page boundary has to keep the full recency keyset, including ties.
+      const windowEnd = new Date(base + (index % 7) * 3_600_000).toISOString();
+      const intervalId = await seedReviewedInterval(f.db, {
         personId: personB,
-        reviewedAt: new Date(base + index * 3_600_000).toISOString(),
+        reviewedAt,
+        windowStart: new Date(Date.parse(windowEnd) - 1_800_000).toISOString(),
+        windowEnd,
         headline: `Recap ${index}`,
       });
+      seeded.set(intervalId, { windowEnd, reviewedAt });
+      intervalIds.push(intervalId);
     }
     const service = await reads();
     const windows = service.adminRecordWindows(
@@ -923,6 +933,12 @@ test("recap_pages_terminate_on_the_final_page", async () => {
       { from: "2026-10-01", through: "2026-10-31" },
       fixedNow,
     );
+    const expected = [...seeded.entries()]
+      .sort(([leftId, left], [rightId, right]) =>
+        right.windowEnd.localeCompare(left.windowEnd)
+        || right.reviewedAt.localeCompare(left.reviewedAt)
+        || leftId.localeCompare(rightId))
+      .map(([id]) => id);
     const historyFirst = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
     assert.equal(historyFirst.total, 55);
     assert.equal(historyFirst.items.length, 50);
@@ -932,6 +948,30 @@ test("recap_pages_terminate_on_the_final_page", async () => {
     });
     assert.equal(historySecond.items.length, 5);
     assert.equal(historySecond.nextCursor, null, "the final history page has no continuation");
+    const ordered = [...historyFirst.items, ...historySecond.items].map((recap: { intervalId: string }) => recap.intervalId);
+    assert.equal(new Set(ordered).size, 55, "no recap is dropped or duplicated across the recency boundary");
+    assert.deepEqual(ordered, expected, "pages join in recap recency order");
+
+    // A pre-recency cursor keeps the old review-time traversal and reaches the
+    // rows that followed its boundary (indices 5..54 would be page one there).
+    const scope = JSON.parse(Buffer.from(historyFirst.nextCursor!.split(".")[0]!, "base64url").toString("utf8")).s as string;
+    const legacyBoundary = intervalIds[5]!;
+    const legacyBody = Buffer.from(JSON.stringify({
+      v: 1, k: "recaps", s: scope,
+      o: seeded.get(legacyBoundary)!.reviewedAt,
+      i: legacyBoundary,
+    }), "utf8").toString("base64url");
+    const legacyKey = createHash("sha256")
+      .update("work-os-admin-otto-cursor:v1\0")
+      .update(process.env.DATABASE_URL!)
+      .digest();
+    const legacyCursor = `${legacyBody}.${createHmac("sha256", legacyKey).update(legacyBody).digest("base64url")}`;
+    const legacyPage = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: false, cursor: legacyCursor,
+    });
+    assert.deepEqual(legacyPage.items.map((recap: { intervalId: string }) => recap.intervalId),
+      intervalIds.slice(0, 5).reverse());
+    assert.equal(legacyPage.nextCursor, null);
   } finally { await f.close(); }
 });
 
