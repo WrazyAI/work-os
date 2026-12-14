@@ -2113,9 +2113,9 @@
   flex: 0 0 auto;
   place-items: center;
   overflow: hidden;
-  border: 1px solid #dfe6d6;
+  border: 1px solid var(--line);
   border-radius: 16px;
-  background: radial-gradient(120% 120% at 30% 20%, #f4f9ec 0%, #e8f0dd 100%);
+  background: var(--inset);
 }.suggestion-summary-figure .chat-mascot-mark,
 .suggestion-summary-figure .chat-mascot-art {
   display: block;
@@ -2212,7 +2212,7 @@
   padding: 1px 7px;
   border-radius: 999px;
   background: var(--inset);
-  color: #5f6358;
+  color: var(--muted);
   font-size: 10px;
   font-weight: 800;
   text-align: center;
@@ -2221,8 +2221,8 @@
   display: grid;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fffdf6;
-  box-shadow: 0 6px 20px rgba(23, 25, 20, 0.04);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-card);
 }.suggestion-card-head {
   display: flex;
   align-items: flex-start;
@@ -2236,8 +2236,8 @@
   flex: 0 0 auto;
   place-items: center;
   border-radius: 9px;
-  background: #eef3e7;
-  color: #5c8a2e;
+  background: var(--inset);
+  color: var(--signal-deep);
 }.suggestion-card-kind {
   display: block;
   color: var(--muted);
@@ -2258,21 +2258,21 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   white-space: nowrap;
-}.suggestion-status.waiting { background: #fff3d1; color: #8a5a00; }.suggestion-status.failed { background: #fbe7e3; color: #a03a30; }.suggestion-status.stale { background: #edf0ea; color: #5a6258; }.suggestion-quote {
+}.suggestion-status.waiting { background: var(--warning-soft); color: var(--warning-ink); }.suggestion-status.failed { background: var(--danger-soft); color: var(--danger); }.suggestion-status.stale { background: var(--inset); color: var(--muted); }.suggestion-quote {
   margin: 0 16px;
   padding: 9px 12px;
-  border-left: 3px solid #d8e6c6;
+  border-left: 3px solid color-mix(in srgb, var(--signal-deep) 38%, var(--line));
   border-radius: 0 8px 8px 0;
-  background: #f8faf4;
-  color: #4e5149;
+  background: var(--inset);
+  color: var(--ink-soft);
   font-size: 11.5px;
   line-height: 1.5;
-}.suggestion-fields { display: grid; gap: 4px; margin: 10px 16px 0; }.suggestion-fields div { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; border-top: 1px solid #edf0e8; font-size: 11px; }.suggestion-fields dt { color: var(--muted); }.suggestion-fields dd { margin: 0; color: var(--ink); font-weight: 650; text-align: right; }.suggestion-reason {
+}.suggestion-fields { display: grid; gap: 4px; margin: 10px 16px 0; }.suggestion-fields div { display: flex; justify-content: space-between; gap: 12px; padding-top: 4px; border-top: 1px solid var(--line); font-size: 11px; }.suggestion-fields dt { color: var(--muted); }.suggestion-fields dd { margin: 0; color: var(--ink); font-weight: 650; text-align: right; }.suggestion-reason {
   margin: 10px 16px 0;
   padding: 8px 10px;
   border-radius: 8px;
-  background: #fdf1ee;
-  color: #8c4a41;
+  background: var(--danger-soft);
+  color: var(--danger);
   font-size: 11px;
   line-height: 1.45;
 }.suggestion-card-foot {

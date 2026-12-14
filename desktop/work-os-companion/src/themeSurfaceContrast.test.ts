@@ -115,15 +115,46 @@ describe("page guide and tour", () => {
 describe("settings memory bands", () => {
   it("keeps the mascot tile and actions on theme surfaces", () => {
     const tile = rule(workspace, ".memory-summary-figure");
+    const suggestionTile = rule(workspace, ".suggestion-summary-figure");
     const view = rule(workspace, ".memory-summary-view");
     const suggestion = rule(workspace, ".suggestion-summary-view");
     const primary = rule(workspace, ".suggestion-card-actions button.primary");
     expect(tile).toContain("var(--inset)");
     expect(tile).not.toContain("radial-gradient");
+    expect(suggestionTile).toContain("border: 1px solid var(--line)");
+    expect(suggestionTile).toContain("background: var(--inset)");
+    expect(suggestionTile).not.toContain("radial-gradient");
     for (const body of [view, suggestion, primary]) {
       expect(body).toContain("background: var(--ink)");
       expect(body).toContain("color: var(--white)");
       expect(body).not.toMatch(/#263026|#f7fbf5/);
+    }
+  });
+
+  it("keeps suggestion review cards, quotes, fields, and statuses on the active material", () => {
+    expect(rule(workspace, ".suggestion-card")).toContain("background: var(--surface-raised)");
+    expect(rule(workspace, ".suggestion-card")).not.toMatch(/#fffdf6/i);
+    expect(rule(workspace, ".suggestion-quote")).toContain("background: var(--inset)");
+    expect(rule(workspace, ".suggestion-quote")).toContain("color: var(--ink-soft)");
+    expect(rule(workspace, ".suggestion-fields div")).toContain("border-top: 1px solid var(--line)");
+    expect(rule(workspace, ".suggestion-fields dd")).toContain("color: var(--ink)");
+    expect(rule(workspace, ".suggestion-card-foot small")).toContain("color: var(--muted)");
+    expect(rule(workspace, ".suggestion-status.waiting")).toContain("background: var(--warning-soft)");
+    expect(rule(workspace, ".suggestion-status.waiting")).toContain("color: var(--warning-ink)");
+    expect(rule(workspace, ".suggestion-status.failed")).toContain("background: var(--danger-soft)");
+    expect(rule(workspace, ".suggestion-status.failed")).toContain("color: var(--danger)");
+    expect(rule(workspace, ".suggestion-status.stale")).toContain("background: var(--inset)");
+    expect(rule(workspace, ".suggestion-status.stale")).toContain("color: var(--muted)");
+    expect(rule(workspace, ".suggestion-reason")).toContain("background: var(--danger-soft)");
+    expect(rule(workspace, ".suggestion-reason")).toContain("color: var(--danger)");
+    expect(rule(workspace, ".suggestion-card-icon")).toContain("background: var(--inset)");
+    expect(rule(workspace, ".suggestion-card-icon")).toContain("color: var(--signal-deep)");
+    expect(rule(workspace, ".suggestion-group-head span")).toContain("color: var(--muted)");
+    const start = workspace.indexOf(".suggestion-summary {");
+    const end = workspace.indexOf("}/* ── EOD start", start);
+    const block = workspace.slice(start, end);
+    for (const lightOnly of ["#dfe6d6", "#f4f9ec", "#e8f0dd", "#5f6358", "#fffdf6", "#eef3e7", "#5c8a2e", "#fff3d1", "#8a5a00", "#fbe7e3", "#a03a30", "#edf0ea", "#5a6258", "#d8e6c6", "#f8faf4", "#4e5149", "#edf0e8", "#fdf1ee", "#8c4a41"]) {
+      expect(block, `${lightOnly} must not survive in the suggestion surfaces`).not.toContain(lightOnly);
     }
   });
 });

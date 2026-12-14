@@ -918,6 +918,13 @@
       "summary": "EOD Review report names trim inside the person column at narrower window widths instead of crossing the report excerpt.",
       "verification": "Work OS task 4a1309ed-4539-4fed-9c3f-9d2ac969ce49. Measured the companion queue at 1024px: the person cell was 183px while its inline-flex identity stayed 238px wide and painted over the Report column; the bounded cell now caps at 155px, the subtitle ellipsizes, and the Report column stays clear. Focused review-queue Vitest 15/15, companion production build, work-os:typecheck, and the full Work OS suite (1,784 passed / 0 failed / 16 skipped) passed; rendered checks at 1440/1024/720/390 in light and dark.",
       "macosSpecific": false
+    },
+    {
+      "id": "suggestion-review-material-contrast",
+      "type": "fix",
+      "summary": "The Suggestions waiting for review cards stay readable in dark mode instead of washing out on a light card.",
+      "verification": "Work OS task b852a82b-10be-413c-8f76-9557e7b25139. Focused companion Vitest 5 files / 112 tests passed, including new theme contrast assertions; companion tsc and work-os:typecheck passed. Playwright rendered the Settings band and Suggestion review modal in dark and light at 1024px and 390px: cards use the raised theme surface, all text/status/quote contrast measured 5.5:1 to 10:1, no page errors or horizontal overflow, Escape returned focus to Review.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

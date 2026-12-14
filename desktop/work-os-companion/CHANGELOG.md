@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- The suggestions waiting for review now stay readable in dark mode.
+
 ## 0.5.67 — 2026-12-12
 
 - In EOD Review, long report names trim cleanly inside the person column at narrower window widths instead of crossing the report excerpt.
