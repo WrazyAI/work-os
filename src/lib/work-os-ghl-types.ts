@@ -76,3 +76,10 @@ export interface GhlCoverage {
   scanned: number;
   capped: boolean;
 }
+
+/** Current-state reference labels used when normalizing GHL evidence. Maps are
+ * keyed by provider id; empty/omitted maps never block normalization. */
+export interface GhlNormalizeReferences {
+  pipelines?: Map<string, { name: string; stages: Map<string, string> }>;
+  contacts?: Map<string, { displayName: string; assignedTo: string | null }>;
+}
