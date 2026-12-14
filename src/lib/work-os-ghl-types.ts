@@ -48,6 +48,9 @@ export interface GhlRecord {
   durationSeconds: number | null;
   /** Short reason for the relation decision, safe to show internally. */
   basis: string;
+  /** Safe, typed fields that describe the record (for example opportunity
+   * value/stage). Never contains message bodies, credentials, or raw payloads. */
+  details?: Record<string, unknown>;
   /** True for a current-state observation rather than a proven occurrence. */
   snapshot: boolean;
 }

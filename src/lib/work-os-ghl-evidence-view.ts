@@ -48,7 +48,19 @@ export function ghlEvidenceRow(
   const assigneeLabels = [...new Set(assigneeIds
     .map((id) => assigneePeople?.get(id.trim())?.displayName?.trim() ?? null)
     .filter((name): name is string => !!name))];
+  const detailFields = {
+    ...(ghl.contactId !== undefined ? { contactId: ghl.contactId } : {}),
+    ...(ghl.pipelineId !== undefined ? { pipelineId: ghl.pipelineId } : {}),
+    ...(ghl.stageId !== undefined ? { stageId: ghl.stageId } : {}),
+    ...(ghl.pipelineName !== undefined ? { pipelineName: ghl.pipelineName } : {}),
+    ...(ghl.stageName !== undefined ? { stageName: ghl.stageName } : {}),
+    ...(ghl.value !== undefined ? { value: ghl.value } : {}),
+    ...(ghl.lostReasonId !== undefined ? { lostReasonId: ghl.lostReasonId } : {}),
+    ...(ghl.forecastProbability !== undefined ? { forecastProbability: ghl.forecastProbability } : {}),
+    ...(ghl.forecastExpectedCloseDate !== undefined ? { forecastExpectedCloseDate: ghl.forecastExpectedCloseDate } : {}),
+  };
   const safeGhl = {
+    ...detailFields,
     kind: ghl.kind,
     action: ghl.action,
     relation,
@@ -84,6 +96,7 @@ export function ghlEvidenceRow(
       screenshot: null,
     },
     ghl: {
+      ...detailFields,
       eventId: String(row.id),
       relation,
       // The record's own classification decides what the action was; a mapped

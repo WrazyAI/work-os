@@ -105,6 +105,7 @@ function eventMetadata(scope: GhlScope, record: GhlRecord, relation: GhlRelation
   return {
     actor: { id: record.actorId, login: null },
     ghl: {
+      ...(record.details ?? {}),
       kind: record.kind,
       action: record.action,
       objectId: record.objectId,
