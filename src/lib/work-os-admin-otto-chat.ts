@@ -1867,15 +1867,26 @@ export async function executeAdminOttoChat(
       if (!step.intent) continue;
       if (step.intent.target.kind === "context") {
         const resolvedIds = thread?.resolved_person_ids ?? [];
-        const carried: Target | null = priorTarget
-          ?? (resolvedIds.length ? { kind: "ids", ids: resolvedIds } : null)
-          ?? firstPlanTarget;
+        let carried: Target | null = priorTarget
+          ?? (resolvedIds.length ? { kind: "ids", ids: resolvedIds } : null);
+        if (!carried && thread) {
+          const last = threadIntent(thread.last_intent);
+          if (last?.target.kind === "team") {
+            carried = { kind: "team" };
+          } else if (last) {
+            const lastResolution = await resolveTargetRequest(access, last.target);
+            if (!lastResolution.ambiguous.length && !lastResolution.missing.length && lastResolution.people.length) {
+              carried = { kind: "ids", ids: lastResolution.people.map((person) => person.id) };
+            }
+          }
+        }
+        if (!carried) carried = firstPlanTarget;
         if (!carried) throw new WorkOsValidationError("Name the people for this request.");
         step.intent = { ...step.intent, target: carried };
         priorTarget = carried;
-      } else {
-        priorTarget = step.intent.target;
+        continue;
       }
+      priorTarget = step.intent.target;
       if (step.intent.target.kind === "names"
         && step.intent.target.names.some((name) => !nameAuthorizedForRead(name, request.text, context))) {
         throw new WorkOsValidationError("Name the people you want included in this request.");
@@ -1889,6 +1900,45 @@ export async function executeAdminOttoChat(
     }
     const workflow = await startOttoWorkflow(access, request.requestId, request.text, interpretation.steps,
       adminOttoWorkflowDeps(access, now, deps));
+    if (!subject) {
+      const readSteps = interpretation.steps.filter((step) => step.intent);
+      if (readSteps.length) {
+        const firstIntent = readSteps[0]!.intent!;
+        let team = false;
+        let ambiguous = false;
+        const personIds: string[] = [];
+        for (const step of readSteps) {
+          const target = step.intent!.target;
+          if (target.kind === "team") {
+            team = true;
+            continue;
+          }
+          if (target.kind === "context") {
+            ambiguous = true;
+            break;
+          }
+          const resolution = await resolveTargetRequest(access, target);
+          if (resolution.ambiguous.length || resolution.missing.length || !resolution.people.length) {
+            ambiguous = true;
+            break;
+          }
+          for (const person of resolution.people) {
+            if (!personIds.includes(person.id)) personIds.push(person.id);
+          }
+        }
+        if (!ambiguous && (team || personIds.length)) {
+          subject = team
+            ? { intent: { ...firstIntent, target: { kind: "team" } }, personIds: [], pending: null }
+            : { intent: { ...firstIntent, target: { kind: "ids", ids: personIds } }, personIds, pending: null };
+        } else {
+          subject = {
+            intent: { ...firstIntent, target: { kind: "context" } },
+            personIds: [],
+            pending: null,
+          };
+        }
+      }
+    }
     await recheckAfterRead(access, deps);
     return persistExecution(access, thread, request, {
       read: null, refs: { v: 1, kind: "workflow", workflowId: workflow.id }, workflow, subject,

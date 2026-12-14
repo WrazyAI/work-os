@@ -896,12 +896,24 @@ type ScreenshotEvidenceRow = {
   domain: string | null;
 };
 
+function relatedTermPatterns(terms: string[]): string[] {
+  return terms.map((term) => {
+    const escaped = term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return `(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`;
+  });
+}
+
 async function listRelatedScreenshotRecords(
   access: WorkOsAccess,
   source: EvidenceSource,
   windows: LocalWindow[],
 ): Promise<{ items: WorkRecord[]; coverage: string[] }> {
-  const terms = source === "worktivity" ? null : EVIDENCE_RELATED_TERMS[source];
+  const patterns = source === "worktivity" ? null : relatedTermPatterns(EVIDENCE_RELATED_TERMS[source]);
+  // Neutral summary text intentionally outlives raw-image retention: the
+  // retention sweep removes encrypted bytes and marks deleted_at while keeping
+  // the summary, exactly as reviewed recap text does. This read never touches
+  // raw image bytes or storage paths, so deleted/expired raw frames with a
+  // retained summary remain usable as supporting context.
   const { rows } = await getPool().query<ScreenshotEvidenceRow>(`
     with windows as (
       select * from unnest($2::uuid[], $3::text[], $4::date[], $5::date[], $6::timestamptz[], $7::timestamptz[])
@@ -931,21 +943,20 @@ async function listRelatedScreenshotRecords(
         and s.processing_status = 'processed'
         and nullif(btrim(s.summary), '') is not null
         and ($8::text[] is null or exists (
-          select 1 from unnest($8::text[]) as term
+          select 1 from unnest($8::text[]) as pattern
           where lower(concat_ws(' ', s.summary,
             coalesce(s.visible_context->>'visibleApp', ''),
             coalesce(s.visible_context->>'workContext', ''),
             coalesce(s.visible_context->>'possibleTaskReference', ''),
             coalesce(e.metadata->>'app', ''),
             coalesce(e.metadata->>'domain', ''),
-            coalesce(e.title, ''))) like '%' || term || '%'
+            coalesce(e.title, ''))) ~ pattern
         ))
     )
     select * from matched order by occurred_at desc, summary_id asc limit $9`,
   [access.organizationId, windows.map((w) => w.personId), windows.map((w) => w.timezone),
     windows.map((w) => w.from), windows.map((w) => w.through), windows.map((w) => w.startAt ?? null),
-    windows.map((w) => w.endAt ?? null), terms ? terms.map((term) => term.toLowerCase()) : null,
-    RELATED_EVIDENCE_LIMIT + 1]);
+    windows.map((w) => w.endAt ?? null), patterns, RELATED_EVIDENCE_LIMIT + 1]);
   const coverage: string[] = [];
   if (rows.length > RELATED_EVIDENCE_LIMIT) {
     coverage.push(`Only the most recent ${RELATED_EVIDENCE_LIMIT} related screenshot summaries are available in this read; narrow the date range for more.`);
@@ -1090,7 +1101,7 @@ async function listProviderRecords(
   let relatedItems: WorkRecord[] = [];
   if (source !== "worktivity") {
     const related = await listAdminOttoRecords(access, {
-      windows, queries: EVIDENCE_RELATED_TERMS[source], limit: RELATED_EVIDENCE_LIMIT,
+      windows, patterns: relatedTermPatterns(EVIDENCE_RELATED_TERMS[source]), limit: RELATED_EVIDENCE_LIMIT,
     });
     relatedItems = related.items;
     if (related.total > related.items.length) {
@@ -1151,16 +1162,19 @@ function normalizeRecordQuery(value: string | null | undefined): string | null {
   return escapeLike(text);
 }
 
-function normalizeRecordQueries(query: string | null | undefined, queries: string[] | undefined): string[] | null {
-  const terms: string[] = [];
-  for (const value of [query ?? null, ...(queries ?? [])]) {
-    if (value === null || value === undefined) continue;
-    if (typeof value !== "string") throw new WorkOsValidationError("q must be text");
-    const normalized = normalizeRecordQuery(value);
-    if (normalized && !terms.includes(normalized)) terms.push(normalized);
+function normalizeRecordPatterns(patterns: string[] | undefined): string[] | null {
+  if (patterns === undefined) return null;
+  if (!Array.isArray(patterns) || patterns.length > 10) {
+    throw new WorkOsValidationError("At most 10 related-evidence patterns are allowed");
   }
-  if (terms.length > 10) throw new WorkOsValidationError("At most 10 search terms are allowed");
-  return terms.length ? terms : null;
+  const result: string[] = [];
+  for (const pattern of patterns) {
+    if (typeof pattern !== "string" || !pattern.trim() || pattern.length > 300) {
+      throw new WorkOsValidationError("related-evidence patterns must be non-empty strings");
+    }
+    if (!result.includes(pattern)) result.push(pattern);
+  }
+  return result.length ? result : null;
 }
 
 /** One reviewed-record text for persisted and lazy recap paths: the immutable
@@ -1186,26 +1200,28 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
   windows: LocalWindow[]; cursor?: string; sources?: WorkRecord["source"][];
   /** Case-insensitive substring over the projected record text. */
   query?: string | null;
-  /** Internal multi-term text search used for related evidence matches. */
-  queries?: string[];
+  /** Internal whole-word regex patterns used for related evidence matches. */
+  patterns?: string[];
   limit?: number;
 }): Promise<Page<WorkRecord>> {
   requireAdmin(access);
   const windows = await validateWindows(access, input.windows);
   if (input.sources?.some(isOttoEvidenceSource)) {
     const source = input.sources[0];
-    if (input.sources.length !== 1 || !isOttoEvidenceSource(source) || input.query?.trim() || input.queries?.length) {
+    if (input.sources.length !== 1 || !isOttoEvidenceSource(source) || input.query?.trim() || input.patterns?.length) {
       throw new WorkOsValidationError("Read one evidence provider at a time without a text filter.");
     }
     return listProviderRecords(access, source, windows, input.cursor);
   }
   const sources = normalizeRecordSources(input.sources);
-  const queryTerms = normalizeRecordQueries(input.query, input.queries);
+  const query = normalizeRecordQuery(input.query);
+  const patterns = normalizeRecordPatterns(input.patterns);
   const scope = scopeHash({
     kind: "records", organizationId: access.organizationId, windows,
     ...(sources ? { sources } : {}),
     // A page of one search must never continue into another search's rows.
-    ...(queryTerms ? { query: queryTerms.length === 1 ? queryTerms[0] : queryTerms } : {}),
+    ...(query ? { query } : {}),
+    ...(patterns ? { patterns } : {}),
   });
   const cursor = decodeCursor(input.cursor, "records", scope);
   const afterOccurred = typeof cursor?.o === "string" ? cursor.o : null;
@@ -1359,15 +1375,17 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
     ? [...RECORD_COVERAGE, `Sources: ${sources.join(", ")}.`]
     : RECORD_COVERAGE;
   const matchPredicate = `(
-    $8::text[] IS NULL OR EXISTS (
-      SELECT 1 FROM unnest($8::text[]) AS search_term
-      WHERE r.text ILIKE '%' || search_term || '%'
+    $8::text IS NULL OR r.text ILIKE '%' || $8 || '%'
+  ) AND (
+    $9::text[] IS NULL OR EXISTS (
+      SELECT 1 FROM unnest($9::text[]) AS pattern
+      WHERE r.text ~* pattern
     )
-  ) AND ($9::text[] IS NULL OR r.source = ANY($9::text[]))`;
+  ) AND ($10::text[] IS NULL OR r.source = ANY($10::text[]))`;
   const count = await getPool().query<{ total: number | string }>(`${records}
     SELECT count(*)::int AS total FROM projected r
     WHERE ${matchPredicate}`,
-  [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts, queryTerms, sources]);
+  [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts, query, patterns, sources]);
   const total = Number(count.rows[0]?.total ?? 0);
   if (!total) return emptyPage<WorkRecord>(coverage);
   // The text predicate reads the projection itself, so a search never reaches
@@ -1376,13 +1394,13 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
   const { rows } = await getPool().query<RecordRow>(`${records}
     SELECT * FROM projected r
     WHERE ${matchPredicate}
-      AND ($10::timestamptz IS NULL
-        OR r.occurred_key < $10::timestamptz
-        OR (r.occurred_key = $10::timestamptz AND r.record_id > $11::text))
+      AND ($11::timestamptz IS NULL
+        OR r.occurred_key < $11::timestamptz
+        OR (r.occurred_key = $11::timestamptz AND r.record_id > $12::text))
     ORDER BY r.occurred_key DESC, r.record_id ASC
-    LIMIT $12`,
+    LIMIT $13`,
   [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts,
-    queryTerms, sources, afterOccurred, afterId, limit + 1]);
+    query, patterns, sources, afterOccurred, afterId, limit + 1]);
   const hasMore = rows.length > limit;
   const visible = hasMore ? rows.slice(0, limit) : rows;
   const items: WorkRecord[] = [];

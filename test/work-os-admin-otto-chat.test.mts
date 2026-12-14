@@ -529,6 +529,9 @@ test("ghl_evidence_includes_related_screenshot_summaries_and_records", async () 
     await seedCheckIn(f.db, personC, {
       text: "Drafted managed agents in GHL", at: "2026-12-14T11:00:00.000Z",
     });
+    await seedCheckIn(f.db, personC, {
+      text: "Highlighted the report for review", at: "2026-12-14T12:00:00.000Z",
+    });
     const service = await chat();
     const now = () => new Date("2026-12-14T18:42:00.000Z");
     const access = { ...adminAccess, featureFlags: { ...adminAccess.featureFlags, ghl_evidence: true } };
@@ -664,6 +667,138 @@ test("a_conversation_resolved_full_name_is_authorized_by_the_first_name_written"
     const tasks = expectKind(second.workflow!.steps[0]!.result ?? null, "tasks");
     assert.equal(tasks.page.total, 1);
     assert.equal(tasks.people[0]?.displayName, "David Z");
+  } finally { await f.close(); }
+});
+
+test("multi_step_context_steps_reuse_the_previous_team_subject", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "Alex Rivera", timezone: "UTC" });
+    await seedPerson(f.db, { id: personC, name: "David Okafor", timezone: "UTC" });
+    await seedEod(f.db, personA, {
+      reportDate: "2026-10-22", submittedAt: "2026-10-22T17:00:00.000Z", text: "Alex EOD.",
+    });
+    const service = await chat();
+    const first = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: null, requestId: randomUUID(), text: "Show the team's reports",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({
+        reply: "", intent: readIntent("reports", { kind: "team" }, { relativeDay: "yesterday" }),
+      }),
+    });
+    const firstRead = expectKind(first.result, "records");
+    assert.equal(firstRead.page.total, 1);
+    const steps = [
+      { intent: readIntent("reports", { kind: "context" }, { relativeDay: "yesterday" }), operation: null, depends_on: null },
+      { intent: readIntent("recaps", { kind: "context" }, { relativeDay: "yesterday" }), operation: null, depends_on: null },
+    ];
+    const second = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: first.conversationId, requestId: randomUUID(),
+      text: "Show their reports and their recaps",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({ reply: "", intent: null, steps }),
+    });
+    assert.equal(second.workflow?.steps.length, 2);
+    assert.equal(second.workflow?.steps[0]?.status, "recorded");
+    assert.equal(second.workflow?.steps[1]?.status, "recorded");
+    const reports = expectKind(second.workflow!.steps[0]!.result ?? null, "records");
+    assert.equal(reports.page.total, 1);
+    assert.equal(reports.people?.length, 2, "the team subject carried into both context steps");
+  } finally { await f.close(); }
+});
+
+test("multi_step_named_read_updates_the_follow_up_subject", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "Alex Rivera", timezone: "UTC" });
+    await seedPerson(f.db, { id: personC, name: "David Okafor", timezone: "UTC" });
+    await seedTask(f.db, { title: "Alex open task", assignees: [personA] });
+    await seedTask(f.db, { title: "David open task", assignees: [personC] });
+    await seedEod(f.db, personC, {
+      reportDate: "2026-10-22", submittedAt: "2026-10-22T17:00:00.000Z", text: "David EOD.",
+    });
+    const service = await chat();
+    const first = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: null, requestId: randomUUID(), text: "Show Alex's open tasks",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({
+        reply: "", intent: readIntent("unfinished", { kind: "names", names: ["Alex"] }),
+      }),
+    });
+    assert.equal(expectKind(first.result, "tasks").page.total, 1);
+    const steps = [
+      { intent: readIntent("eods", { kind: "names", names: ["David"] }, { relativeDay: "yesterday" }), operation: null, depends_on: null },
+      { intent: readIntent("records", { kind: "context" }, { relativeDay: "yesterday" }), operation: null, depends_on: null },
+    ];
+    const second = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: first.conversationId, requestId: randomUUID(),
+      text: "Show David's EOD and work records",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({ reply: "", intent: null, steps }),
+    });
+    assert.equal(second.workflow?.steps.length, 2);
+    assert.equal(second.workflow?.steps[0]?.status, "recorded");
+    assert.equal(second.workflow?.steps[1]?.status, "recorded");
+    const followUpContexts: IntentContext[] = [];
+    const third = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: first.conversationId, requestId: randomUUID(), text: "Show his open tasks",
+    }, {
+      now: () => NOW,
+      interpret: async (_text, context) => {
+        followUpContexts.push(context);
+        return { reply: "", intent: readIntent("unfinished", { kind: "context" }) };
+      },
+    });
+    assert.deepEqual(followUpContexts[0]?.people.map((person) => person.displayName), ["David Okafor"]);
+    const tasks = expectKind(third.result, "tasks");
+    assert.deepEqual(tasks.people.map((person) => person.id), [personC]);
+    assert.equal(tasks.page.total, 1);
+  } finally { await f.close(); }
+});
+
+test("an_ambiguous_workflow_subject_clears_the_previous_employee", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "Alex Rivera", timezone: "UTC" });
+    await seedTask(f.db, { title: "Alex open task", assignees: [personA] });
+    const service = await chat();
+    const first = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: null, requestId: randomUUID(), text: "Show Alex's open tasks",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({
+        reply: "", intent: readIntent("unfinished", { kind: "names", names: ["Alex"] }),
+      }),
+    });
+    assert.equal(expectKind(first.result, "tasks").page.total, 1);
+    const steps = [
+      { intent: readIntent("eods", { kind: "names", names: ["Unknown Person"] }, { relativeDay: "yesterday" }), operation: null, depends_on: null },
+      { intent: readIntent("records", { kind: "context" }, { relativeDay: "yesterday" }), operation: null, depends_on: null },
+    ];
+    const second = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: first.conversationId, requestId: randomUUID(),
+      text: "Show Unknown Person's EOD and work records",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({ reply: "", intent: null, steps }),
+    });
+    assert.equal(second.workflow?.steps.length, 2);
+    const followUpContexts: IntentContext[] = [];
+    const third = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: first.conversationId, requestId: randomUUID(), text: "Show his open tasks",
+    }, {
+      now: () => NOW,
+      interpret: async (_text, context) => {
+        followUpContexts.push(context);
+        return { reply: "", intent: readIntent("unfinished", { kind: "context" }) };
+      },
+    });
+    assert.deepEqual(followUpContexts[0]?.people, [], "an unresolved workflow does not retain the previous employee");
+    assert.equal(third.result?.kind, "resolution");
   } finally { await f.close(); }
 });
 
