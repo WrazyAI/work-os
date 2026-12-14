@@ -675,7 +675,7 @@ export function mergeAvatarChatEntries(current: AvatarChatEntryState[], incoming
   });
 }
 
-const NEXT_STEP_STATE_RANK: Record<RecapNextStepState, number> = { pending: 0, processing: 1, failed: 2, skipped: 2, applied: 2 };
+const NEXT_STEP_STATE_RANK: Record<RecapNextStepState, number> = { pending: 0, processing: 1, failed: 2, skipped: 3, applied: 3 };
 const NEXT_STEP_STATUS_RANK: Record<RecapNextStepsMoment["status"], number> = { drafting: 0, ready: 1, failed: 2, empty: 2, done: 3 };
 
 /** Merges two snapshots of the same next-steps moment without ever regressing
@@ -727,7 +727,19 @@ export function nextStepState(decision: "accept" | "skip", outcome: string | nul
  * other's turns. */
 export function mergeConversationTurns<T extends { id: string; createdAt?: string }>(stored: readonly T[], incoming: readonly T[]): T[] {
   const byId = new Map(stored.map((turn) => [turn.id, turn]));
-  for (const turn of incoming) byId.set(turn.id, turn);
+  for (const turn of incoming) {
+    const previous = byId.get(turn.id) as ({ nextSteps?: unknown } & T) | undefined;
+    const next = turn as T & { nextSteps?: unknown };
+    // The floating window omits a drafting moment from its serialized turn;
+    // that must never erase the moment another window is still deciding. An
+    // explicit null is a withdrawal and still wins.
+    const omitted = !Object.prototype.hasOwnProperty.call(turn, "nextSteps") || next.nextSteps === undefined;
+    if (omitted && previous?.nextSteps != null) {
+      byId.set(turn.id, { ...turn, nextSteps: previous.nextSteps } as T);
+    } else {
+      byId.set(turn.id, turn);
+    }
+  }
   return [...byId.values()]
     .sort((left, right) => (Date.parse(left.createdAt ?? "") || 0) - (Date.parse(right.createdAt ?? "") || 0) || left.id.localeCompare(right.id))
     .slice(-60);

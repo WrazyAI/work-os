@@ -918,6 +918,13 @@
       "summary": "EOD Review report names trim inside the person column at narrower window widths instead of crossing the report excerpt.",
       "verification": "Work OS task 4a1309ed-4539-4fed-9c3f-9d2ac969ce49. Measured the companion queue at 1024px: the person cell was 183px while its inline-flex identity stayed 238px wide and painted over the Report column; the bounded cell now caps at 155px, the subtitle ellipsizes, and the Report column stays clear. Focused review-queue Vitest 15/15, companion production build, work-os:typecheck, and the full Work OS suite (1,784 passed / 0 failed / 16 skipped) passed; rendered checks at 1440/1024/720/390 in light and dark.",
       "macosSpecific": false
+    },
+    {
+      "id": "recap-list-next-steps-toast",
+      "type": "feature",
+      "summary": "Approving any recap, including older unapproved ones, shows save and next-step progress and suggests follow-up tasks in Recaps.",
+      "verification": "Work OS task 6f4e0029-9be1-4a88-a66f-a1bc3bb1bb14. Companion Vitest 269 files / 2329 tests passed; companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1800 tests / 1784 passed / 16 opt-in skipped / 0 failed. Chromium rendered checks at 400px and 320px: saving, saved, suggesting, ready, failed and save-error states, inline accept and dismiss, reduced motion animation none, no page errors; Optional context Saved line absent in the in-app Recaps preview.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

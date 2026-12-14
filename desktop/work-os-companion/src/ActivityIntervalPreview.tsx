@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
 import { ActivityIntervalList } from "./ActivityIntervalList";
+import type { RecapNextStepsToastState } from "./RecapNextStepsToast";
 import type { SaveRecap } from "./RecapSaveFeedback";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval, ActivityIntervalEvidence } from "./types";
@@ -129,8 +130,10 @@ export default function ActivityIntervalPreview() {
   // ?more seeds an older page still available so the open edge (count line +
   // Load more) renders for review; clicking it exercises the real fetch path.
   const moreAvailable = params.has("more");
+  const nextStepsPreview = params.get("next-steps");
   const [intervals, setIntervals] = useState(fixtures);
   const [editRequested, setEditRequested] = useState(false);
+  const [nextSteps, setNextSteps] = useState<RecapNextStepsToastState | null>(null);
   // Seed the cache before the list mounts: a query with no data would start a
   // real fetch and its rejection could override the fixture. The stream reads
   // an infinite query, so the fixture carries its paged shape.
@@ -171,6 +174,55 @@ export default function ActivityIntervalPreview() {
       reviewedAt: "2026-09-28T15:30:00.000Z",
     };
     setIntervals((current) => current.map((interval) => interval.id === id ? saved : interval));
+    if (nextStepsPreview) {
+      const baseItems: NonNullable<RecapNextStepsToastState["moment"]["items"]> = [
+        {
+          proposalId: `${saved.id}-done`,
+          operation: "complete_task",
+          status: "pending",
+          title: "Finish the rollout checklist",
+          rationale: "The recap shows the checklist work was completed.",
+          taskId: "task-rollout",
+          editable: false,
+        },
+        {
+          proposalId: `${saved.id}-new`,
+          operation: "create_task",
+          status: "pending",
+          title: "Verify the rollout with the team",
+          rationale: "The evidence shows a concrete follow-up was left open.",
+          taskId: null,
+          editable: true,
+        },
+      ];
+      const build = (status: NonNullable<RecapNextStepsToastState["moment"]["status"]>): RecapNextStepsToastState => ({
+        moment: {
+          intervalId: saved.id,
+          label: saved.label,
+          status,
+          items: status === "ready" || status === "done" ? baseItems : [],
+          states: {},
+          failures: {},
+          error: status === "failed" ? "Next steps could not be drafted from this recap." : null,
+        },
+        onDecide: (item, decision) => setNextSteps((current) => current ? {
+          ...current,
+          moment: {
+            ...current.moment,
+            states: { ...current.moment.states, [item.proposalId]: decision === "skip" ? "skipped" : "applied" },
+          },
+        } : current),
+        onRetry: () => setNextSteps(build("ready")),
+        onDismiss: () => setNextSteps(null),
+      });
+      if (nextStepsPreview === "progress") {
+        setNextSteps(build("drafting"));
+        window.setTimeout(() => setNextSteps((current) => current ? build("ready") : current), 1400);
+      } else if (nextStepsPreview === "ready") setNextSteps(build("ready"));
+      else if (nextStepsPreview === "drafting") setNextSteps(build("drafting"));
+      else if (nextStepsPreview === "failed") setNextSteps(build("failed"));
+      else if (nextStepsPreview === "empty") setNextSteps(build("empty"));
+    }
     return { saved: true, interval: saved };
   };
 
@@ -199,6 +251,7 @@ export default function ActivityIntervalPreview() {
           onDecide={decide}
           decidingId={null}
           resolveSrc={resolveSrc}
+          nextSteps={nextSteps}
         />
       </div>
     </QueryClientProvider>

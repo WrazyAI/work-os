@@ -175,6 +175,72 @@ describe("ProgressComposer focus panel goal card", () => {
     expect(markup).toContain("Apply goal");
     expect(markup).not.toContain("goal-card");
     expect(markup).not.toContain(">Apply<");
+    // The empty "Optional context · Saved" line no longer sits above Today's focus.
+    expect(markup).not.toContain("Optional context");
+    expect(markup).not.toContain("workos-chat-sub");
+  });
+
+  it("renders the in-window next-steps toast while Recaps is open", () => {
+    const interval: ActivityInterval = {
+      id: "interval-toast",
+      windowStart: "2026-12-02T14:17:00.000Z",
+      windowEnd: "2026-12-02T15:17:00.000Z",
+      label: "9–10 AM",
+      promptKind: "hourly_fallback",
+      generationStatus: "ready",
+      reviewStatus: "inferred",
+      headline: "Worked through the queue",
+      detail: "Worked through the queue and verified the result.",
+      employeeFeedback: null,
+      failureReason: null,
+      generatedAt: "2026-12-02T15:18:00.000Z",
+      reviewedAt: null,
+      evidenceExpired: false,
+      evidenceCount: 0,
+      evidence: [],
+    };
+    const queryClient = new QueryClient();
+    queryClient.setQueryData(workOsKeys.activityIntervals("2026-12-02"), {
+      pages: [{ date: "2026-12-02", intervals: [interval], nextCursor: null, total: 1 }],
+      pageParams: [null],
+    });
+    const history = [{
+      id: "next-steps-interval-older",
+      role: "assistant" as const,
+      text: "Recap confirmed — while it's fresh, here's what could come next:",
+      createdAt: "2026-12-02T15:20:00.000Z",
+      nextSteps: {
+        intervalId: "interval-older",
+        label: "8–9 AM",
+        status: "ready" as const,
+        items: [{
+          proposalId: "proposal-1",
+          operation: "create_task" as const,
+          status: "pending",
+          title: "Follow up on the rollout",
+          rationale: "The evidence shows a concrete next deliverable.",
+          taskId: null,
+          editable: true,
+        }],
+        states: {},
+        failures: {},
+      },
+    }];
+    const markup = renderToStaticMarkup(createElement(QueryClientProvider, { client: queryClient },
+      createElement(ProgressComposer, {
+        ...focusBase,
+        activityDate: "2026-12-02",
+        activityTimezone: "UTC",
+        history,
+        recapNextStepsEntryId: "next-steps-interval-older",
+        onDecideNextStep: noop,
+        onDismissRecapNextSteps: noop,
+      }),
+    ));
+    expect(markup).toContain("chat-activity-next-steps-toast");
+    expect(markup).toContain("Follow up on the rollout");
+    expect(markup).toContain('aria-label="Dismiss next steps"');
+    expect(markup).toContain("Recent activity");
   });
 
   it("shows a goal card with a pen instead of the editor once a goal is set", () => {

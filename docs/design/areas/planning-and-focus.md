@@ -59,7 +59,8 @@ shows a goal card — the goal text with a single pen action in its top-right
 corner. The pen reveals the same editor with `Apply` and `Cancel`; editing an
 existing goal only changes its wording and never creates tasks or subtasks.
 The card keeps the provenance and save-state line, with an inline retry when a
-save is queued offline or conflicted.
+save is queued offline or conflicted. With no goal yet and nothing to save, the
+Focus tab omits the empty `Optional context · Saved` line above Today's focus.
 
 Beneath the goal, the Focus tab carries the same Recent activity interval
 stream as the floating Tasks tab — recaps newest first, each with the same
