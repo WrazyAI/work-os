@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Map unmapped GoHighLevel and GitHub accounts in the desktop administration app; deal evidence now shows pipeline, stage, value, and forecast context.
+
 ## 0.5.68 — 2026-12-15
 
 - My Day and task refreshes load faster and use less data.

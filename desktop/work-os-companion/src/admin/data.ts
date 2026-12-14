@@ -16,6 +16,9 @@ import type {
   ConnectionsResponse,
   EvidenceResponse,
   EvidenceRow,
+  GhlIntegrationActorsResponse,
+  GhlIntegrationStatusResponse,
+  GhlIntegrationUsersResponse,
   GithubIntegrationActorsResponse,
   GithubIntegrationReposResponse,
   MemberPasswordResetResponse,
@@ -63,6 +66,9 @@ export type {
   ConnectionsResponse,
   EvidenceResponse,
   EvidenceRow,
+  GhlIntegrationActorsResponse,
+  GhlIntegrationStatusResponse,
+  GhlIntegrationUsersResponse,
   GithubIntegrationActorsResponse,
   GithubIntegrationReposResponse,
   MemberPasswordResetResponse,
@@ -142,6 +148,9 @@ export const adminKeys = {
   intervals: (filters: Record<string, string>) => ["work-os", "admin", "intervals", filters] as const,
   screenshots: (summaryId: string) => ["work-os", "admin", "screenshot", summaryId] as const,
   githubActors: () => ["work-os", "admin", "github", "actors"] as const,
+  ghlActors: () => ["work-os", "admin", "ghl", "actors"] as const,
+  ghlUsers: () => ["work-os", "admin", "ghl", "users"] as const,
+  ghlStatus: () => ["work-os", "admin", "ghl", "status"] as const,
   githubRepos: () => ["work-os", "admin", "github", "repos"] as const,
   organization: () => ["work-os", "admin", "organization"] as const,
   connections: () => ["work-os", "admin", "connections"] as const,
@@ -213,6 +222,9 @@ export const fetchAdminIntervals = (filters: Record<string, string>) =>
   getNormalized(`/api/work-os/admin/activity-intervals${buildQuery(filters)}`, normalizeIntervals);
 export const fetchGithubActors = () => getNormalized("/api/work-os/admin/integrations/github/actors", normalizeGithubActors);
 export const fetchGithubRepos = () => getNormalized("/api/work-os/admin/integrations/github/repos", normalizeGithubRepos);
+export const fetchGhlActors = () => getNormalized("/api/work-os/admin/integrations/ghl/actors", normalizeGhlActors);
+export const fetchGhlUsers = () => getNormalized("/api/work-os/admin/integrations/ghl/users", normalizeGhlUsers);
+export const fetchGhlStatus = () => getNormalized("/api/work-os/admin/integrations/ghl/status", normalizeGhlStatus);
 export const fetchOrganization = () => getNormalized("/api/work-os/organization", normalizeOrganization);
 export const fetchConnections = () => getNormalized("/api/work-os/integrations/connections", normalizeConnections);
 export const fetchBlueprints = () => getNormalized("/api/work-os/blueprints", normalizeBlueprints);
@@ -243,6 +255,17 @@ export const mapGithubActor = (input: { workspace: string; externalAccountId: st
     provider: "github",
     external_workspace_id: input.workspace,
     accounts: [{ external_account_id: input.externalAccountId, person_id: input.personId, verified: true, metadata: { login: input.login } }],
+  });
+export const mapGhlActor = (input: { workspace: string; externalAccountId: string; personId: string; label: string }) =>
+  send<{ attributed?: number }>("/api/work-os/integrations/connections", "PUT", {
+    provider: "ghl",
+    external_workspace_id: input.workspace,
+    accounts: [{
+      external_account_id: input.externalAccountId,
+      person_id: input.personId,
+      verified: true,
+      metadata: { login: input.label, locationId: input.workspace },
+    }],
   });
 export const connectGithubRepo = (repo: string) => send<Record<string, unknown>>("/api/work-os/admin/integrations/github/repos", "POST", { repo });
 export const disconnectGithubRepo = (repo: string) =>
@@ -858,6 +881,7 @@ function normalizeEvidenceRow(row: Loose): EvidenceRow {
   const person = row.person && typeof row.person === "object" ? asRecord(row.person) : null;
   const task = row.task && typeof row.task === "object" ? asRecord(row.task) : null;
   const event = row.event && typeof row.event === "object" ? asRecord(row.event) : null;
+  const ghl = row.ghl && typeof row.ghl === "object" ? asRecord(row.ghl) : null;
   return {
     ...row,
     id: asText(row.id),
@@ -879,6 +903,25 @@ function normalizeEvidenceRow(row: Loose): EvidenceRow {
           evidence_class: asText(event.evidence_class),
           metadata: asRecord(event.metadata),
           screenshot: event.screenshot ?? null,
+        }
+      : null,
+    ghl: ghl
+      ? {
+          eventId: asTextOrNull(ghl.eventId) ?? undefined,
+          relation: asTextOrNull(ghl.relation) ?? undefined,
+          actorLabel: asTextOrNull(ghl.actorLabel),
+          assigneeLabels: asTextArray(ghl.assigneeLabels),
+          contentAvailability: asTextOrNull(ghl.contentAvailability) ?? undefined,
+          coverage: asTextOrNull(ghl.coverage) ?? undefined,
+          contactId: asTextOrNull(ghl.contactId),
+          pipelineId: asTextOrNull(ghl.pipelineId),
+          stageId: asTextOrNull(ghl.stageId),
+          pipelineName: asTextOrNull(ghl.pipelineName),
+          stageName: asTextOrNull(ghl.stageName),
+          value: ghl.value != null && Number.isFinite(Number(ghl.value)) ? Number(ghl.value) : null,
+          lostReasonId: asTextOrNull(ghl.lostReasonId),
+          forecastProbability: ghl.forecastProbability != null && Number.isFinite(Number(ghl.forecastProbability)) ? Number(ghl.forecastProbability) : null,
+          forecastExpectedCloseDate: asTextOrNull(ghl.forecastExpectedCloseDate),
         }
       : null,
   };
@@ -1094,6 +1137,51 @@ export function normalizeOrganization(raw: unknown): OrganizationResponse {
       team_id: asText(member.team_id),
       person_id: asText(member.person_id),
       is_manager: asBoolean(member.is_manager),
+    })),
+  };
+}
+
+export function normalizeGhlActors(raw: unknown): GhlIntegrationActorsResponse {
+  const source = asRecord(raw);
+  return {
+    actors: asRows(source.actors)
+      .map((actor) => ({
+        actorId: asText(actor.actorId),
+        events: asNumber(actor.events),
+        lastSeen: asIsoOrNull(actor.lastSeen) ?? "",
+        relation: asText(actor.relation, "unknown"),
+        titles: asTextArray(actor.titles),
+        mappedPersonId: asTextOrNull(actor.mappedPersonId),
+        mappedVerified: asBoolean(actor.mappedVerified),
+      }))
+      .filter((actor) => !!actor.actorId),
+  };
+}
+
+export function normalizeGhlUsers(raw: unknown): GhlIntegrationUsersResponse {
+  const source = asRecord(raw);
+  return {
+    users: asRows(source.users)
+      .map((user) => ({
+        id: asText(user.id),
+        name: asText(user.name, "Unnamed GHL user"),
+        email: asTextOrNull(user.email),
+        phone: asTextOrNull(user.phone),
+      }))
+      .filter((user) => !!user.id),
+  };
+}
+
+export function normalizeGhlStatus(raw: unknown): GhlIntegrationStatusResponse {
+  const source = asRecord(raw);
+  return {
+    mode: asText(source.mode, "pit_polling"),
+    state: asText(source.state, "not_connected"),
+    lastSyncedAt: asIsoOrNull(source.lastSyncedAt),
+    nextDueAt: asIsoOrNull(source.nextDueAt),
+    coverage: asRows(source.coverage).map((entry) => ({
+      kind: asText(entry.kind, "unknown"),
+      state: asText(entry.state, "pending"),
     })),
   };
 }

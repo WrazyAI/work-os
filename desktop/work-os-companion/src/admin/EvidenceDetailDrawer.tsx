@@ -75,6 +75,10 @@ export default function EvidenceDetailDrawer({ row, viewerPersonId = "", onClose
   const person = row ? evidencePerson(row) : null;
   const pendingForRow = access.isPending && (access.variables as { rowId?: string } | undefined)?.rowId === row?.id;
   const personHeading = person ? (person.tone === "context" ? `Assigned to ${person.name}` : person.name) : "Unmapped person";
+  const ghlDetails = row?.source === "ghl"
+    ? row.ghl ?? ((row.event?.metadata as Record<string, unknown> | undefined)?.ghl as EvidenceRow["ghl"] | undefined) ?? null
+    : null;
+  const hasDealDetails = !!ghlDetails && (!!ghlDetails.pipelineName || !!ghlDetails.stageName || ghlDetails.value != null || ghlDetails.forecastProbability != null || !!ghlDetails.forecastExpectedCloseDate);
 
   return (
     <Drawer
@@ -97,6 +101,21 @@ export default function EvidenceDetailDrawer({ row, viewerPersonId = "", onClose
             <p>{row.summary || "No summary was recorded for this item."}</p>
             {disputed ? <Notice tone="warn">This record is disputed. The provider event is preserved; the correction state is shown in Provenance.</Notice> : null}
           </section>
+
+          {hasDealDetails && ghlDetails ? (
+            <section className="admin-block">
+              <h3>Deal</h3>
+              <div className="admin-kv-grid">
+                <div className="admin-kv"><span>Pipeline</span><b>{ghlDetails.pipelineName ?? "—"}</b></div>
+                <div className="admin-kv"><span>Stage</span><b>{ghlDetails.stageName ?? "—"}</b></div>
+                <div className="admin-kv"><span>Value</span><b>{ghlDetails.value != null ? new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" }).format(Number(ghlDetails.value)) : "—"}</b></div>
+                <div className="admin-kv"><span>Forecast probability</span><b>{ghlDetails.forecastProbability != null ? `${ghlDetails.forecastProbability}%` : "—"}</b></div>
+                <div className="admin-kv"><span>Expected close</span><b>{ghlDetails.forecastExpectedCloseDate ?? "—"}</b></div>
+                {ghlDetails.lostReasonId ? <div className="admin-kv"><span>Lost reason</span><b>{ghlDetails.lostReasonId}</b></div> : null}
+              </div>
+              <p className="admin-quiet">Ownership and deal state are context; they do not establish which employee changed the record.</p>
+            </section>
+          ) : null}
 
           <section className="admin-block">
             <h3>Who</h3>

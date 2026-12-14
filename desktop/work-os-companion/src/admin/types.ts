@@ -295,6 +295,15 @@ export interface EvidenceRow {
     assigneeLabels?: string[];
     contentAvailability?: string;
     coverage?: string;
+    contactId?: string | null;
+    pipelineId?: string | null;
+    stageId?: string | null;
+    pipelineName?: string | null;
+    stageName?: string | null;
+    value?: number | null;
+    lostReasonId?: string | null;
+    forecastProbability?: number | null;
+    forecastExpectedCloseDate?: string | null;
   } | null;
   event?: {
     correction_status?: string;
@@ -467,6 +476,32 @@ export interface GithubIntegrationActorsResponse {
   people: Array<{ id: string; displayName: string; githubUsername: string | null }>;
   totals: { unattributedEvents: number; lastEventAt: string | null };
   configuration: { webhookReceiverReady: boolean; repositoryManagementReady: boolean };
+}
+
+export interface GhlIntegrationActor {
+  actorId: string;
+  events: number;
+  lastSeen: string;
+  relation: string;
+  titles: string[];
+  mappedPersonId: string | null;
+  mappedVerified: boolean;
+}
+
+export interface GhlIntegrationActorsResponse {
+  actors: GhlIntegrationActor[];
+}
+
+export interface GhlIntegrationUsersResponse {
+  users: Array<{ id: string; name: string; email: string | null; phone: string | null }>;
+}
+
+export interface GhlIntegrationStatusResponse {
+  mode: string;
+  state: string;
+  lastSyncedAt: string | null;
+  nextDueAt: string | null;
+  coverage: Array<{ kind: string; state: string }>;
 }
 
 export interface GithubIntegrationReposResponse {

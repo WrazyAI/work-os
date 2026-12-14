@@ -12,11 +12,19 @@ import {
   fetchAdminEvidence,
   fetchAdminIntervals,
   fetchConnections,
+  fetchGhlActors,
+  fetchGhlStatus,
+  fetchGhlUsers,
   fetchGithubActors,
   fetchGithubRepos,
   fetchPeople,
+  mapGhlActor,
+  mapGithubActor,
   normalizeConnections,
   normalizeEvidence,
+  normalizeGhlActors,
+  normalizeGhlStatus,
+  normalizeGhlUsers,
   normalizeGithubActors,
   normalizeGithubRepos,
   normalizeIntervals,
@@ -110,6 +118,8 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [connectionsOpen, setConnectionsOpen] = useState(false);
   const [reposOpen, setReposOpen] = useState(false);
   const [receipt, setReceipt] = useState<string | null>(null);
+  const [ghlUsersEnabled, setGhlUsersEnabled] = useState(false);
+  const [actorPerson, setActorPerson] = useState<Record<string, string>>({});
   const [coverageSelection, setCoverageSelection] = useState<{ personId: string | null; date: string } | null>(null);
 
   useEffect(() => {
@@ -204,6 +214,10 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const connections = useQuery({ queryKey: adminKeys.connections(), queryFn: fetchConnections, select: normalizeConnections, staleTime: ADMIN_STALE_MS });
   const githubActors = useQuery({ queryKey: adminKeys.githubActors(), queryFn: fetchGithubActors, select: normalizeGithubActors, staleTime: ADMIN_STALE_MS });
   const githubRepos = useQuery({ queryKey: adminKeys.githubRepos(), queryFn: fetchGithubRepos, select: normalizeGithubRepos, staleTime: ADMIN_STALE_MS, enabled: reposOpen });
+  const ghlActors = useQuery({ queryKey: adminKeys.ghlActors(), queryFn: fetchGhlActors, select: normalizeGhlActors, staleTime: ADMIN_STALE_MS });
+  const ghlUsers = useQuery({ queryKey: adminKeys.ghlUsers(), queryFn: fetchGhlUsers, select: normalizeGhlUsers, staleTime: ADMIN_STALE_MS, enabled: ghlUsersEnabled });
+  const ghlConnectionForStatus = (connections.data?.connections ?? []).find((row) => row.provider === "ghl" && row.active !== false) ?? null;
+  const ghlStatus = useQuery({ queryKey: adminKeys.ghlStatus(), queryFn: fetchGhlStatus, select: normalizeGhlStatus, staleTime: ADMIN_STALE_MS, enabled: !!ghlConnectionForStatus });
 
   const connect = useMutation({
     mutationFn: (repo: string) => connectGithubRepo(repo),
@@ -225,6 +239,32 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
       const message = `The Work OS webhook for “${repo}” was removed.`;
       setReceipt(message);
       notifications.success(message, "Repository removed");
+    },
+    onError: () => setReceipt(null),
+  });
+
+  const mapGithub = useMutation({
+    mutationFn: (input: { workspace: string; externalAccountId: string; personId: string; login: string | null; label: string }) => mapGithubActor(input),
+    onSuccess: (result, variables) => {
+      const message = `${variables.label} is mapped and verified.${result.attributed ? ` ${result.attributed} earlier event${result.attributed === 1 ? "" : "s"} attributed.` : ""}`;
+      setReceipt(message);
+      notifications.success(message, "Account mapped");
+      void queryClient.invalidateQueries({ queryKey: adminKeys.githubActors() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.connections() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.evidence({}) });
+    },
+    onError: () => setReceipt(null),
+  });
+  const mapGhl = useMutation({
+    mutationFn: (input: { workspace: string; externalAccountId: string; personId: string; label: string }) => mapGhlActor(input),
+    onSuccess: (result, variables) => {
+      const message = `${variables.label} is mapped and verified.${result.attributed ? ` ${result.attributed} earlier event${result.attributed === 1 ? "" : "s"} attributed.` : ""}`;
+      setReceipt(message);
+      notifications.success(message, "GHL account mapped");
+      void queryClient.invalidateQueries({ queryKey: adminKeys.ghlActors() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.ghlUsers() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.connections() });
+      void queryClient.invalidateQueries({ queryKey: adminKeys.evidence({}) });
     },
     onError: () => setReceipt(null),
   });
@@ -261,7 +301,12 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   }, [rawRows]);
   const githubConnection = (connections.data?.connections ?? []).find((row) => row.provider === "github" && row.active !== false) ?? null;
   const githubAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "github");
+  const ghlConnection = ghlConnectionForStatus;
+  const ghlAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "ghl" && row.verified === true);
   const actors = githubActors.data?.actors ?? [];
+  const ghlUnmappedActors = ghlActors.data?.actors ?? [];
+  const ghlUsersById = new Map((ghlUsers.data?.users ?? []).map((user) => [user.id, user]));
+  const personMappingOptions = (people.data?.people ?? []).map((person) => ({ value: String(person.id), label: String(person.display_name ?? "Unnamed") }));
   const recapRows = (intervals.data?.intervals ?? []) as Array<ActivityIntervalView & { personId: string; personName: string | null }>;
   // Administration reviews what employees have not: the same rule as the web
   // Evidence page, never the Admin Otto delivery inbox.
@@ -469,14 +514,112 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
               <h3>Unmapped GitHub accounts</h3>
               <p className="admin-quiet">{githubActors.data?.totals?.unattributedEvents ?? 0} event{(githubActors.data?.totals?.unattributedEvents ?? 0) === 1 ? "" : "s"} waiting for a person. Mapping also attributes earlier events.</p>
               <ul className="admin-rows spaced">
-                {actors.slice(0, 12).map((actor) => (
-                  <li key={actor.key} className="admin-actor">
-                    <span className="min-w-0"><b>{actor.login ?? (actor.id ? `GitHub id ${actor.id}` : "Unmapped GitHub account")}</b><small>{actor.events} event{actor.events === 1 ? "" : "s"} · last {relativeTime(actor.lastSeen)}{actor.titles[0] ? ` · ${actor.titles[0]}` : ""}</small></span>
-                    <Pill tone="warn">Map &amp; backfill in the web console</Pill>
-                  </li>
-                ))}
+                {actors.slice(0, 12).map((actor) => {
+                  const key = `github:${actor.key}`;
+                  const accountId = actor.id ?? actor.login;
+                  const workspace = githubConnection?.external_workspace_id ?? null;
+                  const value = actorPerson[key] ?? actor.suggestion?.personId ?? "";
+                  return (
+                    <li key={actor.key} className="admin-actor" style={{ flexWrap: "wrap" }}>
+                      <span className="min-w-0"><b>{actor.login ?? (actor.id ? `GitHub id ${actor.id}` : "Unmapped GitHub account")}</b><small>{actor.events} event{actor.events === 1 ? "" : "s"} · last {relativeTime(actor.lastSeen)}{actor.titles[0] ? ` · ${actor.titles[0]}` : ""}</small></span>
+                      <div className="admin-inline-fields">
+                        <SelectField
+                          label="Person"
+                          value={value}
+                          onChange={(next) => setActorPerson((current) => ({ ...current, [key]: next }))}
+                          options={personMappingOptions}
+                          placeholder="Select a person"
+                          ariaLabel={`Map ${actor.login ?? actor.id ?? "GitHub account"} to a person`}
+                        />
+                        <AdminButton
+                          variant="primary"
+                          disabled={!value || !workspace || !accountId || mapGithub.isPending}
+                          onClick={() => {
+                            if (!value || !workspace || !accountId) return;
+                            mapGithub.mutate({
+                              workspace,
+                              externalAccountId: accountId,
+                              personId: value,
+                              login: actor.login,
+                              label: actor.login ?? actor.id ?? accountId,
+                            });
+                          }}
+                        >
+                          Map &amp; backfill
+                        </AdminButton>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
-              <p className="admin-quiet">Account mapping writes provider identities; keep that write in the web console where the full workspace context is on screen.</p>
+              {mapGithub.error ? <Notice tone="err">{(mapGithub.error as Error).message}</Notice> : null}
+            </section>
+          ) : null}
+          {connections.data ? (
+            <section className="admin-block">
+              <h3>GoHighLevel</h3>
+              <div className="admin-kv-grid">
+                <div className="admin-kv"><span>Status</span><b>{ghlConnection ? "Connected" : "Not connected"}</b></div>
+                <div className="admin-kv"><span>Location</span><b className="is-mono">{ghlConnection ? String(ghlConnection.external_workspace_id ?? "—") : "—"}</b></div>
+                <div className="admin-kv"><span>Mapped accounts</span><b>{ghlAccounts.length}</b></div>
+                <div className="admin-kv"><span>Last sync</span><b>{ghlStatus.data?.lastSyncedAt ? relativeTime(ghlStatus.data.lastSyncedAt) : "—"}</b></div>
+              </div>
+              {ghlStatus.data?.coverage?.length ? <p className="admin-quiet">Coverage: {ghlStatus.data.coverage.map((entry) => `${entry.kind} ${entry.state}`).join(" · ")}</p> : null}
+              <p className="admin-quiet">Read-only PIT polling for calls, messages, email, appointments and CRM activity. Shared, automated and assigned-only records stay context, never personal work.</p>
+            </section>
+          ) : null}
+          {ghlUnmappedActors.length ? (
+            <section className="admin-block">
+              <h3>Unmapped GHL accounts</h3>
+              <p className="admin-quiet">{ghlUnmappedActors.length} GHL account{ghlUnmappedActors.length === 1 ? "" : "s"} with evidence waiting for a person. Mapping backfills only eligible outbound/manual activity; inbound, API and automation records stay context.</p>
+              <div className="admin-inline-fields">
+                <AdminButton variant="secondary" disabled={ghlUsers.isFetching} onClick={() => setGhlUsersEnabled(true)}>
+                  {ghlUsers.isFetching ? "Loading GHL names…" : "Load GHL names"}
+                </AdminButton>
+                {ghlUsers.error ? <Notice tone="err">{(ghlUsers.error as Error).message}</Notice> : null}
+              </div>
+              <ul className="admin-rows spaced">
+                {ghlUnmappedActors.slice(0, 12).map((actor) => {
+                  const key = `ghl:${actor.actorId}`;
+                  const user = ghlUsersById.get(actor.actorId);
+                  const workspace = ghlConnection?.external_workspace_id ?? null;
+                  const value = actorPerson[key] ?? actor.mappedPersonId ?? "";
+                  return (
+                    <li key={actor.actorId} className="admin-actor" style={{ flexWrap: "wrap" }}>
+                      <span className="min-w-0">
+                        <b>{user?.name ?? `GHL user ${actor.actorId}`}</b>
+                        <small>{user?.email ? `${user.email} · ` : `${actor.actorId} · `}{actor.events} event{actor.events === 1 ? "" : "s"} · last {relativeTime(actor.lastSeen)}{actor.titles[0] ? ` · ${actor.titles[0]}` : ""}</small>
+                      </span>
+                      <div className="admin-inline-fields">
+                        <SelectField
+                          label="Person"
+                          value={value}
+                          onChange={(next) => setActorPerson((current) => ({ ...current, [key]: next }))}
+                          options={personMappingOptions}
+                          placeholder="Select a person"
+                          ariaLabel={`Map ${actor.actorId} to a person`}
+                        />
+                        <AdminButton
+                          variant="primary"
+                          disabled={!value || !workspace || mapGhl.isPending}
+                          onClick={() => {
+                            if (!value || !workspace) return;
+                            mapGhl.mutate({
+                              workspace,
+                              externalAccountId: actor.actorId,
+                              personId: value,
+                              label: user?.name ?? actor.actorId,
+                            });
+                          }}
+                        >
+                          Map &amp; backfill
+                        </AdminButton>
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+              {mapGhl.error ? <Notice tone="err">{(mapGhl.error as Error).message}</Notice> : null}
             </section>
           ) : null}
         </div>
