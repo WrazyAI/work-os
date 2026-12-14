@@ -51,6 +51,9 @@ export interface GhlRecord {
   /** Safe, typed fields that describe the record (for example opportunity
    * value/stage). Never contains message bodies, credentials, or raw payloads. */
   details?: Record<string, unknown>;
+  /** True when an explicit actor exists and only the verified mapping is
+   * missing; mapping backfill may upgrade this record to performed. */
+  performedEligible?: boolean;
   /** True for a current-state observation rather than a proven occurrence. */
   snapshot: boolean;
 }

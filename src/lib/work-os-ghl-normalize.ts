@@ -69,6 +69,7 @@ function base(kind: GhlKind, objectId: string, action: string, context: Normaliz
   status?: string | null;
   durationSeconds?: number | null;
   details?: Record<string, unknown>;
+  performedEligible?: boolean;
   snapshot: boolean;
   keySuffix?: string;
 }): GhlRecord {
@@ -93,6 +94,7 @@ function base(kind: GhlKind, objectId: string, action: string, context: Normaliz
     durationSeconds: input.durationSeconds ?? null,
     basis: input.basis,
     ...(input.details ? { details: input.details } : {}),
+    performedEligible: input.performedEligible === true,
     snapshot: input.snapshot,
   };
 }
@@ -127,6 +129,11 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
     basis = decision.basis;
   }
 
+  const performedEligible = direction !== "inbound"
+    && !!actorId
+    && source !== "api"
+    && !(source && AUTOMATION_SOURCES.has(source));
+
   const title = kind === "email"
     ? `Email ${direction === "inbound" ? "received" : "sent"}${subject ? `: ${subject}` : ""}`
     : kind === "sms"
@@ -150,6 +157,7 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
       : null,
     status,
     durationSeconds: kind === "call" ? positiveDuration(payload.call?.duration) : null,
+    performedEligible,
     snapshot: false,
   })];
 }
@@ -158,7 +166,8 @@ function normalizeNote(payload: Json, context: NormalizeContext): GhlRecord[] {
   const objectId = text(payload.id, 120);
   if (!objectId) return [];
   const actorId = text(payload.userId, 120) || null;
-  const decision = humanRelation(context, actorId, payload.source ? text(payload.source, 40) : null);
+  const noteSource = payload.source ? text(payload.source, 40) : null;
+  const decision = humanRelation(context, actorId, noteSource);
   return [base("note", objectId, "created", context, {
     actorId,
     relation: decision.relation,
@@ -167,8 +176,9 @@ function normalizeNote(payload: Json, context: NormalizeContext): GhlRecord[] {
     updatedAt: instant(payload.dateUpdated),
     title: "Contact note added",
     summary: "Contact note recorded by GHL.",
-    source: text(payload.source, 40) || null,
+    source: noteSource,
     status: null,
+    performedEligible: !!actorId && !(noteSource && AUTOMATION_SOURCES.has(noteSource)),
     snapshot: false,
   })];
 }
