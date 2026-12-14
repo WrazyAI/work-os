@@ -339,7 +339,7 @@ export async function reconcileGhlAttribution(scope: GhlScope, actorId: string):
     const decision = ghlReconcileRelation({
       previous,
       performedEligible: ghl.performedEligible === true,
-      identity,
+      identity: identity ?? null,
     });
     const relation = decision.relation;
     const personId = decision.personId;
