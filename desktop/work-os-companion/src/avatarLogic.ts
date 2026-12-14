@@ -675,7 +675,7 @@ export function mergeAvatarChatEntries(current: AvatarChatEntryState[], incoming
   });
 }
 
-const NEXT_STEP_STATE_RANK: Record<RecapNextStepState, number> = { pending: 0, processing: 1, failed: 2, skipped: 2, applied: 2 };
+const NEXT_STEP_STATE_RANK: Record<RecapNextStepState, number> = { pending: 0, processing: 1, failed: 2, skipped: 3, applied: 3 };
 const NEXT_STEP_STATUS_RANK: Record<RecapNextStepsMoment["status"], number> = { drafting: 0, ready: 1, failed: 2, empty: 2, done: 3 };
 
 /** Merges two snapshots of the same next-steps moment without ever regressing

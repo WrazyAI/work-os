@@ -119,8 +119,8 @@ export async function reconcileRecapNextStepDecision(
     } catch { /* keep reconciling */ }
   }
   return {
-    state: state ?? "failed",
-    failure: failure ?? "The change is still processing. Retry when the connection is steady.",
+    state: state ?? "processing",
+    failure: state ? failure : (failure ?? "The change is still processing. Retry when the connection is steady."),
   };
 }
 

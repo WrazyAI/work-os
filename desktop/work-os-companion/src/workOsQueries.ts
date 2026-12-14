@@ -579,6 +579,17 @@ export function dismissRecapNextSteps(intervalId: string) {
   });
 }
 
+/** Queues one fresh generation pass after a failed next-steps pass. Polling
+ * alone only reads the failed record; this is the supported retry action. */
+export function retryRecapNextSteps(intervalId: string) {
+  return apiRequest<{ retried: boolean; status: string }>(`/api/work-os/me/activity-intervals/${encodeURIComponent(intervalId)}/next-steps`, {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({ action: "retry" }),
+  });
+}
+
 /** One decision on a recap next-step suggestion. New task/subtask titles may
  * carry the employee's edit, validated server-side against the operation. */
 export function decideRecapNextStep(proposalId: string, decision: "accept" | "reject", edits?: { name?: string }) {

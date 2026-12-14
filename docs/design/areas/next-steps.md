@@ -45,7 +45,9 @@ in the queue — starts the same bounded pass. The stream's progress pill report
 the save receipt and the generation state, and the same durable moment also
 renders inside that recap window as a sliding `Next steps` decision toast with
 per-row accept, edit, skip, and dismiss controls. Nothing is decided by the
-toast appearing; dismissing it leaves the durable chat card in place.
+toast appearing; dismissing it leaves the durable chat card in place. Retrying
+a failed generation queues another bounded pass for that recap rather than only
+re-reading the failed status.
 
 The moment lives in the **mascot chat**, not in a queue. After the employee
 approves a recap, the panel lingers instead of returning to the orb: it shows

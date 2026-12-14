@@ -537,6 +537,10 @@ describe("mergeNextStepsMoment", () => {
     const staleProcessing = moment({ states: { "p-1": "processing" } });
     expect(mergeNextStepsMoment(applied, staleProcessing).states["p-1"]).toBe("applied");
     expect(mergeNextStepsMoment(staleProcessing, applied).states["p-1"]).toBe("applied");
+    const failed = moment({ states: { "p-1": "failed" }, failures: { "p-1": "stale failure" } });
+    expect(mergeNextStepsMoment(failed, applied).states["p-1"]).toBe("applied");
+    expect(mergeNextStepsMoment(failed, applied).failures["p-1"]).toBeUndefined();
+    expect(mergeNextStepsMoment(applied, failed).states["p-1"]).toBe("applied");
   });
 
   it("keeps a done moment done and the richer snapshot's items", () => {

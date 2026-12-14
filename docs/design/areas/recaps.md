@@ -169,7 +169,7 @@ suggestion pass as the newest recap: the pill moves from `Recap saved` to
 `Suggesting next steps…`, then `Next steps ready`, `No follow-up tasks
 suggested`, or `Couldn't suggest next steps`. Once suggestions are generated, a
 `Next steps` decision toast slides in inside the recap window with the same
-per-row accept, edit, and skip controls and a dismiss action; it never moves the
-reader's scroll position. A failed save shows an error and keeps the review
+per-row accept, edit, and skip controls and a dismiss action; it appears in
+place without scrolling the stream when it arrives. A failed save shows an error and keeps the review
 available, including any note the employee typed. Reduced motion keeps the
 same labels, shows static icons, and removes the toast slide.

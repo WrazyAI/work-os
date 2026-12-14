@@ -44,7 +44,7 @@ import { ADMIN_ATTENTION_DISMISSED_KEY, OTTO_ADMIN_ATTENTION_DISMISS_EVENT, OTTO
 import { AdminAttentionBubble } from "./adminOtto/AdminAttentionBubble";
 import { createOttoAudioRequester, installOttoAudioRequester, onOttoAudioStop, onOttoSpeechStop, requestOttoAudio, requestOttoAudioStop, requestOttoSpeechStop, tauriAudioBus, type OttoAudioLease } from "./adminOtto/audioOwner";
 import { DAY_STALE_MS, ONBOARDING_STALE_MS, workOsKeys, workOsQueryClient } from "./queryClient";
-import { decideActivityIntervalReview, decideRecapNextStep, deliverActivityIntervalPrompt, dismissRecapNextSteps, ensureActivityIntervalReview, fetchDay, fetchLatestActivityInterval, fetchOnboarding, fetchRecapNextSteps, fetchTaskDetails, readRecapNextStep, useLatestActivityIntervalQuery } from "./workOsQueries";
+import { decideActivityIntervalReview, decideRecapNextStep, deliverActivityIntervalPrompt, dismissRecapNextSteps, ensureActivityIntervalReview, fetchDay, fetchLatestActivityInterval, fetchOnboarding, fetchRecapNextSteps, fetchTaskDetails, readRecapNextStep, retryRecapNextSteps, useLatestActivityIntervalQuery } from "./workOsQueries";
 import { recapSurfaceDecision, scopedPendingRecap, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, type RecapWatermark, type RecapQueueBubbleState } from "./notificationsLogic";
 import { engagementPromptKey, recordCompanionPresence, recordPromptEvent } from "./engagement";
 import { RecapQueueBubble } from "./RecapQueueBubble";
@@ -1223,7 +1223,10 @@ export default function AvatarApp(): React.ReactElement {
       const timer = window.setTimeout(() => setRecapToastEntryId((current) => current === recapToastEntryId ? null : current), 4_000);
       return () => window.clearTimeout(timer);
     }
-    if (status === "done" && recapToastEntry?.nextSteps && !nextStepsHasFailure(recapToastEntry.nextSteps)) {
+    const resolved = recapToastEntry?.nextSteps?.items.length
+      ? recapToastEntry.nextSteps.items.every((item) => ["applied", "skipped"].includes(recapToastEntry.nextSteps!.states[item.proposalId] ?? "pending"))
+      : false;
+    if (status === "done" && resolved) {
       const timer = window.setTimeout(() => setRecapToastEntryId((current) => current === recapToastEntryId ? null : current), 6_000);
       return () => window.clearTimeout(timer);
     }
@@ -2224,7 +2227,7 @@ export default function AvatarApp(): React.ReactElement {
     intervalId: string,
     label: string | null,
     existingEntryId?: string,
-    options?: { bubble?: boolean; toast?: boolean },
+    options?: { bubble?: boolean; toast?: boolean; retry?: boolean },
   ): Promise<void> => {
     const isAdminView = () => workspaceViewRef.current === "admin";
     if (isAdminView()) return;
@@ -2275,6 +2278,12 @@ export default function AvatarApp(): React.ReactElement {
       updateNextStepsEntry(entryId, (moment) => ({ ...moment, status: "ready", label: moment.label ?? fixture.label, items: fixture.items, states: {}, failures: {} }));
       setScrollToLatest((signal) => signal + 1);
       return;
+    }
+    if (options?.retry) {
+      try {
+        await retryRecapNextSteps(intervalId);
+      } catch { /* the poll below can still observe the pass */ }
+      if (!fence.isCurrent() || isAdminView()) return;
     }
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 900 : 1_500));
@@ -2404,7 +2413,7 @@ export default function AvatarApp(): React.ReactElement {
     onDecide: (item, decision, edits) => { void decideNextStep(recapToastEntry.id, item, decision, edits); },
     onRetry: () => {
       const moment = recapToastEntry.nextSteps;
-      if (moment) void startNextStepsMoment(moment.intervalId, moment.label, recapToastEntry.id);
+      if (moment) void startNextStepsMoment(moment.intervalId, moment.label, recapToastEntry.id, { retry: true });
     },
     onDismiss: () => {
       if (nextStepsBubbleId === recapToastEntry.id) setNextStepsBubbleId(null);
@@ -3775,7 +3784,7 @@ export default function AvatarApp(): React.ReactElement {
             reduced={reducedMotion}
             recapSaved={nextStepsBubbleEntry.recapSaved}
             onDecide={(item, decision, edits) => { void decideNextStep(nextStepsBubbleEntry.id, item, decision, edits); }}
-            onRetry={() => { void startNextStepsMoment(nextStepsMoment.intervalId, nextStepsMoment.label, nextStepsBubbleEntry.id); }}
+            onRetry={() => { void startNextStepsMoment(nextStepsMoment.intervalId, nextStepsMoment.label, nextStepsBubbleEntry.id, { retry: true }); }}
             onHeightChange={receiveNextStepsHeight}
             onListen={() => toggleNextStepsRead(nextStepsMoment)}
             onStopListening={stopNextStepsRead}
@@ -3980,7 +3989,7 @@ export default function AvatarApp(): React.ReactElement {
                             moment={entry.nextSteps}
                             busy={nextStepsBusyId === entry.id}
                             onDecide={(item, decision, edits) => void decideNextStep(entry.id, item, decision, edits)}
-                            onRetry={() => void startNextStepsMoment(entry.nextSteps!.intervalId, entry.nextSteps!.label, entry.id)}
+                            onRetry={() => void startNextStepsMoment(entry.nextSteps!.intervalId, entry.nextSteps!.label, entry.id, { retry: true })}
                           />
                         )}
                         {entry.trace && (

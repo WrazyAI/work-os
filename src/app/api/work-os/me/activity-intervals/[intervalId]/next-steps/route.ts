@@ -1,5 +1,5 @@
-import { NextResponse } from "next/server";
-import { dismissRecapNextSteps, listRecapNextSteps } from "@/lib/work-os-next-steps";
+import { after, NextResponse } from "next/server";
+import { dismissRecapNextSteps, ensureRecapNextStepsForInterval, listRecapNextSteps, retryRecapNextSteps } from "@/lib/work-os-next-steps";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
 
 export const runtime = "nodejs";
@@ -30,16 +30,24 @@ export async function GET(req: Request, { params }: { params: Promise<{ interval
   }
 }
 
-/** Ends the chat moment: every still-undecided suggestion for this recap is
- * dismissed so it never re-appears and nothing lingers in a queue. */
+/** Ends the chat moment, or queues one fresh bounded next-step pass after a
+ * failed generation. Dismissal rejects every still-undecided suggestion for
+ * this recap so it never re-appears and nothing lingers in a queue. */
 export async function POST(req: Request, { params }: { params: Promise<{ intervalId: string }> }) {
   try {
     const auth = await access(req);
     if (auth.response) return auth.response;
     const { intervalId } = await params;
     const body = await req.json().catch(() => ({})) as { action?: unknown };
-    if (body.action !== "dismiss") {
-      return NextResponse.json({ error: "action must be dismiss" }, { status: 400 });
+    if (body.action !== "dismiss" && body.action !== "retry") {
+      return NextResponse.json({ error: "action must be dismiss or retry" }, { status: 400 });
+    }
+    if (body.action === "retry") {
+      const result = await retryRecapNextSteps(auth.access, intervalId);
+      if (result.retried || result.status === "pending" || result.status === "generating") {
+        after(() => ensureRecapNextStepsForInterval(auth.access, intervalId).catch(() => undefined));
+      }
+      return NextResponse.json(result, { headers: { "Cache-Control": "no-store" } });
     }
     const dismissed = await dismissRecapNextSteps(auth.access, intervalId);
     return NextResponse.json({ dismissed }, { headers: { "Cache-Control": "no-store" } });

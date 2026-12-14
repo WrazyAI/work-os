@@ -133,12 +133,17 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
     if (saved) onRecapSaved?.({ id: saved.id, label: saved.label });
     return result;
   };
-  const pillPhase = recapDecisionPillPhase({
-    saving,
-    saved: currentFeedback?.phase === "saved",
-    savedHoldElapsed,
-    nextStepsStatus: activeNextStepsStatus,
-  });
+  // A retry after the save receipt expired still reports generation progress
+  // independently, until the poll settles on ready, empty, or failed.
+  const retryingFollowUps = !saving && currentFeedback?.phase !== "saved" && liveNextStepsStatus === "drafting";
+  const pillPhase = retryingFollowUps
+    ? "suggesting" as const
+    : recapDecisionPillPhase({
+      saving,
+      saved: currentFeedback?.phase === "saved",
+      savedHoldElapsed,
+      nextStepsStatus: activeNextStepsStatus,
+    });
   const intervals = useMemo(() => query.data?.pages.flatMap((page) => page.intervals) ?? [], [query.data]);
   const visibleIntervals = filterState.unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
   // The badge states the complete range (design §6.4); the open edge reports
