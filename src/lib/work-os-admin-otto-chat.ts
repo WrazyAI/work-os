@@ -738,7 +738,7 @@ function replyFor(read: ReadResult, intent: ReadIntent, resolved: PersonRef[]): 
     const scope = windowSummary(read.windows);
     if (isOttoEvidenceSource(intent.action)) {
       const provider = EVIDENCE_LABEL[intent.action];
-      const directUnavailable = read.page.coverage.some(line => /direct evidence is unavailable|no active connection|evidence unavailable/i.test(line));
+      const directUnavailable = read.page.coverage.some(line => /direct evidence is unavailable|no active connection/i.test(line));
       const partial = read.page.coverage.find(line => /scan limit|only the most recent/i.test(line));
       const shown = read.page.items.length < read.page.total ? ` Showing ${read.page.items.length} of ${read.page.total}.` : "";
       const status = directUnavailable && read.page.total
@@ -802,7 +802,7 @@ function recordSources(intent: ReadIntent): WorkRecord["source"][] | undefined {
 function computeWindows(intent: ReadIntent, people: PersonRef[], now: Date): LocalWindow[] {
   const from = intent.date ?? intent.from ?? null;
   const through = intent.date ?? intent.through ?? null;
-  const relativeDay = intent.action === "workday" && !from && !through && !intent.relativeDay
+  const relativeDay = intent.action === "workday" && !from && !through && !intent.relativeDay && intent.relativeMinutes == null
     ? "today"
     : intent.relativeDay ?? null;
   return adminRecordWindows(people, {

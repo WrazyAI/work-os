@@ -575,6 +575,37 @@ test("ghl_evidence_includes_related_screenshot_summaries_and_records", async () 
   } finally { await f.close(); }
 });
 
+test("partial GitHub account coverage does not claim direct evidence is unavailable", async () => {
+  const f = await fixture();
+  try {
+    await f.db.exec(`
+      create table work_source_accounts (organization_id uuid, provider text, person_id uuid,
+        verified boolean, external_account_id text, metadata jsonb);
+    `);
+    await seedPerson(f.db, { id: personA, name: "Nora Linden", timezone: "UTC" });
+    await seedPerson(f.db, { id: personB, name: "Ravi Lane", timezone: "UTC" });
+    await f.db.query(`insert into work_source_accounts values ($1,'github',$2,true,'12345','{}')`, [org, personA]);
+    await f.db.query(`insert into work_evidence_events (organization_id,person_id,provider,occurred_at,title,metadata)
+      values ($1,$2,'github','2026-10-23T10:00:00.000Z','Push to main',
+        '{"event":"push","actor":{"id":"12345","login":"nora-dev"}}'::jsonb)`, [org, personA]);
+    const service = await chat();
+    const access = { ...adminAccess, featureFlags: { ...adminAccess.featureFlags, github_evidence: true } };
+    const result = await service.executeAdminOttoChat(access, {
+      conversationId: null, requestId: randomUUID(), text: "Show GitHub evidence for the team today",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({
+        reply: "", intent: readIntent("github", { kind: "team" }, { relativeDay: "today" }),
+      }),
+    });
+    const read = expectKind(result.result, "records");
+    assert.equal(read.page.total, 1);
+    assert.match(read.page.coverage.join(" "), /one or more employees without a verified GitHub account/i);
+    assert.match(result.reply, /GitHub: 1 matching record/);
+    assert.doesNotMatch(result.reply, /direct GitHub evidence is unavailable/i);
+  } finally { await f.close(); }
+});
+
 test("evidence_reads_receive_a_grounded_summary_instead_of_only_a_count", async () => {
   const f = await fixture();
   try {

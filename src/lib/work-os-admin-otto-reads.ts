@@ -1013,6 +1013,7 @@ async function listProviderRecords(
   if (!directUnavailable) {
     if (source === "github") {
       if (windows.length > MAX_TARGETS) throw new WorkOsValidationError(`GitHub evidence is limited to ${MAX_TARGETS} employee windows per read.`);
+      let withoutVerifiedIdentity = 0;
       for (const w of windows) {
         const endDate = addAdminTaskDays(w.through, 1);
         if (!endDate) throw new WorkOsValidationError("Invalid GitHub evidence date range.");
@@ -1029,9 +1030,9 @@ async function listProviderRecords(
           coverage.push("GitHub scan limit reached; results and totals may be partial.");
         }
         if (!result.identities.ids.length && !result.identities.logins.length) {
-          if (!coverage.includes("GitHub evidence unavailable for one or more employees without a verified GitHub account.")) {
-            coverage.push("GitHub evidence unavailable for one or more employees without a verified GitHub account.");
-          }
+          withoutVerifiedIdentity += 1;
+          const partialLine = "GitHub evidence unavailable for one or more employees without a verified GitHub account.";
+          if (!coverage.includes(partialLine)) coverage.push(partialLine);
         }
         for (const event of result.items) {
           if (!event.eventId) continue;
@@ -1041,6 +1042,11 @@ async function listProviderRecords(
             text: `${event.relation === "performed" ? "Performed" : "Triggered (related event, not employee work)"}: ${event.description}`,
             recordUrl: `/work-os/admin/evidence?personId=${encodeURIComponent(w.personId)}&source=github`,
           });
+        }
+      }
+      if (windows.length > 0 && withoutVerifiedIdentity === windows.length) {
+        if (!coverage.includes("GitHub direct evidence is unavailable: no verified account for the requested employees.")) {
+          coverage.push("GitHub direct evidence is unavailable: no verified account for the requested employees.");
         }
       }
     } else {
