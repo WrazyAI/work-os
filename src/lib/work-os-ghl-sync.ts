@@ -4,6 +4,7 @@ import { createGhlClient, type GhlClient } from "./work-os-ghl-client";
 import { loadGhlCredential, loadGhlIdentities, ghlMappingRevision, persistGhlRecords } from "./work-os-ghl-store";
 import { normalizeGhlAppointmentCoverage, normalizeGhlRecord } from "./work-os-ghl-normalize";
 import { hydrateDueGhlEmailContent } from "./work-os-ghl-email";
+import { loadGhlLocationTimezone } from "./work-os-ghl-reference-sync";
 import type { GhlCoverage, GhlKind, GhlRecord, GhlScope } from "./work-os-ghl-types";
 
 export const GHL_BACKFILL_DAYS = 30;
@@ -115,8 +116,8 @@ export function ghlBackfillWindow(now: Date, timeZone = LOCATION_TIMEZONE) {
 /** One-shot partitions: a 30-day backfill, a 24-hour reconciliation overlap,
  * and a daily 30-day reconciliation. Appointment discovery is a scheduled
  * snapshot window, never a changed-since audit feed. */
-export function ghlPartitionPlan(now: Date): GhlPartitionPlan[] {
-  const backfill = ghlBackfillWindow(now);
+export function ghlPartitionPlan(now: Date, timeZone = LOCATION_TIMEZONE): GhlPartitionPlan[] {
+  const backfill = ghlBackfillWindow(now, timeZone);
   const recentFrom = new Date(now.getTime() - GHL_RECENT_OVERLAP_MS).toISOString();
   const appointmentThrough = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString();
   const channels = ["Call", "SMS", "Email"] as const;
@@ -536,7 +537,13 @@ export async function runGhlSync(input: {
   const budget = Math.max(1_000, input.deadlineMs || DEFAULT_DEADLINE_MS);
   const startedAt = Date.now();
   let processed = 0;
-  for (const plan of ghlPartitionPlan(now)) {
+  let timeZone = LOCATION_TIMEZONE;
+  try {
+    timeZone = (await loadGhlLocationTimezone(scope)) ?? LOCATION_TIMEZONE;
+  } catch {
+    timeZone = LOCATION_TIMEZONE;
+  }
+  for (const plan of ghlPartitionPlan(now, timeZone)) {
     if (processed >= pages || Date.now() - startedAt > budget) break;
     // Reconciliation only starts after the backfill has completed.
     if (plan.key.startsWith("reconcile:")) {

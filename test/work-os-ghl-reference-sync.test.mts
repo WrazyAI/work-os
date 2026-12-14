@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { ghlPartitionPlan } from "../src/lib/work-os-ghl-sync";
 import { loadGhlReferenceMapsSafe, syncGhlReference } from "../src/lib/work-os-ghl-reference-sync";
 import type { GhlReferenceState, GhlReferenceStore } from "../src/lib/work-os-ghl-reference-store";
 import type { GhlReferenceItem, GhlReferenceSource } from "../src/lib/work-os-ghl-reference";
@@ -82,3 +83,14 @@ test("reference load failure returns empty maps instead of throwing", async () =
   assert.deepEqual(maps, {});
 });
 
+
+test("partition boundaries use the supplied location timezone", () => {
+  const now = new Date("2026-12-14T03:30:00.000Z"); // Dec 13 in LA, Dec 14 in NY
+  const la = ghlPartitionPlan(now, "America/Los_Angeles");
+  const ny = ghlPartitionPlan(now, "America/New_York");
+  const laBackfill = la.find((plan) => plan.key === "backfill:Call")!;
+  const nyBackfill = ny.find((plan) => plan.key === "backfill:Call")!;
+  assert.notEqual(laBackfill.from, nyBackfill.from);
+  assert.equal(new Date(laBackfill.from).toISOString().endsWith("08:00:00.000Z"), true);
+  assert.equal(new Date(nyBackfill.from).toISOString().endsWith("05:00:00.000Z"), true);
+});
