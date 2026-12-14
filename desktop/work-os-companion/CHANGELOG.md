@@ -27,6 +27,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
 - The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
+- Admin Otto understands dates, current time, and time windows, finds related evidence like screenshots for GHL work, and handles complex requests.
 
 ## 0.5.67 — 2026-12-12
 

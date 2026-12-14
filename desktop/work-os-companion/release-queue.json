@@ -925,6 +925,13 @@
       "summary": "Approving any recap, including older unapproved ones, shows save and next-step progress and suggests follow-up tasks in Recaps.",
       "verification": "Work OS task 6f4e0029-9be1-4a88-a66f-a1bc3bb1bb14. Companion Vitest 269 files / 2329 tests passed; companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1800 tests / 1784 passed / 16 opt-in skipped / 0 failed. Chromium rendered checks at 400px and 320px: saving, saved, suggesting, ready, failed and save-error states, inline accept and dismiss, reduced motion animation none, no page errors; Optional context Saved line absent in the in-app Recaps preview.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-otto-time-window-and-related-evidence",
+      "type": "fix",
+      "summary": "Admin Otto understands dates, current time, and time windows, finds GHL evidence in related screenshots and records, and handles complex multi-part questions.",
+      "verification": "Ledger task 8adbb1f4-fafe-4dc0-a40b-847f1e2f6821, branch codex/otto-time-evidence. Focused Work OS admin Otto chat/reads/model suites passed (chat 67/67 with 2 opt-in skipped, reads 24/24, workflows/actions 15/15, model/goal/payroll 37/37); full Work OS suite 1,808 tests / 1,792 passed / 16 opt-in skipped / 0 failed; work-os:typecheck and changed-file ESLint passed. Live OpenRouter probe on deepseek/deepseek-v4.1-flash-1214 parsed 3pm-6pm GMT recaps, last-2-hours recaps, GHL evidence, and a complex multi-step plan.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

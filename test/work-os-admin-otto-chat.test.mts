@@ -132,17 +132,20 @@ async function seedSession(db: Db, personId: string, input: {
 
 async function seedReviewedRecap(db: Db, personId: string, input: {
   reviewedAt?: string; headline?: string; detail?: string;
+  windowStart?: string; windowEnd?: string; localDate?: string; timezone?: string;
 }) {
   const id = randomUUID();
   const reviewedAt = input.reviewedAt ?? "2026-10-22T18:00:00.000Z";
+  const windowStart = input.windowStart ?? "2026-10-22T17:00:00.000Z";
+  const windowEnd = input.windowEnd ?? reviewedAt;
   await db.query(`insert into work_activity_intervals
     (id,organization_id,person_id,generation_status,review_status,headline,ai_detail,final_detail,
      structured_summary,source_hash,revision,local_date,prompt_kind,window_start,window_end,timezone,
      generated_at,reviewed_at,updated_at)
     values ($1,$2,$3,'ready','confirmed',$4,$5,$5,'{"activities":[{"description":"Reviewed the queue"}]}',
-      'source',1,'2026-10-22','hourly_fallback',$6,$7,'UTC',$6,$7,$7)`,
+      'source',1,$8,'hourly_fallback',$6,$7,$9,$6,$10,$7)`,
   [id, org, personId, input.headline ?? "Reviewed the queue", input.detail ?? "Read the review queue.",
-    "2026-10-22T17:00:00.000Z", reviewedAt]);
+    windowStart, windowEnd, input.localDate ?? "2026-10-22", input.timezone ?? "UTC", reviewedAt]);
   return id;
 }
 
@@ -285,10 +288,6 @@ test("provider follow-ups keep Ravi and never replace Worktivity with Nora's rec
   const f = await fixture();
   try {
     await f.db.exec(`
-      create table work_evidence_events (id uuid primary key default gen_random_uuid(),
-        organization_id uuid, person_id uuid, provider text, occurred_at timestamptz,
-        title text, summary text, artifact_url text, raw jsonb default '{}',
-        correction_status text default 'original', metadata jsonb default '{}');
       create table work_source_accounts (organization_id uuid, provider text, person_id uuid,
         verified boolean, external_account_id text, metadata jsonb);
       create table work_provider_connections (id uuid primary key, organization_id uuid, provider text,
@@ -332,7 +331,8 @@ test("provider follow-ups keep Ravi and never replace Worktivity with Nora's rec
       const firstRead = expectKind(first.result, "records");
       assert.equal(firstRead.page.total, 0);
       assert.match(first.reply, /GoHighLevel.*2026-11-18.*UTC/);
-      assert.doesNotMatch(firstRead.page.coverage.join(" "), /authored updates/i);
+      assert.match(firstRead.page.coverage.join(" "), /related sources searched/i);
+      assert.match(firstRead.page.coverage.join(" "), /not direct GoHighLevel events/i);
       const second = await run("what about github evidence for ravi?", first.conversationId, null);
       const secondRead = expectKind(second.result, "records");
       assert.equal(secondRead.page.total, githubEnabled ? 1 : 0);
@@ -412,12 +412,12 @@ test("provider follow-ups keep Ravi and never replace Worktivity with Nora's rec
         'Synthetic push','{"event":"push","actor":{"id":"154321","login":"synthetic-ravi"}}'::jsonb from generate_series(1,50) n`, [org, personB]);
     const paged = await run("GitHub evidence for Ravi", null, null);
     const page = expectKind(paged.result, "records").page;
-    assert.equal(page.total, 51);
+    assert.equal(page.total, 52, "50 new direct GitHub events, one earlier direct event, and the related EOD mentioning GitHub");
     assert.ok(page.nextCursor);
     const next = expectKind(await service.continueAdminOttoRead(access, page.nextCursor, { now }), "records");
     assert.equal(next.evidenceSource, "github");
-    assert.equal(next.page.total, 51);
-    assert.equal(next.page.items.length, 1);
+    assert.equal(next.page.total, 52);
+    assert.equal(next.page.items.length, 2);
     assert.equal(next.page.items[0].personId, personB);
     assert.ok(page.items.every(item => item.id !== next.page.items[0].id));
     await assert.rejects(service.continueAdminOttoRead(otherOrgAdminAccess, page.nextCursor, { now }), /continuation|available/i);
@@ -445,6 +445,226 @@ test("explicit evidence scope is preserved when a model omits the requested date
   } finally {
     await f.close();
   }
+});
+
+test("time_bounded_and_trailing_recap_reads_filter_by_interval", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personC, name: "David Z", timezone: "UTC" });
+    const firstWindow = await seedReviewedRecap(f.db, personC, {
+      windowStart: "2026-12-14T14:00:00.000Z", windowEnd: "2026-12-14T15:00:00.000Z",
+      reviewedAt: "2026-12-14T15:05:00.000Z", headline: "Before the window",
+      localDate: "2026-12-14",
+    });
+    const duringWindow = await seedReviewedRecap(f.db, personC, {
+      windowStart: "2026-12-14T15:00:00.000Z", windowEnd: "2026-12-14T16:00:00.000Z",
+      reviewedAt: "2026-12-14T16:05:00.000Z", headline: "During the window",
+      localDate: "2026-12-14",
+    });
+    const recentWindow = await seedReviewedRecap(f.db, personC, {
+      windowStart: "2026-12-14T17:00:00.000Z", windowEnd: "2026-12-14T18:00:00.000Z",
+      reviewedAt: "2026-12-14T18:05:00.000Z", headline: "Recent window",
+      localDate: "2026-12-14",
+    });
+    await seedReviewedRecap(f.db, personC, {
+      windowStart: "2026-12-14T19:00:00.000Z", windowEnd: "2026-12-14T20:00:00.000Z",
+      reviewedAt: "2026-12-14T20:05:00.000Z", headline: "After the window",
+      localDate: "2026-12-14",
+    });
+    const service = await chat();
+    const now = new Date("2026-12-14T18:42:00.000Z");
+    const run = (text: string, intent: ReadIntent) =>
+      service.executeAdminOttoChat(adminAccess, { conversationId: null, requestId: randomUUID(), text }, {
+        now: () => now,
+        interpret: async () => ({ reply: "", intent }),
+      });
+
+    const explicit = await run("Give me David's recaps on december 14 from 3pm gmt to 6pm gmt", {
+      ...readIntent("recaps", { kind: "names", names: ["David"] }, { date: "2026-12-14" }),
+      fromTime: "15:00", throughTime: "18:00", timeZone: "UTC",
+    });
+    const explicitRead = expectKind(explicit.result, "recaps");
+    assert.deepEqual(explicitRead.page.items.map((recap) => recap.intervalId).sort(),
+      [duringWindow, recentWindow].sort());
+    assert.ok(!explicitRead.page.items.some((recap) => recap.intervalId === firstWindow));
+    assert.equal(explicitRead.windows?.[0]?.startAt, "2026-12-14T15:00:00.000Z");
+    assert.equal(explicitRead.windows?.[0]?.endAt, "2026-12-14T18:00:00.000Z");
+
+    const trailing = await run("Give me David's recaps in the last 2 hours", {
+      ...readIntent("recaps", { kind: "names", names: ["David"] }),
+      relativeMinutes: 120,
+    });
+    const trailingRead = expectKind(trailing.result, "recaps");
+    assert.deepEqual(trailingRead.page.items.map((recap) => recap.intervalId), [recentWindow]);
+    assert.equal(trailingRead.windows?.[0]?.startAt, "2026-12-14T16:42:00.000Z");
+    assert.equal(trailingRead.windows?.[0]?.endAt, "2026-12-14T18:42:00.000Z");
+  } finally { await f.close(); }
+});
+
+test("ghl_evidence_includes_related_screenshot_summaries_and_records", async () => {
+  const f = await fixture();
+  try {
+    await f.db.exec(`
+      create table work_source_accounts (organization_id uuid, provider text, person_id uuid,
+        verified boolean, external_account_id text, metadata jsonb);
+      create table work_provider_connections (id uuid primary key, organization_id uuid, provider text,
+        active boolean, external_workspace_id text, updated_at timestamptz default now());
+      update work_organizations set feature_flags = feature_flags || '{"ghl_evidence":true}';
+    `);
+    await f.db.query(`insert into work_provider_connections (id,organization_id,provider,active,external_workspace_id)
+      values ($1,$2,'ghl',true,'synthetic-location')`, [randomUUID(), org]);
+    await seedPerson(f.db, { id: personC, name: "David Z", timezone: "UTC" });
+    const eventId = randomUUID();
+    const summaryId = randomUUID();
+    await f.db.query(`insert into work_evidence_events
+      (id,organization_id,person_id,provider,occurred_at,title,summary,metadata)
+      values ($1,$2,$3,'worktivity','2026-12-14T10:00:00.000Z','Worktivity screenshot context',
+        'Building managed agents in GoHighLevel.','{"app":"Google Chrome","domain":"app.gohighlevel.com"}')`,
+    [eventId, org, personC]);
+    await f.db.query(`insert into work_screenshot_summaries
+      (id,organization_id,person_id,evidence_event_id,summary,visible_context,processing_status)
+      values ($1,$2,$3,$4,'Building managed agents in GoHighLevel.',
+        '{"visibleApp":"GoHighLevel","workContext":"managed agents"}'::jsonb,'processed')`,
+    [summaryId, org, personC, eventId]);
+    await seedCheckIn(f.db, personC, {
+      text: "Drafted managed agents in GHL", at: "2026-12-14T11:00:00.000Z",
+    });
+    const service = await chat();
+    const now = () => new Date("2026-12-14T18:42:00.000Z");
+    const access = { ...adminAccess, featureFlags: { ...adminAccess.featureFlags, ghl_evidence: true } };
+    const result = await service.executeAdminOttoChat(access, {
+      conversationId: null, requestId: randomUUID(),
+      text: "Show me GHL evidence for David Z today",
+    }, {
+      now,
+      interpret: async () => ({
+        reply: "", intent: readIntent("ghl", { kind: "names", names: ["David Z"] }, { relativeDay: "today" }),
+      }),
+    });
+    const read = expectKind(result.result, "records");
+    assert.equal(read.evidenceSource, "ghl");
+    assert.equal(read.page.total, 2);
+    assert.deepEqual(read.page.items.map((item) => item.source).sort(), ["update", "worktivity"]);
+    const screenshot = read.page.items.find((item) => item.id.includes(summaryId));
+    assert.ok(screenshot, "the related screenshot summary is a result row");
+    assert.match(screenshot.text, /managed agents/i);
+    assert.ok(read.page.items.some((item) => item.source === "update" && /GHL/.test(item.text)));
+    const coverage = read.page.coverage.join(" ");
+    assert.match(coverage, /related/i);
+    assert.match(coverage, /screenshot/i);
+    assert.match(result.reply, /GoHighLevel/i);
+    assert.doesNotMatch(result.reply, /no matching retained records/i);
+
+    const disabledAccess = { ...access, featureFlags: { ...access.featureFlags, ghl_evidence: false } };
+    const unavailable = await service.executeAdminOttoChat(disabledAccess, {
+      conversationId: null, requestId: randomUUID(),
+      text: "Show me GHL evidence for David Z today",
+    }, {
+      now,
+      interpret: async () => ({
+        reply: "", intent: readIntent("ghl", { kind: "names", names: ["David Z"] }, { relativeDay: "today" }),
+      }),
+    });
+    const unavailableRead = expectKind(unavailable.result, "records");
+    assert.equal(unavailableRead.page.total, 2, "related screenshot and record matches survive a disabled direct source");
+    assert.match(unavailableRead.page.coverage.join(" "), /direct evidence is unavailable/i);
+    assert.match(unavailable.reply, /related sources/i);
+  } finally { await f.close(); }
+});
+
+test("evidence_reads_receive_a_grounded_summary_instead_of_only_a_count", async () => {
+  const f = await fixture();
+  try {
+    await f.db.exec(`
+      create table work_attendance_observations (id uuid primary key default gen_random_uuid(),
+        organization_id uuid, person_id uuid, provider text, local_date date, observed_at timestamptz,
+        state text, clocked_in_at timestamptz, clocked_out_at timestamptz, activity_observed_at timestamptz);
+    `);
+    await seedPerson(f.db, { id: personB, name: "Ravi Lane", timezone: "UTC" });
+    await f.db.query(`insert into work_attendance_observations
+      (organization_id,person_id,provider,local_date,observed_at,state)
+      values ($1,$2,'worktivity','2026-10-22','2026-10-22T17:00:00.000Z','off_shift')`, [org, personB]);
+    let summarized: unknown = null;
+    const result = await chatWith(async () => null, { text: "What about Ravi's Worktivity records?" }, {
+      interpret: async () => ({
+        reply: "", intent: readIntent("worktivity", { kind: "names", names: ["Ravi"] }),
+      }),
+      summarizeRead: async (_text: string, read: Exclude<AdminRead, { kind: "resolution" }>) => {
+        summarized = read;
+        return "Ravi had one Worktivity attendance snapshot showing he was off shift.";
+      },
+    });
+    assert.ok(summarized, "the evidence read is passed to the grounded summary");
+    assert.equal(expectKind(result.result, "records").page.total, 1);
+    assert.equal(result.reply, "Ravi had one Worktivity attendance snapshot showing he was off shift.");
+  } finally { await f.close(); }
+});
+
+test("multi_step_plan_carries_the_named_person_into_context_steps", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personC, name: "David Okafor", timezone: "UTC" });
+    await seedTask(f.db, { title: "Build managed agents", assignees: [personC] });
+    await seedEod(f.db, personC, {
+      reportDate: "2026-10-23", submittedAt: "2026-10-23T09:00:00.000Z",
+      text: "Finished the GHL setup.",
+    });
+    const service = await chat();
+    const steps = [
+      { intent: readIntent("unfinished", { kind: "names", names: ["David"] }), operation: null, depends_on: null },
+      { intent: readIntent("eods", { kind: "context" }), operation: null, depends_on: null },
+    ];
+    const result = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: null, requestId: randomUUID(),
+      text: "Show David's open tasks and EODs",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({ reply: "", intent: null, steps }),
+    });
+    assert.equal(result.workflow?.steps.length, 2);
+    assert.equal(result.workflow?.steps[0]?.status, "recorded");
+    assert.equal(result.workflow?.steps[1]?.status, "recorded");
+    const tasks = expectKind(result.workflow!.steps[0]!.result ?? null, "tasks");
+    assert.equal(tasks.page.total, 1);
+    const eods = expectKind(result.workflow!.steps[1]!.result ?? null, "records");
+    assert.equal(eods.page.total, 1);
+    assert.deepEqual(eods.people?.map((person) => person.id), [personC]);
+  } finally { await f.close(); }
+});
+
+test("a_conversation_resolved_full_name_is_authorized_by_the_first_name_written", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personC, name: "David Z", timezone: "UTC" });
+    await seedTask(f.db, { title: "Build managed agents", assignees: [personC] });
+    const service = await chat();
+    const first = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: null, requestId: randomUUID(), text: "Show David Z's open tasks",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({
+        reply: "", intent: readIntent("unfinished", { kind: "names", names: ["David Z"] }),
+      }),
+    });
+    assert.equal(expectKind(first.result, "tasks").page.total, 1);
+    const steps = [
+      { intent: readIntent("unfinished", { kind: "names", names: ["David Z"] }), operation: null, depends_on: null },
+      { intent: readIntent("records", { kind: "context" }), operation: null, depends_on: null },
+    ];
+    const second = await service.executeAdminOttoChat(adminAccess, {
+      conversationId: first.conversationId, requestId: randomUUID(),
+      text: "Show David's open tasks and work records",
+    }, {
+      now: () => NOW,
+      interpret: async () => ({ reply: "", intent: null, steps }),
+    });
+    assert.equal(second.workflow?.steps.length, 2);
+    assert.equal(second.workflow?.steps[0]?.status, "recorded");
+    assert.equal(second.workflow?.steps[1]?.status, "recorded");
+    const tasks = expectKind(second.workflow!.steps[0]!.result ?? null, "tasks");
+    assert.equal(tasks.page.total, 1);
+    assert.equal(tasks.people[0]?.displayName, "David Z");
+  } finally { await f.close(); }
 });
 
 test("five_approved_requests_execute_real_reads", async () => {
@@ -1253,7 +1473,7 @@ test("parse_intent_strict_schema_and_untrusted_text", async () => {
     latest: false,
   });
   assert.equal(calls.length, 1);
-  assert.equal(calls[0].body.model, "deepseek/deepseek-v4.1-flash-1017", "reuses the existing interpret model");
+  assert.equal(calls[0].body.model, "deepseek/deepseek-v4.1-flash-1214", "reuses the existing interpret model");
   assert.equal(calls[0].body.response_format.type, "json_schema");
   assert.equal(calls[0].body.response_format.json_schema.strict, true);
 
@@ -1359,6 +1579,117 @@ test("parse_intent_strict_schema_and_untrusted_text", async () => {
     }),
     (error: unknown) => error instanceof Error && error.name === "AdminOttoIntentUnavailableError",
   );
+});
+
+test("time_bounded_requests_parse_times_and_the_prompt_carries_current_time", async () => {
+  const mod = await intentModule();
+  const now = new Date("2026-12-14T18:42:00.000Z");
+  const bodyResponse = {
+    reply: "I’ll read David’s reviewed recaps for that window.",
+    operation: null,
+    action: "recaps",
+    target: { kind: "names", names: ["David"], ids: null },
+    date: "2026-12-14",
+    from: null,
+    through: null,
+    fromTime: "15:00",
+    throughTime: "18:00",
+    timeZone: "UTC",
+    relativeMinutes: null,
+    relativeDay: null,
+    overdueOnly: false,
+    latest: false,
+    steps: [],
+  };
+  const captured: Array<{
+    messages: Array<{ content: string }>;
+    response_format: { json_schema: { schema: { properties: Record<string, unknown> } } };
+  }> = [];
+  const parsed = await mod.parseAdminOttoInterpretation(
+    "Give me David's recaps on december 14 from 3pm gmt to 6pm gmt",
+    {
+      people: [{ id: personC, displayName: "David Z", active: true, timezone: "UTC" }],
+      lastIntent: null,
+    },
+    {
+      env: { OPENROUTER_API_KEY: "test-key" },
+      now,
+      fetch: async (_url, init) => {
+        const body = JSON.parse(String(init?.body ?? "{}"));
+        captured.push(body);
+        return new Response(JSON.stringify({
+          choices: [{ message: { content: JSON.stringify(bodyResponse) } }],
+        }), { status: 200 });
+      },
+    },
+  );
+  assert.deepEqual(parsed.intent, {
+    action: "recaps",
+    target: { kind: "names", names: ["David"] },
+    date: "2026-12-14",
+    from: null,
+    through: null,
+    relativeDay: null,
+    overdueOnly: false,
+    latest: false,
+    fromTime: "15:00",
+    throughTime: "18:00",
+    timeZone: "UTC",
+  });
+  assert.equal(captured.length, 1);
+  const schema = captured[0].response_format.json_schema.schema;
+  for (const field of ["fromTime", "throughTime", "timeZone", "relativeMinutes"]) {
+    assert.ok(schema.properties[field], `schema exposes ${field}`);
+  }
+  const prompt = String(captured[0].messages[1].content);
+  assert.match(prompt, /2026-12-14T18:42:00\.000Z/);
+  assert.match(prompt, /6:42\s*PM/i);
+  assert.match(prompt, /David Z.*UTC.*6:42\s*PM/i);
+  assert.match(prompt, /fromTime/);
+  assert.match(prompt, /relativeMinutes/);
+});
+
+test("trailing_hour_window_parses_as_relative_minutes", async () => {
+  const mod = await intentModule();
+  const now = new Date("2026-12-14T18:42:00.000Z");
+  const parsed = await mod.parseAdminOttoInterpretation(
+    "Give me David's recaps in the last 2 hours",
+    { people: [{ id: personC, displayName: "David Z", active: true, timezone: "UTC" }], lastIntent: null },
+    {
+      env: { OPENROUTER_API_KEY: "test-key" },
+      now,
+      fetch: async () => new Response(JSON.stringify({
+        choices: [{ message: { content: JSON.stringify({
+          reply: "I’ll read David’s reviewed recaps from the last two hours.",
+          operation: null,
+          action: "recaps",
+          target: { kind: "names", names: ["David"], ids: null },
+          date: null,
+          from: null,
+          through: null,
+          fromTime: null,
+          throughTime: null,
+          timeZone: null,
+          relativeMinutes: 120,
+          relativeDay: null,
+          overdueOnly: false,
+          latest: false,
+          steps: [],
+        }) } }],
+      }), { status: 200 }),
+    },
+  );
+  assert.deepEqual(parsed.intent, {
+    action: "recaps",
+    target: { kind: "names", names: ["David"] },
+    date: null,
+    from: null,
+    through: null,
+    relativeDay: null,
+    overdueOnly: false,
+    latest: false,
+    relativeMinutes: 120,
+  });
 });
 
 test("parse_intent_null_action_never_fabricates_a_read", async () => {
