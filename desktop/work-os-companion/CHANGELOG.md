@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Admin Otto lists reviewed recaps with the most recent recap first, even when employees approved older ones later.
+
 ## 0.5.67 — 2026-12-12
 
 - In EOD Review, long report names trim cleanly inside the person column at narrower window widths instead of crossing the report excerpt.

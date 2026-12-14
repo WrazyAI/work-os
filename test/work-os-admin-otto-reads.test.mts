@@ -117,11 +117,13 @@ async function seedTaskEvent(db: Db, personId: string, taskId: string, input: {
 async function seedReviewedInterval(db: Db, input: {
   personId: string; intervalId?: string; reviewedAt: string; headline?: string; detail?: string;
   reviewStatus?: "confirmed" | "amended" | "inferred"; withReview?: boolean; arrivalEligible?: boolean;
-  employeeFeedback?: string | null; timezone?: string;
+  employeeFeedback?: string | null; timezone?: string; windowStart?: string; windowEnd?: string;
 }) {
   const intervalId = input.intervalId ?? randomUUID();
   const reviewedAt = input.reviewedAt;
   const timezone = input.timezone ?? "UTC";
+  const windowStart = input.windowStart ?? reviewedAt;
+  const windowEnd = input.windowEnd ?? reviewedAt;
   const detail = input.detail ?? "Reviewed the queue.";
   const feedback = input.reviewStatus === "amended" ? (input.employeeFeedback ?? "Employee correction.") : null;
   const finalDetail = input.reviewStatus === "amended"
@@ -130,16 +132,16 @@ async function seedReviewedInterval(db: Db, input: {
   await db.query(`insert into work_activity_intervals
     (id,organization_id,person_id,generation_status,review_status,headline,ai_detail,final_detail,
      employee_feedback,structured_summary,source_hash,revision,window_start,window_end,timezone,generated_at,reviewed_at)
-    values ($1,$2,$3,'ready',$4,$5,$6,$7,$10,'{"activities":[]}','source',1,$8,$8,$9,$8,$8)`,
+    values ($1,$2,$3,'ready',$4,$5,$6,$7,$11,'{"activities":[]}','source',1,$8,$9,$10,$12,$12)`,
   [intervalId, org, input.personId, input.reviewStatus ?? "confirmed",
-    input.headline ?? "Reviewed work", detail, finalDetail, reviewedAt, timezone, feedback]);
+    input.headline ?? "Reviewed work", detail, finalDetail, windowStart, windowEnd, timezone, feedback, reviewedAt]);
   if (input.withReview === false || input.reviewStatus === "inferred") return intervalId;
   const eventId = randomUUID();
   const payload = {
     intervalId, eventId, person: { id: input.personId, displayName: "Person", active: true, timezone },
     reviewVersion: 1, reviewKey: `review-${intervalId}`, sourceRevision: 1, scriptHash: "script",
     reviewStatus: input.reviewStatus ?? "confirmed", reviewedAt,
-    windowStart: reviewedAt, windowEnd: reviewedAt, timezone,
+    windowStart, windowEnd, timezone,
     original: { headline: input.headline ?? "Reviewed work", detail, activities: [] },
     employeeFeedback: feedback, speechLines: [], coverage: [],
   };
@@ -930,6 +932,45 @@ test("recap_pages_terminate_on_the_final_page", async () => {
     });
     assert.equal(historySecond.items.length, 5);
     assert.equal(historySecond.nextCursor, null, "the final history page has no continuation");
+  } finally { await f.close(); }
+});
+
+test("recap_history_orders_by_recap_recency_and_pages_contiguously", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "Alex Rivera" });
+    await seedPerson(f.db, { id: personB, name: "Maria Chen" });
+    // Approvals happen in the opposite order from the recap windows: the
+    // newest window is approved first, the oldest last. Recency must win.
+    const earliest = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-10T15:00:00.000Z",
+      windowStart: "2026-12-10T12:00:00.000Z", windowEnd: "2026-12-10T12:30:00.000Z",
+      headline: "Earliest window",
+    });
+    const latest = await seedReviewedInterval(f.db, {
+      personId: personB, reviewedAt: "2026-12-10T11:00:00.000Z",
+      windowStart: "2026-12-10T14:00:00.000Z", windowEnd: "2026-12-10T14:30:00.000Z",
+      headline: "Latest window",
+    });
+    const middle = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-10T13:00:00.000Z",
+      windowStart: "2026-12-10T13:00:00.000Z", windowEnd: "2026-12-10T13:30:00.000Z",
+      headline: "Middle window",
+    });
+    const service = await reads();
+    const windows = service.adminRecordWindows(
+      [{ id: personA, displayName: "Alex Rivera", active: true, timezone: "UTC" },
+       { id: personB, displayName: "Maria Chen", active: true, timezone: "UTC" }],
+      { from: "2026-12-10", through: "2026-12-10" },
+      fixedNow,
+    );
+    const first = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
+    assert.deepEqual(first.items.map((recap: { intervalId: string }) => recap.intervalId), [latest, middle, earliest]);
+    assert.equal(first.nextCursor, null);
+    const newest = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: true,
+    });
+    assert.deepEqual(newest.items.map((recap: { intervalId: string }) => recap.intervalId), [latest, middle]);
   } finally { await f.close(); }
 });
 

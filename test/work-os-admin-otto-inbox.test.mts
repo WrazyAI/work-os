@@ -53,6 +53,7 @@ function recapFor(input: {
   intervalId: string; eventId: string; personId?: string; version?: number;
   reviewedAt: string; displayName?: string; headline?: string; detail?: string;
   reviewStatus?: "confirmed" | "amended"; employeeFeedback?: string | null;
+  windowStart?: string; windowEnd?: string;
 }) {
   return {
     intervalId: input.intervalId,
@@ -69,8 +70,8 @@ function recapFor(input: {
     scriptHash: `script-${input.version ?? 1}`,
     reviewStatus: input.reviewStatus ?? "confirmed",
     reviewedAt: input.reviewedAt,
-    windowStart: "2026-10-22T09:00:00.000Z",
-    windowEnd: "2026-10-22T10:00:00.000Z",
+    windowStart: input.windowStart ?? "2026-10-22T09:00:00.000Z",
+    windowEnd: input.windowEnd ?? "2026-10-22T10:00:00.000Z",
     timezone: "UTC",
     original: {
       headline: input.headline ?? "Headline",
@@ -87,7 +88,7 @@ async function seedEvent(db: Db, input: {
   intervalId?: string; personId?: string; version?: number; sequence?: number;
   reviewedAt?: string; eligible?: boolean; displayName?: string;
   headline?: string; detail?: string; reviewStatus?: "confirmed" | "amended";
-  employeeFeedback?: string | null;
+  employeeFeedback?: string | null; windowStart?: string; windowEnd?: string;
 } = {}) {
   const intervalId = input.intervalId ?? await seedInterval(db, { personId: input.personId });
   const eventId = randomUUID();
@@ -98,6 +99,7 @@ async function seedEvent(db: Db, input: {
     reviewedAt, displayName: input.displayName, headline: input.headline,
     detail: input.detail, reviewStatus: input.reviewStatus,
     employeeFeedback: input.employeeFeedback,
+    windowStart: input.windowStart, windowEnd: input.windowEnd,
   });
   await db.query(`insert into work_recap_reviews
     (id, organization_id, interval_id, person_id, version, event_sequence, review_key,
@@ -176,6 +178,42 @@ test("same_timestamp_events_not_skipped", async () => {
     const pageTwo = await inbox.listAdminRecapInbox(adminAccess, { cursor: pageOne.nextCursor!, limit: 1 });
     assert.deepEqual(pageTwo.items.map((item) => item.recap.eventId), [first]);
     assert.equal(pageTwo.nextCursor, null);
+  } finally { await f.close(); }
+});
+
+test("inbox_orders_by_recap_recency_not_employee_approval_order", async () => {
+  const f = await fixture();
+  try {
+    const { initializeAdminOtto } = await preferences();
+    const inbox = await service();
+    await initializeAdminOtto(adminAccess);
+    // The employee approved the newer recap first, then the older one. The
+    // inbox must still put the newest recap window at the top.
+    const newerWindow = await seedInterval(f.db, {
+      windowStart: "2026-12-10T23:16:00.000Z", windowEnd: "2026-12-10T23:46:00.000Z",
+    });
+    const olderWindow = await seedInterval(f.db, {
+      windowStart: "2026-12-10T22:46:00.000Z", windowEnd: "2026-12-10T23:16:00.000Z",
+    });
+    const newer = await seedEvent(f.db, {
+      intervalId: newerWindow, reviewedAt: "2026-12-10T23:50:00.000Z",
+      windowStart: "2026-12-10T23:16:00.000Z", windowEnd: "2026-12-10T23:46:00.000Z",
+      headline: "Newer window",
+    });
+    const older = await seedEvent(f.db, {
+      intervalId: olderWindow, reviewedAt: "2026-12-11T01:00:00.000Z",
+      windowStart: "2026-12-10T22:46:00.000Z", windowEnd: "2026-12-10T23:16:00.000Z",
+      headline: "Older window",
+    });
+
+    const first = await inbox.listAdminRecapInbox(adminAccess, { limit: 1 });
+    assert.equal(first.total, 2);
+    assert.deepEqual(first.items.map((item) => item.recap.eventId), [newer],
+      "the most recent recap window leads even when the older recap was approved later");
+    assert.ok(first.nextCursor);
+    const second = await inbox.listAdminRecapInbox(adminAccess, { cursor: first.nextCursor!, limit: 1 });
+    assert.deepEqual(second.items.map((item) => item.recap.eventId), [older]);
+    assert.equal(second.nextCursor, null);
   } finally { await f.close(); }
 });
 
