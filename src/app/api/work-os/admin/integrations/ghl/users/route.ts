@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createGhlClient } from "@/lib/work-os-ghl-client";
 import { normalizeGhlUserOptions } from "@/lib/work-os-ghl-identity";
+import { createPostgresGhlReferenceStore } from "@/lib/work-os-ghl-reference-store";
 import { loadGhlCredential } from "@/lib/work-os-ghl-store";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
 
@@ -34,9 +35,27 @@ export async function GET(req: Request) {
       locationId: String(connection.external_workspace_id),
     };
     const client = createGhlClient({ scope, token: await loadGhlCredential(scope) });
+    let companyId = "";
+    try {
+      const locations = await createPostgresGhlReferenceStore().loadMap(scope, "location");
+      for (const data of locations.values()) {
+        if (typeof data.companyId === "string" && data.companyId.trim()) {
+          companyId = data.companyId.trim();
+          break;
+        }
+      }
+    } catch {
+      companyId = "";
+    }
+    if (!companyId) {
+      const location = await client.read({ path: `/locations/${encodeURIComponent(scope.locationId)}` });
+      const row = (location && typeof location === "object" ? location : {}) as Record<string, unknown>;
+      const nested = row.location && typeof row.location === "object" ? row.location as Record<string, unknown> : row;
+      companyId = typeof nested.companyId === "string" ? nested.companyId.trim() : "";
+    }
     const body = await client.read({
       path: "/users/search",
-      query: { locationId: scope.locationId, limit: 100 },
+      query: { companyId: companyId || undefined, locationId: scope.locationId, limit: 100 },
     });
     return NextResponse.json(
       { users: normalizeGhlUserOptions(body) },

@@ -43,6 +43,7 @@ export function normalizeGhlLocation(payload: unknown): GhlReferenceItem | null 
   if (!id) return null;
   const data = {
     id,
+    companyId: text(location.companyId, 120),
     name: text(location.name),
     timezone: text(location.timezone, 80),
     address: text(location.address),
