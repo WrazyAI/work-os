@@ -88,9 +88,23 @@ describe("waitForRecapNextSteps", () => {
     });
     expect(moment).toBeNull();
     expect(calls).toBe(0);
+    // A scope change while the read is in flight also discards its result.
+    let currentDuringFetch = true;
+    let callsDuringFetch = 0;
+    const raced = await waitForRecapNextSteps("i-1", null, {
+      isCurrent: () => currentDuringFetch,
+      wait: async () => undefined,
+      fetchView: async () => {
+        callsDuringFetch += 1;
+        currentDuringFetch = false;
+        return { status: "ready", label: null, items: [item] };
+      },
+    });
+    expect(raced).toBeNull();
+    expect(callsDuringFetch).toBe(1);
   });
 
-  it("treats a skipped pass and a timeout as nothing actionable", async () => {
+  it("treats a skipped pass as empty and a timeout as an observation failure", async () => {
     const skipped = await waitForRecapNextSteps("i-1", null, {
       wait: async () => undefined,
       fetchView: async () => ({ status: "skipped", label: null, items: [] }),
@@ -101,6 +115,7 @@ describe("waitForRecapNextSteps", () => {
       wait: async () => undefined,
       fetchView: async () => ({ status: "pending", label: null, items: [] }),
     });
-    expect(timedOut?.status).toBe("empty");
+    expect(timedOut?.status).toBe("failed");
+    expect(timedOut?.error).toContain("still generating");
   });
 });

@@ -25,7 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps; the empty Optional context line is gone.
+- Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
+- The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
 
 ## 0.5.67 — 2026-12-12
 

@@ -730,9 +730,11 @@ export function mergeConversationTurns<T extends { id: string; createdAt?: strin
   for (const turn of incoming) {
     const previous = byId.get(turn.id) as ({ nextSteps?: unknown } & T) | undefined;
     const next = turn as T & { nextSteps?: unknown };
-    // The floating window serializes a drafting moment as a text-only turn;
-    // that must never erase the moment another window is still deciding.
-    if (next.nextSteps == null && previous?.nextSteps != null) {
+    // The floating window omits a drafting moment from its serialized turn;
+    // that must never erase the moment another window is still deciding. An
+    // explicit null is a withdrawal and still wins.
+    const omitted = !Object.prototype.hasOwnProperty.call(turn, "nextSteps") || next.nextSteps === undefined;
+    if (omitted && previous?.nextSteps != null) {
       byId.set(turn.id, { ...turn, nextSteps: previous.nextSteps } as T);
     } else {
       byId.set(turn.id, turn);

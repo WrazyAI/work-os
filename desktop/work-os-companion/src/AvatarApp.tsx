@@ -2283,8 +2283,10 @@ export default function AvatarApp(): React.ReactElement {
       try {
         view = await fetchRecapNextSteps(intervalId);
       } catch {
+        if (!fence.isCurrent() || isAdminView()) return;
         continue;
       }
+      if (!fence.isCurrent() || isAdminView()) return;
       if (!view) continue;
       if (view.status === "ready" && view.items.length) {
         const states: Record<string, RecapNextStepState> = {};

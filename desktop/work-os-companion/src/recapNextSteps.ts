@@ -62,6 +62,7 @@ export async function waitForRecapNextSteps(
   const fetchView = options.fetchView ?? fetchRecapNextSteps;
   const wait = options.wait ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
   const attempts = options.attempts ?? RECAP_NEXT_STEPS_POLL_ATTEMPTS;
+  let sawProgress = false;
   for (let attempt = 0; attempt < attempts; attempt += 1) {
     await wait(attempt === 0 ? RECAP_NEXT_STEPS_FIRST_DELAY_MS : RECAP_NEXT_STEPS_POLL_DELAY_MS);
     if (!isCurrent()) return null;
@@ -69,13 +70,27 @@ export async function waitForRecapNextSteps(
     try {
       view = await fetchView(intervalId);
     } catch {
+      if (!isCurrent()) return null;
       continue;
     }
+    if (!isCurrent()) return null;
     if (!view) continue;
+    if (view.status === "pending" || view.status === "generating") sawProgress = true;
     const moment = recapNextStepsMoment(intervalId, label, view);
     if (moment.status !== "drafting") return moment;
   }
-  return { intervalId, label, status: "empty", items: [], states: {}, failures: {}, error: null };
+  if (!isCurrent()) return null;
+  return {
+    intervalId,
+    label,
+    status: "failed",
+    items: [],
+    states: {},
+    failures: {},
+    error: sawProgress
+      ? "Next steps are still generating. Try again in a moment."
+      : "Next steps could not be checked. Try again.",
+  };
 }
 
 export interface RecapNextStepDecisionResult {

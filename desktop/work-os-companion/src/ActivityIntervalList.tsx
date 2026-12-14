@@ -60,7 +60,10 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   useEffect(() => {
     if (liveNextStepsStatus) setLastNextStepsStatus(liveNextStepsStatus);
   }, [liveNextStepsStatus]);
-  const activeNextStepsStatus = liveNextStepsStatus ?? (lastApprovedId ? lastNextStepsStatus : null);
+  // A drafting status is only meaningful while its live moment exists; if the
+  // host withdraws that moment, fall back to the receipt so the pill clears.
+  const retainedNextStepsStatus = lastNextStepsStatus && lastNextStepsStatus !== "drafting" ? lastNextStepsStatus : null;
+  const activeNextStepsStatus = liveNextStepsStatus ?? (lastApprovedId ? retainedNextStepsStatus : null);
   useEffect(() => {
     if (currentFeedback?.phase !== "saved") {
       setSavedHoldElapsed(false);

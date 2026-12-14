@@ -462,7 +462,7 @@ describe("mergeConversationTurns", () => {
       items: [{ proposalId: "p-1", operation: "create_task", status: "pending", title: "Follow up", rationale: "Reason.", taskId: null, editable: true }],
       states: {}, failures: {},
     };
-    type Turn = { id: string; createdAt: string; text: string; nextSteps?: RecapNextStepsMoment };
+    type Turn = { id: string; createdAt: string; text: string; nextSteps?: RecapNextStepsMoment | null };
     const stored: Turn[] = [{ id: "next-steps-i-1", createdAt: "2026-09-15T10:00:00Z", text: "Lead.", nextSteps: moment }];
     const incoming: Turn[] = [{ id: "next-steps-i-1", createdAt: "2026-09-15T10:00:00Z", text: "Lead." }];
     const merged = mergeConversationTurns(stored, incoming);
@@ -470,6 +470,8 @@ describe("mergeConversationTurns", () => {
     const updated: RecapNextStepsMoment = { ...moment, status: "done", states: { "p-1": "skipped" } };
     const replaced = mergeConversationTurns(stored, [{ ...incoming[0], nextSteps: updated }]);
     expect(replaced[0]?.nextSteps).toEqual(updated);
+    const withdrawn = mergeConversationTurns(stored, [{ ...incoming[0], nextSteps: null }]);
+    expect(withdrawn[0]?.nextSteps).toBeNull();
   });
 
   it("never wipes the shared store when a window saves an empty history (clears use the explicit clear path)", () => {
