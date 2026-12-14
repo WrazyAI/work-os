@@ -64,3 +64,28 @@ test("fingerprint is stable for equal data and changes with data", () => {
   assert.equal(referenceFingerprint({ b: 1, a: 2 }), referenceFingerprint({ a: 2, b: 1 }));
   assert.notEqual(referenceFingerprint({ a: 1 }), referenceFingerprint({ a: 2 }));
 });
+
+test("reference source reads location, pipelines, and paged contacts", async () => {
+  const calls: Parameters<GhlClient["read"]>[0][] = [];
+  const client: GhlClient = {
+    async read(input) {
+      calls.push(input);
+      if (input.path === "/locations/location-1") return { location: { id: "location-1", name: "Wrazy", timezone: "America/New_York" } };
+      if (input.path === "/opportunities/pipelines") return { pipelines: [] };
+      return { contacts: [{ id: `c-${input.body?.page}` }], total: 101 };
+    },
+  };
+  const source = createGhlReferenceSource({ organizationId: "o", connectionId: "conn", locationId: "location-1" }, client);
+  await source.location();
+  await source.pipelines();
+  const page = await source.contacts({ page: 2, limit: 100 });
+  assert.equal(page.items.length, 1);
+  assert.equal(page.total, 101);
+  assert.equal(calls[0]!.path, "/locations/location-1");
+  assert.equal(calls[1]!.path, "/opportunities/pipelines");
+  assert.equal(calls[1]!.query?.locationId, "location-1");
+  assert.equal(calls[2]!.method, "POST");
+  assert.equal(calls[2]!.path, "/contacts/search");
+  assert.equal(calls[2]!.body?.page, 2);
+  assert.equal(calls[2]!.body?.pageLimit, 100);
+});

@@ -1,4 +1,6 @@
 import { createHash } from "node:crypto";
+import type { GhlClient } from "./work-os-ghl-client";
+import type { GhlScope } from "./work-os-ghl-types";
 
 export type GhlReferenceKind = "contact" | "location" | "pipeline";
 
@@ -129,4 +131,35 @@ export function normalizeGhlPipelines(payload: unknown): GhlReferenceItem[] {
     items.push({ kind: "pipeline", externalId: id, data, fingerprint: referenceFingerprint(data) });
   }
   return items;
+}
+
+
+export interface GhlReferenceSource {
+  location(): Promise<unknown>;
+  pipelines(): Promise<unknown>;
+  contacts(input: { page: number; limit: number }): Promise<{ items: unknown[]; total: number | null }>;
+}
+
+/** Documented read-only endpoints for reference data. Unknown paths are refused
+ * by the bounded GHL client before any request. */
+export function createGhlReferenceSource(scope: GhlScope, client: GhlClient): GhlReferenceSource {
+  return {
+    async location() {
+      return client.read({ path: `/locations/${encodeURIComponent(scope.locationId)}` });
+    },
+    async pipelines() {
+      return client.read({ path: "/opportunities/pipelines", query: { locationId: scope.locationId } });
+    },
+    async contacts({ page, limit }) {
+      const body = await client.read({
+        path: "/contacts/search",
+        method: "POST",
+        body: { locationId: scope.locationId, page, pageLimit: limit },
+      });
+      const row = plainObject(body) ?? {};
+      const items = Array.isArray(row.contacts) ? row.contacts : [];
+      const total = Number.isFinite(Number(row.total)) ? Number(row.total) : null;
+      return { items, total };
+    },
+  };
 }
