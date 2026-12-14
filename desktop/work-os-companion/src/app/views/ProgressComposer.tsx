@@ -3,6 +3,7 @@ import { ChevronDown, Pencil, RefreshCw, Sparkles, SquarePen, X } from "lucide-r
 import type { OttoScope } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { ActivityIntervalStream } from "../../ActivityIntervalList";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter } from "../../RecapFilter";
+import type { RecapNextStepsToastState } from "../../RecapNextStepsToast";
 import { onOttoSpeechStop, requestOttoAudio, type OttoAudioLease } from "../../adminOtto/audioOwner";
 import { sameOttoScope } from "../../adminOtto/mode";
 import { apiRequestAudio } from "../../api";
@@ -22,7 +23,7 @@ import { GOAL_COLLAPSE_KEY } from "../constants";
 import type { ComposerMode, ProgressPanel, ProgressReceipt, ProgressUpdateKind } from "../types";
 import { AssistantOperations, WorkingNowTrace } from "./AssistantOperations";
 
-export function ProgressComposer({ headerLeading, mode = "progress", displayName = null, input, open, panel, pending, receipt, history = [], onClearChat, busy, required, goal, goalProvenance, goalSuggestion, saveState, recapVoice = DEFAULT_RECAP_VOICE, onRecapStale, activityDate = null, activityTimezone = null, activityPollMs, unapprovedRecapFilterRequest = 0, interpretation = null, thinking = null, toolContext = { shiftDate: null, personId: null, promptKind: "optional" }, aiUnavailable = null, voice, audioScope = null, audioEpoch = 1, onInput, onOpen, onOpenGoal, onClose, onSubmit, onClassify, onApplyGoal, onRetryGoalSave, onReviewOperations, onMarkSelectedDone, onLoadSubtasks, onNavigateView, onRetryOperation, onReviewHistoryOperations, onRetryHistoryOperation, onDecideNextStep }: {
+export function ProgressComposer({ headerLeading, mode = "progress", displayName = null, input, open, panel, pending, receipt, history = [], onClearChat, busy, required, goal, goalProvenance, goalSuggestion, saveState, recapVoice = DEFAULT_RECAP_VOICE, onRecapStale, activityDate = null, activityTimezone = null, activityPollMs, unapprovedRecapFilterRequest = 0, interpretation = null, thinking = null, toolContext = { shiftDate: null, personId: null, promptKind: "optional" }, aiUnavailable = null, voice, audioScope = null, audioEpoch = 1, onInput, onOpen, onOpenGoal, onClose, onSubmit, onClassify, onApplyGoal, onRetryGoalSave, onReviewOperations, onMarkSelectedDone, onLoadSubtasks, onNavigateView, onRetryOperation, onReviewHistoryOperations, onRetryHistoryOperation, onDecideNextStep, onRecapSaved, recapNextStepsEntryId = null, onDismissRecapNextSteps, onRetryRecapNextSteps }: {
   headerLeading?: ReactNode;
   mode?: ComposerMode; displayName?: string | null;
   input: string; open: boolean; panel: ProgressPanel; pending: string; receipt: ProgressReceipt | null; history?: WorkOsConversationTurn[]; onClearChat?: () => void; busy: boolean; required: boolean; goal: string;
@@ -46,6 +47,12 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
   voice?: import("../../chat/voiceInput").VoiceInput;
   onNavigateView?: (page: import("../../interpretation").NavigatePage) => void; onReviewOperations?: (approved: ProposedOperation[], rejected: ProposedOperation[]) => void; onMarkSelectedDone?: (tasks: Array<{ id: string; title: string }>) => void; onLoadSubtasks?: (taskId: string) => Promise<readonly { id: string; title: string; completed?: boolean }[]>; onRetryOperation?: (result: ToolCallResult) => void;
   onReviewHistoryOperations?: (turnId: string, approved: ProposedOperation[], rejected: ProposedOperation[]) => void; onRetryHistoryOperation?: (turnId: string, result: ToolCallResult) => void; onDecideNextStep?: (turnId: string, item: RecapNextStepItem, decision: "accept" | "skip", edits?: { name?: string }) => void;
+  /** Starts the recap next-steps pass for whichever recap the stream approved. */
+  onRecapSaved?: (interval: { id: string; label: string }) => void;
+  /** The active next-steps moment shown as an in-window toast in Recaps. */
+  recapNextStepsEntryId?: string | null;
+  onDismissRecapNextSteps?: () => void;
+  onRetryRecapNextSteps?: (intervalId: string, label: string | null) => void;
 }) {
   useEffect(() => {
     if (!open) return;
@@ -264,6 +271,18 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
     { kind: "blocked", label: "Blocker" }, { kind: "priority_change", label: "Priority change" }, { kind: "new_task", label: "New task" },
   ];
   const saveLabel = saveState === "saving" ? "Saving…" : saveState === "offline" ? "Queued offline" : saveState === "conflict" ? "Resolving conflict" : "Saved";
+  // With no goal yet the empty "Optional context · Saved" line was noise above
+  // Today's focus; keep the provenance/save line only once it says something.
+  const showGoalMeta = !!goal || saveState !== "saved";
+  const recapToastTurn = recapNextStepsEntryId ? history.find((turn) => turn.id === recapNextStepsEntryId) : undefined;
+  const recapToastMoment = recapToastTurn?.nextSteps;
+  const recapToastNextSteps: RecapNextStepsToastState | null = recapToastTurn && recapToastMoment ? {
+    moment: recapToastMoment,
+    busy: recapToastMoment.items.some((item) => (recapToastMoment.states[item.proposalId] ?? "pending") === "processing"),
+    onDecide: (item, decision, edits) => onDecideNextStep?.(recapToastTurn.id, item, decision, edits),
+    onRetry: onRetryRecapNextSteps ? () => onRetryRecapNextSteps(recapToastMoment.intervalId, recapToastMoment.label) : undefined,
+    onDismiss: () => onDismissRecapNextSteps?.(),
+  } : null;
   const agendaMode = mode === "agenda";
   const visibleHistory = collapseConsecutiveAssistantDuplicates(history);
   const showLiveAssistantMark = visibleHistory.at(-1)?.role !== "assistant";
@@ -287,7 +306,7 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
     {open ? <div className="chat-surface is-open" id="conversation-panel">
     <section className={`progress-flyout ${panel === "goal" ? "goal-flyout" : agendaMode ? "agenda-flyout" : ""}`} role="dialog" aria-label={panel === "goal" ? "Daily focus editor" : "Daily update composer"}>
       <header className="workos-chat-head">{headerLeading ?? <span className="conversation-pane-title">{MASCOT.name}</span>}<ChatTabs tabs={[{ id: "update", label: agendaMode ? "Chat" : "Update" }, { id: "goal", label: "Recaps" }]} active={panel} onSelect={(id) => { if (id === "goal") onOpenGoal(); else onOpen(); }} ariaLabel="Composer view" /><span className="progress-header-actions">{panel === "goal" ? <span className="recap-filter-anchor progress-recap-filter"><RecapFilterButton state={recapFilter} /><RecapFilterToast message={recapFilter.toast} /></span> : null}{panel !== "goal" && <button aria-label="Start a new chat" title="Start a new chat" onClick={onClearChat}><SquarePen size={15} /></button>}<button aria-label="Close composer" onClick={onClose}><X size={16} /></button></span></header>
-      {panel === "goal" ? <p className="workos-chat-sub">{`${goalProvenance === "suggested" ? `Suggested by ${MASCOT.name}` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name}` : goalProvenance === "accepted_suggestion" ? "Accepted suggestion" : goal ? "Written by you" : "Optional context"} · ${saveLabel}`}{onRetryGoalSave && (saveState === "offline" || saveState === "conflict") ? <button type="button" className="goal-retry" aria-label="Retry saving the goal" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} onClick={onRetryGoalSave}><RefreshCw size={12} /></button> : null}</p> : required ? <p className="workos-chat-sub">An update is due</p> : null}
+      {panel === "goal" ? (showGoalMeta ? <p className="workos-chat-sub">{`${goalProvenance === "suggested" ? `Suggested by ${MASCOT.name}` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name}` : goalProvenance === "accepted_suggestion" ? "Accepted suggestion" : goal ? "Written by you" : "Optional context"} · ${saveLabel}`}{onRetryGoalSave && (saveState === "offline" || saveState === "conflict") ? <button type="button" className="goal-retry" aria-label="Retry saving the goal" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} onClick={onRetryGoalSave}><RefreshCw size={12} /></button> : null}</p> : null) : required ? <p className="workos-chat-sub">An update is due</p> : null}
         {panel === "goal" ? <div className="conversation-scroll-region"><div className="goal-composer-panel">
           <section className={`focus-goal${goalCollapsed ? " is-collapsed" : ""}`} aria-labelledby="focus-goal-heading">
             <header className="focus-goal-head">
@@ -306,7 +325,7 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
                </>}</div>
           </section>
           {recapSpeechError ? <p className="chat-activity-error" role="alert">{recapSpeechError}</p> : null}
-          {activityDate ? <ActivityIntervalStream date={activityDate} timezone={activityTimezone} pollMs={activityPollMs} onListen={voice ? toggleRecapRead : undefined} listeningId={recapSpeech.status !== "idle" ? recapSpeech.intervalId : null} onViewRecaps={() => { recapFilter.activate(); onOpenGoal(); }} filter={recapFilter} /> : null}</div></div> : <div className="conversation-scroll-region"><div className="progress-conversation workos-thread" ref={conversationRef}>{visibleHistory.length > 0 && <div className="progress-history">{visibleHistory.map((turn, index) => <Fragment key={turn.id ?? index}>
+          {activityDate ? <ActivityIntervalStream date={activityDate} timezone={activityTimezone} pollMs={activityPollMs} onListen={voice ? toggleRecapRead : undefined} listeningId={recapSpeech.status !== "idle" ? recapSpeech.intervalId : null} onViewRecaps={() => { recapFilter.activate(); onOpenGoal(); }} filter={recapFilter} nextSteps={recapToastNextSteps} onRecapSaved={onRecapSaved} /> : null}</div></div> : <div className="conversation-scroll-region"><div className="progress-conversation workos-thread" ref={conversationRef}>{visibleHistory.length > 0 && <div className="progress-history">{visibleHistory.map((turn, index) => <Fragment key={turn.id ?? index}>
   {shouldShowChatDivider(visibleHistory, index) ? <ChatTimeDivider at={turn.createdAt} /> : null}
   <HistoryTurn
   turn={{

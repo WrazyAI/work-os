@@ -727,7 +727,17 @@ export function nextStepState(decision: "accept" | "skip", outcome: string | nul
  * other's turns. */
 export function mergeConversationTurns<T extends { id: string; createdAt?: string }>(stored: readonly T[], incoming: readonly T[]): T[] {
   const byId = new Map(stored.map((turn) => [turn.id, turn]));
-  for (const turn of incoming) byId.set(turn.id, turn);
+  for (const turn of incoming) {
+    const previous = byId.get(turn.id) as ({ nextSteps?: unknown } & T) | undefined;
+    const next = turn as T & { nextSteps?: unknown };
+    // The floating window serializes a drafting moment as a text-only turn;
+    // that must never erase the moment another window is still deciding.
+    if (next.nextSteps == null && previous?.nextSteps != null) {
+      byId.set(turn.id, { ...turn, nextSteps: previous.nextSteps } as T);
+    } else {
+      byId.set(turn.id, turn);
+    }
+  }
   return [...byId.values()]
     .sort((left, right) => (Date.parse(left.createdAt ?? "") || 0) - (Date.parse(right.createdAt ?? "") || 0) || left.id.localeCompare(right.id))
     .slice(-60);

@@ -35,8 +35,9 @@ import { TaskComposerModal, TaskDetailsModal, TaskEditModal, TaskRemovalConfirma
 import { completionClosesTaskPanel, completionTaskCapabilities, taskCompletionNeedsEvidenceStep, taskCompletionReceipt, taskDueDateSeed, taskStatusWriteRequired } from "./taskActions";
 import type { AvatarThinkingStage } from "./AvatarThinking";
 import type { RecapNextStepItem } from "./types";
-import type { RecapNextStepState } from "./RecapNextStepsCard";
 import { MASCOT } from "./mascot";
+import { mergeNextStepsMoment } from "./avatarLogic";
+import { decideRecapNextStepItem, waitForRecapNextSteps } from "./recapNextSteps";
 import { fileApprovedOperations, interpretationFallbackReason, isDisplayToolOp, isMutatingToolOp, mergeToolResults, normalizeInterpretation, partialFilingMessage, simulateAiEod, stripBottleneckSection, extractBottleneckSection, restoreBottleneckSection, toolCallKey, usesGroupedCard, type PendingToolReview, type ProposedOperation, type ToolCallResult } from "./interpretation";
 import { attachFiledProposals, filedProposalGroups, isBatchToolOp, isPlanImportOp, skipBatchOperation, type FiledProposalRow } from "./interpretation";
 import { dayScopedTasks, isOverdueTask, mergeDayTasks, parentTasks, readTaskSort, resolveTaskHistoryDate, safeTaskText, suggestDailyGoal, taskKind, unfinishedBefore, uniqueTasks, writeTaskSort, TASKS_SORT_STORAGE_KEY, type TaskRow, type TaskSort } from "./taskWorkspace";
@@ -269,6 +270,9 @@ export default function App() {
   const [composerHistory, setComposerHistory] = useState<WorkOsConversationTurn[]>([]);
   const [loadedComposerConversation, setLoadedComposerConversation] = useState<string | null>(null);
   const composerConversationSignature = useRef("");
+  const [recapNextStepsEntryId, setRecapNextStepsEntryId] = useState<string | null>(null);
+  const recapNextStepsRequestRef = useRef(0);
+  const recapNextStepsRecovered = useRef<string | null>(null);
   const [interpretation, setInterpretation] = useState<{ status: "loading" | "ready"; operations: ProposedOperation[]; taskOptions: Array<{ id: string; title: string }>; reply?: string; results?: ToolCallResult[]; reviewId?: string } | null>(null);
   const [aiUnavailable, setAiUnavailable] = useState<string | null>(null);
   const [composerThinking, setComposerThinking] = useState<{ stages: AvatarThinkingStage[]; active: number; startedAt: number } | null>(null);
@@ -638,6 +642,11 @@ export default function App() {
   const visibleSession = debugScenario.enabled
     ? debugScenario.authState === "unauthenticated" ? null : session ?? { token: "debug-local", expiresAt: new Date(Date.now() + 3_600_000).toISOString(), organizationId: "debug", apiBase: "Local scenario" }
     : session;
+  const composerConversationScope = visibleSession?.organizationId && visibleDay?.access?.personId && visibleDay.shiftDate
+    ? `workday:${visibleSession.organizationId}:${visibleDay.access.personId}:${visibleDay.shiftDate}`
+    : null;
+  const composerConversationScopeRef = useRef<string | null>(null);
+  composerConversationScopeRef.current = composerConversationScope;
 
   const signedIn = !!session;
 
@@ -1472,34 +1481,59 @@ export default function App() {
         : turn));
     };
     patchMoment((moment) => ({ ...moment, states: { ...moment.states, [item.proposalId]: "processing" } }));
-    try {
-      const row = await apiRequest<{ outcome?: string; failure_reason?: string | null }>(`/api/work-os/proposals/${encodeURIComponent(item.proposalId)}`, {
-        method: "PATCH",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ decision: decision === "skip" ? "reject" : "accept", ...(edits ? { edits } : {}) }),
-        signal: AbortSignal.timeout(60_000),
+    const result = await decideRecapNextStepItem(item, decision, edits);
+    patchMoment((moment) => {
+      const states = { ...moment.states, [item.proposalId]: result.state };
+      const failures = result.state === "failed"
+        ? { ...moment.failures, [item.proposalId]: result.failure ?? "The change could not be applied." }
+        : moment.failures;
+      const settled = moment.items.length > 0 && moment.items.every((entry) => {
+        const state = states[entry.proposalId] ?? "pending";
+        return state !== "pending" && state !== "processing";
       });
-      const outcome = row?.outcome ?? "";
-      const state: RecapNextStepState = decision === "skip" || outcome === "rejected" ? "skipped"
-        : outcome === "applied" ? "applied"
-          : outcome === "applying" ? "processing"
-            : "failed";
-      patchMoment((moment) => ({
+      return {
         ...moment,
-        states: { ...moment.states, [item.proposalId]: state },
-        failures: state === "failed"
-          ? { ...moment.failures, [item.proposalId]: row?.failure_reason ?? "The change could not be applied." }
-          : moment.failures,
-      }));
-      if (state === "applied" || state === "skipped") invalidateDayData();
-    } catch (value) {
-      patchMoment((moment) => ({
-        ...moment,
-        states: { ...moment.states, [item.proposalId]: "failed" },
-        failures: { ...moment.failures, [item.proposalId]: value instanceof Error ? value.message : "The change could not be applied." },
-      }));
-    }
+        states,
+        failures,
+        status: settled && moment.status === "ready" ? "done" : moment.status,
+      };
+    });
+    if (result.state === "applied" || result.state === "skipped") invalidateDayData();
   }, [invalidateDayData]);
+
+  /** Starts (or retries) the next-steps pass for one approved recap and keeps
+   * the moment in the shared workday conversation. The in-app Recaps window
+   * reads the same entry as a toast, so approving an overdue recap starts the
+   * same follow-up pass as approving the newest one. */
+  const startRecapNextStepsMoment = useCallback(async (intervalId: string, label: string | null, options?: { toast?: boolean }): Promise<void> => {
+    const scopeAtStart = composerConversationScopeRef.current;
+    if (!scopeAtStart) return;
+    const entryId = `next-steps-${intervalId}`;
+    // Only a scope change or clearing the chat cancels in-flight polls; two
+    // recaps approved back to back may each finish in their own turn.
+    const epoch = recapNextStepsRequestRef.current;
+    const isCurrent = () => recapNextStepsRequestRef.current === epoch && composerConversationScopeRef.current === scopeAtStart;
+    const drafting: NonNullable<WorkOsConversationTurn["nextSteps"]> = {
+      intervalId, label, status: "drafting", items: [], states: {}, failures: {}, error: null,
+    };
+    setComposerHistory((current) => {
+      const existing = current.find((turn) => turn.id === entryId);
+      if (!existing) {
+        return [...current, {
+          id: entryId,
+          role: "assistant",
+          text: "Recap confirmed — while it's fresh, here's what could come next:",
+          createdAt: new Date().toISOString(),
+          nextSteps: drafting,
+        }];
+      }
+      return current.map((turn) => turn.id === entryId ? { ...turn, nextSteps: drafting } : turn);
+    });
+    if (options?.toast !== false) setRecapNextStepsEntryId(entryId);
+    const moment = await waitForRecapNextSteps(intervalId, label, { isCurrent });
+    if (!moment || !isCurrent()) return;
+    setComposerHistory((current) => current.map((turn) => turn.id === entryId ? { ...turn, nextSteps: moment } : turn));
+  }, []);
 
   /** Refresh outstanding EOD state after actions that may change review readiness. */
   const invalidateOutstandingEods = useCallback(() => {
@@ -3874,12 +3908,12 @@ export default function App() {
       notifications.info("Your queued update is ready for review. Nothing has been recorded yet.", "Review queued update");
     }).catch((value) => diagnostics.warn("offline_queue.restore_interpretation", errorMessage(value, "Could not restore queued interpretation")));
   }, [notifications, queuedInterpretationId, taskHistory, visibleDay]);
-  const composerConversationScope = visibleSession?.organizationId && visibleDay?.access?.personId && visibleDay.shiftDate
-    ? `workday:${visibleSession.organizationId}:${visibleDay.access.personId}:${visibleDay.shiftDate}`
-    : null;
   useEffect(() => {
     let cancelled = false;
     composerConversationSignature.current = "";
+    recapNextStepsRequestRef.current += 1;
+    recapNextStepsRecovered.current = null;
+    setRecapNextStepsEntryId(null);
     setLoadedComposerConversation(null);
     setComposerHistory([]);
     if (!composerConversationScope) return () => { cancelled = true; };
@@ -3967,11 +4001,48 @@ export default function App() {
       if (event.payload?.scope !== composerConversationScope) return;
       void secureState.conversation(composerConversationScope).then((turns) => {
         composerConversationSignature.current = JSON.stringify(turns);
-        setComposerHistory(turns);
+        setComposerHistory((current) => {
+          const local = new Map(current.map((turn) => [turn.id, turn]));
+          return turns.map((turn) => {
+            const existing = local.get(turn.id);
+            if (!existing?.nextSteps) return turn;
+            return {
+              ...turn,
+              nextSteps: turn.nextSteps ? mergeNextStepsMoment(existing.nextSteps, turn.nextSteps) : existing.nextSteps,
+            };
+          });
+        });
       }).catch(() => undefined);
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
   }, [composerConversationScope]);
+  // Re-attach a drafting/missing next-steps moment after a reload or a sync
+  // written by an older build, so pending suggestions are never stranded.
+  useEffect(() => {
+    if (!composerConversationScope || loadedComposerConversation !== composerConversationScope) return;
+    if (recapNextStepsRecovered.current === composerConversationScope) return;
+    recapNextStepsRecovered.current = composerConversationScope;
+    for (const turn of composerHistory) {
+      if (!turn.id.startsWith("next-steps-")) continue;
+      if (turn.nextSteps && turn.nextSteps.status !== "drafting") continue;
+      const intervalId = turn.id.slice("next-steps-".length);
+      if (intervalId) void startRecapNextStepsMoment(intervalId, turn.nextSteps?.label ?? null, { toast: false });
+    }
+  }, [composerConversationScope, composerHistory, loadedComposerConversation, startRecapNextStepsMoment]);
+  useEffect(() => {
+    if (!recapNextStepsEntryId) return undefined;
+    const moment = composerHistory.find((turn) => turn.id === recapNextStepsEntryId)?.nextSteps;
+    if (!moment) return undefined;
+    if (moment.status === "empty") {
+      const timer = window.setTimeout(() => setRecapNextStepsEntryId((current) => current === recapNextStepsEntryId ? null : current), 4_000);
+      return () => window.clearTimeout(timer);
+    }
+    if (moment.status === "done" && !moment.items.some((item) => (moment.states[item.proposalId] ?? "pending") === "failed")) {
+      const timer = window.setTimeout(() => setRecapNextStepsEntryId((current) => current === recapNextStepsEntryId ? null : current), 6_000);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [composerHistory, recapNextStepsEntryId]);
   useEffect(() => {
     if (debugScenario.enabled && visibleDay?.plan) {
       setPlanIntent(visibleDay.plan.focus_summary ?? visibleDay.plan.freeform_intent ?? "");
@@ -5133,6 +5204,8 @@ export default function App() {
 
   function clearComposerChat() {
     setComposerHistory([]);
+    setRecapNextStepsEntryId(null);
+    recapNextStepsRequestRef.current += 1;
     composerConversationSignature.current = "";
     if (composerConversationScope) {
       void secureState.clearConversation(composerConversationScope).then(() => emit("work-os://conversation-changed", { scope: composerConversationScope })).catch(() => undefined);
@@ -6290,6 +6363,10 @@ export default function App() {
         onReviewHistoryOperations={approveHistoryOperations}
         onRetryHistoryOperation={retryHistoryOperation}
         onDecideNextStep={decideNextStepFromHistory}
+        onRecapSaved={(interval) => { void startRecapNextStepsMoment(interval.id, interval.label); }}
+        recapNextStepsEntryId={recapNextStepsEntryId}
+        onDismissRecapNextSteps={() => setRecapNextStepsEntryId(null)}
+        onRetryRecapNextSteps={(intervalId, label) => { void startRecapNextStepsMoment(intervalId, label); }}
         onNavigateView={(page) => setView(page)}
         onRetryOperation={retryInterpretationOperation}
         onClassify={classifyProgressUpdate}

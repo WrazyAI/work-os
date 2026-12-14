@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps; the empty Optional context line is gone.
+
 ## 0.5.67 — 2026-12-12
 
 - In EOD Review, long report names trim cleanly inside the person column at narrower window widths instead of crossing the report excerpt.

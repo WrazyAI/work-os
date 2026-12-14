@@ -161,8 +161,15 @@ keeps its inline review as the same round check (`Looks right`) and pencil
 (`Add or correct`) actions.
 
 Recap reviews show a spinner and `Saving…` until the decision is recorded, then
-a checkmark draws in. In the recap stream, the `Recap saved` receipt stays in view
-briefly even when the unapproved-only filter removes the saved card. It does not
-wait for the list to refresh or next steps to be drafted. A failed save shows
-an error and keeps the review available, including any note the employee typed.
-Reduced motion keeps the same labels and shows static icons.
+a checkmark draws in. In either recap stream — the floating Recaps tab and the
+in-app Recaps panel — the receipt pill stays in view briefly even when the
+unapproved-only filter removes the saved card. Approving any recap, including
+an older one waiting in the unapproved queue, starts the same next-step
+suggestion pass as the newest recap: the pill moves from `Recap saved` to
+`Suggesting next steps…`, then `Next steps ready`, `No follow-up tasks
+suggested`, or `Couldn't suggest next steps`. Once suggestions are generated, a
+`Next steps` decision toast slides in inside the recap window with the same
+per-row accept, edit, and skip controls and a dismiss action; it never moves the
+reader's scroll position. A failed save shows an error and keeps the review
+available, including any note the employee typed. Reduced motion keeps the
+same labels, shows static icons, and removes the toast slide.
