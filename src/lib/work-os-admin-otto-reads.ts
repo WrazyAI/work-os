@@ -1125,8 +1125,8 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
 type RecapRow = {
   interval_id: string;
   person_id: string;
-  window_end: Date | string;
-  reviewed_at: Date | string | null;
+  window_end_key: string;
+  reviewed_at_key: string;
   payload: ReviewedRecap | null;
   version: number | string | null;
 };
@@ -1143,8 +1143,8 @@ async function recapPage(access: WorkOsAccess, rows: RecapRow[], scope: string, 
     items,
     nextCursor: hasMore && last ? encodeCursor({
       v: 1, k: "recaps", s: scope,
-      ...(legacyTraversal ? {} : { w: iso(last.window_end)! }),
-      o: iso(last.reviewed_at)!,
+      ...(legacyTraversal ? {} : { w: last.window_end_key }),
+      o: last.reviewed_at_key,
       i: String(last.interval_id),
     }) : null,
     total,
@@ -1180,7 +1180,11 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
       SELECT * FROM unnest($2::uuid[], $3::text[], $4::date[], $5::date[])
         AS w(person_id, timezone, from_date, through_date)
     ), candidates AS (
-      SELECT i.id AS interval_id, i.person_id, i.window_end,
+      SELECT i.id AS interval_id, i.person_id,
+        i.window_end::text AS window_end_key,
+        coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
+          timestamptz '0001-01-01 00:00:00+00')::text AS reviewed_at_key,
+        i.window_end,
         coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
           timestamptz '0001-01-01 00:00:00+00') AS reviewed_at,
         r.payload, r.version,

@@ -914,9 +914,10 @@ test("recap_pages_terminate_on_the_final_page", async () => {
     const intervalIds: string[] = [];
     for (let index = 0; index < 55; index += 1) {
       const reviewedAt = new Date(base + index * 3_600_000).toISOString();
-      // Deliberately break review-order correlation and repeat windows so the
-      // page boundary has to keep the full recency keyset, including ties.
-      const windowEnd = new Date(base + (index % 7) * 3_600_000).toISOString();
+      // Deliberately break review-order correlation, repeat windows, and keep
+      // microseconds so a millisecond-truncated cursor boundary would skip
+      // every remaining row in the repeated group.
+      const windowEnd = `${new Date(base + (index % 7) * 3_600_000).toISOString().slice(0, -1)}123Z`;
       const intervalId = await seedReviewedInterval(f.db, {
         personId: personB,
         reviewedAt,
