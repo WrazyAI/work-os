@@ -375,27 +375,12 @@ function compactCarryOverGroups(groups: DailyWorkspaceRecord["carryOverGroups"],
   });
 }
 
-export async function resolveDailyWorkspace(
-  access: WorkOsAccess,
-  requestedDate?: string | null,
-  options: {
-    cursor?: string | null;
-    limit?: number;
-    now?: Date;
-    search?: string | null;
-    fromDate?: string | null;
-    toDate?: string | null;
-    order?: TaskListOrder;
-    includeAllTaskIds?: boolean;
-    compact?: boolean;
-  } = {},
-): Promise<DailyWorkspaceRecord> {
-  const now = options.now ?? new Date();
+export async function readWorkspaceProjection(access: WorkOsAccess, requestedDate?: string | null, now = new Date()) {
   const context = await employeeContext(access, now);
   const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : context.currentDate;
   const [allTasks, planResult, sessionResult] = await Promise.all([
     loadEmployeeWorkspaceTasks(access, context.niftyMemberId, date, date),
-    db().from("work_daily_plans").select("id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition)")
+    db().from("work_daily_plans").select("id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition,blocker)")
       .eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
       .eq("shift_date", date).maybeSingle(),
     db().from("work_sessions").select("id,state,clocked_in_at,clocked_out_at,created_at,correction_status,correction_reason")
@@ -427,6 +412,25 @@ export async function resolveDailyWorkspace(
     session: selectWorkspaceSession((sessionResult.data ?? []) as Json[]),
   });
 
+  return { date, context, projected, allTasks, plan: planResult.data };
+}
+
+export async function resolveDailyWorkspace(
+  access: WorkOsAccess,
+  requestedDate?: string | null,
+  options: {
+    cursor?: string | null;
+    limit?: number;
+    now?: Date;
+    search?: string | null;
+    fromDate?: string | null;
+    toDate?: string | null;
+    order?: TaskListOrder;
+    includeAllTaskIds?: boolean;
+    compact?: boolean;
+  } = {},
+): Promise<DailyWorkspaceRecord> {
+  const { date, context, projected } = await readWorkspaceProjection(access, requestedDate, options.now);
   const order = (options.order ?? "due_desc") as WorkspaceTaskOrder;
   const search = options.search?.trim().toLowerCase() ?? "";
   const scope = taskPageScope({
