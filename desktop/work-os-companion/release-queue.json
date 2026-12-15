@@ -819,8 +819,7 @@
       "summary": "Administration pages drop their subtitle lines, and the page help button now sits beside the title on both administration and employee views.",
       "verification": "Branch codex/work-os-admin-header-help. Full Companion Vitest 256 files / 2,247 tests passed; full Work OS suite 1,758 tests / 1,742 passed / 16 opt-in skipped / 0 failed; Companion tsc and production build passed; work-os:typecheck and Next webpack build passed. Rendered 1440, 760 and 600 light and dark: zero admin-purpose nodes, 26px guide mark centered beside each title, guide opens and returns focus, no horizontal overflow.",
       "macosSpecific": false
-    }
-,
+    },
     {
       "id": "companion-payroll-report-chrome",
       "type": "feature",
@@ -941,6 +940,27 @@
       "macosSpecific": false
     },
     {
+      "id": "admin-concern-compact-durations",
+      "type": "fix",
+      "summary": "Admin concerns display long inactivity and late arrivals in hours and minutes.",
+      "verification": "Work OS task 0b83a266-5ac8-4723-84dc-948805abd29a. Concern tests 13/13, companion render and interaction tests 6/6, both typechecks and ESLint passed. Chromium showed 2h37m in the label, detail and expanded evidence at 1440, 895 and 390px.",
+      "macosSpecific": false
+    },
+    {
+      "id": "faster-day-refresh",
+      "type": "fix",
+      "summary": "My Day and task refreshes load faster and use less data.",
+      "verification": "Work OS PR #320 (merged f55770f5) and Agent OS PR #131 (merged 6ef68561). Work OS CI fully green including all three Work OS test shards; Agent OS CI verify green. Local typecheck, production build, focused suites (139/139 and 68/68), and CodeRabbit review passed. Fixture summary reduced 24 SQL/5,230 rows to 8 SQL/28 rows; compact 2,500-task day fetch dropped the 1KB description payload per task while the response stayed ~17KB. Deployed live at 6ef68561a on app.wrazyos.com; /work-os returned 200 and protected API routes returned the expected auth redirect. Windows Companion 0.5.67 read-only navigation smoke test across My Day, Tasks, EOD Review, Insights, and Administration passed.",
+      "macosSpecific": false
+    },
+    {
+      "id": "desktop-ghl-account-mapping",
+      "type": "feature",
+      "summary": "In the desktop administration app, map unmapped GoHighLevel and GitHub accounts to people directly from Evidence → Connections, and see GoHighLevel pipeline, stage, value, and forecast context on deal evidence.",
+      "verification": "Branch codex/ghl-evidence-v2. Desktop Vitest 268 files / 2,316 tests passed; desktop tsc and production build passed; rendered ?preview-admin&section=evidence&state=dense at 127.0.0.1:1420, opened Connections, loaded GHL names, and verified unmapped GHL accounts and deal detail. Full Work OS suite 1,822 tests / 1,806 passed / 16 skipped / 0 failed.",
+      "macosSpecific": false
+    },
+    {
       "id": "my-day-private-up-next",
       "type": "feature",
       "summary": "My Day puts one actionable task first, with private pins and optional Otto suggestions.",
@@ -949,11 +969,5 @@
     }
   ],
   "emergency": null,
-  "operatorOverride": {
-    "version": "0.5.67",
-    "updateId": "eod-queue-title-column-overlap",
-    "approvedBy": "operator",
-    "reason": "Operator requested the EOD Review queue overlap fix ship to Stable, not only Nightly.",
-    "approvedAt": "2026-12-12"
-  }
+  "operatorOverride": null
 }

@@ -138,6 +138,32 @@ export interface EmployeeInsightsResponse {
   freshness: { niftySyncedAt?: string | null; worktivityObservedAt?: string | null; stale?: boolean; staleAt?: string | null; error?: string | null };
 }
 
+/** The small 7-day payload used by Today's margin instruments. It deliberately
+ * omits the full report, comparison window, and evidence references. */
+export interface EmployeeInsightSummary {
+  range: "7d";
+  from: string;
+  through: string;
+  days: Array<{
+    date: string;
+    tasksCompleted: number;
+    updates: number;
+    planned: number;
+    plannedCompleted: number;
+    outcomesOnTime: number;
+    outcomesLate: number;
+  }>;
+  totals: {
+    tasksCompleted: number;
+    updates: number;
+    planned: number;
+    plannedCompleted: number;
+    outcomesOnTime: number;
+    outcomesLate: number;
+  };
+  consistency: { dayCount: number; daysWithUpdate: number; daysWithCompletion: number };
+}
+
 /* ── Outstanding EODs ───────────────────────────────────────────────────── */
 
 export interface OutstandingEodDay {

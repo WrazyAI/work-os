@@ -20,6 +20,7 @@ const THRESHOLD = 5;
 // several suites plus rendered checks. 800 cut that evidence off; keep a bound
 // so the queue stays evidence rather than unbounded prose.
 const MAX_VERIFICATION = 1200;
+const MAX_SUMMARY = 240;
 const PRE_POLICY_BASELINES = new Map([
   ["0.5.17", "0.5.17.json"],
   ["0.5.18", "0.5.18.json"],
@@ -66,7 +67,7 @@ function validateQueue(queue) {
   const summaries = new Set();
   for (const entry of queue.updates) {
     if (!entry || !text(entry.id, 100) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(entry.id)
-      || !["feature", "fix"].includes(entry.type) || !text(entry.summary, 200) || !text(entry.verification, MAX_VERIFICATION)) {
+      || !["feature", "fix"].includes(entry.type) || !text(entry.summary, MAX_SUMMARY) || !text(entry.verification, MAX_VERIFICATION)) {
       throw new Error("Each update needs a stable ID, feature/fix type, outcome summary and verification");
     }
     if (entry.macosSpecific !== undefined && typeof entry.macosSpecific !== "boolean") {

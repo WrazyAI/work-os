@@ -105,12 +105,14 @@ function eventMetadata(scope: GhlScope, record: GhlRecord, relation: GhlRelation
   return {
     actor: { id: record.actorId, login: null },
     ghl: {
+      ...(record.details ?? {}),
       kind: record.kind,
       action: record.action,
       objectId: record.objectId,
       actorId: record.actorId,
       relation,
       basis,
+      performedEligible: record.performedEligible === true,
       source: record.source,
       sourceUrl: record.sourceUrl,
       conversationId: record.conversationId,
@@ -297,6 +299,25 @@ export async function persistGhlRecords(
   return { written, rejectedStaleMapping: false };
 }
 
+/** Pure relation decision for a mapping backfill. Only an eligible unknown
+ * record can become performed; inbound/API/automation/assigned-only records
+ * stay context even when the actor maps to a verified person. */
+export function ghlReconcileRelation(input: {
+  previous: GhlRelation;
+  performedEligible: boolean;
+  identity: GhlIdentity | null;
+}): { relation: GhlRelation; personId: string | null } {
+  const { previous, performedEligible, identity } = input;
+  if (previous === "automation" || previous === "assigned_only" || previous === "shared_account") {
+    return { relation: previous, personId: null };
+  }
+  if (identity?.shared) return { relation: "shared_account", personId: null };
+  if (performedEligible && identity?.verified && identity.personId) {
+    return { relation: "performed", personId: identity.personId };
+  }
+  return { relation: "unknown", personId: null };
+}
+
 /** Re-evaluates stored events for one actor after a mapping change. Performed
  * work can be retracted; previously unknown work can become attributed. Shared,
  * automation and assigned-only records are never silently upgraded. */
@@ -315,18 +336,13 @@ export async function reconcileGhlAttribution(scope: GhlScope, actorId: string):
   for (const row of events.rows as Json[]) {
     const ghl = (row.metadata as Json).ghl ?? {};
     const previous = String(ghl.relation ?? "unknown") as GhlRelation;
-    let relation: GhlRelation;
-    let personId: string | null = null;
-    if (previous === "automation" || previous === "assigned_only" || previous === "shared_account") {
-      relation = previous;
-    } else if (identity && identity.verified && identity.personId && !identity.shared) {
-      relation = "performed";
-      personId = identity.personId;
-    } else if (identity?.shared) {
-      relation = "shared_account";
-    } else {
-      relation = "unknown";
-    }
+    const decision = ghlReconcileRelation({
+      previous,
+      performedEligible: ghl.performedEligible === true,
+      identity: identity ?? null,
+    });
+    const relation = decision.relation;
+    const personId = decision.personId;
     const changedPerson = (row.person_id ?? null) !== personId;
     const changedRelation = previous !== relation;
     if (!changedPerson && !changedRelation) continue;

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { attributeProviderActor } from "@/lib/work-os-evidence";
 import { jsonError, requireWorkOsAccess } from "@/lib/work-os-api";
+import { reconcileGhlAttribution } from "@/lib/work-os-ghl-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -99,14 +100,23 @@ export async function PUT(req: Request) {
         ? String((account.metadata as Record<string, unknown>).login)
         : null;
       try {
-        const result = await attributeProviderActor({
-          organizationId: auth.access.organizationId,
-          provider,
-          actorId: String(account.external_account_id),
-          actorLogin: alias,
-          personId: String(account.person_id),
-        });
-        attributed += result.attributed;
+        if (provider === "ghl") {
+          const result = await reconcileGhlAttribution({
+            organizationId: auth.access.organizationId,
+            connectionId: String(connection.id),
+            locationId: externalWorkspaceId,
+          }, String(account.external_account_id));
+          attributed += result.attributed;
+        } else {
+          const result = await attributeProviderActor({
+            organizationId: auth.access.organizationId,
+            provider,
+            actorId: String(account.external_account_id),
+            actorLogin: alias,
+            personId: String(account.person_id),
+          });
+          attributed += result.attributed;
+        }
       } catch (backfillError) {
         backfillErrors.push(backfillError instanceof Error ? backfillError.message : "attribution backfill failed");
       }

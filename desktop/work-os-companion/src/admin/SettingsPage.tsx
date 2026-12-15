@@ -38,8 +38,9 @@ const FEATURES: Array<{ key: string; label: string; detail: string }> = [
 ];
 
 /** Workspace settings: what the organization has switched on, who belongs to
- * it, and the provider connections that feed the record. Credentials and
- * mapping writes stay in the web console; the desktop reads their state.
+ * it, and the provider connections that feed the record. Provider account
+ * mapping lives in Evidence → Connections; credentials and webhooks stay in
+ * the web console.
  *
  * The page leads with the account's own settings when the shell supplies them
  * — the same groups the employee Settings page carries, one shared component —
@@ -517,7 +518,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         <SettingsErrorNotices errors={[actionCard === "teams" ? action.error : null]} />
       </AdminCard>
 
-      <AdminCard className="admin-card-connections" icon={Cable} title="Provider connections" detail="Read-only here; tokens and webhooks are managed in the web console">
+      <AdminCard className="admin-card-connections" icon={Cable} title="Provider connections" detail="Account mapping is in Evidence → Connections; tokens and webhooks stay in the web console">
         {connections.isLoading ? (
           <AdminRowsSkeleton label="Loading provider connections" rows={2} />
         ) : (connections.data?.connections ?? []).length ? (

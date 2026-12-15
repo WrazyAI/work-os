@@ -68,10 +68,20 @@ export function useEmployeeDay(options?: { enabled?: boolean }) {
   }, [queryClient]);
 
   // Explicit refresh of the day every surface reads: re-read the local record
-  // and ask Worktivity for attendance. There is no provider task sync.
+  // and ask Worktivity for attendance. There is no provider task sync. The
+  // response is the fresh day itself, so seed the cache and only invalidate
+  // the dependent surfaces instead of immediately downloading the day again.
   const sync = useMutation({
     mutationFn: () => fetchJson<EmployeeDayResponse>("/api/work-os/me/day?refreshAttendance=true"),
-    onSuccess: () => void refresh(),
+    onSuccess: (freshDay) => {
+      queryClient.setQueryData(["work-os", "my-day"], freshDay);
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["work-os", "task-day"] }),
+        queryClient.invalidateQueries({ queryKey: ["work-os", "employee-tasks"] }),
+        queryClient.invalidateQueries({ queryKey: ["work-os", "employee-insights"] }),
+        queryClient.invalidateQueries({ queryKey: ["work-os", "eod-outstanding"] }),
+      ]);
+    },
   });
 
   const watchExpectation = attendanceWatchExpectation(attendanceWatchInput(day.data), Date.now());

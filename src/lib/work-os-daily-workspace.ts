@@ -177,14 +177,16 @@ export function taskRangeAttributionDate(task: Json, currentDate: string) {
 
 export async function employeeContext(access: WorkOsAccess, at = new Date()) {
   if (!access.personId) throw new Error("Work OS employee profile is required for the daily workspace");
-  const { data, error } = await db().from("work_people").select("nifty_member_id")
-    .eq("organization_id", access.organizationId).eq("id", access.personId).single();
-  if (error) throw new Error(`load daily workspace employee: ${error.message}`);
-  const onboarding = await db().from("work_employee_onboarding").select("timezone")
-    .eq("organization_id", access.organizationId).eq("person_id", access.personId as string).maybeSingle();
+  const [employee, onboarding] = await Promise.all([
+    db().from("work_people").select("nifty_member_id")
+      .eq("organization_id", access.organizationId).eq("id", access.personId).single(),
+    db().from("work_employee_onboarding").select("timezone")
+      .eq("organization_id", access.organizationId).eq("person_id", access.personId as string).maybeSingle(),
+  ]);
+  if (employee.error) throw new Error(`load daily workspace employee: ${employee.error.message}`);
   if (onboarding.error) throw new Error(`load daily workspace timezone: ${onboarding.error.message}`);
   const timezone = typeof onboarding.data?.timezone === "string" && onboarding.data.timezone ? onboarding.data.timezone : "UTC";
-  return { niftyMemberId: data.nifty_member_id as string | null, timezone, currentDate: localDateForTimezone(at, timezone) };
+  return { niftyMemberId: employee.data.nifty_member_id as string | null, timezone, currentDate: localDateForTimezone(at, timezone) };
 }
 
 const OPEN_WORK_SESSION_STATES = new Set(["clocked_in", "active", "paused", "eod_due"]);
@@ -249,9 +251,16 @@ export function projectWorkspaceDay(input: {
   for (const item of Array.isArray(plan?.items) ? plan.items as Json[] : []) {
     if (item.task_id && item.disposition !== "removed") planItemsByTaskId.set(String(item.task_id), item);
   }
+  const taskIdByProviderId = new Map<string, string>();
+  for (const task of allTasks) {
+    const providerId = task.provider_task_id;
+    if (providerId !== null && providerId !== undefined && !taskIdByProviderId.has(String(providerId))) {
+      taskIdByProviderId.set(String(providerId), String(task.id));
+    }
+  }
   const parents = attributable.filter((task) => !task.parent_task_id && !task.parent_provider_task_id);
   for (const child of attributable.filter((task) => task.parent_task_id || task.parent_provider_task_id)) {
-    const key = String(child.parent_task_id ?? allTasks.find((task) => task.provider_task_id === child.parent_provider_task_id)?.id ?? "");
+    const key = String(child.parent_task_id ?? taskIdByProviderId.get(String(child.parent_provider_task_id ?? "")) ?? "");
     if (!key) continue;
     const list = childrenByParent.get(key) ?? [];
     list.push(child);
@@ -379,12 +388,12 @@ function compactCarryOverGroups(groups: DailyWorkspaceRecord["carryOverGroups"],
 export async function readWorkspaceProjection(
   access: WorkOsAccess,
   requestedDate?: string | null,
-  { now = new Date(), includeBlockers = false }: { now?: Date; includeBlockers?: boolean } = {},
+  { now = new Date(), includeBlockers = false, compactProjection = false }: { now?: Date; includeBlockers?: boolean; compactProjection?: boolean } = {},
 ) {
   const context = await employeeContext(access, now);
   const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : context.currentDate;
   const [allTasks, planResult, sessionResult] = await Promise.all([
-    loadEmployeeWorkspaceTasks(access, context.niftyMemberId, date, date),
+    loadEmployeeWorkspaceTasks(access, context.niftyMemberId, date, date, { compactProjection }),
     db().from("work_daily_plans").select(includeBlockers
       ? "id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition,blocker)"
       : "id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition)")
@@ -437,9 +446,12 @@ export async function resolveDailyWorkspace(
     compact?: boolean;
   } = {},
 ): Promise<DailyWorkspaceRecord> {
-  const { date, context, projected } = await readWorkspaceProjection(access, requestedDate, { now: options.now });
-  const order = (options.order ?? "due_desc") as WorkspaceTaskOrder;
   const search = options.search?.trim().toLowerCase() ?? "";
+  const { date, context, projected } = await readWorkspaceProjection(access, requestedDate, {
+    now: options.now,
+    compactProjection: options.compact === true && !search,
+  });
+  const order = (options.order ?? "due_desc") as WorkspaceTaskOrder;
   const scope = taskPageScope({
     view: "day",
     organizationId: access.organizationId,

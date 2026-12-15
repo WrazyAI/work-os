@@ -26,12 +26,24 @@ export async function getWorkOsDay(
     // it bypasses the short observer cache the background cadence relies on.
     ? observeWorktivityAttendance(access, at, { forceRefresh: true })
     : loadPersistedWorktivityAttendance(access, at).then((attendance) => ({ attendance, session: null }));
-  const ownerIdPromise = organizationOwnerId(access.organizationId);
-  const [attendance, authoritativeBreaks] = await Promise.all([
+  const ownerIdPromise = access.organizationOwnerId
+    ? Promise.resolve(access.organizationOwnerId)
+    : organizationOwnerId(access.organizationId);
+  const shiftDataPromise = loadShiftData(access, personId, at);
+  const latestTaskPromise = db().from("work_tasks")
+    .select("updated_at")
+    .eq("organization_id", access.organizationId)
+    .order("updated_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  const [attendance, authoritativeBreaks, { rules, exceptions, timezone }, ownerId, latestTaskResult] = await Promise.all([
     attendancePromise,
     worktivityAuthoritativeBreaks(access.organizationId),
+    shiftDataPromise,
+    ownerIdPromise,
+    latestTaskPromise,
   ]);
-  const { rules, exceptions, timezone } = await loadShiftData(access, personId, at);
+  if (latestTaskResult.error) throw new Error(`load task freshness: ${latestTaskResult.error.message}`);
   const shift = resolveShiftWindow(rules, exceptions, at);
   // Upcoming-shift display must not advance task/history attribution into the
   // next day after the current shift ends.
@@ -44,14 +56,6 @@ export async function getWorkOsDay(
   previousShiftDate.setUTCDate(previousShiftDate.getUTCDate() - 1);
   const dayShift = resolveShiftWindowForDate(rules, exceptions, shiftDate)
     ?? resolveShiftWindowForDate(rules, exceptions, previousShiftDate.toISOString().slice(0, 10));
-  const ownerId = await ownerIdPromise;
-  const latestTaskResult = await db().from("work_tasks")
-    .select("updated_at")
-    .eq("organization_id", access.organizationId)
-    .order("updated_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (latestTaskResult.error) throw new Error(`load task freshness: ${latestTaskResult.error.message}`);
   // Tasks are local now: the record's own last write is the freshness that
   // matters. The task record is the authority; there is no provider to sync from.
   const localSavedAt = latestTaskResult.data?.updated_at as string | undefined;
@@ -71,9 +75,10 @@ export async function getWorkOsDay(
   if (proposalsResult.error) throw new Error(`load task proposals: ${proposalsResult.error.message}`);
   if (reportResult.error) throw new Error(`load current EOD report: ${reportResult.error.message}`);
   // Keep the workday's own timezone/schedule/break resolution. The day view's
-  // schedule inputs serve task attribution, but must not replace the live
-  // workday context that drives plan creation and break-aware prompts.
-  const workday = await getWorkday(access, at);
+  // schedule inputs serve task attribution, but the already-loaded schedule
+  // rows and organization break policy are the same reads the workday needs;
+  // reuse them without replacing its live timezone/arrangement resolution.
+  const workday = await getWorkday(access, at, personId === access.personId ? { rules, exceptions, authoritativeBreaks } : {});
   const actor = { role: access.role, personId: access.personId };
   const taskRows = withTaskCapabilities(workspace.tasks, actor, shiftDate);
   const historyRows = withTaskCapabilities(taskHistory ?? [], actor, shiftDate);

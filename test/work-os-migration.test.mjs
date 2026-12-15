@@ -85,6 +85,7 @@ const migrations = [
     "supabase/migrations/0088_work_payroll_usage_attestation.sql",
     "supabase/migrations/0089_work_engagement_telemetry.sql",
     "supabase/migrations/0091_work_admin_concerns.sql",
+    "supabase/migrations/0093_work_ghl_reference.sql",
   ];
 
 test("Work OS companion migration is complete and idempotent", async () => {
