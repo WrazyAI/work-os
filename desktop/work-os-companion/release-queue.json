@@ -932,6 +932,13 @@
       "summary": "Admin Otto understands dates, current time, and time windows, finds GHL evidence in related screenshots and records, and handles complex multi-part questions.",
       "verification": "Ledger task 8adbb1f4-fafe-4dc0-a40b-847f1e2f6821, branch codex/otto-time-evidence. Focused Work OS admin Otto chat/reads/model suites passed (chat 67/67 with 2 opt-in skipped, reads 24/24, workflows/actions 15/15, model/goal/payroll 37/37); full Work OS suite 1,808 tests / 1,792 passed / 16 opt-in skipped / 0 failed; work-os:typecheck and changed-file ESLint passed. Live OpenRouter probe on deepseek/deepseek-v4.1-flash-1214 parsed 3pm-6pm GMT recaps, last-2-hours recaps, GHL evidence, and a complex multi-step plan.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-recap-recency-order",
+      "type": "fix",
+      "summary": "Admin Otto lists reviewed recaps in newest-to-oldest recap order instead of the order employees approved them.",
+      "verification": "Work OS task b0ded947-4f9c-4f59-9599-cc30fb5b073c. Inbox and recap-read tests passed (full two files 48 passed / 2 skipped; focused recency and cursor suite 12/12), including opposite approval/window order pagination. Companion AdminOtto Vitest 46 files / 361 tests passed, companion tsc, work-os:typecheck, ESLint on changed server files, and route contracts 32/32 passed.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

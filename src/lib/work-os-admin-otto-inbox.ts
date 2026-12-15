@@ -95,20 +95,54 @@ function iso(value: Date | string | null | undefined): string | null {
   return (value instanceof Date ? value : new Date(value)).toISOString();
 }
 
-function encodeCursor(sequence: string | number | bigint): string {
+type InboxCursor = {
+  version: 1 | 2;
+  /** Recency key: the recap window end. Null only for legacy event-sequence
+   * cursors issued before recency ordering. */
+  time: string | null;
+  sequence: bigint;
+};
+
+function encodeRecencyCursor(input: { time: string; sequence: string | number | bigint }): string {
+  if (!Number.isFinite(Date.parse(input.time))) throw new Error("recap cursor time is invalid");
+  return Buffer.from(JSON.stringify({ v: 2, t: input.time, s: String(input.sequence) }), "utf8").toString("base64url");
+}
+
+function encodeLegacyCursor(sequence: string | number | bigint): string {
   return Buffer.from(JSON.stringify({ v: 1, s: String(sequence) }), "utf8").toString("base64url");
 }
 
 const MAX_CURSOR_LENGTH = 256;
 
-function decodeCursor(value: string | undefined): bigint | null {
+const CURSOR_INSTANT = /^(\d{4})-(\d{2})-(\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
+
+/** Timestamp text must be a real calendar instant, not a value JavaScript
+ * normalizes (for example, February 30). Postgres rejects invalid calendar
+ * dates, so keeping this check here returns a 400 instead of a database 500. */
+function validCursorInstant(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = CURSOR_INSTANT.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]!;
+  return day <= daysInMonth && Number.isFinite(Date.parse(value));
+}
+
+function decodeCursor(value: string | undefined): InboxCursor | null {
   if (value === undefined) return null;
   if (!value || value.length > MAX_CURSOR_LENGTH) {
     throw new WorkOsValidationError("cursor is invalid");
   }
   try {
-    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as { v?: unknown; s?: unknown };
-    if (parsed.v !== 1 || typeof parsed.s !== "string" || !/^\d+$/.test(parsed.s)) {
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as { v?: unknown; t?: unknown; s?: unknown };
+    if ((parsed.v !== 1 && parsed.v !== 2) || typeof parsed.s !== "string" || !/^\d+$/.test(parsed.s)) {
+      throw new WorkOsValidationError("cursor is invalid");
+    }
+    if (parsed.v === 2 && !validCursorInstant(parsed.t)) {
       throw new WorkOsValidationError("cursor is invalid");
     }
     const sequence = BigInt(parsed.s);
@@ -117,7 +151,13 @@ function decodeCursor(value: string | undefined): bigint | null {
     if (sequence < BigInt(0) || sequence > BigInt("9223372036854775807")) {
       throw new WorkOsValidationError("cursor is invalid");
     }
-    return sequence;
+    return {
+      version: parsed.v,
+      // Keep the exact timestamp text; timestamptz stores microseconds and
+      // truncating to a JS millisecond boundary can skip tied rows.
+      time: parsed.v === 2 ? parsed.t as string : null,
+      sequence,
+    };
   } catch (error) {
     if (error instanceof WorkOsValidationError) throw error;
     throw new WorkOsValidationError("cursor is invalid");
@@ -307,8 +347,11 @@ async function materialize(client: PoolClient, preference: PreferenceRow): Promi
   return pending[0]?.pending === true;
 }
 
-/** Newest committed sequence first, bounded by the 30-day retention window and
- * the admin's current epoch/follow/active-person state. */
+const RECAP_RECENCY = `coalesce(nullif(r.payload->>'windowEnd', '')::timestamptz, r.reviewed_at)`;
+
+/** Newest recap window first, bounded by the 30-day retention window and the
+ * admin's current epoch/follow/active-person state. Employee approval order
+ * (event_sequence) only breaks ties between identical windows. */
 export async function listAdminRecapInbox(access: WorkOsAccess, input: {
   cursor?: string; limit?: number;
 } = {}): Promise<InboxPage> {
@@ -322,6 +365,7 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
     if (preference.active !== true || preference.activated_sequence === null) {
       return { ...emptyPage(), catchupPending: false };
     }
+    const legacyTraversal = before?.version === 1;
 
     const params = [access.organizationId, access.membershipId, access.ctx.user.id];
     const counts = await client.query<{ total: number | string; unread: number | string }>(`SELECT
@@ -329,16 +373,31 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
         count(*) FILTER (WHERE d.seen_at IS NULL)::int AS unread
       FROM ${VISIBLE_FROM}
       WHERE ${VISIBLE_WHERE}`, params);
-    const { rows } = await client.query<{
+    type InboxRow = {
       event_id: string; event_sequence: string | number | bigint; payload: ReviewedRecap;
-      seen_at: Date | string | null; listened_at: Date | string | null;
-    }>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at
-      FROM ${VISIBLE_FROM}
-      WHERE ${VISIBLE_WHERE}
-        AND ($4::bigint IS NULL OR r.event_sequence < $4::bigint)
-      ORDER BY r.event_sequence DESC
-      LIMIT $5`,
-    [...params, before === null ? null : before.toString(), limit + 1]);
+      seen_at: Date | string | null; listened_at: Date | string | null; recap_time_text?: string | null;
+    };
+    // A version-1 cursor belongs to the old approval-sequence traversal. Keep
+    // its ordering until it is exhausted; only a fresh read (or refresh)
+    // switches to recap recency.
+    const { rows } = legacyTraversal
+      ? await client.query<InboxRow>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at
+        FROM ${VISIBLE_FROM}
+        WHERE ${VISIBLE_WHERE}
+          AND ($4::bigint IS NULL OR r.event_sequence < $4::bigint)
+        ORDER BY r.event_sequence DESC
+        LIMIT $5`,
+      [...params, before === null ? null : before.sequence.toString(), limit + 1])
+      : await client.query<InboxRow>(`SELECT d.event_id, r.event_sequence, r.payload, d.seen_at, d.listened_at,
+          ${RECAP_RECENCY}::text AS recap_time_text
+        FROM ${VISIBLE_FROM}
+        WHERE ${VISIBLE_WHERE}
+          AND ($4::timestamptz IS NULL
+            OR ${RECAP_RECENCY} < $4::timestamptz
+            OR (${RECAP_RECENCY} = $4::timestamptz AND r.event_sequence < $5::bigint))
+        ORDER BY ${RECAP_RECENCY} DESC, r.event_sequence DESC
+        LIMIT $6`,
+      [...params, before?.time ?? null, before === null ? null : before.sequence.toString(), limit + 1]);
 
     const hasMore = rows.length > limit;
     const visible = hasMore ? rows.slice(0, limit) : rows;
@@ -351,7 +410,11 @@ export async function listAdminRecapInbox(access: WorkOsAccess, input: {
     const last = visible[visible.length - 1];
     return {
       items,
-      nextCursor: hasMore && last ? encodeCursor(last.event_sequence) : null,
+      nextCursor: hasMore && last
+        ? (legacyTraversal
+          ? encodeLegacyCursor(last.event_sequence)
+          : encodeRecencyCursor({ time: last.recap_time_text!, sequence: last.event_sequence }))
+        : null,
       total: Number(counts.rows[0]?.total ?? 0),
       asOf: new Date().toISOString(),
       coverage: COVERAGE,

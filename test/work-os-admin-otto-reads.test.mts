@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHash, createHmac, randomUUID } from "node:crypto";
 import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -1039,12 +1039,23 @@ test("recap_pages_terminate_on_the_final_page", async () => {
   try {
     await seedPerson(f.db, { id: personB, name: "Maria Chen" });
     const base = Date.parse("2026-10-01T00:00:00.000Z");
+    const seeded = new Map<string, { windowEnd: string; reviewedAt: string }>();
+    const intervalIds: string[] = [];
     for (let index = 0; index < 55; index += 1) {
-      await seedReviewedInterval(f.db, {
+      const reviewedAt = new Date(base + index * 3_600_000).toISOString();
+      // Deliberately break review-order correlation, repeat windows, and keep
+      // microseconds so a millisecond-truncated cursor boundary would skip
+      // every remaining row in the repeated group.
+      const windowEnd = `${new Date(base + (index % 7) * 3_600_000).toISOString().slice(0, -1)}123Z`;
+      const intervalId = await seedReviewedInterval(f.db, {
         personId: personB,
-        reviewedAt: new Date(base + index * 3_600_000).toISOString(),
+        reviewedAt,
+        windowStart: new Date(Date.parse(windowEnd) - 1_800_000).toISOString(),
+        windowEnd,
         headline: `Recap ${index}`,
       });
+      seeded.set(intervalId, { windowEnd, reviewedAt });
+      intervalIds.push(intervalId);
     }
     const service = await reads();
     const windows = service.adminRecordWindows(
@@ -1052,6 +1063,12 @@ test("recap_pages_terminate_on_the_final_page", async () => {
       { from: "2026-10-01", through: "2026-10-31" },
       fixedNow,
     );
+    const expected = [...seeded.entries()]
+      .sort(([leftId, left], [rightId, right]) =>
+        right.windowEnd.localeCompare(left.windowEnd)
+        || right.reviewedAt.localeCompare(left.reviewedAt)
+        || leftId.localeCompare(rightId))
+      .map(([id]) => id);
     const historyFirst = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
     assert.equal(historyFirst.total, 55);
     assert.equal(historyFirst.items.length, 50);
@@ -1061,6 +1078,123 @@ test("recap_pages_terminate_on_the_final_page", async () => {
     });
     assert.equal(historySecond.items.length, 5);
     assert.equal(historySecond.nextCursor, null, "the final history page has no continuation");
+    const ordered = [...historyFirst.items, ...historySecond.items].map((recap: { intervalId: string }) => recap.intervalId);
+    assert.equal(new Set(ordered).size, 55, "no recap is dropped or duplicated across the recency boundary");
+    assert.deepEqual(ordered, expected, "pages join in recap recency order");
+
+    // A pre-recency cursor keeps the old review-time traversal and reaches the
+    // rows that followed its boundary (indices 5..54 would be page one there).
+    const scope = JSON.parse(Buffer.from(historyFirst.nextCursor!.split(".")[0]!, "base64url").toString("utf8")).s as string;
+    const legacyBoundary = intervalIds[5]!;
+    const legacyBody = Buffer.from(JSON.stringify({
+      v: 1, k: "recaps", s: scope,
+      o: seeded.get(legacyBoundary)!.reviewedAt,
+      i: legacyBoundary,
+    }), "utf8").toString("base64url");
+    const legacyKey = createHash("sha256")
+      .update("work-os-admin-otto-cursor:v1\0")
+      .update(process.env.DATABASE_URL!)
+      .digest();
+    const legacyCursor = `${legacyBody}.${createHmac("sha256", legacyKey).update(legacyBody).digest("base64url")}`;
+    const legacyPage = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: false, cursor: legacyCursor,
+    });
+    assert.deepEqual(legacyPage.items.map((recap: { intervalId: string }) => recap.intervalId),
+      intervalIds.slice(0, 5).reverse());
+    assert.equal(legacyPage.nextCursor, null);
+  } finally { await f.close(); }
+});
+
+test("recap_history_orders_by_recap_recency_and_pages_contiguously", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "Alex Rivera" });
+    await seedPerson(f.db, { id: personB, name: "Maria Chen" });
+    // Approvals happen in the opposite order from the recap windows: the
+    // newest window is approved first, the oldest last. Recency must win.
+    const earliest = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-10T15:00:00.000Z",
+      windowStart: "2026-12-10T12:00:00.000Z", windowEnd: "2026-12-10T12:30:00.000Z",
+      headline: "Earliest window",
+    });
+    const latest = await seedReviewedInterval(f.db, {
+      personId: personB, reviewedAt: "2026-12-10T11:00:00.000Z",
+      windowStart: "2026-12-10T14:00:00.000Z", windowEnd: "2026-12-10T14:30:00.000Z",
+      headline: "Latest window",
+    });
+    const middle = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-10T13:00:00.000Z",
+      windowStart: "2026-12-10T13:00:00.000Z", windowEnd: "2026-12-10T13:30:00.000Z",
+      headline: "Middle window",
+    });
+    const service = await reads();
+    const windows = service.adminRecordWindows(
+      [{ id: personA, displayName: "Alex Rivera", active: true, timezone: "UTC" },
+       { id: personB, displayName: "Maria Chen", active: true, timezone: "UTC" }],
+      { from: "2026-12-10", through: "2026-12-10" },
+      fixedNow,
+    );
+    const first = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
+    assert.deepEqual(first.items.map((recap: { intervalId: string }) => recap.intervalId), [latest, middle, earliest]);
+    assert.equal(first.nextCursor, null);
+    const newest = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: true,
+    });
+    assert.deepEqual(newest.items.map((recap: { intervalId: string }) => recap.intervalId), [latest, middle]);
+  } finally { await f.close(); }
+});
+
+test("lazy_recap_snapshot_does_not_repeat_across_a_page_boundary", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personB, name: "Maria Chen" });
+    const base = Date.parse("2026-10-01T00:00:00.000Z");
+    const windowEnd = "2026-10-01T06:00:00.123456Z";
+    const windowStart = "2026-10-01T05:30:00.123456Z";
+    // Forty-nine newer snapshots, then a snapshot-less interval at the page
+    // boundary, then one older snapshot.
+    for (let index = 0; index < 49; index += 1) {
+      await seedReviewedInterval(f.db, {
+        personId: personB,
+        reviewedAt: new Date(base + (11 + index) * 3_600_000).toISOString(),
+        windowStart,
+        windowEnd,
+        headline: `Newer ${index}`,
+      });
+    }
+    const lazyReviewedAt = new Date(base + 10 * 3_600_000).toISOString().replace(".000Z", ".123456Z");
+    const lazy = await seedReviewedInterval(f.db, {
+      personId: personB,
+      reviewedAt: lazyReviewedAt,
+      windowStart,
+      windowEnd,
+      headline: "Lazy boundary",
+      withReview: false,
+    });
+    const older = await seedReviewedInterval(f.db, {
+      personId: personB,
+      reviewedAt: new Date(base + 9 * 3_600_000).toISOString(),
+      windowStart,
+      windowEnd,
+      headline: "Older",
+    });
+    const service = await reads();
+    const windows = service.adminRecordWindows(
+      [{ id: personB, displayName: "Maria Chen", active: true, timezone: "UTC" }],
+      { from: "2026-10-01", through: "2026-10-31" },
+      fixedNow,
+    );
+    const first = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
+    assert.equal(first.items.length, 50);
+    assert.equal(first.items.at(-1)?.intervalId, lazy, "the snapshot-less interval is the page boundary");
+    assert.ok(first.nextCursor);
+    const second = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: false, cursor: first.nextCursor!,
+    });
+    assert.deepEqual(second.items.map((recap: { intervalId: string }) => recap.intervalId), [older],
+      "the boundary interval is not repeated after its lazy snapshot is created");
+    assert.equal(second.nextCursor, null);
+    assert.equal(new Set([...first.items, ...second.items].map((recap: { intervalId: string }) => recap.intervalId)).size, 51);
   } finally { await f.close(); }
 });
 

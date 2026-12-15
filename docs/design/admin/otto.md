@@ -31,6 +31,11 @@ the card checks its authoritative status first. `New chat` is explicit in the
 sheet header, discards the thread, draft, and unconfirmed previews after the
 server fences them, and never reverts recorded work.
 
+**Reviewed-recap recency.** The Recaps tab and Admin Otto recap reads list the
+most recent recap window first. Recaps are ordered by the recap's own work
+window, not by the order the employee approved them; identical windows break
+ties by latest arrival.
+
 **Reviewed-recap employee filter.** The Recaps tab places one employee filter
 beside Refresh. Inactive, it opens a detached single-choice menu of the
 employees represented in the loaded inbox, with each row's recap count; the
