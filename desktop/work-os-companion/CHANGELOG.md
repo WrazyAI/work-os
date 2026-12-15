@@ -27,6 +27,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
 - The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
+- Ask Admin Otto about work in a time range and find related screenshots for GoHighLevel work, even in complex requests.
 - Review recaps from newest to oldest, even when older recaps were approved later.
 
 ## 0.5.67 — 2026-12-12

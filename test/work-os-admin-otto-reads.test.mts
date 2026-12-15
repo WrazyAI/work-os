@@ -117,13 +117,14 @@ async function seedTaskEvent(db: Db, personId: string, taskId: string, input: {
 async function seedReviewedInterval(db: Db, input: {
   personId: string; intervalId?: string; reviewedAt: string; headline?: string; detail?: string;
   reviewStatus?: "confirmed" | "amended" | "inferred"; withReview?: boolean; arrivalEligible?: boolean;
-  employeeFeedback?: string | null; timezone?: string; windowStart?: string; windowEnd?: string;
+  employeeFeedback?: string | null; timezone?: string;
+  windowStart?: string; windowEnd?: string;
 }) {
   const intervalId = input.intervalId ?? randomUUID();
   const reviewedAt = input.reviewedAt;
-  const timezone = input.timezone ?? "UTC";
   const windowStart = input.windowStart ?? reviewedAt;
   const windowEnd = input.windowEnd ?? reviewedAt;
+  const timezone = input.timezone ?? "UTC";
   const detail = input.detail ?? "Reviewed the queue.";
   const feedback = input.reviewStatus === "amended" ? (input.employeeFeedback ?? "Employee correction.") : null;
   const finalDetail = input.reviewStatus === "amended"
@@ -132,9 +133,9 @@ async function seedReviewedInterval(db: Db, input: {
   await db.query(`insert into work_activity_intervals
     (id,organization_id,person_id,generation_status,review_status,headline,ai_detail,final_detail,
      employee_feedback,structured_summary,source_hash,revision,window_start,window_end,timezone,generated_at,reviewed_at)
-    values ($1,$2,$3,'ready',$4,$5,$6,$7,$11,'{"activities":[]}','source',1,$8,$9,$10,$12,$12)`,
+    values ($1,$2,$3,'ready',$4,$5,$6,$7,$10,'{"activities":[]}','source',1,$11,$12,$9,$8,$8)`,
   [intervalId, org, input.personId, input.reviewStatus ?? "confirmed",
-    input.headline ?? "Reviewed work", detail, finalDetail, windowStart, windowEnd, timezone, feedback, reviewedAt]);
+    input.headline ?? "Reviewed work", detail, finalDetail, reviewedAt, timezone, feedback, windowStart, windowEnd]);
   if (input.withReview === false || input.reviewStatus === "inferred") return intervalId;
   const eventId = randomUUID();
   const payload = {
@@ -667,6 +668,134 @@ test("dst_and_yesterday_use_each_person_timezone", async () => {
     const dstPage = await service.listAdminOttoRecords(adminAccess, { windows: dstWindow });
     assert.equal(dstPage.total, 2);
     assert.ok(dstPage.items.every((record: { localDate: string }) => record.localDate === "2026-11-01"));
+  } finally { await f.close(); }
+});
+
+test("time_windows_filter_recaps_and_records_to_the_requested_period", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "David Z", timezone: "UTC" });
+    const service = await reads();
+    const now = new Date("2026-12-14T18:42:00.000Z");
+    const people = [{ id: personA, displayName: "David Z", active: true, timezone: "UTC" }];
+
+    const windows = service.adminRecordWindows(people, {
+      from: "2026-12-14", through: "2026-12-14",
+      fromTime: "15:00", throughTime: "18:00", timeZone: "UTC",
+    }, now);
+    assert.deepEqual(windows, [{
+      personId: personA, timezone: "UTC",
+      from: "2026-12-14", through: "2026-12-14",
+      startAt: "2026-12-14T15:00:00.000Z", endAt: "2026-12-14T18:00:00.000Z",
+    }]);
+
+    const trailing = service.adminRecordWindows(people, { relativeMinutes: 120 }, now);
+    assert.equal(trailing[0]!.startAt, "2026-12-14T16:42:00.000Z");
+    assert.equal(trailing[0]!.endAt, "2026-12-14T18:42:00.000Z");
+
+    const before = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-14T15:05:00.000Z",
+      windowStart: "2026-12-14T14:00:00.000Z", windowEnd: "2026-12-14T15:00:00.000Z",
+      headline: "Before window",
+    });
+    const during = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-14T16:05:00.000Z",
+      windowStart: "2026-12-14T15:00:00.000Z", windowEnd: "2026-12-14T16:00:00.000Z",
+      headline: "During window",
+    });
+    const recent = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-14T18:05:00.000Z",
+      windowStart: "2026-12-14T17:00:00.000Z", windowEnd: "2026-12-14T18:00:00.000Z",
+      headline: "Recent window",
+    });
+    const after = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-14T20:05:00.000Z",
+      windowStart: "2026-12-14T19:00:00.000Z", windowEnd: "2026-12-14T20:00:00.000Z",
+      headline: "After window",
+    });
+
+    const explicit = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
+    assert.deepEqual(explicit.items.map((recap: { intervalId: string }) => recap.intervalId).sort(),
+      [during, recent].sort(), "3pm-6pm GMT includes only intervals overlapping that window");
+    assert.ok(!explicit.items.some((recap: { intervalId: string }) => recap.intervalId === before || recap.intervalId === after));
+
+    const lastTwoHours = await service.listAdminOttoRecaps(adminAccess, { windows: trailing, latest: false });
+    assert.deepEqual(lastTwoHours.items.map((recap: { intervalId: string }) => recap.intervalId),
+      [recent], "the last two hours exclude recaps whose work window ended before 4:42pm");
+
+    await seedUpdate(f.db, personA, "2026-12-14T14:30:00.000Z", "Too early");
+    await seedUpdate(f.db, personA, "2026-12-14T15:30:00.000Z", "Inside window");
+    await seedUpdate(f.db, personA, "2026-12-14T17:30:00.000Z", "Also inside");
+    await seedUpdate(f.db, personA, "2026-12-14T18:05:00.000Z", "Too late");
+    const records = await service.listAdminOttoRecords(adminAccess, { windows });
+    const updateTexts = records.items
+      .filter((record: { source: string }) => record.source === "update")
+      .map((record: { text: string }) => record.text)
+      .sort();
+    assert.deepEqual(updateTexts, ["Also inside", "Inside window"]);
+  } finally { await f.close(); }
+});
+
+test("time_window_bounds_apply_to_every_record_and_recap_page", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personA, name: "David Z", timezone: "UTC" });
+    await seedUpdate(f.db, personA, "2026-12-14T09:00:00.000Z", "Outside window");
+    await f.db.query(`insert into work_check_ins
+      (id,organization_id,person_id,kind,input_text,substantive,occurred_at,created_at)
+      select gen_random_uuid(),$1,$2,'catch_up','Inside ' || n,true,
+        '2026-12-14T15:00:00.000Z'::timestamptz + n * interval '1 minute',
+        '2026-12-14T15:00:00.000Z'::timestamptz + n * interval '1 minute'
+      from generate_series(1, 55) n`, [org, personA]);
+    const outsideRecap = await seedReviewedInterval(f.db, {
+      personId: personA, reviewedAt: "2026-12-14T10:05:00.000Z",
+      windowStart: "2026-12-14T09:00:00.000Z", windowEnd: "2026-12-14T10:00:00.000Z",
+      headline: "Outside window",
+    });
+    const insideRecapIds: string[] = [];
+    for (let index = 0; index < 55; index += 1) {
+      const hour = 15 + Math.floor(index / 20);
+      const minute = index % 20;
+      const start = `2026-12-14T${String(hour).padStart(2, "0")}:${String(minute).padStart(2, "0")}:00.000Z`;
+      const end = new Date(Date.parse(start) + 60_000).toISOString();
+      insideRecapIds.push(await seedReviewedInterval(f.db, {
+        personId: personA, reviewedAt: end, windowStart: start, windowEnd: end,
+        headline: `Inside recap ${index}`,
+      }));
+    }
+    const service = await reads();
+    const now = new Date("2026-12-14T18:42:00.000Z");
+    const windows = service.adminRecordWindows(
+      [{ id: personA, displayName: "David Z", active: true, timezone: "UTC" }],
+      { from: "2026-12-14", through: "2026-12-14", fromTime: "15:00", throughTime: "18:00", timeZone: "UTC" },
+      now,
+    );
+    const recordsFirst = await service.listAdminOttoRecords(adminAccess, { windows, sources: ["update"] });
+    assert.equal(recordsFirst.total, 55);
+    assert.equal(recordsFirst.items.length, 50);
+    assert.ok(recordsFirst.items.every((record: { text: string; occurredAt: string | null }) =>
+      record.text.startsWith("Inside ") && record.occurredAt! >= "2026-12-14T15:00:00.000Z"
+      && record.occurredAt! < "2026-12-14T18:00:00.000Z"));
+    assert.ok(recordsFirst.nextCursor);
+    const recordsSecond = await service.listAdminOttoRecords(adminAccess, {
+      windows, sources: ["update"], cursor: recordsFirst.nextCursor!,
+    });
+    assert.equal(recordsSecond.items.length, 5);
+    assert.equal(recordsSecond.nextCursor, null);
+    assert.ok(recordsSecond.items.every((record: { text: string }) => record.text.startsWith("Inside ")));
+
+    const recapsFirst = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
+    assert.equal(recapsFirst.total, 55);
+    assert.equal(recapsFirst.items.length, 50);
+    assert.ok(recapsFirst.items.every((recap: { intervalId: string }) => insideRecapIds.includes(recap.intervalId)));
+    assert.ok(recapsFirst.nextCursor);
+    const recapsSecond = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: false, cursor: recapsFirst.nextCursor!,
+    });
+    assert.equal(recapsSecond.items.length, 5);
+    assert.equal(recapsSecond.nextCursor, null);
+    assert.ok(recapsSecond.items.every((recap: { intervalId: string }) =>
+      recap.intervalId !== outsideRecap && insideRecapIds.includes(recap.intervalId)));
   } finally { await f.close(); }
 });
 
