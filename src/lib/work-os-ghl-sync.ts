@@ -4,7 +4,8 @@ import { createGhlClient, type GhlClient } from "./work-os-ghl-client";
 import { loadGhlCredential, loadGhlIdentities, ghlMappingRevision, persistGhlRecords } from "./work-os-ghl-store";
 import { normalizeGhlAppointmentCoverage, normalizeGhlRecord } from "./work-os-ghl-normalize";
 import { hydrateDueGhlEmailContent } from "./work-os-ghl-email";
-import type { GhlCoverage, GhlKind, GhlRecord, GhlScope } from "./work-os-ghl-types";
+import { loadGhlLocationTimezone, loadGhlReferenceMapsSafe, syncGhlReference } from "./work-os-ghl-reference-sync";
+import type { GhlCoverage, GhlKind, GhlNormalizeReferences, GhlRecord, GhlScope } from "./work-os-ghl-types";
 
 export const GHL_BACKFILL_DAYS = 30;
 export const GHL_RECENT_OVERLAP_MS = 24 * 60 * 60 * 1000;
@@ -115,8 +116,8 @@ export function ghlBackfillWindow(now: Date, timeZone = LOCATION_TIMEZONE) {
 /** One-shot partitions: a 30-day backfill, a 24-hour reconciliation overlap,
  * and a daily 30-day reconciliation. Appointment discovery is a scheduled
  * snapshot window, never a changed-since audit feed. */
-export function ghlPartitionPlan(now: Date): GhlPartitionPlan[] {
-  const backfill = ghlBackfillWindow(now);
+export function ghlPartitionPlan(now: Date, timeZone = LOCATION_TIMEZONE): GhlPartitionPlan[] {
+  const backfill = ghlBackfillWindow(now, timeZone);
   const recentFrom = new Date(now.getTime() - GHL_RECENT_OVERLAP_MS).toISOString();
   const appointmentThrough = new Date(now.getTime() + 365 * 24 * 60 * 60 * 1000).toISOString();
   const channels = ["Call", "SMS", "Email"] as const;
@@ -373,9 +374,10 @@ async function processPartition(input: {
   now: Date;
   identities: Awaited<ReturnType<typeof loadGhlIdentities>>;
   revision: string;
+  references?: GhlNormalizeReferences;
   persist?: typeof persistGhlRecords;
 }): Promise<boolean> {
-  const { scope, plan, source, now, identities, revision } = input;
+  const { scope, plan, source, now, identities, revision, references } = input;
   const persist = input.persist ?? persistGhlRecords;
   const state = await ensureState(scope, plan, now);
   if (state.state === "complete" || state.state === "partial") {
@@ -406,7 +408,7 @@ async function processPartition(input: {
       scanned = page.items.length;
       capped = page.capped;
       nextCursor = page.nextCursor;
-      records = page.items.flatMap((item) => normalizeGhlRecord(pageKind(plan.channel!), item, { scope, identities, observedAt: now.toISOString() }));
+      records = page.items.flatMap((item) => normalizeGhlRecord(pageKind(plan.channel!), item, { scope, identities, observedAt: now.toISOString(), references }));
     } else if (plan.key === "appointments:snapshot") {
       const calendarIds = await source.calendars();
       const all: unknown[] = [];
@@ -416,7 +418,7 @@ async function processPartition(input: {
         capped = capped || page.capped;
       }
       scanned = all.length;
-      records = all.flatMap((item) => normalizeGhlRecord("appointment", item, { scope, identities, observedAt: now.toISOString() }));
+      records = all.flatMap((item) => normalizeGhlRecord("appointment", item, { scope, identities, observedAt: now.toISOString(), references }));
       const persisted = await persistPage(records);
       if (persisted.fenced) return false;
       if (persisted.rejectedStaleMapping) {
@@ -450,15 +452,15 @@ async function processPartition(input: {
         tasks.push(...await source.tasks(contactId));
       }
       records = [
-        ...notes.flatMap((item) => normalizeGhlRecord("note", item, { scope, identities, observedAt: now.toISOString() })),
-        ...tasks.flatMap((item) => normalizeGhlRecord("task", item, { scope, identities, observedAt: now.toISOString() })),
+        ...notes.flatMap((item) => normalizeGhlRecord("note", item, { scope, identities, observedAt: now.toISOString(), references })),
+        ...tasks.flatMap((item) => normalizeGhlRecord("task", item, { scope, identities, observedAt: now.toISOString(), references })),
       ];
     } else if (plan.key === "opportunities") {
       const page = await source.opportunities({ from, through, cursor, limit });
       scanned = page.items.length;
       capped = page.capped;
       nextCursor = page.nextCursor;
-      records = page.items.flatMap((item) => normalizeGhlRecord("opportunity", item, { scope, identities, observedAt: now.toISOString() }));
+      records = page.items.flatMap((item) => normalizeGhlRecord("opportunity", item, { scope, identities, observedAt: now.toISOString(), references }));
     }
 
     const persisted = await persistPage(records);
@@ -527,16 +529,24 @@ export async function runGhlSync(input: {
   deadlineMs: number;
   source?: GhlSyncSource;
   persist?: typeof persistGhlRecords;
+  references?: GhlNormalizeReferences;
 }): Promise<{ coverage: GhlCoverage[]; pending: boolean }> {
   const { scope, now } = input;
   const source = input.source ?? createGhlSyncSource(scope, createGhlClient({ scope, token: await loadGhlCredential(scope) }));
   const identities = await loadGhlIdentities(scope);
   const revision = ghlMappingRevision(identities);
+  const references = input.references ?? await loadGhlReferenceMapsSafe(scope);
   const pages = Math.max(1, Math.min(input.maxPages || DEFAULT_MAX_PAGES, 50));
   const budget = Math.max(1_000, input.deadlineMs || DEFAULT_DEADLINE_MS);
   const startedAt = Date.now();
   let processed = 0;
-  for (const plan of ghlPartitionPlan(now)) {
+  let timeZone = LOCATION_TIMEZONE;
+  try {
+    timeZone = (await loadGhlLocationTimezone(scope)) ?? LOCATION_TIMEZONE;
+  } catch {
+    timeZone = LOCATION_TIMEZONE;
+  }
+  for (const plan of ghlPartitionPlan(now, timeZone)) {
     if (processed >= pages || Date.now() - startedAt > budget) break;
     // Reconciliation only starts after the backfill has completed.
     if (plan.key.startsWith("reconcile:")) {
@@ -546,7 +556,7 @@ export async function runGhlSync(input: {
       );
       if ((backfill.rows[0] as Json | undefined)?.state !== "complete") continue;
     }
-    const attempted = await processPartition({ scope, plan, source, now, identities, revision, persist: input.persist });
+    const attempted = await processPartition({ scope, plan, source, now, identities, revision, references, persist: input.persist });
     if (attempted) processed += 1;
   }
   const states = await getPool().query(
@@ -607,6 +617,11 @@ export async function syncDueGhlEvidence(input: {
     }
     try {
       const source = input.sourceForScope ? await input.sourceForScope(scope) : undefined;
+      try {
+        await syncGhlReference({ scope, now: input.now, maxPages: 5 });
+      } catch {
+        // Reference data is context; a failure must never block evidence sync.
+      }
       await runGhlSync({
         scope,
         now: input.now,

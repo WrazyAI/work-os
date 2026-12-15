@@ -26,6 +26,41 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Otto reminds you once a day about overdue tasks; the bell row now opens an Overdue-only task view.
+- Map unmapped GoHighLevel and GitHub accounts in the desktop administration app; deal evidence now shows pipeline, stage, value, and forecast context.
+
+## 0.5.68 — 2026-12-15
+
+- My Day and task refreshes load faster and use less data.
+- Admin concerns show long inactivity and late arrivals in hours and minutes, like 2h37m.
+- Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
+- The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
+- Ask Admin Otto about work in a time range and find related screenshots for GoHighLevel work, even in complex requests.
+- Review recaps from newest to oldest, even when older recaps were approved later.
+
+## 0.5.67 — 2026-12-12
+
+- In EOD Review, long report names trim cleanly inside the person column at narrower window widths instead of crossing the report excerpt.
+
+## 0.5.66 — 2026-12-12
+
+- Submitted EODs open on a readable day summary, with work updates up front and evidence tucked behind labeled source icons.
+- Wrap up one question at a time. Otto starts the summary on Review, and Evidence opens from the right with tabs for each source.
+
+## 0.5.65 — 2026-12-11
+
+- Find the tasks, EOD reports, and Otto memories waiting for you in the sidebar.
+- Find overdue tasks and EOD reports waiting for review in the administration sidebar.
+
+## 0.5.64 — 2026-12-11
+
+- EOD reports and person records show an employee's unresolved concern count; the count opens their concerns in People.
+- Administrators can exclude a person from concern detection; their pending concerns move to Resolved and new concerns stop.
+- EOD Completed suggestions read as finished work, and the summary opens with the day's calls, emails, GHL actions, commits, and merged pull requests.
+
+## 0.5.63 — 2026-12-10
+
+- Administration pages have more room, with roomier tables and clearer reading space at narrower window widths.
+- The payroll report's tabs are separate views, so findings and linked evidence stay in view instead of one long scroll.
 
 ## 0.5.62 — 2026-12-10
 

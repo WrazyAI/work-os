@@ -7,6 +7,7 @@ import { NotificationsBell } from "../NotificationsBell";
 import { ProfileAvatar } from "../ProfileSettings";
 import { FadeArc } from "../LoadingUi";
 import { adminSectionQueryMatches } from "./adminRefresh";
+import { adminSidebarCounts } from "./adminNotificationModel";
 import OverviewPage from "./OverviewPage";
 import PeoplePage from "./PeoplePage";
 import TasksPage from "./TasksPage";
@@ -162,6 +163,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
   // control (sidebar or sheet header) owns the durable discard.
   const openOtto = onOpenOtto ?? onNewChat;
   const meta = ADMIN_SECTIONS[section];
+  const sidebarCounts = adminSidebarCounts(notifications?.admin?.overview);
 
   const queryClient = useQueryClient();
   /* The masthead refresh control mirrors the employee one (App.tsx): it
@@ -179,6 +181,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
       ? <PeoplePage
           key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
           initialPersonId={focus.personId}
+          initialPersonName={focus.personName}
           initialView={focus.peopleView}
           initialConcernId={focus.concernId}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
@@ -200,6 +203,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
               initialPersonId={focus.personId}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
+              onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
             />
           : section === "payroll"
             ? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
@@ -248,6 +252,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
         switchLabel="Switch to employee view"
         concernCount={concernSummary?.counts.pending ?? 0}
         onOpenConcerns={() => navigate("people", { peopleView: "concerns" })}
+        adminCounts={sidebarCounts}
         onWhatsNew={onOpenWhatsNew}
         onSignOut={onSignOut}
       />}

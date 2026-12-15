@@ -326,6 +326,36 @@
   transition: opacity 180ms ease, transform 280ms var(--sidebar-ease);
 }
 
+/* Pending work beside an employee destination. The count is part of the row's
+   one action and its accessible name, not a second control. */
+.sidebar-row-count {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warning);
+  /* The pill keeps the same amber in both themes; the dark ink stays legible
+     where --warning-ink follows the theme. */
+  color: #2b2000;
+  font: 750 9.5px/1 Manrope, Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
+.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row-count {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 9px;
+  pointer-events: none;
+}
+
 .sidebar-row-copy-short,
 .sidebar-mobile-more,
 .sidebar-mobile-chat {
@@ -726,6 +756,20 @@
     width: 22px;
     height: 22px;
     flex: 0 0 22px;
+  }
+
+  /* The bottom bar stacks icon over label, so the count sits above the row's
+     trailing corner instead of consuming label width. */
+  .sidebar-row-count,
+  .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row-count {
+    position: absolute;
+    top: 4px;
+    right: 6px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 9px;
+    pointer-events: none;
   }
 
   .sidebar-row.active {

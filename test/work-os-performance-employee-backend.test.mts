@@ -21,8 +21,8 @@ async function fixture() {
     create table work_people(id uuid primary key, organization_id uuid, nifty_member_id text, display_name text, email text);
     create table work_employee_onboarding(organization_id uuid, person_id uuid, timezone text);
     create table work_projects(id uuid primary key, name text, provider_project_id text);
-    create table work_tasks(id uuid primary key, user_id uuid, organization_id uuid, provider text default 'local', provider_task_id text,
-      title text, description text, completed boolean default false, status text default 'open', due_date date,
+    create table work_tasks(id uuid primary key, user_id uuid, organization_id uuid, provider text default 'local', provider_task_id text, provider_project_id text,
+      title text, description text, completed boolean default false, status text default 'open', workflow_status text default 'pending', priority text, due_date date,
       provider_created_at timestamptz, created_at timestamptz default '2026-10-01', updated_at timestamptz default '2026-11-04',
       provider_updated_at timestamptz, completed_at timestamptz, assignee_person_ids uuid[] default '{}', assignee_provider_ids text[] default '{}',
       assigned_by_person_id uuid, raw jsonb default '{}', parent_task_id uuid, parent_provider_task_id text, project_id uuid references work_projects(id));
@@ -81,16 +81,28 @@ test("compact carry-over and nested collections are bounded with exact counts; f
   const f = await fixture();
   try {
     await seedTasks(f, 2500, person, "2026-10-01");
+    // Nifty attribution may come from provider metadata rather than a local
+    // assignee id; compact projection must still keep those rows visible.
+    await f.database.query(`insert into work_tasks(id,user_id,organization_id,provider_task_id,title,due_date,provider_created_at,raw)
+      values ($1,$2,$3,'provider-meta','Provider metadata task','2026-11-04','2026-11-01',$4)`, [id(4000), owner, org, JSON.stringify({ created_by: "member-a" })]);
+    const compactWithProviderMeta = await resolveDailyWorkspace(access, "2026-11-04", { now, limit: 24, compact: true } as any);
+    assert.deepEqual(compactWithProviderMeta.tasks.map((task) => task.id), [id(4000)], "compact projection keeps provider-metadata attribution");
+    await f.database.query("delete from work_tasks where id=$1", [id(4000)]);
+    f.trace.length = 0;
     const full = await resolveDailyWorkspace(access, "2026-11-04", { now, limit: 24 });
     const fullQueries = f.trace.length;
+    const taskFetchBytes = (entries: typeof f.trace) => entries.filter((entry) => /^SELECT .* FROM "work_tasks"/.test(entry.sql)).reduce((n, entry) => n + entry.bytes, 0);
+    const fullTaskBytes = taskFetchBytes(f.trace);
     f.trace.length = 0;
     const compact = await resolveDailyWorkspace(access, "2026-11-04", { now, limit: 24, compact: true } as any);
     const tasks = compact.carryOverGroups.flatMap((group) => group.tasks);
+    const compactTaskBytes = taskFetchBytes(f.trace);
     t.diagnostic(JSON.stringify({ fullBytes: Buffer.byteLength(JSON.stringify(full)), compactBytes: Buffer.byteLength(JSON.stringify(compact)), carryOverRows: tasks.length, fullQueries, compactQueries: f.trace.length }));
     assert.equal(compact.overdueCount, 2500);
     assert.equal(compact.carryOverGroups.reduce((n, group: any) => n + group.count, 0), 2500);
     assert.ok(tasks.length <= 24);
     assert.ok(tasks.every((task) => !("description" in task) && !("raw" in task)));
+    assert.ok(compactTaskBytes < fullTaskBytes, "compact day must not transfer descriptions/raw provider fields");
     assert.ok(Buffer.byteLength(JSON.stringify(compact)) < 30_000);
     await f.database.exec("update work_tasks set due_date = '2026-11-04'");
     const seen = new Set<string>();

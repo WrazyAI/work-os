@@ -247,6 +247,24 @@ export function useOpenTaskCountQuery(options: { enabled: boolean; date?: string
   });
 }
 
+/** Exact pending work for the employee rail: every open parent task the person
+ * holds, including today's, so the Tasks label states the whole load rather
+ * than only the previous-day backlog. One row is requested; the response still
+ * carries the server's full counts. */
+export function pendingTaskCountUrl() {
+  return "/api/work-os/me/tasks?view=open&limit=1";
+}
+
+export function usePendingTaskCountQuery(options: { enabled: boolean }) {
+  return useQuery({
+    queryKey: workOsKeys.taskPendingCount(),
+    enabled: options.enabled,
+    staleTime: TASK_BACKLOG_STALE_MS,
+    refetchInterval: 60_000,
+    queryFn: ({ signal }) => apiRequest<TaskHistoryPage>(pendingTaskCountUrl(), { signal }),
+  });
+}
+
 export function useTaskBacklogQuery(options: { enabled: boolean; sortDate?: string }) {
   return useInfiniteQuery({
     queryKey: [...workOsKeys.taskBacklog(), options.sortDate ?? ""],
@@ -586,6 +604,17 @@ export function dismissRecapNextSteps(intervalId: string) {
     headers: { "Idempotency-Key": crypto.randomUUID() },
     signal: AbortSignal.timeout(30_000),
     body: JSON.stringify({ action: "dismiss" }),
+  });
+}
+
+/** Queues one fresh generation pass after a failed next-steps pass. Polling
+ * alone only reads the failed record; this is the supported retry action. */
+export function retryRecapNextSteps(intervalId: string) {
+  return apiRequest<{ retried: boolean; status: string }>(`/api/work-os/me/activity-intervals/${encodeURIComponent(intervalId)}/next-steps`, {
+    method: "POST",
+    headers: { "Idempotency-Key": crypto.randomUUID() },
+    signal: AbortSignal.timeout(30_000),
+    body: JSON.stringify({ action: "retry" }),
   });
 }
 

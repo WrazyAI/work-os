@@ -64,7 +64,7 @@ test("every provider call routes through the shared model and provider policy", 
 
 test("the model policy is the only place a model slug is named", async () => {
   const policy = await source("src/lib/work-os-ai-model.ts");
-  assert.match(policy, /deepseek\/deepseek-v4\.1-flash-1017/);
+  assert.match(policy, /deepseek\/deepseek-v4\.1-flash-1214/);
   assert.match(policy, /openai\/gpt-6-luna/);
 });
 
@@ -221,7 +221,7 @@ test("every surface timeout outlasts the budget it can spend", () => {
 });
 
 test("usage reports the cached share of the prompt", () => {
-  const usage = recordAiUsage("interpret", "deepseek/deepseek-v4.1-flash-1017", {
+  const usage = recordAiUsage("interpret", "deepseek/deepseek-v4.1-flash-1214", {
     usage: {
       prompt_tokens: 9655,
       prompt_tokens_details: { cached_tokens: 8935 },

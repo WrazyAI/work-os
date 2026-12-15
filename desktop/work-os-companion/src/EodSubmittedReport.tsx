@@ -1,4 +1,5 @@
-import { ArrowLeft, ChevronRight } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { Archive, ArrowLeft, ChevronDown, ChevronRight, FileText } from "lucide-react";
 import { formatWorkOsFullDate } from "./dateFormat";
 import { CheckedMoment } from "./CheckedMoment";
 import EodReportDocument from "./EodReportDocument";
@@ -14,7 +15,11 @@ export function submittedEodStatus(report: Record<string, unknown> | null | unde
   return null;
 }
 
-export function EodSubmittedReport({ status, markdown, report, date, onAllEods, onToday }: { status: "submitted" | "approved"; markdown?: unknown; report?: Record<string, unknown> | null; date: string; onAllEods: () => void; onToday: () => void }) {
+export function EodSubmittedReport({ status, markdown, report, date, focusReceipt = false, onAllEods, onToday }: { status: "submitted" | "approved"; markdown?: unknown; report?: Record<string, unknown> | null; date: string; focusReceipt?: boolean; onAllEods: () => void; onToday: () => void }) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (focusReceipt) heading.current?.focus();
+  }, [focusReceipt]);
   const content = typeof markdown === "string" ? markdown.trim() : "";
   const structuredReport = eodStructuredFromReport(report);
   const document = parseEodMarkdown(content);
@@ -27,17 +32,21 @@ export function EodSubmittedReport({ status, markdown, report, date, onAllEods, 
     </nav>
     <header className="eod-submitted-outcome">
       <CheckedMoment />
-      <div><h2>EOD {status}</h2><p>{status === "approved" ? "Your report is approved by your manager." : "Your report is with your manager."}</p><p className="eod-submitted-date">{formatWorkOsFullDate(date)} · Read-only report</p></div>
+      <div><h2 ref={heading} tabIndex={-1}>EOD {status}</h2><p>{status === "approved" ? "Your report is approved by your manager." : "Your report is with your manager."}</p></div>
+      <p className="eod-submitted-date"><time dateTime={date}>{formatWorkOsFullDate(date)}</time></p>
     </header>
     <div className="eod-submitted-document">
-      {structuredReport ? <EodStructuredReadingView report={structuredReport} variant="employee" fullRecord={content ? (
+      {structuredReport ? <EodStructuredReadingView key={date} report={structuredReport} variant="employee" fullRecord={content ? (
         <details className="eod-submitted-source">
-          <summary>Full recorded day</summary>
+          <summary><Archive size={16} aria-hidden /> Full recorded day <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
           <div><EodReportDocument markdown={content} /></div>
         </details>
       ) : null} /> : content ? hasParsedDocument ? <>
-        <EodReportDocument markdown={content} />
-        <details className="eod-submitted-source"><summary>Report text</summary><div className="eod-submitted-text">{content}</div></details>
+        <EodReportDocument markdown={content} collapseEvidence />
+        <details className="eod-submitted-source">
+          <summary><FileText size={16} aria-hidden /> Report text <ChevronDown size={14} className="eod-reading-chevron" aria-hidden /></summary>
+          <div className="eod-submitted-text">{content}</div>
+        </details>
       </> : <article className="eod-submitted-text" aria-label="End-of-day report">{content}</article> : <p className="eod-submitted-unavailable">The submitted report’s text is not available in this view.</p>}
     </div>
   </section>;

@@ -67,6 +67,7 @@ export interface ConcernCandidate {
   timezone: string;
   severity: ConcernSeverity;
   occurredAt: string;
+  clearedAt?: string | null;
   evidence: ConcernEvidence;
 }
 
@@ -83,6 +84,8 @@ export interface ConcernSessionRow {
   clocked_out_at: unknown;
   attendance_status: string | null;
   attendance_observed_at: unknown;
+  inferred_exit?: boolean;
+  returned_at?: unknown;
 }
 
 export interface ConcernReportRow {
@@ -140,7 +143,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }
@@ -372,6 +375,57 @@ export function evaluateInactivityConcern(input: {
   };
 }
 
+// A provider reset can close a session without a punch. Keep attendance intact:
+// the next clock-in *event* marks the return even if its session later adopts
+// the original start time. Scheduled breaks interrupt the inactivity timer.
+function inferredExitConcerns(
+  session: ConcernSessionRow,
+  window: WorkOsShiftWindow,
+  now: Date,
+  marker: ConcernInactivityMarker | undefined,
+): ConcernCandidate[] {
+  const exit = instant(session.clocked_out_at);
+  if (!exit || !session.inferred_exit || session.state !== "clocked_out") return [];
+  const exitMs = Date.parse(exit);
+  const shiftStart = Date.parse(instant(session.scheduled_starts_at) ?? window.startsAt);
+  const end = Date.parse(instant(session.scheduled_ends_at) ?? window.endsAt);
+  if (exitMs < shiftStart || exitMs >= end) return [];
+  // A frozen sample may already have opened a gap before the reset. Keep
+  // its original five-minute marker key so a single absence stays one row.
+  const markerAt = marker?.event_type === "no_activity" ? instant(marker.observed_at) : null;
+  const continuing = markerAt && Date.parse(markerAt) <= exitMs ? markerAt : null;
+  const originalStart = continuing ? Date.parse(continuing) - NO_ACTIVITY_THRESHOLD_MS : exitMs;
+  let start = originalStart;
+  const returned = instant(session.returned_at);
+  const stop = Math.min(end, returned ? Date.parse(returned) : Infinity);
+  const gaps: ConcernCandidate[] = [];
+  const addGap = (until: number) => {
+    const observed = Math.min(now.getTime(), until);
+    const due = start + INACTIVITY_MINUTES * MINUTE_MS;
+    if (observed < due) return;
+    const since = new Date(start).toISOString();
+    gaps.push({
+      kind: "inactivity", concernDate: window.shiftDate,
+      dedupeKey: `inactivity:${session.id}:${continuing && start === originalStart ? continuing : since}`,
+      timezone: session.timezone ?? window.timezone, severity: severityFor("inactivity"),
+      occurredAt: new Date(due).toISOString(),
+      clearedAt: until <= now.getTime() ? new Date(until).toISOString() : null,
+      evidence: {
+        schedule: scheduleEvidence(window, session), session: sessionEvidence(session),
+        attendance: { status: "inferred_clock_out", observedAt: since },
+        quietMinutes: minutesBetween(observed, start),
+      },
+    });
+  };
+  for (const pause of [...window.breaks].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+    if (Date.parse(pause.startsAt) >= stop) break;
+    addGap(Date.parse(pause.startsAt));
+    start = Math.max(start, Date.parse(pause.endsAt));
+  }
+  addGap(stop);
+  return gaps;
+}
+
 export function evaluateNoRecapConcern(input: {
   now: Date;
   window: WorkOsShiftWindow;
@@ -497,6 +551,9 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
     const windowEnd = Date.parse(window.endsAt);
     if (!Number.isFinite(windowEnd) || input.now.getTime() > windowEnd + DAY_MS) continue;
     const dateSessions = sessionsByDate.get(window.shiftDate) ?? [];
+    for (const row of dateSessions) {
+      candidates.push(...inferredExitConcerns(row, window, input.now, input.latestMarkers.get(row.id)));
+    }
     const session = dateSessions.find((row) => Boolean(row.clocked_in_at)) ?? dateSessions[0] ?? null;
     const attendance = evaluateAttendanceConcern({ now: input.now, window, session });
     if (attendance) candidates.push(attendance);
@@ -549,6 +606,7 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
 
   for (const pending of input.pending) {
     if (pending.kind === "inactivity") {
+      if (candidates.some((candidate) => candidate.dedupeKey === pending.dedupe_key)) continue;
       const parts = pending.dedupe_key.split(":");
       const sessionId = parts[1] ?? "";
       const gapStart = instant(parts.slice(2).join(":"));
@@ -931,6 +989,91 @@ export async function resolveAdminConcern(access: WorkOsAccess, concernId: strin
   return view;
 }
 
+/** Stop or restart concern detection for one person. Excluding resolves the
+ * person's pending concerns with an explicit `excluded` resolution in the same
+ * transaction, so every active count and notification drops immediately while
+ * the Resolved history remains. Re-including clears only the flag; it never
+ * reopens a previous concern. */
+export async function setAdminConcernExclusion(
+  access: WorkOsAccess,
+  personId: string,
+  excluded: boolean,
+): Promise<{
+  person: {
+    id: string;
+    display_name: string;
+    email: string | null;
+    excluded_from_concerns: boolean;
+    concerns_excluded_at: string | null;
+    concerns_excluded_by_name: string | null;
+  };
+  resolvedPending: number;
+}> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(personId)) {
+    throw new WorkOsValidationError("personId must be a person id");
+  }
+  const actorName = access.ctx.profile.displayName?.trim() || access.ctx.profile.email?.trim() || "An administrator";
+  const client = await getPool().connect();
+  let person: Json | null = null;
+  let resolvedPending = 0;
+  try {
+    await client.query("begin");
+    const updated = await client.query<Json>(`
+      update work_people
+         set excluded_from_concerns = $3,
+             concerns_excluded_at = case when $3 then coalesce(concerns_excluded_at, now()) else null end,
+             concerns_excluded_by_name = case when $3 then coalesce(concerns_excluded_by_name, $4) else null end,
+             updated_at = now()
+       where organization_id = $1 and id = $2
+       returning id, display_name, email, excluded_from_concerns,
+                 concerns_excluded_at, concerns_excluded_by_name
+    `, [access.organizationId, personId, excluded, actorName]);
+    person = updated.rows[0] ?? null;
+    if (!person) throw new WorkOsNotFoundError("Person not found");
+    if (excluded) {
+      const resolved = await client.query(`
+        update work_admin_concerns
+           set status = 'resolved',
+               resolved_at = now(),
+               resolved_by = $3,
+               resolved_by_name = $4,
+               resolution = 'excluded',
+               resolution_note = 'Excluded from employee concern detection',
+               updated_at = now()
+         where organization_id = $1 and person_id = $2 and status = 'pending'
+      `, [access.organizationId, personId, access.ctx.user.id, actorName]);
+      resolvedPending = resolved.rowCount ?? 0;
+    }
+    await client.query(`
+      insert into work_audit_log
+        (organization_id, actor_user_id, action, target_type, target_id, metadata)
+      values ($1, $2, 'admin_concern.exclusion_changed', 'person', $3, $4::jsonb)
+    `, [
+      access.organizationId,
+      workOsActorUserId(access),
+      personId,
+      JSON.stringify({ excluded, resolvedPending }),
+    ]);
+    await client.query("commit");
+  } catch (error) {
+    await client.query("rollback").catch(() => undefined);
+    throw error;
+  } finally {
+    client.release();
+  }
+  return {
+    person: {
+      id: String(person.id),
+      display_name: String(person.display_name ?? "A teammate"),
+      email: typeof person.email === "string" ? person.email : null,
+      excluded_from_concerns: person.excluded_from_concerns === true,
+      concerns_excluded_at: instant(person.concerns_excluded_at),
+      concerns_excluded_by_name: typeof person.concerns_excluded_by_name === "string" ? person.concerns_excluded_by_name : null,
+    },
+    resolvedPending,
+  };
+}
+
 /** Acknowledge the aggregate notification through the batch marker the
  * administrator actually saw. Passing a null marker keeps the older callers
  * working, but the companion always supplies the summary's latest detection so
@@ -960,11 +1103,13 @@ async function updatePendingConcern(
        set severity = $4,
            occurred_at = least(occurred_at, $5::timestamptz),
            evidence = $6::jsonb,
+           condition_cleared_at = coalesce(condition_cleared_at, $7::timestamptz),
            updated_at = now()
      where organization_id = $1 and person_id = $2 and dedupe_key = $3 and status = 'pending'
+       and (kind <> 'inactivity' or condition_cleared_at is null)
   `, [
     organizationId, personId, candidate.dedupeKey, candidate.severity,
-    candidate.occurredAt, JSON.stringify(candidate.evidence),
+    candidate.occurredAt, JSON.stringify(candidate.evidence), candidate.clearedAt ?? null,
   ]);
 }
 
@@ -973,7 +1118,7 @@ async function upsertConcern(
   personId: string,
   organizationId: string,
   db: QueryExecutor = getPool(),
-): Promise<{ id: string; created: boolean; updated: boolean }> {
+): Promise<{ id: string; created: boolean; updated: boolean } | null> {
   const existing = await db.query<{ id: string; status: string }>(`
     select id, status from work_admin_concerns
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
@@ -984,15 +1129,28 @@ async function upsertConcern(
     if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
     return { id: existing.rows[0].id, created: false, updated };
   }
+  // Serialize a new concern against the exclusion write in one statement. The
+  // CTE locks the same work_people row the exclusion transaction updates: if
+  // exclusion wins, this insert sees the committed flag and inserts nothing;
+  // if detection wins, the exclusion transaction waits and then resolves the
+  // concern this statement committed. A separate lock query would release the
+  // lock before the insert on an autocommit connection.
   const inserted = await db.query<{ id: string }>(`
+    with person as (
+      select id, excluded_from_concerns from work_people
+      where organization_id = $1 and id = $2
+      for update
+    )
     insert into work_admin_concerns
-      (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence)
-    values ($1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb)
+      (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence, condition_cleared_at)
+    select $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::timestamptz
+    from person
+    where person.excluded_from_concerns = false
     on conflict (organization_id, person_id, dedupe_key) do nothing
     returning id
   `, [
     organizationId, personId, candidate.kind, candidate.concernDate,
-    candidate.dedupeKey, candidate.timezone, candidate.severity, candidate.occurredAt, JSON.stringify(candidate.evidence),
+    candidate.dedupeKey, candidate.timezone, candidate.severity, candidate.occurredAt, JSON.stringify(candidate.evidence), candidate.clearedAt ?? null,
   ]);
   if (inserted.rows[0]?.id) return { id: inserted.rows[0].id, created: true, updated: false };
   const raced = await db.query<{ id: string; status: string }>(`
@@ -1000,7 +1158,14 @@ async function upsertConcern(
     where organization_id = $1 and person_id = $2 and dedupe_key = $3
     limit 1
   `, [organizationId, personId, candidate.dedupeKey]);
-  if (!raced.rows[0]?.id) throw new Error("concern upsert returned no row");
+  if (!raced.rows[0]?.id) {
+    const person = await db.query<{ excluded_from_concerns: boolean }>(`
+      select excluded_from_concerns from work_people
+      where organization_id = $1 and id = $2 limit 1
+    `, [organizationId, personId]);
+    if (person.rows[0]?.excluded_from_concerns === true) return null;
+    throw new Error("concern upsert returned no row");
+  }
   const updated = raced.rows[0].status === "pending";
   if (updated) await updatePendingConcern(candidate, personId, organizationId, db);
   return { id: raced.rows[0].id, created: false, updated };
@@ -1048,14 +1213,18 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
     const pool = getPool();
     const bounded = Math.min(CONCERN_SWEEP_MAX, Math.max(1, Math.trunc(limit)));
     const result: ConcernRunResult = { attempted: 0, scanned: 0, created: 0, updated: 0, superseded: 0, cleared: 0, skipped: 0, failed: 0 };
-    const totalRows = await pool.query<{ total: number | string }>(`select count(*)::int as total from work_people where active = true`);
+    const totalRows = await pool.query<{ total: number | string }>(`
+      select count(*)::int as total
+      from work_people
+      where active = true and excluded_from_concerns = false
+    `);
     const total = Number(totalRows.rows[0]?.total ?? 0);
     if (!total) return result;
     const offset = total > bounded ? candidateOffset % total : 0;
     const people = await pool.query<{ id: string; organization_id: string; display_name: string; email: string | null }>(`
       select id, organization_id, display_name, email
       from work_people
-      where active = true
+      where active = true and excluded_from_concerns = false
       order by organization_id, id
       limit $1 offset $2
     `, [bounded, offset]);
@@ -1083,8 +1252,24 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
       pool.query<ConcernSessionRow>(`
         select id, organization_id, person_id, shift_date, state, timezone,
                scheduled_starts_at, scheduled_ends_at, clocked_in_at, clocked_out_at,
-               attendance_status, attendance_observed_at
-        from work_sessions
+               attendance_status, attendance_observed_at,
+               gap.inferred_exit, gap.returned_at
+        from work_sessions s
+        left join lateral (
+          select true as inferred_exit, (
+            select min(r.observed_at) from work_session_events r
+            where r.organization_id = s.organization_id and r.person_id = s.person_id
+              and r.event_type = 'clock_in' and r.observed_at > e.observed_at
+          ) as returned_at
+          from work_session_events e
+          where e.organization_id = s.organization_id and e.person_id = s.person_id
+            and e.session_id = s.id and e.event_type = 'clock_out'
+            and e.observed_at = s.clocked_out_at and e.source = 'worktivity'
+            and e.from_state in ('active', 'clocked_in')
+            and e.metadata->>'providerBoundaryInferred' = 'true'
+            and e.metadata->>'providerStatus' = 'yet_to_start'
+          limit 1
+        ) gap on true
         where organization_id = any($1::uuid[]) and person_id = any($2::uuid[])
           and shift_date between $3::date and $4::date
       `, [organizationIds, personIds, from, to]),
@@ -1218,6 +1403,7 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           const escalates = candidate.kind === "no_clock_in_2h" || candidate.kind === "no_clock_in";
           if (!escalates) {
             const upserted = await upsertConcern(candidate, person.id, person.organization_id);
+            if (!upserted) { result.skipped += 1; continue; }
             if (upserted.created) result.created += 1;
             else if (upserted.updated) result.updated += 1;
             continue;
@@ -1231,14 +1417,16 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           try {
             await client.query("begin");
             upserted = await upsertConcern(candidate, person.id, person.organization_id, client);
-            superseded = await supersedeAttendanceStages({
-              organizationId: person.organization_id,
-              personId: person.id,
-              concernDate: candidate.concernDate,
-              higherId: upserted.id,
-              higherKind: candidate.kind,
-              db: client,
-            });
+            if (upserted) {
+              superseded = await supersedeAttendanceStages({
+                organizationId: person.organization_id,
+                personId: person.id,
+                concernDate: candidate.concernDate,
+                higherId: upserted.id,
+                higherKind: candidate.kind,
+                db: client,
+              });
+            }
             await client.query("commit");
           } catch (error) {
             await client.query("rollback").catch(() => undefined);
@@ -1249,6 +1437,8 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
           if (upserted) {
             if (upserted.created) result.created += 1;
             else if (upserted.updated) result.updated += 1;
+          } else {
+            result.skipped += 1;
           }
           result.superseded += superseded;
         }

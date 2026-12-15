@@ -49,7 +49,7 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(await source("src/lib/aiEod.ts"), /outsideShiftMarker/, "the AI draft labels out-of-shift facts");
   assert.match(await source("src/lib/work-os-screenshot-hours.ts"), /eodActivityWindowFor/, "hourly EOD rollups follow the workday window");
   assert.match(await source("src/lib/aiEod.ts"), /eodActivityWindowFor/, "the EOD screenshot context follows the workday window");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /eodActivityWindowFor/, "the EOD draft's GitHub evidence follows the workday window");
+  assert.match(await source("src/lib/aiEod.ts"), /gatherEodProviderContext/, "the EOD draft's provider evidence follows the workday window");
   const scheduledShots = await source("src/app/api/work-os/evidence/screenshots/run-scheduled/route.ts");
   assert.match(scheduledShots, /runScheduledScreenshotAnalysis/);
   assert.match(scheduledShots, /CRON_SECRET/);
@@ -104,10 +104,11 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(activityEngine, /githubUsed/, "interval coverage records whether GitHub context was used");
   assert.match(activityEngine, /recorded_activity/, "the synthesis schema carries recorded GitHub activity");
   assert.match(activityEngine, /githubRecordedActivityAllowlist/, "recorded activity is validated against the recorded list");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /listGithubActivity/, "the EOD draft receives attributed GitHub activity");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /github_evidence/, "the EOD draft reads GitHub activity only behind the feature flag");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /listGhlActivity/, "the EOD draft receives attributed GHL activity on the same terms as GitHub");
-  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /ghl_evidence/, "the EOD draft reads GHL activity only behind the feature flag");
+  assert.match(await source("src/lib/aiEod.ts"), /listGithubActivity/, "the EOD provider context receives attributed GitHub activity");
+  assert.match(await source("src/lib/aiEod.ts"), /github_evidence/, "the EOD provider context reads GitHub activity only behind the feature flag");
+  assert.match(await source("src/lib/aiEod.ts"), /listGhlActivity/, "the EOD provider context receives attributed GHL activity on the same terms as GitHub");
+  assert.match(await source("src/lib/aiEod.ts"), /ghl_evidence/, "the EOD provider context reads GHL activity only behind the feature flag");
+  assert.match(await source("src/app/api/work-os/me/eod/ai-draft/route.ts"), /gatherEodProviderContext/, "the EOD draft reads the shared provider context");
   assert.match(activityEngine, /ghlRecordedActivityAllowlist/, "recap recorded activity includes GHL items the record proves");
   assert.match(await source("src/lib/work-os-eod-report.ts"), /ghlEvidenceLine/, "the deterministic report states GHL evidence");
   assert.match(await source("src/lib/work-os-planning-context.ts"), /ghlEvidence/, "the agenda plan receives GHL continuity context");
@@ -131,7 +132,9 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   const nextStepsRoute = await source("src/app/api/work-os/me/activity-intervals/[intervalId]/next-steps/route.ts");
   assert.match(nextStepsRoute, /listRecapNextSteps/, "the next-steps route reads the moment");
   assert.match(nextStepsRoute, /dismissRecapNextSteps/, "the next-steps route dismisses on request");
-  assert.match(nextStepsRoute, /action must be dismiss/, "only an explicit dismissal is accepted");
+  assert.match(nextStepsRoute, /action must be dismiss or retry/, "only an explicit dismissal or retry is accepted");
+  assert.match(nextStepsRoute, /retryRecapNextSteps/, "a failed generation can be retried through a supported action");
+  assert.match(nextStepsModule, /next_steps_status: "pending"/, "retry queues another bounded generation pass");
   assert.match(reviewedRecaps, /next_steps_status='pending'/, "a recap decision queues the next-step pass");
   assert.match(activityEngine, /decideReviewedRecap/, "the employee decision delegates to the reviewed-recap transaction");
   assert.match(activityDecision, /after\(/, "next-step generation is scheduled after the decision response");
@@ -175,7 +178,7 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(outstandingEod, /listOutstandingEods/);
   assert.match(outstandingEod, /days must be between 1 and 31/);
   assert.match(eodService, /scheduledDay/, "a scheduled person's day off is never an EOD debt");
-  assert.match(workdayService, /isScheduledWorkday\(access, context\.shiftDate\)/, "the workday cannot seed a plan on a day off");
+  assert.match(workdayService, /isScheduledWorkday\(access, context\.shiftDate, rules\)/, "the workday cannot seed a plan on a day off");
   const adminInsightsSource = await source("src/lib/work-os-admin-insights.ts");
   assert.match(adminInsightsSource, /workdayDates\(current\.from/, "insight charts skip weekend dates");
   assert.match(adminInsightsSource, /peopleSeries/, "the admin payload carries per-person day facts");
@@ -183,6 +186,11 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(adminInsightsSource, /evidenceActivity/, "per-person days include activity evidence");
   assert.match(adminInsightsSource, /\.eq\("excluded_from_insights", false\)/, "Insights leaves excluded people out of its population");
   assert.match(await source("src/lib/work-os.ts"), /excluded_from_insights/, "the person update seam accepts the Insights exclusion");
+  const concernExclusionRoute = await source("src/app/api/work-os/admin/people/[personId]/concerns-exclusion/route.ts");
+  assert.match(concernExclusionRoute, /requireWorkOsAdmin/, "only administrators can change concern detection");
+  assert.match(concernExclusionRoute, /setAdminConcernExclusion/, "the exclusion route owns the flag and pending-resolution transaction");
+  assert.match(concernExclusionRoute, /excluded must be a boolean/);
+  assert.match(await source("src/lib/work-os-admin-concerns.ts"), /excluded_from_concerns = false/, "the concern sweep skips excluded people");
   assert.match(await source("src/lib/work-os-admin-overview.ts"), /workdayDates\(addDaysIso/, "overview charts skip weekend dates");
   assert.match(day, /date must be a valid calendar date/);
   assert.match(day, /localDate/);
@@ -442,6 +450,22 @@ test("web Insights follows the selected through date", async () => {
   assert.match(insights, /setThrough\(\(current\) => current \|\| day\.data!\.shiftDate\)/);
   assert.match(insights, /"employee-insights", range, through/);
   assert.match(insights, /through=\$\{encodeURIComponent\(through\)\}/);
+});
+
+test("auth reuses the embedded organization for flags and ownership", async () => {
+  const api = await source("src/lib/work-os-api.ts");
+  assert.match(api, /organization:work_organizations\(name,feature_flags,legacy_owner_id,created_by\)/);
+  assert.match(api, /const embedded = embeddedOrganization\(membership\.organization\)/);
+  assert.match(api, /if \(embedded\) \{\s*organization = embedded;/);
+});
+
+test("web Today uses the bounded Insights summary under its own cache key", async () => {
+  const today = await source("src/modules/work-os/employee/EmployeeToday.tsx");
+  assert.match(today, /"employee-insights", "summary", "7d"/, "Today must not share the full report cache key");
+  assert.match(today, /range=7d&summary=1&through=/, "Today requests the bounded summary payload");
+  assert.doesNotMatch(today, /"employee-insights", "7d"/, "the full 7-day report key belongs to Insights only");
+  const dayHook = await source("src/modules/work-os/employee/useEmployeeDay.ts");
+  assert.match(dayHook, /setQueryData\(\["work-os", "my-day"\], freshDay\)/, "explicit sync seeds the day cache from its fresh response");
 });
 
 test("web Review prepares structured EODs and keeps the outstanding history", async () => {

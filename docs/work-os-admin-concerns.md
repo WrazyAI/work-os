@@ -24,7 +24,7 @@ unscheduled, and leave days produce no concern.
 | `late_clock_in` | Shift start + 30 minutes with no clock-in, or a clock-in at least 30 minutes late | Schedule window; clock-in time; actual late minutes |
 | `no_clock_in_2h` | Shift start + 2 hours with no clock-in, or a clock-in at least 2 hours late | Same; the shift must be longer than 2 hours for the live stage |
 | `no_clock_in` | Shift end + 15 minutes with no clock-in | Schedule window; shift end |
-| `inactivity` | Open active session and newest Worktivity sample at least 15 minutes old | `attendance_status` in `clock_in`/`working`; `attendance_observed_at`; quiet minutes |
+| `inactivity` | 15 quiet minutes on an open session or after an inferred mid-shift Worktivity reset | No-activity marker or inferred exit; quiet minutes |
 | `no_recap` | Shift end + 2 hours: at least one ready recap and zero employee-reviewed recaps | Ready/reviewed counts; payroll auto-approval is not an employee review |
 | `eod_missing` | Next scheduled shift start: the prior scheduled workday has a clock-in or plan and no submitted EOD | Report status/date; prior workday |
 
@@ -34,9 +34,14 @@ Details:
   The newer stage supersedes the older pending stage, which moves to Resolved
   with `resolution = 'superseded'`. Only one attendance concern stays pending
   per teammate/workday.
-- **Idle and break are not inactivity.** Only a frozen Worktivity sample on a
-  genuinely active session counts. The existing five-minute timebot no-activity
-  gap is separate; this concern waits 15 minutes.
+- **Idle and break are not inactivity.** An open session's five-minute
+  no-activity marker needs ten more minutes. A `yet_to_start` reset that
+  infers an exit from an active or clocked-in session starts a separate
+  15-minute timer unless a no-activity gap is already open. A scheduled break
+  interrupts that timer. The next clock-in event or shift end bounds the gap;
+  use the event because a later session can adopt the original punch. The
+  concern records recovery but stays pending for review. Confirmed exits
+  do not start this timer.
 - **No recap** requires that the system asked: zero reviewed out of at least
   one ready recap.
 - **EOD missing** requires recorded work (a clock-in or a daily plan) on the
@@ -48,6 +53,12 @@ Details:
   is submitted, recaps are reviewed) records `condition_cleared_at` and shows
   `Condition cleared`, but the row stays pending until an administrator
   resolves it. Only a superseded attendance stage moves automatically.
+- **Excluded people.** A person record can be excluded from concern detection.
+  The sweep skips excluded people, and excluding resolves that person's pending
+  concerns with `resolution = 'excluded'` in the same transaction, so all active
+  counts, flags, and notifications drop immediately. Resolved history stays in
+  the ledger. Re-including only clears the flag; it never reopens a resolved
+  concern.
 
 ## Detection and scheduling
 
@@ -84,6 +95,7 @@ person ids).
 | `POST` | `/api/work-os/admin/concerns/:id/resolve` | Resolve one pending concern; idempotent; optional `note` |
 | `POST` | `/api/work-os/admin/concerns/acknowledge` | Acknowledge the aggregate notification for this administrator |
 | `POST` | `/api/work-os/admin/concerns/run-scheduled` | Service-only bounded sweep (`CRON_SECRET`) |
+| `PATCH` | `/api/work-os/admin/people/:personId/concerns-exclusion` | Include or exclude one person from detection; excluding resolves their pending concerns |
 
 All admin routes use `requireWorkOsAdmin` and scope every query to the
 authorized organization. The resolve route writes the resolver's display-name
@@ -115,7 +127,8 @@ Acknowledgement is a read marker, not a business decision.
 dedupe key, timezone, status, severity, occurrence/detection instants,
 condition-cleared instant, evidence JSON, and the resolution fields
 (`resolved_by`, `resolved_by_name`, `resolution`, `resolution_note`,
-`superseded_by_id`). `work_admin_concern_acknowledgements` stores one row per
+`superseded_by_id`). `work_people` carries `excluded_from_concerns`, the
+exclusion instant, and the administrator's display-name snapshot. `work_admin_concern_acknowledgements` stores one row per
 administrator and organization. `resolved_by` and `user_id` are bare UUIDs:
 the deployed auth schema is Better Auth (`neon_auth.user` + `profiles`), and
 the existing `work_audit_log.actor_user_id` and `work_org_members.user_id`
@@ -127,11 +140,13 @@ privileges and add the required RLS policy before rollout.
 
 ## Deployment
 
-- Apply only `supabase/migrations/0091_work_admin_concerns.sql` to an
-  established database. Verify the resolved host before writing; never replay
-  the historical migration set.
+- Apply only the new additive migrations to an established database:
+  `0091_work_admin_concerns.sql` on a database that predates concerns, then
+  `0092_work_concern_exclusions.sql`. Verify the resolved host before writing;
+  never replay the historical migration set.
 - Deploy server changes through the Agent OS checkout's atomic
   `npm run redeploy`.
-- This is an admin-facing companion outcome. Do not bump companion versions or
-  dispatch packaging from the feature branch; it does not count toward the
-  five employee-facing updates in the Nightly threshold.
+- This is an admin-facing companion outcome. Record it in
+  `desktop/work-os-companion/release-queue.json` and `## Unreleased`; do not
+  bump companion versions or dispatch packaging from the feature branch unless
+  the accumulated batch reaches the policy threshold.

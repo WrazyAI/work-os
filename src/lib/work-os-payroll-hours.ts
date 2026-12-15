@@ -367,13 +367,19 @@ export function applyPayrollDecisions(day: PayrollDayResult, decisions: FindingD
     if (finding.kind === "break") throw new Error("Break time is already excluded; use a manual adjustment to pay it");
     if (finding.kind === "outside_window") throw new Error("Outside-window time requires a schedule or session correction");
     if (finding.requiredAction === "correct") throw new Error("Structural payroll findings require a correction, not a payable or excluded decision");
-    if (state[finding.key] === decision.action) continue;
+    if (state[finding.key] === decision.action && decision.action !== "acknowledged") continue;
     if (state[DAY_EXCLUDED_KEY] === "excluded" && decision.action === "payable") {
       throw new Error("This day was excluded by a correction; re-analyze the period to restore it");
     }
 
     if (decision.action === "acknowledged") {
       if (finding.effect !== "acknowledge") throw new Error("A held or excluded interval cannot only be acknowledged");
+      // Acknowledging preserves the original payable time. Also repair older
+      // acknowledgements that left the finding's previous exclusion in place.
+      if (finding.kind === "unverified_gap" && state[DAY_EXCLUDED_KEY] !== "excluded") {
+        parts = reassign(parts, finding.key, ["manual"], "payable");
+      }
+      delete amounts[finding.key];
       state[finding.key] = "acknowledged";
     } else if (decision.action === "payable") {
       if (finding.span && validSpan(finding.span)) {

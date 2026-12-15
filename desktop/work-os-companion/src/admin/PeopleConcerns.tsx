@@ -12,13 +12,14 @@ import {
   Search,
   ShieldAlert,
   UserX,
+  X,
 } from "lucide-react";
 import {
   CONCERN_KINDS,
   CONCERN_LABELS,
-  concernKindLabel,
   concernResolutionLabel,
   formatConcernDate,
+  formatConcernDuration,
   formatConcernTime,
   formatConcernWindow,
   normalizeConcernEvidence,
@@ -51,14 +52,14 @@ const KIND_OPTIONS = [
   ...CONCERN_KINDS.map((kind) => ({ value: kind, label: CONCERN_LABELS[kind].label })),
 ];
 
-function iconFor(kind: ConcernKind) {
-  if (kind === "late_clock_in") return Clock;
-  if (kind === "no_clock_in_2h") return CalendarClock;
-  if (kind === "no_clock_in") return UserX;
-  if (kind === "inactivity") return Activity;
-  if (kind === "no_recap") return MessageSquareOff;
-  return FileWarning;
-}
+const concernIcons = {
+  late_clock_in: Clock,
+  no_clock_in_2h: CalendarClock,
+  no_clock_in: UserX,
+  inactivity: Activity,
+  no_recap: MessageSquareOff,
+  eod_missing: FileWarning,
+} satisfies Record<ConcernKind, typeof Clock>;
 
 /** Group the server's newest-first ledger by the employee-local day the concern
  * belongs to. The Evidence page uses the same reading. */
@@ -119,7 +120,7 @@ function EvidenceDetail({ row }: { row: AdminConcernRow }) {
     <div className="concern-evidence" id={`concern-evidence-${row.id}`}>
       <KeyValue label="Scheduled" value={schedule} />
       <KeyValue label="Clocked in" value={clockedIn} />
-      <KeyValue label="Last activity" value={evidence.quietMinutes != null ? `${observed} · ${evidence.quietMinutes}m quiet` : observed} />
+      <KeyValue label="Last activity" value={evidence.quietMinutes != null ? `${observed} · ${formatConcernDuration(evidence.quietMinutes)} quiet` : observed} />
       <KeyValue label="Recaps" value={recap} />
       <KeyValue label="EOD" value={report} />
       <KeyValue label="Detected" value={formatWorkOsDateTime(row.detectedAt, row.timezone)} />
@@ -147,7 +148,7 @@ function ConcernRow({
   onResolve: (row: AdminConcernRow) => void;
   onOpenPerson: (personId: string) => void;
 }) {
-  const Icon = iconFor(row.kind);
+  const Icon = concernIcons[row.kind] ?? FileWarning;
   const occurred = formatWorkOsTime(row.occurredAt, row.timezone);
   const occurredDay = occurredDateInTimezone(row.occurredAt, row.timezone);
   const showDetectionDate = Boolean(occurredDay && occurredDay !== row.concernDate);
@@ -217,11 +218,16 @@ function ConcernRow({
 export default function PeopleConcerns({
   initialStatus = "pending",
   initialConcernId,
+  initialPersonId,
+  initialPersonName,
   onBack,
   onOpenPerson,
 }: {
   initialStatus?: ConcernStatus;
   initialConcernId?: string;
+  /** A record header's concern flag opens the ledger filtered to that person. */
+  initialPersonId?: string;
+  initialPersonName?: string;
   onBack: () => void;
   onOpenPerson: (personId: string) => void;
 }) {
@@ -234,6 +240,8 @@ export default function PeopleConcerns({
   const leaveTimer = useRef<number | null>(null);
   const resolvingRef = useRef(false);
   const [status, setStatus] = useState<ConcernStatus>(initialStatus);
+  const [personId, setPersonId] = useState(initialPersonId ?? "");
+  const [personNameHint] = useState(initialPersonName?.trim() ?? "");
   const [kind, setKind] = useState("");
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -249,11 +257,12 @@ export default function PeopleConcerns({
 
   const filters = useMemo(() => ({
     status,
+    ...(personId ? { personId } : {}),
     ...(kind ? { kind } : {}),
     ...(debouncedQuery ? { q: debouncedQuery } : {}),
     ...(status === "resolved" ? { from: isoDaysAgo(rangeDays - 1), to: todayIso() } : {}),
     limit: "500",
-  }), [status, kind, debouncedQuery, rangeDays]);
+  }), [status, personId, kind, debouncedQuery, rangeDays]);
 
   // The administration cache contract keeps Overview as the one deliberate
   // poll. The ledger revalidates on focus, tab changes, and confirmed writes.
@@ -341,13 +350,21 @@ export default function PeopleConcerns({
   const pending = data?.counts.pending ?? 0;
   const pendingPeople = data?.counts.pendingPeople ?? 0;
   const resolved = data?.counts.resolved ?? 0;
-  const hasFilters = Boolean(kind || debouncedQuery);
-  const detail = status === "pending"
-    ? pending === 0
-      ? "No unresolved concerns"
-      : `${pending} unresolved · ${plural(pendingPeople, "teammate")}`
-    : `${resolved} resolved in this range · ${plural(data?.counts.filtered ?? 0, "record")}`;
+  const personName = personId
+    ? data?.concerns.find((row) => row.personId === personId)?.personName ?? (personNameHint || "This teammate")
+    : null;
+  const hasFilters = Boolean(personId || kind || debouncedQuery);
+  const detail = personId
+    ? status === "pending"
+      ? `${plural(data?.counts.filtered ?? 0, "unresolved concern")} for ${personName}`
+      : `${plural(data?.counts.filtered ?? 0, "resolved concern")} for ${personName} in this range`
+    : status === "pending"
+      ? pending === 0
+        ? "No unresolved concerns"
+        : `${pending} unresolved · ${plural(pendingPeople, "teammate")}`
+      : `${resolved} resolved in this range · ${plural(data?.counts.filtered ?? 0, "record")}`;
   const clearFilters = () => {
+    setPersonId("");
     setKind("");
     setQuery("");
     setDebouncedQuery("");
@@ -411,6 +428,19 @@ export default function PeopleConcerns({
         }
       >
         <div className="concern-ledger" ref={ledgerRef} aria-busy={list.isLoading || undefined}>
+          {personId ? (
+            <div className="concern-filter-bar">
+              <span>Showing concerns for <b>{personName}</b></span>
+              <button
+                type="button"
+                className="concern-filter-clear"
+                aria-label={`Clear the ${personName} concern filter`}
+                onClick={() => setPersonId("")}
+              >
+                <X size={12} aria-hidden /> Show everyone
+              </button>
+            </div>
+          ) : null}
           {list.isLoading ? <AdminRowsSkeleton label="Loading employee concerns" rows={5} leading /> : null}
           {!list.isLoading && list.error && !data ? (
             <div className="concern-loading">

@@ -340,6 +340,7 @@ function evidenceFixture(state: PreviewState) {
     { id: "e-2", person_id: "p-luis", task_id: null, evidence_date: TODAY, source: "worktivity", title: "Activity context 13:00–14:00", summary: "Chrome, Slack, and the reconciliation sheet.", url: null, metrics: { totalMinutes: 58, topApps: [{ name: "Chrome", minutes: 41 }] }, created_at: `${TODAY}T14:00:00.000Z`, person: { id: "p-luis", display_name: "Luis Moreno" }, task: null, event: { correction_status: "disputed", evidence_class: "activity_observation", metadata: { needsReview: true }, screenshot: { id: "s-1", processing_status: "processed", summary: "Reconciliation sheet with the vendor table.", confidence: 0.82, storage_path: "screenshots/x", deleted_at: null } } },
     { id: "e-3", person_id: "p-ada", task_id: null, evidence_date: "2026-09-29", source: "loom", title: "Settlement walkthrough", summary: "Recorded walkthrough of the settlement close.", url: "https://www.loom.com/share/example", metrics: {}, created_at: "2026-09-29T15:00:00.000Z", person: { id: "p-ada", display_name: "Ada Okafor" }, task: null, event: { correction_status: "original", evidence_class: "output_evidence", metadata: {}, screenshot: null } },
     { id: "e-4", person_id: "p-ada", task_id: null, evidence_date: TODAY, source: "ghl", title: "Call outbound", summary: "Recorded outbound call with status completed.", url: null, metrics: { relation: "performed", evidenceClass: "output_evidence" }, created_at: `${TODAY}T13:10:00.000Z`, recorded_at: `${TODAY}T13:10:00.000Z`, person: { id: "p-ada", display_name: "Ada Okafor" }, task: null, event: { correction_status: "original", evidence_class: "output_evidence", metadata: { ghl: { relation: "performed" } }, screenshot: null }, ghl: { eventId: "e-4", relation: "performed", actorLabel: "Ada Okafor", assigneeLabels: [], contentAvailability: "metadata_only", coverage: "recorded_action" } },
+    { id: "e-5", person_id: null, task_id: null, evidence_date: TODAY, source: "ghl", title: "Opportunity Saifo Towing — Green Light (open)", summary: "Opportunity Saifo Towing in Google Ads Checkup/Green Light; value $2,500; status open; updated 2026-09-11T12:00:00.000Z.", url: null, metrics: { relation: "assigned_only", evidenceClass: "activity_observation" }, created_at: `${TODAY}T12:00:00.000Z`, recorded_at: `${TODAY}T12:00:00.000Z`, person: null, task: null, event: { correction_status: "original", evidence_class: "activity_observation", metadata: { ghl: { relation: "assigned_only", kind: "opportunity", action: "snapshot", actorId: null, assigneeIds: ["ghl-mapped-1"], stageName: "Green Light", pipelineName: "Google Ads Checkup", value: 2500 } }, screenshot: null }, ghl: { eventId: "e-5", relation: "assigned_only", actorLabel: "Assigned contact only — actor unknown", assigneeLabels: ["Ada Okafor"], contentAvailability: "metadata_only", coverage: "contextual_snapshot", stageName: "Green Light", pipelineName: "Google Ads Checkup", value: 2500 } },
   ];
   return { evidence: rows, summary: empty ? { sources: [], days: [] } : {
     sources: [{ source: "worktivity", count: 96 }, { source: "github", count: 31 }, { source: "ghl", count: 4 }, { source: "loom", count: 6 }, { source: "manual", count: 3 }],
@@ -411,8 +412,48 @@ function organizationFixture(state: PreviewState) {
 
 function connectionsFixture() {
   return {
-    connections: [{ id: "c-1", provider: "github", external_workspace_id: "WrazyAI", active: true, config: { repos: [{ full_name: "WrazyAI/work-os", hook_id: "h-1", created_at: NOW }] } }],
-    accounts: [{ id: "sa-1", provider: "github", external_account_id: "david-z-9900", person: { id: "p-ada", display_name: "Ada Okafor" }, verified: true, metadata: { login: "david-z-9900" } }],
+    connections: [
+      { id: "c-1", provider: "github", external_workspace_id: "WrazyAI", active: true, config: { repos: [{ full_name: "WrazyAI/work-os", hook_id: "h-1", created_at: NOW }] } },
+      { id: "c-ghl", provider: "ghl", external_workspace_id: "kIBcQo8BT0retpfdsHc7", active: true, config: {} },
+    ],
+    accounts: [
+      { id: "sa-1", provider: "github", external_account_id: "david-z-9900", person_id: "p-ada", person: { id: "p-ada", display_name: "Ada Okafor" }, verified: true, metadata: { login: "david-z-9900" } },
+      { id: "sa-ghl", provider: "ghl", external_account_id: "ghl-mapped-1", person_id: "p-ada", person: { id: "p-ada", display_name: "Ada Okafor" }, verified: true, metadata: { locationId: "kIBcQo8BT0retpfdsHc7" } },
+    ],
+  };
+}
+
+function ghlStatusFixture() {
+  return {
+    mode: "pit_polling",
+    state: "ready",
+    lastSyncedAt: `${TODAY}T13:40:00.000Z`,
+    nextDueAt: `${TODAY}T13:45:00.000Z`,
+    coverage: [
+      { kind: "call", state: "complete" },
+      { kind: "email", state: "complete" },
+      { kind: "opportunity", state: "partial" },
+    ],
+  };
+}
+
+function ghlActorsFixture(state: PreviewState) {
+  if (state === "empty") return { actors: [] };
+  return {
+    actors: [
+      { actorId: "u-ghl-199", events: 14, lastSeen: `${TODAY}T13:22:00.000Z`, relation: "unknown", titles: ["Call outbound", "Text message sent", "Contact note added"], mappedPersonId: null, mappedVerified: false },
+      { actorId: "u-ghl-204", events: 3, lastSeen: `${TODAY}T11:05:00.000Z`, relation: "unknown", titles: ["Email sent"], mappedPersonId: null, mappedVerified: false },
+    ],
+  };
+}
+
+function ghlUsersFixture(state: PreviewState) {
+  if (state === "empty") return { users: [] };
+  return {
+    users: [
+      { id: "u-ghl-199", name: "Marcus Reed", email: "marcus@wrazyai.com", phone: "+15550101" },
+      { id: "u-ghl-204", name: "Nina Patel", email: "nina@wrazyai.com", phone: "+15550102" },
+    ],
   };
 }
 
@@ -513,6 +554,9 @@ function installAdminFetchStub(state: PreviewState) {
     if (url.includes("/api/work-os/admin/activity-intervals")) return json(intervalsFixture(state));
     if (url.includes("/api/work-os/admin/integrations/github/actors")) return json(githubActorsFixture(state));
     if (url.includes("/api/work-os/admin/integrations/github/repos")) return json(githubReposFixture(state));
+    if (url.includes("/api/work-os/admin/integrations/ghl/actors")) return json(ghlActorsFixture(state));
+    if (url.includes("/api/work-os/admin/integrations/ghl/users")) return json(ghlUsersFixture(state));
+    if (url.includes("/api/work-os/admin/integrations/ghl/status")) return json(ghlStatusFixture());
     if (url.includes("/api/work-os/admin/people/")) return json(personDetailFixture());
     if (url.includes("/api/work-os/reports")) return json(reportsFixture(state));
     if (url.includes("/api/work-os/evidence")) return json(evidenceFixture(state));

@@ -17,6 +17,7 @@
     "work-os:test": "node scripts/run-work-os-tests.mjs --suite=work-os",
     "work-os:test:core": "node scripts/run-work-os-tests.mjs --suite=core",
     "work-os:test:payroll": "node scripts/run-work-os-tests.mjs --suite=payroll",
+    "work-os:test:tear": "node --import tsx --test test/tear/*.probe.mts && tear test test/tear/payroll-decisions.tear.ts --runs 200",
     "work-os:test:site": "node scripts/run-work-os-tests.mjs --suite=site",
     "companion:release:status": "node scripts/work-os-companion-release-gate.mjs status",
     "lint": "eslint src",
@@ -48,6 +49,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@anomaly/tear": "0.3.0",
     "@electric-sql/pglite": "^0.5.3",
     "@eslint/eslintrc": "^3.3.6",
     "@tailwindcss/postcss": "^4",

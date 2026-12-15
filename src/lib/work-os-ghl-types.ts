@@ -48,6 +48,12 @@ export interface GhlRecord {
   durationSeconds: number | null;
   /** Short reason for the relation decision, safe to show internally. */
   basis: string;
+  /** Safe, typed fields that describe the record (for example opportunity
+   * value/stage). Never contains message bodies, credentials, or raw payloads. */
+  details?: Record<string, unknown>;
+  /** True when an explicit actor exists and only the verified mapping is
+   * missing; mapping backfill may upgrade this record to performed. */
+  performedEligible?: boolean;
   /** True for a current-state observation rather than a proven occurrence. */
   snapshot: boolean;
 }
@@ -75,4 +81,11 @@ export interface GhlCoverage {
   reason: string | null;
   scanned: number;
   capped: boolean;
+}
+
+/** Current-state reference labels used when normalizing GHL evidence. Maps are
+ * keyed by provider id; empty/omitted maps never block normalization. */
+export interface GhlNormalizeReferences {
+  pipelines?: Map<string, { name: string; stages: Map<string, string> }>;
+  contacts?: Map<string, { displayName: string; assignedTo: string | null }>;
 }

@@ -426,6 +426,9 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
    *  carry the same task, its status, and its capabilities. */
   const refreshTask = (taskId?: string | null) => {
     void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "tasks"] });
+    // The overview owns the rail's overdue count, so a task write refreshes it
+    // with the record instead of waiting for the 60s poll.
+    void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
     if (taskId) void queryClient.invalidateQueries({ queryKey: adminKeys.taskDetails(taskId) });
   };
   const rowTitle = (taskId: string) => {
@@ -657,7 +660,7 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
           <div className="admin-card-body is-padded"><Notice tone="err" action={<AdminButton onClick={() => void tasks.refetch()}>Retry</AdminButton>}>Couldn’t load tasks.</Notice></div>
         ) : rows.length ? (
           <div className="admin-table-wrap">
-            <table className="admin-table">
+            <table className="admin-table admin-tasks-table">
               <TaskTableHead sort={sort} onSort={(key) => setSort((current) => nextTaskSort(current, key))} />
               <tbody>
                 {sortedRows.map((task) => {

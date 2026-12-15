@@ -21,6 +21,7 @@ export const workOsKeys = {
   day: (variant: "compact" | "details") => ["work-os", "day", variant] as const,
   taskHistory: () => ["work-os", "task-history"] as const,
   taskBacklog: () => ["work-os", "task-backlog"] as const,
+  taskPendingCount: () => ["work-os", "task-pending-count"] as const,
   taskDetails: (taskId: string) => ["work-os", "task", taskId] as const,
   insights: (range: string, through: string) => ["work-os", "insights", range, through] as const,
   historicalDay: (date: string) => ["work-os", "historical", date] as const,

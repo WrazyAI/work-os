@@ -8,6 +8,7 @@ import {
   eodCompositionSignature,
   eodEvidenceCount,
   eodSummaryIsCurrent,
+  eodSummarySignatureAfterLeadRefresh,
   mergeEodComposition,
   normalizeEodStructuredReport,
   normalizeLoomShareUrl,
@@ -44,6 +45,8 @@ const facts: EodReportFacts = {
     triggered: { workflowRun: 1, deployment: 0, pullRequest: 0, review: 0, issue: 0 },
     commits: 3,
     pullRequests: ["work-os#482"],
+    mergedPullRequests: 0,
+    triggeredMergedPullRequests: 0,
     items: [{ description: "Opened pull request #482", url: "https://github.com/wrazyai/work-os/pull/482", relation: "performed", at: "2026-11-24T21:12:00.000Z", repository: "work-os" }],
   },
   media: [{ title: "Pricing review walkthrough", url: "https://www.loom.com/share/6f2a9c4b8e1d4f5a6b7c8d9e0f1a2b3c", durationSeconds: 372, digest: "Walked through the pricing review." }],
@@ -52,7 +55,7 @@ const facts: EodReportFacts = {
 
 test("suggestions are extracted from completed work, recaps and the plan", () => {
   const suggestions = buildEodSuggestions(facts);
-  assert.deepEqual(suggestions.completed, ["Reconcile the Q4 supplier ledger", "Ship the pricing model review", "Board note · November margin"]);
+  assert.deepEqual(suggestions.completed, ["Reconciled the Q4 supplier ledger", "Shipped the pricing model review", "Board note · November margin"]);
   assert.equal(suggestions.inProgress[0], "Supplier scorecard v2");
   assert.ok(suggestions.next.includes("Finalize the December close checklist"));
   assert.ok(!suggestions.next.includes("Reconcile the Q4 supplier ledger"));
@@ -104,6 +107,45 @@ test("the fallback summary uses only the employee's own lines", () => {
   assert.match(summary, /Supplier scorecard v2 is still in progress/);
   assert.match(summary, /Tomorrow starts with finalize the December close checklist/);
   assert.doesNotMatch(summary, /legal review/);
+});
+
+test("the fallback summary keeps the day's recorded outcome lead", () => {
+  const structured = normalizeEodStructuredReport({
+    completed: ["Closed the Q4 supplier reconciliation"],
+    inProgress: ["Supplier scorecard v2"],
+    next: ["Finalize the December close checklist"],
+  });
+  const lead = "Delivered 1 work outcome in Work OS. On GitHub, pushed 4 commits.";
+  const summary = assembleEodSummary(structured, lead);
+  assert.match(summary, /^Delivered 1 work outcome in Work OS\. On GitHub, pushed 4 commits\. Closed the Q4 supplier reconciliation/);
+});
+
+test("a changed counted lead invalidates the stored summary", () => {
+  assert.equal(eodSummarySignatureAfterLeadRefresh({
+    summary: "Finished the close.",
+    summarySignature: "abc123",
+    previousLead: "Delivered 1 work outcome.",
+    nextLead: "Delivered 2 work outcomes.",
+  }), null);
+  assert.equal(eodSummarySignatureAfterLeadRefresh({
+    summary: "Finished the close.",
+    summarySignature: "abc123",
+    previousLead: "Delivered 1 work outcome.",
+    nextLead: "Delivered 1 work outcome.",
+  }), "abc123");
+  assert.equal(eodSummarySignatureAfterLeadRefresh({
+    summary: "",
+    summarySignature: null,
+    previousLead: null,
+    nextLead: "Delivered 1 work outcome.",
+  }), null);
+});
+
+test("the prepared summary lead round-trips and survives a composition merge", () => {
+  const report = normalizeEodStructuredReport({ summaryLead: "Delivered 2 work outcomes." });
+  assert.equal(report.summaryLead, "Delivered 2 work outcomes.");
+  const merged = mergeEodComposition(report, { completed: ["Closed the loop"] });
+  assert.equal(merged.summaryLead, "Delivered 2 work outcomes.");
 });
 
 test("normalization caps, de-duplicates and rejects invalid values", () => {

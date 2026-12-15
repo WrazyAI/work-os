@@ -1,10 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, FileCheck2 } from "lucide-react";
 import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "./taskSurfaces";
 import { EodStructuredComposer } from "./EodStructuredComposer";
-import { eodCompositionSignature, type EodStructuredReport } from "./eodStructured";
+import { eodCompositionSignature, normalizeEodStructuredReport, type EodStructuredReport } from "./eodStructured";
 import { CheckedMoment } from "./CheckedMoment";
 import { EodSubmittedReport } from "./EodSubmittedReport";
+import { EodScreenshotPanel } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery } from "./types";
 
@@ -68,15 +69,16 @@ const draft = [
 
 const structuredPreviewReport: EodStructuredReport = (() => {
   const completed = [
-    "Reconcile September settlements",
-    "Ship the handoff checklist",
-    "Refine companion approvals and controls",
+    "Reconciled September settlements",
+    "Shipped the handoff checklist",
+    "Refined companion approvals and controls",
   ];
   const inProgress = ["Work OS retry screen and preview failure"];
   const next = ["Update the intake checklist"];
   return {
     version: 1,
-    summary: "A day of finished threads. The settlement reconciliation and handoff checklist are closed, the companion approvals flow is in review, and tomorrow starts with the intake checklist.",
+    summary: "Delivered 3 work outcomes in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits. Finished the settlement reconciliation and handoff checklist, with the companion approvals flow still in review; tomorrow starts with the intake checklist.",
+    summaryLead: "Delivered 3 work outcomes in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits.",
     summaryGeneratedAt: "2026-09-14T17:01:00.000Z",
     summarySource: "otto",
     summarySignature: eodCompositionSignature({ completed, inProgress, next }),
@@ -84,7 +86,7 @@ const structuredPreviewReport: EodStructuredReport = (() => {
     inProgress,
     next,
     suggestions: {
-      completed: ["Verify the EOD refinement flow", "Review the intake checklist", "Confirm the settlement handoff", "Update the release notes", "Check the companion Nightly queue"],
+      completed: ["Verified the EOD refinement flow", "Reviewed the intake checklist", "Confirmed the settlement handoff", "Updated the release notes", "Checked the companion Nightly queue"],
       inProgress: ["Companion approvals and controls", "Review the retry screen copy", "Confirm the payroll audit list", "Tidy the dossier handoff"],
       next: ["Confirm the settlement handoff", "Review the intake checklist", "Finish the release notes", "Check the Nightly queue"],
     },
@@ -119,7 +121,7 @@ const structuredPreviewReport: EodStructuredReport = (() => {
         ],
       },
     ],
-    loomUrl: "https://www.loom.com/share/6f2a9c4b8e1d4f5a6b7c8d9e0f1a2b3c",
+    loomUrl: "https://www.loom.com/share/2f3959cb20de4ec794dde08f1e478d42",
     preparedAt: "2026-09-14T16:50:00.000Z",
     source: "scheduled",
   };
@@ -259,33 +261,49 @@ const structuredPreviewMarkdown = [
   "- 2:00–3:30 PM — Confirmed: Settlement reconciliation and handoff",
 ].join("\n");
 
-function StructuredEodPreview({ initialSubmitted = false, fresh = false }: { initialSubmitted?: boolean; fresh?: boolean }) {
-  const [submitted, setSubmitted] = useState(initialSubmitted);
-  const report = fresh ? { ...structuredPreviewReport, summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null } : structuredPreviewReport;
+function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: { initialSubmitted: boolean; fresh: boolean; blank: boolean; failSummary: boolean }) {
+  const [submitted, setSubmitted] = useState<EodStructuredReport | null>(initialSubmitted ? structuredPreviewReport : null);
+  const failOnce = useRef(failSummary);
+  const [report] = useState<EodStructuredReport>(() => fresh ? {
+    ...structuredPreviewReport,
+    ...(blank ? { completed: [], inProgress: [], next: [] } : {}),
+    loomUrl: null,
+    summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null,
+  } : structuredPreviewReport);
   return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
       date="2026-09-14"
       markdown={structuredPreviewMarkdown}
-      report={{ structured_report: structuredPreviewReport, markdown: structuredPreviewMarkdown }}
-      onAllEods={() => setSubmitted(false)}
-      onToday={() => setSubmitted(false)}
+      report={{ structured_report: submitted, markdown: structuredPreviewMarkdown }}
+      focusReceipt={!initialSubmitted}
+      onAllEods={() => setSubmitted(null)}
+      onToday={() => setSubmitted(null)}
     /> : <EodStructuredComposer
       reportId="preview-structured-eod"
       structured={report}
       dayLabel="today"
       loomEnabled
+      screenshots={(portalTarget) => <details className="eod-screenshot-context">
+        <summary>{SCREENSHOT_GALLERY.processed} screenshot samples</summary>
+        <div className="eod-screenshot-body"><p>Sampled activity context only.</p><EodScreenshotPanel context={SCREENSHOT_CONTEXT} gallery={SCREENSHOT_GALLERY} resolveSrc={RESOLVE_SRC} portalTarget={portalTarget} /></div>
+      </details>}
       onSave={async () => "saved"}
-      onWriteSummary={async (_input, onChunk, signal) => {
-        const text = "A day of finished threads. The settlement reconciliation and handoff checklist are closed, the companion approvals flow is in review, and tomorrow starts with the intake checklist.";
+      onWriteSummary={async (input, onChunk, signal) => {
+        await new Promise((resolve) => window.setTimeout(resolve, 500));
+        if (failOnce.current) {
+          failOnce.current = false;
+          throw new Error("The summary could not be written. Try again.");
+        }
+        const text = `Completed: ${(input.completed as string[]).join("; ")}. In progress: ${(input.inProgress as string[]).join("; ")}. Next: ${(input.next as string[]).join("; ")}.`;
         for (const chunk of text.match(/.{1,20}/g) ?? []) {
           if (signal.aborted) break;
           onChunk(chunk);
           await new Promise((resolve) => window.setTimeout(resolve, 24));
         }
-        return { source: "otto" as const };
+        return { source: "assembled" as const };
       }}
-      onSubmit={async () => { setSubmitted(true); return "saved"; }}
+      onSubmit={async (input) => { setSubmitted(normalizeEodStructuredReport({ ...report, ...input })); return "saved"; }}
       onRedraft={() => undefined}
       onDelete={() => undefined}
     />}
@@ -296,7 +314,11 @@ export default function EodPreview() {
   const params = new URLSearchParams(window.location.search);
   const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted" || params.get("preview-eod") === "structured-fresh";
   const structuredFresh = params.get("preview-eod") === "structured-fresh";
-  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh} />;
+  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh || params.has("blank") || params.has("summary-error")} blank={params.has("blank")} failSummary={params.has("summary-error")} />;
+  return <LegacyEodPreview params={params} />;
+}
+
+function LegacyEodPreview({ params }: { params: URLSearchParams }) {
   const refiningPreview = params.has("refining");
   /* The two states the EOD composer owns beyond the draft itself: an open
      shift (the draft cannot be rebuilt) and the destructive delete action. */

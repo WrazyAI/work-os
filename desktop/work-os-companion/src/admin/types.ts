@@ -19,6 +19,9 @@ export type AdminSection = "overview" | "people" | "tasks" | "review" | "payroll
  * land on its activity-recap tab. */
 export interface AdminSectionFocus {
   personId?: string;
+  /** The person's display name when the destination is already known, so a
+   * person-filtered ledger can name the filter before its first read lands. */
+  personName?: string;
   reportId?: string;
   taskId?: string;
   /** The task view a person measure opens. Completed is the Outcomes target. */
@@ -292,6 +295,15 @@ export interface EvidenceRow {
     assigneeLabels?: string[];
     contentAvailability?: string;
     coverage?: string;
+    contactId?: string | null;
+    pipelineId?: string | null;
+    stageId?: string | null;
+    pipelineName?: string | null;
+    stageName?: string | null;
+    value?: number | null;
+    lostReasonId?: string | null;
+    forecastProbability?: number | null;
+    forecastExpectedCloseDate?: string | null;
   } | null;
   event?: {
     correction_status?: string;
@@ -365,6 +377,9 @@ export interface PersonDetailResponse {
     nifty_member_id: string | null;
     worktivity_employee_id: string | null;
     active: boolean;
+    excluded_from_concerns: boolean;
+    concerns_excluded_at: string | null;
+    concerns_excluded_by_name: string | null;
     role_profile?: { id: string; name: string } | null;
   };
   teams: Array<{ team_id: string; is_manager: boolean; team?: { id: string; name: string; active: boolean } | null }>;
@@ -463,6 +478,32 @@ export interface GithubIntegrationActorsResponse {
   configuration: { webhookReceiverReady: boolean; repositoryManagementReady: boolean };
 }
 
+export interface GhlIntegrationActor {
+  actorId: string;
+  events: number;
+  lastSeen: string;
+  relation: string;
+  titles: string[];
+  mappedPersonId: string | null;
+  mappedVerified: boolean;
+}
+
+export interface GhlIntegrationActorsResponse {
+  actors: GhlIntegrationActor[];
+}
+
+export interface GhlIntegrationUsersResponse {
+  users: Array<{ id: string; name: string; email: string | null; phone: string | null }>;
+}
+
+export interface GhlIntegrationStatusResponse {
+  mode: string;
+  state: string;
+  lastSyncedAt: string | null;
+  nextDueAt: string | null;
+  coverage: Array<{ kind: string; state: string }>;
+}
+
 export interface GithubIntegrationReposResponse {
   connection: { id: string; workspace: string } | null;
   organization: string | null;
@@ -536,7 +577,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }

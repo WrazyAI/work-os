@@ -19,6 +19,9 @@ import type {
   EvidenceResponse,
   EvidenceRow,
   EvidenceSummary,
+  GhlIntegrationActorsResponse,
+  GhlIntegrationStatusResponse,
+  GhlIntegrationUsersResponse,
   GithubIntegrationActorsResponse,
   GithubIntegrationReposResponse,
   OrganizationResponse,
@@ -422,6 +425,7 @@ function peopleResponse(): PeopleResponse {
       role_profile_id: index === 5 ? null : `role-${person.role.toLowerCase()}`,
       role_profile: index === 5 ? null : { id: `role-${person.role.toLowerCase()}`, name: person.role },
       active: index !== 5,
+      excluded_from_concerns: person.id === "p-8",
       nifty_member_id: index === 5 ? null : `nifty-${person.id}`,
       worktivity_employee_id: index === 5 ? null : `wt-${person.id}`,
     })),
@@ -446,6 +450,9 @@ function personDetail(personId: string): PersonDetailResponse {
       nifty_member_id: `nifty-${person.id}`,
       worktivity_employee_id: `wt-${person.id}`,
       active: true,
+      excluded_from_concerns: person.id === "p-8",
+      concerns_excluded_at: person.id === "p-8" ? "2026-12-10T12:00:00.000Z" : null,
+      concerns_excluded_by_name: person.id === "p-8" ? "Amara Okafor" : null,
     },
     teams: [{ team_id: "team-1", is_manager: personId === "p-2", team: { id: "team-1", name: "Product", active: true } }],
     schedules: [{ start: "09:00", end: "17:30", timezone: "Europe/Berlin", effective_from: DATES[0] }],
@@ -656,8 +663,8 @@ function reportsResponse(status: string): ReportsResponse {
             source: "tasks",
             label: "Tasks",
             items: [
-              { id: `${row.id}-task-1`, title: "Shipped retry handling for failed billing webhooks", summary: null, meta: "Billing · completed by you", url: null, at: `${row.date}T15:30:00.000Z`, kind: "completed" },
-              { id: `${row.id}-task-2`, title: "Reviewed two pull requests", summary: null, meta: "Engineering · completed by you", url: null, at: `${row.date}T16:10:00.000Z`, kind: "completed" },
+              { id: `${row.id}-task-1`, title: "Shipped retry handling for failed billing webhooks", summary: null, meta: "Billing · marked complete", url: null, at: `${row.date}T15:30:00.000Z`, kind: "completed" },
+              { id: `${row.id}-task-2`, title: "Reviewed two pull requests", summary: null, meta: "Engineering · marked complete", url: null, at: `${row.date}T16:10:00.000Z`, kind: "completed" },
             ],
           },
           {
@@ -665,6 +672,13 @@ function reportsResponse(status: string): ReportsResponse {
             label: "GitHub",
             items: [
               { id: `${row.id}-gh-1`, title: "Pull request #482 · Retry billing webhooks", summary: null, meta: "Performed by the employee · work-os", url: "https://github.com/WrazyAI/work-os/pull/482", at: `${row.date}T16:12:00.000Z`, kind: "performed" },
+            ],
+          },
+          {
+            source: "worktivity",
+            label: "Worktivity",
+            items: [
+              { id: `${row.id}-recap-1`, title: "Staging retry checks", summary: "Observed the staging dashboard and retry logs during the check-in.", meta: "Activity context · employee confirmed", url: null, at: `${row.date}T16:30:00.000Z`, kind: "recap" },
             ],
           },
         ],
@@ -786,9 +800,9 @@ function evidenceResponse(): EvidenceResponse {
       ghl: { eventId: "e-ghl-text", relation: "automation", actorLabel: "Automation — not the employee", assigneeLabels: [], contentAvailability: "metadata_only", coverage: "recorded_action" },
     },
     {
-      id: "e-ghl-opportunity", person: null, date: today, source: "ghl", title: "Opportunity open", summary: "Opportunity state recorded by GHL; ownership is not proof of an employee action.",
+      id: "e-ghl-opportunity", person: null, date: today, source: "ghl", title: "Opportunity Saifo Towing — Green Light (open)", summary: "Opportunity Saifo Towing in Google Ads Checkup/Green Light; value $2,500; status open.",
       recorded_at: `${today}T11:20:00.000Z`, created_at: `${today}T18:20:00.000Z`,
-      ghl: { eventId: "e-ghl-opportunity", relation: "assigned_only", actorLabel: "Actor unknown", assigneeLabels: ["Ben Sato"], contentAvailability: "metadata_only", coverage: "contextual_snapshot" },
+      ghl: { eventId: "e-ghl-opportunity", relation: "assigned_only", actorLabel: "Assigned contact only — actor unknown", assigneeLabels: ["Ben Sato"], contentAvailability: "metadata_only", coverage: "contextual_snapshot", pipelineName: "Google Ads Checkup", stageName: "Green Light", value: 2500, forecastProbability: 60, forecastExpectedCloseDate: "2026-12-31" },
     },
     { id: "e-github-1", person: "p-3", date: today, source: "github", title: "Pull request merged", summary: "wrazy/agent-os #480 — billing webhook retries", recorded_at: `${today}T08:58:00.000Z` },
     { id: "e-github-2", person: "p-3", date: today, source: "github", title: "Workflow run passed", summary: "wrazy/agent-os main · lint and tests", recorded_at: `${today}T09:20:00.000Z` },
@@ -845,6 +859,34 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     adminKeys.concerns({ status: "resolved", from: isoDaysAgo(29), to: today, limit: "500" }),
     adminPreviewConcerns(state, "resolved"),
   );
+  // Record headers read a bounded person or person-day count. Seed the same
+  // scoped read so the fixture's EOD report and person drawers show their flag
+  // rather than an honest empty state that belongs to an unseeded query.
+  const scopedPending = state === "dense" ? previewPendingConcerns() : [];
+  const scopedSource = adminPreviewConcerns(state, "pending");
+  const scopedList = (rows: AdminConcernRow[]) => ({
+    ...scopedSource,
+    counts: { ...scopedSource.counts, filtered: rows.length },
+    concerns: rows.slice(0, 1),
+    truncated: rows.length > 1,
+  });
+  for (const personId of new Set(scopedPending.map((row) => row.personId))) {
+    const rows = scopedPending.filter((row) => row.personId === personId);
+    queryClient.setQueryData(adminKeys.concerns({ status: "pending", personId, limit: "1" }), scopedList(rows));
+    queryClient.setQueryData(adminKeys.concerns({ status: "pending", personId, limit: "500" }), {
+      ...scopedSource,
+      counts: { ...scopedSource.counts, filtered: rows.length },
+      concerns: rows,
+      truncated: false,
+    });
+  }
+  for (const row of scopedPending) {
+    const rows = scopedPending.filter((entry) => entry.personId === row.personId && entry.concernDate === row.concernDate);
+    queryClient.setQueryData(
+      adminKeys.concerns({ status: "pending", personId: row.personId, from: row.concernDate, to: row.concernDate, limit: "1" }),
+      scopedList(rows),
+    );
+  }
   if (state === "sparse") {
     seedSparseFixtures(queryClient, today);
     return;
@@ -1031,6 +1073,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   for (const status of ["pending_review", "draft", "rejected", "approved", "all"]) {
     queryClient.setQueryData(adminKeys.reports({ status: status === "all" ? "" : status, personId: "", from: reportFrom, to: today }), reportsResponse(status === "all" ? "" : status));
   }
+  queryClient.setQueryData(adminKeys.reports({ status: "", personId: "", from: isoDaysAgo(365), to: today }), reportsResponse(""));
   const reportDate = DATES[DATES.length - 1];
   const reportEvidence = evidenceResponse();
   const evidencePageFilters = (overrides: Record<string, string> = {}) => ({
@@ -1132,9 +1175,34 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     configuration: { repositoryManagementReady: true, webhookReceiverReady: true },
   } satisfies GithubIntegrationReposResponse);
   queryClient.setQueryData(adminKeys.connections(), {
-    connections: [{ id: "conn-1", provider: "github", active: true, external_workspace_id: "wrazy" }],
-    accounts: PEOPLE.slice(0, 3).map((person) => ({ id: `acct-${person.id}`, provider: "github", person_id: person.id })),
+    connections: [
+      { id: "conn-1", provider: "github", active: true, external_workspace_id: "wrazy" },
+      { id: "conn-ghl", provider: "ghl", active: true, external_workspace_id: "kIBcQo8BT0retpfdsHc7" },
+    ],
+    accounts: [
+      ...PEOPLE.slice(0, 3).map((person) => ({ id: `acct-${person.id}`, provider: "github", person_id: person.id })),
+      { id: "acct-ghl-1", provider: "ghl", person_id: "p-1", verified: true },
+    ],
   } satisfies ConnectionsResponse);
+  queryClient.setQueryData(adminKeys.ghlActors(), {
+    actors: [
+      { actorId: "u-ghl-199", events: 14, lastSeen: `${today}T13:22:00.000Z`, relation: "unknown", titles: ["Call outbound", "Text message sent", "Contact note added"], mappedPersonId: null, mappedVerified: false },
+      { actorId: "u-ghl-204", events: 3, lastSeen: `${today}T11:05:00.000Z`, relation: "unknown", titles: ["Email sent"], mappedPersonId: null, mappedVerified: false },
+    ],
+  } satisfies GhlIntegrationActorsResponse);
+  queryClient.setQueryData(adminKeys.ghlUsers(), {
+    users: [
+      { id: "u-ghl-199", name: "Marcus Reed", email: "marcus@example.com", phone: null },
+      { id: "u-ghl-204", name: "Nina Patel", email: "nina@example.com", phone: null },
+    ],
+  } satisfies GhlIntegrationUsersResponse);
+  queryClient.setQueryData(adminKeys.ghlStatus(), {
+    mode: "pit_polling",
+    state: "ready",
+    lastSyncedAt: `${today}T13:40:00.000Z`,
+    nextDueAt: null,
+    coverage: [{ kind: "call", state: "complete" }, { kind: "email", state: "complete" }, { kind: "opportunity", state: "partial" }],
+  } satisfies GhlIntegrationStatusResponse);
   queryClient.setQueryData(adminKeys.blueprints(), { blueprints: [{ id: "bp-1", name: "Client onboarding", kind: "template", updated_at: `${DATES[6]}T10:00:00.000Z` }] });
   queryClient.setQueryData(adminKeys.status(), { schema: { ready: true, migration: "0021" } } satisfies SystemStatusResponse);
   queryClient.setQueryData(adminKeys.organization(), {
@@ -1392,6 +1460,9 @@ function seedSparseFixtures(queryClient: QueryClient, today: string) {
   });
   queryClient.setQueryData(adminKeys.githubActors(), {});
   queryClient.setQueryData(adminKeys.githubRepos(), { connection: null, organization: null });
+  queryClient.setQueryData(adminKeys.ghlActors(), {});
+  queryClient.setQueryData(adminKeys.ghlUsers(), {});
+  queryClient.setQueryData(adminKeys.ghlStatus(), {});
   // Connections without accounts.
   queryClient.setQueryData(adminKeys.connections(), {
     connections: [{ id: "conn-1", provider: "github", active: true, external_workspace_id: "wrazy" }],

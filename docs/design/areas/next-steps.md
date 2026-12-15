@@ -40,6 +40,15 @@ proposed and, if approved, create another task. The required deliverable must
 still be untracked; approval and per-proposal retry protection do not enforce
 that requirement by themselves. This gap needs a separate implementation fix.
 
+Approving any recap from a recap stream — including an older unapproved recap
+in the queue — starts the same bounded pass. The stream's progress pill reports
+the save receipt and the generation state, and the same durable moment also
+renders inside that recap window as a sliding `Next steps` decision toast with
+per-row accept, edit, skip, and dismiss controls. Nothing is decided by the
+toast appearing; dismissing it leaves the durable chat card in place. Retrying
+a failed generation queues another bounded pass for that recap rather than only
+re-reading the failed status.
+
 The moment lives in the **mascot chat**, not in a queue. After the employee
 approves a recap, the panel lingers instead of returning to the orb: it shows
 the receipt and a `Next steps` card (`From your <interval> recap`) with each

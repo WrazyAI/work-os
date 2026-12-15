@@ -1,5 +1,5 @@
 import { readFile } from "node:fs/promises";
-import { PGlite } from "@electric-sql/pglite";
+import { PGlite, type PGliteOptions } from "@electric-sql/pglite";
 import type { Pool } from "pg";
 import type { WorkOsAccess } from "../../src/lib/work-os-api";
 
@@ -101,6 +101,20 @@ create table work_evidence (
   source text not null,
   title text not null,
   evidence_date date not null default current_date
+);
+create table work_evidence_events (
+  id uuid primary key default gen_random_uuid(),
+  organization_id uuid,
+  person_id uuid,
+  provider text,
+  external_event_id text,
+  occurred_at timestamptz,
+  title text not null default '',
+  summary text not null default '',
+  artifact_url text,
+  raw jsonb not null default '{}'::jsonb,
+  correction_status text not null default 'original',
+  metadata jsonb not null default '{}'::jsonb
 );
 create table work_check_ins (
   id uuid primary key,
@@ -209,9 +223,23 @@ create table work_activity_interval_evidence (
 );
 create table work_screenshot_summaries (
   id uuid primary key,
+  organization_id uuid,
+  person_id uuid,
+  evidence_event_id uuid,
+  source_reference text,
   storage_path text,
   expires_at timestamptz,
-  deleted_at timestamptz
+  deleted_at timestamptz,
+  summary text not null default '',
+  visible_context jsonb not null default '{}'::jsonb,
+  confidence numeric not null default 0,
+  processing_status text not null default 'processed',
+  model text,
+  prompt_version text,
+  failure_reason text,
+  encryption_metadata jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
 );
 insert into work_organizations (id) values ('${org}'), ('${otherOrg}');
 insert into work_org_members (id, organization_id, user_id, role, feature_flags, active) values
@@ -225,8 +253,8 @@ export const migration = async () => (await Promise.all([
   readFile(new URL("../../supabase/migrations/0079_work_payroll_recap_provenance.sql", import.meta.url), "utf8"),
 ])).join("\n");
 
-export async function fixture() {
-  const db = new PGlite();
+export async function fixture(options?: PGliteOptions) {
+  const db = new PGlite(options);
   await db.exec(prerequisites);
   await db.exec(await migration());
   globalThis.__workOsPgPool = {

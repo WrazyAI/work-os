@@ -199,8 +199,8 @@ export function selectIntervalEvidence(
   }
 
   const chosen = priority
-    .sort((left, right) => left.index - right.index)
     .slice(0, maxFrames)
+    .sort((left, right) => left.index - right.index)
     .map((entry, ordinal) => ({
       candidate: sorted[entry.index],
       ordinal,

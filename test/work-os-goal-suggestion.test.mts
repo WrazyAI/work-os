@@ -95,13 +95,13 @@ function runSuggestion(env: Record<string, string> = {}, outcome = "success") {
 
 test("a configured DeepSeek goal request honors the Morph pin and reasoning policy", () => {
   const result = runSuggestion({
-    WORK_OS_GOAL_SUGGESTION_MODEL: "deepseek/deepseek-v4.1-flash-1017",
+    WORK_OS_GOAL_SUGGESTION_MODEL: "deepseek/deepseek-v4.1-flash-1214",
     WORK_OS_AI_PROVIDER_ONLY: "morph", WORK_OS_AI_ALLOW_FALLBACKS: "false",
   });
   const body = result.calls[0].body;
   assert.deepEqual(body.provider, {only:["morph"],allow_fallbacks:false,require_parameters:true});
   assert.deepEqual(body.reasoning, {effort:"low"});
-  assert.equal(body.model, "deepseek/deepseek-v4.1-flash-1017");
+  assert.equal(body.model, "deepseek/deepseek-v4.1-flash-1214");
   assert.ok(body.max_tokens >= 1_000 && body.max_tokens <= 2_000);
   assert.deepEqual(body.response_format, {type:"json_object"});
   assert.equal(result.calls[0].url, "https://provider.invalid/chat/completions");
@@ -127,7 +127,7 @@ test("the legacy goal default remains unrestricted with its 200-token budget", (
 });
 
 test("goal requests honor explicit shared reasoning disablement", () => {
-  const result = runSuggestion({WORK_OS_GOAL_SUGGESTION_MODEL:"deepseek/deepseek-v4.1-flash-1017",WORK_OS_AI_REASONING_EFFORT:"none"});
+  const result = runSuggestion({WORK_OS_GOAL_SUGGESTION_MODEL:"deepseek/deepseek-v4.1-flash-1214",WORK_OS_AI_REASONING_EFFORT:"none"});
   assert.deepEqual(result.calls[0].body.reasoning, {enabled:false});
 });
 

@@ -142,17 +142,37 @@ export function formatGhlActivityBlock(activity: GhlActivity, maxChars = 6_000):
 
 export function eodGhlFactsFromActivity(activity: GhlActivity): {
   performed: Record<string, number>;
+  outboundCalls: number;
+  emailsSent: number;
+  totalPerformed: number;
   context: number;
   coverage: Array<{ kind: string; state: string }>;
 } {
   const performed: Record<string, number> = {};
+  let outboundCalls = 0;
+  let emailsSent = 0;
+  let totalPerformed = 0;
+  let context = 0;
   for (const item of activity.items) {
-    if (item.relation !== "performed" || item.snapshot || !item.occurredAt) continue;
+    // A current-state snapshot, a non-performed relation, or a record without
+    // a provider instant is context, never an action credited to the employee.
+    // Inbound calls and messages are `unknown` for the same reason: the record
+    // does not prove which employee handled them.
+    if (item.relation !== "performed" || item.snapshot || !item.occurredAt) {
+      context += 1;
+      continue;
+    }
     performed[item.kind] = (performed[item.kind] ?? 0) + 1;
+    totalPerformed += 1;
+    if (item.kind === "call" && item.action === "sent") outboundCalls += 1;
+    if (item.kind === "email" && item.action === "sent") emailsSent += 1;
   }
   return {
     performed,
-    context: activity.items.filter((item) => item.relation !== "performed").length,
+    outboundCalls,
+    emailsSent,
+    totalPerformed,
+    context,
     coverage: activity.coverage.map((entry) => ({ kind: entry.kind, state: entry.state })),
   };
 }

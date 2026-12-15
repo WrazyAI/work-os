@@ -16,6 +16,7 @@ export const normalizeLoomShareUrl = contract.normalizeLoomShareUrl;
 export const eodCompositionSignature = contract.eodCompositionSignature;
 export const eodCompositionIsComplete = contract.eodCompositionIsComplete;
 export const eodSummaryIsCurrent = contract.eodSummaryIsCurrent;
+export const eodSummarySignatureAfterLeadRefresh = contract.eodSummarySignatureAfterLeadRefresh;
 export const eodEvidenceCount = contract.eodEvidenceCount;
 export const normalizeEodStructuredReport = contract.normalizeEodStructuredReport;
 export const mergeEodComposition = contract.mergeEodComposition;

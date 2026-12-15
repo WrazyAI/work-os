@@ -252,59 +252,41 @@ export function PayrollDayChart({ days, timezone }: { days: PayrollDayResult[]; 
 
 export type PayrollReportSection = { id: string; label: string; count?: number };
 
-/** Dashboard-shell tabs, scoped to a long report: a sliding active pill that
- * follows the section in view, with plain anchor links underneath. */
-export function PayrollReportTabs({ items }: { items: PayrollReportSection[] }) {
-  const [active, setActive] = useState(items[0]?.id ?? "");
-  const key = items.map((item) => item.id).join("|");
+/** Dashboard-shell tabs, scoped to a payroll report. Each tab is its own view,
+ * so only one panel is mounted at a time; the active pill and roving keyboard
+ * focus stay on the tab row. */
+export function PayrollReportTabs({ items, active, onChange }: {
+  items: PayrollReportSection[]; active: string; onChange: (id: string) => void;
+}) {
+  const refs = useRef<Array<HTMLButtonElement | null>>([]);
+  const activeIndex = Math.max(0, items.findIndex((item) => item.id === active));
+  const select = (index: number) => {
+    const item = items[index];
+    if (!item) return;
+    onChange(item.id);
+    refs.current[index]?.focus();
+  };
+  const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
+    if (event.key === "ArrowRight") { event.preventDefault(); select((activeIndex + 1) % items.length); }
+    else if (event.key === "ArrowLeft") { event.preventDefault(); select((activeIndex - 1 + items.length) % items.length); }
+    else if (event.key === "Home") { event.preventDefault(); select(0); }
+    else if (event.key === "End") { event.preventDefault(); select(items.length - 1); }
+  };
 
-  useEffect(() => {
-    const sections = items.map((item) => document.getElementById(item.id)).filter((section): section is HTMLElement => Boolean(section));
-    if (!sections.length) return;
-    // The installed desktop shell scrolls `.window-chrome-content`; the browser
-    // preview scrolls the document. Use the real container when it is active.
-    const shell = document.querySelector<HTMLElement>(".window-chrome-content");
-    const scroller = shell && shell.scrollHeight > shell.clientHeight ? shell : null;
-    const target: HTMLElement | Window = scroller ?? window;
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const viewportTop = scroller ? scroller.getBoundingClientRect().top : 0;
-      const line = 150;
-      let next = sections[0].id;
-      for (const section of sections) {
-        const top = section.getBoundingClientRect().top - viewportTop;
-        if (top <= line) next = section.id;
-      }
-      // A short final section may never reach the reading line. At the end of
-      // the report its tab must still win over the section above it.
-      const atEnd = scroller
-        ? scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 4
-        : window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 4;
-      setActive(atEnd ? sections[sections.length - 1].id : next);
-    };
-    const onScroll = () => {
-      if (!frame) frame = requestAnimationFrame(update);
-    };
-    update();
-    target.addEventListener("scroll", onScroll, { passive: true });
-    return () => {
-      target.removeEventListener("scroll", onScroll);
-      if (frame) cancelAnimationFrame(frame);
-    };
-    // The key is the stable identity of the section list; the items array is rebuilt each render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-
-  return <nav className="payroll-report-tabs" aria-label="Payroll report sections">
-    {items.map((item) => <a
+  return <div id="payroll-report-tabs" className="payroll-report-tabs" role="tablist" aria-label="Payroll report views" onKeyDown={onKeyDown}>
+    {items.map((item, index) => <button
       key={item.id}
-      href={`#${item.id}`}
-      aria-current={active === item.id ? "location" : undefined}
-      onClick={() => setActive(item.id)}
+      ref={(node) => { refs.current[index] = node; }}
+      type="button"
+      role="tab"
+      id={`${item.id}-tab`}
+      aria-controls={item.id}
+      aria-selected={active === item.id}
+      tabIndex={active === item.id ? 0 : -1}
+      onClick={() => onChange(item.id)}
     >
       {item.label}
       {typeof item.count === "number" ? <small>{item.count}</small> : null}
-    </a>)}
-  </nav>;
+    </button>)}
+  </div>;
 }

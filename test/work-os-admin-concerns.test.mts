@@ -10,6 +10,7 @@ import {
   normalizeAdminConcernFilters,
   resolveAdminConcern,
   runScheduledConcernDetection,
+  setAdminConcernExclusion,
   INACTIVITY_MINUTES,
   LATE_CLOCK_IN_MINUTES,
   evaluateAttendanceConcern,
@@ -24,6 +25,9 @@ import {
 } from "../src/lib/work-os-admin-concerns";
 import {
   concernNotificationSummary,
+  concernLabel,
+  concernDetail,
+  concernResolutionLabel,
   concernTone,
   concernTitle,
   formatConcernDate,
@@ -189,6 +193,28 @@ test("prior workday skips days without recorded work and leave days", () => {
   assert.equal(leave?.date, "2026-12-03");
 });
 
+test("inferred exits use the original shift, survive delayed sweeps and continue an existing gap", () => {
+  const at = (time: string) => `2026-12-09T${time}:00.000Z`;
+  const row = session({ state: "clocked_out", clocked_in_at: at("09:05"), clocked_out_at: at("09:55"), inferred_exit: true });
+  const marker = { session_id: row.id, observed_at: at("09:45"), event_type: "no_activity" };
+  const key = `inactivity:${row.id}:${marker.observed_at}`;
+  const check = (overrides: Partial<Parameters<typeof evaluatePersonConcerns>[0]>) => evaluatePersonConcerns({
+    now: new Date(at("10:45")), today: "2026-12-09", todayWindow: window(), yesterdayWindow: null,
+    person: { id: "person-1", organization_id: "org-1", display_name: "Test", email: null },
+    rules: [], exceptions: [], sessions: [row], reports: [], recapCounts: new Map(), planDates: new Set(),
+    latestMarkers: new Map(), pending: [], ...overrides,
+  });
+  const gaps = (args: Parameters<typeof check>[0]) => check(args).candidates.filter(c => c.kind === "inactivity");
+  assert.equal(gaps({todayWindow: window("2026-12-09", at("10:00"), at("16:00")), now: new Date(at("16:30"))})[0]?.evidence.quietMinutes, 395);
+  assert.equal(gaps({sessions: [{...row, returned_at: at("10:25")} ]})[0]?.evidence.quietMinutes, 30);
+  const continued = check({latestMarkers: new Map([[row.id,marker]]), pending: [pending({dedupe_key:key})]});
+  assert.deepEqual(continued.clearIds, []);
+  assert.deepEqual(continued.candidates.filter(c => c.kind === "inactivity").map(c => [c.dedupeKey,c.evidence.quietMinutes]), [[key,65]]);
+  const withBreak = {...window(), breaks: [{startsAt: at("10:00"), endsAt: at("10:30")}]};
+  assert.equal(gaps({todayWindow: withBreak, now: new Date(at("10:44"))}).length, 0);
+  assert.equal(gaps({todayWindow: withBreak})[0]?.evidence.quietMinutes, 15);
+});
+
 test("a pending condition clears when its evidence changes, without resolving the row", () => {
   const evaluation = evaluatePersonConcerns({
     now: new Date("2026-12-09T19:00:00.000Z"),
@@ -216,7 +242,8 @@ test("a pending condition clears when its evidence changes, without resolving th
 test("notification copy aggregates multiple concerns and keeps a single concern specific", () => {
   assert.equal(concernTone(0), "clear");
   assert.equal(concernTone(1), "watch");
-  assert.equal(concernTone(10), "watch");
+  assert.equal(concernTone(9), "watch");
+  assert.equal(concernTone(10), "alert");
   assert.equal(concernTone(11), "alert");
   const single = concernNotificationSummary({
     pending: 1,
@@ -237,6 +264,19 @@ test("notification copy aggregates multiple concerns and keeps a single concern 
   assert.match(multiple?.body ?? "", /2 missed shifts/);
 });
 
+test("long inactivity and late arrivals show hours and minutes throughout concern copy", () => {
+  const gap = { quietMinutes: 157 };
+  assert.equal(concernLabel("inactivity", gap), "2h37m without activity");
+  assert.equal(concernLabel("inactivity", { quietMinutes: 60 }), "1h without activity");
+  assert.equal(concernLabel("inactivity", { quietMinutes: 65 }), "1h5m without activity");
+  assert.match(concernDetail("inactivity", gap, "2026-12-09"), /2h37m without activity/);
+  assert.equal(concernTitle("Aden", "inactivity", gap, "2026-12-09"), "Aden has been inactive for 2h37m");
+  assert.match(concernDetail("no_clock_in_2h", {
+    session: { id: "s", state: "active", clockedInAt: "2026-12-09T19:39:00Z", clockedOutAt: null },
+    lateMinutes: 279,
+  }, "2026-12-09"), /4h39m late/);
+});
+
 test("concern copy names the employee and the date without stale relative wording", () => {
   const evidence: ConcernEvidence = {
     session: { id: "session-1", state: "active", clockedInAt: "2026-12-09T09:42:00.000Z", clockedOutAt: null },
@@ -248,6 +288,7 @@ test("concern copy names the employee and the date without stale relative wordin
   assert.equal(missed, "Aden didn't clock in on Dec 9");
   const eod = concernTitle("Aden Badon", "eod_missing", {}, "2026-12-08");
   assert.equal(eod, "Aden didn't submit EOD for Dec 8");
+  assert.equal(concernResolutionLabel("excluded"), "Excluded from concern detection");
 });
 
 test("the scheduler persists one attendance ladder and the summary/resolve/acknowledge reads agree", async (t) => {
@@ -257,7 +298,12 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
     create schema if not exists auth;
     create table auth.users (id uuid primary key);
     create table work_organizations (id uuid primary key, name text, slug text, feature_flags jsonb default '{}'::jsonb);
-    create table work_people (id uuid primary key, organization_id uuid, display_name text, email text, active boolean default true);
+    create table work_people (
+      id uuid primary key, organization_id uuid, display_name text, email text,
+      active boolean default true, excluded_from_concerns boolean not null default false,
+      concerns_excluded_at timestamptz, concerns_excluded_by_name text,
+      updated_at timestamptz default now()
+    );
     create table work_schedules (
       id uuid primary key, organization_id uuid, person_id uuid, timezone text,
       shift_start time, shift_end time, break_windows jsonb default '[]'::jsonb,
@@ -279,7 +325,8 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
       report_date date, kind text not null default 'eod', status text, submitted_at timestamptz
     );
     create table work_session_events (
-      organization_id uuid, person_id uuid, session_id uuid, event_type text, observed_at timestamptz
+      organization_id uuid, person_id uuid, session_id uuid, event_type text, observed_at timestamptz,
+      source text, from_state text, metadata jsonb
     );
     create table work_activity_intervals (
       id uuid primary key default gen_random_uuid(), organization_id uuid, person_id uuid,
@@ -306,6 +353,7 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
       values ('00000000-0000-4000-8000-000000000001','00000000-0000-4000-8000-000000000003','2026-12-08','pending_review','2026-12-08T18:00:00.000Z');
   `);
   await db.exec(await readFile(new URL("../supabase/migrations/0091_work_admin_concerns.sql", import.meta.url), "utf8"));
+  await db.exec(await readFile(new URL("../supabase/migrations/0092_work_concern_exclusions.sql", import.meta.url), "utf8"));
   const originalPool = globalThis.__workOsPgPool;
   const originalSecret = process.env.CRON_SECRET;
   process.env.CRON_SECRET = "test-concern-secret";
@@ -433,4 +481,86 @@ test("the scheduler persists one attendance ladder and the summary/resolve/ackno
   `, ["00000000-0000-4000-8000-000000000001"]);
   assert.equal(eodRows.rows.length, 1);
   assert.equal(eodRows.rows[0]?.concern_date, "2026-12-08");
+
+  const adenId = "00000000-0000-4000-8000-000000000003";
+  await db.exec(`
+    insert into work_admin_concerns (organization_id, person_id, kind, concern_date, dedupe_key, occurred_at, evidence)
+    values ('00000000-0000-4000-8000-000000000001','${adenId}','no_recap','2026-12-10','exclusion-test','2026-12-10T09:30Z','{}');
+  `);
+  const excluded = await setAdminConcernExclusion(access, adenId, true);
+  assert.equal(excluded.person.excluded_from_concerns, true);
+  assert.equal(excluded.person.concerns_excluded_by_name, "Amara Okafor");
+  assert.equal(excluded.resolvedPending, 2);
+  const excludedConcern = await db.query<{ status: string; resolution: string | null }>(`
+    select status, resolution from work_admin_concerns
+    where organization_id = $1 and person_id = $2 and dedupe_key = 'exclusion-test'
+  `, ["00000000-0000-4000-8000-000000000001", adenId]);
+  assert.deepEqual(excludedConcern.rows, [{ status: "resolved", resolution: "excluded" }]);
+  const afterExclusionSummary = await loadAdminConcernSummary(access);
+  assert.equal(afterExclusionSummary.counts.pending, 0);
+  assert.equal(afterExclusionSummary.notification, null);
+
+  // The sweep skips the excluded person entirely.
+  const excludedRun = await run("2026-12-10T10:30:00.000Z");
+  assert.equal(excludedRun.attempted, 1, "only the other organization's included person remains in the sweep");
+  const noNewConcerns = await db.query<{ total: number }>(`
+    select count(*)::int as total from work_admin_concerns
+    where organization_id = $1 and person_id = $2 and status = 'pending'
+  `, ["00000000-0000-4000-8000-000000000001", adenId]);
+  assert.equal(noNewConcerns.rows[0]?.total, 0);
+
+  // Re-including clears the flag and detection starts again without reopening
+  // the excluded concern.
+  const included = await setAdminConcernExclusion(access, adenId, false);
+  assert.equal(included.person.excluded_from_concerns, false);
+  assert.equal(included.person.concerns_excluded_at, null);
+  assert.equal(included.resolvedPending, 0);
+  const resumedRun = await run("2026-12-10T10:30:00.000Z");
+  assert.equal(resumedRun.attempted, 2);
+  assert.ok(resumedRun.created >= 1);
+  const reopened = await db.query<{ status: string }>(`
+    select status from work_admin_concerns
+    where organization_id = $1 and person_id = $2 and dedupe_key = 'exclusion-test'
+  `, ["00000000-0000-4000-8000-000000000001", adenId]);
+  assert.deepEqual(reopened.rows, [{ status: "resolved" }]);
+  const exclusionAudit = await db.query<{ action: string; metadata: { excluded: boolean; resolvedPending: number } }>(`
+    select action, metadata from work_audit_log
+    where action = 'admin_concern.exclusion_changed'
+    order by created_at, action
+  `);
+  assert.equal(exclusionAudit.rows.length, 2);
+  assert.equal(exclusionAudit.rows[0]?.metadata.excluded, true);
+  assert.equal(exclusionAudit.rows[0]?.metadata.resolvedPending, 2);
+  assert.equal(exclusionAudit.rows[1]?.metadata.excluded, false);
+
+  // A provider reset ends the first session. The next session can adopt the
+  // original punch, so only its clock-in event has the real return time.
+  await db.exec(`
+    insert into work_sessions (organization_id,person_id,shift_date,state,timezone,scheduled_starts_at,scheduled_ends_at,clocked_in_at,clocked_out_at)
+    select organization_id,person_id,'2026-12-10','clocked_out','UTC','2026-12-10T09:00Z','2026-12-10T17:00Z','2026-12-10T09:05Z','2026-12-10T09:55Z' from work_schedules;
+    insert into work_session_events
+    select organization_id,person_id,id,'clock_out',clocked_out_at,'worktivity','active','{"providerBoundaryInferred":false}'::jsonb
+    from work_sessions where shift_date='2026-12-10';
+  `);
+  const gaps = async () => (await db.query(`select occurred_at,condition_cleared_at,status,evidence->>'quietMinutes' minutes
+    from work_admin_concerns where kind='inactivity' and concern_date='2026-12-10'`)).rows;
+  await run("2026-12-10T10:11Z");
+  assert.deepEqual(await gaps(), []);
+  await db.exec(`update work_session_events set metadata='{"providerBoundaryInferred":true,"providerStatus":"yet_to_start"}' where event_type='clock_out'`);
+  await run("2026-12-10T10:09:59Z");
+  assert.deepEqual(await gaps(), []);
+  await run("2026-12-10T10:10Z");
+  await run("2026-12-10T10:15Z");
+  assert.deepEqual(await gaps(), [{ occurred_at: new Date("2026-12-10T10:10Z"), condition_cleared_at: null, status: "pending", minutes: "20" }]);
+  await db.exec(`
+    with returned as (
+      insert into work_sessions (organization_id,person_id,shift_date,state,timezone,scheduled_starts_at,scheduled_ends_at,clocked_in_at)
+      select organization_id,person_id,shift_date,'active',timezone,scheduled_starts_at,scheduled_ends_at,clocked_in_at
+      from work_sessions where shift_date='2026-12-10' returning *
+    )
+    insert into work_session_events select organization_id,person_id,id,'clock_in','2026-12-10T12:32Z','worktivity','scheduled','{}'::jsonb from returned;
+  `);
+  await run("2026-12-10T12:35Z");
+  await run("2026-12-10T13:00Z");
+  assert.deepEqual(await gaps(), [{ occurred_at: new Date("2026-12-10T10:10Z"), condition_cleared_at: new Date("2026-12-10T12:32Z"), status: "pending", minutes: "157" }]);
 });

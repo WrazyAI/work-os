@@ -18,6 +18,7 @@ import {
 export {
   EOD_MAX_LINE_CHARS,
   EOD_MAX_LINES,
+  EOD_MAX_SUMMARY_CHARS,
   EOD_STRUCTURED_VERSION,
   cleanEodLines,
   cleanEodText,

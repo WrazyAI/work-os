@@ -1,9 +1,10 @@
-import type { GhlCoverage, GhlIdentity, GhlKind, GhlRecord, GhlRelation, GhlScope } from "./work-os-ghl-types";
+import type { GhlCoverage, GhlIdentity, GhlKind, GhlNormalizeReferences, GhlRecord, GhlRelation, GhlScope } from "./work-os-ghl-types";
 
 interface NormalizeContext {
   scope: GhlScope;
   identities: GhlIdentity[];
   observedAt: string;
+  references?: GhlNormalizeReferences;
 }
 
 type Json = Record<string, any>;
@@ -67,6 +68,8 @@ function base(kind: GhlKind, objectId: string, action: string, context: Normaliz
   emailId?: string | null;
   status?: string | null;
   durationSeconds?: number | null;
+  details?: Record<string, unknown>;
+  performedEligible?: boolean;
   snapshot: boolean;
   keySuffix?: string;
 }): GhlRecord {
@@ -90,6 +93,8 @@ function base(kind: GhlKind, objectId: string, action: string, context: Normaliz
     status: input.status ?? null,
     durationSeconds: input.durationSeconds ?? null,
     basis: input.basis,
+    ...(input.details ? { details: input.details } : {}),
+    performedEligible: input.performedEligible === true,
     snapshot: input.snapshot,
   };
 }
@@ -124,6 +129,11 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
     basis = decision.basis;
   }
 
+  const performedEligible = direction !== "inbound"
+    && !!actorId
+    && source !== "api"
+    && !(source && AUTOMATION_SOURCES.has(source));
+
   const title = kind === "email"
     ? `Email ${direction === "inbound" ? "received" : "sent"}${subject ? `: ${subject}` : ""}`
     : kind === "sms"
@@ -147,6 +157,7 @@ function normalizeMessage(kind: "email" | "sms" | "call", payload: Json, context
       : null,
     status,
     durationSeconds: kind === "call" ? positiveDuration(payload.call?.duration) : null,
+    performedEligible,
     snapshot: false,
   })];
 }
@@ -155,7 +166,8 @@ function normalizeNote(payload: Json, context: NormalizeContext): GhlRecord[] {
   const objectId = text(payload.id, 120);
   if (!objectId) return [];
   const actorId = text(payload.userId, 120) || null;
-  const decision = humanRelation(context, actorId, payload.source ? text(payload.source, 40) : null);
+  const noteSource = payload.source ? text(payload.source, 40) : null;
+  const decision = humanRelation(context, actorId, noteSource);
   return [base("note", objectId, "created", context, {
     actorId,
     relation: decision.relation,
@@ -164,8 +176,9 @@ function normalizeNote(payload: Json, context: NormalizeContext): GhlRecord[] {
     updatedAt: instant(payload.dateUpdated),
     title: "Contact note added",
     summary: "Contact note recorded by GHL.",
-    source: text(payload.source, 40) || null,
+    source: noteSource,
     status: null,
+    performedEligible: !!actorId && !(noteSource && AUTOMATION_SOURCES.has(noteSource)),
     snapshot: false,
   })];
 }
@@ -208,24 +221,68 @@ function normalizeAppointment(payload: Json, context: NormalizeContext): GhlReco
   })];
 }
 
-function snapshotKind(kind: "opportunity" | "task", payload: Json, context: NormalizeContext): GhlRecord[] {
+function normalizeOpportunity(payload: Json, context: NormalizeContext): GhlRecord[] {
+  const objectId = text(payload.id, 120);
+  if (!objectId) return [];
+  const assignees = unique([payload.assignedTo]);
+  const status = text(payload.status, 40) || null;
+  const updatedAt = instant(payload.updatedAt ?? payload.dateUpdated);
+  const pipelineId = text(payload.pipelineId, 120) || null;
+  const stageId = text(payload.pipelineStageId ?? payload.stageId, 120) || null;
+  const contactId = text(payload.contactId, 120) || null;
+  const value = Number.isFinite(Number(payload.monetaryValue)) ? Number(payload.monetaryValue) : null;
+  const pipeline = pipelineId ? context.references?.pipelines?.get(pipelineId) ?? null : null;
+  const pipelineName = pipeline?.name ?? null;
+  const stageName = stageId ? pipeline?.stages?.get(stageId) ?? null : null;
+  const contactName = contactId ? context.references?.contacts?.get(contactId)?.displayName ?? null : null;
+  const name = text(payload.name, 160) || contactName || objectId;
+  const money = value === null ? "unknown" : `$${value.toLocaleString("en-US")}`;
+  const lostReasonId = text(payload.lostReasonId, 120) || null;
+  const forecastProbability = Number.isFinite(Number(payload.forecastProbability)) ? Number(payload.forecastProbability) : null;
+  const forecastExpectedCloseDate = text(payload.forecastExpectedCloseDate, 40) || null;
+  const details = {
+    contactId,
+    pipelineId,
+    stageId,
+    pipelineName,
+    stageName,
+    value,
+    lostReasonId,
+    forecastProbability,
+    forecastExpectedCloseDate,
+  };
+  return [base("opportunity", objectId, "snapshot", context, {
+    assigneeIds: assignees,
+    relation: assignees.length ? "assigned_only" : "unknown",
+    basis: "The record exposes ownership and current state, not which employee changed it.",
+    occurredAt: instant(payload.createdAt ?? payload.dateAdded),
+    updatedAt,
+    title: `Opportunity ${name} — ${stageName ?? "unknown stage"} (${status ?? "unknown"})`,
+    summary: `Opportunity ${name} in ${pipelineName ?? "unknown pipeline"}/${stageName ?? "unknown stage"}; value ${money}; status ${status ?? "unknown"}; updated ${updatedAt ?? "unknown"}.`,
+    status,
+    details,
+    snapshot: true,
+    keySuffix: `${updatedAt ?? ""}:${stageId ?? ""}:${status ?? ""}:${value ?? ""}:${assignees[0] ?? ""}:${lostReasonId ?? ""}`,
+  })];
+}
+
+function snapshotKind(kind: "task", payload: Json, context: NormalizeContext): GhlRecord[] {
   const objectId = text(payload.id, 120);
   if (!objectId) return [];
   const assignees = unique([payload.assignedTo, payload.assignedUserId, ...(Array.isArray(payload.assignedUsers) ? payload.assignedUsers : [])]);
   const status = text(payload.status, 40) || null;
   const updatedAt = instant(payload.dateUpdated);
-  const stage = text(payload.stageId, 120) || null;
   return [base(kind, objectId, "snapshot", context, {
     assigneeIds: assignees,
     relation: assignees.length ? "assigned_only" : "unknown",
     basis: "The record exposes ownership and current state, not which employee changed it.",
     occurredAt: instant(payload.dateAdded),
     updatedAt,
-    title: kind === "opportunity" ? `Opportunity ${status ?? "recorded"}` : `Contact task ${status ?? "recorded"}`,
-    summary: kind === "opportunity" ? "Opportunity state recorded by GHL; ownership is not proof of an employee action." : "Contact task state recorded by GHL.",
+    title: `Contact task ${status ?? "recorded"}`,
+    summary: "Contact task state recorded by GHL.",
     status,
     snapshot: true,
-    keySuffix: `${updatedAt ?? ""}:${stage ?? ""}:${status ?? ""}`,
+    keySuffix: `${updatedAt ?? ""}:${status ?? ""}`,
   })];
 }
 
@@ -244,8 +301,9 @@ export function normalizeGhlRecord(kind: GhlKind, payload: unknown, context: Nor
     case "appointment":
       return normalizeAppointment(row, context);
     case "opportunity":
+      return normalizeOpportunity(row, context);
     case "task":
-      return snapshotKind(kind, row, context);
+      return snapshotKind("task", row, context);
     default:
       return [];
   }

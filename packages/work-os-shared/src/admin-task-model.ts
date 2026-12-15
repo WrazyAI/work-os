@@ -66,7 +66,12 @@ export function taskCreatedDate(row: Record<string, unknown>): string | null {
 /** The effective due date: the recorded due date when valid, otherwise one
  * calendar day after the created date. */
 export function taskEffectiveDueDate(row: Record<string, unknown>): string | null {
-  const recorded = adminTaskCalendarDate(row.due_date);
+  // pg materializes a SQL DATE at local midnight. Creation timestamps still
+  // represent instants and must keep using the UTC day.
+  const value = row.due_date;
+  const recorded = value instanceof Date && Number.isFinite(value.getTime())
+    ? `${String(value.getFullYear()).padStart(4, "0")}-${String(value.getMonth() + 1).padStart(2, "0")}-${String(value.getDate()).padStart(2, "0")}`
+    : adminTaskCalendarDate(value);
   if (recorded) return recorded;
   const created = taskCreatedDate(row);
   return created ? addAdminTaskDays(created, 1) : null;

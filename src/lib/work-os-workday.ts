@@ -67,36 +67,45 @@ async function withGoalMetadata(access: WorkOsAccess, plan: Record<string, any> 
   };
 }
 
-export async function shiftFor(access: WorkOsAccess, at: Date, mode: "upcoming" | "startable" = "upcoming") {
+export type ShiftPreload = { rules?: WorkOsScheduleRule[]; exceptions?: WorkOsScheduleException[]; authoritativeBreaks?: boolean };
+
+export async function loadActiveScheduleRules(access: WorkOsAccess): Promise<WorkOsScheduleRule[]> {
   const personId = access.personId as string;
   const { data: schedules, error: scheduleError } = await db().from("work_schedules").select("*")
     .eq("organization_id", access.organizationId).eq("person_id", personId).eq("active", true).order("effective_from", { ascending: false });
   if (scheduleError) throw new Error(`load work schedule: ${scheduleError.message}`);
-  const rules = (schedules ?? []) as WorkOsScheduleRule[];
+  return (schedules ?? []) as WorkOsScheduleRule[];
+}
+
+export async function shiftFor(access: WorkOsAccess, at: Date, mode: "upcoming" | "startable" = "upcoming", preload: ShiftPreload = {}) {
+  const personId = access.personId as string;
+  const rules = preload.rules ?? await loadActiveScheduleRules(access);
   const timezone = rules[0]?.timezone ?? "UTC";
   const localDate = localDateForTimezone(at, timezone);
   const from = new Date(`${localDate}T12:00:00Z`); from.setUTCDate(from.getUTCDate() - 1);
   const to = new Date(`${localDate}T12:00:00Z`); to.setUTCDate(to.getUTCDate() + 1);
-  const { data: exceptions, error: exceptionError } = await db().from("work_schedule_exceptions").select("*")
-    .eq("organization_id", access.organizationId).eq("person_id", personId)
-    .gte("exception_date", from.toISOString().slice(0, 10)).lte("exception_date", to.toISOString().slice(0, 10));
-  if (exceptionError) throw new Error(`load work schedule exceptions: ${exceptionError.message}`);
+  const [exceptionsResult, authoritativeBreaks] = await Promise.all([
+    preload.exceptions
+      ? Promise.resolve({ data: preload.exceptions, error: null })
+      : db().from("work_schedule_exceptions").select("*")
+          .eq("organization_id", access.organizationId).eq("person_id", personId)
+          .gte("exception_date", from.toISOString().slice(0, 10)).lte("exception_date", to.toISOString().slice(0, 10)),
+    preload.authoritativeBreaks === undefined ? worktivityAuthoritativeBreaks(access.organizationId) : Promise.resolve(preload.authoritativeBreaks),
+  ]);
+  if (exceptionsResult.error) throw new Error(`load work schedule exceptions: ${exceptionsResult.error.message}`);
+  const exceptions = (exceptionsResult.data ?? []) as WorkOsScheduleException[];
   const window = mode === "startable"
-    ? resolveStartableShiftWindow(rules, (exceptions ?? []) as WorkOsScheduleException[], at, 30)
-    : resolveUpcomingShiftWindow(rules, (exceptions ?? []) as WorkOsScheduleException[], at);
-  return await worktivityAuthoritativeBreaks(access.organizationId) && window ? { ...window, breaks: [] } : window;
+    ? resolveStartableShiftWindow(rules, exceptions, at, 30)
+    : resolveUpcomingShiftWindow(rules, exceptions, at);
+  return authoritativeBreaks && window ? { ...window, breaks: [] } : window;
 }
 
 /** Whether the employee's active schedule treats this local date as a working
  * day. An employee with no active schedule keeps the legacy record (every day
  * is eligible); a scheduled employee's weekend or leave day is not. */
-export async function isScheduledWorkday(access: WorkOsAccess, date: string) {
+export async function isScheduledWorkday(access: WorkOsAccess, date: string, preloadedRules?: WorkOsScheduleRule[]) {
   const personId = access.personId as string;
-  const { data: schedules, error: scheduleError } = await db().from("work_schedules").select("*")
-    .eq("organization_id", access.organizationId).eq("person_id", personId).eq("active", true)
-    .order("effective_from", { ascending: false });
-  if (scheduleError) throw new Error(`load work schedule: ${scheduleError.message}`);
-  const rules = (schedules ?? []) as WorkOsScheduleRule[];
+  const rules = preloadedRules ?? await loadActiveScheduleRules(access);
   if (!rules.length) return true;
   const { data: exceptions, error: exceptionError } = await db().from("work_schedule_exceptions").select("*")
     .eq("organization_id", access.organizationId).eq("person_id", personId)
@@ -132,9 +141,9 @@ export async function recordSubstantiveSessionUpdate(access: WorkOsAccess, sessi
   `, [access.organizationId, access.personId, at, sessionId]);
 }
 
-async function unscheduledSessionContext(access: WorkOsAccess, at: Date) {
-  const official = await currentWorkArrangement(access, at);
-  if (official) return { timezone: official.timezone, shiftDate: localDateForTimezone(at, official.timezone) };
+async function unscheduledSessionContext(access: WorkOsAccess, at: Date, official?: Record<string, any> | null) {
+  const arrangement = official === undefined ? await currentWorkArrangement(access, at) : official;
+  if (arrangement) return { timezone: arrangement.timezone, shiftDate: localDateForTimezone(at, arrangement.timezone) };
   const { data, error } = await db().from("work_employee_onboarding").select("timezone")
     .eq("organization_id", access.organizationId).eq("person_id", access.personId as string).maybeSingle();
   if (error) throw new Error(`load employee timezone: ${error.message}`);
@@ -158,9 +167,9 @@ async function loadPlanByDate(access: WorkOsAccess, shiftDate: string) {
   return withGoalMetadata(access, data);
 }
 
-async function localWorkDate(access: WorkOsAccess, at = new Date()) {
-  const context = await unscheduledSessionContext(access, at);
-  const shift = await shiftFor(access, at, "upcoming");
+async function localWorkDate(access: WorkOsAccess, at = new Date(), official?: Record<string, any> | null, preload: ShiftPreload = {}) {
+  const context = await unscheduledSessionContext(access, at, official);
+  const shift = await shiftFor(access, at, "upcoming", preload);
   return { shiftDate: context.shiftDate, shift };
 }
 
@@ -337,15 +346,24 @@ export function workOsCadenceFor(access: WorkOsAccess): ResolvedWorkOsCadence {
   );
 }
 
-export async function getWorkday(access: WorkOsAccess, at = new Date()) {
+export async function getWorkday(access: WorkOsAccess, at = new Date(), preload: ShiftPreload = {}) {
   const cadence = workOsCadenceFor(access);
-  const loadedSession = await activeSession(access);
+  // The schedule rules and active session are independent reads. Observe both
+  // together so a fast rejection from either is handled immediately, then
+  // reuse the rules for the arrangement, shift window, and scheduled-workday
+  // check instead of querying the schedule table up to three times in one read.
+  const [rules, loadedSession] = await Promise.all([
+    preload.rules ? Promise.resolve(preload.rules) : loadActiveScheduleRules(access),
+    activeSession(access),
+  ]);
   const session = loadedSession ? await transitionToEodIfDue(access, loadedSession, at) : null;
-  const context = await localWorkDate(access, at);
+  const preloaded: ShiftPreload = { ...preload, rules };
+  const official = await currentWorkArrangement(access, at, rules);
+  const context = await localWorkDate(access, at, official, preloaded);
   const shift = context.shift;
   const plan = session
     ? await ensureDailyPlan(access, session)
-    : await isScheduledWorkday(access, context.shiftDate)
+    : await isScheduledWorkday(access, context.shiftDate, rules)
       ? await ensureDailyPlanForDate(access, context.shiftDate)
       : null;
   const promptDecision = decideWorkdayPrompt({
@@ -374,7 +392,6 @@ export async function getWorkday(access: WorkOsAccess, at = new Date()) {
     firstFollowUpMinutes: cadence.firstFollowUpMinutes,
     storedCheckInIntervalMinutes: session?.check_in_interval_minutes as number | null,
   });
-  const official = await currentWorkArrangement(access, at);
   const arrangement = official ? { kind: official.arrangement ?? "scheduled", daysOfWeek: official.days_of_week, timezone: official.timezone } : null;
   return { session, plan, prompt: promptDecision, cadence, shift, arrangement, shiftDate: context.shiftDate, at: at.toISOString() };
 }

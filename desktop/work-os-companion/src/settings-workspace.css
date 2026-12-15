@@ -160,6 +160,25 @@
   outline-offset: 2px;
 }
 
+/* Pending work on a settings page, matching the app rail's count pill. */
+.settings-nav-count {
+  display: inline-grid;
+  min-width: 18px;
+  height: 18px;
+  margin-left: auto;
+  flex: 0 0 auto;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--warning);
+  /* The pill keeps the same amber in both themes; the dark ink stays legible
+     where --warning-ink follows the theme. */
+  color: #2b2000;
+  font: 750 9.5px/1 Manrope, Inter, sans-serif;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.01em;
+}
+
 .settings-nav-profile {
   gap: 4px;
 }

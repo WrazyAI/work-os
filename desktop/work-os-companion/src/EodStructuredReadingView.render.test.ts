@@ -39,19 +39,27 @@ describe("EodStructuredReadingView", () => {
   it("renders the structured brief read-only", () => {
     const html = renderToStaticMarkup(createElement(EodStructuredReadingView, { report, variant: "employee" }));
     expect(html).toContain("A day of finished threads.");
-    expect(html).toContain("Otto · written from your entries");
+    expect(html).toContain("Otto · written from your entries and recorded activity");
     expect(html).toContain("Completed");
     expect(html).toContain("In progress");
     expect(html).toContain("Next");
     expect(html).toContain("Reconcile September settlements");
     expect(html).toContain("Loom recording attached");
-    expect(html).toContain("Recorded");
-    expect(html).toContain("Evidence");
-    expect(html).toContain("Immutable");
-    expect(html).toContain("2 records");
     expect(html).not.toMatch(/<(input|textarea)\b|contenteditable/i);
     expect(html).not.toContain("Submit for review");
     expect(html).not.toContain("Refresh summary");
+  });
+
+  it.each(["employee", "admin"] as const)("starts evidence collapsed in the %s report", (variant) => {
+    const html = renderToStaticMarkup(createElement(EodStructuredReadingView, { report, variant }));
+    expect(html).toContain("Recorded evidence");
+    expect(html).toContain("2 records");
+    expect(html).toContain("1 record");
+    expect(html).toContain("github-mark.svg");
+    expect(html).toContain("loom-mark.png");
+    expect(html.match(/<details\b/g)).toHaveLength(3);
+    expect(html).not.toMatch(/<details\b[^>]*\bopen(?:=|\s|>)/);
+    expect(html).toContain("Pull request #482");
   });
 
   it("addresses the admin reader from the employee's entries", () => {

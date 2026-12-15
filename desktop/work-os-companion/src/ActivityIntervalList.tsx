@@ -6,14 +6,16 @@ import { decideActivityIntervalReview, fetchLatestActivityInterval, useActivityI
 import { workOsKeys } from "./queryClient";
 import { useNotificationsOrNull } from "./NotificationFlyouts";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter, type RecapFilterState } from "./RecapFilter";
-import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
+import { RecapNextStepsToast, type RecapNextStepsToastState } from "./RecapNextStepsToast";
+import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
+import { RecapSaveFeedback, recapDecisionPillPhase, type SaveRecap } from "./RecapSaveFeedback";
 import type { PreviewResolver } from "./ScreenshotGallery";
 import type { ActivityIntervalsData } from "./types";
 
 /** The Tasks tab's Recent activity stream: Activity Interval Reviews newest
  * first, oldest last, each able to reveal the exact frames it was built from.
  * Reads its own cached query so a new recap appears without reopening the tab. */
-export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidingId, pollMs, resolveSrc, onViewInApp, onListen, listeningId, filter }: {
+export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidingId, pollMs, resolveSrc, onViewInApp, onListen, listeningId, filter, nextSteps, onRecapSaved }: {
   date: string | null;
   enabled: boolean;
   timezone?: string | null;
@@ -29,6 +31,12 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   /** The floating window lifts the control into its header; every other
    * surface lets the stream own it beside the title. */
   filter?: Pick<RecapFilterState, "unapprovedOnly" | "toggle"> & { toast?: string | null };
+  /** The active post-approval next-steps moment, rendered as the in-window
+   * decision toast. Generation status still drives the progress pill. */
+  nextSteps?: RecapNextStepsToastState | null;
+  /** Fired after any recap decision succeeds, so the host can start the same
+   * next-steps pass for that recap (including older unapproved recaps). */
+  onRecapSaved?: (interval: { id: string; label: string }) => void;
 }) {
   const localFilter = useRecapFilter();
   const filterState = filter ?? localFilter;
@@ -43,15 +51,43 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
   const [saveFeedback, setSaveFeedback] = useState<{ date: string | null; phase: "saving" | "saved" | "failed"; error?: string } | null>(null);
   const currentFeedback = saveFeedback?.date === date ? saveFeedback : null;
   const saving = currentFeedback?.phase === "saving" || !!decidingId;
+  const [savedHoldElapsed, setSavedHoldElapsed] = useState(false);
+  const [lastApprovedId, setLastApprovedId] = useState<string | null>(null);
+  const [lastNextStepsStatus, setLastNextStepsStatus] = useState<RecapNextStepsMoment["status"] | null>(null);
+  const liveNextStepsStatus = lastApprovedId && nextSteps?.moment.intervalId === lastApprovedId
+    ? nextSteps.moment.status
+    : null;
   useEffect(() => {
-    if (saveFeedback?.phase !== "saved") return;
+    if (liveNextStepsStatus) setLastNextStepsStatus(liveNextStepsStatus);
+  }, [liveNextStepsStatus]);
+  // A drafting status is only meaningful while its live moment exists; if the
+  // host withdraws that moment, fall back to the receipt so the pill clears.
+  const retainedNextStepsStatus = lastNextStepsStatus && lastNextStepsStatus !== "drafting" ? lastNextStepsStatus : null;
+  const activeNextStepsStatus = liveNextStepsStatus ?? (lastApprovedId ? retainedNextStepsStatus : null);
+  useEffect(() => {
+    if (currentFeedback?.phase !== "saved") {
+      setSavedHoldElapsed(false);
+      return undefined;
+    }
+    setSavedHoldElapsed(false);
+    const timeout = window.setTimeout(() => setSavedHoldElapsed(true), 900);
+    return () => window.clearTimeout(timeout);
+  }, [currentFeedback?.phase, saveFeedback]);
+  useEffect(() => {
+    if (saveFeedback?.phase !== "saved") return undefined;
+    // While generation is still running the pill stays until the pass settles;
+    // terminal states keep the receipt briefly and then clear.
+    if (activeNextStepsStatus === "drafting") return undefined;
     const timeout = window.setTimeout(() => setSaveFeedback(null), 4000);
     return () => window.clearTimeout(timeout);
-  }, [saveFeedback]);
+  }, [activeNextStepsStatus, saveFeedback]);
 
   const decide: SaveRecap = async (id, action, feedback, expectedReviewVersion) => {
     if (saveInFlight.current || decidingId) return { saved: false };
     saveInFlight.current = true;
+    setLastApprovedId(null);
+    setLastNextStepsStatus(null);
+    setSavedHoldElapsed(false);
     setSaveFeedback({ date, phase: "saving" });
     let result: Awaited<ReturnType<SaveRecap>>;
     try {
@@ -92,9 +128,22 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
         })),
       };
     });
+    setLastApprovedId(id);
     setSaveFeedback({ date, phase: "saved" });
+    if (saved) onRecapSaved?.({ id: saved.id, label: saved.label });
     return result;
   };
+  // A retry after the save receipt expired still reports generation progress
+  // independently, until the poll settles on ready, empty, or failed.
+  const retryingFollowUps = !saving && currentFeedback?.phase !== "saved" && liveNextStepsStatus === "drafting";
+  const pillPhase = retryingFollowUps
+    ? "suggesting" as const
+    : recapDecisionPillPhase({
+      saving,
+      saved: currentFeedback?.phase === "saved",
+      savedHoldElapsed,
+      nextStepsStatus: activeNextStepsStatus,
+    });
   const intervals = useMemo(() => query.data?.pages.flatMap((page) => page.intervals) ?? [], [query.data]);
   const visibleIntervals = filterState.unapprovedOnly ? intervals.filter(isUnreviewedRecap) : intervals;
   // The badge states the complete range (design §6.4); the open edge reports
@@ -175,7 +224,8 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
         </div>
       ) : null}
       <div className="chat-activity-save-dock">
-        <RecapSaveFeedback phase={saving ? "saving" : currentFeedback?.phase === "saved" ? "saved" : null} />
+        <RecapNextStepsToast nextSteps={nextSteps} />
+        <RecapSaveFeedback phase={pillPhase} />
         {!saving && currentFeedback?.phase === "failed" ? <p className="chat-activity-error" role="alert">{currentFeedback.error}</p> : null}
       </div>
     </section>
@@ -185,7 +235,7 @@ export function ActivityIntervalList({ date, enabled, timezone, onDecide, decidi
 /** Self-contained stream for the in-app Focus tab: owns its decision calls and
  * cache invalidation so the dock can embed the same list without App-level
  * wiring. Renders only while a workday date is available. */
-export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs, onListen, listeningId, onViewRecaps, filter }: {
+export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs, onListen, listeningId, onViewRecaps, filter, nextSteps, onRecapSaved }: {
   date: string | null;
   enabled?: boolean;
   timezone?: string | null;
@@ -197,6 +247,10 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
   onViewRecaps?: () => void;
   /** The in-app header lifts the control, matching the floating window. */
   filter?: RecapFilterState;
+  /** Active next-steps moment shown in the in-app Recaps window. */
+  nextSteps?: RecapNextStepsToastState | null;
+  /** Starts next-step suggestions for whichever recap was approved. */
+  onRecapSaved?: (interval: { id: string; label: string }) => void;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotificationsOrNull();
@@ -226,5 +280,5 @@ export function ActivityIntervalStream({ date, enabled = true, timezone, pollMs,
     }
     return { saved: true, interval: saved.interval };
   };
-  return <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} pollMs={pollMs} onListen={onListen} listeningId={listeningId} filter={filter} />;
+  return <ActivityIntervalList date={date} enabled={enabled} timezone={timezone} onDecide={decide} pollMs={pollMs} onListen={onListen} listeningId={listeningId} filter={filter} nextSteps={nextSteps} onRecapSaved={onRecapSaved} />;
 }

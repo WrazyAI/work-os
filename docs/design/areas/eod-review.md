@@ -30,16 +30,27 @@ three short sections the employee signs their name to.
   employee never presses a "Draft EOD" button.
 - **Suggestions are the analysis, not a filled report.** Up to five lines per
   field come from the day's completed work, the employee-reviewed activity
-  recaps, and the carried plan. They render as a horizontally scrollable pill
-  rail (two visible at a time on desktop). Clicking a pill adds one reviewable
-  line; the employee can type their own. The structured draft starts with empty
-  fields.
-- **Summary last.** Once Completed, In progress and Next each have a line, the
-  employee can write the summary. The model streams a short paragraph from the
-  employee's own lines, grounded in the recorded facts. The server stores the
-  composition signature with the summary; any later edit makes it stale, and
-  submission is refused until it is regenerated. A provider outage produces an
-  explicitly labelled assembled fallback rather than blocking the day.
+  recaps, and the carried plan. Completed suggestions state the work as done
+  (`Redeployed…`, `Compared…`) rather than repeating the task's instruction
+  form; a title whose leading verb is not confidently recognized stays as
+  written. They render as a horizontally scrollable pill rail (two visible at a
+  time on desktop). Clicking a pill adds one reviewable line; the employee can
+  type their own. The structured draft starts with empty fields.
+- **Summary last, outcome first.** Once Completed, In progress and Next each
+  have a line, the employee can write the summary. A deterministic lead states
+  the day's counted output before any prose: work outcomes (with projects when
+  the report knows them), performed GHL calls (with the outbound subset), emails
+  sent, notes and other performed actions, and GitHub commits, pull requests,
+  merged pull requests, reviews and issues. Inbound GHL records stay context
+  because the provider does not prove which employee handled them. Otto then
+  streams the narrative from the employee's own lines and does not restate the
+  lead's counts. The server stores the composition signature and the prepared
+  lead with the summary; any later edit makes it stale, and submission is
+  refused until it is regenerated. A changed counted lead also makes the stored
+  summary stale, so late provider activity cannot leave old numbers in a
+  submitted report. A provider outage or client failure produces an explicitly
+  labelled assembled fallback that keeps the counted lead rather than blocking
+  the day.
 - **Evidence is fixed.** The evidence snapshot is grouped by source and shown
   as a read-only accordion. The employee cannot edit or remove a source here.
   GitHub and Loom records keep their reviewable links. Raw screenshot evidence
@@ -59,34 +70,34 @@ three short sections the employee signs their name to.
   that markdown; the structured payload is the source for the web composer and
   the admin brief.
 
-## The companion report desk
+## The companion guided wrap-up
 
-The desktop composer keeps the same contract as the web composer but reads as
-one report rather than a stack of cards. A compact rail holds the summary and
-the attachments; the three written sections sit beside it on a single page, and
-one footer owns save state and submission.
-
-- **Summary first, as the report's lead.** The rail shows the summary and its
-  state (`Waiting on your entries`, `Ready to write`, `Up to date`, `Out of
-  date`). `Write the summary` and `Refresh summary` stay available there.
-- **Suggestions are one scrolling rail.** Each section owns one horizontal rail
-  of prepared suggestions. A soft blur marks either edge while more suggestions
-  continue, so the last visible card never ends on a hard border. The rail stays
-  out of the way when it is collapsed; opening it is a disclosure, not a second
-  page.
-- **Attachments are quiet disclosures.** Evidence, screenshots, and the optional
-  Loom link live under `Attached` beside the summary, not as full sections below
-  the report. Evidence remains read-only and immutable.
-- **Submit writes a missing or stale summary.** The submit action is available
-  as soon as Completed, In progress and Next each carry a line. If the summary is
-  missing or out of date, the same click writes or refreshes it first, then
-  submits the generated text. A generation failure leaves the report
-  unsubmitted, keeps the employee's lines, and surfaces the error. A manual
-  `Write the summary` remains available for employees who want to read it first.
-- **Editing pauses while the summary is written or the report is submitted.**
-  Line, suggestion, rebuild, delete, and Loom controls are unavailable until the
-  in-flight action resolves, so the submitted summary always matches the lines
-  it was generated from.
+- **One question at a time.** A compact rail shows which of Completed, In progress,
+  and Next contain an entry. Employees can move between sections and go straight
+  to Review when all three have a line. Suggestions are collapsed by default;
+  opening them shows readable, wrapping entries from the section's source.
+- **Review writes the summary.** Entering Review starts the existing summary
+  stream if the summary is missing or out of date. Current summaries are reused.
+  The employee can read their entries and browse evidence while Otto writes.
+  A failure keeps the draft and offers a retry. Only `Submit for review` sends
+  the report, once the summary matches the current entries.
+- **Evidence opens from the right.** The launcher sits at the bottom of the
+  desktop rail and names the recorded sources it holds; the optional Loom
+  editor never inflates that count. The drawer is anchored to the viewport and
+  uses keyboard-switchable source pills with provider marks. Recorded items and
+  screenshot access remain read-only and unchanged; the Loom link stays
+  distinct from recorded evidence. Escape closes the topmost preview or the
+  drawer and restores focus.
+- **Loom has a direct entry from the draft.** When Loom is enabled,
+  `Attach Loom` (or `Manage Loom`) opens the same drawer directly on Loom.
+  Focus lands on the link field or the existing attachment and returns to the
+  same launcher when the drawer closes.
+- **The footer holds the decision.** Save state and the single forward action
+  stay sticky in the report card. At the small class the footer clears the
+  bottom navigation bar.
+- **Editing pauses during generation and submission.** Lines, rebuild, delete
+  and Loom changes wait for the in-flight action. Draft autosave, failure
+  recovery, and the queued and submitted outcomes keep their existing meaning.
 
 ## EOD drafts before clock-out, and deleting a draft
 
@@ -142,11 +153,12 @@ their explicit availability rule below; they have no scheduled end to wait for.
 
 The draft is deterministic. The same recorded facts always produce the same
 document; no model decides what the day contained. The web composer is the one
-place a model writes: its summary is constrained to the employee's own three
-sections and is stored with the signature of the composition it was written
-for. It never chooses what the day contained, and the full record appendix
-below it stays deterministic. The older `Refine draft` and Loom-analysis paths
-remain for the companion and legacy clients, not the web composer.
+place a model writes: its narrative is constrained to the employee's own three
+sections plus the recorded output counts, and is stored with the signature of
+the composition it was written for. The counted lead itself is deterministic,
+so no model chooses what the day contained. The full record appendix below it
+stays deterministic. The older `Refine draft` and Loom-analysis paths remain
+for the companion and legacy clients, not the web composer.
 
 - **The brief** is the first reading depth: `Summary`, `Completed today` (at
   most eight ranked work deliverables), `In progress` (at most three confirmed
@@ -169,9 +181,12 @@ remain for the companion and legacy clients, not the web composer.
   progress` unless a completed task already carries that work. Inferred recaps,
   full detail, and hourly rollups stay in the full record. Activity context is
   never completion, and the closing disclaimer says so.
-- **GitHub** is reported as unique pull requests and exact commit, workflow,
-  and deployment counts, labelled provider-recorded. It never becomes task
-  completion.
+- **GitHub** is reported as unique pull requests, provider-proven merged pull
+  requests, and exact commit, workflow, and deployment counts, labelled
+  provider-recorded. A closed pull request is never called merged without the
+  provider's merge flag, and a merge performed by another actor on the
+  employee's pull request is stated as that consequence rather than as the
+  employee's own merge. GitHub activity never becomes task completion.
 - **The server owns the document.** Both the web workspace and the companion
   render the same markdown through the shared parser; the employee may edit the
   source, but the submitted report keeps the same headings and the same

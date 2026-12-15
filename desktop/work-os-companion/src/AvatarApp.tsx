@@ -44,7 +44,7 @@ import { ADMIN_ATTENTION_DISMISSED_KEY, OTTO_ADMIN_ATTENTION_DISMISS_EVENT, OTTO
 import { AdminAttentionBubble } from "./adminOtto/AdminAttentionBubble";
 import { createOttoAudioRequester, installOttoAudioRequester, onOttoAudioStop, onOttoSpeechStop, requestOttoAudio, requestOttoAudioStop, requestOttoSpeechStop, tauriAudioBus, type OttoAudioLease } from "./adminOtto/audioOwner";
 import { DAY_STALE_MS, ONBOARDING_STALE_MS, workOsKeys, workOsQueryClient } from "./queryClient";
-import { decideActivityIntervalReview, decideRecapNextStep, deliverActivityIntervalPrompt, dismissRecapNextSteps, ensureActivityIntervalReview, fetchDay, fetchLatestActivityInterval, fetchOnboarding, fetchRecapNextSteps, fetchTaskDetails, readRecapNextStep, useLatestActivityIntervalQuery } from "./workOsQueries";
+import { decideActivityIntervalReview, decideRecapNextStep, deliverActivityIntervalPrompt, dismissRecapNextSteps, ensureActivityIntervalReview, fetchDay, fetchLatestActivityInterval, fetchOnboarding, fetchRecapNextSteps, fetchTaskDetails, readRecapNextStep, retryRecapNextSteps, useLatestActivityIntervalQuery } from "./workOsQueries";
 import { recapSurfaceDecision, scopedPendingRecap, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, type RecapWatermark, type RecapQueueBubbleState } from "./notificationsLogic";
 import { engagementPromptKey, recordCompanionPresence, recordPromptEvent } from "./engagement";
 import { RecapQueueBubble } from "./RecapQueueBubble";
@@ -56,6 +56,7 @@ import { BatchApprovalCards } from "./TaskBatchCard";
 import { TaskSelectionCard, type TaskSelectionCardTask } from "./TaskSelectionCard";
 import { ActivityIntervalList } from "./ActivityIntervalList";
 import { RecapSaveFeedback, type SaveRecap } from "./RecapSaveFeedback";
+import type { RecapNextStepsToastState } from "./RecapNextStepsToast";
 import { ActivityIntervalCard } from "./ActivityIntervalCard";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter } from "./RecapFilter";
 import { ChatSectionBoundary } from "./ErrorBoundary";
@@ -415,6 +416,8 @@ export default function AvatarApp(): React.ReactElement {
   // recording never starts on top of one.
   const [nextStepsSpeech, setNextStepsSpeech] = useState<RecapSpeechSnapshot>(IDLE_RECAP_SPEECH);
   const [nextStepsBubbleId, setNextStepsBubbleId] = useState<string | null>(avatarNextStepsFixture && nextStepsFixtureMoment
+    ? `next-steps-${nextStepsFixtureMoment.intervalId}` : null);
+  const [recapToastEntryId, setRecapToastEntryId] = useState<string | null>(avatarNextStepsFixture && nextStepsFixtureMoment
     ? `next-steps-${nextStepsFixtureMoment.intervalId}` : null);
   const [nextStepsCelebration, setNextStepsCelebration] = useState(false);
   /* The leases exist before the players: their playback gate must be able to
@@ -1153,6 +1156,10 @@ export default function AvatarApp(): React.ReactElement {
     [chat, nextStepsBubbleId],
   );
   const nextStepsMoment = nextStepsBubbleEntry?.nextSteps ?? null;
+  const recapToastEntry = useMemo(
+    () => recapToastEntryId ? chat.find((entry) => entry.id === recapToastEntryId) : undefined,
+    [chat, recapToastEntryId],
+  );
   // The window grows for the card's real height, not a per-row estimate: a
   // wrapped title or reason makes a row taller, and the estimate left the top
   // of the card clipped above the screen. The key retires a measurement when
@@ -1202,10 +1209,29 @@ export default function AvatarApp(): React.ReactElement {
   }, [nextStepsCelebration]);
 
   // A moment that left the conversation (or a new session's sync) cannot leave
-  // the bubble pointing at an entry that no longer exists.
+  // the bubble or the recaps-window toast pointing at an entry that is gone.
   useEffect(() => {
     if (nextStepsBubbleId && !nextStepsBubbleEntry) setNextStepsBubbleId(null);
   }, [nextStepsBubbleId, nextStepsBubbleEntry]);
+  useEffect(() => {
+    if (recapToastEntryId && !recapToastEntry) setRecapToastEntryId(null);
+  }, [recapToastEntry, recapToastEntryId]);
+  useEffect(() => {
+    if (!recapToastEntryId) return undefined;
+    const status = recapToastEntry?.nextSteps?.status;
+    if (status === "empty") {
+      const timer = window.setTimeout(() => setRecapToastEntryId((current) => current === recapToastEntryId ? null : current), 4_000);
+      return () => window.clearTimeout(timer);
+    }
+    const resolved = recapToastEntry?.nextSteps?.items.length
+      ? recapToastEntry.nextSteps.items.every((item) => ["applied", "skipped"].includes(recapToastEntry.nextSteps!.states[item.proposalId] ?? "pending"))
+      : false;
+    if (status === "done" && resolved) {
+      const timer = window.setTimeout(() => setRecapToastEntryId((current) => current === recapToastEntryId ? null : current), 6_000);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [chat, recapToastEntry, recapToastEntryId]);
 
   const voice = useVoiceInput({
     enabled: facts.voiceAvailable,
@@ -2201,12 +2227,15 @@ export default function AvatarApp(): React.ReactElement {
     intervalId: string,
     label: string | null,
     existingEntryId?: string,
-    options?: { bubble?: boolean },
+    options?: { bubble?: boolean; toast?: boolean; retry?: boolean },
   ): Promise<void> => {
     const isAdminView = () => workspaceViewRef.current === "admin";
     if (isAdminView()) return;
     const fence = avatarViewFenceRef.current.capture();
     const entryId = existingEntryId ?? `next-steps-${intervalId}`;
+    // The same moment also appears in the window the employee is reading the
+    // recaps in; a recovery from reload only re-attaches the chat card.
+    if (options?.toast !== false) setRecapToastEntryId(entryId);
     // A new moment takes over: a settle timer left by an earlier, already
     // finished moment must never collapse the panel and dismiss the fresh
     // suggestions before the employee can act on them.
@@ -2250,6 +2279,12 @@ export default function AvatarApp(): React.ReactElement {
       setScrollToLatest((signal) => signal + 1);
       return;
     }
+    if (options?.retry) {
+      try {
+        await retryRecapNextSteps(intervalId);
+      } catch { /* the poll below can still observe the pass */ }
+      if (!fence.isCurrent() || isAdminView()) return;
+    }
     for (let attempt = 0; attempt < 20; attempt += 1) {
       await new Promise((resolve) => window.setTimeout(resolve, attempt === 0 ? 900 : 1_500));
       if (!fence.isCurrent() || isAdminView()) return;
@@ -2257,8 +2292,10 @@ export default function AvatarApp(): React.ReactElement {
       try {
         view = await fetchRecapNextSteps(intervalId);
       } catch {
+        if (!fence.isCurrent() || isAdminView()) return;
         continue;
       }
+      if (!fence.isCurrent() || isAdminView()) return;
       if (!view) continue;
       if (view.status === "ready" && view.items.length) {
         const states: Record<string, RecapNextStepState> = {};
@@ -2296,11 +2333,12 @@ export default function AvatarApp(): React.ReactElement {
     if (!avatarNextStepsRecoveryLike && loadedChatConversation !== avatarConversationScope) return;
     if (nextStepsRecovered.current) return;
     nextStepsRecovered.current = true;
-    const missing = chatRef.current.filter((entry) => entry.id.startsWith("next-steps-") && !entry.nextSteps);
+    const missing = chatRef.current.filter((entry) => entry.id.startsWith("next-steps-")
+      && (!entry.nextSteps || entry.nextSteps.status === "drafting"));
     for (const entry of missing) {
       const intervalId = entry.id.slice("next-steps-".length);
       if (!intervalId) continue;
-      void startNextStepsMoment(intervalId, null, entry.id, { bubble: false });
+      void startNextStepsMoment(intervalId, entry.nextSteps?.label ?? null, entry.id, { bubble: false, toast: false });
     }
     // A decision left in flight by a previous session is settled against the
     // server, so a restored card can never stay on Saving.
@@ -2368,6 +2406,21 @@ export default function AvatarApp(): React.ReactElement {
       if (fence.isCurrent()) setNextStepsBusyId(null);
     }
   }, [avatarNextStepsFixture, avatarNextStepsRecoveryLike, loadDay, nextStepsPlayer, reconcileNextStepDecision, updateNextStepsEntry]);
+
+  const recapToastNextSteps: RecapNextStepsToastState | null = recapToastEntry?.nextSteps ? {
+    moment: recapToastEntry.nextSteps,
+    busy: nextStepsBusyId === recapToastEntry.id,
+    onDecide: (item, decision, edits) => { void decideNextStep(recapToastEntry.id, item, decision, edits); },
+    onRetry: () => {
+      const moment = recapToastEntry.nextSteps;
+      if (moment) void startNextStepsMoment(moment.intervalId, moment.label, recapToastEntry.id, { retry: true });
+    },
+    onDismiss: () => {
+      if (nextStepsBubbleId === recapToastEntry.id) setNextStepsBubbleId(null);
+      nextStepsPlayer.stop();
+      setRecapToastEntryId(null);
+    },
+  } : null;
 
   // Which moments still have undecided items (for dismissal on close) and
   // which fully settled moments already scheduled their settle beat.
@@ -2497,6 +2550,7 @@ export default function AvatarApp(): React.ReactElement {
         createdAt: new Date().toISOString(),
       }]);
       setNextStepsBubbleId(`next-steps-${moment.intervalId}`);
+      setRecapToastEntryId(`next-steps-${moment.intervalId}`);
       stopRecapRead();
       return { saved: true };
     }
@@ -2519,6 +2573,7 @@ export default function AvatarApp(): React.ReactElement {
           createdAt: new Date().toISOString(),
         }]);
         setNextStepsBubbleId("next-steps-fixture");
+        setRecapToastEntryId("next-steps-fixture");
         return { saved: true };
       }
       const { interval } = await decideActivityIntervalReview(id, action, feedback, expectedReviewVersion);
@@ -3729,7 +3784,7 @@ export default function AvatarApp(): React.ReactElement {
             reduced={reducedMotion}
             recapSaved={nextStepsBubbleEntry.recapSaved}
             onDecide={(item, decision, edits) => { void decideNextStep(nextStepsBubbleEntry.id, item, decision, edits); }}
-            onRetry={() => { void startNextStepsMoment(nextStepsMoment.intervalId, nextStepsMoment.label, nextStepsBubbleEntry.id); }}
+            onRetry={() => { void startNextStepsMoment(nextStepsMoment.intervalId, nextStepsMoment.label, nextStepsBubbleEntry.id, { retry: true }); }}
             onHeightChange={receiveNextStepsHeight}
             onListen={() => toggleNextStepsRead(nextStepsMoment)}
             onStopListening={stopNextStepsRead}
@@ -3884,6 +3939,7 @@ export default function AvatarApp(): React.ReactElement {
               onListen={toggleRecapRead}
               listeningId={recapSpeech.status === "idle" ? null : recapSpeech.intervalId}
               filter={recapFilter}
+              nextSteps={recapToastNextSteps}
             />
           </>) : (<>
           {(contextualPrompt.kind === "check_in" || contextualPrompt.kind === "agenda") && taskContext && (taskContext.pendingCount + taskContext.overdueCount) > 0 && (
@@ -3933,7 +3989,7 @@ export default function AvatarApp(): React.ReactElement {
                             moment={entry.nextSteps}
                             busy={nextStepsBusyId === entry.id}
                             onDecide={(item, decision, edits) => void decideNextStep(entry.id, item, decision, edits)}
-                            onRetry={() => void startNextStepsMoment(entry.nextSteps!.intervalId, entry.nextSteps!.label, entry.id)}
+                            onRetry={() => void startNextStepsMoment(entry.nextSteps!.intervalId, entry.nextSteps!.label, entry.id, { retry: true })}
                           />
                         )}
                         {entry.trace && (

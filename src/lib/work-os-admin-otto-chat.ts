@@ -288,6 +288,25 @@ function nameAuthorizedByText(name: string, text: string): boolean {
   return pattern.test(textText);
 }
 
+/** A model may expand a first name the administrator wrote into the exact
+ * display name of a person already resolved in this conversation. Allow that
+ * only when the display name is a unique context match and the administrator
+ * actually wrote one of its name parts; never authorize a phonebook expansion
+ * or a different person. */
+function nameAuthorizedForRead(name: string, text: string, context: AdminOttoIntentContext): boolean {
+  if (nameAuthorizedByText(name, text)) return true;
+  const normalized = normalizeText(name);
+  const matchedPeople = context.people.filter((person) => normalizeText(person.displayName) === normalized);
+  if (matchedPeople.length !== 1) return false;
+  const parts = normalized.split(/\s+/).filter(Boolean);
+  if (parts.length < 2) return false;
+  const authorizedParts = parts.filter((part) => nameAuthorizedByText(part, text));
+  if (!authorizedParts.length) return false;
+  const candidates = context.people.filter((person) =>
+    authorizedParts.some((part) => nameAuthorizedByText(part, person.displayName)));
+  return candidates.length === 1 && candidates[0]!.id === matchedPeople[0]!.id;
+}
+
 const EVIDENCE_LABEL: Record<EvidenceSource, string> = {
   ghl: "GoHighLevel", github: "GitHub", worktivity: "Worktivity",
 };
@@ -296,7 +315,7 @@ const EVIDENCE_LABEL: Record<EvidenceSource, string> = {
  * read. Do not interpret provider names inside task titles as evidence reads. */
 function explicitEvidenceRequest(text: string): { sources: EvidenceSource[]; target: Target | null } | null {
   const value = normalizeText(text);
-  if (/\b(?:screenshots?|captures?|keystrokes?|raw activity)\b/.test(value)
+  if (/\b(?:keystrokes?|raw activity)\b/.test(value)
     || /^(?:can|could|do|does|are|is)\b.*\b(?:access|support|available|integrate|connect)\b/.test(value)) return null;
   if (/^(?:do not|don't|never|omit|exclude|ignore|no)\b/.test(value)) return null;
   const affirmative = value.split(/\b(?:without|except|excluding|omit|not|instead of|rather than|no|ignore)\b/, 1)[0];
@@ -656,8 +675,29 @@ function plural(count: number, singular: string): string {
   return `${count} ${singular}${count === 1 ? "" : "s"}`;
 }
 
+function clockInZone(instant: string, timezone: string): string {
+  try {
+    return new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone, hour: "numeric", minute: "2-digit",
+    }).format(new Date(instant));
+  } catch {
+    return instant.slice(11, 16) + " UTC";
+  }
+}
+
 function windowSummary(windows: LocalWindow[]): string {
   if (!windows.length) return "the requested local window";
+  const precise = windows.every((window) => window.startAt && window.endAt);
+  if (precise) {
+    const first = windows[0]!;
+    const timezones = new Set(windows.map((window) => window.timezone));
+    const ranges = new Set(windows.map((window) =>
+      `${window.from}|${window.through}|${clockInZone(window.startAt!, window.timezone)}|${clockInZone(window.endAt!, window.timezone)}`));
+    if (ranges.size === 1 && timezones.size === 1) {
+      const dateLabel = first.from === first.through ? first.from : `${first.from} through ${first.through}`;
+      return `${dateLabel} ${clockInZone(first.startAt!, first.timezone)}–${clockInZone(first.endAt!, first.timezone)} (${first.timezone})`;
+    }
+  }
   const dates = new Set(windows.map((window) => `${window.from}|${window.through}`));
   const timezones = new Set(windows.map((window) => window.timezone));
   if (dates.size === 1 && timezones.size === 1) {
@@ -698,15 +738,17 @@ function replyFor(read: ReadResult, intent: ReadIntent, resolved: PersonRef[]): 
     const scope = windowSummary(read.windows);
     if (isOttoEvidenceSource(intent.action)) {
       const provider = EVIDENCE_LABEL[intent.action];
-      const unavailable = read.page.coverage.filter(line => /unavailable/i.test(line));
+      const directUnavailable = read.page.coverage.some(line => /direct evidence is unavailable|no active connection/i.test(line));
       const partial = read.page.coverage.find(line => /scan limit|only the most recent/i.test(line));
       const shown = read.page.items.length < read.page.total ? ` Showing ${read.page.items.length} of ${read.page.total}.` : "";
-      const status = unavailable.length ? ` ${provider} evidence is unavailable for some or all of this scope; see source coverage.` : "";
+      const status = directUnavailable && read.page.total
+        ? ` Direct ${provider} evidence is unavailable; these matches come from related sources.`
+        : directUnavailable ? ` ${provider} evidence is unavailable.` : "";
       const extra = `${status}${partial ? ` ${partial}` : ""}`;
-      if (!read.page.total) return { reply: unavailable.length
-        ? `${provider} evidence unavailable for ${label} in ${scope}. See source coverage; no other source was searched.`
+      if (!read.page.total) return { reply: directUnavailable
+        ? `${provider} evidence unavailable for ${label} in ${scope}. See source coverage; no matching related records were found.`
         : `${provider}: no matching retained records for ${label} in ${scope}. Missing evidence is not proof of inactivity.${extra}` };
-      return { reply: `${provider}: ${plural(read.page.total, "retained record")} for ${label} in ${scope}.${shown}${extra}` };
+      return { reply: `${provider}: ${plural(read.page.total, "matching record")} for ${label} in ${scope}.${shown}${extra}` };
     }
     if (!read.page.total) {
       return { reply: `No matching records for ${label} in ${scope}. A missing record does not mean no work was done.` };
@@ -724,18 +766,19 @@ function replyFor(read: ReadResult, intent: ReadIntent, resolved: PersonRef[]): 
     return { reply: `${label}: ${plural(read.page.total, "record")} in ${scope}.${shown}` };
   }
   if (read.kind === "recaps") {
+    const scope = read.windows?.length ? ` in ${windowSummary(read.windows)}` : "";
     if (!read.page.total) {
       return {
         reply: intent.action === "read_recap"
           ? `No reviewed recap was found for ${label}.`
-          : `No reviewed recaps were found for ${label}.`,
+          : `No reviewed recaps were found for ${label}${scope}.`,
         ...(intent.action === "read_recap" ? { errorCode: "missing" as const } : {}),
       };
     }
     const shown = read.page.items.length < read.page.total
       ? ` Showing ${read.page.items.length} of ${read.page.total}.`
       : "";
-    return { reply: `${label}: ${plural(read.page.total, "reviewed recap")}${intent.latest ? " (latest per employee)" : ""}.${shown}` };
+    return { reply: `${label}: ${plural(read.page.total, "reviewed recap")}${intent.latest ? " (latest per employee)" : ""}${scope}.${shown}` };
   }
   const recap = read.recap;
   const windowDay = localDay(recap.windowStart, recap.timezone);
@@ -757,12 +800,20 @@ function recordSources(intent: ReadIntent): WorkRecord["source"][] | undefined {
 }
 
 function computeWindows(intent: ReadIntent, people: PersonRef[], now: Date): LocalWindow[] {
-  if (intent.date) return adminRecordWindows(people, { from: intent.date, through: intent.date }, now);
-  if (intent.from || intent.through) {
-    return adminRecordWindows(people, { from: intent.from, through: intent.through }, now);
-  }
-  const relativeDay = intent.action === "workday" ? (intent.relativeDay ?? "today") : intent.relativeDay;
-  return adminRecordWindows(people, { relativeDay }, now);
+  const from = intent.date ?? intent.from ?? null;
+  const through = intent.date ?? intent.through ?? null;
+  const relativeDay = intent.action === "workday" && !from && !through && !intent.relativeDay && intent.relativeMinutes == null
+    ? "today"
+    : intent.relativeDay ?? null;
+  return adminRecordWindows(people, {
+    from,
+    through,
+    relativeDay,
+    fromTime: intent.fromTime ?? null,
+    throughTime: intent.throughTime ?? null,
+    timeZone: intent.timeZone ?? null,
+    relativeMinutes: intent.relativeMinutes ?? null,
+  }, now);
 }
 
 function readSnapshot(read: AdminRead): ResultSnapshot | null {
@@ -904,7 +955,7 @@ async function executeRead(
   const windows = fixedWindows ?? computeWindows(intent, people, now);
   if (intent.action === "recaps") {
     const page = await listAdminOttoRecaps(access, { windows, latest: intent.latest });
-    const read: AdminRead = { kind: "recaps", page };
+    const read: AdminRead = { kind: "recaps", page, windows };
     const reply = replyFor(read, intent, people);
     return {
       read,
@@ -1049,11 +1100,24 @@ function normalizeStoredWindows(value: unknown): LocalWindow[] | null {
     if (typeof row.timezone !== "string" || !row.timezone) return null;
     if (typeof row.from !== "string" || !STRICT_DATE.test(row.from)) return null;
     if (typeof row.through !== "string" || !STRICT_DATE.test(row.through)) return null;
+    const hasStart = row.startAt !== undefined && row.startAt !== null;
+    const hasEnd = row.endAt !== undefined && row.endAt !== null;
+    if (hasStart !== hasEnd) return null;
+    let startAt: string | null = null;
+    let endAt: string | null = null;
+    if (hasStart && hasEnd) {
+      if (typeof row.startAt !== "string" || !Number.isFinite(Date.parse(row.startAt))
+        || typeof row.endAt !== "string" || !Number.isFinite(Date.parse(row.endAt))) return null;
+      startAt = new Date(row.startAt).toISOString();
+      endAt = new Date(row.endAt).toISOString();
+      if (Date.parse(endAt) <= Date.parse(startAt)) return null;
+    }
     windows.push({
       personId: row.personId.toLowerCase(),
       timezone: row.timezone,
       from: row.from,
       through: row.through,
+      ...(startAt && endAt ? { startAt, endAt } : {}),
     });
   }
   return windows;
@@ -1748,7 +1812,7 @@ export async function executeAdminOttoChat(
     ? await deps.interpret(request.text, context)
     : deps.parseIntent
       ? { reply: "", intent: await deps.parseIntent(request.text, context) }
-      : await parseAdminOttoInterpretation(request.text, context);
+      : await parseAdminOttoInterpretation(request.text, context, { now });
 
   if (interpretation.steps?.length) {
     const actions = interpretation.steps.flatMap(step => step.intent ? [step.intent.action] : []);
@@ -1771,7 +1835,7 @@ export async function executeAdminOttoChat(
       }
       const targets = evidenceSteps.flatMap(step => step.intent?.target.kind === "names" ? step.intent.target.names : []);
       const subjectNames = [...new Set(targets)];
-      if (subjectNames.length && subjectNames.every(name => nameAuthorizedByText(name, request.text))) {
+      if (subjectNames.length && subjectNames.every(name => nameAuthorizedForRead(name, request.text, context))) {
         const subjectIntent = { ...evidenceSteps[0].intent!, target: { kind: "names" as const, names: subjectNames } };
         const resolution = await resolveTargetRequest(access, subjectIntent.target);
         const state = stateFromResolution(subjectIntent, resolution);
@@ -1790,25 +1854,91 @@ export async function executeAdminOttoChat(
         subject = { intent: subjectIntent, personIds: resolution.people.map(person => person.id), pending: null };
       }
     }
+    const planTargets: Target[] = interpretation.steps.flatMap((step) =>
+      step.intent && step.intent.target.kind !== "context" ? [step.intent.target] : []);
+    const firstPlanTarget = planTargets.length ? planTargets[0]! : null;
+    let priorTarget: Target | null = null;
     for (const step of interpretation.steps) {
-      const names = step.operation?.person_names ?? (step.intent?.target.kind === "names" ? step.intent.target.names : []);
-      if (names.some((name) => !nameAuthorizedByText(name, request.text))) {
+      if (step.operation) {
+        if (step.operation.person_names.some((name) => !nameAuthorizedByText(name, request.text))) {
+          throw new WorkOsValidationError("Name the people you want included in this request.");
+        }
+      }
+      if (!step.intent) continue;
+      if (step.intent.target.kind === "context") {
+        const resolvedIds = thread?.resolved_person_ids ?? [];
+        let carried: Target | null = priorTarget
+          ?? (resolvedIds.length ? { kind: "ids", ids: resolvedIds } : null);
+        if (!carried && thread) {
+          const last = threadIntent(thread.last_intent);
+          if (last?.target.kind === "team") {
+            carried = { kind: "team" };
+          } else if (last) {
+            const lastResolution = await resolveTargetRequest(access, last.target);
+            if (!lastResolution.ambiguous.length && !lastResolution.missing.length && lastResolution.people.length) {
+              carried = { kind: "ids", ids: lastResolution.people.map((person) => person.id) };
+            }
+          }
+        }
+        if (!carried) carried = firstPlanTarget;
+        if (!carried) throw new WorkOsValidationError("Name the people for this request.");
+        step.intent = { ...step.intent, target: carried };
+        priorTarget = carried;
+        continue;
+      }
+      priorTarget = step.intent.target;
+      if (step.intent.target.kind === "names"
+        && step.intent.target.names.some((name) => !nameAuthorizedForRead(name, request.text, context))) {
         throw new WorkOsValidationError("Name the people you want included in this request.");
       }
-      if (step.intent?.target.kind === "team" && !explicitTeam(request.text)) {
+      if (step.intent.target.kind === "team" && !explicitTeam(request.text)) {
         throw new WorkOsValidationError("Name the people or explicitly request the whole team.");
       }
-      if (step.intent?.target.kind === "ids" && step.intent.target.ids.some((id) => !allowedModelIds(context, thread, pending).has(id))) {
+      if (step.intent.target.kind === "ids" && step.intent.target.ids.some((id) => !allowedModelIds(context, thread, pending).has(id))) {
         throw new WorkOsValidationError("Name the people rather than supplying unresolved IDs.");
-      }
-      if (step.intent?.target.kind === "context") {
-        const ids = thread?.resolved_person_ids ?? [];
-        if (!ids.length) throw new WorkOsValidationError("Name the people for this request.");
-        step.intent = { ...step.intent, target: { kind: "ids", ids } };
       }
     }
     const workflow = await startOttoWorkflow(access, request.requestId, request.text, interpretation.steps,
       adminOttoWorkflowDeps(access, now, deps));
+    if (!subject) {
+      const readSteps = interpretation.steps.filter((step) => step.intent);
+      if (readSteps.length) {
+        const firstIntent = readSteps[0]!.intent!;
+        let team = false;
+        let ambiguous = false;
+        const personIds: string[] = [];
+        for (const step of readSteps) {
+          const target = step.intent!.target;
+          if (target.kind === "team") {
+            team = true;
+            continue;
+          }
+          if (target.kind === "context") {
+            ambiguous = true;
+            break;
+          }
+          const resolution = await resolveTargetRequest(access, target);
+          if (resolution.ambiguous.length || resolution.missing.length || !resolution.people.length) {
+            ambiguous = true;
+            break;
+          }
+          for (const person of resolution.people) {
+            if (!personIds.includes(person.id)) personIds.push(person.id);
+          }
+        }
+        if (!ambiguous && (team || personIds.length)) {
+          subject = team
+            ? { intent: { ...firstIntent, target: { kind: "team" } }, personIds: [], pending: null }
+            : { intent: { ...firstIntent, target: { kind: "ids", ids: personIds } }, personIds, pending: null };
+        } else {
+          subject = {
+            intent: { ...firstIntent, target: { kind: "context" } },
+            personIds: [],
+            pending: null,
+          };
+        }
+      }
+    }
     await recheckAfterRead(access, deps);
     return persistExecution(access, thread, request, {
       read: null, refs: { v: 1, kind: "workflow", workflowId: workflow.id }, workflow, subject,
@@ -1849,15 +1979,19 @@ export async function executeAdminOttoChat(
     const target = !selectedIntent || selectedIntent.target.kind === "context" || selectedIntent.target.kind === "ids"
       ? evidenceRequest.target ?? selectedIntent?.target
       : selectedIntent.target;
-    const relativeDay = selectedIntent?.date || selectedIntent?.from || selectedIntent?.through || selectedIntent?.relativeDay
-      ? selectedIntent.relativeDay : fallbackEvidenceDay(request.text);
+    const hasExplicitWindow = Boolean(selectedIntent?.date || selectedIntent?.from || selectedIntent?.through
+      || selectedIntent?.relativeDay || selectedIntent?.relativeMinutes != null
+      || selectedIntent?.fromTime || selectedIntent?.throughTime);
+    const relativeDay = hasExplicitWindow ? (selectedIntent?.relativeDay ?? null) : fallbackEvidenceDay(request.text);
     if (evidenceRequest.sources.length !== 1 || !target || relativeDay === undefined) {
-      const reply = "Please specify one evidence provider, the employee, and any date range you want searched. I didn’t search other records.";
+      const reply = "Please specify one evidence provider, the employee, and any date or time range you want searched. I didn’t search other sources.";
       return persistExecution(access, thread, request, { read: null, refs: adminOttoMessageRef(reply), reply }, deps, now, newId);
     }
     selectedIntent = {
       action: source, target, relativeDay,
       date: selectedIntent?.date ?? null, from: selectedIntent?.from ?? null, through: selectedIntent?.through ?? null,
+      fromTime: selectedIntent?.fromTime ?? null, throughTime: selectedIntent?.throughTime ?? null,
+      timeZone: selectedIntent?.timeZone ?? null, relativeMinutes: selectedIntent?.relativeMinutes ?? null,
       overdueOnly: false, latest: false,
     };
   }
@@ -1891,7 +2025,7 @@ export async function executeAdminOttoChat(
   // wrote; a named request such as "What did David finish in his EOD?" must
   // stay scoped to David, never add the previously resolved person.
   const authorizedNames = parsedIntent.target.kind === "names"
-    ? parsedIntent.target.names.filter((name) => nameAuthorizedByText(name, request.text))
+    ? parsedIntent.target.names.filter((name) => nameAuthorizedForRead(name, request.text, context))
     : [];
   const followUp = parsedIntent.target.kind === "context"
     || (!authorizedNames.length && pronounFollowUp(request.text))
@@ -1946,7 +2080,7 @@ export async function executeAdminOttoChat(
       return persistExecution(access, thread, request, executed, deps, now, newId);
     }
     const newNames = parsedIntent.target.kind === "names"
-      ? parsedIntent.target.names.filter((name) => nameAuthorizedByText(name, request.text)
+      ? parsedIntent.target.names.filter((name) => nameAuthorizedForRead(name, request.text, context)
         && !base.some((person) => normalizeText(person.displayName) === normalizeText(name)))
       : [];
     if (newNames.length) {
@@ -1971,7 +2105,7 @@ export async function executeAdminOttoChat(
     }
     resolution = await resolveTargetRequest(access, parsedIntent.target);
   } else if (parsedIntent.target.kind === "names") {
-    const unauthorized = parsedIntent.target.names.find((name) => !nameAuthorizedByText(name, request.text));
+    const unauthorized = parsedIntent.target.names.find((name) => !nameAuthorizedForRead(name, request.text, context));
     if (unauthorized) {
       const executed = resolutionExecuted(parsedIntent, {
         v: 1, intent: parsedIntent, resolved: [], ambiguous: [], missing: [unauthorized],
@@ -1986,7 +2120,7 @@ export async function executeAdminOttoChat(
   let executed = await executeTargetResolution(access, intent, resolution, now);
   const missing = executed.refs.kind === "read" ? executed.refs.missing : [];
   const legacyIntentOnly = !deps.interpret && !!deps.parseIntent;
-  if (!legacyIntentOnly && !isOttoEvidenceSource(intent.action) && executed.read && executed.read.kind !== "resolution" && !missing.length) {
+  if (!legacyIntentOnly && executed.read && executed.read.kind !== "resolution" && !missing.length) {
     const summarize = deps.summarizeRead
       ? deps.summarizeRead(request.text, executed.read, resolution.people, context.conversation)
       : deps.interpret

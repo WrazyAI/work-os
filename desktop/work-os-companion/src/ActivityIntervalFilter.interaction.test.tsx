@@ -7,6 +7,7 @@ import { ActivityIntervalList, ActivityIntervalStream } from "./ActivityInterval
 import * as api from "./api";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval } from "./types";
+import type { RecapNextStepsToastState } from "./RecapNextStepsToast";
 
 const interval = (id: string, label: string): ActivityInterval => ({
   id,
@@ -70,6 +71,107 @@ it("removes an approved recap immediately instead of waiting for the refetch", a
     expect(onDecide).toHaveBeenCalledWith("approved", "confirm", undefined, 1);
     expect(host.textContent).not.toContain("9–10 AM");
     expect(host.textContent).toContain("10–11 AM");
+  } finally {
+    await act(async () => root.unmount());
+    client.clear();
+    host.remove();
+  }
+});
+
+it("shows saved, suggesting, ready, and a dismissible next-steps toast after any recap decision", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const date = "2026-12-02";
+  const recap = interval("older-recap", "9–10 AM");
+  const key = [...workOsKeys.activityIntervals(date), "inferred"];
+  client.setQueryData(key, {
+    pages: [{ date, intervals: [recap], nextCursor: null, total: 1 }],
+    pageParams: [null],
+  });
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  const onDecide = vi.fn(async () => ({
+    saved: true as const,
+    interval: { ...recap, reviewStatus: "confirmed" as const, reviewVersion: 2, reviewSource: "employee" as const },
+  }));
+  const onRecapSaved = vi.fn();
+  const onDismiss = vi.fn();
+  const onItemDecide = vi.fn();
+  try {
+    const render = async (nextSteps?: RecapNextStepsToastState | null) => {
+      await act(async () => {
+        root.render(
+          <QueryClientProvider client={client}>
+            <ActivityIntervalList
+              date={date}
+              enabled
+              timezone="UTC"
+              onDecide={onDecide}
+              decidingId={null}
+              filter={{ unapprovedOnly: true, toggle: () => undefined }}
+              nextSteps={nextSteps}
+              onRecapSaved={onRecapSaved}
+            />
+          </QueryClientProvider>,
+        );
+      });
+    };
+    await render(null);
+    await act(async () => {
+      host.querySelector<HTMLButtonElement>('button[aria-label="Looks right"]')!.click();
+      await Promise.resolve();
+    });
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 0)); });
+    expect(onRecapSaved).toHaveBeenCalledWith({ id: "older-recap", label: "9–10 AM" });
+    expect(host.querySelector(".chat-activity-save-feedback")?.textContent).toBe("Recap saved");
+    expect(host.querySelector(".chat-activity-next-steps-toast")).toBeNull();
+
+    const drafting: RecapNextStepsToastState = {
+      moment: {
+        intervalId: "older-recap",
+        label: "9–10 AM",
+        status: "drafting",
+        items: [],
+        states: {},
+        failures: {},
+      },
+      onDecide: onItemDecide,
+      onDismiss,
+    };
+    await render(drafting);
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 950)); });
+    expect(host.querySelector(".chat-activity-save-feedback")?.textContent).toBe("Suggesting next steps…");
+    expect(host.querySelector(".chat-activity-next-steps-toast")).toBeNull();
+
+    const ready: RecapNextStepsToastState = {
+      ...drafting,
+      moment: {
+        ...drafting.moment,
+        status: "ready",
+        items: [{
+          proposalId: "proposal-1",
+          operation: "create_task",
+          status: "pending",
+          title: "Follow up on the rollout",
+          rationale: "The rollout still needs a verification pass.",
+          taskId: null,
+          editable: true,
+        }],
+      },
+    };
+    await render(ready);
+    expect(host.querySelector(".chat-activity-save-feedback")?.textContent).toBe("Next steps ready");
+    const toast = host.querySelector(".chat-activity-next-steps-toast");
+    expect(toast?.textContent).toContain("Follow up on the rollout");
+    expect(toast?.textContent).toContain("Add task");
+    await act(async () => {
+      [...toast!.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.includes("Add task"))!.click();
+    });
+    expect(onItemDecide).toHaveBeenCalledWith(expect.objectContaining({ proposalId: "proposal-1" }), "accept", undefined);
+    await act(async () => {
+      toast!.querySelector<HTMLButtonElement>('button[aria-label="Dismiss next steps"]')!.click();
+    });
+    expect(onDismiss).toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
     client.clear();

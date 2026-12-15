@@ -27,6 +27,8 @@ export interface GithubActivityItem {
   repository: string | null;
   /** Login of the account that performed the event, when known. */
   actor: string | null;
+  /** A provider-proven merge, never inferred from a closed pull request. */
+  merged?: boolean;
   eventId?: string;
 }
 
@@ -34,6 +36,12 @@ export interface GithubActivityCounts {
   performed: Record<GithubActivityKind, number>;
   triggered: Record<GithubActivityKind, number>;
   commitsPushed: number;
+  /** Pull requests the provider recorded as merged in the window. */
+  mergedPullRequests: number;
+  /** Merges split by who performed them, so a performed merge never hides a
+   * separate triggered pull-request update. */
+  performedMergedPullRequests: number;
+  triggeredMergedPullRequests: number;
 }
 
 export interface GithubActivity {
@@ -68,6 +76,7 @@ export interface GithubActivityRow {
   pr_user_id: string | null;
   pr_number: string | null;
   pr_title: string | null;
+  pr_merged: string | boolean | null;
   issue_user_login: string | null;
   issue_user_id: string | null;
   issue_number: string | null;
@@ -86,6 +95,9 @@ export const EMPTY_GITHUB_COUNTS: GithubActivityCounts = {
   performed: { push: 0, pull_request: 0, review: 0, workflow_run: 0, deployment: 0, issue: 0 },
   triggered: { push: 0, pull_request: 0, review: 0, workflow_run: 0, deployment: 0, issue: 0 },
   commitsPushed: 0,
+  mergedPullRequests: 0,
+  performedMergedPullRequests: 0,
+  triggeredMergedPullRequests: 0,
 };
 
 const GITHUB_ACTIVITY_LIMIT = 300;
@@ -200,13 +212,17 @@ export function classifyGithubEvent(
     const number = clean(row.pr_number, 12);
     const title = clean(row.pr_title, 140);
     const label = number ? `#${number}` : "a pull request";
+    const merged = row.pr_merged === true || clean(row.pr_merged, 10).toLowerCase() === "true";
     if (performed) {
       const action = clean(row.action, 20) || "updated";
       return {
         ...base,
         kind: "pull_request",
         relation: "performed",
-        description: `Pull request ${label}${title ? ` (${title})` : ""} ${action}`,
+        merged,
+        description: merged
+          ? `Pull request ${label}${title ? ` (${title})` : ""} merged`
+          : `Pull request ${label}${title ? ` (${title})` : ""} ${action}`,
         url: clean(row.artifact_url, 400) || null,
       };
     }
@@ -216,7 +232,10 @@ export function classifyGithubEvent(
         ...base,
         kind: "pull_request",
         relation: "triggered",
-        description: `Your pull request ${label}${title ? ` (${title})` : ""} was ${action}${actor ? ` by ${actor}` : ""}`,
+        merged,
+        description: merged
+          ? `Your pull request ${label}${title ? ` (${title})` : ""} was merged${actor ? ` by ${actor}` : ""}`
+          : `Your pull request ${label}${title ? ` (${title})` : ""} was ${action}${actor ? ` by ${actor}` : ""}`,
         url: clean(row.artifact_url, 400) || null,
       };
     }
@@ -310,6 +329,9 @@ export function tallyGithubActivity(items: GithubActivityItem[]): GithubActivity
     performed: { ...EMPTY_GITHUB_COUNTS.performed },
     triggered: { ...EMPTY_GITHUB_COUNTS.triggered },
     commitsPushed: 0,
+    mergedPullRequests: 0,
+    performedMergedPullRequests: 0,
+    triggeredMergedPullRequests: 0,
   };
   for (const item of items) {
     counts[item.relation][item.kind] += 1;
@@ -317,8 +339,24 @@ export function tallyGithubActivity(items: GithubActivityItem[]): GithubActivity
       const commits = Number(/(\d+)/.exec(item.description)?.[1] ?? 0) || 0;
       counts.commitsPushed += commits;
     }
+    if (item.kind === "pull_request" && item.merged) {
+      counts.mergedPullRequests += 1;
+      if (item.relation === "performed") counts.performedMergedPullRequests += 1;
+      else counts.triggeredMergedPullRequests += 1;
+    }
   }
   return counts;
+}
+
+/** Unique pull requests the employee performed work on, labelled
+ * `repository#number` when the provider event carries them. */
+export function githubPullRequestLabels(activity: GithubActivity): string[] {
+  return [...new Set(activity.items
+    .filter((item) => item.relation === "performed" && item.kind === "pull_request")
+    .map((item) => {
+      const match = item.description.match(/#(\d+)/) ?? item.url?.match(/\/pull\/(\d+)/);
+      return match ? `${item.repository ?? "pull request"}#${match[1]}` : item.url ?? item.description;
+    }))];
 }
 
 const HIGHLIGHT_ORDER: Record<GithubActivityRelation, GithubActivityKind[]> = {
@@ -352,7 +390,12 @@ function tallyLine(counts: GithubActivityCounts): string | null {
   const triggeredParts: string[] = [];
   if (triggered.workflow_run) triggeredParts.push(countLabel(triggered.workflow_run, "workflow run"));
   if (triggered.deployment) triggeredParts.push(countLabel(triggered.deployment, "deployment"));
-  if (triggered.pull_request) triggeredParts.push(countLabel(triggered.pull_request, "pull request update"));
+  if (counts.triggeredMergedPullRequests) triggeredParts.push(countLabel(counts.triggeredMergedPullRequests, "pull request merged", "pull requests merged"));
+  // A triggered merge is already stated above; the remaining triggered events
+  // are other updates. A merge the employee performed stays in the performed
+  // count and never hides an unrelated update.
+  const pullRequestUpdates = Math.max(0, triggered.pull_request - counts.triggeredMergedPullRequests);
+  if (pullRequestUpdates) triggeredParts.push(countLabel(pullRequestUpdates, "pull request update"));
   if (triggered.review) triggeredParts.push(countLabel(triggered.review, "review received"));
   if (triggered.issue) triggeredParts.push(countLabel(triggered.issue, "issue update"));
   const lines: string[] = [];
@@ -416,6 +459,7 @@ export async function listGithubActivity(input: {
             raw->'pull_request'->'user'->>'id' as pr_user_id,
             raw->'pull_request'->>'number' as pr_number,
             raw->'pull_request'->>'title' as pr_title,
+            raw->'pull_request'->>'merged' as pr_merged,
             raw->'issue'->'user'->>'login' as issue_user_login,
             raw->'issue'->'user'->>'id' as issue_user_id,
             raw->'issue'->>'number' as issue_number,

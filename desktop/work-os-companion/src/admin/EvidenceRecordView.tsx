@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { Mail, Phone, Search, Users } from "lucide-react";
 import { SelectField } from "./ui";
 import EvidenceLedger from "./EvidenceLedger";
@@ -87,7 +88,14 @@ export default function EvidenceRecordView({
         <div className="evidence-index-primary">
           <p className="evidence-index-kicker">In this view</p>
           <div className="evidence-index-number">{capped && !loading ? "≥" : ""}{loading ? "—" : viewTotal.toLocaleString("en-US")}<small>record{viewTotal === 1 ? "" : "s"}</small></div>
-          <p className="evidence-index-scope">{scopeLabel}</p>
+          <p className="evidence-index-scope">
+            {scopeLabel.split(" · ").map((part, index) => (
+              <Fragment key={part}>
+                {index > 0 ? " · " : null}
+                <span className="evidence-scope-part">{part}</span>
+              </Fragment>
+            ))}
+          </p>
         </div>
         <div className="evidence-index-facts">
           <div className="evidence-fact"><span><Phone size={12} aria-hidden /> Calls</span><b>{loading ? "—" : callCount.toLocaleString("en-US")}</b><small>provider actions</small></div>

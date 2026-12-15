@@ -22,7 +22,7 @@
  */
 
 /** Synthesis model. Pinned to Relace; see `providerRoute`. */
-export const DEEPSEEK_MODEL = "deepseek/deepseek-v4.1-flash-1017";
+export const DEEPSEEK_MODEL = "deepseek/deepseek-v4.1-flash-1214";
 
 /** Per-frame screenshot perception model. Routed normally by OpenRouter. */
 export const SCREENSHOT_PERCEPTION_MODEL = "openai/gpt-6-luna";

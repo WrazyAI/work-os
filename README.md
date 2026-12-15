@@ -159,7 +159,7 @@ The specific requirements depend on the feature being exercised. Do not run hist
 
 `src/lib/work-os-ai-model.ts` is the single place that decides which model answers each AI surface and how OpenRouter is asked to route it. Two models are in play:
 
-- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1017`) answers every synthesis surface — recaps, summaries, extraction and proposals. Its requests are pinned to the `relace` provider with fallbacks disabled, so a payload is never handed to a different vendor than the deployment asked for.
+- **DeepSeek V4.1 Flash** (`deepseek/deepseek-v4.1-flash-1214`) answers every synthesis surface — recaps, summaries, extraction and proposals. Its requests are pinned to the `relace` provider with fallbacks disabled, so a payload is never handed to a different vendor than the deployment asked for.
 - **gpt-6-luna** (`openai/gpt-6-luna`) answers per-frame screenshot perception, where the job is to describe what is visibly on screen and nothing else.
 
 | Variable | Used for |

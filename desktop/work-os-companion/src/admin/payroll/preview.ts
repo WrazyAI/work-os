@@ -103,6 +103,7 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
   const attention = [
     finding({ key: "unverified_gap:fixture-1", kind: "unverified_gap", date: dd(0), effect: "acknowledge", requiredAction: "acknowledge",
       span: span(dd(0), "10:14", "10:31"), durationMs: 17 * 60_000, minutes: 17,
+      frameSummaryIds: [frameId(0), frameId(1), frameId(2)],
       reason: "Tracked time has no valid activity coverage for 17 minutes and stays payable after acknowledgement." }),
     finding({ key: "low_evidence:fixture-1", kind: "low_evidence", date: dd(3), effect: "acknowledge", requiredAction: "acknowledge",
       durationMs: 40 * 60_000, minutes: 40,

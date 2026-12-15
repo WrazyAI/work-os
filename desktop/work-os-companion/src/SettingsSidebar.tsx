@@ -1,6 +1,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { ArrowLeft, ArrowUpRight, Search, X } from "lucide-react";
 import { ProfileAvatar } from "./ProfileSettings";
+import type { SidebarCount } from "./SidebarNav";
 import type { SettingsNavPage } from "./settingsSections";
 
 type SettingsSidebarProps<T extends string> = {
@@ -13,12 +14,14 @@ type SettingsSidebarProps<T extends string> = {
   hasPersonalRecord: boolean;
   displayName?: string | null;
   avatarUrl?: string | null;
+  /** Pending work beside a settings page, such as memories awaiting review. */
+  counts?: Partial<Record<T, SidebarCount>> | undefined;
 };
 
 /** The Work OS sidebar becomes this rail while Settings is on screen. The
  * content page is a sibling in the stage; this rail owns only navigation,
  * search, and the way back to the app. */
-export function SettingsSidebar<T extends string>({ active, visiblePages, query, onQuery, onSelect, onBack, hasPersonalRecord, displayName, avatarUrl }: SettingsSidebarProps<T>) {
+export function SettingsSidebar<T extends string>({ active, visiblePages, query, onQuery, onSelect, onBack, hasPersonalRecord, displayName, avatarUrl, counts }: SettingsSidebarProps<T>) {
   const navRef = useRef<HTMLElement | null>(null);
   const aboutPage = visiblePages.find((page) => page.id === "about") ?? null;
   const navPages = visiblePages.filter((page) => page.id !== "about" && page.id !== "profile");
@@ -41,19 +44,25 @@ export function SettingsSidebar<T extends string>({ active, visiblePages, query,
     button.click();
   };
 
-  const navButton = (page: SettingsNavPage<T>) => <button
-    key={page.id}
-    type="button"
-    className={`settings-nav-item${page.id === active ? " is-active" : ""}`}
-    data-settings-nav={page.id}
-    aria-current={page.id === active ? "page" : undefined}
-    tabIndex={page.id === tabStop ? 0 : -1}
-    onClick={() => onSelect(page.id)}
-    onKeyDown={(event) => onNavKeyDown(event, page.id)}
-  >
-    <page.icon size={16} strokeWidth={1.8} aria-hidden="true" />
-    <span>{page.label}</span>
-  </button>;
+  const navButton = (page: SettingsNavPage<T>) => {
+    const count = counts?.[page.id];
+    const hasCount = !!count && count.count > 0;
+    return <button
+      key={page.id}
+      type="button"
+      className={`settings-nav-item${page.id === active ? " is-active" : ""}`}
+      data-settings-nav={page.id}
+      aria-label={hasCount ? `${page.label}, ${count.label}` : page.label}
+      aria-current={page.id === active ? "page" : undefined}
+      tabIndex={page.id === tabStop ? 0 : -1}
+      onClick={() => onSelect(page.id)}
+      onKeyDown={(event) => onNavKeyDown(event, page.id)}
+    >
+      <page.icon size={16} strokeWidth={1.8} aria-hidden="true" />
+      <span>{page.label}</span>
+      {hasCount ? <span className="settings-nav-count" aria-hidden="true">{count.count > 99 ? "99+" : count.count}</span> : null}
+    </button>;
+  };
 
   return <aside className="settings-sidebar" aria-label="Settings">
     <div className="settings-sidebar-head">

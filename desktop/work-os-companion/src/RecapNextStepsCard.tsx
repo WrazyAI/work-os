@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Pencil, RotateCw, SkipForward, Sparkles } from "lucide-react";
+import { Check, Pencil, RotateCw, SkipForward, Sparkles, X } from "lucide-react";
 import type { RecapNextStepItem } from "./types";
 
 export type RecapNextStepState = "pending" | "processing" | "applied" | "skipped" | "failed";
@@ -44,11 +44,13 @@ export function RecapNextStepsCard({
   busy = false,
   onDecide,
   onRetry,
+  onDismiss,
 }: {
   moment: RecapNextStepsMoment;
   busy?: boolean;
   onDecide: (item: RecapNextStepItem, decision: "accept" | "skip", edits?: { name?: string }) => void;
   onRetry?: () => void;
+  onDismiss?: () => void;
 }) {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
@@ -74,11 +76,16 @@ export function RecapNextStepsCard({
       data-workos-tool-state={moment.status}
     >
       <header className="chat-next-steps-head">
-        <Sparkles size={13} aria-hidden="true" />
-        <div>
+        <span className="chat-next-steps-mark" aria-hidden="true"><Sparkles size={13} /></span>
+        <div className="chat-next-steps-title">
           <strong>Next steps</strong>
           <small>{moment.label ? `From your ${moment.label} recap` : "From your approved recap"}</small>
         </div>
+        {onDismiss ? (
+          <button type="button" className="chat-next-steps-dismiss" aria-label="Dismiss next steps" title="Dismiss" onClick={onDismiss}>
+            <X size={13} aria-hidden="true" />
+          </button>
+        ) : null}
       </header>
 
       {moment.status === "drafting" ? (
