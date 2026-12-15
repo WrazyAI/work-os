@@ -14,6 +14,35 @@ repository. Agent OS is a separate repository/checkout that supplies the
 deployed platform shell and local runner. Reconcile the two by content, never
 by git merge or bulk tree copies.
 
+## Always report status plainly
+
+The operator manages many agents and long sessions and should never have to ask
+for a status update or remind the agent what was originally requested. At the
+end of every task, milestone, PR, or deployment response, include a short
+plain-language status summary without being asked.
+
+- Lead with the outcome in one sentence: what is now done, deployed, or blocked.
+- Restate the original request in one short sentence when the session was long
+  or the response is a status update.
+- List the concrete changes or deployed behavior in 2-5 short bullets, using
+  everyday words. Avoid file names, commit hashes, internal tool names, and
+  unexplained acronyms unless the operator needs them to act.
+- State the live status clearly: merged, deployed and where, verified, not yet
+  deployed, or still running. Include anything still open or blocked.
+- Write short, speakable sentences that read naturally aloud. Keep the summary
+  compact (about 10 lines at most), with no nested lists or long paragraphs.
+
+Use a form like:
+
+> **Status: <plain outcome>**
+> - **Asked:** <one-line original request>
+> - **Changed / deployed:** <short plain bullets>
+> - **Live status / verification:** <what passed and where it is live>
+> - **Still open:** <blockers or next actions; write "None" if clear>
+
+If work is still running, say what is running and what happens next instead of
+waiting for the operator to check in.
+
 ## Execution strategy: Superpowers, delegation, and long-running tasks
 
 **Default to one main agent executing the work.** Optimize for a correct,
