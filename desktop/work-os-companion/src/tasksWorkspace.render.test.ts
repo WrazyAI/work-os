@@ -5,6 +5,40 @@ import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { TasksWorkspace } from "./App";
 import { DEFAULT_TASK_SORT } from "./taskWorkspace";
 
+const baseProps = () => ({
+  currentDate: "2026-08-26",
+  historyDate: "2026-08-26",
+  currentPlan: null,
+  historicalPlan: null,
+  historicalTasks: [],
+  goal: "",
+  goalProvenance: null,
+  suggestion: null,
+  saveState: "saved" as const,
+  taskView: "all" as const,
+  taskSort: DEFAULT_TASK_SORT,
+  todayTasks: [],
+  taskHistory: [{ id: "task-1", title: "Repair provider sync", due_date: "2026-08-26", completed: false }],
+  carryOver: [],
+  carryOverOpen: false,
+  loadingMore: false,
+  hasMore: false,
+  busy: false,
+  onTaskView: () => undefined,
+  onTaskSort: () => undefined,
+  onDate: async () => undefined,
+  onEditFocus: () => undefined,
+  onAddTask: () => undefined,
+  onOpenTask: () => undefined,
+  onEditTask: () => undefined,
+  onArchiveTask: () => undefined,
+  onDeleteTask: () => undefined,
+  onSurfaceTask: () => undefined,
+  onTaskCompletion: () => undefined,
+  onCarryOverOpen: () => undefined,
+  onLoadMore: () => undefined,
+});
+
 describe("Tasks workspace filters", () => {
   it("renders accessible search and date-range controls", () => {
     const markup = renderToStaticMarkup(createElement(TasksWorkspace, {
@@ -93,7 +127,7 @@ describe("Tasks workspace filters", () => {
     expect(header).not.toContain("> Add task<");
     const selectedTab = header.match(/<button[^>]*aria-selected="true"[^>]*>/)?.[0] ?? "";
     expect(selectedTab).toContain('tabindex="0"');
-    expect(header.match(/tabindex="-1"/g)?.length).toBe(3);
+    expect(header.match(/tabindex="-1"/g)?.length).toBe(4);
     expect(header).toContain('aria-selected="true"');
     expect(header).toContain('aria-controls="task-list-panel"');
     expect(markup).toContain('id="task-list-panel"');
@@ -279,6 +313,34 @@ describe("Tasks workspace filters", () => {
     expect(failed).toContain('aria-label="Retry adding this task"');
     expect(failed).toContain('aria-label="Discard this failed task"');
     expect(failed).toContain("Nifty timed out");
+  });
+
+  it("renders the Overdue view from server rows and ignores a historical date", () => {
+    const markup = renderToStaticMarkup(createElement(TasksWorkspace, {
+      ...baseProps(),
+      taskView: "overdue",
+      currentDate: "2026-08-26",
+      historyDate: "2026-08-20",
+      overdueHistory: [{ id: "overdue-1", title: "Late report", due_date: "2026-08-20", completed: false }],
+      overdueCount: 1,
+      pageCounts: { total: 1, open: 1, completed: 0, overdue: 1 },
+      pageTotal: 1,
+    }));
+    expect(markup).toContain('id="task-list-tab-overdue"');
+    expect(markup).toContain('aria-selected="true"');
+    expect(markup).toContain("Late report");
+    expect(markup).not.toContain("No tasks surfaced");
+  });
+
+  it("says no overdue work when the view is empty", () => {
+    const markup = renderToStaticMarkup(createElement(TasksWorkspace, {
+      ...baseProps(),
+      taskView: "overdue",
+      overdueHistory: [],
+      overdueCount: 0,
+    }));
+    expect(markup).toContain("No overdue work");
+    expect(markup).toContain("Open tasks past their due date will appear here.");
   });
 });
 
@@ -532,7 +594,7 @@ describe("Tasks workspace cursor paging", () => {
       taskHistory: [{ id: "page-1", title: "First page task", completed: false }],
       workspaceHistory: [{ id: "page-1", title: "First page task", completed: false }],
       pageTotal: 51,
-      pageCounts: { total: 51, open: 41, completed: 10 },
+      pageCounts: { total: 51, open: 41, completed: 10, overdue: 0 },
       carryOver: [],
       carryOverOpen: false,
       loadingMore: false,

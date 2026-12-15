@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { employeeBellItemKeys, latestReadyRecap, memoryCandidateIds, mergeOverdueKeys, mergeSeenIds, notificationsBadgeCount, overdueNotifyKey, overdueSummary, readyRecap, recapSurfaceDecision, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, unreadBellCount, unseenMemoryIds, unseenOverdueKeys } from "./notificationsLogic";
+import { employeeBellItemKeys, latestReadyRecap, memoryCandidateIds, mergeSeenIds, notificationsBadgeCount, overdueDigestCandidate, overdueDigestDecision, overdueSummary, parseOverdueDigestState, readyRecap, recapSurfaceDecision, reduceRecapQueueBubble, unapprovedRecapsBubbleVisible, unreadBellCount, unseenMemoryIds } from "./notificationsLogic";
 import type { ActivityInterval, MemoryFact } from "./types";
 import { scopedPendingRecap } from "./notificationsLogic";
 
@@ -130,29 +130,43 @@ describe("ready recap selection", () => {
 
 });
 
-describe("overdue notifications", () => {
-  it("keys an announcement to the task and its due date", () => {
-    expect(overdueNotifyKey({ id: "task-1", dueDate: "2026-10-10" })).toBe("overdue:task-1:2026-10-10");
-    expect(unseenOverdueKeys(["overdue:task-1:2026-10-10", "overdue:task-2:2026-10-11"], ["overdue:task-1:2026-10-10"])).toEqual(["overdue:task-2:2026-10-11"]);
-  });
-
+describe("overdue summary", () => {
   it("names the count in the singular and plural", () => {
     expect(overdueSummary(1)).toBe("1 task is overdue");
     expect(overdueSummary(3)).toBe("3 tasks are overdue");
   });
+});
 
-  it("never rotates a current overdue key out of the registry", () => {
-    const many = Array.from({ length: 130 }, (_, index) => `overdue:task-${index}:2026-10-10`);
-    const merged = mergeOverdueKeys([], many);
-    expect(merged).toHaveLength(130);
-    for (const key of many) expect(merged).toContain(key);
-    // Older keys still age out of the bounded registry.
-    const older = Array.from({ length: 200 }, (_, index) => `overdue:old-${index}:2026-10-01`);
-    const bounded = mergeOverdueKeys(older, many.slice(0, 5));
-    expect(bounded).toHaveLength(120);
-    for (const key of many.slice(0, 5)) expect(bounded).toContain(key);
-    // A current key already present is not duplicated.
-    expect(mergeOverdueKeys(["overdue:a:2026-10-10"], ["overdue:a:2026-10-10"])).toEqual(["overdue:a:2026-10-10"]);
+describe("overdue digest", () => {
+  it("announces once per account and workday, only for an unread positive count", () => {
+    const base = {
+      account: "org:person",
+      date: "2026-12-10",
+      count: 3,
+      digestKey: "overdue:digest:2026-12-10",
+      readKeys: new Set<string>(),
+      state: null,
+    };
+    expect(overdueDigestDecision(base)).toBe(true);
+    expect(overdueDigestDecision({ ...base, state: { account: "org:person", date: "2026-12-10" } })).toBe(false);
+    expect(overdueDigestDecision({ ...base, date: "2026-12-11", digestKey: "overdue:digest:2026-12-11", state: { account: "org:person", date: "2026-12-10" } })).toBe(true);
+    expect(overdueDigestDecision({ ...base, readKeys: new Set(["overdue:digest:2026-12-10"]) })).toBe(false);
+    expect(overdueDigestDecision({ ...base, count: 0 })).toBe(false);
+    expect(overdueDigestDecision({ ...base, account: null })).toBe(false);
+    expect(overdueDigestDecision({ ...base, digestKey: null })).toBe(false);
+  });
+
+  it("falls back to the local workday and backlog count on an older server", () => {
+    expect(overdueDigestCandidate({ keys: undefined, workdayDate: "2026-12-10", backlogCount: 2 })).toEqual({ digestKey: "overdue:digest:2026-12-10", digestDate: "2026-12-10", count: 2 });
+    expect(overdueDigestCandidate({ keys: { overdueCount: 3 }, workdayDate: "2026-12-10", backlogCount: 2 })).toEqual({ digestKey: "overdue:digest:2026-12-10", digestDate: "2026-12-10", count: 3 });
+    expect(overdueDigestCandidate({ keys: undefined, workdayDate: null, backlogCount: 2 })).toEqual({ digestKey: null, digestDate: null, count: 2 });
+  });
+
+  it("parses only a bounded account and calendar date", () => {
+    expect(parseOverdueDigestState({ account: "org:person", date: "2026-12-10" })).toEqual({ account: "org:person", date: "2026-12-10" });
+    expect(parseOverdueDigestState({ account: "", date: "2026-12-10" })).toBeNull();
+    expect(parseOverdueDigestState({ account: "org:person", date: "12/10/2026" })).toBeNull();
+    expect(parseOverdueDigestState(null)).toBeNull();
   });
 });
 
@@ -169,14 +183,28 @@ describe("bell read state", () => {
       memory: ["memory:1", "memory:2"],
       recap: "recap:r1:1",
       overdue: ["overdue:t1:2026-12-04"],
+      overdueDigest: "overdue:digest:2026-12-04",
       eod: ["eod:2026-12-03:no_draft", "eod:2026-12-02:draft_unsubmitted"],
     };
     expect(employeeBellItemKeys(keys)).toEqual([
-      "memory:1", "memory:2", "recap:r1:1", "overdue:t1:2026-12-04",
+      "memory:1", "memory:2", "recap:r1:1", "overdue:t1:2026-12-04", "overdue:digest:2026-12-04",
       "eod:2026-12-03:no_draft", "eod:2026-12-02:draft_unsubmitted",
     ]);
     expect(unreadBellCount(keys, new Set(["memory:1", "recap:r1:1"]))).toBe(4);
     expect(unreadBellCount(keys, new Set(employeeBellItemKeys(keys)))).toBe(0);
     expect(unreadBellCount({ memory: [], recap: null, overdue: [], eod: [] }, new Set())).toBe(0);
+  });
+
+  it("keeps the daily row key from inflating the overdue badge", () => {
+    const overdue = ["overdue:a:2026-12-01", "overdue:b:2026-12-01", "overdue:c:2026-12-01"];
+    const digest = "overdue:digest:2026-12-10";
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: digest }, new Set())).toBe(3);
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: digest }, new Set(overdue))).toBe(1);
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: digest }, new Set([...overdue, digest]))).toBe(0);
+  });
+
+  it("counts a large returned overdue key set without overflow", () => {
+    const overdue = Array.from({ length: 501 }, (_, index) => `overdue:task-${index}:2026-12-01`);
+    expect(unreadBellCount({ memory: [], recap: null, overdue, eod: [], overdueDigest: "overdue:digest:2026-12-10" }, new Set())).toBe(501);
   });
 });

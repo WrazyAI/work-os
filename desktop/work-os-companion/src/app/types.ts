@@ -6,7 +6,7 @@ import type { UpdateDownloadProgress } from "../updater";
 import type { WorktivityControlAction } from "../worktivityControl";
 
 export type View = SidebarView;
-export type TaskView = "today" | "unfinished" | "completed" | "all";
+export type TaskView = "today" | "unfinished" | "overdue" | "completed" | "all";
 export type EodScreenshotContext = { processed: number; excluded: number; failed: number; pending: number; hours: EodScreenshotHour[] };
 export type TaskAssigneeOption = { id: string; displayName: string; email: string | null };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

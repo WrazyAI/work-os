@@ -149,16 +149,19 @@ function keysFor(date: string) {
   };
 }
 
+const PROVIDER_BREAK_SOURCES = new Set(["provider_break", "provider"]);
+const BREAK_SLICE_DRIFT_MS = 15_000;
+
 /** Provider break captures arrive about one minute apart with a few seconds
- * of clock drift. Merge those near-adjacent slices into one break run; leave
- * genuinely separated breaks alone. */
-function mergeBreakRuns(spans: Span[], toleranceMs = 90_000): Span[] {
-  const merged = unionSpans(spans);
+ * of clock drift. Fill only that tiny drift between consecutive provider
+ * slices; never bridge an active period or merge scheduled/manual pauses. */
+function mergeProviderBreakSlices(breaks: PayrollDayInput["breaks"], toleranceMs = BREAK_SLICE_DRIFT_MS): Span[] {
+  const slices = unionSpans(breaks.filter((item) => PROVIDER_BREAK_SOURCES.has(item.source)).map((item) => item.span));
   const out: Span[] = [];
-  for (const span of merged) {
+  for (const slice of slices) {
     const last = out.at(-1);
-    if (last && span.startMs - last.endMs <= toleranceMs) last.endMs = Math.max(last.endMs, span.endMs);
-    else out.push({ ...span });
+    if (last && slice.startMs - last.endMs <= toleranceMs) last.endMs = Math.max(last.endMs, slice.endMs);
+    else out.push({ ...slice });
   }
   return out;
 }
@@ -198,7 +201,8 @@ export function calculatePayrollDay(input: PayrollDayInput): PayrollDayResult {
   // Break time is unpaid, full stop. Worktivity captures no screenshots during
   // a break, so activity samples inside one are not work evidence and never
   // become a payable decision.
-  const breakSpans = intersectSpans(mergeBreakRuns(input.breaks.map((item) => item.span)), tracked);
+  const exactBreakSpans = input.breaks.filter((item) => !PROVIDER_BREAK_SOURCES.has(item.source)).map((item) => item.span);
+  const breakSpans = intersectSpans(unionSpans([...mergeProviderBreakSlices(input.breaks), ...exactBreakSpans]), tracked);
   for (const span of breakSpans) {
     const key = nextKey("break", span);
     parts = applyZone(parts, span, "break", key, (part) => part.category === "payable");
