@@ -22,14 +22,14 @@ import type { TaskView } from "../types";
 import { PendingTaskControls } from "./ActiveDayWorkspace";
 
 /** Render the employee Tasks workspace with shared day history and sorted paginated views. */
-export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, currentDate, historyDate, backlog = null, backlogLoading = false, backlogError = false, currentPlan, historicalPlan, historicalTasks, goal, goalProvenance, suggestion, saveState, taskView, taskSort, todayTasks, focusTasks, taskHistory, workspaceHistory = taskHistory, completedHistory = null, unfinishedHistory = null, pageCounts = null, pageTotal = null, taskSearch = "", filterFrom = "", filterTo = "", historyOrder = "local", historyError = false, historyHasData = false, carryOver, carryOverOpen, loadingMore, loadMoreError = false, hasMore, busy, initialTaskMenuId = null, initialFiltersOpen = false, loading = false, onTaskView, onTaskSort, onDate, onEditFocus, onAddTask, onOpenTask, onEditTask, onArchiveTask, onDeleteTask = () => undefined, onSurfaceTask, onTaskCompletion, onCarryOverOpen, onLoadMore, onRetryHistory, onRetryPendingTask, onDismissPendingTask, onRetryGoalSave, taskFlight, onStatusTask, onAssignTask }: {
+export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, currentDate, historyDate, backlog = null, backlogLoading = false, backlogError = false, currentPlan, historicalPlan, historicalTasks, goal, goalProvenance, suggestion, saveState, taskView, focusViewRequest = 0, taskSort, todayTasks, focusTasks, taskHistory, workspaceHistory = taskHistory, completedHistory = null, unfinishedHistory = null, overdueHistory = null, overdueCount = 0, pageCounts = null, pageTotal = null, taskSearch = "", filterFrom = "", filterTo = "", historyOrder = "local", historyError = false, historyHasData = false, carryOver, carryOverOpen, loadingMore, loadMoreError = false, hasMore, busy, initialTaskMenuId = null, initialFiltersOpen = false, loading = false, onTaskView, onTaskSort, onDate, onEditFocus, onAddTask, onOpenTask, onEditTask, onArchiveTask, onDeleteTask = () => undefined, onSurfaceTask, onTaskCompletion, onCarryOverOpen, onLoadMore, onRetryHistory, onRetryPendingTask, onDismissPendingTask, onRetryGoalSave, taskFlight, onStatusTask, onAssignTask }: {
   finderScope?: string; finderSource?: TaskFinderSource; onFinderOpenChange?: (open: boolean) => void;
   onStatusTask?: (task: TaskRow, status: "pending" | "in_progress") => void;
   onAssignTask?: (task: TaskRow) => void;
   currentDate: string; historyDate: string; currentPlan: DailyPlan | null; historicalPlan: DailyPlan | null; historicalTasks: TaskRow[]; goal: string;
   goalProvenance: "employee" | "suggested" | "accepted_suggestion" | "ai_draft" | null; suggestion: ReturnType<typeof suggestDailyGoal>; saveState: "saved" | "saving" | "offline" | "conflict";
-  taskView: TaskView; taskSort: TaskSort; todayTasks: TaskRow[]; focusTasks?: TaskRow[]; taskHistory: TaskRow[]; workspaceHistory?: TaskRow[]; completedHistory?: TaskRow[] | null; unfinishedHistory?: TaskRow[] | null;
-  pageCounts?: { total: number; open: number; completed: number } | null; pageTotal?: number | null;
+  taskView: TaskView; focusViewRequest?: number; taskSort: TaskSort; todayTasks: TaskRow[]; focusTasks?: TaskRow[]; taskHistory: TaskRow[]; workspaceHistory?: TaskRow[]; completedHistory?: TaskRow[] | null; unfinishedHistory?: TaskRow[] | null; overdueHistory?: TaskRow[] | null; overdueCount?: number;
+  pageCounts?: { total: number; open: number; completed: number; overdue?: number } | null; pageTotal?: number | null;
   taskSearch?: string; filterFrom?: string; filterTo?: string;
   historyOrder?: "server" | "local"; historyError?: boolean; historyHasData?: boolean; onRetryHistory?: () => void;
   carryOver: ReturnType<typeof unfinishedBefore>; carryOverOpen: boolean;
@@ -49,7 +49,7 @@ export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, 
   useEffect(() => () => onFinderOpenChange?.(false), [onFinderOpenChange]);
   const taskTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedDate = historyDate || currentDate;
-  const historical = selectedDate !== currentDate;
+  const historical = taskView !== "overdue" && selectedDate !== currentDate;
   const shownPlan = historical ? historicalPlan : currentPlan;
   const planTasks = historical ? historicalTasks : focusTasks ?? todayTasks;
   const focusPlan = buildFocusPlan(shownPlan, planTasks);
@@ -82,8 +82,9 @@ export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, 
     ? datedTasks
     : taskView === "today" ? myDayTasks
       : taskView === "unfinished" ? unfinishedTasks
-        : taskView === "completed" ? completedTasks
-          : workspaceHistory;
+        : taskView === "overdue" ? overdueHistory ?? []
+          : taskView === "completed" ? completedTasks
+            : workspaceHistory;
   const unfiltered = parentTasks(uniqueTasks(displayedCandidates));
   // Paginated history views arrive already filtered and sorted by the server;
   // re-filtering here would re-apply the older client rules and could hide
@@ -94,7 +95,7 @@ export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, 
     ? unfiltered
     : filterWorkspaceTasks(unfiltered, currentDate, { query: taskSearch, from: filterFrom, to: filterTo });
   const hasFilters = taskSearch.trim().length > 0 || filterFrom.length > 0 || filterTo.length > 0;
-  const viewLabel = taskView === "today" ? "My day" : taskView === "unfinished" ? "Unfinished" : taskView === "completed" ? "Completed" : "All tasks";
+  const viewLabel = taskView === "today" ? "My day" : taskView === "unfinished" ? "Unfinished" : taskView === "overdue" ? "Overdue" : taskView === "completed" ? "Completed" : "All tasks";
   // Every chip counts the exact parents its view will render, subtasks and
   // duplicates excluded, so a chip can never disagree with its own list.
   const serverCounts = backlog?.counts ?? null;
@@ -103,9 +104,19 @@ export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, 
   const chipCounts: Array<{ id: TaskView; label: string; count: number }> = [
     { id: "today", label: "My day", count: dayTaskGroups(myDayTasks, currentDate, taskSort).reduce((sum, group) => sum + group.tasks.filter((task) => task.completed !== true).length, 0) },
     { id: "unfinished", label: "Unfinished", count: taskView === "unfinished" ? pageCounts?.open ?? parentTasks(uniqueTasks(unfinishedTasks)).length : parentTasks(uniqueTasks(unfinishedFallback)).length },
+    { id: "overdue", label: "Overdue", count: taskView === "overdue" ? pageCounts?.overdue ?? parentTasks(uniqueTasks(overdueHistory ?? [])).length : overdueCount },
     { id: "completed", label: "Completed", count: (taskView === "all" || taskView === "completed") && pageCounts ? pageCounts.completed : serverCounts?.completed ?? parentTasks(uniqueTasks(completedTasks)).length },
     { id: "all", label: "All tasks", count: (taskView === "all" || taskView === "completed") && pageCounts ? pageCounts.total : serverCounts?.total ?? parentTasks(uniqueTasks(workspaceHistory)).length },
   ];
+  // A notification opens the view; put keyboard focus on the active tab so the
+  // destination is announced instead of leaving focus on the closed bell.
+  useEffect(() => {
+    if (!focusViewRequest || taskView !== "overdue") return;
+    const index = chipCounts.findIndex((chip) => chip.id === "overdue");
+    const frame = requestAnimationFrame(() => taskTabRefs.current[index]?.focus());
+    return () => cancelAnimationFrame(frame);
+  }, [focusViewRequest, taskView]); // eslint-disable-line react-hooks/exhaustive-deps -- the overdue tab index is fixed by the chip order
+
   // Peer views keep one tab stop and move between views with the shared
   // ←/→/Home/End contract (design §8.13).
   const onTaskTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
@@ -167,9 +178,11 @@ export function TasksWorkspace({ finderScope, finderSource, onFinderOpenChange, 
         ? { title: "Nothing is scheduled for today yet", body: "Pull unfinished work forward or add a task to shape the day." }
         : taskView === "unfinished"
           ? { title: "No unfinished work", body: "Open tasks from previous days will appear here." }
-          : taskView === "completed"
-            ? { title: "No completed tasks", body: "Completed tasks will appear here." }
-            : { title: "No tasks yet", body: "Add your first task to get started." };
+          : taskView === "overdue"
+            ? { title: "No overdue work", body: "Open tasks past their due date will appear here." }
+            : taskView === "completed"
+              ? { title: "No completed tasks", body: "Completed tasks will appear here." }
+              : { title: "No tasks yet", body: "Add your first task to get started." };
   const renderTaskRow = (task: TaskRow) => {
       const attribution = taskDateAttribution(task, currentDate);
       const taskId = rowId(task);

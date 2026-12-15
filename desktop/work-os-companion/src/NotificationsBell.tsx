@@ -114,7 +114,7 @@ function activityIcon(kind: AdminOverview["recentActivity"][number]["kind"]) {
  * starts on the workspace the person is in, so opening the bell never makes an
  * administrator read their personal reminders first.
  */
-export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee" }: {
+export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days, memoryKeys, overdueKeys, overdueDigestKey, recapKey, eodKeys, readKeys, onSeen, onTabViewed, loading, error, open, onToggle, onClose, onSelect, onOpenMemory, onOpenRecap, onOpenOverdue, onRetry, admin, defaultTab = "employee" }: {
   memoryCandidates: number;
   recap: ReadyRecapSummary | null;
   overdueTasks: number;
@@ -122,6 +122,8 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
   /** Current underlying keys. Aggregate rows mark every key when seen. */
   memoryKeys?: readonly string[];
   overdueKeys?: readonly string[];
+  /** The daily row marker; it makes the row unread without adding an item. */
+  overdueDigestKey?: string | null;
   recapKey?: string | null;
   eodKeys?: readonly string[];
   readKeys?: ReadonlySet<string>;
@@ -161,7 +163,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
   }
   const hasKeyState = Boolean(memoryKeys || overdueKeys || recapKey || eodKeys);
   const employeeCount = hasKeyState
-    ? unreadBellCount({ memory: memoryKeys ?? [], recap: recapKey ?? null, overdue: overdueKeys ?? [], eod: eodKeys ?? [] }, readKeys ?? new Set<string>())
+    ? unreadBellCount({ memory: memoryKeys ?? [], recap: recapKey ?? null, overdue: overdueKeys ?? [], overdueDigest: overdueDigestKey, eod: eodKeys ?? [] }, readKeys ?? new Set<string>())
     : notificationsBadgeCount({ memoryCandidates, recapReady: !!recap, overdueTasks, outstandingEodDays: days.length });
   const hasEmployeeItems = memoryCandidates > 0 || !!recap || overdueTasks > 0 || days.length > 0;
   // The immediate EOD concern replaces the broader 7-day backlog row in the
@@ -278,7 +280,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
       observer.disconnect();
       if (timer !== null) window.clearTimeout(timer);
     };
-  }, [open, onSeen, activeTab, memoryCandidates, recap?.id, overdueTasks, days.length]); // eslint-disable-line react-hooks/exhaustive-deps -- row identities are bounded by these list shapes
+  }, [open, onSeen, activeTab, memoryCandidates, recap?.id, overdueTasks, overdueDigestKey, days.length]); // eslint-disable-line react-hooks/exhaustive-deps -- row identities are bounded by these list shapes
 
   const markClicked = (keys: readonly string[]) => {
     if (keys.length) onSeen?.(keys, true);
@@ -340,7 +342,7 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
   };
 
   const employeeBody = () => {
-    const overdueRowKeys = overdueKeys ?? [];
+    const overdueRowKeys = [...(overdueKeys ?? []), ...(overdueDigestKey ? [overdueDigestKey] : [])];
     const overdueUnread = unread(overdueRowKeys);
     return <>
     {error && hasEmployeeItems && <div className="notifications-notice is-inline" role="status"><span>{error} Showing the last list.</span><button type="button" onClick={onRetry}><RefreshCw size={13} /> Retry</button></div>}

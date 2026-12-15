@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { AlertTriangle, ArrowLeft } from "lucide-react";
+import { useNotifications } from "./NotificationFlyouts";
 import { NotificationsBell } from "./NotificationsBell";
 import { EodComposer } from "./taskSurfaces";
 import type { OutstandingEodDay } from "./types";
@@ -62,7 +63,16 @@ export default function EodOutstandingPreview() {
   const params = new URLSearchParams(window.location.search);
   const state = params.get("state") ?? "normal";
   const [open, setOpen] = useState(state !== "selected");
+  const notifications = useNotifications();
+  const showDigest = params.has("digest");
+  useEffect(() => {
+    if (!showDigest) return;
+    notifications.persistent("overdue-digest", "Unfinished work is past its due date.", "2 tasks are overdue", "warning", { icon: "otto" });
+  }, [notifications, showDigest]);
   const days = state === "empty" || state === "loading" ? [] : state === "dense" ? DENSE : NORMAL;
+  const overdueKeys = state === "empty" || state === "loading" ? [] : ["overdue:preview-a:2026-09-10", "overdue:preview-b:2026-09-10"];
+  const overdueDigestKey = overdueKeys.length ? "overdue:digest:2026-09-11" : null;
+  const readKeys = new Set(overdueKeys);
   const masthead = <header className="masthead">
     <div><p>September 11</p><div className="masthead-title-row"><h1>{state === "selected" ? "EOD Review" : "My Day"}</h1>{days.length > 0 && <button type="button" className="eod-attention-pill"><AlertTriangle size={12} />{days.length} prior EOD{days.length === 1 ? "" : "s"} need attention</button>}</div></div>
     <div className="mast-actions">
@@ -70,6 +80,9 @@ export default function EodOutstandingPreview() {
         memoryCandidates={0}
         recap={null}
         overdueTasks={state === "empty" || state === "loading" ? 0 : 2}
+        overdueKeys={overdueKeys}
+        overdueDigestKey={overdueDigestKey}
+        readKeys={readKeys}
         days={days}
         loading={state === "loading"}
         error={state === "error" ? "Outstanding EODs could not be loaded." : null}

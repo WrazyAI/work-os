@@ -13,6 +13,7 @@ export {
   isNotificationItemKey,
   memoryNotificationKey,
   notificationKeyPrefix,
+  overdueDigestNotificationKey,
   overdueNotificationKey,
   recapNotificationKey,
   unreadNotificationKeys,
