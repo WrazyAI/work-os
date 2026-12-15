@@ -259,12 +259,18 @@ function firstNameOf(displayName: string): string {
   return first || "A teammate";
 }
 
+export function formatConcernDuration(minutes: number): string {
+  if (minutes < 60) return `${minutes} minute${minutes === 1 ? "" : "s"}`;
+  const remainder = minutes % 60;
+  return `${Math.floor(minutes / 60)}h${remainder ? `${remainder}m` : ""}`;
+}
+
 /** The table's name-free label. */
 export function concernLabel(kind: ConcernKind, evidence: ConcernEvidence): string {
   const late = evidence.lateMinutes;
   if (kind === "late_clock_in") {
-    if (evidence.session?.clockedInAt && late != null) return `Clocked in ${late} minute${late === 1 ? "" : "s"} late`;
-    if (late != null) return `${late} minutes late and not clocked in`;
+    if (evidence.session?.clockedInAt && late != null) return `Clocked in ${formatConcernDuration(late)} late`;
+    if (late != null) return `${formatConcernDuration(late)} late and not clocked in`;
     return "30 minutes late and not clocked in";
   }
   if (kind === "no_clock_in_2h") {
@@ -274,7 +280,7 @@ export function concernLabel(kind: ConcernKind, evidence: ConcernEvidence): stri
   if (kind === "no_clock_in") return "Didn't clock in";
   if (kind === "inactivity") {
     const quiet = evidence.quietMinutes;
-    return quiet != null ? `${quiet} minutes without activity` : "No activity for a while";
+    return quiet != null ? `${formatConcernDuration(quiet)} without activity` : "No activity for a while";
   }
   if (kind === "no_recap") return "No recaps reviewed";
   return "EOD not submitted";
@@ -286,8 +292,8 @@ export function concernTitle(firstName: string, kind: ConcernKind, evidence: Con
   const name = firstNameOf(firstName);
   const late = evidence.lateMinutes;
   if (kind === "late_clock_in") {
-    if (evidence.session?.clockedInAt && late != null) return `${name} clocked in ${late} minutes late`;
-    if (late != null) return `${name} is ${late} minutes late`;
+    if (evidence.session?.clockedInAt && late != null) return `${name} clocked in ${formatConcernDuration(late)} late`;
+    if (late != null) return `${name} is ${formatConcernDuration(late)} late`;
     return `${name} is 30 minutes late`;
   }
   if (kind === "no_clock_in_2h") {
@@ -298,7 +304,7 @@ export function concernTitle(firstName: string, kind: ConcernKind, evidence: Con
   if (kind === "inactivity") {
     const quiet = evidence.quietMinutes;
     return quiet != null
-      ? `${name} has been inactive for ${quiet} minutes`
+      ? `${name} has been inactive for ${formatConcernDuration(quiet)}`
       : `${name} has been inactive for a while`;
   }
   if (kind === "no_recap") return `${name} didn't review any recaps for ${formatConcernDate(concernDate)}`;
@@ -314,11 +320,11 @@ export function concernDetail(kind: ConcernKind, evidence: ConcernEvidence, conc
   const observed = formatConcernTime(evidence.attendance?.observedAt, evidence.schedule?.timezone);
   const late = evidence.lateMinutes;
   if (kind === "late_clock_in") {
-    if (clockedIn && late != null) return `${windowText} Clocked in at ${clockedIn} (${late} minutes late).`;
+    if (clockedIn && late != null) return `${windowText} Clocked in at ${clockedIn} (${formatConcernDuration(late)} late).`;
     return `${windowText} No clock-in recorded.`;
   }
   if (kind === "no_clock_in_2h") {
-    if (clockedIn && late != null) return `${windowText} Clocked in at ${clockedIn} (${late} minutes late).`;
+    if (clockedIn && late != null) return `${windowText} Clocked in at ${clockedIn} (${formatConcernDuration(late)} late).`;
     return `${windowText} No clock-in recorded after 2 hours.`;
   }
   if (kind === "no_clock_in") {
@@ -328,7 +334,7 @@ export function concernDetail(kind: ConcernKind, evidence: ConcernEvidence, conc
     const quiet = evidence.quietMinutes;
     return [
       observed ? `Last Worktivity sample at ${observed}.` : "No fresh Worktivity sample.",
-      quiet != null ? `${quiet} minutes without activity.` : "No activity for a while.",
+      quiet != null ? `${formatConcernDuration(quiet)} without activity.` : "No activity for a while.",
     ].join(" ");
   }
   if (kind === "no_recap") {

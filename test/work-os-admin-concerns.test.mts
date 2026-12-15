@@ -25,6 +25,8 @@ import {
 } from "../src/lib/work-os-admin-concerns";
 import {
   concernNotificationSummary,
+  concernLabel,
+  concernDetail,
   concernResolutionLabel,
   concernTone,
   concernTitle,
@@ -260,6 +262,19 @@ test("notification copy aggregates multiple concerns and keeps a single concern 
   assert.match(multiple?.body ?? "", /2 teammates/);
   assert.match(multiple?.body ?? "", /1 late clock-in/);
   assert.match(multiple?.body ?? "", /2 missed shifts/);
+});
+
+test("long inactivity and late arrivals show hours and minutes throughout concern copy", () => {
+  const gap = { quietMinutes: 157 };
+  assert.equal(concernLabel("inactivity", gap), "2h37m without activity");
+  assert.equal(concernLabel("inactivity", { quietMinutes: 60 }), "1h without activity");
+  assert.equal(concernLabel("inactivity", { quietMinutes: 65 }), "1h5m without activity");
+  assert.match(concernDetail("inactivity", gap, "2026-12-09"), /2h37m without activity/);
+  assert.equal(concernTitle("Aden", "inactivity", gap, "2026-12-09"), "Aden has been inactive for 2h37m");
+  assert.match(concernDetail("no_clock_in_2h", {
+    session: { id: "s", state: "active", clockedInAt: "2026-12-09T19:39:00Z", clockedOutAt: null },
+    lateMinutes: 279,
+  }, "2026-12-09"), /4h39m late/);
 });
 
 test("concern copy names the employee and the date without stale relative wording", () => {

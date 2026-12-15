@@ -17,9 +17,9 @@ import {
 import {
   CONCERN_KINDS,
   CONCERN_LABELS,
-  concernKindLabel,
   concernResolutionLabel,
   formatConcernDate,
+  formatConcernDuration,
   formatConcernTime,
   formatConcernWindow,
   normalizeConcernEvidence,
@@ -52,14 +52,14 @@ const KIND_OPTIONS = [
   ...CONCERN_KINDS.map((kind) => ({ value: kind, label: CONCERN_LABELS[kind].label })),
 ];
 
-function iconFor(kind: ConcernKind) {
-  if (kind === "late_clock_in") return Clock;
-  if (kind === "no_clock_in_2h") return CalendarClock;
-  if (kind === "no_clock_in") return UserX;
-  if (kind === "inactivity") return Activity;
-  if (kind === "no_recap") return MessageSquareOff;
-  return FileWarning;
-}
+const concernIcons = {
+  late_clock_in: Clock,
+  no_clock_in_2h: CalendarClock,
+  no_clock_in: UserX,
+  inactivity: Activity,
+  no_recap: MessageSquareOff,
+  eod_missing: FileWarning,
+} satisfies Record<ConcernKind, typeof Clock>;
 
 /** Group the server's newest-first ledger by the employee-local day the concern
  * belongs to. The Evidence page uses the same reading. */
@@ -120,7 +120,7 @@ function EvidenceDetail({ row }: { row: AdminConcernRow }) {
     <div className="concern-evidence" id={`concern-evidence-${row.id}`}>
       <KeyValue label="Scheduled" value={schedule} />
       <KeyValue label="Clocked in" value={clockedIn} />
-      <KeyValue label="Last activity" value={evidence.quietMinutes != null ? `${observed} · ${evidence.quietMinutes}m quiet` : observed} />
+      <KeyValue label="Last activity" value={evidence.quietMinutes != null ? `${observed} · ${formatConcernDuration(evidence.quietMinutes)} quiet` : observed} />
       <KeyValue label="Recaps" value={recap} />
       <KeyValue label="EOD" value={report} />
       <KeyValue label="Detected" value={formatWorkOsDateTime(row.detectedAt, row.timezone)} />
@@ -148,7 +148,7 @@ function ConcernRow({
   onResolve: (row: AdminConcernRow) => void;
   onOpenPerson: (personId: string) => void;
 }) {
-  const Icon = iconFor(row.kind);
+  const Icon = concernIcons[row.kind] ?? FileWarning;
   const occurred = formatWorkOsTime(row.occurredAt, row.timezone);
   const occurredDay = occurredDateInTimezone(row.occurredAt, row.timezone);
   const showDetectionDate = Boolean(occurredDay && occurredDay !== row.concernDate);
