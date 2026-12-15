@@ -225,6 +225,16 @@ test("inbox_orders_by_recap_recency_not_employee_approval_order", async () => {
     const legacy = await inbox.listAdminRecapInbox(adminAccess, { cursor: legacyCursor, limit: 1 });
     assert.deepEqual(legacy.items.map((item) => item.recap.eventId), [newer]);
     assert.equal(legacy.nextCursor, null);
+
+    // A syntactically plausible but impossible calendar date must fail as a
+    // cursor error before it reaches the database timestamp cast.
+    const impossible = Buffer.from(JSON.stringify({
+      v: 2, t: "2026-02-30T00:00:00Z", s: "1",
+    }), "utf8").toString("base64url");
+    await assert.rejects(
+      inbox.listAdminRecapInbox(adminAccess, { cursor: impossible }),
+      validation,
+    );
   } finally { await f.close(); }
 });
 

@@ -1182,20 +1182,20 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
     ), candidates AS (
       SELECT i.id AS interval_id, i.person_id,
         i.window_end::text AS window_end_key,
-        coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
-          timestamptz '0001-01-01 00:00:00+00')::text AS reviewed_at_key,
+        date_trunc('milliseconds', coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
+          timestamptz '0001-01-01 00:00:00+00'))::text AS reviewed_at_key,
         i.window_end,
-        coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
-          timestamptz '0001-01-01 00:00:00+00') AS reviewed_at,
+        date_trunc('milliseconds', coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
+          timestamptz '0001-01-01 00:00:00+00')) AS reviewed_at,
         r.payload, r.version,
         ${input.latest ? (legacyTraversal ? `row_number() OVER (
           PARTITION BY i.person_id
-          ORDER BY coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end) DESC NULLS LAST,
+          ORDER BY date_trunc('milliseconds', coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end)) DESC NULLS LAST,
             coalesce(r.version, 1) DESC, i.id ASC
         ) AS rank` : `row_number() OVER (
           PARTITION BY i.person_id
           ORDER BY i.window_end DESC NULLS LAST,
-            coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end) DESC NULLS LAST,
+            date_trunc('milliseconds', coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end)) DESC NULLS LAST,
             coalesce(r.version, 1) DESC, i.id ASC
         ) AS rank`) : "1 AS rank"}
       FROM work_activity_intervals i

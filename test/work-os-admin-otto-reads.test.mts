@@ -1015,6 +1015,60 @@ test("recap_history_orders_by_recap_recency_and_pages_contiguously", async () =>
   } finally { await f.close(); }
 });
 
+test("lazy_recap_snapshot_does_not_repeat_across_a_page_boundary", async () => {
+  const f = await fixture();
+  try {
+    await seedPerson(f.db, { id: personB, name: "Maria Chen" });
+    const base = Date.parse("2026-10-01T00:00:00.000Z");
+    const windowEnd = "2026-10-01T06:00:00.123456Z";
+    const windowStart = "2026-10-01T05:30:00.123456Z";
+    // Forty-nine newer snapshots, then a snapshot-less interval at the page
+    // boundary, then one older snapshot.
+    for (let index = 0; index < 49; index += 1) {
+      await seedReviewedInterval(f.db, {
+        personId: personB,
+        reviewedAt: new Date(base + (11 + index) * 3_600_000).toISOString(),
+        windowStart,
+        windowEnd,
+        headline: `Newer ${index}`,
+      });
+    }
+    const lazyReviewedAt = new Date(base + 10 * 3_600_000).toISOString().replace(".000Z", ".123456Z");
+    const lazy = await seedReviewedInterval(f.db, {
+      personId: personB,
+      reviewedAt: lazyReviewedAt,
+      windowStart,
+      windowEnd,
+      headline: "Lazy boundary",
+      withReview: false,
+    });
+    const older = await seedReviewedInterval(f.db, {
+      personId: personB,
+      reviewedAt: new Date(base + 9 * 3_600_000).toISOString(),
+      windowStart,
+      windowEnd,
+      headline: "Older",
+    });
+    const service = await reads();
+    const windows = service.adminRecordWindows(
+      [{ id: personB, displayName: "Maria Chen", active: true, timezone: "UTC" }],
+      { from: "2026-10-01", through: "2026-10-31" },
+      fixedNow,
+    );
+    const first = await service.listAdminOttoRecaps(adminAccess, { windows, latest: false });
+    assert.equal(first.items.length, 50);
+    assert.equal(first.items.at(-1)?.intervalId, lazy, "the snapshot-less interval is the page boundary");
+    assert.ok(first.nextCursor);
+    const second = await service.listAdminOttoRecaps(adminAccess, {
+      windows, latest: false, cursor: first.nextCursor!,
+    });
+    assert.deepEqual(second.items.map((recap: { intervalId: string }) => recap.intervalId), [older],
+      "the boundary interval is not repeated after its lazy snapshot is created");
+    assert.equal(second.nextCursor, null);
+    assert.equal(new Set([...first.items, ...second.items].map((recap: { intervalId: string }) => recap.intervalId)).size, 51);
+  } finally { await f.close(); }
+});
+
 test("latest_recap_pages_terminate_on_the_final_page", async () => {
   const f = await fixture();
   try {

@@ -114,6 +114,24 @@ function encodeLegacyCursor(sequence: string | number | bigint): string {
 
 const MAX_CURSOR_LENGTH = 256;
 
+const CURSOR_INSTANT = /^(\d{4})-(\d{2})-(\d{2})[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}(?::?\d{2})?)?$/;
+
+/** Timestamp text must be a real calendar instant, not a value JavaScript
+ * normalizes (for example, February 30). Postgres rejects invalid calendar
+ * dates, so keeping this check here returns a 400 instead of a database 500. */
+function validCursorInstant(value: unknown): value is string {
+  if (typeof value !== "string") return false;
+  const match = CURSOR_INSTANT.exec(value);
+  if (!match) return false;
+  const year = Number(match[1]);
+  const month = Number(match[2]);
+  const day = Number(match[3]);
+  if (month < 1 || month > 12 || day < 1) return false;
+  const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0);
+  const daysInMonth = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][month - 1]!;
+  return day <= daysInMonth && Number.isFinite(Date.parse(value));
+}
+
 function decodeCursor(value: string | undefined): InboxCursor | null {
   if (value === undefined) return null;
   if (!value || value.length > MAX_CURSOR_LENGTH) {
@@ -124,7 +142,7 @@ function decodeCursor(value: string | undefined): InboxCursor | null {
     if ((parsed.v !== 1 && parsed.v !== 2) || typeof parsed.s !== "string" || !/^\d+$/.test(parsed.s)) {
       throw new WorkOsValidationError("cursor is invalid");
     }
-    if (parsed.v === 2 && (typeof parsed.t !== "string" || !Number.isFinite(Date.parse(parsed.t)))) {
+    if (parsed.v === 2 && !validCursorInstant(parsed.t)) {
       throw new WorkOsValidationError("cursor is invalid");
     }
     const sequence = BigInt(parsed.s);
