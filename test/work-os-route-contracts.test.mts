@@ -178,7 +178,7 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   assert.match(outstandingEod, /listOutstandingEods/);
   assert.match(outstandingEod, /days must be between 1 and 31/);
   assert.match(eodService, /scheduledDay/, "a scheduled person's day off is never an EOD debt");
-  assert.match(workdayService, /isScheduledWorkday\(access, context\.shiftDate\)/, "the workday cannot seed a plan on a day off");
+  assert.match(workdayService, /isScheduledWorkday\(access, context\.shiftDate, rules\)/, "the workday cannot seed a plan on a day off");
   const adminInsightsSource = await source("src/lib/work-os-admin-insights.ts");
   assert.match(adminInsightsSource, /workdayDates\(current\.from/, "insight charts skip weekend dates");
   assert.match(adminInsightsSource, /peopleSeries/, "the admin payload carries per-person day facts");
@@ -450,6 +450,22 @@ test("web Insights follows the selected through date", async () => {
   assert.match(insights, /setThrough\(\(current\) => current \|\| day\.data!\.shiftDate\)/);
   assert.match(insights, /"employee-insights", range, through/);
   assert.match(insights, /through=\$\{encodeURIComponent\(through\)\}/);
+});
+
+test("auth reuses the embedded organization for flags and ownership", async () => {
+  const api = await source("src/lib/work-os-api.ts");
+  assert.match(api, /organization:work_organizations\(name,feature_flags,legacy_owner_id,created_by\)/);
+  assert.match(api, /const embedded = embeddedOrganization\(membership\.organization\)/);
+  assert.match(api, /if \(embedded\) \{\s*organization = embedded;/);
+});
+
+test("web Today uses the bounded Insights summary under its own cache key", async () => {
+  const today = await source("src/modules/work-os/employee/EmployeeToday.tsx");
+  assert.match(today, /"employee-insights", "summary", "7d"/, "Today must not share the full report cache key");
+  assert.match(today, /range=7d&summary=1&through=/, "Today requests the bounded summary payload");
+  assert.doesNotMatch(today, /"employee-insights", "7d"/, "the full 7-day report key belongs to Insights only");
+  const dayHook = await source("src/modules/work-os/employee/useEmployeeDay.ts");
+  assert.match(dayHook, /setQueryData\(\["work-os", "my-day"\], freshDay\)/, "explicit sync seeds the day cache from its fresh response");
 });
 
 test("web Review prepares structured EODs and keeps the outstanding history", async () => {

@@ -10,7 +10,7 @@ type Row = Record<string, any>;
  * predicate used by management lists is not a personal-work predicate. */
 export async function loadEmployeeWorkspaceTasks(
   access: WorkOsAccess, niftyMemberId: string | null, from: string, through: string,
-  opts: { completedOnly?: boolean } = {},
+  opts: { completedOnly?: boolean; compactProjection?: boolean } = {},
 ) {
   const ownerId = workOsOrganizationOwnerId(access);
   const selected = await getPool().query<{ id: string }>(`
@@ -65,10 +65,16 @@ export async function loadEmployeeWorkspaceTasks(
     ) select id from family order by id
   `, [access.organizationId, ownerId, access.personId, niftyMemberId?.trim() || null, from, through, opts.completedOnly === true]);
   const rows: Row[] = [];
+  // The compact dashboard projection never exposes descriptions or raw provider
+  // records, so avoid transferring them from Postgres. Full/detail pages keep
+  // the complete row.
+  const columns = opts.compactProjection
+    ? "id,provider,provider_task_id,title,completed,completed_at,status,workflow_status,due_date,priority,parent_task_id,parent_provider_task_id,project_id,provider_project_id,assigned_by_person_id,provider_created_at,provider_updated_at,created_at,updated_at,assignee_person_ids,assignee_provider_ids,raw,project:work_projects(id,name,provider_project_id)"
+    : "*,project:work_projects(id,name,provider_project_id)";
   // Bound parameter lists, not completeness. Every selected ID is fetched.
   for (let offset = 0; offset < selected.rows.length; offset += 500) {
     const result = await createAdminClient().from("work_tasks")
-      .select("*,project:work_projects(id,name,provider_project_id)")
+      .select(columns)
       .eq("organization_id", access.organizationId).eq("user_id", ownerId)
       .not("status", "in", "(archived,deleted)")
       .in("id", selected.rows.slice(offset, offset + 500).map((row) => row.id));
@@ -105,7 +111,8 @@ export function employeeWorkspaceTasksForDay(
 export async function loadEmployeeWorkspaceEvents(access: WorkOsAccess, tasks: Row[], from: string, through: string) {
   const events: Row[] = [];
   for (let offset = 0; offset < tasks.length; offset += 500) {
-    const result = await createAdminClient().from("work_task_day_events").select("*")
+    const result = await createAdminClient().from("work_task_day_events")
+      .select("id,person_id,task_id,local_date,event_type,exact_at,observed_at,task_snapshot")
       .eq("organization_id", access.organizationId).gte("local_date", from).lte("local_date", through)
       .in("task_id", tasks.slice(offset, offset + 500).map((task) => task.id))
       .order("observed_at", { ascending: true }).order("id", { ascending: true });

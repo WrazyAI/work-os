@@ -168,13 +168,24 @@ async function resolveDesktopContext(authorization: string) {
   };
 }
 
+interface EmbeddedOrganization {
+  name?: unknown;
+  feature_flags?: unknown;
+  legacy_owner_id?: unknown;
+  created_by?: unknown;
+}
+
 interface WorkOsMembershipRow extends WorkOsMembershipCandidate {
-  organization?: { name?: unknown } | Array<{ name?: unknown }> | null;
+  organization?: EmbeddedOrganization | EmbeddedOrganization[] | null;
+}
+
+function embeddedOrganization(value: WorkOsMembershipRow["organization"]): EmbeddedOrganization | null {
+  const row = Array.isArray(value) ? value[0] : value;
+  return row && typeof row === "object" ? row as EmbeddedOrganization : null;
 }
 
 function embeddedOrganizationName(value: WorkOsMembershipRow["organization"]): string | null {
-  const row = Array.isArray(value) ? value[0] : value;
-  const name = row && typeof row === "object" ? row.name : null;
+  const name = embeddedOrganization(value)?.name;
   return typeof name === "string" && name.trim() ? name : null;
 }
 
@@ -182,7 +193,7 @@ function embeddedOrganizationName(value: WorkOsMembershipRow["organization"]): s
 async function loadWorkOsMemberships(userId: string): Promise<WorkOsMembershipRow[]> {
   const { data, error } = await createAdminClient()
     .from("work_org_members")
-    .select("id, organization_id, role, person_id, feature_flags, created_at, organization:work_organizations(name)")
+    .select("id, organization_id, role, person_id, feature_flags, created_at, organization:work_organizations(name,feature_flags,legacy_owner_id,created_by)")
     .eq("user_id", userId)
     .eq("active", true);
   if (error) {
@@ -342,12 +353,21 @@ async function resolveWorkOsAccess(options: WorkOsAccessOptions = {}): Promise<W
 
   const membership = selection.membership;
   const role = membership.role as WorkOsOrgRole;
-  const { data: organization, error: organizationError } = await createAdminClient()
-    .from("work_organizations")
-    .select("name, feature_flags, legacy_owner_id, created_by")
-    .eq("id", membership.organization_id)
-    .single();
-  if (organizationError) throw new Error(`load Work OS feature flags: ${organizationError.message}`);
+  // The membership read already embeds the selected organization, including
+  // its feature flags and owner. Reuse it instead of a second round trip.
+  const embedded = embeddedOrganization(membership.organization);
+  let organization: EmbeddedOrganization;
+  if (embedded) {
+    organization = embedded;
+  } else {
+    const { data, error: organizationError } = await createAdminClient()
+      .from("work_organizations")
+      .select("name, feature_flags, legacy_owner_id, created_by")
+      .eq("id", membership.organization_id)
+      .single();
+    if (organizationError) throw new Error(`load Work OS feature flags: ${organizationError.message}`);
+    organization = data as EmbeddedOrganization;
+  }
   const featureFlags = {
     ...((organization.feature_flags ?? {}) as Record<string, boolean>),
     ...((membership.feature_flags ?? {}) as Record<string, boolean>),
