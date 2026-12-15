@@ -1,4 +1,5 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
+import { useUpNext } from "./useUpNext";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
@@ -4190,6 +4191,15 @@ export default function App() {
     return flight;
   }, [completingTaskIds, leavingTaskIds]);
   const dashboardGridRef = useRef<HTMLDivElement | null>(null);
+  const upNext = useUpNext({
+    personId: visibleDay?.access?.personId ?? "",
+    organizationId: visibleDay?.access?.organizationId ?? "",
+    date: visibleDay?.shiftDate ?? "",
+    revision: `${visibleDay?.plan?.id ?? ""}:${visibleDay?.plan?.revision ?? 0}:${visibleDay?.plan?.updated_at ?? ""}`,
+    tasks: visibleDay?.tasks ?? [],
+    refresh: visibleDay?.at,
+    enabled: !!visibleDay?.access && !adminShellActive && !syncBypass && (view === "day" || view === "tasks"),
+  });
   useListShift(dashboardGridRef);
   const openTasks = visibleTodayTasks.filter((task) => !task.completed);
   const reviewDay = eodDate ? reportDayQuery.data ?? null : visibleDay;
@@ -6151,6 +6161,7 @@ export default function App() {
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
       {!worktivityPending && worktivityControlPhase && <WorktivityControlNotice state={{ status: "starting", phase: worktivityControlPhase }} />}
       {view === "day" && (!visibleDay ? <DashboardSkeleton /> : !active ? <OffShiftDashboard
+        upNext={upNext}
         onStatusTask={setTaskStatus}
         onAssignTask={(task) => void openTaskDetails(task)}
         onEditTask={editTask}
@@ -6178,6 +6189,7 @@ export default function App() {
         onRetryPendingTask={retryPendingTask}
         onDismissPendingTask={dismissPendingTask}
       /> : <ActiveWorkdayDashboard
+        upNext={upNext}
         onStatusTask={setTaskStatus}
         onAssignTask={(task) => void openTaskDetails(task)}
         onEditTask={editTask}
@@ -6273,6 +6285,7 @@ export default function App() {
         kpiStrip={<KpiStrip scheduledCount={visibleTodayTasks.length} yesterdayDueCount={yesterdayDueTasks.length} completedCount={todayCompletedCount} onScheduled={() => { setTaskView("today"); setView("tasks"); }} onYesterday={() => { setCarryOverOpen(true); setView("tasks"); }} onCompleted={() => { setTaskView("completed"); setView("tasks"); }} />}
       />)}
       {view === "tasks" && <TasksWorkspace
+        upNext={upNext}
         currentDate={visibleDay?.shiftDate ?? ""}
         historyDate={planHistoryDate}
         backlog={backlogQuery.data ?? null}

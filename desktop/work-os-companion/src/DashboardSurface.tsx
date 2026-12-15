@@ -16,6 +16,7 @@ import worktivityMark from "./worktivity-mark.png";
 export type DashboardTaskView = "today" | "unfinished" | "completed";
 
 export interface DashboardSurfaceActions {
+  upNext?: import("./useUpNext").UpNextController;
   onEditTask?: (task: TaskRow) => void;
   onArchiveTask?: (task: TaskRow) => void;
   onDeleteTask?: (task: TaskRow) => void;
