@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import {act} from "react";
+import {act, StrictMode} from "react";
 import {createRoot} from "react-dom/client";
 import {it,expect,vi,beforeEach,afterEach} from "vitest";
 import {useUpNext,type UpNextController} from "./useUpNext";
@@ -7,8 +7,8 @@ import type {TaskRow} from "./taskWorkspace";
 const request=vi.hoisted(()=>vi.fn());
 vi.mock("./api",()=>({apiRequest:request}));
 const a={id:"a",title:"private title",assignee_person_ids:["me"]};
-const b={...a,id:"b"};
-const response={date:"today",choice:{taskId:"b",reason:"Due today."}};
+const b={...a,id:"b",due_date:"today"};
+const response={date:"today",choice:{taskId:"b",reason:"Due today.",evidence:"due"}};
 let state:UpNextController;
 let root:ReturnType<typeof createRoot>;
 function Test({personId,tasks,revision}:{personId:string;tasks:TaskRow[];revision:number}){
@@ -60,4 +60,15 @@ it("dismissal lasts through reloads and an edited plan cannot reselect the exclu
   await mount([a,b],"me",2);
   expect(state.task).toBeNull();
   expect(request).toHaveBeenCalledTimes(2);
+});
+it("deduplicates the same request during a strict remount",async()=>{
+  await act(async()=>root.render(<StrictMode><Test tasks={[a,b]} personId="me" revision={1}/></StrictMode>));
+  expect(request).toHaveBeenCalledTimes(1);
+});
+it("drops stale evidence after a due date changes",async()=>{
+  await mount([a,{...b,due_date:"today"}]);
+  expect(state.task?.id).toBe("b");
+  request.mockResolvedValue({date:"today",choice:null});
+  await mount([a,{...b,due_date:"tomorrow"}]);
+  expect(state.task).toBeNull();
 });

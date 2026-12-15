@@ -1,6 +1,18 @@
 import type { TaskRow } from "./taskWorkspace";
 
-export type Choice = { taskId: string; reason: string };
+export type Choice = { taskId: string; reason: string; evidence: "due" | "overdue" | "progress" | "priority" | "plan" };
+export function stillRelevant(task: TaskRow, choice: Choice, date: string) {
+  if (task.blocked || task.blocked_reason || task.dayDisposition === "deferred" || task.workflow_status === "waiting") return false;
+  const due = String(task.due_date ?? "").slice(0, 10);
+  switch (choice.evidence) {
+    case "due": return due === date;
+    case "overdue": return !!due && due < date;
+    case "progress": return task.workflow_status === "in_progress";
+    case "priority": return ["high", "urgent"].includes(task.priority);
+    case "plan": return true; // Changes to the plan invalidate the entire choice.
+    default: return false;
+  }
+}
 export type Selection = {
   date: string;
   pin?: string;

@@ -1,13 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, Pencil, Plus, RefreshCw, Target, X } from "lucide-react";
+import { Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, Pencil, Pin, RefreshCw, Target, X } from "lucide-react";
 import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
 import { dashboardRemainingLabel, type WorkdayDashboardModel } from "./dashboardModel";
 import type { DashboardWeekData } from "./types";
 import { MascotPet } from "./MascotPet";
-import { ProgressRing } from "./ProgressRing";
 import { FadeArc } from "./LoadingUi";
-import { OverflowPanText } from "./OverflowPan";
 import { safeTaskText, subtaskProgress, taskState, type TaskRow } from "./taskWorkspace";
 import { EllipsisMenu, TaskActionMenuItems } from "./taskSurfaces";
 import { hasTaskMenu, taskCheckboxEnabled } from "./taskActions";
@@ -162,7 +160,9 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
   const progress = subtaskProgress(task);
   const due = typeof task.due_date === "string" && /^\d{4}-\d{2}-\d{2}/.test(task.due_date) ? task.due_date.slice(0, 10) : null;
   const dueLabel = due ? due === currentDate ? "Today" : formatWorkOsDate(due) : "No date";
-  const stateLabel = task.completed ? "Done" : state === "overdue" ? "Overdue" : "Open";
+  const stateLabel = task.blocked || task.blocked_reason ? "Blocked" : task.workflow_status === "in_progress" ? "In progress" : state === "overdue" ? "Overdue" : "";
+  const next = actions.upNext;
+  const pinned = next?.source === "pin" && next.task?.id === task.id;
   const project = typeof task.project?.name === "string" ? task.project.name : null;
   const priority = task.priority ? `${String(task.priority).replace(/^./, (value) => value.toUpperCase())} priority` : null;
   const subtitle = [project, priority].filter(Boolean).join(" · ");
@@ -170,23 +170,49 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
     <button type="button" className={`dashboard-task-check${task.completed || flight === "leaving" ? " is-complete" : ""}${flight === "completing" ? " is-completing" : ""}`} disabled={!!pending || !!flight || !taskCheckboxEnabled(task)} aria-busy={flight === "completing"} aria-label={flight === "completing" ? `Completing ${title}` : task.completed ? `Reopen ${title}` : `Complete ${title}`} onClick={() => { if (!pending && !flight) onToggleTask(task, !task.completed); }}>
       {pending === "syncing" || flight === "completing" ? <FadeArc size={13} /> : task.completed || flight === "leaving" ? <Check size={15} aria-hidden="true" /> : null}
     </button>
-    <button type="button" className="dashboard-task-row-copy" disabled={!!pending || !!flight} onClick={() => onOpenTask(task)}>
+    <button type="button" className="dashboard-task-row-copy" title={subtitle || undefined} disabled={!!pending || !!flight} onClick={() => onOpenTask(task)}>
       <strong>{title}</strong>
-      {subtitle ? <span>{subtitle}</span> : null}
+      {stateLabel && <span>{stateLabel}</span>}
     </button>
-    <span className="dashboard-task-row-progress">{progress.total > 0 ? <ProgressRing completed={progress.completed} total={progress.total} size={24} stroke={3} label="subtasks" /> : null}</span>
+    <span className="dashboard-task-row-progress">{progress.total > 0 ? <span title="Subtasks">{progress.completed}/{progress.total}</span> : null}</span>
     <span className={`dashboard-task-row-due${state === "overdue" ? " is-overdue" : ""}`}>{dueLabel}</span>
-    <span className={`dashboard-task-pill is-${state}`}>{stateLabel}</span>
     <div className="dashboard-task-row-actions">
+      {next?.canPin(task) && <button type="button" className="day-pin" aria-pressed={pinned} disabled={!!flight}
+        title={pinned ? "Unpin" : "Pin to Up next"} aria-label={`${pinned ? "Unpin" : "Pin"} ${title}`}
+        onClick={event => {
+          const shell = event.currentTarget.closest("main");
+          if (pinned) next.unpin(); else next.pin(task);
+          requestAnimationFrame(() => shell?.querySelector<HTMLElement>(pinned ? '.work-queue-tabs .active, .work-queue-header button' : '.up-next .day-pin')?.focus());
+        }}><Pin size={15} fill={pinned ? "currentColor" : "none"} /></button>}
       {pending === "failed" && <span className="dashboard-pending-actions"><button type="button" title={task.pending_error || "Retry adding task"} aria-label={`Retry adding ${title}`} onClick={() => onRetryPendingTask?.(task)}><RefreshCw size={13} /></button><button type="button" aria-label={`Dismiss ${title}`} onClick={() => onDismissPendingTask?.(task)}><Check size={12} /></button></span>}
       {!pending && hasTaskMenu(task, currentDate) && <div className={`dashboard-task-menu ${menuOpen ? "open" : ""}`}><EllipsisMenu open={menuOpen} label={`Actions for ${title}`} disabled={busy || !!flight} onToggle={() => setMenuOpen((value) => !value)} onClose={() => setMenuOpen(false)}><TaskActionMenuItems task={task} currentDate={currentDate} busy={busy} onStatus={(status) => actions.onStatusTask?.(task, status)} onComplete={(completed) => onToggleTask(task, completed)} onEdit={() => actions.onEditTask?.(task)} onAssign={actions.onAssignTask ? () => actions.onAssignTask?.(task) : undefined} onArchive={() => actions.onArchiveTask?.(task)} onDelete={() => actions.onDeleteTask?.(task)} onClose={() => setMenuOpen(false)} /></EllipsisMenu></div>}
     </div>
     <span className="dashboard-task-row-meta">
       {progress.total > 0 ? <span>{progress.completed}/{progress.total} subtasks</span> : null}
       <span>Due {dueLabel}</span>
-      <span className={state === "overdue" ? "is-overdue" : undefined}>{stateLabel}</span>
     </span>
   </article>;
+}
+
+export function previewRows(tasks: TaskRow[], liftedId: string | null) {
+  return tasks.filter(task => !task.completed && (!liftedId || task.id !== liftedId)).slice(0, 5);
+}
+
+function UpNextRow({ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask, hasTasks }: Omit<Parameters<typeof DashboardTaskRow>[0], "task"> & { hasTasks: boolean }) {
+  const next = actions.upNext;
+  if (!next) return null;
+  if (next.status === "error") return <div className="day-hint" role="status">Couldn’t load Up next. <button onClick={next.retry}>Retry</button></div>;
+  if (next.status === "loading") return <div className="day-hint" role="status">Loading Up next…</div>;
+  if (!next.task) return hasTasks ? <p className="day-hint"><Pin size={14} /> Pin a task to put it up next.</p> : null;
+  return <section className="up-next" aria-label="Up next">
+    <header><strong>Up next</strong><span>{next.source === "pin" ? "Pinned by you" : "Suggested by Otto"}</span></header>
+    <DashboardTaskRow task={next.task} {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} />
+    {next.source === "otto" && <footer>{next.reason}<button type="button" onClick={event => {
+      const shell = event.currentTarget.closest("main");
+      next.dismiss();
+      requestAnimationFrame(() => shell?.querySelector<HTMLElement>('.work-queue-tabs .active, .work-queue-header button')?.focus());
+    }}>Dismiss</button></footer>}
+  </section>;
 }
 
 function DashboardTaskQueue({ tasks, currentDate, emptyTitle, emptyBody, busy, taskFlight, onOpenTask, onToggleTask, onRetryPendingTask, onDismissPendingTask, actions }: {
@@ -202,7 +228,8 @@ function DashboardTaskQueue({ tasks, currentDate, emptyTitle, emptyBody, busy, t
   onRetryPendingTask?: (task: TaskRow) => void;
   onDismissPendingTask?: (task: TaskRow) => void;
 }) {
-  const openTasks = tasks.filter((task) => task.completed !== true).slice(0, 5);
+  const openTasks = previewRows(tasks, actions.upNext?.task?.id);
+  if (!openTasks.length && tasks.some(t => !t.completed && t.id === actions.upNext?.task?.id)) return <p className="day-hint">Your only open task here is up next.</p>;
   return openTasks.length
     ? <div className="dashboard-task-queue">{openTasks.map((task) => <DashboardTaskRow actions={actions} key={String(task.provider_task_id ?? task.id)} task={task} currentDate={currentDate} busy={busy} taskFlight={taskFlight} onOpenTask={onOpenTask} onToggleTask={onToggleTask} onRetryPendingTask={onRetryPendingTask} onDismissPendingTask={onDismissPendingTask} />)}</div>
     : <div className="dashboard-empty-state"><span className="dashboard-empty-icon"><CheckCircle2 size={18} /></span><strong>{emptyTitle}</strong><p>{emptyBody}</p></div>;
@@ -347,7 +374,7 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
   }, [open]);
   const active = model.state === "active" || model.state === "paused" || model.state === "observed";
   return <>
-    <section className="workday-band" onClick={(event) => { if (!(event.target as Element).closest("button, a, input, select, textarea")) setOpen(true); }}>
+    <section className="workday-band" onClick={(event) => { if (!(event.target as Element).closest("button, a, input, select, textarea, summary, details")) setOpen(true); }}>
       {children}
       <button ref={trigger} type="button" className="workday-details-trigger" aria-label="Open workday details" aria-haspopup="dialog" onClick={() => setOpen(true)}>Workday details <ChevronRight size={14} aria-hidden="true" /></button>
     </section>
@@ -391,6 +418,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
       : "Shape the agenda now, then clock in with Worktivity from the Windows Companion when you are ready.";
   const degraded = model.stateTone === "warning" || model.stateTone === "danger";
   return <main className="dashboard-shell off-shift-dashboard">
+    <div className="day-context">
     <WorkdayBand model={model} currentDate={currentDate}>
       <div className="workday-band-status">
         <MascotPet className="dashboard-otto-band" workday="off-shift" />
@@ -419,16 +447,17 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
           {scheduleKnown && <small className="band-window-range">{formatWorkOsTime(model.schedule.startsAt ?? undefined, model.schedule.timezone ?? undefined)} – {formatWorkOsTime(model.schedule.endsAt ?? undefined, model.schedule.timezone ?? undefined)}</small>}
         </div>
       </div>}
+      <details className="day-overview"><summary>Day overview</summary>
       <div className="workday-band-facts" aria-label="Workday counts">
         <BandFact value={model.metrics.planned} label="planned" detail="on today’s list" review="Review today’s tasks" onClick={() => onOpenTasks("today")} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
         <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={() => onOpenTasks("unfinished")} />
         <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
-      </div>
+      </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
-        <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Focus</span>
+        <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</span>
         <button type="button" className="day-focus-copy" onClick={onOpenFocus} title="Edit today’s focus">
-          <OverflowPanText className="agenda-strip-focus-scroll" lineClassName="agenda-strip-text">{model.focus.text}</OverflowPanText>
+          <span>{model.focus.text}</span>
           <Pencil size={12} aria-hidden="true" />
         </button>
         <small className="day-focus-source">{model.focus.source}{nextCheckIn ? <DashboardHelp label="Next check-in details">Next check-in {nextCheckIn}{nextCheckInRequired ? " (required)" : ""}</DashboardHelp> : null}</small>
@@ -438,13 +467,18 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         {goalSaveState !== "saved" && <small className="dashboard-save-warning"><RefreshCw size={12} aria-hidden="true" /> Focus changes are {goalSaveState === "saving" ? "saving" : "waiting to retry"}.</small>}
       </footer>}
     </WorkdayBand>
+    <details className="day-week"><summary>This week</summary>
+      <DashboardMargin week={week} weekLoading={weekLoading} weekError={weekError} currentDate={currentDate} />
+    </details>
+    </div>
 
     <div className="dashboard-body">
+      <UpNextRow {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} hasTasks={tasks.some(t => !t.completed)} />
       <section className="dashboard-panel work-queue-panel" aria-label="Work queue">
         <header className="work-queue-header is-static">
           <h3>First moves</h3>
           <div className="work-queue-actions">
-            <button className="dashboard-inline-link" onClick={() => onOpenTasks("today")}>Open Tasks <ChevronRight size={14} aria-hidden="true" /></button>
+            <button className="dashboard-inline-link" onClick={() => onOpenTasks("today")}>View all tasks <ChevronRight size={14} aria-hidden="true" /></button>
           </div>
         </header>
         <div className="work-queue-list">
@@ -453,10 +487,9 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <footer className="dashboard-panel-footer">
           <span className={`dashboard-sync-chip ${syncClass(model.sync.tone)}`}><i />{model.sync.label}</span>
           <small>{model.sync.detail}</small>
-          <span className="work-queue-showing">Showing {Math.min(5, openCount)} of {openCount} open</span>
+          <span className="work-queue-showing">Showing {previewRows(tasks, actions.upNext?.task?.id).length} of {openCount} open</span>
         </footer>
       </section>
-      <DashboardMargin week={week} weekLoading={weekLoading} weekError={weekError} currentDate={currentDate} />
     </div>
   </main>;
 }
@@ -491,6 +524,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
   // earns a place when the provider state is not confirmed.
   const confirmed = model.stateTone === "signal";
   return <main className="dashboard-shell active-dashboard">
+    <div className="day-context">
     <WorkdayBand model={model} currentDate={currentDate} observedOnly={observedOnly}>
       <div className="workday-band-status">
         <MascotPet className="dashboard-otto-band" workday={observedOnly ? model.attendance?.state === "paused" ? "paused" : model.attendance?.state === "active" ? "active" : "off-shift" : model.state === "paused" ? "paused" : "active"} />
@@ -515,16 +549,17 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
           <strong>{dashboardRemainingLabel(model).replace(" remaining", "")}</strong>
         </div>}
       </div>
+      <details className="day-overview"><summary>Day overview</summary>
       <div className="workday-band-facts" aria-label="Workday counts">
         <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
         <BandFact value={model.metrics.open} label="open today" detail="attributed to today" review="Review open tasks for today" onClick={() => onOpenTasks("today")} />
         <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={() => onOpenTasks("unfinished")} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
-      </div>
+      </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
-        <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Focus</span>
+        <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</span>
         <button type="button" className="day-focus-copy" onClick={onOpenFocus} title="Edit today’s focus">
-          <OverflowPanText className="agenda-strip-focus-scroll" lineClassName="agenda-strip-text">{model.focus.text}</OverflowPanText>
+          <span>{model.focus.text}</span>
           <Pencil size={12} aria-hidden="true" />
         </button>
         <small className="day-focus-source">{model.focus.source}{nextCheckIn ? <DashboardHelp label="Next check-in details">Next check-in {nextCheckIn}{nextCheckInRequired ? " (required)" : ""}</DashboardHelp> : null}</small>
@@ -534,16 +569,21 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
         {goalSaveState !== "saved" && <button className="dashboard-save-warning" onClick={onRetryGoalSave}><RefreshCw size={12} aria-hidden="true" /> Retry focus save</button>}
       </footer>}
     </WorkdayBand>
+    <details className="day-week"><summary>This week</summary>
+      <DashboardMargin week={week} weekLoading={weekLoading} weekError={weekError} currentDate={currentDate} />
+    </details>
+    </div>
 
     <div className="dashboard-body">
+      <UpNextRow {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} hasTasks={tasks.some(t => !t.completed)} />
       <section className="dashboard-panel work-queue-panel" aria-label="Work queue">
         <header className="work-queue-header">
           <div className="work-queue-tabs" role="tablist" aria-label="Workday tasks">
             {tabs.map((item, index) => <button key={item.id} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`work-queue-tab-${item.id}`} aria-controls="work-queue-list" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)} onKeyDown={onTabKeyDown}>{item.label} <em>{item.count}{item.id !== "today" && backlogPaging?.hasMore ? " loaded" : ""}</em></button>)}
           </div>
           <div className="work-queue-actions">
-            <button className="dashboard-secondary-action" onClick={onAddTask}><Plus size={14} aria-hidden="true" /> Add task</button>
-            <button className="dashboard-inline-link" onClick={() => onOpenTasks(tab === "today" ? "today" : "unfinished")}>Full workspace <ChevronRight size={14} aria-hidden="true" /></button>
+            {model.metrics.overdue > 0 && <button className="day-overdue" onClick={() => onOpenTasks("unfinished")}>{model.metrics.overdue} overdue</button>}
+            <button className="dashboard-inline-link" onClick={() => onOpenTasks(tab === "today" ? "today" : "unfinished")}>View all tasks <ChevronRight size={14} aria-hidden="true" /></button>
             {tab !== "today" && carryOverTotals && carryOverTotals[tab === "previous" ? "yesterday" : "other"] > sourceTasks.length ? <small>{sourceTasks.length} of {carryOverTotals[tab === "previous" ? "yesterday" : "other"]} loaded</small> : null}
           </div>
         </header>
@@ -553,14 +593,13 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
         <footer className="dashboard-panel-footer">
           <span className={`dashboard-sync-chip ${syncClass(model.sync.tone)}`}><i />{model.sync.label}</span>
           <small>{model.sync.detail}</small>
-          <span className="work-queue-showing">Showing {Math.min(5, openInTab)} of {openInTab} open</span>
+          <span className="work-queue-showing">Showing {previewRows(sourceTasks, actions.upNext?.task?.id).length} of {openInTab} open</span>
           {tab !== "today" && backlogPaging?.hasMore && <>
             <small>{backlogPaging.loaded} of {backlogPaging.total} backlog tasks loaded</small>
             <button type="button" className="dashboard-inline-link" disabled={backlogPaging.loading} onClick={backlogPaging.onLoadMore}>{backlogPaging.loading ? "Loading…" : backlogPaging.error ? "Retry load more" : "Load more"}</button>
           </>}
         </footer>
       </section>
-      <DashboardMargin week={week} weekLoading={weekLoading} weekError={weekError} currentDate={currentDate} />
     </div>
   </main>;
 }

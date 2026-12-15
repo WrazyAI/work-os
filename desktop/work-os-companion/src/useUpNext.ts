@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { apiRequest } from "./api";
-import { canPinTask, readSelection, type Choice, type Selection } from "./upNext";
+import { canPinTask, readSelection, stillRelevant, type Choice, type Selection } from "./upNext";
 import type { TaskRow } from "./taskWorkspace";
 
 type UpNextInput = {
@@ -29,7 +29,7 @@ export function useUpNext({ personId, organizationId, date, revision, enabled, t
   const resolved = lookup?.key === lookupKey ? lookup : undefined;
   const row = pageTask ?? resolved?.task;
   const canPin = (task: TaskRow) => enabled && canPinTask(task, personId);
-  const eligible = row && canPin(row) && (data.pin || !(row.blocked || row.blocked_reason || row.dayDisposition === "deferred"));
+  const eligible = row && canPin(row) && (data.pin || (choice && stillRelevant(row, choice, date)));
   const task = enabled && eligible ? row : null;
   const retire = Boolean(enabled && row && !row.pending_status && !eligible);
 
@@ -64,9 +64,13 @@ export function useUpNext({ personId, organizationId, date, revision, enabled, t
       const commit = (answer: Choice | null) => {
         if (!stale) save({ ...data, revision, choice: answer && !data.excluded.includes(answer.taskId) ? answer : null });
       };
-      void apiRequest<{ date: string; choice: Choice | null }>("/api/work-os/me/up-next", {
-        method: "POST", body: JSON.stringify({ excludedIds: data.excluded }),
-      }, { organizationId }).then(result => commit(result.date === date ? result.choice : null)).catch(() => commit(null));
+      // A synchronous mount/cleanup cycle should not spend a model request.
+      queueMicrotask(() => {
+        if (stale) return;
+        void apiRequest<{ date: string; choice: Choice | null }>("/api/work-os/me/up-next", {
+          method: "POST", body: JSON.stringify({ excludedIds: data.excluded }),
+        }, { organizationId }).then(result => commit(result.date === date ? result.choice : null)).catch(() => commit(null));
+      });
     }
     return () => { stale = true; };
   // Page identity changes on background refresh. Only membership and eligibility

@@ -21,7 +21,7 @@ export function shortlist(input: DayInput): Candidate[] {
     if (typeof id !== "string" || !id || input.excludedIds.includes(id)
       || !Array.isArray(task.assignee_person_ids) || !task.assignee_person_ids.includes(input.personId)
       || task.parent_task_id || task.parent_provider_task_id || task.pending || task.completed
-      || task.blocked || task.dayDisposition === "deferred"
+      || task.blocked || task.blocked_reason || task.pending_status || task.dayDisposition === "deferred"
       || [task.status, task.workflow_status].some(value => /^(waiting|blocked|archived|deleted|completed|cancelled)$/i.test(String(value)))
       || (item && (item.disposition !== "selected" || item.blocker || item.completion_state === "completed"))) continue;
     const due = String(task.due_date || "9999-12-31").slice(0, 10);
@@ -45,7 +45,7 @@ export function validateChoice(raw: unknown, candidates: Candidate[]) {
   if (!raw || typeof raw !== "object" || !("taskId" in raw) || !("reason" in raw)) return null;
   const task = candidates.find(candidate => candidate.taskId === raw.taskId);
   const code = task?.evidence.find(value => value === raw.reason);
-  return task && code ? { taskId: task.taskId, reason: reasons[code] } : null;
+  return task && code ? { taskId: task.taskId, reason: reasons[code], evidence: code } : null;
 }
 
 export async function recommend(input: DayInput, ask: (prompt: string) => Promise<unknown>, reload: () => Promise<DayInput>) {

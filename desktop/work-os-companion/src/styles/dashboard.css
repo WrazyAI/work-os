@@ -1959,3 +1959,112 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
    and the scrolling record. */
 .task-focus-dialog > header { border-bottom: 0; }
 .task-focus-dialog footer { border-top: 0; }
+
+/* My Day: keep the task axis independent from the height of the workday. */
+.stage:has(> .dashboard-shell) .masthead > div:first-child {
+  display: flex; flex-direction: row-reverse; align-items: baseline; gap: 14px;
+}
+.stage:has(> .dashboard-shell) .masthead { margin-bottom: 24px; border: 0; padding-bottom: 0; }
+.stage:has(> .dashboard-shell) .masthead > div:first-child > p { font-size: 13px; font-weight: 450; letter-spacing: 0; text-transform: none; }
+.stage:has(> .dashboard-shell) .mast-actions > :is(.icon,.admin-switch-ghost) { border-color: transparent; background: transparent; box-shadow: none; }
+.mast-actions .day-add { display: inline-flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; }
+.dashboard-shell:is(.active-dashboard,.off-shift-dashboard) {
+  --day-rule: color-mix(in srgb, var(--dash-ink) 12%, transparent);
+  grid-template-columns: minmax(0,1fr) clamp(224px, 25vw, 316px);
+  align-items: start; gap: clamp(20px, 3vw, 44px);
+}
+.day-context { grid-column: 2; grid-row: 1; min-width: 0; padding-left: clamp(16px, 2.4vw, 32px); border-left: 1px solid var(--day-rule); }
+.dashboard-shell .dashboard-body { display: grid; grid-column: 1; grid-row: 1; grid-template-columns: minmax(0,1fr); gap: 18px; min-width: 0; }
+.dashboard-shell .work-queue-panel, .day-context .workday-band { border: 0; box-shadow: none; border-radius: 0; background: transparent; overflow: visible; padding: 0; }
+.day-context .workday-band { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
+.day-context .workday-band-status { display: contents; }
+.day-context .dashboard-otto-band { position: absolute; right: 0; top: 0; }
+.day-context .workday-band-state { padding-right: 40px; min-height: 36px; align-content: center; }
+.day-context .workday-band-actions { order: 2; flex-wrap: wrap; margin: 0; padding: 0; }
+.day-context .workday-band-actions button { flex: 1 1 auto; font-size: 12px; }
+.day-context .workday-band-actions .dashboard-icon-link { display: none; }
+.day-context .dashboard-danger-action { background: transparent; border-color: transparent; color: var(--dash-muted); }
+.day-context .dashboard-danger-action:hover { color: var(--dash-danger); background: var(--dash-inset); }
+.day-context .workday-band-instrument {
+  order: 1; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); grid-template-areas: 'timeline timeline' 'elapsed remaining';
+  padding: 0; gap: 10px 4px; border: none;
+}
+.day-context .workday-band-instrument.is-single, .day-context .workday-band-instrument:has(> .band-window) { display: flex; flex-direction: column; align-items: stretch; }
+.day-context .band-reading:first-child { grid-area: elapsed; }
+.day-context .band-reading.is-end { grid-area: remaining; }
+.day-context .band-reading strong { font-size: 18px; letter-spacing: -.02em; white-space: normal; line-height: 1.35; }
+.day-context .workday-band-instrument > .dashboard-pulse-timeline { grid-area: timeline; width: 100%; }
+.day-context .band-window { grid-template-columns: minmax(0, 1fr); }
+.day-context .dashboard-pulse-line { height: 20px; background: none; }
+.day-context .dashboard-pulse-line::before, .day-context .dashboard-pulse-line i {
+  content: ''; position: absolute; inset: 0; background: var(--dash-line-strong); border-radius: 0;
+  mask-image: repeating-linear-gradient(90deg, black 0 3px, transparent 3px 9px);
+}
+.day-context .dashboard-pulse-line i { background: var(--dash-signal-deep); }
+.day-context .dashboard-pulse-line b { display: none; }
+.day-context .workday-band-footer { order: 3; padding: 0; }
+.day-context .day-focus-strip { order: 4; display: flex; flex-direction: column; align-items: start; gap: 10px; margin-top: 6px; padding: 20px 0 4px; border-color: var(--day-rule); }
+.day-context .day-focus-kicker, .up-next header strong { font-size: 13px; color: var(--dash-signal-deep); font-weight: 600; text-transform: none; letter-spacing: 0; }
+.day-context .day-focus-copy { font-size: 15px; line-height: 1.55; letter-spacing: -.015em; font-weight: 500; white-space: normal; overflow-wrap: anywhere; align-items: baseline; }
+.day-context .day-focus-source { font-size: 12px; white-space: normal; }
+.day-context details { order: 5; min-width: 0; border-top: 1px solid var(--day-rule); }
+.day-context summary { display: flex; align-items: center; justify-content: space-between; cursor: pointer; min-height: 48px; color: var(--dash-muted); font-size: 13px; font-weight: 550; }
+.day-context summary::after { content: '+'; font-size: 16px; }
+.day-context details[open] > summary::after { content: '−'; }
+.day-context .workday-band-facts, .day-context .dashboard-margin { display: grid; grid-template-columns: minmax(0,1fr); padding: 0 0 12px; border: 0; }
+.day-context .band-fact { display: flex; align-items: center; justify-content: space-between; min-height: 36px; padding: 0 4px; border: none; }
+.day-context .band-fact-detail { display: none; }
+.day-context .band-fact-label { text-transform: none; font-size: 12px; letter-spacing: 0; font-weight: 450; }
+.day-context .band-fact-label::first-letter { text-transform: uppercase; }
+.day-context .band-fact strong { font-size: 15px; }
+.up-next { padding: 16px 18px 12px; background: var(--dash-card-solid); border-radius: 12px; min-width: 0; }
+.up-next header, .up-next footer, .day-hint { display: flex; align-items: center; gap: 10px; color: var(--dash-muted); font-size: 12px; line-height: 1.5; margin: 0; }
+.up-next header span { margin-left: auto; }
+.up-next footer { padding-left: 30px; }
+.up-next footer button,.day-hint button,.day-pin,.day-overdue { font: inherit; color: inherit; background: transparent; border: 0; cursor: pointer; padding: 0; min-height: 34px; }
+.up-next footer button { margin-left: auto; }
+.day-hint { min-height: 34px; }
+.dashboard-body .work-queue-header { padding: 0 0 6px; flex-wrap: wrap; gap: 6px; border-color: var(--day-rule); }
+.dashboard-body .work-queue-tabs { display: flex; gap: 16px; }
+.dashboard-body .work-queue-tabs button { padding: 0; font-weight: 500; font-size: 13px; min-height: 40px; }
+.dashboard-body .work-queue-tabs button.active::after { left: 0; right: 0; background: var(--dash-signal-deep); }
+.dashboard-body .work-queue-actions { flex-wrap: wrap; margin-left: auto; }
+.dashboard-body .day-overdue { font-size: 12px; color: var(--dash-danger); }
+.dashboard-body .work-queue-list,.dashboard-body .dashboard-panel-footer { padding-inline: 0; }
+.dashboard-body .dashboard-panel-footer { border-color: var(--day-rule); flex-wrap: wrap; }
+.dashboard-body .dashboard-task-row {
+  grid-template-columns: 22px minmax(0,1fr) auto auto auto;
+  grid-template-areas: 'check copy progress due actions'; gap: 8px; min-height: 62px; border-color: var(--day-rule);
+}
+.dashboard-body .dashboard-task-row-copy strong { display: block; overflow: visible; white-space: normal; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; font-weight: 470; }
+.up-next .dashboard-task-row { border: 0; padding-bottom: 4px; }
+.up-next .dashboard-task-row-copy strong { font-size: 17px; font-weight: 580; letter-spacing: -.025em; }
+.dashboard-body .dashboard-task-row-progress,.dashboard-body .dashboard-task-row-due { font-size: 12px; color: var(--dash-muted); text-align: right; }
+.dashboard-body .dashboard-task-row-due { min-width: 64px; }
+.dashboard-body .dashboard-task-row-due.is-overdue { color: var(--dash-danger); }
+.dashboard-body .dashboard-task-row-actions .ellipsis-button,.day-pin { display: grid; place-items: center; width: 34px; background: transparent; border: none; color: var(--dash-muted); border-radius: 6px; }
+.day-pin[aria-pressed=true],.day-pin:hover,.up-next footer button:hover,.day-hint button:hover { color: var(--dash-signal-deep); }
+.day-pin:hover { background: var(--dash-inset); }
+@media (max-width: 900px) {
+  .dashboard-body .dashboard-task-row { grid-template-columns: 22px minmax(0,1fr) auto; grid-template-areas: 'check copy actions' '. meta actions'; row-gap: 0; }
+  .up-next footer { padding: 0; }
+}
+@media (max-width: 840px) {
+  .dashboard-shell:is(.active-dashboard,.off-shift-dashboard) { display: flex; flex-direction: column; align-items: stretch; gap: 12px; }
+  .day-context,.day-context .workday-band { display: contents; }
+  .day-context .dashboard-otto-band { display: none; }
+  .day-context .workday-band-state { padding: 0; min-height: 0; }
+  .day-context .workday-band-instrument { gap: 6px; }
+  .day-context .dashboard-pulse-line { height: 10px; }
+  .day-context .band-reading { display: flex; gap: 8px; align-items: baseline; }
+  .day-context .band-reading.is-end { justify-content: end; }
+  .day-context .band-reading strong { font-size: 14px; }
+  .dashboard-shell .dashboard-body { order: 3; }
+  .stage:has(> .dashboard-shell) .masthead { flex-wrap: wrap; gap: 8px; margin-bottom: 18px; }
+  .stage:has(> .dashboard-shell) .masthead > div:first-child { justify-content: flex-end; flex: 1 1 auto; }
+  .stage:has(> .dashboard-shell) .mast-actions { width: auto; }
+  .dashboard-body .dashboard-task-row-meta { justify-content: flex-start; }
+  .dashboard-body .work-queue-tabs { gap: 10px; }
+  .dashboard-body .work-queue-actions { margin-left: 0; }
+  .day-context .workday-band-actions button,.day-pin,.dashboard-body .dashboard-task-row-actions .ellipsis-button { min-height: 40px; }
+}

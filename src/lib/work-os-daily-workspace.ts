@@ -356,6 +356,7 @@ export function compactWorkspaceTask(task: Json): Json {
   // Keep ownership IDs intact: capability evaluation must not depend on the
   // visible assignee preview. Identity objects, unlike IDs, can be large.
   row.assignee_person_ids = task.assignee_person_ids ?? [];
+  if (task.blocked || task.blocked_reason) row.blocked = true;
   if (Array.isArray(task.assignees)) row.assignees = task.assignees.slice(0, 8);
   if (Array.isArray(task.subtasks)) {
     row.subtasks = task.subtasks.slice(0, 8).map(compactWorkspaceTask);

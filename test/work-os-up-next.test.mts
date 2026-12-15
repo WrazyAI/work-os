@@ -21,7 +21,12 @@ test("only actionable assigned work survives before limiting, plan links first",
 test("model cannot invent tasks or evidence",()=>{
   const candidates = shortlist(input);
   for(const raw of [null,{taskId:"x",reason:"due"},{taskId:"a",reason:"plan"}]) assert.equal(validateChoice(raw,candidates),null);
-  assert.deepEqual(validateChoice({taskId:"a",reason:"due"},candidates),{taskId:"a",reason:"Due today."});
+  assert.deepEqual(validateChoice({taskId:"a",reason:"due"},candidates),{taskId:"a",reason:"Due today.",evidence:"due"});
+});
+test("a compact day keeps active blockers visible for a manual pin",async()=>{
+  const {compactWorkspaceTask}=await import("../src/lib/work-os-daily-workspace");
+  assert.equal(compactWorkspaceTask({...row,blocked:true}).blocked,true);
+  assert.deepEqual(shortlist({...input,tasks:[{...row,blocked_reason:"waiting"}]}),[]);
 });
 test("timeout, abstention and changed eligibility never surface a choice",async()=>{
   for(const ask of [async()=>{throw Error("timeout")},async()=>null,async()=>({taskId:"a",reason:"due"})]){
