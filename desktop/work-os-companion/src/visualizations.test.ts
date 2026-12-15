@@ -574,11 +574,14 @@ describe("operational visualizations", () => {
     // rendered by both the employee page and the administration shell.
     expect(settingsSections).toContain('className="settings-group"');
     expect(settingsSections).toContain('className="settings-group danger"');
-    // Four switches: start with Windows, automatic update checks, the
-    // hold-to-talk shortcut, and automatic page guides. Each one is a real
-    // registration, not a stored wish, so none of them can be a bare checkbox.
-    expect((settingsSections.match(/<SettingsSwitch/g) ?? []).length).toBe(4);
+    // Five switches: start with Windows, sound feedback, automatic update
+    // checks, the hold-to-talk shortcut, and automatic page guides. Each one
+    // is a real registration, not a stored wish, so none of them can be a bare
+    // checkbox.
+    expect((settingsSections.match(/<SettingsSwitch/g) ?? []).length).toBe(5);
     expect((app.match(/<SettingsSwitch/g) ?? []).length).toBe(0);
+    expect(settingsSections).toContain('label="Sound feedback"');
+    expect(settingsSections).toContain('aria-label="Preview sound feedback"');
     expect(settingsSections).toContain('title="Hold-to-talk (Ctrl + M)"');
     expect(settingsSections).toContain('title="Show page guides automatically"');
     expect(settingsSections).toContain('from "./SettingsSwitch"');
@@ -606,7 +609,8 @@ describe("operational visualizations", () => {
     expect(styles).toContain(".setting-copy");
     expect(styles).toContain(".setting-action");
     expect(styles).toContain(".setting-controls");
-    const controlStart = settingsSections.indexOf('className="setting-controls"');
+    const updateRowStart = settingsSections.indexOf('<Setting title="Desktop updates"');
+    const controlStart = settingsSections.indexOf('className="setting-controls"', updateRowStart);
     const updateRow = settingsSections.slice(controlStart, settingsSections.indexOf("</Setting>", controlStart));
     expect(updateRow).toContain("onCheckForUpdates");
     expect(updateRow).toContain("props.onOpenWhatsNew(props.installedVersion!)");

@@ -13,6 +13,7 @@ const PREVIEW_EVENTS = new Set([
   "work-os://otto-audio-grant", "work-os://otto-audio-deny", "work-os://otto-audio-release",
   // Follow changes carry only scope, mode, opaque person ids, and revision.
   "work-os://admin-otto-follow-changed",
+  "work-os://sound-feedback-setting",
   // View and conversation coordination carry only scoped modes,
   // epochs/revisions, opaque ids, and capability flags. Conversation content
   // stays server-side.

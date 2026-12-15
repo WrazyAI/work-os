@@ -42,6 +42,19 @@ voices in a 164px rail.
   a group that moves, or a group that arrives, cannot leave the film showing
   the wrong band or filming empty canvas.
 
+## Optional sound feedback
+
+Sound feedback is an optional, device-local acknowledgement in **General**,
+never the only signal of a state change. It is off by default; the employee can
+enable it and play an explicit preview. Use short, non-verbal, one-shot cues only
+after a task is confirmed, an approval is recorded, or a new assistant reply is
+received. Never cue a click, optimistic placeholder, queued or failed mutation,
+task reopen, restored history, or native OS notification. Create or resume
+browser audio only from a user gesture. Unsupported, suspended, blocked, or
+hidden audio fails silently with no stale playback after recovery; on-screen
+status and receipts remain authoritative. Sound does not depend on visual
+animation or `prefers-reduced-motion`.
+
 ## Settings as a category workspace
 
 Settings is a category workspace, not one long page. While Settings is on

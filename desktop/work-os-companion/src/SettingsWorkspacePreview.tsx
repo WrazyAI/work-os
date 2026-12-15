@@ -60,6 +60,9 @@ export default function SettingsWorkspacePreview() {
           onOpenProfile={() => undefined}
           autoStart
           onAutoStart={() => undefined}
+          soundFeedbackEnabled={false}
+          onSoundFeedback={() => undefined}
+          onPreviewSoundFeedback={() => undefined}
           voiceHotkeyEnabled
           voiceHotkeyError={null}
           onVoiceHotkey={() => undefined}

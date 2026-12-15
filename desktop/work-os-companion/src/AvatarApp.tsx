@@ -14,6 +14,7 @@ import { invoke, isTauri } from "@tauri-apps/api/core";
 import { Check, History, RotateCcw, SquarePen, X } from "lucide-react";
 import { isPermissionGranted, requestPermission, sendNotification } from "@tauri-apps/plugin-notification";
 import { secureState } from "./vault";
+import { shouldPlayRecordedOutcomeCue, useSoundFeedback } from "./soundFeedback";
 import { scheduleStartupFrame } from "./bootTrace";
 import { useAttendanceWatch } from "./useAttendanceWatch";
 import { useDayMonitor } from "./useDayMonitor";
@@ -1290,6 +1291,9 @@ export default function AvatarApp(): React.ReactElement {
   const thinking = thinkingTrace !== null;
   const [agendaReview, setAgendaReview] = useState<AgendaReview | null>(null);
   const [filing, setFiling] = useState(false);
+  const [soundFeedbackEnabled, setSoundFeedbackEnabled] = useState(false);
+  const soundFeedback = useSoundFeedback(soundFeedbackEnabled);
+  const soundSettingRevision = useRef(0);
   const debugScenario = useMascotScenarioMirror();
   const [mascotReceipt, setMascotReceipt] = useState<object | null>(null);
   const [proposedTaskIds, setProposedTaskIds] = useState<Set<string>>(() => new Set());
@@ -1393,6 +1397,26 @@ export default function AvatarApp(): React.ReactElement {
   useEffect(() => { chatRef.current = chat; }, [chat]);
   useEffect(() => { expandedRef.current = expanded; }, [expanded]);
   useEffect(() => { activityPromptRef.current = activityPrompt; }, [activityPrompt]);
+  useEffect(() => {
+    let cancelled = false;
+    let unlisten: (() => void) | undefined;
+    const loadStoredSetting = () => {
+      const revision = soundSettingRevision.current;
+      void secureState.settings().then((settings) => {
+        if (!cancelled && soundSettingRevision.current === revision) setSoundFeedbackEnabled(settings.soundFeedbackEnabled);
+      }).catch(() => undefined);
+    };
+    void listen<{ enabled?: unknown }>("work-os://sound-feedback-setting", (event) => {
+      if (typeof event.payload?.enabled !== "boolean") return;
+      soundSettingRevision.current += 1;
+      setSoundFeedbackEnabled(event.payload.enabled);
+    }).then((off) => {
+      if (cancelled) off();
+      else unlisten = off;
+      loadStoredSetting();
+    }).catch(loadStoredSetting);
+    return () => { cancelled = true; unlisten?.(); };
+  }, []);
 
   // ── Toast activation (Windows): expand the composer when clicked ──
   useEffect(() => {
@@ -2689,7 +2713,9 @@ export default function AvatarApp(): React.ReactElement {
       if (!review) throw new Error("The assistant couldn't map that to work yet.");
       if (!review.operations.length) {
         const trace = settle(stages.map((stage) => stage.label), "Nothing to record");
-        setChat((current) => [...current, { id: `a-${Date.now()}`, role: "assistant", text: review.reply ?? "Noted.", trace, createdAt: new Date().toISOString() }]);
+        const replyId = `a-${Date.now()}`;
+        setChat((current) => [...current, { id: replyId, role: "assistant", text: review.reply ?? "Noted.", trace, createdAt: new Date().toISOString() }]);
+        soundFeedback.play("reply", `assistant-reply:${replyId}`);
         return;
       }
       setThinkingTrace({ stages, active: 2, startedAt });
@@ -2724,6 +2750,7 @@ export default function AvatarApp(): React.ReactElement {
       const assistantEntry: ChatEntry = { id: reviewId, role: "assistant", text: review.reply ?? "Here's what I understood.", operations, taskOptions: [], trace, toolResults: displayResults.length ? displayResults : undefined, createdAt: new Date().toISOString() };
       setChat((current) => [...current, assistantEntry]);
       if (!fence.isCurrent()) return;
+      soundFeedback.play("reply", `assistant-reply:${reviewId}`);
       void shareAvatarTools({ reviewId, input: text, reply: review.reply, operations, results: displayResults, taskOptions: [] });
     } catch (value) {
       if (!fence.isCurrent()) return;
@@ -2734,7 +2761,7 @@ export default function AvatarApp(): React.ReactElement {
     } finally {
       if (fence.isCurrent()) setThinkingTrace(null);
     }
-  }, [input, thinkingTrace, filing, facts.planIntent, facts.shiftDate, chat]);
+  }, [input, thinkingTrace, filing, facts.planIntent, facts.shiftDate, chat, soundFeedback]);
 
   // While the recap bubble is in edit mode the composer records the recap note
   // instead of filing a general update.
@@ -2773,6 +2800,7 @@ export default function AvatarApp(): React.ReactElement {
       ]);
       if (!fence.isCurrent()) return;
       const results = [...outcome.results, ...rejectionResults];
+      if (shouldPlayRecordedOutcomeCue(outcome, results)) soundFeedback.play("success", `approval:${crypto.randomUUID()}`);
       if (outcome.recorded > 0 && !results.some((result) => result.status !== "recorded" && result.status !== "denied")) setMascotReceipt({});
       const decided = [...approved, ...rejected];
       setChat((current) => current.map((entry) => entry.id === entryId
@@ -2818,7 +2846,7 @@ export default function AvatarApp(): React.ReactElement {
     } finally {
       if (fence.isCurrent()) setFiling(false);
     }
-  }, [filing, loadDay, shareAvatarTools]);
+  }, [filing, loadDay, shareAvatarTools, soundFeedback]);
 
   const retryOperation = useCallback((entryId: string, result: ToolCallResult) => {
     const op = { ...result.op, enabled: true };
@@ -2827,6 +2855,7 @@ export default function AvatarApp(): React.ReactElement {
     setFiling(true);
     void fileApprovedOperations([op], proposalFilingTransport(), result.createResolution ? { createResolution: result.createResolution } : undefined).then((outcome) => {
       if (!fence.isCurrent()) return;
+      if (shouldPlayRecordedOutcomeCue(outcome)) soundFeedback.play("success", `approval-retry:${crypto.randomUUID()}`);
       const entry = chatRef.current.find((candidate) => candidate.id === entryId);
       const mergedResults = mergeToolResults(entry?.toolResults ?? [], outcome.results);
       setChat((current) => current.map((candidate) => candidate.id === entryId
@@ -2859,7 +2888,7 @@ export default function AvatarApp(): React.ReactElement {
       text: value instanceof Error ? value.message : "The retry could not be filed.",
       }]);
     }).finally(() => { if (fence.isCurrent()) setFiling(false); });
-  }, [filing, loadDay, shareAvatarTools]);
+  }, [filing, loadDay, shareAvatarTools, soundFeedback]);
 
   const loadTaskSubtasks = useCallback(async (taskId: string) => {
     const details = await fetchTaskDetails(taskId);

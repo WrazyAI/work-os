@@ -28,6 +28,8 @@ export interface WorkOsSettings {
   theme: ThemePreference;
   /** The one-time first-login theme prompt has been answered or dismissed. */
   themePromptSeen: boolean;
+  /** Optional device sound cues. Absent historically means off. */
+  soundFeedbackEnabled: boolean;
 }
 
 /** Merge one settings change over the stored record, normalizing appearance
@@ -41,6 +43,7 @@ export function mergeWorkOsSettings(current: WorkOsSettings | null, next: Partia
     voiceHotkey: true,
     ...APPEARANCE_DEFAULTS,
     themePromptSeen: false,
+    soundFeedbackEnabled: false,
   };
   const appearance = normalizeAppearance({
     textSize: next.textSize ?? base.textSize,
@@ -56,6 +59,7 @@ export function mergeWorkOsSettings(current: WorkOsSettings | null, next: Partia
     ...appearance,
     ...(recapVoice === undefined ? {} : { recapVoice }),
     themePromptSeen: next.themePromptSeen === undefined ? base.themePromptSeen === true : next.themePromptSeen === true,
+    soundFeedbackEnabled: next.soundFeedbackEnabled === undefined ? base.soundFeedbackEnabled === true : next.soundFeedbackEnabled === true,
   };
 }
 
@@ -389,9 +393,10 @@ export const secureState = {
       voiceHotkey: true,
       ...APPEARANCE_DEFAULTS,
       themePromptSeen: true,
+      soundFeedbackEnabled: false,
     };
     const lease = vault();
-    const settings = await get<{ apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: unknown; voiceHotkey?: boolean; textSize?: unknown; mascotSize?: unknown; theme?: unknown; themePromptSeen?: unknown; recapVoice?: unknown }>("settings", lease);
+    const settings = await get<{ apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: unknown; voiceHotkey?: boolean; textSize?: unknown; mascotSize?: unknown; theme?: unknown; themePromptSeen?: unknown; recapVoice?: unknown; soundFeedbackEnabled?: boolean }>("settings", lease);
     const stored = mergeWorkOsSettings(null, {
       autoCheckUpdates: settings?.autoCheckUpdates !== false,
       updateChannel: normalizeUpdateChannel(settings?.updateChannel),
@@ -399,6 +404,7 @@ export const secureState = {
       ...normalizeAppearance(settings),
       themePromptSeen: settings?.themePromptSeen === true,
       ...(typeof settings?.recapVoice === "string" ? { recapVoice: settings.recapVoice } : {}),
+      soundFeedbackEnabled: settings?.soundFeedbackEnabled === true,
     });
     try {
       return mergeWorkOsSettings(stored, { apiBase: settings?.apiBase || defaultApiBase });
@@ -409,7 +415,7 @@ export const secureState = {
         // A queued write starts after earlier work may have retired the lease.
         // Acquire when the task runs, then keep its read and write together.
         const queuedLease = vault();
-        const latest = await get<{ apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: unknown; voiceHotkey?: boolean; textSize?: unknown; mascotSize?: unknown; theme?: unknown; themePromptSeen?: unknown; recapVoice?: unknown }>("settings", queuedLease);
+        const latest = await get<{ apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: unknown; voiceHotkey?: boolean; textSize?: unknown; mascotSize?: unknown; theme?: unknown; themePromptSeen?: unknown; recapVoice?: unknown; soundFeedbackEnabled?: boolean }>("settings", queuedLease);
         const currentRecord = mergeWorkOsSettings(null, {
           autoCheckUpdates: latest?.autoCheckUpdates !== false,
           updateChannel: normalizeUpdateChannel(latest?.updateChannel),
@@ -417,6 +423,7 @@ export const secureState = {
           ...normalizeAppearance(latest),
           themePromptSeen: latest?.themePromptSeen === true,
           ...(typeof latest?.recapVoice === "string" ? { recapVoice: latest.recapVoice } : {}),
+          soundFeedbackEnabled: latest?.soundFeedbackEnabled === true,
         });
         // A concurrent save may already have written a valid replacement;
         // keep it. Fall back to the default only when the reread origin is
@@ -433,14 +440,14 @@ export const secureState = {
       return recovery;
     }
   },
-  saveSettings: (settings: { apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: UpdateChannel; voiceHotkey?: boolean; textSize?: TextSize; mascotSize?: MascotSize; theme?: ThemePreference; themePromptSeen?: boolean; recapVoice?: string }) => {
+  saveSettings: (settings: { apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: UpdateChannel; voiceHotkey?: boolean; textSize?: TextSize; mascotSize?: MascotSize; theme?: ThemePreference; themePromptSeen?: boolean; recapVoice?: string; soundFeedbackEnabled?: boolean }) => {
     if (!isTauri()) return Promise.resolve();
     const write = settingsWriteQueue.then(async () => {
       // Acquire only when this queued save begins. A preceding failure or reset
       // may have retired the lease while this save was waiting; the save has not
       // read anything yet, so it can safely attach to the current vault.
       const lease = vault();
-      const current = await get<{ apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: unknown; voiceHotkey?: boolean; textSize?: unknown; mascotSize?: unknown; theme?: unknown; themePromptSeen?: unknown; recapVoice?: unknown }>("settings", lease);
+      const current = await get<{ apiBase?: string; autoCheckUpdates?: boolean; updateChannel?: unknown; voiceHotkey?: boolean; textSize?: unknown; mascotSize?: unknown; theme?: unknown; themePromptSeen?: unknown; recapVoice?: unknown; soundFeedbackEnabled?: boolean }>("settings", lease);
       const stored = mergeWorkOsSettings(null, {
         apiBase: settings.apiBase === undefined && typeof current?.apiBase === "string" ? current.apiBase : undefined,
         autoCheckUpdates: current?.autoCheckUpdates !== false,
@@ -449,6 +456,7 @@ export const secureState = {
         ...normalizeAppearance(current),
         themePromptSeen: current?.themePromptSeen === true,
         ...(typeof current?.recapVoice === "string" ? { recapVoice: current.recapVoice } : {}),
+        soundFeedbackEnabled: current?.soundFeedbackEnabled === true,
       });
       await set("settings", mergeWorkOsSettings(stored, settings), lease);
     });
