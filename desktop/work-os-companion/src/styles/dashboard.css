@@ -2068,3 +2068,54 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .dashboard-body .work-queue-actions { margin-left: 0; }
   .day-context .workday-band-actions button,.day-pin,.dashboard-body .dashboard-task-row-actions .ellipsis-button { min-height: 40px; }
 }
+
+/* Keep disclosure growth calm where the engine can interpolate details sizes;
+   unsupported engines keep the native instant open/close. */
+@supports (interpolate-size: allow-keywords) {
+  .day-context { interpolate-size: allow-keywords; }
+  .day-context details::details-content {
+    block-size: 0;
+    overflow: clip;
+    transition: block-size 180ms cubic-bezier(.2, .8, .2, 1);
+  }
+  .day-context details[open]::details-content { block-size: auto; }
+  @media (prefers-reduced-motion: reduce) {
+    .day-context details::details-content { transition: none; }
+  }
+}
+
+/* Local Today preview: Day overview counts open the matching task list. */
+.today-preview .preview-metric-backdrop {
+  position: fixed; inset: 0; z-index: 1450; display: grid; place-items: center;
+  padding: 24px; background: rgba(20, 29, 22, .42);
+}
+.today-preview .preview-metric-panel {
+  display: grid; gap: 14px; width: min(560px, 100%); max-height: min(80vh, 680px);
+  overflow: auto; padding: 20px; border: 1px solid var(--dash-line); border-radius: 16px;
+  background: var(--dash-card-solid); color: var(--dash-ink); box-shadow: 0 24px 80px rgba(15, 25, 17, .25);
+}
+.today-preview .preview-metric-panel > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.today-preview .preview-metric-panel h2 { margin: 2px 0 0; font-size: 19px; letter-spacing: -.02em; }
+.today-preview .preview-metric-panel small { color: var(--dash-muted); font-size: 11px; }
+.today-preview .preview-metric-panel > header button,
+.today-preview .preview-metric-task-title,
+.today-preview .preview-metric-details button {
+  border: 1px solid var(--dash-line); border-radius: 8px; background: var(--dash-inset);
+  color: var(--dash-ink); font: inherit; cursor: pointer;
+}
+.today-preview .preview-metric-panel > header button { min-height: 34px; padding: 0 12px; font-size: 12px; }
+.today-preview .preview-metric-list { display: grid; gap: 8px; }
+.today-preview .preview-metric-task { border: 1px solid var(--dash-line); border-radius: 10px; background: var(--dash-card-solid); }
+.today-preview .preview-metric-task-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%;
+  min-height: 48px; padding: 10px 12px; border: 0; border-radius: 10px; background: transparent; text-align: left;
+}
+.today-preview .preview-metric-task-title strong { overflow-wrap: anywhere; font-size: 13px; }
+.today-preview .preview-metric-task-title span { flex: none; color: var(--dash-muted); font-size: 11px; }
+.today-preview .preview-metric-details { display: grid; gap: 10px; padding: 0 12px 12px; border-top: 1px solid var(--dash-line); }
+.today-preview .preview-metric-details p { margin: 10px 0 0; color: var(--dash-muted); font-size: 12px; line-height: 1.5; }
+.today-preview .preview-metric-details dl { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 0; }
+.today-preview .preview-metric-details dt { color: var(--dash-muted); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+.today-preview .preview-metric-details dd { margin: 2px 0 0; font-size: 12px; }
+.today-preview .preview-metric-details button { justify-self: start; min-height: 34px; padding: 0 12px; font-size: 12px; }
+.today-preview .preview-metric-empty { margin: 0; padding: 12px 0; color: var(--dash-muted); font-size: 13px; }

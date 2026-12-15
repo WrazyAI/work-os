@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Check, CheckCircle2, ChevronRight, CirclePause, CirclePlay, Pencil, Pin, RefreshCw, Target, X } from "lucide-react";
 import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
@@ -88,13 +88,16 @@ function elapsedDuration(label: string) {
   return hours ? `${hours}h ${minutes}m` : `${minutes}m`;
 }
 
-/** Small, explicit reveals keep secondary facts out of the command row. */
+/** Small, explicit reveals keep secondary facts out of the command row. The
+ * tip is portaled to the document so the My Day entrance transform and any
+ * scrolling panel cannot clip or wrongly anchor its fixed position. */
 function DashboardHelp({ label, children }: { label: string; children: ReactNode }) {
   const id = useId();
   const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState({ left: 0, top: 0 });
+  const [position, setPosition] = useState<{ left: number; top: number } | null>(null);
   const root = useRef<HTMLSpanElement>(null);
   const button = useRef<HTMLButtonElement>(null);
+  const tip = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!open) return;
     const dismiss = (event: globalThis.PointerEvent) => {
@@ -115,14 +118,28 @@ function DashboardHelp({ label, children }: { label: string; children: ReactNode
       window.removeEventListener("scroll", hide, true);
     };
   }, [open]);
-  return <span ref={root} className="dashboard-help" onClick={(event) => event.stopPropagation()}>
-    <button ref={button} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} aria-describedby={open ? id : undefined} onBlur={() => setOpen(false)} onClick={() => {
-      const rect = button.current?.getBoundingClientRect();
-      if (rect) setPosition({ left: Math.max(12, Math.min(rect.left, window.innerWidth - 272)), top: Math.max(12, Math.min(rect.bottom + 8, window.innerHeight - 88)) });
-      setOpen((value) => !value);
-    }}><span aria-hidden="true">?</span></button>
-    <span id={id} className="dashboard-help-tip" role="tooltip" hidden={!open} style={position}>{children}</span>
-  </span>;
+  useLayoutEffect(() => {
+    if (!open) { setPosition(null); return; }
+    const trigger = button.current?.getBoundingClientRect();
+    if (!trigger) return;
+    const box = tip.current?.getBoundingClientRect();
+    const width = box?.width || Math.min(260, window.innerWidth - 24);
+    const height = box?.height || 64;
+    const left = Math.max(12, Math.min(trigger.left, window.innerWidth - width - 12));
+    const below = trigger.bottom + 8;
+    const above = trigger.top - height - 8;
+    const top = below + height <= window.innerHeight - 12 ? below : Math.max(12, above);
+    setPosition({ left, top });
+  }, [open]);
+  return <>
+    <span ref={root} className="dashboard-help" onClick={(event) => event.stopPropagation()}>
+      <button ref={button} type="button" aria-label={label} title={label} aria-expanded={open} aria-controls={id} aria-describedby={open ? id : undefined} onBlur={() => setOpen(false)} onClick={() => setOpen((value) => !value)}><span aria-hidden="true">?</span></button>
+    </span>
+    {open && typeof document !== "undefined" && createPortal(
+      <span ref={tip} id={id} className="dashboard-help-tip" role="tooltip" style={position ? { left: position.left, top: position.top } : { left: 0, top: 0, visibility: "hidden" }}>{children}</span>,
+      document.body,
+    )}
+  </>;
 }
 
 /** One count in the workday band. A zero has nowhere useful to go, so it is a

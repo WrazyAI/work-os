@@ -1,5 +1,5 @@
 import { isMacOS } from "./platform";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { ProgressComposer } from "./App";
 import { ActiveWorkdayDashboard, OffShiftDashboard } from "./DashboardSurface";
@@ -7,7 +7,7 @@ import { buildWorkdayDashboardModel } from "./dashboardModel";
 import { WorktivityControlNotice, type WorktivityControlNoticeState } from "./WorktivityControlNotice";
 import { shiftPulse } from "./shiftPulse";
 import type { InsightsData, InsightDay } from "./types";
-import type { TaskRow } from "./taskWorkspace";
+import { isOverdueTask, type TaskRow } from "./taskWorkspace";
 import SidebarNav from "./SidebarNav";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { formatWorkOsDate } from "./dateFormat";
@@ -102,6 +102,58 @@ function PreviewRail({ onShift = true }: { onShift?: boolean }) {
   return <SidebarNav activeView="day" onNavigate={() => undefined} onNewChat={() => undefined} initiallyCollapsed={!expanded} />;
 }
 
+type MetricKey = "planned" | "open" | "completed" | "overdue" | "carryover";
+
+const metricTitles: Record<MetricKey, string> = {
+  planned: "Planned tasks",
+  open: "Open today",
+  completed: "Completed",
+  overdue: "Overdue",
+  carryover: "Carried over",
+};
+
+/** Local-only preview panel so Day overview counts behave like their live
+ * destinations: each opens the matching tasks with details and reopening. */
+function PreviewMetricPanel({ title, tasks, onClose, onReopen }: {
+  title: string; tasks: TaskRow[]; onClose: () => void; onReopen: (task: TaskRow) => void;
+}) {
+  const [expanded, setExpanded] = useState<string | null>(null);
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+  return <div className="preview-metric-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="preview-metric-panel" role="dialog" aria-modal="true" aria-labelledby="preview-metric-title">
+      <header>
+        <div><small>Day overview</small><h2 id="preview-metric-title">{title}</h2></div>
+        <button type="button" onClick={onClose}>Close</button>
+      </header>
+      {tasks.length ? <div className="preview-metric-list">{tasks.map((task) => {
+        const id = String(task.id);
+        const open = expanded === id;
+        const completed = task.completed === true;
+        const due = typeof task.due_date === "string" ? formatWorkOsDate(task.due_date.slice(0, 10), "—", new Date(`${task.due_date.slice(0, 10)}T12:00:00Z`)) : "No date";
+        return <article key={id} className="preview-metric-task">
+          <button type="button" className="preview-metric-task-title" aria-expanded={open} onClick={() => setExpanded(open ? null : id)}>
+            <strong>{task.title ?? "Untitled task"}</strong>
+            <span>{completed ? "Completed" : `Due ${due}`}</span>
+          </button>
+          {open && <div className="preview-metric-details">
+            <p>{task.description || "No description."}</p>
+            <dl>
+              <div><dt>Status</dt><dd>{completed ? "Completed" : "Open"}</dd></div>
+              <div><dt>Priority</dt><dd>{task.priority ? String(task.priority) : "None"}</dd></div>
+              <div><dt>Due</dt><dd>{due}</dd></div>
+            </dl>
+            {completed && <button type="button" onClick={() => onReopen(task)}>Reopen task</button>}
+          </div>}
+        </article>;
+      })}</div> : <p className="preview-metric-empty">Nothing in this view.</p>}
+    </section>
+  </div>;
+}
+
 export default function TodayPreview() {
   const params = new URLSearchParams(window.location.search);
   const previewState = params.get("preview-state");
@@ -137,6 +189,21 @@ export default function TodayPreview() {
 
   const pendingMode = params.get("pending");
   const pendingRows: TaskRow[] = pendingMode ? [{ id: "pending-dash", title: "Draft the onboarding checklist", description: "Optimistic add awaiting confirmation.", completed: false, due_date: "2026-08-25", pending_status: pendingMode, pending_error: pendingMode === "failed" ? "The workspace timed out" : undefined }] : [];
+  const [metricPanel, setMetricPanel] = useState<MetricKey | null>(null);
+  const allToday = [...pendingRows, ...tasks];
+  const allCarryOver = [...previousTasks, ...otherTasks];
+  const openTasksView = (nextView: "today" | "unfinished" | "completed" = "today") => {
+    if (nextView === "completed") setMetricPanel("completed");
+    else if (nextView === "unfinished") setMetricPanel("carryover");
+    else setMetricPanel(previewState?.startsWith("pre-shift") ? "planned" : "open");
+  };
+  const panelTasks = metricPanel === "planned" ? allToday
+    : metricPanel === "open" ? allToday.filter((task) => task.completed !== true)
+      : metricPanel === "completed" ? allToday.filter((task) => task.completed === true)
+        : metricPanel === "carryover" ? allCarryOver.filter((task) => task.completed !== true)
+          : metricPanel === "overdue" ? [...allToday, ...allCarryOver].filter((task) => task.completed !== true && isOverdueTask(task, currentDate))
+            : [];
+  const reopenPreviewTask = (task: TaskRow) => setTasks((current) => current.map((row) => row.id === task.id ? { ...row, completed: false, completed_at: null } : row));
   const worktivityControlMode = params.get("worktivity-control");
   const watchMode = params.get("watch") === "clock-out" ? "clock-out" as const : params.get("watch") === "clock-in" ? "clock-in" as const : null;
   const [worktivityControlPreview, setWorktivityControlPreview] = useState<WorktivityControlNoticeState | null>(() =>
@@ -172,7 +239,7 @@ export default function TodayPreview() {
       if (!text) return;
       setPending(text); setReceipt(null); setInput(""); setPanel("update"); setOpen(true);
     };
-    return <div className="workspace today-preview"><PreviewRail onShift={false} /><div className="stage"><header className="masthead"><div><p>August 26</p><h1>My Day</h1></div><div className="mast-actions"><button className="dashboard-primary-action day-add" onClick={add}>+ Add task</button><button className="icon" aria-label="Refresh"><RefreshCw size={17} /></button><button className="avatar">DZ</button></div></header>{worktivityControlNotice}<OffShiftDashboard {...actionProps} attendanceControlsSupported={attendanceControlsSupported} model={model} tasks={previewTasks} currentDate="2026-08-26" busy={worktivityControlBusy} week={previewWeek("2026-08-26")} nextCheckIn="4:30 PM" canClockIn={!worktivityControlBusy} onClockIn={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onOpenTasks={() => undefined} onOpenCarryover={() => undefined} onOpenFocus={() => { setPanel("goal"); setOpen(true); }} onOpenTask={() => undefined} onToggleTask={(task, completed) => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, completed } : item))} onRetryPendingTask={() => undefined} onDismissPendingTask={() => undefined} /><ProgressComposer mode="agenda" input={input} open={open} panel={panel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="employee" goalSuggestion={null} saveState="saved" onInput={setInput} onOpen={() => { setPanel("update"); setOpen(true); }} onOpenGoal={() => { setPanel("goal"); setOpen(true); }} onClose={() => { setOpen(false); setPending(""); }} onSubmit={submitAgendaUpdate} onClassify={(kind) => { const text = pending; if (kind === "new_task") setTasks((current) => [...current, { id: crypto.randomUUID(), title: text, due_date: "2026-08-26", completed: false }]); setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s agenda.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` }); setPending(""); }} onApplyGoal={setGoal} /></div></div>;
+    return <div className="workspace today-preview"><PreviewRail onShift={false} /><div className="stage"><header className="masthead"><div><p>August 26</p><h1>My Day</h1></div><div className="mast-actions"><button className="dashboard-primary-action day-add" onClick={add}>+ Add task</button><button className="icon" aria-label="Refresh"><RefreshCw size={17} /></button><button className="avatar">DZ</button></div></header>{worktivityControlNotice}<OffShiftDashboard {...actionProps} attendanceControlsSupported={attendanceControlsSupported} model={model} tasks={previewTasks} currentDate="2026-08-26" busy={worktivityControlBusy} week={previewWeek("2026-08-26")} nextCheckIn="4:30 PM" canClockIn={!worktivityControlBusy} onClockIn={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onOpenTasks={openTasksView} onOpenCarryover={() => setMetricPanel("carryover")} onOpenOverdue={() => setMetricPanel("overdue")} onOpenFocus={() => { setPanel("goal"); setOpen(true); }} onOpenTask={() => undefined} onToggleTask={(task, completed) => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, completed } : item))} onRetryPendingTask={() => undefined} onDismissPendingTask={() => undefined} /><ProgressComposer mode="agenda" input={input} open={open} panel={panel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="employee" goalSuggestion={null} saveState="saved" onInput={setInput} onOpen={() => { setPanel("update"); setOpen(true); }} onOpenGoal={() => { setPanel("goal"); setOpen(true); }} onClose={() => { setOpen(false); setPending(""); }} onSubmit={submitAgendaUpdate} onClassify={(kind) => { const text = pending; if (kind === "new_task") setTasks((current) => [...current, { id: crypto.randomUUID(), title: text, due_date: "2026-08-26", completed: false }]); setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s agenda.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` }); setPending(""); }} onApplyGoal={setGoal} />{metricPanel && <PreviewMetricPanel key={metricPanel} title={metricTitles[metricPanel]} tasks={panelTasks} onClose={() => setMetricPanel(null)} onReopen={reopenPreviewTask} />}</div></div>;
   }
   const activeNow = new Date("2026-08-25T13:46:00Z");
   const activeShift = { startsAt: "2026-08-25T09:00:00Z", endsAt: "2026-08-25T17:00:00Z", timezone: "UTC", breaks: [] };
@@ -185,8 +252,9 @@ export default function TodayPreview() {
     <PreviewRail />
     <div className="stage"><header className="masthead"><div><p>{formatWorkOsDate(currentDate, "—", new Date(`${currentDate}T12:00:00Z`))}</p><h1>My Day</h1></div><div className="mast-actions"><button className="dashboard-primary-action day-add" onClick={add}>+ Add task</button><button className="avatar">DZ</button></div></header>
       {worktivityControlNotice}
-      <ActiveWorkdayDashboard {...actionProps} attendanceControlsSupported={attendanceControlsSupported} model={activeModel} tasks={activeTasks} previousTasks={previousTasks} otherTasks={otherTasks} currentDate="2026-08-25" busy={worktivityControlBusy} week={previewWeek("2026-08-25")} nextCheckIn="12:00 PM" canPause={!observedOnly} canClockOut={!observedOnly} observedOnly={observedOnly} onOpenTasks={() => undefined} onOpenCarryover={() => undefined} onOpenFocus={() => { setPanel("goal"); setOpen(true); }} onOpenTask={() => undefined} onToggleTask={(task, completed) => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, completed } : item))} onPause={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onClockOut={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onAddTask={() => setTasks((current) => [...current, { id: crypto.randomUUID(), title: "New task for today", due_date: "2026-08-25", completed: false }])} onRetryPendingTask={() => undefined} onDismissPendingTask={() => undefined} />
+      <ActiveWorkdayDashboard {...actionProps} attendanceControlsSupported={attendanceControlsSupported} model={activeModel} tasks={activeTasks} previousTasks={previousTasks} otherTasks={otherTasks} currentDate="2026-08-25" busy={worktivityControlBusy} week={previewWeek("2026-08-25")} nextCheckIn="12:00 PM" canPause={!observedOnly} canClockOut={!observedOnly} observedOnly={observedOnly} onOpenTasks={openTasksView} onOpenCarryover={() => setMetricPanel("carryover")} onOpenOverdue={() => setMetricPanel("overdue")} onOpenFocus={() => { setPanel("goal"); setOpen(true); }} onOpenTask={() => undefined} onToggleTask={(task, completed) => setTasks((current) => current.map((item) => item.id === task.id ? { ...item, completed } : item))} onPause={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onClockOut={() => setWorktivityControlPreview({ status: "starting", phase: "desktop" })} onAddTask={() => setTasks((current) => [...current, { id: crypto.randomUUID(), title: "New task for today", due_date: "2026-08-25", completed: false }])} onRetryPendingTask={() => undefined} onDismissPendingTask={() => undefined} />
       <ProgressComposer input={input} open={open} panel={panel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="employee" goalSuggestion={null} saveState="saved" onInput={setInput} onOpen={() => { setPanel("update"); setOpen(true); }} onOpenGoal={() => { setPanel("goal"); setOpen(true); }} onClose={() => { setOpen(false); setPending(""); }} onSubmit={() => { if (!input.trim()) return; setPending(input.trim()); setReceipt(null); setInput(""); setPanel("update"); setOpen(true); }} onClassify={(kind) => { const text = pending; if (kind === "new_task") setTasks((current) => [...current, { id: crypto.randomUUID(), title: text, due_date: "2026-08-25", completed: false }]); setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s tasks and recorded the update.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` }); setPending(""); }} onApplyGoal={setGoal} />
+      {metricPanel && <PreviewMetricPanel key={metricPanel} title={metricTitles[metricPanel]} tasks={panelTasks} onClose={() => setMetricPanel(null)} onReopen={reopenPreviewTask} />}
     </div>
   </div>;
 }
