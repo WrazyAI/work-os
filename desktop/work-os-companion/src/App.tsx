@@ -35,13 +35,14 @@ import { TaskComposerModal, TaskDetailsModal, TaskEditModal, TaskRemovalConfirma
 import { completionClosesTaskPanel, completionTaskCapabilities, taskCompletionNeedsEvidenceStep, taskCompletionReceipt, taskDueDateSeed, taskStatusWriteRequired } from "./taskActions";
 import type { AvatarThinkingStage } from "./AvatarThinking";
 import type { RecapNextStepItem } from "./types";
-import type { RecapNextStepState } from "./RecapNextStepsCard";
 import { MASCOT } from "./mascot";
+import { mergeNextStepsMoment } from "./avatarLogic";
+import { decideRecapNextStepItem, reconcileRecapNextStepDecision, waitForRecapNextSteps } from "./recapNextSteps";
 import { fileApprovedOperations, interpretationFallbackReason, isDisplayToolOp, isMutatingToolOp, mergeToolResults, normalizeInterpretation, partialFilingMessage, simulateAiEod, stripBottleneckSection, extractBottleneckSection, restoreBottleneckSection, toolCallKey, usesGroupedCard, type PendingToolReview, type ProposedOperation, type ToolCallResult } from "./interpretation";
 import { attachFiledProposals, filedProposalGroups, isBatchToolOp, isPlanImportOp, skipBatchOperation, type FiledProposalRow } from "./interpretation";
 import { dayScopedTasks, isOverdueTask, mergeDayTasks, parentTasks, readTaskSort, resolveTaskHistoryDate, safeTaskText, suggestDailyGoal, taskKind, unfinishedBefore, uniqueTasks, writeTaskSort, TASKS_SORT_STORAGE_KEY, type TaskRow, type TaskSort } from "./taskWorkspace";
 import { filterFinderTasks } from "./taskFinderFilters";
-import { useLatestActivityIntervalQuery } from "./workOsQueries";
+import { retryRecapNextSteps, useLatestActivityIntervalQuery } from "./workOsQueries";
 import { prefersReducedMotion, useListShift } from "./listShift";
 import type { DailyPlan, DailyPlanItem, DayData, DebugScenario, DesktopSession, InsightDay, InsightsData, NotificationReadsData, OfflineAction, OnboardingData, OutstandingEodDay } from "./types";
 import { secureState, abandonVaultOpen, resetLocalVault, type WorkOsConversationTurn } from "./vault";
@@ -269,6 +270,11 @@ export default function App() {
   const [composerHistory, setComposerHistory] = useState<WorkOsConversationTurn[]>([]);
   const [loadedComposerConversation, setLoadedComposerConversation] = useState<string | null>(null);
   const composerConversationSignature = useRef("");
+  const [recapNextStepsEntryId, setRecapNextStepsEntryId] = useState<string | null>(null);
+  const recapNextStepsRequestRef = useRef(0);
+  const recapNextStepsRecoveryAttempted = useRef(new Set<string>());
+  const recapNextStepsActive = useRef(new Set<string>());
+  const recapNextStepsLiveDecisions = useRef(new Set<string>());
   const [interpretation, setInterpretation] = useState<{ status: "loading" | "ready"; operations: ProposedOperation[]; taskOptions: Array<{ id: string; title: string }>; reply?: string; results?: ToolCallResult[]; reviewId?: string } | null>(null);
   const [aiUnavailable, setAiUnavailable] = useState<string | null>(null);
   const [composerThinking, setComposerThinking] = useState<{ stages: AvatarThinkingStage[]; active: number; startedAt: number } | null>(null);
@@ -638,6 +644,11 @@ export default function App() {
   const visibleSession = debugScenario.enabled
     ? debugScenario.authState === "unauthenticated" ? null : session ?? { token: "debug-local", expiresAt: new Date(Date.now() + 3_600_000).toISOString(), organizationId: "debug", apiBase: "Local scenario" }
     : session;
+  const composerConversationScope = visibleSession?.organizationId && visibleDay?.access?.personId && visibleDay.shiftDate
+    ? `workday:${visibleSession.organizationId}:${visibleDay.access.personId}:${visibleDay.shiftDate}`
+    : null;
+  const composerConversationScopeRef = useRef<string | null>(null);
+  composerConversationScopeRef.current = composerConversationScope;
 
   const signedIn = !!session;
 
@@ -1462,44 +1473,108 @@ export default function App() {
     void queryClient.invalidateQueries({ queryKey: workOsKeys.taskPendingCount() });
     void queryClient.invalidateQueries({ queryKey: ["work-os", "insights"] });
   }, [queryClient]);
+  const applyNextStepDecisionResult = useCallback((turnId: string, item: RecapNextStepItem, result: Awaited<ReturnType<typeof decideRecapNextStepItem>>) => {
+    setComposerHistory((current) => current.map((turn) => {
+      if (turn.id !== turnId || !turn.nextSteps) return turn;
+      const previousState = turn.nextSteps.states[item.proposalId] ?? "pending";
+      const confirmed = previousState === "applied" || previousState === "skipped";
+      // An unresolved apply is shown as a retryable failure instead of leaving
+      // the row disabled forever; the proposal retry is safe if still applying.
+      const resolvedState = result.state === "processing" ? "failed" : result.state;
+      const state = confirmed ? previousState : resolvedState;
+      const states = { ...turn.nextSteps.states, [item.proposalId]: state };
+      const failures = state === "failed"
+        ? {
+          ...turn.nextSteps.failures,
+          [item.proposalId]: result.failure
+            ?? (result.state === "processing" ? "The change is still processing. Retry when the connection is steady." : "The change could not be applied."),
+        }
+        : turn.nextSteps.failures;
+      const settled = turn.nextSteps.items.length > 0 && turn.nextSteps.items.every((entry) => {
+        const entryState = states[entry.proposalId] ?? "pending";
+        return entryState !== "pending" && entryState !== "processing";
+      });
+      return {
+        ...turn,
+        nextSteps: {
+          ...turn.nextSteps,
+          states,
+          failures,
+          status: settled && turn.nextSteps.status === "ready" ? "done" : turn.nextSteps.status,
+        },
+      };
+    }));
+    if (result.state === "applied" || result.state === "skipped") invalidateDayData();
+  }, [invalidateDayData]);
+
   /** One inline decision on a recap next-step suggestion from the shared
    * conversation, filed through the same owner-scoped proposal endpoint as the
    * companion's card (with the employee's inline title edit when present). */
   const decideNextStepFromHistory = useCallback(async (turnId: string, item: RecapNextStepItem, decision: "accept" | "skip", edits?: { name?: string }) => {
-    const patchMoment = (patch: (moment: NonNullable<WorkOsConversationTurn["nextSteps"]>) => NonNullable<WorkOsConversationTurn["nextSteps"]>) => {
-      setComposerHistory((current) => current.map((turn) => turn.id === turnId && turn.nextSteps
-        ? { ...turn, nextSteps: patch(turn.nextSteps) }
-        : turn));
-    };
-    patchMoment((moment) => ({ ...moment, states: { ...moment.states, [item.proposalId]: "processing" } }));
+    const decisionKey = `${turnId}:${item.proposalId}`;
+    recapNextStepsLiveDecisions.current.add(decisionKey);
+    setComposerHistory((current) => current.map((turn) => turn.id === turnId && turn.nextSteps
+      ? { ...turn, nextSteps: { ...turn.nextSteps, states: { ...turn.nextSteps.states, [item.proposalId]: "processing" } } }
+      : turn));
     try {
-      const row = await apiRequest<{ outcome?: string; failure_reason?: string | null }>(`/api/work-os/proposals/${encodeURIComponent(item.proposalId)}`, {
-        method: "PATCH",
-        headers: { "Idempotency-Key": crypto.randomUUID() },
-        body: JSON.stringify({ decision: decision === "skip" ? "reject" : "accept", ...(edits ? { edits } : {}) }),
-        signal: AbortSignal.timeout(60_000),
-      });
-      const outcome = row?.outcome ?? "";
-      const state: RecapNextStepState = decision === "skip" || outcome === "rejected" ? "skipped"
-        : outcome === "applied" ? "applied"
-          : outcome === "applying" ? "processing"
-            : "failed";
-      patchMoment((moment) => ({
-        ...moment,
-        states: { ...moment.states, [item.proposalId]: state },
-        failures: state === "failed"
-          ? { ...moment.failures, [item.proposalId]: row?.failure_reason ?? "The change could not be applied." }
-          : moment.failures,
-      }));
-      if (state === "applied" || state === "skipped") invalidateDayData();
-    } catch (value) {
-      patchMoment((moment) => ({
-        ...moment,
-        states: { ...moment.states, [item.proposalId]: "failed" },
-        failures: { ...moment.failures, [item.proposalId]: value instanceof Error ? value.message : "The change could not be applied." },
-      }));
+      const result = await decideRecapNextStepItem(item, decision, edits);
+      applyNextStepDecisionResult(turnId, item, result);
+    } finally {
+      recapNextStepsLiveDecisions.current.delete(decisionKey);
     }
-  }, [invalidateDayData]);
+  }, [applyNextStepDecisionResult]);
+
+  /** Settles a decision that was still in flight when the conversation was
+   * restored, so a reloaded "Saving…" row can never remain disabled forever. */
+  const reconcileNextStepDecision = useCallback(async (turnId: string, item: RecapNextStepItem) => {
+    const result = await reconcileRecapNextStepDecision(item);
+    applyNextStepDecisionResult(turnId, item, result);
+  }, [applyNextStepDecisionResult]);
+
+  /** Starts (or retries) the next-steps pass for one approved recap and keeps
+   * the moment in the shared workday conversation. The in-app Recaps window
+   * reads the same entry as a toast, so approving an overdue recap starts the
+   * same follow-up pass as approving the newest one. */
+  const startRecapNextStepsMoment = useCallback(async (intervalId: string, label: string | null, options?: { toast?: boolean; retry?: boolean }): Promise<void> => {
+    const scopeAtStart = composerConversationScopeRef.current;
+    if (!scopeAtStart) return;
+    const entryId = `next-steps-${intervalId}`;
+    // Only a scope change or clearing the chat cancels in-flight polls; two
+    // recaps approved back to back may each finish in their own turn.
+    const epoch = recapNextStepsRequestRef.current;
+    const isCurrent = () => recapNextStepsRequestRef.current === epoch && composerConversationScopeRef.current === scopeAtStart;
+    const drafting: NonNullable<WorkOsConversationTurn["nextSteps"]> = {
+      intervalId, label, status: "drafting", items: [], states: {}, failures: {}, error: null,
+    };
+    recapNextStepsActive.current.add(entryId);
+    try {
+      setComposerHistory((current) => {
+        const existing = current.find((turn) => turn.id === entryId);
+        if (!existing) {
+          return [...current, {
+            id: entryId,
+            role: "assistant",
+            text: "Recap confirmed — while it's fresh, here's what could come next:",
+            createdAt: new Date().toISOString(),
+            nextSteps: drafting,
+          }];
+        }
+        return current.map((turn) => turn.id === entryId ? { ...turn, nextSteps: drafting } : turn);
+      });
+      if (options?.toast !== false) setRecapNextStepsEntryId(entryId);
+      if (options?.retry) {
+        await retryRecapNextSteps(intervalId).catch(() => undefined);
+        if (!isCurrent()) return;
+      }
+      const moment = await waitForRecapNextSteps(intervalId, label, { isCurrent });
+      if (!moment || !isCurrent()) return;
+      setComposerHistory((current) => current.map((turn) => turn.id === entryId
+        ? { ...turn, nextSteps: turn.nextSteps ? mergeNextStepsMoment(turn.nextSteps, moment) : moment }
+        : turn));
+    } finally {
+      recapNextStepsActive.current.delete(entryId);
+    }
+  }, []);
 
   /** Refresh outstanding EOD state after actions that may change review readiness. */
   const invalidateOutstandingEods = useCallback(() => {
@@ -3874,19 +3949,36 @@ export default function App() {
       notifications.info("Your queued update is ready for review. Nothing has been recorded yet.", "Review queued update");
     }).catch((value) => diagnostics.warn("offline_queue.restore_interpretation", errorMessage(value, "Could not restore queued interpretation")));
   }, [notifications, queuedInterpretationId, taskHistory, visibleDay]);
-  const composerConversationScope = visibleSession?.organizationId && visibleDay?.access?.personId && visibleDay.shiftDate
-    ? `workday:${visibleSession.organizationId}:${visibleDay.access.personId}:${visibleDay.shiftDate}`
-    : null;
   useEffect(() => {
     let cancelled = false;
     composerConversationSignature.current = "";
+    recapNextStepsRequestRef.current += 1;
+    recapNextStepsRecoveryAttempted.current.clear();
+    recapNextStepsActive.current.clear();
+    recapNextStepsLiveDecisions.current.clear();
+    setRecapNextStepsEntryId(null);
     setLoadedComposerConversation(null);
     setComposerHistory([]);
     if (!composerConversationScope) return () => { cancelled = true; };
     void secureState.conversation(composerConversationScope).then((turns) => {
       if (!cancelled) {
         composerConversationSignature.current = JSON.stringify(turns);
-        setComposerHistory(turns);
+        setComposerHistory((current) => {
+          // An approval can finish while the history read is still in flight;
+          // keep that drafting moment instead of replacing it with stored turns.
+          const pending = current.filter((turn) => turn.id.startsWith("next-steps-") && turn.nextSteps);
+          if (!pending.length) return turns;
+          const merged = new Map(turns.map((turn) => [turn.id, turn]));
+          for (const turn of pending) {
+            const stored = merged.get(turn.id);
+            merged.set(turn.id, stored?.nextSteps
+              ? { ...turn, nextSteps: mergeNextStepsMoment(stored.nextSteps, turn.nextSteps!) }
+              : turn);
+          }
+          return [...merged.values()]
+            .sort((left, right) => (Date.parse(left.createdAt ?? "") || 0) - (Date.parse(right.createdAt ?? "") || 0) || left.id.localeCompare(right.id))
+            .slice(-60);
+        });
         setLoadedComposerConversation(composerConversationScope);
       }
     }).catch(() => {
@@ -3967,11 +4059,72 @@ export default function App() {
       if (event.payload?.scope !== composerConversationScope) return;
       void secureState.conversation(composerConversationScope).then((turns) => {
         composerConversationSignature.current = JSON.stringify(turns);
-        setComposerHistory(turns);
+        setComposerHistory((current) => {
+          const local = new Map(current.map((turn) => [turn.id, turn]));
+          const merged = turns.map((turn) => {
+            const existing = local.get(turn.id);
+            if (!existing?.nextSteps) return turn;
+            return {
+              ...turn,
+              nextSteps: turn.nextSteps ? mergeNextStepsMoment(existing.nextSteps, turn.nextSteps) : existing.nextSteps,
+            };
+          });
+          // An explicit clear arrives as an empty history; otherwise keep a
+          // locally active next-step turn that an in-flight read omitted.
+          if (!turns.length) return merged;
+          const incomingIds = new Set(turns.map((turn) => turn.id));
+          const localOnly = current.filter((turn) => turn.id.startsWith("next-steps-")
+            && turn.nextSteps && !incomingIds.has(turn.id));
+          if (!localOnly.length) return merged;
+          return [...merged, ...localOnly]
+            .sort((left, right) => (Date.parse(left.createdAt ?? "") || 0) - (Date.parse(right.createdAt ?? "") || 0) || left.id.localeCompare(right.id))
+            .slice(-60);
+        });
       }).catch(() => undefined);
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
   }, [composerConversationScope]);
+  // Re-attach a drafting/missing next-steps moment after a reload or a sync
+  // written by an older build, and reconcile any decision left in flight.
+  // Recovery is tracked per turn/item so a later sync can still be recovered.
+  useEffect(() => {
+    if (!composerConversationScope || loadedComposerConversation !== composerConversationScope) return;
+    for (const turn of composerHistory) {
+      if (!turn.id.startsWith("next-steps-")) continue;
+      const moment = turn.nextSteps;
+      if (!moment || moment.status === "drafting") {
+        if (recapNextStepsRecoveryAttempted.current.has(turn.id)) continue;
+        const intervalId = turn.id.slice("next-steps-".length);
+        if (!intervalId || recapNextStepsActive.current.has(turn.id)) continue;
+        recapNextStepsRecoveryAttempted.current.add(turn.id);
+        void startRecapNextStepsMoment(intervalId, moment?.label ?? null, { toast: false });
+        continue;
+      }
+      for (const item of moment.items) {
+        if ((moment.states[item.proposalId] ?? "pending") !== "processing") continue;
+        const key = `${turn.id}:${item.proposalId}`;
+        if (recapNextStepsRecoveryAttempted.current.has(key) || recapNextStepsLiveDecisions.current.has(key)) continue;
+        recapNextStepsRecoveryAttempted.current.add(key);
+        void reconcileNextStepDecision(turn.id, item);
+      }
+    }
+  }, [composerConversationScope, composerHistory, loadedComposerConversation, reconcileNextStepDecision, startRecapNextStepsMoment]);
+  useEffect(() => {
+    if (!recapNextStepsEntryId) return undefined;
+    const moment = composerHistory.find((turn) => turn.id === recapNextStepsEntryId)?.nextSteps;
+    if (!moment) return undefined;
+    if (moment.status === "empty") {
+      const timer = window.setTimeout(() => setRecapNextStepsEntryId((current) => current === recapNextStepsEntryId ? null : current), 4_000);
+      return () => window.clearTimeout(timer);
+    }
+    const resolved = moment.items.length > 0
+      && moment.items.every((item) => ["applied", "skipped"].includes(moment.states[item.proposalId] ?? "pending"));
+    if (moment.status === "done" && resolved) {
+      const timer = window.setTimeout(() => setRecapNextStepsEntryId((current) => current === recapNextStepsEntryId ? null : current), 6_000);
+      return () => window.clearTimeout(timer);
+    }
+    return undefined;
+  }, [composerHistory, recapNextStepsEntryId]);
   useEffect(() => {
     if (debugScenario.enabled && visibleDay?.plan) {
       setPlanIntent(visibleDay.plan.focus_summary ?? visibleDay.plan.freeform_intent ?? "");
@@ -5133,6 +5286,11 @@ export default function App() {
 
   function clearComposerChat() {
     setComposerHistory([]);
+    setRecapNextStepsEntryId(null);
+    recapNextStepsRequestRef.current += 1;
+    recapNextStepsRecoveryAttempted.current.clear();
+    recapNextStepsActive.current.clear();
+    recapNextStepsLiveDecisions.current.clear();
     composerConversationSignature.current = "";
     if (composerConversationScope) {
       void secureState.clearConversation(composerConversationScope).then(() => emit("work-os://conversation-changed", { scope: composerConversationScope })).catch(() => undefined);
@@ -6290,6 +6448,10 @@ export default function App() {
         onReviewHistoryOperations={approveHistoryOperations}
         onRetryHistoryOperation={retryHistoryOperation}
         onDecideNextStep={decideNextStepFromHistory}
+        onRecapSaved={(interval) => { void startRecapNextStepsMoment(interval.id, interval.label); }}
+        recapNextStepsEntryId={recapNextStepsEntryId}
+        onDismissRecapNextSteps={() => setRecapNextStepsEntryId(null)}
+        onRetryRecapNextSteps={(intervalId, label) => { void startRecapNextStepsMoment(intervalId, label, { retry: true }); }}
         onNavigateView={(page) => setView(page)}
         onRetryOperation={retryInterpretationOperation}
         onClassify={classifyProgressUpdate}

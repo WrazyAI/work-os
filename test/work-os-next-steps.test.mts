@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
   listNextStepCandidates,
+  nextStepIdempotencyKey,
   nextStepsMessages,
   parseNextSteps,
   suppressedSuggestionKeys,
@@ -121,6 +122,12 @@ test("dedupe keys mirror the proposal history that should suppress a suggestion"
   assert.ok(keys.has("add_subtask:task-2:verify the drawer on staging"));
   assert.ok(keys.has("create:deploy the recap card release"));
   assert.ok(!keys.has("complete:task-3"));
+  const first = { kind: "complete_task" as const, taskId: "task-1", title: null };
+  const second = { kind: "create_task" as const, taskId: null, title: "Deploy the recap card release" };
+  const firstKey = nextStepIdempotencyKey("i-1", 2, first);
+  assert.equal(firstKey, nextStepIdempotencyKey("i-1", 2, first));
+  assert.notEqual(firstKey, nextStepIdempotencyKey("i-1", 2, second));
+  assert.match(firstKey, /^recap-next-steps:i-1:2:[a-f0-9]{24}$/);
 });
 
 test("candidate shaping keeps only titled, open tasks with parent context", () => {

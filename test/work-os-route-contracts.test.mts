@@ -132,7 +132,9 @@ test("employee flow routes preserve idempotency and person scope", async () => {
   const nextStepsRoute = await source("src/app/api/work-os/me/activity-intervals/[intervalId]/next-steps/route.ts");
   assert.match(nextStepsRoute, /listRecapNextSteps/, "the next-steps route reads the moment");
   assert.match(nextStepsRoute, /dismissRecapNextSteps/, "the next-steps route dismisses on request");
-  assert.match(nextStepsRoute, /action must be dismiss/, "only an explicit dismissal is accepted");
+  assert.match(nextStepsRoute, /action must be dismiss or retry/, "only an explicit dismissal or retry is accepted");
+  assert.match(nextStepsRoute, /retryRecapNextSteps/, "a failed generation can be retried through a supported action");
+  assert.match(nextStepsModule, /next_steps_status: "pending"/, "retry queues another bounded generation pass");
   assert.match(reviewedRecaps, /next_steps_status='pending'/, "a recap decision queues the next-step pass");
   assert.match(activityEngine, /decideReviewedRecap/, "the employee decision delegates to the reviewed-recap transaction");
   assert.match(activityDecision, /after\(/, "next-step generation is scheduled after the decision response");

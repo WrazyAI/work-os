@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { activityIntervalConfig } from "@/lib/work-os-activity-intervals";
 import { getTaskByLocalOrProviderId } from "@/lib/work-os";
 import { listPersonTasks } from "@/lib/work-os-tasks";
@@ -207,6 +208,19 @@ export function parseNextSteps(raw: unknown, input: NextStepInputs): NextStepSug
     kept.push({ kind: "create_task", taskId: null, parentTaskId: null, title, rationale, activityIndexes, confidence });
   }
   return kept;
+}
+
+/** Stable per-suggestion identity independent of list position after duplicate
+ * filtering: a retry after a partial filing keeps each suggestion's own key. */
+export function nextStepSuggestionIdentity(suggestion: Pick<NextStepSuggestion, "kind" | "taskId" | "title">): string {
+  if (suggestion.kind === "complete_task" && suggestion.taskId) return `complete:${suggestion.taskId}`;
+  if (suggestion.kind === "add_subtask" && suggestion.taskId) return `add_subtask:${suggestion.taskId}:${(suggestion.title ?? "").toLowerCase()}`;
+  return `create:${(suggestion.title ?? "").toLowerCase()}`;
+}
+
+export function nextStepIdempotencyKey(intervalId: string, revision: number, suggestion: Pick<NextStepSuggestion, "kind" | "taskId" | "title">): string {
+  const digest = createHash("sha256").update(nextStepSuggestionIdentity(suggestion)).digest("hex").slice(0, 24);
+  return `recap-next-steps:${intervalId}:${revision}:${digest}`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -459,8 +473,8 @@ export async function ensureRecapNextStepsForInterval(access: WorkOsAccess, inte
       }
     };
     let created = 0;
-    for (const [index, suggestion] of suggestions.entries()) {
-      const idempotencyKey = `recap-next-steps:${intervalId}:${Number(record.revision ?? 1)}:${index}`;
+    for (const suggestion of suggestions) {
+      const idempotencyKey = nextStepIdempotencyKey(intervalId, Number(record.revision ?? 1), suggestion);
       const existing = await db().from("work_task_proposals").select("id").eq("organization_id", access.organizationId).eq("idempotency_key", idempotencyKey).maybeSingle();
       if (existing.data) continue;
       const rationale = suggestion.rationale;
@@ -535,6 +549,41 @@ export async function ensureRecapNextSteps(access: WorkOsAccess, limit = 1): Pro
     processed += 1;
   }
   return processed;
+}
+
+/** Queues one fresh bounded pass after a failed generation for an approved
+ * recap. Confirmed passes and live claims are left alone; pending/generating
+ * simply reports the current status so the caller can keep polling. */
+export async function retryRecapNextSteps(access: WorkOsAccess, intervalId: string): Promise<{ retried: boolean; status: string }> {
+  if (!access.personId) throw new Error("Work OS person mapping required.");
+  const { data: interval, error } = await db().from("work_activity_intervals")
+    .select("id,person_id,review_status,review_source,next_steps_status")
+    .eq("organization_id", access.organizationId).eq("id", intervalId).maybeSingle();
+  if (error) throw new Error(`load recap for next-step retry: ${error.message}`);
+  if (!interval) throw new Error("activity interval not found");
+  const row = interval as Json;
+  if (String(row.person_id) !== access.personId) throw new Error("forbidden");
+  const status = nonEmptyString(row.next_steps_status) ?? "none";
+  if (status !== "failed" || !nextStepsEligible(access) || !nextStepsRecapEligible(row.review_status, row.review_source)) {
+    return { retried: false, status };
+  }
+  const { data: queued, error: queueError } = await db().from("work_activity_intervals").update({
+    next_steps_status: "pending",
+    next_steps_error: null,
+    updated_at: new Date().toISOString(),
+  }).eq("organization_id", access.organizationId).eq("person_id", access.personId).eq("id", intervalId)
+    .eq("next_steps_status", "failed").select("id");
+  if (queueError) throw new Error(`queue recap next-step retry: ${queueError.message}`);
+  if (!queued?.length) {
+    const { data: current, error: currentError } = await db().from("work_activity_intervals").select("next_steps_status")
+      .eq("organization_id", access.organizationId).eq("person_id", access.personId).eq("id", intervalId).maybeSingle();
+    if (currentError) throw new Error(`load recap retry status: ${currentError.message}`);
+    return { retried: false, status: nonEmptyString((current as Json | null)?.next_steps_status) ?? status };
+  }
+  // The queued retry must not fail just because the audit insert does; the
+  // route schedules generation once it sees the pending status.
+  await audit(access, "next_steps.retried", "activity_interval", intervalId, {}).catch(() => undefined);
+  return { retried: true, status: "pending" };
 }
 
 /* ------------------------------------------------------------------ */

@@ -456,6 +456,24 @@ describe("mergeConversationTurns", () => {
     expect(merged[0]?.text).toBe("New text");
   });
 
+  it("keeps a next-steps moment when the other window saved its turn without one", () => {
+    const moment: RecapNextStepsMoment = {
+      intervalId: "i-1", label: "9–10 AM", status: "ready",
+      items: [{ proposalId: "p-1", operation: "create_task", status: "pending", title: "Follow up", rationale: "Reason.", taskId: null, editable: true }],
+      states: {}, failures: {},
+    };
+    type Turn = { id: string; createdAt: string; text: string; nextSteps?: RecapNextStepsMoment | null };
+    const stored: Turn[] = [{ id: "next-steps-i-1", createdAt: "2026-09-15T10:00:00Z", text: "Lead.", nextSteps: moment }];
+    const incoming: Turn[] = [{ id: "next-steps-i-1", createdAt: "2026-09-15T10:00:00Z", text: "Lead." }];
+    const merged = mergeConversationTurns(stored, incoming);
+    expect(merged[0]?.nextSteps).toEqual(moment);
+    const updated: RecapNextStepsMoment = { ...moment, status: "done", states: { "p-1": "skipped" } };
+    const replaced = mergeConversationTurns(stored, [{ ...incoming[0], nextSteps: updated }]);
+    expect(replaced[0]?.nextSteps).toEqual(updated);
+    const withdrawn = mergeConversationTurns(stored, [{ ...incoming[0], nextSteps: null }]);
+    expect(withdrawn[0]?.nextSteps).toBeNull();
+  });
+
   it("never wipes the shared store when a window saves an empty history (clears use the explicit clear path)", () => {
     expect(mergeConversationTurns([turn("u-1", "2026-09-15T10:00:00Z")], [])).toEqual([turn("u-1", "2026-09-15T10:00:00Z")]);
   });
@@ -519,6 +537,10 @@ describe("mergeNextStepsMoment", () => {
     const staleProcessing = moment({ states: { "p-1": "processing" } });
     expect(mergeNextStepsMoment(applied, staleProcessing).states["p-1"]).toBe("applied");
     expect(mergeNextStepsMoment(staleProcessing, applied).states["p-1"]).toBe("applied");
+    const failed = moment({ states: { "p-1": "failed" }, failures: { "p-1": "stale failure" } });
+    expect(mergeNextStepsMoment(failed, applied).states["p-1"]).toBe("applied");
+    expect(mergeNextStepsMoment(failed, applied).failures["p-1"]).toBeUndefined();
+    expect(mergeNextStepsMoment(applied, failed).states["p-1"]).toBe("applied");
   });
 
   it("keeps a done moment done and the richer snapshot's items", () => {

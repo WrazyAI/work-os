@@ -920,6 +920,13 @@
       "macosSpecific": false
     },
     {
+      "id": "recap-list-next-steps-toast",
+      "type": "feature",
+      "summary": "Approving any recap, including older unapproved ones, shows save and next-step progress and suggests follow-up tasks in Recaps.",
+      "verification": "Work OS task 6f4e0029-9be1-4a88-a66f-a1bc3bb1bb14. Companion Vitest 269 files / 2329 tests passed; companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1800 tests / 1784 passed / 16 opt-in skipped / 0 failed. Chromium rendered checks at 400px and 320px: saving, saved, suggesting, ready, failed and save-error states, inline accept and dismiss, reduced motion animation none, no page errors; Optional context Saved line absent in the in-app Recaps preview.",
+      "macosSpecific": false
+    },
+    {
       "id": "admin-recap-recency-order",
       "type": "fix",
       "summary": "Admin Otto lists reviewed recaps in newest-to-oldest recap order instead of the order employees approved them.",
