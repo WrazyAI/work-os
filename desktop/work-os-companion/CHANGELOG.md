@@ -25,6 +25,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.68 — 2026-12-15
+
+- My Day and task refreshes load faster and use less data.
 - Admin concerns show long inactivity and late arrivals in hours and minutes, like 2h37m.
 - Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
 - The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
