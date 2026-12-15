@@ -365,6 +365,7 @@ export function compactWorkspaceTask(task: Json): Json {
   // Keep ownership IDs intact: capability evaluation must not depend on the
   // visible assignee preview. Identity objects, unlike IDs, can be large.
   row.assignee_person_ids = task.assignee_person_ids ?? [];
+  if (task.blocked || task.blocked_reason) row.blocked = true;
   if (Array.isArray(task.assignees)) row.assignees = task.assignees.slice(0, 8);
   if (Array.isArray(task.subtasks)) {
     row.subtasks = task.subtasks.slice(0, 8).map(compactWorkspaceTask);
@@ -384,30 +385,18 @@ function compactCarryOverGroups(groups: DailyWorkspaceRecord["carryOverGroups"],
   });
 }
 
-export async function resolveDailyWorkspace(
+export async function readWorkspaceProjection(
   access: WorkOsAccess,
   requestedDate?: string | null,
-  options: {
-    cursor?: string | null;
-    limit?: number;
-    now?: Date;
-    search?: string | null;
-    fromDate?: string | null;
-    toDate?: string | null;
-    order?: TaskListOrder;
-    includeAllTaskIds?: boolean;
-    compact?: boolean;
-  } = {},
-): Promise<DailyWorkspaceRecord> {
-  const now = options.now ?? new Date();
+  { now = new Date(), includeBlockers = false, compactProjection = false }: { now?: Date; includeBlockers?: boolean; compactProjection?: boolean } = {},
+) {
   const context = await employeeContext(access, now);
   const date = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate) ? requestedDate : context.currentDate;
-  const search = options.search?.trim().toLowerCase() ?? "";
   const [allTasks, planResult, sessionResult] = await Promise.all([
-    loadEmployeeWorkspaceTasks(access, context.niftyMemberId, date, date, {
-      compactProjection: options.compact === true && !search,
-    }),
-    db().from("work_daily_plans").select("id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition)")
+    loadEmployeeWorkspaceTasks(access, context.niftyMemberId, date, date, { compactProjection }),
+    db().from("work_daily_plans").select(includeBlockers
+      ? "id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition,blocker)"
+      : "id,freeform_intent,focus_summary,goal_provenance,suggestion_task_ids,revision,status,items:work_daily_plan_items(task_id,completion_state,disposition)")
       .eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
       .eq("shift_date", date).maybeSingle(),
     db().from("work_sessions").select("id,state,clocked_in_at,clocked_out_at,created_at,correction_status,correction_reason")
@@ -439,6 +428,29 @@ export async function resolveDailyWorkspace(
     session: selectWorkspaceSession((sessionResult.data ?? []) as Json[]),
   });
 
+  return { date, context, projected, allTasks, plan: planResult.data };
+}
+
+export async function resolveDailyWorkspace(
+  access: WorkOsAccess,
+  requestedDate?: string | null,
+  options: {
+    cursor?: string | null;
+    limit?: number;
+    now?: Date;
+    search?: string | null;
+    fromDate?: string | null;
+    toDate?: string | null;
+    order?: TaskListOrder;
+    includeAllTaskIds?: boolean;
+    compact?: boolean;
+  } = {},
+): Promise<DailyWorkspaceRecord> {
+  const search = options.search?.trim().toLowerCase() ?? "";
+  const { date, context, projected } = await readWorkspaceProjection(access, requestedDate, {
+    now: options.now,
+    compactProjection: options.compact === true && !search,
+  });
   const order = (options.order ?? "due_desc") as WorkspaceTaskOrder;
   const scope = taskPageScope({
     view: "day",

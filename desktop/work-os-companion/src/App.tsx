@@ -1,4 +1,5 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
+import { useUpNext } from "./useUpNext";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
@@ -11,7 +12,7 @@ import { displayUpdateVersion, shouldAutoCheckUpdate, updateRowCopy } from "./up
 import { changelogBulletsFor, changelogHistory } from "./whatsNew";
 import { WhatsNewModal } from "./WhatsNewModal";
 import CHANGELOG_RAW from "../CHANGELOG.md?raw";
-import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CircleHelp, CirclePlay, Clock3, LayoutDashboard, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CircleHelp, CirclePlay, Clock3, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
 import { ApiRequestError, apiRequest, apiRequestBlob, discardReadyInterpretation, flushQueue, isQueuedResult, readyInterpretations, sendOrQueue, setDebugSession, setSyncBypass, updateTaskCompletion, uploadTaskCompletionEvidence } from "./api";
 import { TaskEvidenceDialog, type TaskEvidenceAttachResult } from "./CompletionEvidence";
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
@@ -4254,6 +4255,19 @@ export default function App() {
     return flight;
   }, [completingTaskIds, leavingTaskIds]);
   const dashboardGridRef = useRef<HTMLDivElement | null>(null);
+  const upNext = useUpNext({
+    personId: visibleDay?.access?.personId ?? "",
+    organizationId: visibleDay?.access?.organizationId ?? "",
+    date: visibleDay?.shiftDate ?? "",
+    revision: `${visibleDay?.plan?.id ?? ""}:${visibleDay?.plan?.revision ?? 0}:${visibleDay?.plan?.updated_at ?? ""}`,
+    tasks: visibleDay?.tasks ?? [],
+    planned: visibleDay?.plan?.items.filter(item => item.disposition === "selected" && !item.blocker && item.completion_state !== "completed").flatMap(item => item.task_id ? [item.task_id] : []),
+    blocked: visibleDay?.plan?.items.flatMap(item => item.blocker && item.task_id ? [item.task_id] : []),
+    refresh: visibleDay?.at,
+    enabled: !!visibleDay?.access && visibleDay.access.organizationId === workSessionQuery.data?.organizationId
+      && visibleDay.access.personId === workSessionQuery.data?.personId
+      && !adminShellActive && !syncBypass && (view === "day" || view === "tasks"),
+  });
   useListShift(dashboardGridRef);
   const openTasks = visibleTodayTasks.filter((task) => !task.completed);
   const reviewDay = eodDate ? reportDayQuery.data ?? null : visibleDay;
@@ -4831,6 +4845,7 @@ export default function App() {
       status: completed ? "completed" : "open",
       ...(evidence ? { completion_evidence_count: Number(task.completion_evidence_count ?? 0) + 1 } : {}),
     });
+    if (completed) upNext.confirmRemoval(task);
     setLeavingTaskIds((current) => { const next = new Set(current); next.delete(taskId); return next; });
     // The drawer can change while the row plays its exit. Decide against the
     // committed drawer now, so completing task A never clears task B and a
@@ -5131,6 +5146,7 @@ export default function App() {
     void act(mode === "delete" ? "task.delete" : "task.archive", async () => {
       await apiRequest(`/api/work-os/me/tasks/${encodeURIComponent(taskId)}?mode=${mode}`, { method: "DELETE" });
       removeTaskFromCaches(taskId);
+      upNext.confirmRemoval(task);
       setDeleteRequest(null);
       if (closeParent) setTaskDetails(null);
       else if (taskDetails) setTaskDetails(await loadTaskDetails(String(taskDetails.task.provider_task_id || taskDetails.task.id)));
@@ -6194,7 +6210,7 @@ export default function App() {
       counts={employeeSidebarCounts}
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div>{view !== "tasks" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
+      <header className="masthead"><div>{view !== "tasks" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
         memoryCandidates={memoryCandidateCount}
         recap={recapSummary}
         overdueTasks={overdueTaskCount}
@@ -6229,6 +6245,8 @@ export default function App() {
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
       {!worktivityPending && worktivityControlPhase && <WorktivityControlNotice state={{ status: "starting", phase: worktivityControlPhase }} />}
       {view === "day" && (!visibleDay ? <DashboardSkeleton /> : !active ? <OffShiftDashboard
+        upNext={upNext}
+        onOpenOverdue={openOverdueTasks}
         onStatusTask={setTaskStatus}
         onAssignTask={(task) => void openTaskDetails(task)}
         onEditTask={editTask}
@@ -6256,6 +6274,8 @@ export default function App() {
         onRetryPendingTask={retryPendingTask}
         onDismissPendingTask={dismissPendingTask}
       /> : <ActiveWorkdayDashboard
+        upNext={upNext}
+        onOpenOverdue={openOverdueTasks}
         onStatusTask={setTaskStatus}
         onAssignTask={(task) => void openTaskDetails(task)}
         onEditTask={editTask}
@@ -6351,6 +6371,7 @@ export default function App() {
         kpiStrip={<KpiStrip scheduledCount={visibleTodayTasks.length} yesterdayDueCount={yesterdayDueTasks.length} completedCount={todayCompletedCount} onScheduled={() => { setTaskView("today"); setView("tasks"); }} onYesterday={() => { setCarryOverOpen(true); setView("tasks"); }} onCompleted={() => { setTaskView("completed"); setView("tasks"); }} />}
       />)}
       {view === "tasks" && <TasksWorkspace
+        upNext={upNext}
         currentDate={visibleDay?.shiftDate ?? ""}
         historyDate={planHistoryDate}
         backlog={backlogQuery.data ?? null}

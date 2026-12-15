@@ -109,31 +109,7 @@ export async function suggestWorkOsDayGoal(
     activity: (input.activity ?? []).slice(0, 12),
   };
 
-  const key = process.env.OPENROUTER_API_KEY;
-  if (!key) return null;
-  let goal: string | null = null;
-  try {
-    const response = await fetch(OPENROUTER_URL, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
-      body: JSON.stringify(aiRequestBody(GOAL_SUGGESTION_MODEL, {
-        temperature: 0.3,
-        max_tokens: AI_TOKEN_BUDGETS.goalSuggestion,
-        messages: [
-          { role: "system", content: "You are the Work OS planning assistant. Return only valid JSON and do not perform mutations." },
-          { role: "user", content: buildGoalSuggestionPrompt(context) },
-        ],
-        response_format: { type: "json_object" },
-      })),
-      signal: AbortSignal.timeout(AI_TIMEOUTS.goalSuggestion),
-    });
-    if (!response.ok) return null;
-    const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
-    recordAiUsage("goal_suggestion", GOAL_SUGGESTION_MODEL, payload);
-    goal = parseGoalSuggestion(JSON.parse(payload.choices?.[0]?.message?.content ?? "{}"));
-  } catch {
-    return null;
-  }
+  const goal = parseGoalSuggestion(await requestPlanningJson(buildGoalSuggestionPrompt(context), "goal_suggestion"));
   if (!goal) return null;
 
   // The write is conditional on the goal still being empty, so an employee who
@@ -155,4 +131,31 @@ export async function suggestWorkOsDayGoal(
     taskIds,
   });
   return { goal, taskIds };
+}
+
+export async function requestPlanningJson(prompt: string, surface: "goal_suggestion" | "up_next"): Promise<unknown> {
+  const key = process.env.OPENROUTER_API_KEY;
+  if (!key) return null;
+  try {
+    const response = await fetch(OPENROUTER_URL, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
+      body: JSON.stringify(aiRequestBody(GOAL_SUGGESTION_MODEL, {
+        temperature: 0.3,
+        max_tokens: AI_TOKEN_BUDGETS.goalSuggestion,
+        messages: [
+          { role: "system", content: "You are the Work OS planning assistant. Return only valid JSON and do not perform mutations." },
+          { role: "user", content: prompt },
+        ],
+        response_format: { type: "json_object" },
+      })),
+      signal: AbortSignal.timeout(AI_TIMEOUTS.goalSuggestion),
+    });
+    if (!response.ok) return null;
+    const payload = await response.json() as { choices?: Array<{ message?: { content?: string } }> };
+    recordAiUsage(surface, GOAL_SUGGESTION_MODEL, payload);
+    return JSON.parse(payload.choices?.[0]?.message?.content ?? "{}");
+  } catch {
+    return null;
+  }
 }

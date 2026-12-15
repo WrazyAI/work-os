@@ -20,6 +20,23 @@ The dashboard is a command center, not a report of everything Work OS knows.
 It changes hierarchy with the workday state. All dashboard states use the same
 content axis, tokens, and action language.
 
+## Companion layout: Up next
+
+In the desktop companion this section supersedes the horizontal band geometry,
+single-line focus and always-visible counts below. Web Today keeps those rules.
+At 995px including the rail, show work on the left and shift controls, wrapping
+focus, Day overview and This week on the right. At narrow widths put the shift
+controls first, then work, then focus and the disclosures. Keep the first task
+visible at 995×768. Keep the heading and Add task in the shell.
+
+Lift one existing task above the queue before limiting the preview to five.
+The selected tab and its total are independent of that pick. Offer pinning on
+assigned open parent tasks, including the employee Tasks menu. An installation-
+local manual pin always beats an optional suggestion. Label the source, give
+one grounded reason for Otto's choice and allow dismissal for the workday.
+Do not convert recommendations into changes to tasks or plans. Use the same
+detail, evidence, completion and failure paths as a normal row.
+
 ## Pre-shift / not clocked in
 
 The clocked-out dashboard uses the same command-surface composition as the

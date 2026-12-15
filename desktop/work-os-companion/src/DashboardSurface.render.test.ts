@@ -34,8 +34,9 @@ describe("dashboard surfaces", () => {
     expect(markup).not.toMatch(/<p class="workday-band-detail">Last observed/);
     expect(markup).not.toContain(" · Next check-in");
     expect(markup).toContain("Suggested by Otto");
-    expect(markup).toContain("Next check-in 5:00 PM (required)");
-    expect(markup.match(/role="tooltip" hidden=""/g)).toHaveLength(2);
+    expect(markup).not.toContain("Next check-in 5:00 PM");
+    expect(markup).not.toContain('role="tooltip"');
+    expect(markup.match(/aria-expanded="false"/g)?.length).toBeGreaterThanOrEqual(2);
   });
   it("states exact carry-over tab counts while only a bounded page is loaded", () => {
     const now = Date.parse("2026-08-26T16:00:00Z");
@@ -282,7 +283,7 @@ describe("dashboard surfaces", () => {
     expect(markup).toContain("Plan reliability");
     expect(markup).toContain("3</strong> completed");
     expect(markup).toContain('aria-label="Tasks completed each day:');
-    expect(markup).toContain("Next check-in 12:00 PM");
+    expect(markup).toContain('aria-label="Next check-in details"');
     expect(markup).toContain("On-time outcomes");
 
     const failed = renderToStaticMarkup(createElement(ActiveWorkdayDashboard, { ...baseActions(), model, tasks: [task], previousTasks: [], otherTasks: [], currentDate: "2026-08-26", weekError: true, canPause: true, canClockOut: true, onPause: noop, onClockOut: noop, onAddTask: noop }));
