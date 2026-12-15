@@ -939,6 +939,13 @@
       "summary": "Admin Otto lists reviewed recaps in newest-to-oldest recap order instead of the order employees approved them.",
       "verification": "Work OS task b0ded947-4f9c-4f59-9599-cc30fb5b073c. Inbox and recap-read tests passed (full two files 48 passed / 2 skipped; focused recency and cursor suite 12/12), including opposite approval/window order pagination. Companion AdminOtto Vitest 46 files / 361 tests passed, companion tsc, work-os:typecheck, ESLint on changed server files, and route contracts 32/32 passed.",
       "macosSpecific": false
+    },
+    {
+      "id": "my-day-private-up-next",
+      "type": "feature",
+      "summary": "My Day puts one actionable task first, with private pins and optional Otto suggestions.",
+      "verification": "Ledger 0f9a96b0-54cb-4b49-bda4-a083a7f06b93, PR #318. Companion build and 29 focused tests passed; 41 server checks passed. Browser checks at 390, 995, 1024 and 1440px; live model checked with synthetic tasks. TestSprite blocked by expired key; authenticated live flow pending.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

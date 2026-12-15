@@ -29,7 +29,7 @@
 
 **Files:** create `src/lib/work-os-up-next.ts`, `src/app/api/work-os/me/up-next/route.ts`, `test/work-os-up-next.test.mts`.
 
-**Interface:** `POST /api/work-os/me/up-next` with `{ excludedIds: string[] }` returns `{ date: string, choice: { taskId: string, reason: string } | null }`. Never accept client-supplied employee, date, focus or task facts.
+**Interface:** `POST /api/work-os/me/up-next` with `{ excludedIds: string[] }` returns `{ date: string, choice: { taskId: string, reason: string, evidence: string } | null }`. Never accept client-supplied employee, date, focus or task facts.
 
 - [ ] Write tests for plan-linked older tasks, excluded IDs, blocked/pending/child records, ties, foreign assignments, invalid IDs, prompt-like titles, abstention and timeout. Assert `shortlist(input).length <= 12`, `validateChoice(fabricated, candidates) === null` and unauthorized calls make zero model requests.
 - [ ] Run `node --import tsx --test test/work-os-up-next.test.mts`; expect missing module.
@@ -72,3 +72,11 @@
 - [ ] Run changed-file ESLint, companion tests, `npm run work-os:typecheck` then `npm run work-os:test`; require clean results before merge. Check ACL and mascot guards. Review the integrated diff once with CodeRabbit and independently check authorization and race handling.
 - [ ] Once verified, append one outcome and one Unreleased note. Run `npm run companion:release:status` and follow `docs/companion-release-policy.md` for the actual count. Coordinate the server rollout before enabling suggestions; missing server support must leave pins usable.
 - [ ] Commit `docs: record verified My Day outcome`, push the task branch, update draft PR #318 and ledger. Record deployment status separately.
+
+### Integration checkpoint — 2026-12-15
+
+Implementation through `3626e4ba`. The recommendation alone opts into reading plan blockers. The companion derives labels from validated evidence rather than trusting cached text. Manual selection changes invalidate outstanding requests immediately.
+
+- 41/41 recommendation, employee backend and route-contract tests passed, including the two failures on the first PR run. Companion production build and 29/29 focused checks passed. Two files that timed out during the broader companion run passed on separate rerun.
+- Browser preview: 390, 995, 1024 and 1440px with no horizontal overflow. At 995px the first task starts 125px from the top. Checked pin/unpin, empty and dense queues, menus, disclosures, keyboard and reduced motion.
+- Live model checked with synthetic tasks. A signed-in employee flow is outstanding; TestSprite rejected its expired key. Track full-suite and rollout status in PR #318 and ledger task `0f9a96b0-54cb-4b49-bda4-a083a7f06b93`. Roll out the server before shipping recommendations. Queue count: four of five, no packaging.

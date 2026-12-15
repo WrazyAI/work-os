@@ -25,6 +25,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- My Day puts one task up next. Pin your own choice or dismiss Otto’s suggestion, with your shift and focus still in view.
 - Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
 - The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
 - Ask Admin Otto about work in a time range and find related screenshots for GoHighLevel work, even in complex requests.
