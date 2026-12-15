@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { PGlite } from "@electric-sql/pglite";
 import { checkInCadenceOverridden, checkInIntervalMs, decideWorkdayPrompt, dedupePlanCandidates, firstFollowUpAt, firstFollowUpMinutes, MAX_DAILY_PLAN_ITEMS, nextFallbackAfterDelivery, nextSessionState, PLAN_ITEM_DRAFT_HEADROOM, planningPromptAnswered, prioritizePlanCandidates, promptInstant, suppressPromptForSubmittedEod } from "../src/modules/work-os/workday";
-import { ensureDailyPlan, ensureDailyPlanForDate, syncWorktivitySession } from "../src/lib/work-os-workday";
+import { ensureDailyPlan, ensureDailyPlanForDate, getWorkday, syncWorktivitySession } from "../src/lib/work-os-workday";
 import { resolveActivityIntervalWindow } from "../src/lib/work-os-activity-intervals";
 import type { AttendanceProjection } from "../src/modules/work-os/attendance";
 import type { WorkOsAccess } from "../src/lib/work-os-api";
@@ -441,6 +441,28 @@ async function recapSessionFixture() {
   `);
   return f;
 }
+
+test("getWorkday reuses preloaded schedule rules and break policy", async () => {
+  const f = await recapSessionFixture();
+  try {
+    await f.database.exec("update work_sessions set state='active', clocked_out_at=null");
+    const pool = globalThis.__workOsPgPool!;
+    const queries: string[] = [];
+    globalThis.__workOsPgPool = {
+      query: async (sql: string, values?: unknown[]) => {
+        queries.push(sql);
+        return pool.query(sql, values as never);
+      },
+    } as never;
+    const workday = await getWorkday(planAccess, new Date("2026-11-06T17:00Z"), { rules: [], authoritativeBreaks: false });
+    assert.equal(workday.session?.state, "active");
+    assert.equal(workday.plan?.status, "draft");
+    assert.equal(queries.filter((sql) => /FROM "work_schedules"/.test(sql)).length, 0, "preloaded schedule rules avoid re-reading schedules");
+    assert.equal(queries.filter((sql) => /FROM "work_organizations"/.test(sql)).length, 0, "preloaded break policy avoids re-reading organization flags");
+  } finally {
+    await f.close();
+  }
+});
 
 test("expected recap delivery uses a session-scoped database CAS", async () => {
   const f = await recapSessionFixture();

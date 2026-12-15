@@ -263,7 +263,7 @@ export type InsightSummary = {
   range: InsightRange;
   from: string;
   through: string;
-  days: Array<{ date: string; tasksCompleted: number; updates: number; planned: number; plannedCompleted: number }>;
+  days: Array<{ date: string; tasksCompleted: number; updates: number; planned: number; plannedCompleted: number; outcomesOnTime: number; outcomesLate: number }>;
   totals: { tasksCompleted: number; updates: number; planned: number; plannedCompleted: number; outcomesOnTime: number; outcomesLate: number };
   consistency: { dayCount: number; daysWithUpdate: number; daysWithCompletion: number };
 };

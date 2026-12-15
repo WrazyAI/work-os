@@ -14,7 +14,7 @@ import { useEmployeeWorkspaceAccess } from "./EmployeeWorkspaceShell";
 import { planStatusLabel } from "./planning";
 import { useNow } from "./useNow";
 import { remainingShiftLabel, shiftPulse, shiftWindowEndedWithOpenSession, untilShiftLabel } from "./shiftPulse";
-import { calendarDateLabel, fetchJson, formatTime, longDateLabel, operationLabel, requestId, type AnyRow, type EmployeeInsightsResponse } from "./model";
+import { calendarDateLabel, fetchJson, formatTime, longDateLabel, operationLabel, requestId, type AnyRow, type EmployeeInsightSummary } from "./model";
 import { Notice, PrimaryButton, SecondaryButton, Skeleton, SyncChip } from "./ui";
 import styles from "./EmployeeToday.module.css";
 
@@ -61,9 +61,11 @@ export default function EmployeeToday() {
   const setupModalKey = `work-os.onboarding-setup-modal.v1:${access.personId ?? access.organizationName}`;
 
   const outstanding = useOutstandingEods();
-  const insights = useQuery<EmployeeInsightsResponse>({
-    queryKey: ["work-os", "employee-insights", "7d", day.data?.shiftDate],
-    queryFn: () => fetchJson(`/api/work-os/me/insights?range=7d&through=${encodeURIComponent(day.data?.shiftDate ?? "")}`),
+  const insights = useQuery<EmployeeInsightSummary>({
+    // Nest under the full Insights prefix so refresh/invalidation marks the
+    // small widget stale too, but keep it distinct from the full report key.
+    queryKey: ["work-os", "employee-insights", "summary", "7d", day.data?.shiftDate],
+    queryFn: () => fetchJson(`/api/work-os/me/insights?range=7d&summary=1&through=${encodeURIComponent(day.data?.shiftDate ?? "")}`),
     enabled: Boolean(day.data?.shiftDate),
     staleTime: 60_000,
   });
