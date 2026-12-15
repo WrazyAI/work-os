@@ -630,12 +630,61 @@ export async function countAdminTaskRecord(access: WorkOsAccess, input: {
   };
 }
 
+const STRICT_TIME = /^([01]\d|2[0-3]):([0-5]\d)(?::00)?$/;
+const MAX_RELATIVE_MINUTES = 31 * 24 * 60;
+
+function inputClockTime(value: string | null | undefined, field: string): string | null {
+  if (value === undefined || value === null) return null;
+  const match = String(value).trim().match(STRICT_TIME);
+  if (!match) throw new WorkOsValidationError(`${field} must be a 24-hour HH:MM time`);
+  return `${match[1]}:${match[2]}`;
+}
+
+function inputTimeZone(value: string | null | undefined): string | null {
+  if (value === undefined || value === null) return null;
+  const text = String(value).trim();
+  if (!text) return null;
+  if (["UTC", "GMT", "Z", "ETC/UTC", "ETC/GMT", "UCT"].includes(text.toUpperCase())) return "UTC";
+  if (!validTimezone(text)) throw new WorkOsValidationError("timeZone must be a valid IANA timezone");
+  return text;
+}
+
+function inputRelativeMinutes(value: number | null | undefined): number | null {
+  if (value === undefined || value === null) return null;
+  if (!Number.isSafeInteger(value) || value < 1 || value > MAX_RELATIVE_MINUTES) {
+    throw new WorkOsValidationError(`relativeMinutes must be an integer between 1 and ${MAX_RELATIVE_MINUTES}`);
+  }
+  return value;
+}
+
+function preciseWindow(
+  base: LocalWindow,
+  from: string,
+  through: string,
+  fromTime: string | null,
+  throughTime: string | null,
+): LocalWindow {
+  if (fromTime === null && throughTime === null) return base;
+  const startAt = zonedDateTimeToUtc(from, fromTime ?? "00:00", base.timezone);
+  const endDate = throughTime === null ? addAdminTaskDays(through, 1)! : through;
+  const endAt = zonedDateTimeToUtc(endDate, throughTime ?? "00:00", base.timezone);
+  if (endAt.getTime() <= startAt.getTime()) {
+    throw new WorkOsValidationError("through time must be after from time");
+  }
+  return { ...base, startAt: startAt.toISOString(), endAt: endAt.toISOString() };
+}
+
 /** Seven local days by default, today/yesterday or this/last week per person,
- * explicit ranges bounded at 31 local days. */
+ * explicit ranges bounded at 31 local days. Optional time-of-day bounds or a
+ * trailing minute window add exact half-open UTC startAt/endAt boundaries. */
 export function adminRecordWindows(people: PersonRef[], input: {
   from?: string | null;
   through?: string | null;
   relativeDay?: "today" | "yesterday" | "this_week" | "last_week" | null;
+  fromTime?: string | null;
+  throughTime?: string | null;
+  timeZone?: string | null;
+  relativeMinutes?: number | null;
 }, now = new Date()): LocalWindow[] {
   if (!Array.isArray(people) || people.length < 1) throw new WorkOsValidationError("at least one person is required");
   if (!(now instanceof Date) || Number.isNaN(now.getTime())) throw new WorkOsValidationError("now must be a valid instant");
@@ -646,6 +695,31 @@ export function adminRecordWindows(people: PersonRef[], input: {
   }
   const explicitFrom = input.from ? calendarDate(input.from, "from") : null;
   const explicitThrough = input.through ? calendarDate(input.through, "through") : null;
+  const fromTime = inputClockTime(input.fromTime, "fromTime");
+  const throughTime = inputClockTime(input.throughTime, "throughTime");
+  const explicitZone = inputTimeZone(input.timeZone);
+  const relativeMinutes = inputRelativeMinutes(input.relativeMinutes);
+  if (relativeMinutes !== null) {
+    if (explicitFrom || explicitThrough || relative || fromTime || throughTime) {
+      throw new WorkOsValidationError("relativeMinutes cannot be combined with date or time-of-day filters");
+    }
+    const endAt = now.toISOString();
+    const startAt = new Date(now.getTime() - relativeMinutes * 60_000).toISOString();
+    return people.map((person) => {
+      const timezone = explicitZone ?? safeTimezone(person.timezone);
+      return {
+        personId: person.id,
+        timezone,
+        from: localDateForTimezone(new Date(startAt), timezone),
+        through: localDateForTimezone(now, timezone),
+        startAt,
+        endAt,
+      };
+    });
+  }
+  if ((fromTime !== null || throughTime !== null) && (relative === "this_week" || relative === "last_week")) {
+    throw new WorkOsValidationError("time-of-day filters require a single day or date range, not a week");
+  }
   if (explicitFrom || explicitThrough) {
     const from = explicitFrom ?? explicitThrough!;
     const through = explicitThrough ?? explicitFrom!;
@@ -653,15 +727,13 @@ export function adminRecordWindows(people: PersonRef[], input: {
     if (spanDays(from, through) > MAX_RECORD_SPAN_DAYS) {
       throw new WorkOsValidationError(`record windows are limited to ${MAX_RECORD_SPAN_DAYS} local days`);
     }
-    return people.map((person) => ({
-      personId: person.id,
-      timezone: safeTimezone(person.timezone),
-      from,
-      through,
-    }));
+    return people.map((person) => {
+      const timezone = explicitZone ?? safeTimezone(person.timezone);
+      return preciseWindow({ personId: person.id, timezone, from, through }, from, through, fromTime, throughTime);
+    });
   }
   return people.map((person) => {
-    const timezone = safeTimezone(person.timezone);
+    const timezone = explicitZone ?? safeTimezone(person.timezone);
     const today = localDateForTimezone(now, timezone);
     if (relative === "this_week" || relative === "last_week") {
       // Work weeks are Monday through Sunday in the employee's local calendar.
@@ -672,8 +744,12 @@ export function adminRecordWindows(people: PersonRef[], input: {
       return { personId: person.id, timezone, from, through };
     }
     const through = relative === "yesterday" ? addAdminTaskDays(today, -1)! : today;
-    const from = relative ? through : addAdminTaskDays(today, -(DEFAULT_RECORD_DAYS - 1))!;
-    return { personId: person.id, timezone, from, through };
+    const from = relative
+      ? through
+      : fromTime !== null || throughTime !== null
+        ? today
+        : addAdminTaskDays(today, -(DEFAULT_RECORD_DAYS - 1))!;
+    return preciseWindow({ personId: person.id, timezone, from, through }, from, through, fromTime, throughTime);
   });
 }
 
@@ -703,13 +779,34 @@ function normalizeWindows(value: unknown): LocalWindow[] {
     const from = calendarDate(row.from, "window from");
     const through = calendarDate(row.through, "window through");
     if (through < from) throw new WorkOsValidationError("window through must not be before from");
-    if (spanDays(from, through) > MAX_RECORD_SPAN_DAYS) {
+    const hasStart = row.startAt !== undefined && row.startAt !== null;
+    const hasEnd = row.endAt !== undefined && row.endAt !== null;
+    if (hasStart !== hasEnd) throw new WorkOsValidationError("window startAt and endAt must be provided together");
+    let startAt: string | null = null;
+    let endAt: string | null = null;
+    if (hasStart && hasEnd) {
+      if (typeof row.startAt !== "string" || !Number.isFinite(Date.parse(row.startAt))
+        || typeof row.endAt !== "string" || !Number.isFinite(Date.parse(row.endAt))) {
+        throw new WorkOsValidationError("window startAt and endAt must be ISO instants");
+      }
+      startAt = new Date(row.startAt).toISOString();
+      endAt = new Date(row.endAt).toISOString();
+      if (Date.parse(endAt) <= Date.parse(startAt)) {
+        throw new WorkOsValidationError("window endAt must be after startAt");
+      }
+      if (Date.parse(endAt) - Date.parse(startAt) > (MAX_RECORD_SPAN_DAYS + 1) * 86_400_000) {
+        throw new WorkOsValidationError(`record windows are limited to ${MAX_RECORD_SPAN_DAYS} local days`);
+      }
+    } else if (spanDays(from, through) > MAX_RECORD_SPAN_DAYS) {
       throw new WorkOsValidationError(`record windows are limited to ${MAX_RECORD_SPAN_DAYS} local days`);
     }
-    const key = `${row.personId.toLowerCase()}|${row.timezone}|${from}|${through}`;
+    const key = `${row.personId.toLowerCase()}|${row.timezone}|${from}|${through}|${startAt ?? ""}|${endAt ?? ""}`;
     if (seen.has(key)) continue;
     seen.add(key);
-    windows.push({ personId: row.personId.toLowerCase(), timezone: row.timezone, from, through });
+    windows.push({
+      personId: row.personId.toLowerCase(), timezone: row.timezone, from, through,
+      ...(startAt && endAt ? { startAt, endAt } : {}),
+    });
   }
   return windows;
 }
@@ -765,9 +862,20 @@ const RECORD_SOURCES = new Set<WorkRecord["source"]>([
 ]);
 
 const EVIDENCE_COVERAGE: Record<EvidenceSource, string> = {
-  ghl: "Retained GoHighLevel evidence: attributed actions with an occurrence time only. Excludes snapshots, assignments, and automation. Sync coverage may be incomplete.",
-  github: "Retained GitHub evidence from verified accounts only. Related events are labeled separately from actions performed. Not the entire repository history.",
-  worktivity: "Retained Worktivity attendance snapshots: latest observation per person and local day. No screenshots or measure of work performed.",
+  ghl: "Direct retained GoHighLevel evidence: attributed actions with an occurrence time only. Excludes snapshots, assignments, and automation. Sync coverage may be incomplete.",
+  github: "Direct retained GitHub evidence from verified accounts only. Related events are labeled separately from actions performed. Not the entire repository history.",
+  worktivity: "Worktivity evidence: retained attendance snapshots (latest observation per person and local day) plus processed neutral screenshot summaries. Raw screenshot images are not read and neither source measures work performed.",
+};
+
+const EVIDENCE_RELATED_TERMS: Record<Exclude<EvidenceSource, "worktivity">, string[]> = {
+  ghl: ["ghl", "gohighlevel", "go high level", "go-high-level", "highlevel"],
+  github: ["github"],
+};
+
+const EVIDENCE_RELATED_COVERAGE: Record<EvidenceSource, string> = {
+  ghl: "Related sources searched: processed neutral screenshot summaries, authored updates, submitted EODs, task events, reviewed recaps, and workday snapshots matching GHL/GoHighLevel terms. Related rows are supporting context, not direct GoHighLevel events.",
+  github: "Related sources searched: processed neutral screenshot summaries, authored updates, submitted EODs, task events, reviewed recaps, and workday snapshots matching GitHub terms. Related rows are supporting context, not direct GitHub events.",
+  worktivity: "Screenshot summaries are neutral per-frame observations, not raw screenshots, productivity, or effort.",
 };
 
 export function isOttoEvidenceSource(value: unknown): value is EvidenceSource {
@@ -775,104 +883,254 @@ export function isOttoEvidenceSource(value: unknown): value is EvidenceSource {
 }
 
 const PROVIDER_RECORD_LIMIT = 300;
+const RELATED_EVIDENCE_LIMIT = 100;
+
+type ScreenshotEvidenceRow = {
+  summary_id: string;
+  person_id: string;
+  occurred_at: Date | string;
+  local_date: Date | string;
+  summary: string;
+  visible_app: string | null;
+  app: string | null;
+  domain: string | null;
+};
+
+function relatedTermPatterns(terms: string[]): string[] {
+  return terms.map((term) => {
+    const escaped = term.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    return `(^|[^a-z0-9])${escaped}([^a-z0-9]|$)`;
+  });
+}
+
+async function listRelatedScreenshotRecords(
+  access: WorkOsAccess,
+  source: EvidenceSource,
+  windows: LocalWindow[],
+): Promise<{ items: WorkRecord[]; coverage: string[] }> {
+  const patterns = source === "worktivity" ? null : relatedTermPatterns(EVIDENCE_RELATED_TERMS[source]);
+  // Neutral summary text intentionally outlives raw-image retention: the
+  // retention sweep removes encrypted bytes and marks deleted_at while keeping
+  // the summary, exactly as reviewed recap text does. This read never touches
+  // raw image bytes or storage paths, so deleted/expired raw frames with a
+  // retained summary remain usable as supporting context.
+  const { rows } = await getPool().query<ScreenshotEvidenceRow>(`
+    with windows as (
+      select * from unnest($2::uuid[], $3::text[], $4::date[], $5::date[], $6::timestamptz[], $7::timestamptz[])
+        as w(person_id, timezone, from_date, through_date, start_at, end_at)
+    ), matched as (
+      select s.id as summary_id, e.person_id, e.occurred_at,
+        coalesce(s.summary, '') as summary,
+        coalesce(s.visible_context->>'visibleApp', '') as visible_app,
+        coalesce(e.metadata->>'app', '') as app,
+        coalesce(e.metadata->>'domain', '') as domain,
+        (e.occurred_at at time zone w.timezone)::date as local_date
+      from work_evidence_events e
+      join work_screenshot_summaries s
+        on s.evidence_event_id = e.id and s.organization_id = e.organization_id
+      join lateral (
+        select w.* from windows w
+        where w.person_id = e.person_id and (
+          (w.start_at is not null and w.end_at is not null
+            and e.occurred_at >= w.start_at and e.occurred_at < w.end_at)
+          or (w.start_at is null and (e.occurred_at at time zone w.timezone)::date
+            between w.from_date and w.through_date)
+        )
+        order by w.from_date desc limit 1
+      ) w on true
+      where e.organization_id = $1 and e.provider = 'worktivity'
+        and e.correction_status in ('original', 'corrected')
+        and s.processing_status = 'processed'
+        and nullif(btrim(s.summary), '') is not null
+        and ($8::text[] is null or exists (
+          select 1 from unnest($8::text[]) as pattern
+          where lower(concat_ws(' ', s.summary,
+            coalesce(s.visible_context->>'visibleApp', ''),
+            coalesce(s.visible_context->>'workContext', ''),
+            coalesce(s.visible_context->>'possibleTaskReference', ''),
+            coalesce(e.metadata->>'app', ''),
+            coalesce(e.metadata->>'domain', ''),
+            coalesce(e.title, ''))) ~ pattern
+        ))
+    )
+    select * from matched order by occurred_at desc, summary_id asc limit $9`,
+  [access.organizationId, windows.map((w) => w.personId), windows.map((w) => w.timezone),
+    windows.map((w) => w.from), windows.map((w) => w.through), windows.map((w) => w.startAt ?? null),
+    windows.map((w) => w.endAt ?? null), patterns, RELATED_EVIDENCE_LIMIT + 1]);
+  const coverage: string[] = [];
+  if (rows.length > RELATED_EVIDENCE_LIMIT) {
+    coverage.push(`Only the most recent ${RELATED_EVIDENCE_LIMIT} related screenshot summaries are available in this read; narrow the date range for more.`);
+  }
+  const items = rows.slice(0, RELATED_EVIDENCE_LIMIT).map((row): WorkRecord => {
+    const apps = [row.visible_app, row.app, row.domain]
+      .map((value) => recordText(value))
+      .filter((value, index, all) => value && all.indexOf(value) === index)
+      .slice(0, 3);
+    const summary = recordText(row.summary);
+    return {
+      id: `worktivity:screenshot:${row.summary_id}`,
+      personId: String(row.person_id),
+      source: "worktivity",
+      occurredAt: iso(row.occurred_at),
+      localDate: dateOnlyValue(row.local_date),
+      text: `${apps.length ? `Screenshot context (${apps.join("; ")}): ` : "Screenshot context: "}${summary}`,
+      recordUrl: `/work-os/admin/evidence?personId=${encodeURIComponent(String(row.person_id))}&source=worktivity`,
+    };
+  });
+  return { items, coverage };
+}
 
 async function listProviderRecords(
   access: WorkOsAccess, source: EvidenceSource, windows: LocalWindow[], cursor?: string,
 ): Promise<Page<WorkRecord>> {
   const coverage = [
     EVIDENCE_COVERAGE[source],
-    ...new Set(windows.map(w => `${w.from} through ${w.through} (${w.timezone})`)),
+    EVIDENCE_RELATED_COVERAGE[source],
+    ...new Set(windows.map((w) => w.startAt && w.endAt
+      ? `${w.startAt} through ${w.endAt} (${w.timezone})`
+      : `${w.from} through ${w.through} (${w.timezone})`)),
   ];
   const flag = source === "github" ? "github_evidence" : source === "ghl" ? "ghl_evidence" : null;
+  let directUnavailable = false;
   if (flag && access.featureFlags[flag] !== true) {
-    return emptyPage([`${source === "github" ? "GitHub" : "GoHighLevel"} evidence is unavailable: this source is not enabled for this workspace. No evidence was queried.`, ...coverage]);
+    directUnavailable = true;
+    coverage.push(`${source === "github" ? "GitHub" : "GoHighLevel"} direct evidence is unavailable: this source is not enabled for this workspace. Related sources were still searched.`);
   }
-  const ghlScope = source === "ghl" ? await resolveGhlScope(access.organizationId) : null;
-  if (source === "ghl" && !ghlScope) {
-    return emptyPage(["GoHighLevel evidence is unavailable: no active connection. No evidence was queried.", ...coverage]);
+  let ghlScope: Awaited<ReturnType<typeof resolveGhlScope>> = null;
+  if (!directUnavailable && source === "ghl") {
+    ghlScope = await resolveGhlScope(access.organizationId);
+    if (!ghlScope) {
+      directUnavailable = true;
+      coverage.push("GoHighLevel direct evidence is unavailable: no active connection. Related sources were still searched.");
+    }
   }
   const scope = scopeHash({
     kind: "records", organizationId: access.organizationId, windows, sources: [source],
     ...(ghlScope ? { connectionId: ghlScope.connectionId } : {}),
   });
   const after = decodeCursor(cursor, "records", scope);
-  let items: WorkRecord[] = [];
-  if (source === "github") {
-    if (windows.length > MAX_TARGETS) throw new WorkOsValidationError(`GitHub evidence is limited to ${MAX_TARGETS} employee windows per read.`);
-    for (const w of windows) {
-      const endDate = addAdminTaskDays(w.through, 1);
-      if (!endDate) throw new WorkOsValidationError("Invalid GitHub evidence date range.");
-      const result = await listGithubActivity({
-        organizationId: access.organizationId,
-        personId: w.personId,
-        windowStart: zonedDateTimeToUtc(w.from, "00:00", w.timezone).toISOString(),
-        windowEnd: zonedDateTimeToUtc(endDate, "00:00", w.timezone).toISOString(),
-        verifiedOnly: true,
-      });
-      if (result.capped && !coverage.includes("GitHub scan limit reached; results and totals may be partial.")) {
-        coverage.push("GitHub scan limit reached; results and totals may be partial.");
-      }
-      if (!result.identities.ids.length && !result.identities.logins.length) {
-        if (!coverage.includes("GitHub evidence unavailable for one or more employees without a verified GitHub account.")) {
-          coverage.push("GitHub evidence unavailable for one or more employees without a verified GitHub account.");
+  const directItems: WorkRecord[] = [];
+  if (!directUnavailable) {
+    if (source === "github") {
+      if (windows.length > MAX_TARGETS) throw new WorkOsValidationError(`GitHub evidence is limited to ${MAX_TARGETS} employee windows per read.`);
+      let withoutVerifiedIdentity = 0;
+      for (const w of windows) {
+        const endDate = addAdminTaskDays(w.through, 1);
+        if (!endDate) throw new WorkOsValidationError("Invalid GitHub evidence date range.");
+        const windowStart = w.startAt ?? zonedDateTimeToUtc(w.from, "00:00", w.timezone).toISOString();
+        const windowEnd = w.endAt ?? zonedDateTimeToUtc(endDate, "00:00", w.timezone).toISOString();
+        const result = await listGithubActivity({
+          organizationId: access.organizationId,
+          personId: w.personId,
+          windowStart,
+          windowEnd,
+          verifiedOnly: true,
+        });
+        if (result.capped && !coverage.includes("GitHub scan limit reached; results and totals may be partial.")) {
+          coverage.push("GitHub scan limit reached; results and totals may be partial.");
+        }
+        if (!result.identities.ids.length && !result.identities.logins.length) {
+          withoutVerifiedIdentity += 1;
+          const partialLine = "GitHub evidence unavailable for one or more employees without a verified GitHub account.";
+          if (!coverage.includes(partialLine)) coverage.push(partialLine);
+        }
+        for (const event of result.items) {
+          if (!event.eventId) continue;
+          directItems.push({
+            id: `github:${event.eventId}:${w.personId}`, personId: w.personId, source, occurredAt: event.at,
+            localDate: localDateForTimezone(new Date(event.at), w.timezone) ?? event.at.slice(0, 10),
+            text: `${event.relation === "performed" ? "Performed" : "Triggered (related event, not employee work)"}: ${event.description}`,
+            recordUrl: `/work-os/admin/evidence?personId=${encodeURIComponent(w.personId)}&source=github`,
+          });
         }
       }
-      for (const event of result.items) {
-        if (!event.eventId) continue;
-        items.push({
-          id: `github:${event.eventId}:${w.personId}`, personId: w.personId, source, occurredAt: event.at,
-          localDate: localDateForTimezone(new Date(event.at), w.timezone) ?? event.at.slice(0, 10),
-          text: `${event.relation === "performed" ? "Performed" : "Triggered (related event, not employee work)"}: ${event.description}`,
-          recordUrl: `/work-os/admin/evidence?personId=${encodeURIComponent(w.personId)}&source=github`,
-        });
+      if (windows.length > 0 && withoutVerifiedIdentity === windows.length) {
+        if (!coverage.includes("GitHub direct evidence is unavailable: no verified account for the requested employees.")) {
+          coverage.push("GitHub direct evidence is unavailable: no verified account for the requested employees.");
+        }
       }
+    } else {
+      const projection = source === "worktivity"
+        ? `select distinct on (e.person_id, e.local_date) e.id, e.person_id, e.observed_at as occurred_at,
+             e.local_date, concat('Worktivity attendance snapshot: ', replace(e.state, '_', ' ')) as text
+           from work_attendance_observations e join windows w on e.person_id = w.person_id
+             and ((w.start_at is not null and w.end_at is not null
+                   and e.observed_at >= w.start_at and e.observed_at < w.end_at)
+               or (w.start_at is null and e.local_date between w.from_date and w.through_date))
+           where e.organization_id = $1 and e.provider = 'worktivity'
+           order by e.person_id, e.local_date, e.observed_at desc, e.id desc`
+        : `select distinct on (e.id) e.id, e.person_id, e.occurred_at,
+             (e.occurred_at at time zone w.timezone)::date as local_date, left(e.title, 240) as text
+           from work_evidence_events e join windows w on e.person_id = w.person_id
+           where e.organization_id = $1 and e.provider = 'ghl'
+             and e.metadata->'ghl'->>'connectionId' = $8
+             and ((w.start_at is not null and w.end_at is not null
+                   and e.occurred_at >= w.start_at and e.occurred_at < w.end_at)
+               or (w.start_at is null and (e.occurred_at at time zone w.timezone)::date between w.from_date and w.through_date))
+             and e.correction_status in ('original', 'corrected')
+             and e.metadata->'ghl'->>'relation' = 'performed'
+             and e.metadata->'ghl'->>'occurredAt' is not null
+             and coalesce(e.metadata->'ghl'->>'snapshot', 'false') <> 'true'
+           order by e.id, w.from_date desc`;
+      const directParams = [access.organizationId, windows.map(w => w.personId), windows.map(w => w.timezone),
+        windows.map(w => w.from), windows.map(w => w.through), windows.map(w => w.startAt ?? null),
+        windows.map(w => w.endAt ?? null)];
+      const directQuery = source === "worktivity"
+        ? `with windows as (
+             select * from unnest($2::uuid[], $3::text[], $4::date[], $5::date[], $6::timestamptz[], $7::timestamptz[])
+               as w(person_id, timezone, from_date, through_date, start_at, end_at)
+           ), provider_records as (${projection})
+           select * from provider_records order by occurred_at desc, id asc limit $8`
+        : `with windows as (
+             select * from unnest($2::uuid[], $3::text[], $4::date[], $5::date[], $6::timestamptz[], $7::timestamptz[])
+               as w(person_id, timezone, from_date, through_date, start_at, end_at)
+           ), provider_records as (${projection})
+           select * from provider_records order by occurred_at desc, id asc limit $9`;
+      const { rows } = await getPool().query<Pick<RecordRow, "person_id" | "occurred_at" | "local_date" | "text"> & { id: string }>(
+        directQuery,
+        source === "worktivity"
+          ? [...directParams, PROVIDER_RECORD_LIMIT + 1]
+          : [...directParams, ghlScope!.connectionId, PROVIDER_RECORD_LIMIT + 1],
+      );
+      if (rows.length > PROVIDER_RECORD_LIMIT) coverage.push(`Only the most recent ${PROVIDER_RECORD_LIMIT} matching records are available in this read; narrow the date range for more.`);
+      directItems.push(...rows.slice(0, PROVIDER_RECORD_LIMIT).map(row => ({
+        id: `${source}:${row.id}`, personId: row.person_id, source, occurredAt: iso(row.occurred_at),
+        localDate: dateOnlyValue(row.local_date), text: recordText(row.text),
+        recordUrl: source === "ghl"
+          ? `/work-os/admin/evidence?personId=${encodeURIComponent(row.person_id)}&source=ghl`
+          : `/work-os/admin/people/${encodeURIComponent(row.person_id)}`,
+      })));
     }
-  } else {
-    const projection = source === "worktivity"
-      ? `select distinct on (e.person_id, e.local_date) e.id, e.person_id, e.observed_at as occurred_at,
-           e.local_date, concat('Worktivity attendance snapshot: ', replace(e.state, '_', ' ')) as text
-         from work_attendance_observations e join windows w on e.person_id = w.person_id
-         where e.organization_id = $1 and e.provider = 'worktivity' and e.local_date between w.from_date and w.through_date
-         order by e.person_id, e.local_date, e.observed_at desc, e.id desc`
-      : `select distinct on (e.id) e.id, e.person_id, e.occurred_at,
-           (e.occurred_at at time zone w.timezone)::date as local_date, left(e.title, 240) as text
-         from work_evidence_events e join windows w on e.person_id = w.person_id
-         where e.organization_id = $1 and e.provider = 'ghl'
-           and e.metadata->'ghl'->>'connectionId' = $7
-           and (e.occurred_at at time zone w.timezone)::date between w.from_date and w.through_date
-           and e.correction_status in ('original', 'corrected')
-           and e.metadata->'ghl'->>'relation' = 'performed'
-           and e.metadata->'ghl'->>'occurredAt' is not null
-           and coalesce(e.metadata->'ghl'->>'snapshot', 'false') <> 'true'
-         order by e.id, w.from_date desc`;
-    const { rows } = await getPool().query<Pick<RecordRow, "person_id" | "occurred_at" | "local_date" | "text"> & { id: string }>(
-      `with windows as (
-         select * from unnest($2::uuid[], $3::text[], $4::date[], $5::date[]) as w(person_id, timezone, from_date, through_date)
-       ), provider_records as (${projection})
-       select * from provider_records order by occurred_at desc, id asc limit $6`,
-      [access.organizationId, windows.map(w => w.personId), windows.map(w => w.timezone), windows.map(w => w.from),
-        windows.map(w => w.through), PROVIDER_RECORD_LIMIT + 1, ...(ghlScope ? [ghlScope.connectionId] : [])],
-    );
-    if (rows.length > PROVIDER_RECORD_LIMIT) coverage.push(`Only the most recent ${PROVIDER_RECORD_LIMIT} matching records are available in this read; narrow the date range for more.`);
-    items = rows.slice(0, PROVIDER_RECORD_LIMIT).map(row => ({
-      id: `${source}:${row.id}`, personId: row.person_id, source, occurredAt: iso(row.occurred_at),
-      localDate: dateOnlyValue(row.local_date), text: recordText(row.text),
-      recordUrl: source === "ghl"
-        ? `/work-os/admin/evidence?personId=${encodeURIComponent(row.person_id)}&source=ghl`
-        : `/work-os/admin/people/${encodeURIComponent(row.person_id)}`,
-    }));
   }
-  const ordered = [...new Map(items.map(item => [item.id, item])).values()].sort((a, b) =>
+  const screenshots = await listRelatedScreenshotRecords(access, source, windows);
+  coverage.push(...screenshots.coverage);
+  let relatedItems: WorkRecord[] = [];
+  if (source !== "worktivity") {
+    const related = await listAdminOttoRecords(access, {
+      windows, patterns: relatedTermPatterns(EVIDENCE_RELATED_TERMS[source]), limit: RELATED_EVIDENCE_LIMIT,
+    });
+    relatedItems = related.items;
+    if (related.total > related.items.length) {
+      coverage.push(`Only the most recent ${related.items.length} of ${related.total} related record matches are included; narrow the date range for more.`);
+    }
+  }
+  const ordered = [...new Map([...directItems, ...screenshots.items, ...relatedItems]
+    .map((item) => [item.id, item])).values()].sort((a, b) =>
     (b.occurredAt ?? "").localeCompare(a.occurredAt ?? "") || a.id.localeCompare(b.id));
-  const remaining = after ? ordered.filter(item => {
+  let capped = ordered;
+  if (ordered.length > PROVIDER_RECORD_LIMIT) {
+    coverage.push(`Only the most recent ${PROVIDER_RECORD_LIMIT} matching records are available in this read; narrow the date range for more.`);
+    capped = ordered.slice(0, PROVIDER_RECORD_LIMIT);
+  }
+  const remaining = after ? capped.filter(item => {
     const at = item.occurredAt ?? "";
     const key = String(after.o);
     return at < key || (at === key && item.id.localeCompare(String(after.i)) > 0);
-  }) : ordered;
+  }) : capped;
   const visible = remaining.slice(0, DEFAULT_RECORD_LIMIT);
   const last = visible.at(-1);
   return {
-    items: visible, total: ordered.length, asOf: new Date().toISOString(), coverage,
+    items: visible, total: capped.length, asOf: new Date().toISOString(), coverage,
     nextCursor: last && remaining.length > visible.length
       ? encodeCursor({ v: 1, k: "records", s: scope, o: last.occurredAt ?? "", i: last.id })
       : null,
@@ -910,12 +1168,33 @@ function normalizeRecordQuery(value: string | null | undefined): string | null {
   return escapeLike(text);
 }
 
+function normalizeRecordPatterns(patterns: string[] | undefined): string[] | null {
+  if (patterns === undefined) return null;
+  if (!Array.isArray(patterns) || patterns.length > 10) {
+    throw new WorkOsValidationError("At most 10 related-evidence patterns are allowed");
+  }
+  const result: string[] = [];
+  for (const pattern of patterns) {
+    if (typeof pattern !== "string" || !pattern.trim() || pattern.length > 300) {
+      throw new WorkOsValidationError("related-evidence patterns must be non-empty strings");
+    }
+    if (!result.includes(pattern)) result.push(pattern);
+  }
+  return result.length ? result : null;
+}
+
 /** One reviewed-record text for persisted and lazy recap paths: the immutable
  * original words plus the labelled employee correction when the version was
  * amended. The correction is stored in `employeeFeedback`, never folded into
  * `original`. */
 function reviewedRecapRecordText(recap: ReviewedRecap) {
-  const parts = [recap.original.headline, recap.original.detail].filter(Boolean);
+  const parts = [recap.original.headline, recap.original.detail]
+    .map((part) => String(part ?? "").trim()).filter(Boolean);
+  const activities = Array.isArray(recap.original.activities) ? recap.original.activities : [];
+  for (const activity of activities) {
+    const line = String(activity ?? "").trim();
+    if (line) parts.push(line);
+  }
   const correction = recap.reviewStatus === "amended" ? String(recap.employeeFeedback ?? "").trim() : "";
   if (correction) parts.push(`Employee correction: ${correction}`);
   return parts.join("\n").trim();
@@ -927,23 +1206,28 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
   windows: LocalWindow[]; cursor?: string; sources?: WorkRecord["source"][];
   /** Case-insensitive substring over the projected record text. */
   query?: string | null;
+  /** Internal whole-word regex patterns used for related evidence matches. */
+  patterns?: string[];
+  limit?: number;
 }): Promise<Page<WorkRecord>> {
   requireAdmin(access);
   const windows = await validateWindows(access, input.windows);
   if (input.sources?.some(isOttoEvidenceSource)) {
     const source = input.sources[0];
-    if (input.sources.length !== 1 || !isOttoEvidenceSource(source) || input.query?.trim()) {
+    if (input.sources.length !== 1 || !isOttoEvidenceSource(source) || input.query?.trim() || input.patterns?.length) {
       throw new WorkOsValidationError("Read one evidence provider at a time without a text filter.");
     }
     return listProviderRecords(access, source, windows, input.cursor);
   }
   const sources = normalizeRecordSources(input.sources);
   const query = normalizeRecordQuery(input.query);
+  const patterns = normalizeRecordPatterns(input.patterns);
   const scope = scopeHash({
     kind: "records", organizationId: access.organizationId, windows,
     ...(sources ? { sources } : {}),
     // A page of one search must never continue into another search's rows.
     ...(query ? { query } : {}),
+    ...(patterns ? { patterns } : {}),
   });
   const cursor = decodeCursor(input.cursor, "records", scope);
   const afterOccurred = typeof cursor?.o === "string" ? cursor.o : null;
@@ -952,12 +1236,16 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
   const timezones = windows.map((window) => window.timezone);
   const fromDates = windows.map((window) => window.from);
   const throughDates = windows.map((window) => window.through);
-  const limit = DEFAULT_RECORD_LIMIT;
+  const startAts = windows.map((window) => window.startAt ?? null);
+  const endAts = windows.map((window) => window.endAt ?? null);
+  const limit = input.limit === undefined
+    ? DEFAULT_RECORD_LIMIT
+    : boundedLimit(input.limit, DEFAULT_RECORD_LIMIT, 100, "limit");
 
   const records = `
     WITH windows AS (
-      SELECT * FROM unnest($2::uuid[], $3::text[], $4::date[], $5::date[])
-        AS w(person_id, timezone, from_date, through_date)
+      SELECT * FROM unnest($2::uuid[], $3::text[], $4::date[], $5::date[], $6::timestamptz[], $7::timestamptz[])
+        AS w(person_id, timezone, from_date, through_date, start_at, end_at)
     ), records AS (
       SELECT 'update'::text AS source, ci.id::text AS source_id, ci.id::text AS record_target,
         ci.person_id, coalesce(ci.occurred_at, ci.created_at) AS occurred_at,
@@ -966,21 +1254,30 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
       FROM work_check_ins ci
       JOIN LATERAL (
         SELECT w.* FROM windows w
-        WHERE w.person_id = ci.person_id
-          AND (coalesce(ci.occurred_at, ci.created_at) AT TIME ZONE w.timezone)::date
-            BETWEEN w.from_date AND w.through_date
+        WHERE w.person_id = ci.person_id AND (
+          (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+            AND coalesce(ci.occurred_at, ci.created_at) >= w.start_at
+            AND coalesce(ci.occurred_at, ci.created_at) < w.end_at)
+          OR (w.start_at IS NULL AND (coalesce(ci.occurred_at, ci.created_at) AT TIME ZONE w.timezone)::date
+            BETWEEN w.from_date AND w.through_date)
+        )
         ORDER BY w.from_date DESC LIMIT 1
       ) w ON true
       WHERE ci.organization_id = $1 AND nullif(btrim(ci.input_text), '') IS NOT NULL
       UNION ALL
       SELECT 'submitted_eod', r.id::text, r.id::text, r.person_id, r.submitted_at,
-        w.timezone, r.report_date,
+        w.timezone,
+        CASE WHEN w.start_at IS NOT NULL THEN (r.submitted_at AT TIME ZONE w.timezone)::date ELSE r.report_date END,
         coalesce(nullif(btrim(r.submitted_markdown), ''), nullif(btrim(r.markdown), ''), r.title),
         false, NULL::uuid, NULL::jsonb
       FROM work_reports r
       JOIN LATERAL (
         SELECT w.* FROM windows w
-        WHERE w.person_id = r.person_id AND r.report_date BETWEEN w.from_date AND w.through_date
+        WHERE w.person_id = r.person_id AND (
+          (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+            AND r.submitted_at >= w.start_at AND r.submitted_at < w.end_at)
+          OR (w.start_at IS NULL AND r.report_date BETWEEN w.from_date AND w.through_date)
+        )
         ORDER BY w.from_date DESC LIMIT 1
       ) w ON true
       WHERE r.organization_id = $1 AND r.submitted_at IS NOT NULL
@@ -988,7 +1285,10 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
       UNION ALL
       SELECT 'task', e.id::text, e.task_id::text, e.person_id,
         coalesce(e.exact_at, e.observed_at, e.created_at),
-        w.timezone, e.local_date,
+        w.timezone,
+        CASE WHEN w.start_at IS NOT NULL
+          THEN (coalesce(e.exact_at, e.observed_at, e.created_at) AT TIME ZONE w.timezone)::date
+          ELSE e.local_date END,
         initcap(replace(e.event_type, '_', ' ')) || ': '
           || coalesce(nullif(e.task_snapshot ->> 'title', ''), nullif(t.title, ''), 'Task'),
         false, NULL::uuid, NULL::jsonb
@@ -996,7 +1296,12 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
       LEFT JOIN work_tasks t ON t.id = e.task_id AND t.organization_id = e.organization_id
       JOIN LATERAL (
         SELECT w.* FROM windows w
-        WHERE w.person_id = e.person_id AND e.local_date BETWEEN w.from_date AND w.through_date
+        WHERE w.person_id = e.person_id AND (
+          (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+            AND coalesce(e.exact_at, e.observed_at, e.created_at) >= w.start_at
+            AND coalesce(e.exact_at, e.observed_at, e.created_at) < w.end_at)
+          OR (w.start_at IS NULL AND e.local_date BETWEEN w.from_date AND w.through_date)
+        )
         ORDER BY w.from_date DESC LIMIT 1
       ) w ON true
       WHERE e.organization_id = $1
@@ -1004,13 +1309,20 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
       SELECT 'reviewed_recap', r.interval_id::text, r.interval_id::text, r.person_id, r.reviewed_at,
         w.timezone, (r.reviewed_at AT TIME ZONE w.timezone)::date,
         concat_ws(E'\\n', nullif(r.payload -> 'original' ->> 'headline', ''),
-          nullif(r.payload -> 'original' ->> 'detail', '')),
+          nullif(r.payload -> 'original' ->> 'detail', ''),
+          nullif(r.payload -> 'original' ->> 'activities', '')),
         false, r.interval_id, r.payload
       FROM work_recap_reviews r
+      JOIN work_activity_intervals i
+        ON i.organization_id = r.organization_id AND i.id = r.interval_id
       JOIN LATERAL (
         SELECT w.* FROM windows w
-        WHERE w.person_id = r.person_id
-          AND (r.reviewed_at AT TIME ZONE w.timezone)::date BETWEEN w.from_date AND w.through_date
+        WHERE w.person_id = r.person_id AND (
+          (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+            AND coalesce(i.window_start, r.reviewed_at) < w.end_at
+            AND coalesce(i.window_end, r.reviewed_at) > w.start_at)
+          OR (w.start_at IS NULL AND (r.reviewed_at AT TIME ZONE w.timezone)::date BETWEEN w.from_date AND w.through_date)
+        )
         ORDER BY w.from_date DESC LIMIT 1
       ) w ON true
       WHERE r.organization_id = $1
@@ -1021,14 +1333,19 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
         coalesce(i.reviewed_at, i.generated_at, i.window_end),
         w.timezone,
         (coalesce(i.reviewed_at, i.generated_at, i.window_end) AT TIME ZONE w.timezone)::date,
-        concat_ws(E'\\n', nullif(i.headline, ''), nullif(coalesce(i.final_detail, i.ai_detail), '')),
+        concat_ws(E'\\n', nullif(i.headline, ''), nullif(coalesce(i.final_detail, i.ai_detail), ''),
+          nullif(i.structured_summary::text, '{}'::text)),
         true, i.id, NULL::jsonb
       FROM work_activity_intervals i
       JOIN LATERAL (
         SELECT w.* FROM windows w
-        WHERE w.person_id = i.person_id
-          AND (coalesce(i.reviewed_at, i.generated_at, i.window_end) AT TIME ZONE w.timezone)::date
-            BETWEEN w.from_date AND w.through_date
+        WHERE w.person_id = i.person_id AND (
+          (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+            AND coalesce(i.window_start, i.reviewed_at, i.generated_at, i.window_end) < w.end_at
+            AND coalesce(i.window_end, i.reviewed_at, i.generated_at, i.window_end) > w.start_at)
+          OR (w.start_at IS NULL AND (coalesce(i.reviewed_at, i.generated_at, i.window_end) AT TIME ZONE w.timezone)::date
+            BETWEEN w.from_date AND w.through_date)
+        )
         ORDER BY w.from_date DESC LIMIT 1
       ) w ON true
       WHERE i.organization_id = $1
@@ -1046,7 +1363,12 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
       FROM work_sessions s
       JOIN LATERAL (
         SELECT w.* FROM windows w
-        WHERE w.person_id = s.person_id AND s.shift_date BETWEEN w.from_date AND w.through_date
+        WHERE w.person_id = s.person_id AND (
+          (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+            AND coalesce(s.clocked_out_at, s.clocked_in_at, s.scheduled_starts_at, s.created_at) >= w.start_at
+            AND coalesce(s.clocked_out_at, s.clocked_in_at, s.scheduled_starts_at, s.created_at) < w.end_at)
+          OR (w.start_at IS NULL AND s.shift_date BETWEEN w.from_date AND w.through_date)
+        )
         ORDER BY w.from_date DESC LIMIT 1
       ) w ON true
       WHERE s.organization_id = $1
@@ -1058,11 +1380,18 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
   const coverage = sources
     ? [...RECORD_COVERAGE, `Sources: ${sources.join(", ")}.`]
     : RECORD_COVERAGE;
+  const matchPredicate = `(
+    $8::text IS NULL OR r.text ILIKE '%' || $8 || '%'
+  ) AND (
+    $9::text[] IS NULL OR EXISTS (
+      SELECT 1 FROM unnest($9::text[]) AS pattern
+      WHERE r.text ~* pattern
+    )
+  ) AND ($10::text[] IS NULL OR r.source = ANY($10::text[]))`;
   const count = await getPool().query<{ total: number | string }>(`${records}
     SELECT count(*)::int AS total FROM projected r
-    WHERE ($6::text IS NULL OR r.text ILIKE '%' || $6 || '%')
-      AND ($7::text[] IS NULL OR r.source = ANY($7::text[]))`,
-  [access.organizationId, personIds, timezones, fromDates, throughDates, query, sources]);
+    WHERE ${matchPredicate}`,
+  [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts, query, patterns, sources]);
   const total = Number(count.rows[0]?.total ?? 0);
   if (!total) return emptyPage<WorkRecord>(coverage);
   // The text predicate reads the projection itself, so a search never reaches
@@ -1070,14 +1399,14 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
   // words the record page shows.
   const { rows } = await getPool().query<RecordRow>(`${records}
     SELECT * FROM projected r
-    WHERE ($7::text[] IS NULL OR r.source = ANY($7::text[]))
-      AND ($6::text IS NULL OR r.text ILIKE '%' || $6 || '%')
-      AND ($8::timestamptz IS NULL
-        OR r.occurred_key < $8::timestamptz
-        OR (r.occurred_key = $8::timestamptz AND r.record_id > $9::text))
+    WHERE ${matchPredicate}
+      AND ($11::timestamptz IS NULL
+        OR r.occurred_key < $11::timestamptz
+        OR (r.occurred_key = $11::timestamptz AND r.record_id > $12::text))
     ORDER BY r.occurred_key DESC, r.record_id ASC
-    LIMIT $10`,
-  [access.organizationId, personIds, timezones, fromDates, throughDates, query, sources, afterOccurred, afterId, limit + 1]);
+    LIMIT $13`,
+  [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts,
+    query, patterns, sources, afterOccurred, afterId, limit + 1]);
   const hasMore = rows.length > limit;
   const visible = hasMore ? rows.slice(0, limit) : rows;
   const items: WorkRecord[] = [];
@@ -1116,7 +1445,9 @@ export async function listAdminOttoRecords(access: WorkOsAccess, input: {
     asOf: new Date().toISOString(),
     coverage: [
       ...coverage,
-      ...windows.map((window) => `${window.personId}: ${window.from} through ${window.through} (${window.timezone})`),
+      ...windows.map((window) => window.startAt && window.endAt
+        ? `${window.personId}: ${window.startAt} through ${window.endAt} (${window.timezone})`
+        : `${window.personId}: ${window.from} through ${window.through} (${window.timezone})`),
     ],
   };
 }
@@ -1165,12 +1496,14 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
   const timezones = windows.map((window) => window.timezone);
   const fromDates = windows.map((window) => window.from);
   const throughDates = windows.map((window) => window.through);
+  const startAts = windows.map((window) => window.startAt ?? null);
+  const endAts = windows.map((window) => window.endAt ?? null);
   const limit = DEFAULT_RECORD_LIMIT;
 
   const candidates = `
     WITH windows AS (
-      SELECT * FROM unnest($2::uuid[], $3::text[], $4::date[], $5::date[])
-        AS w(person_id, timezone, from_date, through_date)
+      SELECT * FROM unnest($2::uuid[], $3::text[], $4::date[], $5::date[], $6::timestamptz[], $7::timestamptz[])
+        AS w(person_id, timezone, from_date, through_date, start_at, end_at)
     ), candidates AS (
       SELECT i.id AS interval_id, i.person_id,
         coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end,
@@ -1192,24 +1525,32 @@ export async function listAdminOttoRecaps(access: WorkOsAccess, input: {
         AND EXISTS (
           SELECT 1 FROM windows w
           WHERE w.person_id = i.person_id
-          ${input.latest ? "" : `AND (coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end)
-            AT TIME ZONE w.timezone)::date BETWEEN w.from_date AND w.through_date`}
+          ${input.latest ? "" : `AND (
+            (w.start_at IS NOT NULL AND w.end_at IS NOT NULL
+              AND coalesce(i.window_start, r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end)
+                < w.end_at
+              AND coalesce(i.window_end, r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end)
+                > w.start_at)
+            OR (w.start_at IS NULL AND (coalesce(r.reviewed_at, i.reviewed_at, i.generated_at, i.window_end)
+              AT TIME ZONE w.timezone)::date BETWEEN w.from_date AND w.through_date)
+          )`}
         )
     ), eligible AS (
       SELECT * FROM candidates WHERE rank = 1
     )`;
   const count = await getPool().query<{ total: number | string }>(`${candidates}
-    SELECT count(*)::int AS total FROM eligible`, [access.organizationId, personIds, timezones, fromDates, throughDates]);
+    SELECT count(*)::int AS total FROM eligible`,
+  [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts]);
   const total = Number(count.rows[0]?.total ?? 0);
   if (!total) return emptyPage<ReviewedRecap>(input.latest ? LATEST_RECAP_COVERAGE : RECAP_COVERAGE);
   const { rows } = await getPool().query<RecapRow>(`${candidates}
     SELECT * FROM eligible e
-    WHERE $6::timestamptz IS NULL
-      OR e.reviewed_at < $6::timestamptz
-      OR (e.reviewed_at = $6::timestamptz AND e.interval_id > $7::uuid)
+    WHERE $8::timestamptz IS NULL
+      OR e.reviewed_at < $8::timestamptz
+      OR (e.reviewed_at = $8::timestamptz AND e.interval_id > $9::uuid)
     ORDER BY e.reviewed_at DESC NULLS LAST, e.interval_id ASC
-    LIMIT $8`,
-  [access.organizationId, personIds, timezones, fromDates, throughDates, afterReviewed, afterId, limit + 1]);
+    LIMIT $10`,
+  [access.organizationId, personIds, timezones, fromDates, throughDates, startAts, endAts, afterReviewed, afterId, limit + 1]);
   const hasMore = rows.length > limit;
   const visible = hasMore ? rows.slice(0, limit) : rows;
   return recapPage(access, visible, scope, total, input.latest, hasMore);
@@ -1250,9 +1591,19 @@ export async function adminOttoWindowsFromQuery(access: WorkOsAccess, params: UR
   if (relative !== null && relative !== "today" && relative !== "yesterday") {
     throw new WorkOsValidationError("relativeDay must be today or yesterday");
   }
+  const relativeRaw = params.get("relativeMinutes");
+  let relativeMinutes: number | null = null;
+  if (relativeRaw !== null) {
+    relativeMinutes = Number(relativeRaw);
+    if (!Number.isFinite(relativeMinutes)) throw new WorkOsValidationError("relativeMinutes must be an integer");
+  }
   return adminRecordWindows(resolution.people, {
     from: params.get("from"),
     through: params.get("through"),
     relativeDay: relative as "today" | "yesterday" | null,
+    fromTime: params.get("fromTime"),
+    throughTime: params.get("throughTime"),
+    timeZone: params.get("timeZone"),
+    relativeMinutes,
   });
 }

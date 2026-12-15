@@ -713,7 +713,7 @@ All calls use the policy map, `aiRequestBody`, and usage logging in
 `src/lib/work-os-ai-model.ts`; that module is a policy/body helper, not an HTTP
 transport. Payroll must not create a competing model/provider policy.
 
-- **Payroll synthesis, briefs, Q&A:** `deepseek/deepseek-v4.1-flash-1017`
+- **Payroll synthesis, briefs, Q&A:** `deepseek/deepseek-v4.1-flash-1214`
   by default, reasoning effort `high`, via the existing Relace pin.
   `WORK_OS_PAYROLL_MODEL` can switch this to `openai/gpt-6-luna`.
 - **Payroll frame classification:** `openai/gpt-6-luna` by default.

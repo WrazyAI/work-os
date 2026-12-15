@@ -38,7 +38,10 @@ export type TaskCard = {
   createdDate: string | null; effectiveDueDate: string | null;
   status: "open" | "overdue"; recordUrl: string;
 };
-export type LocalWindow = { personId: string; timezone: string; from: string; through: string };
+export type LocalWindow = { personId: string; timezone: string; from: string; through: string;
+  /** Exact half-open UTC bounds when the request names a time of day or a
+   * trailing hour/minute window. Absent for whole-day windows. */
+  startAt?: string; endAt?: string };
 export type EvidenceSource = "ghl" | "github" | "worktivity";
 export type WorkRecord = { id: string; personId: string; source: "update" | "submitted_eod" | "task" | "reviewed_recap" | "workday" | EvidenceSource;
   occurredAt: string | null; localDate: string; text: string; recordUrl: string };
@@ -46,10 +49,15 @@ export type AdminRecordAction = "records" | "reports" | "eods";
 export type ReadIntent = { action: "unfinished" | AdminRecordAction | "recaps" | "read_recap" | "workday" | EvidenceSource;
   target: Target; date: string | null; from: string | null; through: string | null;
   relativeDay: "today" | "yesterday" | "this_week" | "last_week" | null;
-  overdueOnly: boolean; latest: boolean };
+  overdueOnly: boolean; latest: boolean;
+  /** Optional time-of-day bounds (24-hour HH:MM) and the timezone in which
+   * they are stated. Absent on older stored intents and whole-day reads. */
+  fromTime?: string | null; throughTime?: string | null; timeZone?: string | null;
+  /** Trailing window in minutes ending at the server's current instant. */
+  relativeMinutes?: number | null };
 export type AdminRead = { kind: "tasks"; page: Page<TaskCard>; people: PersonRef[] }
   | { kind: "records"; page: Page<WorkRecord>; windows: LocalWindow[]; people?: PersonRef[]; evidenceSource?: EvidenceSource }
-  | { kind: "recaps"; page: Page<ReviewedRecap> }
+  | { kind: "recaps"; page: Page<ReviewedRecap>; windows?: LocalWindow[] }
   | { kind: "recap"; recap: ReviewedRecap }
   | { kind: "resolution"; resolution: Exclude<Resolution, { kind: "resolved" }> };
 export type AdminOttoOperationAction =

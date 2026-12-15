@@ -57,7 +57,7 @@ async function deps(f: Awaited<ReturnType<typeof payrollFixture>>, requestedPeri
       },
     resolveConnection: async () => ({ connectionId: "connection", employeeId: "employee" }),
     providerDeps: { post: async () => { throw new Error("unused"); }, now: () => new Date(), reserve: async () => undefined },
-    policy: { textModel: "deepseek/deepseek-v4.1-flash-1017", visionModel: "openai/gpt-6-luna", effort: "high", version: "payroll-ai-v1" },
+    policy: { textModel: "deepseek/deepseek-v4.1-flash-1214", visionModel: "openai/gpt-6-luna", effort: "high", version: "payroll-ai-v1" },
   } as PayrollRunDeps;
 }
 

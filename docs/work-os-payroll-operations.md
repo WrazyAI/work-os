@@ -82,7 +82,7 @@ single process.
 
 ## Model readiness
 
-Payroll text defaults to `deepseek/deepseek-v4.1-flash-1017` at `high` effort; frame
+Payroll text defaults to `deepseek/deepseek-v4.1-flash-1214` at `high` effort; frame
 classification defaults to `openai/gpt-6-luna`. The scoped policy does not change
 other surfaces' low effort. `max` is rejected unless the configured text model has a
 verified capability entry and `WORK_OS_PAYROLL_MAX_VERIFIED=1`; no model is currently
