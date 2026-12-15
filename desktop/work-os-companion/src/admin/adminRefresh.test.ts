@@ -57,6 +57,9 @@ describe("administration section refresh mapping", () => {
   it("covers the github integration reads and activity intervals under their own prefixes", () => {
     expect(adminSectionQueryMatches("evidence", adminKeys.githubActors())).toBe(true);
     expect(adminSectionQueryMatches("evidence", adminKeys.githubRepos())).toBe(true);
+    expect(adminSectionQueryMatches("evidence", adminKeys.ghlActors())).toBe(true);
+    expect(adminSectionQueryMatches("evidence", adminKeys.ghlUsers())).toBe(true);
+    expect(adminSectionQueryMatches("evidence", adminKeys.ghlStatus())).toBe(true);
     expect(adminSectionQueryMatches("evidence", adminKeys.intervals({ from: "2026-10-01", to: "2026-10-16" }))).toBe(true);
     // Neither the github branch nor the employee intervals branch leaks out.
     expect(adminSectionQueryMatches("review", adminKeys.githubActors())).toBe(false);
@@ -76,7 +79,7 @@ describe("administration section refresh mapping", () => {
     const buildersUsed = [
       "overview", "people", "person", "projects", "tasks", "taskDetails", "reports",
       "reportEvidence", "reportIntervals", "insights", "evidence", "intervals",
-      "githubActors", "githubRepos", "connections",
+      "githubActors", "githubRepos", "ghlActors", "ghlUsers", "ghlStatus", "connections",
     ];
     for (const builder of buildersUsed) {
       expect(adminSectionQueryMatches("settings", keyFor(builder)), builder).toBe(false);

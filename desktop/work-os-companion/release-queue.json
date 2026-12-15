@@ -953,6 +953,13 @@
       "summary": "My Day and task refreshes load faster and use less data.",
       "verification": "Work OS PR #320 (merged f55770f5) and Agent OS PR #131 (merged 6ef68561). Work OS CI fully green including all three Work OS test shards; Agent OS CI verify green. Local typecheck, production build, focused suites (139/139 and 68/68), and CodeRabbit review passed. Fixture summary reduced 24 SQL/5,230 rows to 8 SQL/28 rows; compact 2,500-task day fetch dropped the 1KB description payload per task while the response stayed ~17KB. Deployed live at 6ef68561a on app.wrazyos.com; /work-os returned 200 and protected API routes returned the expected auth redirect. Windows Companion 0.5.67 read-only navigation smoke test across My Day, Tasks, EOD Review, Insights, and Administration passed.",
       "macosSpecific": false
+    },
+    {
+      "id": "desktop-ghl-account-mapping",
+      "type": "feature",
+      "summary": "In the desktop administration app, map unmapped GoHighLevel and GitHub accounts to people directly from Evidence → Connections, and see GoHighLevel pipeline, stage, value, and forecast context on deal evidence.",
+      "verification": "Branch codex/ghl-evidence-v2. Desktop Vitest 268 files / 2,316 tests passed; desktop tsc and production build passed; rendered ?preview-admin&section=evidence&state=dense at 127.0.0.1:1420, opened Connections, loaded GHL names, and verified unmapped GHL accounts and deal detail. Full Work OS suite 1,822 tests / 1,806 passed / 16 skipped / 0 failed.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

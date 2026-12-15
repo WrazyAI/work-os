@@ -14,6 +14,8 @@ import {
   adminKeys,
   type ActivityIntervalView,
   type EvidenceRow,
+  type GhlIntegrationActorsResponse,
+  type GhlIntegrationUsersResponse,
   type GithubIntegrationActorsResponse,
   type GithubIntegrationReposResponse,
 } from "./api";
@@ -85,6 +87,7 @@ export default function AdminEvidencePage() {
   const [reposOpen, setReposOpen] = useState(false);
   const [actorPerson, setActorPerson] = useState<Record<string, string>>({});
   const [mappingReceipt, setMappingReceipt] = useState<string | null>(null);
+  const [ghlUsersEnabled, setGhlUsersEnabled] = useState(false);
   const [visibleCount, setVisibleCount] = useState(60);
 
   const people = useQuery<{ people: Array<{ id: string; display_name: string }> }>({
@@ -101,6 +104,18 @@ export default function AdminEvidencePage() {
     queryKey: adminKeys.githubActors(),
     queryFn: () => adminFetch<GithubIntegrationActorsResponse>("/api/work-os/admin/integrations/github/actors"),
     staleTime: 30_000,
+  });
+  const ghlActors = useQuery<GhlIntegrationActorsResponse>({
+    queryKey: adminKeys.ghlActors(),
+    queryFn: () => adminFetch<GhlIntegrationActorsResponse>("/api/work-os/admin/integrations/ghl/actors"),
+    enabled: !!(connections.data?.connections ?? []).some((row) => row.provider === "ghl" && row.active !== false),
+    staleTime: 30_000,
+  });
+  const ghlUsers = useQuery<GhlIntegrationUsersResponse>({
+    queryKey: adminKeys.ghlUsers(),
+    queryFn: () => adminFetch<GhlIntegrationUsersResponse>("/api/work-os/admin/integrations/ghl/users"),
+    enabled: ghlUsersEnabled,
+    staleTime: 300_000,
   });
   const ghlStatus = useQuery<{ state: string; lastSyncedAt: string | null; coverage: Array<{ kind: string; state: string }> }>({
     queryKey: ["work-os", "ghl", "status"],
@@ -156,28 +171,29 @@ export default function AdminEvidencePage() {
   });
 
   const mapActor = useMutation({
-    mutationFn: ({ actor, personId: targetPersonId }: { actor: GithubIntegrationActorsResponse["actors"][number]; personId: string }) => {
-      const workspace = (connections.data?.connections ?? []).find((row) => row.provider === "github" && row.active !== false)?.external_workspace_id;
-      if (!workspace) throw new Error("Connect the GitHub workspace in Settings before mapping accounts.");
-      const accountId = actor.id ?? actor.login;
-      if (!accountId) throw new Error("This account has no usable GitHub identifier.");
-      return adminFetch<{ attributed?: number }>("/api/work-os/integrations/connections", {
-        method: "PUT",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          provider: "github",
-          external_workspace_id: String(workspace),
-          accounts: [{
-            external_account_id: accountId,
-            person_id: targetPersonId,
-            verified: true,
-            metadata: { login: actor.login },
-          }],
-        }),
-      });
-    },
+    mutationFn: (input: {
+      provider: "github" | "ghl";
+      workspace: string;
+      externalAccountId: string;
+      personId: string;
+      metadata: Record<string, unknown>;
+      label: string;
+    }) => adminFetch<{ attributed?: number }>("/api/work-os/integrations/connections", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        provider: input.provider,
+        external_workspace_id: input.workspace,
+        accounts: [{
+          external_account_id: input.externalAccountId,
+          person_id: input.personId,
+          verified: true,
+          metadata: input.metadata,
+        }],
+      }),
+    }),
     onSuccess: (result, variables) => {
-      setMappingReceipt(`${variables.actor.login ?? variables.actor.id} is mapped and verified.${result.attributed ? ` ${result.attributed} earlier event${result.attributed === 1 ? "" : "s"} attributed.` : ""}`);
+      setMappingReceipt(`${variables.label} is mapped and verified.${result.attributed ? ` ${result.attributed} earlier event${result.attributed === 1 ? "" : "s"} attributed.` : ""}`);
       void queryClient.invalidateQueries({ queryKey: ["work-os"] });
     },
   });
@@ -209,6 +225,8 @@ export default function AdminEvidencePage() {
   const githubAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "github");
   const ghlConnection = (connections.data?.connections ?? []).find((row) => row.provider === "ghl" && row.active !== false) ?? null;
   const ghlAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "ghl" && row.person_id && row.verified === true);
+  const ghlUnmappedActors = ghlActors.data?.actors ?? [];
+  const ghlUsersById = new Map((ghlUsers.data?.users ?? []).map((user) => [user.id, user]));
   const actors = githubActors.data?.actors ?? [];
   // Provider bots are automation, not people: mapping one to a teammate would
   // attribute machine work to a person, so they never enter the person queue.
@@ -359,7 +377,19 @@ export default function AdminEvidencePage() {
                         variant="primary"
                         size="sm"
                         disabled={!value || mapActor.isPending}
-                        onClick={() => mapActor.mutate({ actor, personId: value })}
+                        onClick={() => {
+                          const workspace = githubConnection?.external_workspace_id;
+                          const accountId = actor.id ?? actor.login;
+                          if (!workspace || !accountId) return;
+                          mapActor.mutate({
+                            provider: "github",
+                            workspace: String(workspace),
+                            externalAccountId: accountId,
+                            personId: value,
+                            metadata: { login: actor.login },
+                            label: actor.login ?? actor.id ?? accountId,
+                          });
+                        }}
                       >
                         <Check size={12} aria-hidden /> Map &amp; backfill
                       </Button>
@@ -375,6 +405,68 @@ export default function AdminEvidencePage() {
               </p>
             ) : null}
 
+            {mappingReceipt ? <div className="mt-3"><Notice tone="ok">{mappingReceipt}</Notice></div> : null}
+            {mapActor.error ? <div className="mt-3"><Notice tone="err">{(mapActor.error as Error).message}</Notice></div> : null}
+          </div>
+        ) : null}
+
+        {ghlConnection && ghlUnmappedActors.length ? (
+          <div className="mt-6">
+            <SectionHeading
+              icon={Cable}
+              title="Unmapped GHL accounts"
+              detail={`${ghlUnmappedActors.length} GHL account${ghlUnmappedActors.length === 1 ? "" : "s"} with evidence waiting for a person. Mapping an account backfills only eligible outbound/manual activity; inbound, API and automation records stay context.`}
+            />
+            <div className="mb-3 flex flex-wrap items-center gap-2">
+              <Button size="sm" variant="secondary" disabled={ghlUsers.isFetching} onClick={() => setGhlUsersEnabled(true)}>
+                <Link2 size={12} aria-hidden /> {ghlUsers.isFetching ? "Loading GHL names…" : "Load GHL names"}
+              </Button>
+              {ghlUsers.error ? <Notice tone="err">{(ghlUsers.error as Error).message}</Notice> : null}
+            </div>
+            <ul className="grid">
+              {ghlUnmappedActors.map((actor) => {
+                const key = `ghl:${actor.actorId}`;
+                const user = ghlUsersById.get(actor.actorId);
+                const value = actorPerson[key] ?? actor.mappedPersonId ?? "";
+                return (
+                  <li key={key} className="flex flex-wrap items-center gap-x-4 gap-y-2 border-b py-3 last:border-b-0" style={{ borderColor: "var(--border-subtle)" }}>
+                    <span className="min-w-0 flex-1 basis-[220px]">
+                      <span className="block truncate text-[12.5px] font-semibold text-[var(--text-primary)]">{user?.name ?? `GHL user ${actor.actorId}`}</span>
+                      <span className="block truncate text-[11px] text-[var(--text-tertiary)]">
+                        {user?.email ? `${user.email} · ` : `${actor.actorId} · `}
+                        {actor.events} event{actor.events === 1 ? "" : "s"} · last {relativeTime(actor.lastSeen)}{actor.titles[0] ? ` · ${actor.titles[0]}` : ""}
+                      </span>
+                    </span>
+                    <SelectField
+                      label="Person"
+                      value={value}
+                      onChange={(next) => setActorPerson((current) => ({ ...current, [key]: next }))}
+                      options={personOptions}
+                      placeholder="Select a person"
+                      ariaLabel={`Map ${actor.actorId} to a person`}
+                    />
+                    <Button
+                      variant="primary"
+                      size="sm"
+                      disabled={!value || mapActor.isPending}
+                      onClick={() => {
+                        if (!ghlConnection || !value) return;
+                        mapActor.mutate({
+                          provider: "ghl",
+                          workspace: String(ghlConnection.external_workspace_id),
+                          externalAccountId: actor.actorId,
+                          personId: value,
+                          metadata: { login: actor.actorId, locationId: String(ghlConnection.external_workspace_id) },
+                          label: user?.name ?? actor.actorId,
+                        });
+                      }}
+                    >
+                      <Check size={12} aria-hidden /> Map &amp; backfill
+                    </Button>
+                  </li>
+                );
+              })}
+            </ul>
             {mappingReceipt ? <div className="mt-3"><Notice tone="ok">{mappingReceipt}</Notice></div> : null}
             {mapActor.error ? <div className="mt-3"><Notice tone="err">{(mapActor.error as Error).message}</Notice></div> : null}
           </div>

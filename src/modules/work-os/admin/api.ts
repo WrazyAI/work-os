@@ -22,6 +22,8 @@ export const adminKeys = {
   evidence: (filters: Record<string, string>) => ["work-os", "admin", "evidence", filters] as const,
   person: (personId: string) => ["work-os", "admin", "person", personId] as const,
   githubActors: () => ["work-os", "admin", "github", "actors"] as const,
+  ghlActors: () => ["work-os", "admin", "ghl", "actors"] as const,
+  ghlUsers: () => ["work-os", "admin", "ghl", "users"] as const,
   githubRepos: () => ["work-os", "admin", "github", "repos"] as const,
   people: () => ["work-os", "people"] as const,
   projects: () => ["work-os", "projects"] as const,
@@ -116,6 +118,24 @@ export interface GithubIntegrationActorsResponse {
   people: Array<{ id: string; displayName: string; githubUsername: string | null }>;
   totals: { unattributedEvents: number; lastEventAt: string | null };
   configuration: { webhookReceiverReady: boolean; repositoryManagementReady: boolean };
+}
+
+export interface GhlIntegrationActor {
+  actorId: string;
+  events: number;
+  lastSeen: string;
+  relation: string;
+  titles: string[];
+  mappedPersonId: string | null;
+  mappedVerified: boolean;
+}
+
+export interface GhlIntegrationActorsResponse {
+  actors: GhlIntegrationActor[];
+}
+
+export interface GhlIntegrationUsersResponse {
+  users: Array<{ id: string; name: string; email: string | null; phone: string | null }>;
 }
 
 export interface GithubIntegrationReposResponse {

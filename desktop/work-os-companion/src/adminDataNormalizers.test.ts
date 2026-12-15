@@ -11,6 +11,9 @@ import {
   normalizeBlueprints,
   normalizeConnections,
   normalizeEvidence,
+  normalizeGhlActors,
+  normalizeGhlStatus,
+  normalizeGhlUsers,
   normalizeGithubActors,
   normalizeGithubRepos,
   normalizeIntervals,
@@ -400,6 +403,24 @@ describe("preview fixture states", () => {
     }
   });
 
+  it("normalizes GHL actors, users, and status without leaking missing fields", () => {
+    const actors = normalizeGhlActors({
+      actors: [
+        { actorId: "u-1", events: 3, lastSeen: "2026-12-13T10:00:00.000Z", relation: "unknown", titles: ["Call outbound"], mappedPersonId: null, mappedVerified: false },
+        { actorId: "", events: 1 },
+      ],
+    });
+    expect(actors.actors).toHaveLength(1);
+    expect(actors.actors[0].actorId).toBe("u-1");
+    expect(actors.actors[0].mappedVerified).toBe(false);
+    const users = normalizeGhlUsers({ users: [{ id: "u-1", name: "Marcus Reed", email: "marcus@example.com" }] });
+    expect(users.users[0]).toEqual({ id: "u-1", name: "Marcus Reed", email: "marcus@example.com", phone: null });
+    const status = normalizeGhlStatus({ state: "ready", coverage: [{ kind: "call", state: "complete" }] });
+    expect(status.mode).toBe("pit_polling");
+    expect(status.coverage).toEqual([{ kind: "call", state: "complete" }]);
+    for (const value of [actors, users, status, normalizeGhlActors({}), normalizeGhlUsers({}), normalizeGhlStatus({})]) expectNoLeaks(value);
+  });
+
   it("normalizes every sparse fixture payload without a leak", () => {
     const client = new QueryClient();
     seedAdminFixtures(client, "sparse");
@@ -420,6 +441,9 @@ describe("preview fixture states", () => {
       normalizeConnections(client.getQueryData(adminKeys.connections())),
       normalizeGithubActors(client.getQueryData(adminKeys.githubActors())),
       normalizeGithubRepos(client.getQueryData(adminKeys.githubRepos())),
+      normalizeGhlActors(client.getQueryData(adminKeys.ghlActors())),
+      normalizeGhlUsers(client.getQueryData(adminKeys.ghlUsers())),
+      normalizeGhlStatus(client.getQueryData(adminKeys.ghlStatus())),
       normalizeBlueprints(client.getQueryData(adminKeys.blueprints())),
       normalizeSystemStatus(client.getQueryData(adminKeys.status())),
     ];
