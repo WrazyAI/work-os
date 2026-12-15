@@ -4,6 +4,7 @@ import type { AdminSection } from "../admin/types";
 import { ADMIN_ATTENTION_SEEN_KEY, parseAdminAttentionSeen, type AdminAttentionSeen } from "../adminOtto/attention";
 import { apiRequest } from "../api";
 import { formatWorkOsTime as formatTime, shiftWorkOsDate } from "../dateFormat";
+import { parseOverdueDigestState, type OverdueDigestState } from "../notificationsLogic";
 import type { DayData } from "../types";
 import type { WorktivityControlResult, WorktivityControlTransport, WorktivityDesktopResult, WorktivityPreflight } from "../worktivityControl";
 import type { View } from "./types";
@@ -142,6 +143,24 @@ export function readSeenIds(key: string): string[] {
 export function writeSeenIds(key: string, ids: string[]): void {
   try {
     window.localStorage.setItem(key, JSON.stringify(ids));
+  } catch { /* best effort */ }
+}
+
+/** The daily overdue digest registry: at most one account and workday. */
+export const OVERDUE_DIGEST_KEY = "work-os.notifications.overdue-digest.v1";
+
+export function readOverdueDigestState(): OverdueDigestState | null {
+  try {
+    const raw = window.localStorage.getItem(OVERDUE_DIGEST_KEY);
+    return parseOverdueDigestState(raw ? JSON.parse(raw) : null);
+  } catch {
+    return null;
+  }
+}
+
+export function writeOverdueDigestState(state: OverdueDigestState): void {
+  try {
+    window.localStorage.setItem(OVERDUE_DIGEST_KEY, JSON.stringify(state));
   } catch { /* best effort */ }
 }
 

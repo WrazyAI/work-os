@@ -1,4 +1,4 @@
-import { unreadNotificationKeys } from "@wrazy/work-os-shared/engagement";
+import { overdueDigestNotificationKey, unreadNotificationKeys } from "@wrazy/work-os-shared/engagement";
 import type { ActivityInterval, MemoryFact } from "./types";
 
 /** Review notifications derive from live query data only. The panel always
@@ -6,7 +6,6 @@ import type { ActivityInterval, MemoryFact } from "./types";
  * whether a NEW arrival may pop a flyout or a system toast, so a reload never
  * re-announces something the employee already saw. */
 export const MEMORY_SEEN_KEY = "work-os.notifications.memory-seen.v1";
-export const OVERDUE_NOTIFIED_KEY = "work-os.notifications.overdue-notified.v1";
 
 /** Cap on retained seen ids so the registry cannot grow without bound. */
 const SEEN_LIMIT = 120;
@@ -118,38 +117,61 @@ export function unapprovedRecapsBubbleVisible(state: RecapQueueBubbleState, pend
   return state.prompt && pendingCount > 0 && bubble === null;
 }
 
-/** One key per overdue task and due date: the same overdue state is announced
- * once, while a task that moves its due date can announce itself again. */
-export function overdueNotifyKey(task: { id: string; dueDate: string }): string {
-  return `overdue:${task.id}:${task.dueDate}`;
-}
-
 /** "3 tasks are overdue" / "1 task is overdue". */
 export function overdueSummary(count: number): string {
   return count === 1 ? "1 task is overdue" : `${count} tasks are overdue`;
 }
 
-/** The current overdue keys that were never announced before. */
-export function unseenOverdueKeys(keys: readonly string[], seenIds: readonly string[]): string[] {
-  const seen = new Set(seenIds);
-  return keys.filter((key) => !seen.has(key));
+export type OverdueDigestState = { account: string; date: string };
+
+const OVERDUE_DIGEST_ACCOUNT_LIMIT = 200;
+const CALENDAR_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The local registry is best-effort: a malformed or partial record simply
+ * means the day may be announced once more, never that the bell is suppressed. */
+export function parseOverdueDigestState(value: unknown): OverdueDigestState | null {
+  if (!value || typeof value !== "object" || Array.isArray(value)) return null;
+  const record = value as Record<string, unknown>;
+  const account = typeof record.account === "string" ? record.account.trim() : "";
+  const date = typeof record.date === "string" ? record.date.trim() : "";
+  if (!account || account.length > OVERDUE_DIGEST_ACCOUNT_LIMIT || !CALENDAR_DATE.test(date)) return null;
+  return { account, date };
 }
 
-/** Merge the current overdue keys into the seen registry. Unlike the general
- * cap, every current key survives: a key that rotated out would look new and
- * re-announce a task that never stopped being overdue. Older keys still age
- * out, so the registry stays bounded. */
-export function mergeOverdueKeys(seenIds: readonly string[], currentKeys: readonly string[]): string[] {
-  const current = new Set(currentKeys);
-  const older = seenIds.filter((id) => !current.has(id));
-  const keepOlder = Math.max(0, Math.max(SEEN_LIMIT, currentKeys.length) - currentKeys.length);
-  return [...older.slice(-keepOlder), ...currentKeys].slice(-Math.max(SEEN_LIMIT, currentKeys.length));
+/** One digest per account and workday. The record is kept only when the digest
+ * actually shows, so a zero count at launch never burns the day. */
+export function overdueDigestDecision(input: {
+  account: string | null;
+  date: string | null;
+  count: number;
+  digestKey: string | null;
+  readKeys: ReadonlySet<string>;
+  state: OverdueDigestState | null;
+}): boolean {
+  if (!input.account || !input.date || !input.digestKey || input.count <= 0) return false;
+  if (input.readKeys.has(input.digestKey)) return false;
+  return !(input.state?.account === input.account && input.state.date === input.date);
+}
+
+/** Older servers omit the daily fields; derive the same key and date locally
+ * and use the live backlog count so the digest still appears once per workday. */
+export function overdueDigestCandidate(input: {
+  keys: { overdueCount?: number; overdueDate?: string; overdueDigestKey?: string | null } | null | undefined;
+  workdayDate: string | null;
+  backlogCount: number;
+}): { digestKey: string | null; digestDate: string | null; count: number } {
+  const digestDate = input.keys?.overdueDate ?? input.workdayDate;
+  const digestKey = input.keys?.overdueDigestKey ?? (digestDate ? overdueDigestNotificationKey(digestDate) : null);
+  const count = input.keys?.overdueCount ?? input.backlogCount;
+  return { digestKey, digestDate, count };
 }
 
 export type EmployeeBellItemKeys = {
   memory: readonly string[];
   recap: string | null;
   overdue: readonly string[];
+  /** The row marker that rotates once per workday, not another task item. */
+  overdueDigest?: string | null;
   eod: readonly string[];
 };
 
@@ -160,12 +182,24 @@ export function employeeBellItemKeys(input: EmployeeBellItemKeys): string[] {
     ...input.memory,
     ...(input.recap ? [input.recap] : []),
     ...input.overdue,
+    ...(input.overdueDigest ? [input.overdueDigest] : []),
     ...input.eod,
   ];
 }
 
+/** The overdue row contributes its unread tasks, or one row while only the
+ * daily marker is unread. The marker never adds a fourth item to three tasks. */
 export function unreadBellCount(input: EmployeeBellItemKeys, readKeys: ReadonlySet<string> | readonly string[]): number {
-  return unreadNotificationKeys(employeeBellItemKeys(input), readKeys).length;
+  const read = readKeys instanceof Set ? readKeys : new Set(readKeys);
+  const overdueUnread = Math.max(
+    unreadNotificationKeys(input.overdue, read).length,
+    input.overdueDigest && !read.has(input.overdueDigest) ? 1 : 0,
+  );
+  return unreadNotificationKeys([
+    ...input.memory,
+    ...(input.recap ? [input.recap] : []),
+    ...input.eod,
+  ], read).length + overdueUnread;
 }
 
 /** Everything the badge counts: memories waiting for review, one recap slot,

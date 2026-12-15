@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - My Day puts one task up next. Pin your own choice or dismiss Otto’s suggestion, with your shift and focus still in view.
+- Otto reminds you once a day about overdue tasks; the bell row now opens an Overdue-only task view.
 - Map unmapped GoHighLevel and GitHub accounts in the desktop administration app; deal evidence now shows pipeline, stage, value, and forecast context.
 
 ## 0.5.68 — 2026-12-15

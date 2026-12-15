@@ -4,6 +4,7 @@ import {
   eodNotificationKey,
   isNotificationItemKey,
   memoryNotificationKey,
+  overdueDigestNotificationKey,
   overdueNotificationKey,
   recapNotificationKey,
   unreadNotificationKeys,
@@ -18,6 +19,11 @@ test("bell keys are stable and namespaced", () => {
   assert.equal(isNotificationItemKey("recap:interval-1:4"), true);
   assert.equal(isNotificationItemKey("not a key"), false);
   assert.equal(isNotificationItemKey("eod:2026-12-04:no_draft"), true);
+});
+
+test("overdue digest keys rotate by local day", () => {
+  assert.equal(overdueDigestNotificationKey("2026-12-10"), "overdue:digest:2026-12-10");
+  assert.equal(isNotificationItemKey("overdue:digest:2026-12-10"), true);
 });
 
 test("unread keys preserve current order and ignore unknown reads", () => {
