@@ -113,7 +113,7 @@ summary {
 }.subtask-menu { padding: 6px; }.subtask-menu > button.danger {
   margin-top: 4px;
   padding-top: 3px;
-  border-top: 1px solid #ecd4ce;
+  border-top: 1px solid var(--line);
   border-radius: 0 0 7px 7px;
 }.task-modal-backdrop { animation-duration: 0.22s; }.task-modal-backdrop.is-closing { animation: modalFade 0.18s ease reverse both; }.task-modal-backdrop.is-closing .task-modal { animation: modalRise 0.18s ease reverse both; }@media (prefers-reduced-motion: reduce) {
   .task-modal-backdrop,
@@ -1689,6 +1689,8 @@ summary {
   letter-spacing: -0.035em;
   margin: 7px 0 0;
   max-width: 520px;
+}.task-modal > header > h2 {
+  margin: 0;
 }.task-modal > header button {
   width: 34px;
   height: 34px;
@@ -1769,14 +1771,10 @@ summary {
   gap: 7px;
 }.task-modal-body > label > span,
 .task-modal legend {
-  font: 600 10px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--muted);
+  font: 600 12px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  color: var(--ink-soft);
 }.task-modal em {
-  font: 400 9px Inter;
-  text-transform: none;
-  letter-spacing: 0;
+  font: 400 11px Inter;
   color: var(--muted);
 }.task-modal input[type="text"],
 .task-modal-body > label > input,
@@ -1857,12 +1855,7 @@ summary {
   display: grid;
   gap: 10px;
 }.task-description > span,
-.inline-subtask > span {
-  font: 600 9px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.11em;
-  color: var(--muted);
-}.task-description p {
+.task-description p {
   white-space: pre-wrap;
   font-size: 12px;
   line-height: 1.65;
@@ -2047,7 +2040,7 @@ summary {
   background: var(--signal);
   border-color: transparent;
 }.task-modal > footer.task-detail-footer {
-  justify-content: space-between;
+  justify-content: flex-end;
 }.task-modal > footer .delete-task {
   border-color: #d9aaa0;
   background: #fff0ec;

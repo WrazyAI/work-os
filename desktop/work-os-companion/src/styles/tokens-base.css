@@ -760,10 +760,10 @@ select:focus-visible {
   align-items: center;
   justify-content: center;
   text-align: center;
-  color: #85887f;
+  color: var(--muted);
   padding: 20px;
 }.empty strong {
-  color: #55584f;
+  color: var(--ink);
   margin: 8px 0 4px;
 }.empty p {
   font-size: 11px;

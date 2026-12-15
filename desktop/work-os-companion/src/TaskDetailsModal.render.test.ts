@@ -259,8 +259,24 @@ describe("TaskDetailsModal lifecycle actions", () => {
   it("keeps archive and permanent delete in the drawer actions menu", () => {
     const markup = drawerMarkup(selfOwned, { initialMenu: "actions" });
     const labels = menuItemLabels(markup);
-    expect(labels).toEqual(expect.arrayContaining(["Edit task", "Delete task"]));
-    expect(labels.some((label) => /^Archive task\b.*reversible/.test(label))).toBe(true);
+    expect(labels).toHaveLength(2);
+    expect(labels[0]).toMatch(/^Archive task\b.*reversible/);
+    expect(labels[1]).toBe("Delete task");
+    // Edit has one home, the footer, so the menu never repeats it.
+    expect(markup.match(/Edit task/g)).toHaveLength(1);
+  });
+
+  it("states each fact once, then subtasks, then evidence", () => {
+    const markup = drawerMarkup({ ...selfOwned, priority: "high" });
+    const terms = [...markup.matchAll(/<dt>([^<]*)<\/dt>/g)].map((match) => match[1]);
+    expect(terms).toEqual(["Status", "Due", "Assignee", "Priority"]);
+    expect(markup.indexOf("task-detail-properties")).toBeLessThan(markup.indexOf("task-detail-subtasks"));
+  });
+
+  it("keeps the subtask form closed until it is asked for", () => {
+    const markup = drawerMarkup(selfOwned);
+    expect(markup).toContain("inline-subtask-open");
+    expect(markup).not.toContain('aria-label="Subtask title"');
   });
 
   it("offers assignment with the current assignees and a full next set", () => {
@@ -332,8 +348,7 @@ describe("TaskDetailsModal lifecycle actions", () => {
       currentPersonId: "me",
       assignablePeople: [{ id: "me", displayName: "Me Person", email: null }],
     });
-    const row = markup.match(/<span class="task-detail-assignee-outside"[^>]*>([\s\S]*?)<\/span>/)?.[1] ?? "";
-    expect(row).toContain("Gone Person");
+    expect(buttonText(markup, "Change assignees")).toBe("Me Person, Gone Person");
   });
 
   it("stops claiming Today once the due date is cleared", () => {

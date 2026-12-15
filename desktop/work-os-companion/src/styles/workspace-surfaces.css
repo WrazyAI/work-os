@@ -164,13 +164,7 @@
    beneath itself whenever a row carried three lines, which is what made the list
    read as a stack of half-empty cards instead of a ledger. */.task-records .workspace-task > .task-check { grid-column: 1; align-self: start; }.task-records .workspace-task > .task-row-body { grid-column: 2; align-content: start; }.task-records .workspace-task > .task-row-ring { grid-column: 3; justify-self: center; align-self: center; }.task-records .workspace-task > .task-due { grid-column: 4; display: inline-flex; align-items: center; justify-self: end; min-height: 22px; text-align: right; align-self: center; }.task-records .workspace-task > .task-state { grid-column: 5; justify-self: start; align-self: center; }.task-records .workspace-task > .workspace-task-menu { grid-column: 6; justify-self: end; align-self: center; }/* The completion control keeps its compact 22px mark, but §12's target floor
    applies to the target: the ::after reaches 44px without moving the mark or
-   the row's geometry. It is absolutely positioned so it adds no grid item. */.task-records .workspace-task > .task-check { position: relative; }.task-records .workspace-task > .task-check::after { content: ""; position: absolute; inset: -11px; }/* Compact rows keep the four-column grid (completion | content | progress |
-   menu): the due column is hidden by the grid contract and the redundant status
-   pill steps aside before the title or completion ever do, so the right-hand
-   cluster never wraps onto extra rows. */@media (max-width: 780px) {
-  .task-records .workspace-task > .task-state { display: none; }
-  .task-records .workspace-task > .workspace-task-menu { grid-column: 4; }
-}/* The task-list panel is the only card: the shared .evidence-list treatment
+   the row's geometry. It is absolutely positioned so it adds no grid item. */.task-records .workspace-task > .task-check { position: relative; }.task-records .workspace-task > .task-check::after { content: ""; position: absolute; inset: -11px; }/* The task-list panel is the only card: the shared .evidence-list treatment
    would otherwise draw a second frame inside it and inset the rows twice. */.task-records.evidence-list {
   border: 0;
   border-radius: 0;
@@ -201,26 +195,14 @@
   height: 22px;
   margin-left: 2px;
 }.workspace-task.is-completed .task-check {
-  border-color: #a9d67c;
-  background: #e8f4da;
-}/* Selection marker: a quiet tag, not a surface flood. */.surfaced-tag {
-  flex: 0 0 auto;
-  margin-left: auto;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #e8f4da;
-  color: #477527;
-  font-size: 8.5px;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
+  border-color: transparent;
+  background: var(--tool-success-soft);
 }/* Due date as its own quiet column; overdue borrows the danger color. */.task-due {
   flex: 0 0 auto;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }/* Provenance warning stays a quiet amber note in the meta line. */.task-row-line .sync-warn {
-  color: #a56d0f;
+  color: var(--warning-ink);
   font-weight: 650;
 }.task-row-line.secondary-line .task-assignee-tags {
   margin: 0;
