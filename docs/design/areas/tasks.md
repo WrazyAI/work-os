@@ -21,14 +21,18 @@ workspace than a list of cards.
 
 ## Page order
 
-1. Masthead title/date and date navigator.
-2. One compact agenda strip: focus statement, save/provenance state, a truthful
-   plan read (`N open of M planned` with a thin recorded-done meter), one
-   open-focus control, and Review unfinished work only when relevant.
+1. Masthead title and date navigator. The navigator states the date, so the
+   title does not repeat it.
+2. One compact agenda strip on the page surface, with no box, gradient, or
+   meter: a sentence-case label, the focus statement, a truthful plan read in
+   words (`N of M planned tasks done`), one open-focus control, and the
+   unfinished-work action only when there is some. A saved focus says nothing;
+   the strip mentions saving only while it runs or when it needs a retry.
 3. One flat task-list panel whose header borrows the dashboard queue's outline:
    the four views (My day, Unfinished, Completed, All tasks) are the panel title,
-   and three icon-only controls — Search, Calendar, Add task — ride the trailing
-   edge. They wrap below the views only when the header runs out of width.
+   and two icon-only controls — Search and Add task — ride the trailing
+   edge. Search holds the date filters, so there is no second button for them.
+   They wrap below the views only when the header runs out of width.
 4. The list's own header row — the quiet sortable column row for Name, Date
    Due, and Status — carries labels only; Add task belongs beside the finder
    controls above it. The date and status tracks keep the width the rows use.
@@ -42,8 +46,8 @@ editing belongs to the shared composer/editor.
 ## Toolbar and task finder
 
 The Tasks page has one date navigator in the masthead, one task-list panel, and
-one task list. The panel header carries the views and compact icon-only Search,
-Calendar and Add task controls on one row while width permits; controls ride the
+one task list. The panel header carries the views and compact icon-only Search
+and Add task controls on one row while width permits; controls ride the
 right edge and wrap beneath the views rather than compressing them. Do not repeat a Task queue heading or
 status section headers. The list begins with one quiet sortable column row for
 Name, Date Due, and Status; the row aligns to the task, due, and status tracks
@@ -51,9 +55,9 @@ and carries no action. Keep the canonical default order visible through the row
 sequence: due date latest-first, open work above completed work, and undated
 items last.
 
-In the employee companion, Search and Calendar open one unified task finder,
-independent of the page view and selected day. Search focuses text; Calendar
-expands inline date controls. Status pills (All, Pending, In progress, Overdue,
+In the employee companion, Search opens one unified task finder, independent of
+the page view and selected day. It focuses the text field and carries the date
+controls inline. Status pills (All, Pending, In progress, Overdue,
 Completed) intersect with text and an inclusive task-attributed date range
 before server pagination. All is default; dates use the existing workday
 attribution, not a new due-date-only interpretation. Presets are Today,
@@ -100,7 +104,9 @@ view whose rows skip the active sort would make the column header lie). The
 strip counts name exactly what they measure — overdue, due today, done today —
 and never repeat a view chip under a different definition. The Tasks column row exposes Name, Date Due, and Status
 sorting. Activating a column starts in its natural direction, toggles on the
-second activation, and restores the default on the third. The choice persists
+second activation, and restores the default on the third. While My day keeps
+its own default order, no column reads as sorted: the urgency groups lead, so an
+arrow on Date Due would contradict the rows beneath it. The choice persists
 for the Tasks workspace, and paginated results must be sorted before pagination
 so the visible order represents the complete filtered result set rather than
 only the loaded page. The active-day dashboard keeps its own sort preference.

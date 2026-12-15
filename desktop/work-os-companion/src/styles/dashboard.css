@@ -393,17 +393,12 @@ body {
 .date-navigator button { border-color: var(--dash-line); color: var(--dash-muted); }
 .formatted-date-picker { color: var(--dash-ink); }
 
-.task-agenda-strip { display: grid; align-items: center; border: 1px solid var(--dash-line); border-radius: 16px; box-shadow: 0 1px 2px rgba(20,30,18,.035), 0 10px 28px rgba(20,30,18,.035); transition: border-color .18s var(--dash-ease, cubic-bezier(.2,.8,.2,1)), box-shadow .18s var(--dash-ease, cubic-bezier(.2,.8,.2,1)), transform .18s var(--dash-ease, cubic-bezier(.2,.8,.2,1)); }
-.task-agenda-strip { position: relative; cursor: pointer; }
-.task-agenda-strip:hover { border-color: var(--dash-line-strong); box-shadow: 0 10px 28px rgba(20,30,18,.06); }
-.task-agenda-strip:has(.task-focus-details-trigger:focus-visible) { border-color: var(--dash-line-strong); box-shadow: 0 0 0 3px rgba(74,125,34,.1); }
-.task-focus-details-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 6px; width: 34px; height: 34px; padding: 0; border: 1px solid var(--dash-line); border-radius: 10px; background: var(--dash-card-solid); color: var(--dash-muted); font: inherit; font-size: 10px; font-weight: 750; white-space: nowrap; cursor: pointer; transition: background .16s ease, color .16s ease, transform .16s var(--dash-ease, cubic-bezier(.2,.8,.2,1)); }
-.task-focus-details-label { display: none; }
-@media (min-width: 960px) {
-  .task-focus-details-trigger { width: auto; padding: 0 10px; }
-  .task-focus-details-label { display: inline; }
-}
-.task-focus-details-trigger:hover { background: var(--dash-inset); color: var(--dash-ink); transform: translateX(1px); }
+/* The focus strip is page text, not a card: the task panel below is the page's
+   one framed surface. Pressing anywhere on it opens the focus panel. */
+.task-agenda-strip { position: relative; display: grid; align-items: center; border: 0; border-radius: 12px; background: transparent; box-shadow: none; cursor: pointer; transition: background .18s ease; }
+.task-agenda-strip:hover { background: color-mix(in srgb, var(--dash-inset) 55%, transparent); }
+.task-focus-details-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--dash-muted); font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background .16s ease, color .16s ease; }
+.task-focus-details-trigger:hover { background: var(--dash-inset); color: var(--dash-ink); }
 .task-focus-details-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .task-focus-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 800px); padding: 0; overflow: hidden; border: 1px solid var(--dash-line); border-radius: 20px; background: var(--dash-card-solid); color: var(--dash-ink); box-shadow: 0 24px 80px rgba(15,25,17,.25); }
 .task-focus-dialog:focus, .task-focus-dialog:focus-visible { outline: none; }
@@ -468,62 +463,17 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 @keyframes task-focus-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes task-focus-backdrop-out { to { opacity: 0; } }
 .agenda-strip-text { color: var(--dash-ink); font-weight: 750; white-space: nowrap; }
-.agenda-strip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--dash-muted); font-size: 10px; }
-.agenda-strip-provenance { display: inline-flex; align-items: center; gap: 4px; }
-.agenda-strip-plan { display: inline-flex; align-items: center; gap: 7px; min-height: 24px; padding: 0 9px 0 8px; border: 1px solid var(--dash-line); border-radius: 999px; background: var(--dash-inset); color: var(--dash-muted); font-size: 10px; font-variant-numeric: tabular-nums; }
-.agenda-strip-plan b { color: var(--dash-ink); font-weight: 780; }
-.agenda-strip-meter { display: inline-block; width: 52px; height: 4px; overflow: hidden; border-radius: 999px; background: #dfe8d8; }
-.agenda-strip-meter > i { display: block; height: 100%; border-radius: inherit; background: #7eb14a; transition: width .32s var(--dash-ease, cubic-bezier(.2,.8,.2,1)); }
-.agenda-strip-carry { position: relative; min-height: 32px; padding: 0 7px; border-color: transparent; border-radius: 9px; background: transparent; color: var(--warning-ink); font-size: 10px; font-weight: 700; transition: background .16s ease, border-color .16s ease, color .16s ease; }
-.agenda-strip-carry:hover, .agenda-strip-carry:focus-visible { border-color: var(--warning); background: var(--warning-soft); }
-
-/* The unfinished count rides on the carry pill as a compact badge in the same
-   amber as the notifications badge. It sits outside the button's box, in strip
-   space that is already empty, so expanding it never reflows the row and the
-   pill never moves. Collapsed it is the number alone; the phrase fills in only
-   while the pill itself is hovered or focused, so reading the focus line never
-   expands a count the pointer is not on (the count is also in the button's
-   accessible name). */
-.carry-count {
-  position: absolute;
-  right: calc(100% + 8px);
-  top: 50%;
-  display: inline-flex;
-  align-items: center;
-  height: 20px;
-  padding: 0 7px;
-  border: 1px solid var(--paper);
-  border-radius: 999px;
-  background: var(--warning);
-  color: var(--ink-on-signal);
-  font-size: 10px;
-  line-height: 1;
-  white-space: nowrap;
-  transform: translateY(-50%);
-  pointer-events: none;
-}
-.carry-count b { font-weight: 800; font-variant-numeric: tabular-nums; }
-.carry-count small {
-  display: inline-block;
-  max-width: 0;
-  overflow: hidden;
-  font-weight: 600;
-  opacity: 0;
-  transition: max-width 200ms var(--ease-product, ease), opacity 140ms ease, margin-left 200ms var(--ease-product, ease);
-}
-/* Below 481px there is no strip space for the pill to grow into, so the badge
-   keeps the number and the phrase stays in the button's accessible name. */
-@media (min-width: 481px) {
-  .agenda-strip-carry:hover .carry-count small,
-  .agenda-strip-carry:focus-visible .carry-count small {
-    max-width: 140px;
-    margin-left: 5px;
-    opacity: 1;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .carry-count small { transition: none; }
-}
+.agenda-strip-label { color: var(--dash-muted); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.agenda-strip-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; color: var(--dash-muted); font-size: 12px; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.agenda-strip-save { display: inline-flex; align-items: center; gap: 5px; }
+.agenda-strip-save.is-problem { color: var(--warning-ink); font-weight: 650; }
+.agenda-strip-save .goal-retry { margin-left: 2px; border-color: var(--warning); background: transparent; color: var(--warning-ink); }
+.agenda-strip-save .goal-retry:hover { background: var(--warning-soft); }
+/* The unfinished count is the action's own words, so there is no badge to
+   expand and nothing that only a pointer can read. */
+.agenda-strip-carry { min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--warning-ink); font: inherit; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .16s ease; }
+.agenda-strip-carry:hover { background: var(--warning-soft); }
+.agenda-strip-carry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The Tasks panel borrows the dashboard queue's header outline: the views are
    the panel title, and the compact search, date range, and Add task controls
@@ -568,23 +518,10 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .task-list-tab:hover { background: var(--dash-inset); color: var(--dash-ink); }
 .task-list-tab.active { background: var(--dash-inset); color: var(--dash-ink); }
 .task-list-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-/* 10px count text keeps 4.5:1 on both the quiet and active count pills; the
-   earlier green pair measured 4.26:1. */
-.task-list-tab em {
-  display: inline-grid;
-  min-width: 20px;
-  height: 20px;
-  place-items: center;
-  padding: 0 5px;
-  border-radius: 999px;
-  background: var(--dash-inset);
-  color: var(--dash-muted);
-  font-size: 10px;
-  font-style: normal;
-  font-variant-numeric: tabular-nums;
-}
-.task-list-tab.active em { background: var(--inset); color: var(--dash-muted); }
-/* Views lead; icon-only Search, Calendar and Add task share the trailing edge.
+/* The count is a plain number beside its view; the selected tab already carries
+   the one inset this row needs. */
+.task-list-tab em { color: var(--dash-muted); font-size: 11px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* Views lead; icon-only Search and Add task share the trailing edge.
    The column header below is labels only. */
 .task-list-controls { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .task-list-panel > .task-filter-summary { margin: 9px var(--task-list-inset) 0; }
@@ -637,42 +574,57 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
    bottom margin, which opened the title-to-metadata gap to 11px and held the row
    above its own content height. The row's rhythm belongs to the row. */
 .task-records .workspace-task .task-row-line.primary-line h3 { margin: 0; }
-.task-row-line.secondary-line { gap: 7px; margin-top: 3px; }
+.task-row-line.secondary-line { gap: 2px 12px; margin-top: 3px; }
 .task-row-line.secondary-line small { color: var(--dash-muted); font-size: calc(11px * var(--text-scale, 1)); }
 /* Scoped past `.evidence-list p` — a shared rule that also speaks for this
    element — so the row's own scale wins; the size stays on the text-scale
    setting (§8.6) like the metadata line beside it. */
 .task-records .workspace-task .task-row-desc { max-width: 660px; margin-top: 3px; overflow: hidden; color: var(--dash-muted); font-size: calc(11.5px * var(--text-scale, 1)); line-height: 1.35; text-overflow: ellipsis; white-space: nowrap; }
-.task-record.workspace-task .task-meta-due { display: none; margin-top: 3px; color: var(--dash-muted); font-size: 11px; font-weight: 700; }
-/* Same reasoning as the due column: the pill states the failure, the in-body
-   date stays a quiet date at narrow widths. */
-.task-record.workspace-task .task-meta-due.danger { color: var(--dash-muted) !important; font-weight: 700; }
-.task-check { width: 24px; height: 24px; border-color: #b6c8b0; border-radius: 8px; }
+/* Narrow rows fold the status and due columns into one line in the body, so a
+   finished task still reads Done where its columns are gone. */
+.task-record.workspace-task .task-row-narrow { display: none; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-top: 4px; }
+.task-record.workspace-task .task-meta-due { color: var(--dash-muted); font-size: 11px; font-weight: 550; }
+/* An empty box reads as empty in both themes: no fill, and an edge that clears
+   3:1 on the panel. */
+.task-check { width: 24px; height: 24px; border-color: var(--task-check-edge); border-radius: 8px; background: transparent; color: var(--tool-success); }
 .task-check:hover:not(:disabled) { border-color: var(--dash-signal-deep); background: var(--dash-inset); }
 .task-check.is-completing { border-color: var(--dash-signal-deep); }
 .task-row-ring { justify-self: center; }
-.task-due { color: var(--dash-muted); font-size: 11px; font-weight: 700; }
+.task-due { color: var(--dash-muted); font-size: 11px; font-weight: 550; }
 /* §6.2 gives the failing state to the one semantic status pill, which sits
    directly beside this date, so the date stays quiet: a second red signal only
    repeats it. `.danger` is a global utility that forces its own colour with
    !important and lands at 4.41:1 on this paper surface, so the row states the
    override here rather than letting an unrelated rule decide the date's colour. */
-.task-due.danger { color: var(--dash-muted) !important; font-weight: 700; }
+.task-due.danger { color: var(--dash-muted) !important; font-weight: 550; }
 /* The pill's colour, size and weight belong to §6.2's semantic vocabulary in
    styles.css (open / complete / overdue / sync issue); this layer only places
    it. It used to restate the pill as a monochrome 9px/800 uppercase chip and
    override overdue's colour with --dash-danger, which put the overdue pill at
    3.79:1 — the only text in either surface that failed AA. */
 .task-state { display: inline-flex; align-items: center; justify-content: center; justify-self: start; min-height: 22px; }
-.task-record.workspace-task .surfaced-tag { border: 1px solid #d8e2d2; border-radius: 999px; background: #eef3eb; color: #60715b; font-size: 10px; font-weight: 750; }
+/* Pending and In progress are the ordinary case, so they read as words. The
+   tinted pill is kept for Overdue and Done. */
+.task-record.workspace-task .task-state.pending,
+.task-record.workspace-task .task-state.in_progress,
+.task-detail-subtask-row .task-state.pending,
+.task-detail-subtask-row .task-state.in_progress { background: transparent; color: var(--dash-ink-soft, var(--ink-soft)); }
+.task-record.workspace-task .task-row-narrow .task-state { min-width: 0; min-height: 20px; padding-block: 3px; }
+.task-record.workspace-task .task-row-narrow .task-state.pending,
+.task-record.workspace-task .task-row-narrow .task-state.in_progress { padding-inline: 0; }
 .workspace-task-menu { justify-self: end; }
-.workspace-task-menu .ellipsis-button { width: 30px; height: 30px; border-color: var(--dash-line); border-radius: 9px; background: var(--dash-inset); }
-.workspace-task-menu .ellipsis-button:hover { border-color: var(--dash-line-strong); background: var(--dash-card-solid); }
-.workspace-task-menu.open .ellipsis-button { border-color: var(--dash-line-strong); background: var(--dash-inset); }
+/* One borderless ellipsis for rows, subtasks, the drawer and the unfinished
+   panel: the surface behind it appears on hover, focus and while open. */
+.workspace-task-menu .ellipsis-button,
+.work-os-side-panel .ellipsis-button { width: 30px; height: 30px; border-color: transparent; border-radius: 9px; background: transparent; color: var(--dash-muted); }
+.workspace-task-menu .ellipsis-button:hover,
+.work-os-side-panel .ellipsis-button:hover { border-color: transparent; background: var(--dash-inset); color: var(--dash-ink); }
+.workspace-task-menu.open .ellipsis-button,
+.work-os-side-panel .ellipsis-button[aria-expanded="true"] { border-color: transparent; background: var(--dash-inset); color: var(--dash-ink); }
 .workspace-task-menu .menu { min-width: 190px; border-color: var(--dash-line); border-radius: 13px; box-shadow: var(--dash-shadow); }
 .task-load-more { border-color: var(--dash-line); border-radius: 10px; background: var(--dash-inset); color: var(--dash-muted); }
-.task-history-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 2px; padding: 12px 14px; border: 1px solid #e7c8c3; border-radius: 10px; background: #fff8f6; color: var(--dash-danger); font-size: 11px; }
-.task-history-error button { min-height: 30px; padding: 0 10px; border: 1px solid #e4c0b9; border-radius: 8px; background: #fff; color: var(--dash-danger); font-weight: 700; }
+.task-history-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 2px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 10px; background: var(--danger-soft); color: var(--dash-ink); font-size: 12px; }
+.task-history-error button { min-height: 30px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); border-radius: 8px; background: var(--dash-card-solid); color: var(--dash-ink); font-weight: 700; }
 .task-history-error button:focus-visible { outline: 2px solid var(--dash-danger); outline-offset: 2px; }
 
 .task-modal-backdrop:has(.task-detail-modal) { align-items: stretch; justify-content: flex-end; padding: 0; background: rgba(22, 34, 21, 0.22); backdrop-filter: blur(4px); }
@@ -682,7 +634,18 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 
 @keyframes dashboardDrawerIn { from { opacity: 0; transform: translateX(24px); } to { opacity: 1; transform: translateX(0); } }
 
-@media (max-width: 720px) {
+@media (max-width: 780px) {
+  .task-record.workspace-task { grid-template-columns: 29px minmax(0, 1fr) 30px !important; gap: 9px; min-height: 67px; }
+  .task-record.workspace-task .task-row-ring, .task-record.workspace-task > .task-due, .task-record.workspace-task > .task-state { display: none; }
+  .task-record.workspace-task .workspace-task-menu { grid-column: 3; grid-row: 1; }
+  .task-record.workspace-task .task-row-body { grid-column: 2; grid-row: 1; }
+  .task-record.workspace-task .task-check { grid-column: 1; grid-row: 1; }
+  .task-record.workspace-task .task-row-desc { display: none; }
+  .task-record.workspace-task .task-meta-project { display: none; }
+  .task-record.workspace-task .task-row-narrow { display: flex; }
+}
+
+@media (max-width: 780px) {
   .tasks-column-sort {
     grid-template-columns: 29px minmax(0, 1fr) 30px;
     gap: 9px;
@@ -707,14 +670,6 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .work-queue-actions { padding-bottom: 0; }
   .work-queue-tabs { margin-bottom: 0; }
   .task-records { padding-inline: 9px; }
-  .task-record.workspace-task { grid-template-columns: 29px minmax(0, 1fr) 30px !important; gap: 9px; min-height: 67px; }
-  .task-record.workspace-task .task-row-ring, .task-record.workspace-task .task-due, .task-record.workspace-task > .task-state { display: none; }
-  .task-record.workspace-task .workspace-task-menu { grid-column: 3; grid-row: 1; }
-  .task-record.workspace-task .task-row-body { grid-column: 2; grid-row: 1; }
-  .task-record.workspace-task .task-check { grid-column: 1; grid-row: 1; }
-  .task-record.workspace-task .task-row-desc { display: none; }
-  .task-record.workspace-task .task-meta-project { display: none; }
-  .task-record.workspace-task .task-meta-due { display: inline-block; }
   .task-modal-backdrop:has(.task-detail-modal) .task-detail-modal { width: 100%; border-radius: 20px 20px 0 0; align-self: flex-end; max-height: 90vh; height: 90vh; animation-name: dashboardSheetIn; }
 }
 
@@ -725,62 +680,32 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .task-modal-backdrop:has(.task-detail-modal) .task-detail-modal { animation: none; transition: none; }
 }
 
-/* Focus-list task workspace: the focus statement, views, filters, and list
-   are separate beats so the top of the page reads as a decision surface rather
-   than one crowded toolbar. */
+/* The focus statement, views, and list are separate beats, so the top of the
+   page reads as a decision surface rather than one crowded toolbar. The strip's
+   text starts on the same edge as the panel's tabs. */
 .task-agenda-strip {
   grid-template-columns: minmax(0, 1fr) auto auto;
-  gap: 14px;
-  min-height: 72px;
-  padding: 12px 16px;
-  background: linear-gradient(112deg, var(--dash-card), var(--dash-inset));
+  gap: 8px;
+  min-height: 64px;
+  padding: 8px 16px;
 }
 .agenda-strip-focus {
   display: grid;
   align-content: center;
-  gap: 4px;
+  gap: 3px;
   min-width: 0;
 }
-.task-focus-kicker {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--dash-muted);
-  font-size: 9px;
-  font-weight: 820;
-  letter-spacing: 0.1em;
-  line-height: 1.2;
-  text-transform: uppercase;
-}
-.task-focus-kicker svg { color: var(--dash-signal-deep); }
-.task-focus-mark { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; background: var(--tool-success-soft); color: var(--tool-success); }
-.agenda-strip-edit {
-  width: fit-content;
-  max-width: min(660px, 100%);
-  justify-content: flex-start;
-  gap: 8px;
-  padding: 1px 0;
-}
-.agenda-strip-edit svg { order: 2; color: var(--dash-signal-deep); }
-.agenda-strip-edit:hover .agenda-strip-text { text-decoration: none; }
 .agenda-strip-text { overflow: visible; font-size: 15px; letter-spacing: -0.025em; text-overflow: clip; }
 
 @media (max-width: 780px) {
-  .task-agenda-strip { grid-template-columns: minmax(0, 1fr) auto; align-items: start; }
-  .agenda-strip-focus { grid-column: 1 / -1; grid-row: 1; }
-  .task-focus-details-trigger { grid-column: 2; grid-row: 2; align-self: center; width: 40px; height: 40px; }
-  .agenda-strip-carry { grid-column: 1; grid-row: 2; width: 100%; min-height: 40px; justify-content: center; gap: 8px; padding: 0 12px; }
-  .carry-count { position: static; transform: none; }
-  .carry-count small { display: none; }
-}
-@media (max-width: 560px) {
-  .task-agenda-strip { gap: 10px; padding: 12px; }
-  .task-focus-mark { width: 20px; height: 20px; }
+  .task-agenda-strip { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "focus focus" "carry trigger"; gap: 4px; padding: 8px 12px; }
+  .agenda-strip-focus { grid-area: focus; }
+  .task-focus-details-trigger { grid-area: trigger; min-height: 40px; }
+  .agenda-strip-carry { grid-area: carry; justify-self: start; min-height: 40px; padding-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .task-agenda-strip, .task-focus-details-trigger, .agenda-strip-meter > i, .task-focus-plan-chevron, .task-focus-subtasks { transition: none; }
+  .task-agenda-strip, .task-focus-details-trigger, .agenda-strip-carry, .task-focus-plan-chevron, .task-focus-subtasks { transition: none; }
   .task-focus-dialog[open], .task-focus-dialog.is-closing, .task-focus-dialog[open]::backdrop, .task-focus-dialog.is-closing::backdrop { animation: none; }
-  .task-focus-details-trigger:hover { transform: none; }
 }
 
 /* Today's focus keeps a fixed readable measure, so a long goal is clipped. It
@@ -884,25 +809,24 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   background: var(--white);
 }
 .task-detail-modal.work-os-side-panel > header {
-  min-height: 86px;
-  padding: 28px 30px 17px;
-  border-bottom: 1px solid var(--line);
+  align-items: center;
+  min-height: 0;
+  padding: 20px 22px 8px 30px;
+  border-bottom: 0;
   background: var(--white);
 }
-.task-detail-modal.work-os-side-panel > header span {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 820;
-  letter-spacing: 0.14em;
-}
+.task-detail-location { min-width: 0; margin: 0; overflow: hidden; color: var(--dash-muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.task-detail-header-actions { display: flex; flex: none; align-items: center; gap: 4px; margin-left: auto; }
 .task-detail-modal.work-os-side-panel > header button {
   width: 40px;
   height: 40px;
-  border-color: var(--line);
+  border-color: transparent;
   border-radius: 12px;
-  background: var(--dash-inset);
+  background: transparent;
   color: var(--muted);
 }
+.task-detail-modal.work-os-side-panel > header button:hover:not(:disabled),
+.task-detail-modal.work-os-side-panel > header button[aria-expanded="true"] { border-color: transparent; background: var(--dash-inset); color: var(--dash-ink); }
 .task-detail-modal.work-os-side-panel > .task-modal-body {
   display: block;
   min-height: 0;
@@ -911,76 +835,54 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
-.task-detail-breadcrumb {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  margin: 24px 0 17px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.task-detail-breadcrumb span { display: inline-flex; align-items: center; gap: 5px; }
-.task-detail-breadcrumb svg { color: var(--faint); }
-/* The drawer's action rail sits between the breadcrumb and the title so the
- * status, the assignees, and the lifecycle menu are reachable before the copy. */
-.task-detail-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 7px;
-  margin: -4px 0 16px;
-}
-.task-detail-actions-primary { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
-.task-detail-actions > .ellipsis-button { flex: 0 0 auto; margin-left: auto; }
-.task-detail-actions-trigger {
+/* One property list states each fact once. A value that can be edited in place
+   carries a chevron and answers the pointer; a value that cannot is text. */
+.task-detail-properties { display: grid; gap: 2px; margin: 20px 0 0; }
+.task-detail-properties > div { display: grid; grid-template-columns: 92px minmax(0, 1fr); align-items: start; gap: 8px; }
+.task-detail-properties dt { padding: 7px 0; color: var(--dash-muted); font-size: 12px; line-height: 18px; }
+.task-detail-properties dd { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-width: 0; margin: 0; }
+.task-detail-property-value { padding: 7px 0; color: var(--dash-ink); font-size: 12px; font-weight: 650; line-height: 18px; overflow-wrap: anywhere; }
+.task-detail-property-trigger {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
+  min-width: 0;
   min-height: 32px;
-  padding: 0 11px;
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  background: var(--dash-inset);
+  margin-left: -8px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--dash-ink);
-  font-size: 11px;
-  font-weight: 750;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 18px;
+  text-align: left;
   cursor: pointer;
 }
-.task-detail-actions-trigger:hover:not(:disabled) { border-color: var(--line-strong); background: var(--white); }
-.task-detail-actions-trigger[aria-expanded="true"] { border-color: var(--line-strong); background: var(--dash-inset); }
-.task-detail-actions-trigger:disabled { cursor: default; color: var(--muted); background: var(--dash-inset); }
-.task-detail-actions-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.task-detail-actions-trigger svg { color: var(--dash-signal-deep); }
-.task-detail-actions .ellipsis-button { width: 32px; height: 32px; border-color: var(--dash-line); border-radius: 9px; background: var(--dash-inset); }
-.task-detail-actions .ellipsis-button:hover { border-color: var(--dash-line-strong); background: var(--dash-card-solid); }
-.task-detail-status-note { color: var(--warning); font-size: 10px; font-weight: 700; }
-.task-detail-assignees { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 7px; min-width: 0; }
-.task-detail-assignee-note { color: var(--warning); font-size: 10px; font-weight: 700; }
-.task-detail-assignee-outside-list { display: inline-flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
-/* An assignee the actor cannot manage stays visible as a quiet, read-only row
- * instead of becoming invisible while still sitting in the assignment set. */
-.task-detail-assignee-outside {
-  overflow: hidden;
-  max-width: 180px;
-  padding: 2px 8px;
-  border: 1px solid var(--dash-line);
-  border-radius: 999px;
-  background: var(--dash-inset);
-  color: var(--dash-muted);
-  font-size: 10px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.task-detail-assigned-by { color: var(--dash-muted); font-size: 10px; font-weight: 700; }
+.task-detail-property-trigger > span { min-width: 0; overflow-wrap: anywhere; }
+.task-detail-property-trigger > svg { flex: none; color: var(--dash-muted); }
+.task-detail-property-trigger:hover:not(:disabled),
+.task-detail-property-trigger[aria-expanded="true"] { background: var(--dash-inset); }
+/* A locked value is still the record, so it never dims like an unavailable
+   action; the note beside it says why it cannot change. */
+.task-detail-property-trigger:disabled { opacity: 1; cursor: default; }
+.task-detail-property-trigger:disabled > svg { display: none; }
+.task-detail-property-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.task-detail-properties .is-overdue { color: var(--danger); }
+.task-detail-properties .is-complete { color: var(--tool-success); }
+.task-detail-property-note { color: var(--warning-ink); font-size: 11px; font-weight: 600; line-height: 1.4; }
+.task-detail-origin { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 8px 0 0; color: var(--dash-muted); font-size: 12px; line-height: 1.5; }
+.menu-item-mark { flex: none; display: inline-block; width: 14px; height: 14px; }
 .task-detail-menu-mark { display: inline-block; width: 14px; height: 14px; border: 1px dashed var(--dash-line-strong); border-radius: 4px; }
 .task-detail-menu { width: 216px; }
-.task-detail-menu > button small { margin-left: auto; color: var(--warning); font-size: 9px; font-weight: 700; }
+.task-detail-menu > button small { margin-left: auto; color: var(--warning-ink); font-size: 10px; font-weight: 600; }
 .task-detail-menu > p { padding: 6px 8px; margin: 0; color: var(--dash-muted); font-size: 10px; line-height: 1.4; }
 .task-detail-menu > button.primary { justify-content: center; margin-top: 4px; background: var(--signal); color: var(--ink-on-signal); font-weight: 800; }
 .task-detail-menu > button.primary:disabled { background: var(--dash-inset); color: var(--dash-muted); }
-.task-detail-intro { display: grid; gap: 12px; }
+.task-detail-intro { display: grid; gap: 10px; }
+.task-readonly-banner + .task-detail-intro { margin-top: 18px; }
 .task-detail-title {
   margin: 0;
   max-width: 500px;
@@ -995,51 +897,29 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   font-size: 14px;
   line-height: 1.5;
 }
-.task-detail-intro .task-assignee-tags { margin-top: -1px; }
-.task-detail-meta {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 9px;
-  margin: 28px 0;
-}
-.task-detail-meta > div {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: 4px 8px;
-  min-width: 0;
-  padding: 13px 12px;
-  border: 1px solid var(--dash-line);
-  border-radius: 14px;
-  background: var(--paper);
-}
-.task-detail-meta svg { grid-row: span 2; margin-top: 1px; color: var(--dash-signal-deep); }
-.task-detail-meta span { color: var(--dash-muted); font-size: 10px; }
-.task-detail-meta strong { overflow: hidden; color: var(--dash-ink); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
-.task-detail-progress {
-  margin-bottom: 28px;
-  padding: 15px 17px;
-  border: 1px solid var(--dash-line);
-  border-radius: 16px;
-  background: var(--paper);
-}
-.task-detail-progress > header { display: flex; align-items: center; justify-content: space-between; color: var(--dash-muted); font-size: 11px; }
-.task-detail-progress > header b { color: var(--dash-signal-deep); }
-.task-detail-progress > div { height: 8px; margin-top: 12px; overflow: hidden; border-radius: 999px; background: var(--dash-inset); }
-.task-detail-progress > div > i { display: block; height: 100%; border-radius: inherit; background: var(--dash-signal-deep); transition: width 220ms ease; }
-.task-detail-next-steps { margin-top: 0; }
-.task-detail-next-steps > header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 0 0 12px;
-  border-bottom: 1px solid var(--dash-line);
-}
-.task-detail-next-steps > header > div { display: grid; gap: 3px; }
-.task-detail-next-steps > header strong { min-width: 0; height: auto; display: block; border-radius: 0; background: transparent; color: var(--dash-ink); font: 750 15px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }
-.task-detail-next-steps > header small { color: var(--dash-muted); font-size: 10px; }
-.task-detail-next-count { display: grid; min-width: 25px; height: 25px; place-items: center; border-radius: 999px; background: #263026; color: #f7fbf5; font-size: 10px; font-weight: 800; }
-.task-detail-next-steps .subtask-list { display: grid; gap: 0; }
+/* Subtasks and evidence share one section header: a heading and a plain count. */
+.task-detail-subtasks,
+.task-detail-evidence { display: grid; gap: 0; margin: 28px 0 0; padding: 0; border: 0; }
+.task-detail-subtasks > header,
+.task-detail-evidence > header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 0 0 10px; border-bottom: 1px solid var(--dash-line); }
+.task-detail-subtasks > header h3,
+.task-detail-evidence > header h3 { margin: 0; color: var(--dash-ink); font: 700 15px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }
+.task-detail-subtasks > header small,
+.task-detail-evidence > header small { color: var(--dash-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.task-detail-subtasks .subtask-list { display: grid; gap: 0; }
+.task-detail-subtasks .subtask-sync-warning { margin: 10px 0 0; }
+.task-detail-subtasks .empty-subtasks { margin: 0; padding: 12px 0; border: 0; text-align: left; font-size: 12px; }
+.inline-subtask-open,
+.task-detail-evidence-attach { display: inline-flex; width: fit-content; align-items: center; gap: 6px; min-height: 36px; margin: 8px 0 0 -8px; padding: 0 8px; border: 0; border-radius: 8px; background: transparent; color: var(--dash-ink); font: 650 12px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; cursor: pointer; }
+.inline-subtask-open:hover:not(:disabled),
+.task-detail-evidence-attach:hover:not(:disabled) { background: var(--dash-inset); }
+.inline-subtask-open:disabled,
+.task-detail-evidence-attach:disabled { opacity: .55; cursor: not-allowed; }
+.inline-subtask-open:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.task-detail-subtasks .inline-subtask { padding-top: 14px; border-top: 0; }
+.inline-subtask-actions { display: flex; justify-content: flex-end; gap: 8px; }
+.inline-subtask-actions > button { min-height: 36px; padding: 0 13px; border: 1px solid var(--dash-line); border-radius: 9px; background: transparent; color: var(--dash-ink); font-size: 12px; font-weight: 650; }
+.inline-subtask-actions > .primary { border-color: transparent; background: var(--signal); color: var(--ink-on-signal); }
 .task-detail-subtask-row {
   display: grid !important;
   grid-template-columns: 22px minmax(0, 1fr) auto auto !important;
@@ -1047,7 +927,9 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   gap: 10px !important;
   min-width: 0;
   padding: 13px 0 !important;
-  border-bottom: 1px solid #edf1eb !important;
+  border: 0 !important;
+  border-bottom: 1px solid var(--dash-line) !important;
+  border-radius: 0 !important;
   background: transparent !important;
 }
 .task-detail-subtask-check {
@@ -1056,10 +938,10 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   height: 20px;
   place-items: center;
   padding: 0;
-  border: 1px solid #b6cbb1;
+  border: 1.5px solid var(--task-check-edge);
   border-radius: 6px;
-  background: #fff;
-  color: #4f882f;
+  background: transparent;
+  color: var(--tool-success);
   cursor: pointer;
 }
 .task-detail-subtask-check:has(+ .task-detail-subtask-copy) { margin-top: -2px; }
@@ -1091,7 +973,6 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .task-detail-subtask-row.completed .task-detail-subtask-title { color: var(--dash-muted); text-decoration: line-through; text-decoration-color: var(--line-strong); }
 .task-detail-subtask-row > .task-state { margin-top: -3px; }
 .task-detail-subtask-row .subtask-actions { margin-top: -10px; }
-.task-detail-provenance { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
 .task-detail-footer {
   min-height: 76px;
   padding: 14px 30px 18px !important;
@@ -1112,26 +993,29 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   padding: 0;
   background: var(--paper);
 }
-.carry-over-layer .carry-flyout > header { padding: 28px 30px 21px; border-bottom-color: var(--line); }
-.carry-over-layer .carry-flyout > header h2 { color: var(--dash-ink); font-size: 26px; letter-spacing: -0.055em; }
-.carry-over-layer .carry-flyout > header small { max-width: 430px; font-size: 11px; }
-.carry-over-layer .carry-flyout > header button { width: 40px; height: 40px; border-color: var(--line); border-radius: 12px; background: var(--dash-inset); }
+.carry-over-layer .carry-flyout > header { align-items: flex-start; padding: 24px 22px 14px 30px; border-bottom: 0; }
+.carry-over-layer .carry-flyout > header h2 { margin: 0; color: var(--dash-ink); font-size: 26px; letter-spacing: -0.055em; }
+.carry-over-layer .carry-flyout > header small { max-width: 430px; font-size: 12px; }
+.carry-over-layer .carry-flyout > header button { width: 40px; height: 40px; border-color: transparent; border-radius: 12px; background: transparent; color: var(--muted); }
+.carry-over-layer .carry-flyout > header button:hover { background: var(--dash-inset); color: var(--dash-ink); }
 .carry-over-layer .carry-flyout > div { padding: 8px 30px 26px; scrollbar-width: thin; }
-.carry-over-layer .carry-flyout > div > section { padding: 19px 0 8px; }
-.carry-over-layer .carry-flyout h3 { color: var(--dash-muted); font-size: 10px; }
-.carry-over-layer .carry-flyout article { gap: 11px; padding: 15px 0; border-bottom-color: var(--line); }
-.carry-over-layer .carry-flyout article strong { color: var(--dash-ink); font-size: 12px; }
-.carry-over-layer .carry-flyout article small { font-size: 10px; }
-.carry-over-layer .carry-flyout > footer { min-height: 70px; padding: 14px 30px 18px; border-top-color: var(--line); background: var(--paper); }
+.carry-over-layer .carry-flyout > div > section { padding: 14px 0 6px; border-bottom: 0; }
+.carry-over-layer .carry-flyout > div > section + section { border-top: 0; }
+.carry-over-layer .carry-flyout h3 { margin: 0; padding-bottom: 8px; border-bottom: 1px solid var(--line); color: var(--dash-muted); font-size: 12px; font-weight: 650; letter-spacing: 0; text-transform: none; }
+.carry-over-layer .carry-flyout article { grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 10px 14px; padding: 12px 0; border-bottom-color: var(--line); }
+.carry-over-layer .carry-flyout article strong { color: var(--dash-ink); font-size: 13px; overflow-wrap: anywhere; }
+.carry-over-layer .carry-flyout article small { font-size: 11px; }
+.carry-over-layer .carry-row-actions { flex-wrap: nowrap; align-items: center; justify-content: flex-end; }
+.carry-over-layer .carry-row-actions > button { border-color: var(--line); background: transparent; color: var(--dash-ink); font-size: 12px; }
+.carry-over-layer .carry-row-actions > button:not(:disabled):hover { border-color: var(--line-strong); background: var(--dash-inset); transform: none; }
+.carry-over-layer .carry-row-actions > .ellipsis-button,
+.carry-over-layer .carry-row-actions > .ellipsis-button:not(:disabled):hover { display: grid; width: 32px; min-width: 32px; flex: none; padding: 0; border-color: transparent; color: var(--dash-muted); }
+.carry-over-layer .carry-flyout > footer { justify-content: flex-end; min-height: 70px; padding: 14px 30px 18px; border-top-color: var(--line); background: var(--paper); }
 
 @keyframes taskSurfaceFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes taskSurfaceEnter { from { opacity: 0; transform: translateX(28px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 720px) {
-  .task-agenda-strip { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "focus focus" "carry trigger"; row-gap: 10px; }
-  .agenda-strip-focus { grid-area: focus; min-width: 0; }
-  .task-focus-details-trigger { grid-area: trigger; align-self: center; }
-  .agenda-strip-carry { grid-area: carry; justify-self: stretch; }
   .work-os-side-panel,
   .task-detail-modal.work-os-side-panel,
   .carry-over-layer .carry-flyout { width: 100vw; border-radius: 22px 0 0 22px; }
@@ -1140,16 +1024,13 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
   .task-detail-modal.work-os-side-panel > .task-modal-body { padding-inline: 22px; }
   .task-detail-footer,
   .carry-over-layer .carry-flyout > footer { padding-inline: 22px !important; }
-  .task-detail-meta { gap: 6px; }
-  .task-detail-meta > div { padding-inline: 9px; }
-  .task-detail-meta span { font-size: 9px; }
-  .task-detail-meta strong { font-size: 10px; }
   .carry-over-layer .carry-flyout > div { padding-inline: 22px; }
+  .carry-over-layer .carry-flyout article { grid-template-columns: minmax(0, 1fr); }
+  .carry-over-layer .carry-row-actions { justify-content: flex-start; }
 }
 @media (prefers-reduced-motion: reduce) {
   .work-os-side-panel-layer,
   .work-os-side-panel { animation: none; }
-  .task-detail-progress > div > i { transition: none; }
 }
 
 /* Narrow phones: the instrument gives its window bar a full row, the goal
@@ -1208,23 +1089,13 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .completion-evidence-saved strong { color: var(--ink); font-size: 12px; }
 .completion-evidence-saved small { color: var(--muted); font-size: 10px; line-height: 1.4; }
 .completion-evidence-saved p { margin: 3px 0 0; color: var(--ink-soft); font-size: 11px; line-height: 1.45; }
-.completion-evidence-note { display: flex; align-items: flex-start; gap: 9px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px; background: var(--inset); color: var(--ink-soft); }
-.completion-evidence-note svg { flex: none; margin-top: 1px; color: var(--signal-deep); }
-.completion-evidence-note p { margin: 0; font-size: 11px; line-height: 1.5; }
 .completion-evidence-backdrop { z-index: 1300; }
 
-.task-detail-outcome { display: grid; gap: 5px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--inset); }
-.task-detail-outcome span { color: var(--muted); font: 700 9px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .1em; }
-.task-detail-outcome p { margin: 0; color: var(--ink-soft); font-size: 12px; line-height: 1.5; }
-.task-detail-evidence { display: grid; gap: 10px; margin: 2px 0 6px; padding-top: 18px; border-top: 1px solid var(--dash-line); }
-.task-detail-evidence > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.task-detail-evidence > header > div { display: grid; gap: 3px; }
-.task-detail-evidence > header strong { color: var(--dash-ink); font: 750 15px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }
-.task-detail-evidence > header small { color: var(--dash-muted); font-size: 10px; }
-.task-detail-evidence-count { display: grid; min-width: 25px; height: 25px; place-items: center; border-radius: 999px; background: var(--ink); color: var(--white); font-size: 10px; font-weight: 800; }
+.task-detail-outcome { display: grid; gap: 3px; margin-top: 16px; }
+.task-detail-outcome span { color: var(--muted); font-size: 12px; }
+.task-detail-outcome p { margin: 0; max-width: 500px; color: var(--ink); font-size: 13px; line-height: 1.5; }
 .task-detail-evidence-list { display: grid; gap: 0; }
 .task-detail-evidence-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--dash-line); }
-.task-detail-evidence-row:first-child { padding-top: 0; }
 .task-detail-evidence-row:last-child { border-bottom: 0; padding-bottom: 0; }
 .task-detail-evidence-open { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: start; gap: 10px; min-width: 0; padding: 2px 0; border: 0; border-radius: 8px; background: transparent; color: inherit; text-align: left; cursor: pointer; }
 .task-detail-evidence-open:hover:not(:disabled) .task-detail-evidence-copy strong { color: var(--dash-ink); }
@@ -1311,10 +1182,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .evidence-preview-modal > footer .primary { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; flex: none; border: 1px solid var(--ink); border-radius: 9px; background: var(--ink); color: var(--white); font: 700 11px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; cursor: pointer; }
 .evidence-preview-modal > footer .primary:hover { background: var(--ink-soft); }
 .evidence-preview-modal > footer .primary:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.task-detail-evidence-empty { margin: 0; color: var(--muted); font-size: 11px; line-height: 1.45; }
-.task-detail-evidence-attach { display: inline-flex; width: fit-content; align-items: center; gap: 6px; min-height: 34px; padding: 0 11px; border: 1px solid var(--dash-line); border-radius: 9px; background: var(--dash-card-solid); color: var(--dash-ink); font: 700 11px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }
-.task-detail-evidence-attach:hover:not(:disabled) { border-color: var(--dash-line-strong); background: var(--dash-inset); }
-.task-detail-evidence-attach:disabled { opacity: .55; cursor: not-allowed; }
+.task-detail-evidence-empty { margin: 12px 0 0; color: var(--muted); font-size: 12px; line-height: 1.45; }
 
 @media (max-width: 620px) {
   .completion-evidence-backdrop { padding: 0 0 max(12px, env(safe-area-inset-bottom, 0px)); }
@@ -1814,16 +1682,12 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
    a second metadata row on it. The meter shortens before the label wraps. */
 @media (max-width: 560px) {
   .agenda-strip-meta { gap: 4px 8px; }
-  .agenda-strip-plan { gap: 5px; min-height: 22px; padding: 0 7px; }
-  .agenda-strip-meter { width: 38px; }
 }
 
 /* Between the compact desktop classes the unfinished action stays one hit
    target, but drops its words so the focus statement gets the width. The
    badge, alert glyph, chevron, accessible name, and title still name it. */
 @media (min-width: 781px) and (max-width: 1080px) {
-  .agenda-strip-carry { gap: 6px; padding: 0 8px; }
-  .agenda-strip-carry-label { display: none; }
 }
 
 /* On a phone the plan row gives the title the full measure and puts its

@@ -38,7 +38,8 @@ The menu is detached ([menus and detached surfaces](controls.md#menus-and-detach
 height and no action is inlined as text. A row with nothing available to this
 actor renders no trigger — an empty menu is never offered — and a cached
 payload that predates the capability answer waits for the refresh instead of
-guessing from assignees. The status items are the one place a menu states a
+guessing from assignees. Items run from everyday to destructive, with any
+surface-specific action before Archive and Delete always last. The status items are the one place a menu states a
 stored state: the option that matches the status the row displays carries the
 check mark and is disabled, because choosing it would write the value the task
 already holds.
@@ -46,24 +47,20 @@ already holds.
 ## Employee ledger responsiveness
 
 At wide widths, the title column absorbs available space. Progress, due date,
-status, and menu columns remain intrinsic and aligned. At narrow widths, the
-due/status columns fold into a labeled line in the row body (Overdue · date,
-Due today, Due date) before anything is hidden; then the project name and
-description drop, so the title, completion control, and due signal always
-survive. The agenda strip stays one compact row down to 780px — the focus
+status, and menu columns remain intrinsic and aligned. At 780px and
+below, the due and status columns fold into one line under the title — the
+status, then Due today or Due with its date — and the project name and
+description drop, so the title, completion control, status, and due signal
+always survive. The agenda strip stays one compact row down to 780px — the focus
 statement and the carry action — and becomes a two-line stack below. The counts
 live in the panel's view tabs.
 
-### Carry-over badge
+### Unfinished work
 
-The carry action reports the unfinished count as a compact amber badge in the
-same language as the notifications badge: the number alone in a circle, growing
-into one pill that reads "N unfinished tasks" when the action is hovered or
-takes keyboard focus — never when the pointer is merely over the focus line. The badge sits outside the action's
-box, so the expansion never reflows the row and never moves the action itself,
-and below 481px it keeps the number alone because there is no strip space to grow
-into. The count is also in the action's accessible name, so it is never
-hover-only information.
+The carry action says what it counts in plain amber text: "N unfinished from
+earlier days". It is never a bare number that explains itself on hover. It opens
+the Unfinished work panel, where each task keeps Add to today and Complete
+visible and holds Defer and Open original day in its actions menu.
 
 ## Clipped text
 
@@ -95,8 +92,13 @@ touch screen.
 - Minimum 64px high, with 12–16px vertical breathing room.
 - Transparent/paper surface with hairline dividers.
 - One title line, one metadata line, optional one-line description.
-- The project line renders only when the view actually mixes projects, and the
-  On today tag appears only where it discriminates (not inside My day).
+- The project line renders only when the view actually mixes projects, and
+  "On today’s plan" appears only where it discriminates (not inside My day). It
+  is plain metadata text, not a tag.
+- Priority renders only when it is High. The other levels are in the drawer.
+- Metadata items are separated by space, not by dots or boxes.
+- The completion control is an outlined box on the row surface. Its edge uses
+  `--task-check-edge`, which keeps 3:1 against the row in both themes.
 - The description renders only when it adds something beyond the title; it is
   dropped at narrow widths along with the project line.
 - No per-row border box unless a row is a temporary pending/error state.
@@ -116,9 +118,9 @@ touch screen.
 
 ## Shared task status
 
-- A single semantic status pill: Pending, In progress, Overdue, or Done. Pending
-  and In progress share the quiet treatment — the label carries the difference
-  — so neither competes with the Overdue and Done states, which lead.
+- A single semantic status: Pending, In progress, Overdue, or Done. In the
+  employee ledger and task drawer, Pending and In progress are plain text — the
+  label carries the difference — so only Overdue and Done carry a tinted pill.
 - The failing state is stated once, by the pill. The due date does not repeat it
   in red alongside.
 - The status vocabulary is Pending, In progress, Overdue, Done, and its tints
@@ -152,7 +154,7 @@ This treatment applies where the surface has a selection model. The task list
 has none. There `aria-selected` — which is also invalid on `role="button"` —
 could only restate "this task is on today's plan", and because every My day row
 is on today's plan the selected chrome would cover the whole list and say
-nothing. That fact is the `On today` tag, and inside My day it needs no signal
+nothing. That fact is the "On today’s plan" text, and inside My day it needs no signal
 at all: every row there is on today's plan.
 
 Hover is a smaller version of the same surface change. Keyboard focus gets a

@@ -32,7 +32,7 @@ export function nextSortState<Key extends string>(
  * carries `aria-pressed` and names the order it will apply next; the visible
  * section notes state the order that is currently applied (design §27.3).
  */
-export function SortHeaderRow<Key extends string>({ columns, sort, fallback, onChange, label, action = null, className = "" }: {
+export function SortHeaderRow<Key extends string>({ columns, sort, fallback, onChange, label, action = null, className = "", hideDefault = false }: {
   columns: ReadonlyArray<SortColumn<Key>>;
   sort: SortState<Key>;
   fallback: SortState<Key>;
@@ -41,11 +41,15 @@ export function SortHeaderRow<Key extends string>({ columns, sort, fallback, onC
   /** A trailing action for the list itself, such as its Add task control. */
   action?: ReactNode;
   className?: string;
+  /** Show no active column while the default order applies, for a list whose
+   *  default is its own order rather than a plain sort by that column. */
+  hideDefault?: boolean;
 }) {
+  const atDefault = hideDefault && sort.key === fallback.key && sort.direction === fallback.direction;
   return (
     <div className={`sort-header-row ${className}`.trim()} role="toolbar" aria-label={label}>
       {columns.map((column) => {
-        const active = sort.key === column.key;
+        const active = !atDefault && sort.key === column.key;
         const direction = active ? sort.direction : null;
         const next = nextSortState(sort, column, fallback);
         const resets = next.key === fallback.key && next.direction === fallback.direction;

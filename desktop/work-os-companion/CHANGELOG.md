@@ -33,6 +33,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Admin concerns show long inactivity and late arrivals in hours and minutes, like 2h37m.
 - Approving any recap, including older ones, shows progress and suggests follow-up tasks right in Recaps.
 - The in-app Recaps tab no longer shows the empty Optional context line above Today’s focus.
+- The Tasks page, task details and unfinished work are simpler, and narrow windows now show each task’s status.
 - Ask Admin Otto about work in a time range and find related screenshots for GoHighLevel work, even in complex requests.
 - Review recaps from newest to oldest, even when older recaps were approved later.
 

@@ -87,7 +87,7 @@ that scrolls away:
 
 ## Focus, finder, and workflow transitions
 
-The focus strip uses 160–220ms for its hover, chevron, and recorded-done meter;
+The focus strip uses 160–220ms for its hover and chevron;
 the focus dialog arrives over 220ms with a 10px translation and leaves over
 180ms; the task finder panel arrives over 220ms and leaves over 160ms. Their
 backdrops fade with them. The focus plan's subtask disclosures use a 220ms

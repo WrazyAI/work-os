@@ -279,7 +279,8 @@ describe("operational visualizations", () => {
     // Rows fold their due/status line at narrow widths instead of losing it.
     expect(app).toContain("task-meta-project");
     expect(app).toContain("task-meta-due");
-    expect(dashboardStyles).toContain(".task-record.workspace-task .task-meta-due { display: none;");
+    expect(dashboardStyles).toContain(".task-record.workspace-task .task-row-narrow { display: none;");
+    expect(dashboardStyles).toMatch(/@media \(max-width: 780px\) \{[\s\S]*?\.task-record\.workspace-task \.task-row-narrow \{ display: flex; \}/);
     // The row's status pill takes §6.2's semantic vocabulary straight from
     // styles.css — open, complete, overdue, sync issue — and this layer only
     // places it; open is no longer restated as a separate monochrome chip.
@@ -537,10 +538,10 @@ describe("operational visualizations", () => {
     // it used to restate here already lead the panel tabs.
     expect(dashboardStyles).not.toContain(".task-focus-stats");
     expect(dashboardStyles).toMatch(/grid-template-areas:[\s\S]*?"focus focus"[\s\S]*?"carry trigger"/);
-    // Title line never wraps the On today tag onto the metadata line.
+    // The title keeps its own line; "On today’s plan" reads in the metadata line.
     expect(workspaceStyles).toMatch(/\.task-row-line\.primary-line \{[\s\S]*?flex-wrap: nowrap;/);
     expect(workspaceStyles).toMatch(/\.task-row-line\.primary-line > h3 \{[\s\S]*?min-width: 0;/);
-    expect(workspaceStyles).toMatch(/\.surfaced-tag \{[\s\S]*?margin-left: auto;/);
+    expect(workspaceStyles).not.toContain(".surfaced-tag");
     // Completion keeps the title line it belongs to; the trailing cluster
     // centres in the row. It used to pin to the top with the completion control,
     // which left a three-line row with its date, status pill and menu stranded
@@ -916,11 +917,10 @@ describe("operational visualizations", () => {
     expect(synthesisCard).not.toContain("Selects only from the verified facts below");
   });
 
-  it("scopes the carry badge to its pill and paces the focus pan", async () => {
-    // The badge used to expand whenever the agenda strip was hovered, so reading
-    // the focus line revealed the unfinished count. The pill owns it now.
-    expect(dashboardStyles).not.toContain(".task-agenda-strip:hover .carry-count");
-    expect(dashboardStyles).toContain(".agenda-strip-carry:hover .carry-count small");
+  it("states the carry count in words and paces the focus pan", async () => {
+    // The count used to hide its meaning until hover. It is always in words now.
+    expect(dashboardStyles).not.toContain(".carry-count");
+    expect(app).toContain("{carryOver.length} unfinished from earlier days");
     // The pan runs at one constant rate for every clipped length. The retired
     // 2.6s floor made short lines crawl and the 7s cap made long ones dash;
     // 100px/s reveals 20px in 200ms, 100px in 1s, and the 496px measured

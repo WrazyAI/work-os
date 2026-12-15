@@ -18,18 +18,23 @@
 
 Desktop task details open as a right-side drawer, up to 540px wide, with a
 stable header, scrollable body, and footer actions. The underlying list stays
-in place and does not reflow. The drawer includes full title, description,
-source/provenance, dates, assignees, subtasks, and lifecycle actions.
+in place and does not reflow.
 
-The drawer's action block carries the task's status control, the assignee
-control, and its lifecycle actions — Edit task, Archive task (reversible), and
-Delete task (which always asks for confirmation) — and every control renders
-only when the task's capability payload allows it. A cached payload without
+The drawer reads in one order: title and description; a short property list
+(Status, Due, Assignee, Priority); one quiet line for when the task was added
+and by whom; subtasks; then completion evidence. Each fact is stated once. Status
+and Assignee are edited in place in the list. A sync chip joins the added line
+only when sync needs attention, and Add subtask opens its form only when pressed.
+
+Edit task and Mark complete live in the footer. The header's actions menu holds
+only Archive task (reversible) and Delete task (which always asks for
+confirmation), so no action has two homes. Every control renders only when the task's capability payload allows it. A cached payload without
 capabilities shows no controls rather than advertising an action the server
 would refuse, and a completed task has no status path until it is reopened.
 
 The status control states the task's current status and opens the detached
-menu of [menus and detached surfaces](controls.md#menus-and-detached-surfaces), listing Pending and In progress with the current option marked
+menu of [menus and detached surfaces](controls.md#menus-and-detached-surfaces),
+aligned to its leading edge so it stays inside the drawer, listing Pending and In progress with the current option marked
 and inert. An overdue task keeps it disabled with the note "Update the due date
 first". For an open employee task, moving the recorded due date to today or
 later, or clearing it, removes the overdue lock; the actor still needs permission

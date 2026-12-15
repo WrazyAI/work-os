@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FadeArc, Skeleton, TaskDetailSkeleton } from "./LoadingUi";
 import { createPortal } from "react-dom";
-import { Archive, CalendarDays, Check, CheckCircle2, ChevronRight, Clock3, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { Archive, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { computeMenuPlacement } from "./menuPlacement";
 import { renderViewportSurface } from "./viewportSurface";
 import { stripPlaceholderBottleneck } from "./interpretation";
@@ -21,8 +21,13 @@ import type { EodScreenshotGallery, EodScreenshotHour } from "./types";
 import { displayTaskState, taskActionItems, taskCheckboxA11y, taskStatusLabel, taskStatusOptions } from "./taskActions";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 
-export function TaskActionMenuItems({ task, currentDate, busy, onStatus, onComplete, onEdit, onAssign, onArchive, onDelete, onClose }: {
-  task: TaskRow; currentDate: string; busy: boolean;
+/** Keeps a status label aligned with its checked peer when it has no mark. */
+const MenuMark = () => <span className="menu-item-mark" aria-hidden="true" />;
+
+/** `children` are a surface's own actions. They sit before Archive and Delete,
+ *  so the destructive item always ends the menu. */
+export function TaskActionMenuItems({ task, currentDate, busy, children, onStatus, onComplete, onEdit, onAssign, onArchive, onDelete, onClose }: {
+  task: TaskRow; currentDate: string; busy: boolean; children?: ReactNode;
   onStatus: (status: "pending" | "in_progress") => void;
   onComplete: (completed: boolean) => void;
   onEdit: () => void; onAssign?: () => void; onArchive: () => void; onDelete: () => void; onClose: () => void;
@@ -33,13 +38,14 @@ export function TaskActionMenuItems({ task, currentDate, busy, onStatus, onCompl
   // An overdue task keeps its status control, disabled with the due-date note.
   // Otherwise an actor who may not change status gets no dead control at all.
   const showStatus = statusOptions.some((option) => !option.disabled || option.note);
-  if (!showStatus && !actions.length) return null;
+  if (!showStatus && !actions.length) return <>{children}</>;
   return <>
-    {showStatus && statusOptions.map((option) => <button key={option.value} role="menuitem" disabled={busy || option.disabled} onClick={() => choose(() => onStatus(option.value))}>{option.active && <Check size={14} aria-hidden="true" />}{option.label}{option.note && <small>{option.note}</small>}</button>)}
+    {showStatus && statusOptions.map((option) => <button key={option.value} role="menuitem" disabled={busy || option.disabled} onClick={() => choose(() => onStatus(option.value))}>{option.active ? <Check size={14} aria-hidden="true" /> : <MenuMark />}{option.label}{option.note && <small>{option.note}</small>}</button>)}
     {actions.includes("complete") && <button role="menuitem" disabled={busy} onClick={() => choose(() => onComplete(true))}><CheckCircle2 size={14} /> Mark task done</button>}
     {actions.includes("reopen") && <button role="menuitem" disabled={busy} onClick={() => choose(() => onComplete(false))}><RotateCcw size={14} /> Reopen task</button>}
     {actions.includes("edit") && <button role="menuitem" disabled={busy} onClick={() => choose(onEdit)}><Pencil size={14} /> Edit task</button>}
     {actions.includes("assign") && onAssign && <button role="menuitem" disabled={busy} onClick={() => choose(onAssign)}><UserRound size={14} /> Assign</button>}
+    {children}
     {actions.includes("archive") && <button role="menuitem" disabled={busy} onClick={() => choose(onArchive)}><Archive size={14} /> Archive <small>reversible</small></button>}
     {actions.includes("delete") && <button className="danger" role="menuitem" disabled={busy} onClick={() => choose(onDelete)}><Trash2 size={14} /> Delete permanently</button>}
   </>;
@@ -52,7 +58,7 @@ const formatLoomLength = (seconds: number | null | undefined) => {
   return ` · ${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 };
 
-export function useAnchoredMenu(open: boolean) {
+export function useAnchoredMenu(open: boolean, prefer: "right" | "left" = "right") {
   const triggerRef = useRef<HTMLElement | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
   const [style, setStyle] = useState<CSSProperties>({});
@@ -69,12 +75,13 @@ export function useAnchoredMenu(open: boolean) {
         trigger: { top: box.top, bottom: box.bottom, left: box.left, right: box.right },
         menu: { width: menu.offsetWidth, height: menu.offsetHeight },
         viewport: { width: window.innerWidth, height: window.innerHeight },
+        prefer,
       });
       setStyle({
         position: "fixed",
         top: placement.top,
         left: placement.left,
-        transformOrigin: placement.placement === "up" ? "bottom right" : "top right",
+        transformOrigin: `${placement.placement === "up" ? "bottom" : "top"} ${placement.align}`,
       });
     };
     // Recompute across the first several frames and on any size change: web
@@ -96,7 +103,7 @@ export function useAnchoredMenu(open: boolean) {
       window.removeEventListener("resize", compute);
       window.removeEventListener("scroll", compute, true);
     };
-  }, [open]);
+  }, [open, prefer]);
   return { triggerRef, menuRef, style };
 }
 
@@ -239,7 +246,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
 }) {
   return <div className={`task-modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.currentTarget === event.target && !busy) onClose(); }}>
     <section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
-      <header><div><span>New task</span><h2 id="task-modal-title">What needs to get done?</h2></div><button aria-label="Close task composer" disabled={busy} onClick={onClose}><X size={18} /></button></header>
+      <header><h2 id="task-modal-title">New task</h2><button aria-label="Close task composer" disabled={busy} onClick={onClose}><X size={18} /></button></header>
       <div className="task-modal-body">
         <label><span>Task title</span><input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="Give the task a clear outcome" /></label>
         <label><span>Description <em>optional</em></span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} placeholder="Add context, expectations, links, or a definition of done…" /></label>
@@ -324,11 +331,11 @@ function currentAssigneeIds(task: AnyTask): string[] {
  * document's bubble phase and would otherwise close the whole drawer instead of
  * this menu.
  */
-function DetailMenu({ open, label, triggerClassName = "task-detail-actions-trigger", menuClassName = "", disabled = false, describedBy, trigger, children, onToggle, onClose }: {
-  open: boolean; label: string; triggerClassName?: string; menuClassName?: string; disabled?: boolean; describedBy?: string;
+function DetailMenu({ open, label, triggerClassName = "task-detail-property-trigger", menuClassName = "", align = "right", disabled = false, describedBy, trigger, children, onToggle, onClose }: {
+  open: boolean; label: string; triggerClassName?: string; menuClassName?: string; align?: "right" | "left"; disabled?: boolean; describedBy?: string;
   trigger: ReactNode; children: ReactNode; onToggle: () => void; onClose: () => void;
 }) {
-  const { triggerRef, menuRef, style } = useAnchoredMenu(open);
+  const { triggerRef, menuRef, style } = useAnchoredMenu(open, align);
   const triggerRefs = useMemo(() => [triggerRef], [triggerRef]);
   const menuRefs = useMemo(() => [menuRef], [menuRef]);
   usePortalMenuInteraction({ open, triggerRefs, menuRefs, focusMenuRef: menuRef, onClose });
@@ -361,65 +368,66 @@ function DetailMenu({ open, label, triggerClassName = "task-detail-actions-trigg
   </>;
 }
 
-/** Status, assignment, and lifecycle actions for the open task. Every control
- *  is driven by the payload's capability flags; a cached payload without them
- *  renders nothing rather than advertising an action the server would refuse. */
-export function TaskDetailActions({ task, currentDate, currentPersonId = null, assignablePeople = [], busy, initialMenu = null, onStatus, onEdit, onAssign, onArchive, onDelete }: {
-  task: AnyTask; currentDate: string; currentPersonId?: string | null;
+/** Every current assignee by name. One the payload cannot identify still counts,
+ *  so a person outside the actor's scope never disappears from the record. */
+function assigneeNames(task: AnyTask): string[] {
+  const people: AnyTask[] = Array.isArray(task.assignees) ? task.assignees.filter((person: AnyTask) => person && typeof person === "object") : [];
+  const nameOf = (person: AnyTask | undefined) => (typeof person?.displayName === "string" ? person.displayName.trim() : "") || "Another assignee";
+  const ids = currentAssigneeIds(task);
+  return ids.length
+    ? ids.map((id) => nameOf(people.find((person) => person.personId === id)))
+    : people.map(nameOf);
+}
+
+/** The open task's facts, each stated once. Status and assignees are edited in
+ *  place when the payload's capability flags allow it and read as plain text
+ *  otherwise, so nothing advertises a change the server would refuse. */
+function TaskDetailProperties({ task, currentDate, readOnly, assignablePeople = [], busy, initialMenu = null, onStatus, onAssign }: {
+  task: AnyTask; currentDate: string; readOnly: boolean;
   assignablePeople?: Array<{ id: string; displayName: string; email: string | null }>;
   busy: boolean; initialMenu?: "status" | "actions" | "assignees" | null;
   onStatus: (status: "pending" | "in_progress") => void;
-  onEdit: () => void;
   onAssign?: (personIds: string[]) => void;
-  onArchive: () => void;
-  onDelete: () => void;
 }) {
   const capabilities = (task.capabilities ?? {}) as Partial<TaskCapabilities>;
-  const [menu, setMenu] = useState<"status" | "actions" | "assignees" | null>(initialMenu);
+  const [menu, setMenu] = useState<"status" | "assignees" | null>(initialMenu === "actions" ? null : initialMenu);
   const [selected, setSelected] = useState<string[]>(() => currentAssigneeIds(task));
   const statusNoteId = useId();
   const assigneeNoteId = useId();
   const close = useCallback(() => setMenu(null), []);
   const state = displayTaskState(task, currentDate);
-  const statusOptions = taskStatusOptions(task, currentDate);
+  const statusOptions = readOnly ? [] : taskStatusOptions(task, currentDate);
   const statusNote = statusOptions.find((option) => option.note)?.note;
   // An overdue task keeps its control, disabled with the due-date note; an actor
-  // who may not change status gets no dead control at all.
+  // who may not change status gets plain text, not a dead control.
   const showStatus = statusOptions.some((option) => !option.disabled || option.note);
-  const actions = taskActionItems(task, currentDate);
-  const lifecycle = actions.filter((action) => action === "edit" || action === "archive" || action === "delete");
-  const canAssign = capabilities.canAssign === true && !!onAssign;
-  const assignedByYou = typeof task.assigned_by_person_id === "string"
-    && currentPersonId !== null
-    && task.assigned_by_person_id === currentPersonId;
+  const canAssign = !readOnly && capabilities.canAssign === true && !!onAssign;
   const assignees = currentAssigneeIds(task);
+  const names = assigneeNames(task);
   const assignableIds = new Set(assignablePeople.map((person) => person.id));
   // The menu renders only the people this actor may assign. A current assignee
   // outside that scope would be invisible but still ride along in the full next
   // set, so the server would reject every change. Lock the control instead and
   // say why; an empty scoped list means the options are still loading (a
   // canAssign actor always includes themselves), so it is not a scope verdict.
-  const outsideScopeIds = assignablePeople.length ? assignees.filter((id) => !assignableIds.has(id)) : [];
-  const assigneeLocked = canAssign && outsideScopeIds.length > 0;
-  const outsideScopeRows = outsideScopeIds.map((id) => {
-    const person = Array.isArray(task.assignees)
-      ? task.assignees.find((candidate: AnyTask) => candidate?.personId === id)
-      : null;
-    const name = typeof person?.displayName === "string" ? person.displayName.trim() : "";
-    return { id, name };
-  });
+  const assigneeLocked = canAssign && assignablePeople.length > 0 && assignees.some((id) => !assignableIds.has(id));
   const changed = assignees.length !== selected.length || assignees.some((id) => !selected.includes(id));
-  if (!showStatus && !lifecycle.length && !canAssign) return null;
-  return <div className="task-detail-actions" role="group" aria-label="Task actions">
-    <div className="task-detail-actions-primary">
-      {showStatus && <DetailMenu
+  const due = typeof task.due_date === "string" && task.due_date
+    ? task.due_date.slice(0, 10) === currentDate ? "Today" : formatWorkOsDate(task.due_date)
+    : "No date";
+  const assigneeText = names.length ? names.join(", ") : "Unassigned";
+  return <dl className="task-detail-properties">
+    <div><dt>Status</dt><dd>
+      {showStatus ? <DetailMenu
         open={menu === "status"}
         label="Task status"
+        align="left"
+        triggerClassName={`task-detail-property-trigger is-${state}`}
         disabled={busy || statusOptions.every((option) => option.disabled)}
         describedBy={statusNote ? statusNoteId : undefined}
         onToggle={() => setMenu(menu === "status" ? null : "status")}
         onClose={close}
-        trigger={<><Clock3 size={13} aria-hidden="true" /><span>{taskStatusLabel(state)}</span><ChevronRight size={12} aria-hidden="true" /></>}
+        trigger={<><span>{taskStatusLabel(state)}</span><ChevronDown size={13} aria-hidden="true" /></>}
       >
         {statusOptions.map((option) => <button
           key={option.value}
@@ -427,54 +435,91 @@ export function TaskDetailActions({ task, currentDate, currentPersonId = null, a
           disabled={busy || option.disabled}
           onClick={() => { close(); onStatus(option.value); }}
         >
-          {option.active ? <Check size={14} aria-hidden="true" /> : <Clock3 size={14} aria-hidden="true" />}{option.label}
+          {option.active ? <Check size={14} aria-hidden="true" /> : <MenuMark />}{option.label}
           {option.note && <small>{option.note}</small>}
         </button>)}
-      </DetailMenu>}
-      {statusNote && <small className="task-detail-status-note" id={statusNoteId}>{statusNote}</small>}
-      {canAssign && <div className="task-detail-assignees">
-        <DetailMenu
-          open={menu === "assignees"}
-          label="Change assignees"
-          disabled={busy || assigneeLocked}
-          describedBy={assigneeLocked ? assigneeNoteId : undefined}
-          onToggle={() => { setSelected(assignees); setMenu(menu === "assignees" ? null : "assignees"); }}
-          onClose={close}
-          trigger={<><UserRound size={13} aria-hidden="true" /><span>Assignees</span></>}
-        >
-          {assignablePeople.length ? assignablePeople.map((person) => {
-            const checked = selected.includes(person.id);
-            return <button
-              key={person.id}
-              role="menuitem"
-              aria-label={`${checked ? "Remove" : "Add"} ${person.displayName}`}
-              onClick={() => setSelected((current) => toggleAssigneeIds(current, person.id))}
-            >
-              {checked ? <Check size={14} aria-hidden="true" /> : <span className="task-detail-menu-mark" aria-hidden="true" />}{person.displayName}
-            </button>;
-          }) : <p>No one else is available to assign.</p>}
-          <button role="menuitem" className="primary" disabled={busy || !changed || assigneeLocked || !assignablePeople.length} onClick={() => { onAssign?.(selected); close(); }}>Assign</button>
-        </DetailMenu>
-        {assigneeLocked && <small className="task-detail-assignee-note" id={assigneeNoteId}>This task has an assignee outside your assignment scope.</small>}
-        {assigneeLocked && <span className="task-detail-assignee-outside-list">{outsideScopeRows.map((person) => <span className="task-detail-assignee-outside" key={person.id} title={person.name || "Another assignee"}>{person.name || "Another assignee"}</span>)}</span>}
-        {assignedByYou && <small className="task-detail-assigned-by">Assigned by you</small>}
-      </div>}
-    </div>
-    {lifecycle.length > 0 && <DetailMenu
-      open={menu === "actions"}
-      label="More task actions"
-      triggerClassName="ellipsis-button"
-      menuClassName="task-detail-actions-menu"
-      disabled={busy}
-      onToggle={() => setMenu(menu === "actions" ? null : "actions")}
-      onClose={close}
-      trigger={<MoreHorizontal size={17} aria-hidden="true" />}
-    >
-      {actions.includes("edit") && <button role="menuitem" disabled={busy} onClick={() => { close(); onEdit(); }}><Pencil size={14} aria-hidden="true" /> Edit task</button>}
-      {actions.includes("archive") && <button role="menuitem" disabled={busy} onClick={() => { close(); onArchive(); }}><Archive size={14} aria-hidden="true" /> Archive task <small>reversible</small></button>}
-      {actions.includes("delete") && <button className="danger" role="menuitem" disabled={busy} onClick={() => { close(); onDelete(); }}><Trash2 size={14} aria-hidden="true" /> Delete task</button>}
-    </DetailMenu>}
-  </div>;
+      </DetailMenu> : <span className={`task-detail-property-value is-${state}`}>{taskStatusLabel(state)}</span>}
+      {showStatus && statusNote && <small className="task-detail-property-note" id={statusNoteId}>{statusNote}</small>}
+    </dd></div>
+    <div><dt>Due</dt><dd><span className="task-detail-property-value">{due}</span></dd></div>
+    <div><dt>{names.length > 1 ? "Assignees" : "Assignee"}</dt><dd>
+      {canAssign ? <DetailMenu
+        open={menu === "assignees"}
+        label="Change assignees"
+        align="left"
+        disabled={busy || assigneeLocked}
+        describedBy={assigneeLocked ? assigneeNoteId : undefined}
+        onToggle={() => { setSelected(assignees); setMenu(menu === "assignees" ? null : "assignees"); }}
+        onClose={close}
+        trigger={<><span>{assigneeText}</span><ChevronDown size={13} aria-hidden="true" /></>}
+      >
+        {assignablePeople.length ? assignablePeople.map((person) => {
+          const checked = selected.includes(person.id);
+          return <button
+            key={person.id}
+            role="menuitem"
+            aria-label={`${checked ? "Remove" : "Add"} ${person.displayName}`}
+            onClick={() => setSelected((current) => toggleAssigneeIds(current, person.id))}
+          >
+            {checked ? <Check size={14} aria-hidden="true" /> : <span className="task-detail-menu-mark" aria-hidden="true" />}{person.displayName}
+          </button>;
+        }) : <p>No one else is available to assign.</p>}
+        <button role="menuitem" className="primary" disabled={busy || !changed || assigneeLocked || !assignablePeople.length} onClick={() => { onAssign?.(selected); close(); }}>Assign</button>
+      </DetailMenu> : <span className="task-detail-property-value">{assigneeText}</span>}
+      {assigneeLocked && <small className="task-detail-property-note" id={assigneeNoteId}>This task has an assignee outside your assignment scope.</small>}
+    </dd></div>
+    {task.priority ? <div><dt>Priority</dt><dd><span className="task-detail-property-value">{sentence(String(task.priority))}</span></dd></div> : null}
+  </dl>;
+}
+
+/** Archive and delete for the open task, beside the drawer's close control.
+ *  Editing is the footer's button, so the menu does not repeat it. */
+function TaskDetailLifecycleMenu({ task, currentDate, busy, initialOpen = false, onArchive, onDelete }: {
+  task: AnyTask; currentDate: string; busy: boolean; initialOpen?: boolean; onArchive: () => void; onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(initialOpen);
+  const close = useCallback(() => setOpen(false), []);
+  const actions = taskActionItems(task, currentDate);
+  const canArchive = actions.includes("archive");
+  const canDelete = actions.includes("delete");
+  if (!canArchive && !canDelete) return null;
+  return <DetailMenu
+    open={open}
+    label="More task actions"
+    triggerClassName="ellipsis-button"
+    menuClassName="task-detail-actions-menu"
+    disabled={busy}
+    onToggle={() => setOpen((value) => !value)}
+    onClose={close}
+    trigger={<MoreHorizontal size={17} aria-hidden="true" />}
+  >
+    {canArchive && <button role="menuitem" disabled={busy} onClick={() => { close(); onArchive(); }}><Archive size={14} aria-hidden="true" /> Archive task <small>reversible</small></button>}
+    {canDelete && <button className="danger" role="menuitem" disabled={busy} onClick={() => { close(); onDelete(); }}><Trash2 size={14} aria-hidden="true" /> Delete task</button>}
+  </DetailMenu>;
+}
+
+/** Adding a subtask is an occasional act, so its fields wait behind one button.
+ *  A draft that already exists opens the form, so typed text is never hidden. */
+function InlineSubtaskForm({ title, description, busy, onTitle, onDescription, onCreate }: {
+  title: string; description: string; busy: boolean;
+  onTitle: (value: string) => void; onDescription: (value: string) => void; onCreate: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const triggerRef = useRef<HTMLButtonElement | null>(null);
+  const restoreFocus = useRef(false);
+  const expanded = open || title.length > 0 || description.length > 0;
+  useEffect(() => {
+    if (expanded || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    triggerRef.current?.focus();
+  }, [expanded]);
+  if (!expanded) return <button type="button" className="inline-subtask-open" ref={triggerRef} disabled={busy} onClick={() => setOpen(true)}><Plus size={14} aria-hidden="true" /> Add subtask</button>;
+  const cancel = () => { restoreFocus.current = true; onTitle(""); onDescription(""); setOpen(false); };
+  return <form className="inline-subtask" aria-label="Add subtask" onSubmit={(event) => { event.preventDefault(); if (busy || !title.trim()) return; setOpen(true); onCreate(); }}>
+    <input autoFocus={open} aria-label="Subtask title" value={title} maxLength={240} onChange={(event) => onTitle(event.target.value)} placeholder="What is the next concrete step?" />
+    <textarea aria-label="Subtask description (optional)" value={description} maxLength={20000} onChange={(event) => onDescription(event.target.value)} placeholder="Description (optional)" />
+    <div className="inline-subtask-actions"><button type="button" disabled={busy} onClick={cancel}>Cancel</button><button type="submit" className="primary" disabled={busy || !title.trim()}>Add subtask</button></div>
+  </form>;
 }
 
 export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy, subtaskTitle, subtaskDescription, subtaskMenuId, moveMenuId, completionEvidence = [], loadEvidence, onSubtaskTitle, onSubtaskDescription, onSubtaskMenu, onMoveMenu, onSubtaskCreate, onEditTask, onCompleteTask, onAttachEvidence, onDownloadEvidence, onMoveSubtask, onToggleSubtask, onArchiveSubtask, onDeleteSubtask, currentPersonId = null, assignablePeople = [], initialMenu = null, onStatus, onAssign, onArchive, onDelete, onClose }: {
@@ -497,7 +542,6 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   onClose: () => void;
 }) {
   const task = details.task;
-  const state = displayTaskState(task, currentDate);
   const capabilities = (task.capabilities ?? {}) as Partial<TaskCapabilities>;
   const canEdit = !readOnly && capabilities.canEdit === true;
   const canComplete = !readOnly && !!onCompleteTask && task.completed !== true && capabilities.canComplete === true;
@@ -506,52 +550,35 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   const moveTargets = Array.isArray(details.moveTargets) ? details.moveTargets : [];
   const sync = details.subtaskSync;
   const title = safeTaskText(task.title, `Untitled ${taskSourceLabel(task)} task`);
-  const project = safeTaskText(task.project?.name, taskSourceLabel(task));
+  const project = safeTaskText(task.project?.name, "");
   const milestone = safeTaskText(task.milestone?.name, "");
-  const dueDate = typeof task.due_date === "string" && task.due_date ? formatWorkOsDate(task.due_date) : "No due date";
-  const addedDate = typeof task.provider_created_at === "string" && task.provider_created_at
-    ? formatWorkOsDate(task.provider_created_at.slice(0, 10))
-    : typeof task.created_at === "string" && task.created_at ? formatWorkOsDate(task.created_at.slice(0, 10)) : "Not recorded";
-  const priority = task.priority ? sentence(String(task.priority)) : "Normal";
+  // Only a real project or milestone earns the header line: the app's own name
+  // says nothing about this task.
+  const location = [project && project !== taskSourceLabel(task) ? project : null, milestone || null].filter(Boolean).join(", ");
+  const addedAt = typeof task.provider_created_at === "string" && task.provider_created_at ? task.provider_created_at : task.created_at;
+  const added = typeof addedAt === "string" && addedAt ? `Added ${formatWorkOsDate(addedAt.slice(0, 10))}` : "";
+  const assignedByYou = currentPersonId !== null && typeof task.assigned_by_person_id === "string" && task.assigned_by_person_id === currentPersonId;
+  const origin = added ? `${added}${assignedByYou ? ", assigned by you" : ""}` : assignedByYou ? "Assigned by you" : "";
+  // A healthy record needs no chip; only an unsaved or unreadable one speaks up.
+  const syncWarning = String(task.provider ?? "") !== "local" && (Boolean(task.sync_error) || !task.synced_at);
+  const description = safeTaskText(task.description, "");
   const completedSubtasks = subtasks.filter((subtask) => subtask.completed === true).length;
-  const progressPercent = subtasks.length ? Math.round((completedSubtasks / subtasks.length) * 100) : 0;
-  const contextDay = typeof task.due_date === "string" && task.due_date.slice(0, 10) === currentDate ? "Today" : task.due_date ? formatWorkOsDate(task.due_date) : "No date";
-  const breadcrumbs = [contextDay, taskSourceLabel(task), project !== taskSourceLabel(task) ? project : null, milestone || null].filter(Boolean) as string[];
   return <AppWideSidePanel className="task-detail-layer" closeLabel="Close task details" onClose={onClose} busy={busy}>
     <section className="task-modal task-detail-modal work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
-      <header><div><span>{task.completed ? "Completed task" : "Active task"}</span></div><button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button></header>
+      <header><p className="task-detail-location">{location}</p><div className="task-detail-header-actions">
+        {!readOnly && !loading && <TaskDetailLifecycleMenu task={task} currentDate={currentDate} busy={busy} initialOpen={initialMenu === "actions"} onArchive={() => onArchive?.()} onDelete={() => onDelete?.()} />}
+        <button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button>
+      </div></header>
       <div className="task-modal-body">
         {loading ? <><h2 className="task-detail-title" id="task-detail-title">{title}</h2><TaskDetailSkeleton /></> : <>
           {readOnly && <div className="task-readonly-banner" role="note"><strong>Historical view</strong><span>Read-only record. Make changes from the current day in Tasks.</span></div>}
-          <nav className="task-detail-breadcrumb" aria-label="Task location">{breadcrumbs.map((crumb, index) => <span key={`${crumb}-${index}`}>{index > 0 && <ChevronRight size={13} aria-hidden="true" />}{crumb}</span>)}</nav>
-          {!readOnly && <TaskDetailActions
-            task={task}
-            currentDate={currentDate}
-            currentPersonId={currentPersonId}
-            assignablePeople={assignablePeople}
-            busy={busy}
-            initialMenu={initialMenu}
-            onStatus={(status) => onStatus?.(status)}
-            onEdit={() => onEditTask(task)}
-            onAssign={onAssign}
-            onArchive={() => onArchive?.()}
-            onDelete={() => onDelete?.()}
-          />}
-          <section className="task-detail-intro"><h2 className="task-detail-title" id="task-detail-title">{title}</h2><p>{safeTaskText(task.description, "No description has been added.")}</p><AssigneeTags task={task} /></section>
+          <section className="task-detail-intro"><h2 className="task-detail-title" id="task-detail-title">{title}</h2>{description && <p>{description}</p>}</section>
           {String(task.expected_outcome ?? "").trim() ? <section className="task-detail-outcome" aria-label="Expected outcome"><span>Expected outcome</span><p>{safeTaskText(task.expected_outcome, "")}</p></section> : null}
-          <section className="task-detail-meta" aria-label="Task metadata">
-            <div><CalendarDays size={18} aria-hidden="true" /><span>Due</span><strong>{dueDate}</strong></div>
-            <div><Clock3 size={18} aria-hidden="true" /><span>Added</span><strong>{addedDate}</strong></div>
-            <div><Target size={18} aria-hidden="true" /><span>Priority</span><strong>{priority}</strong></div>
-          </section>
-          <section className="task-detail-progress" aria-label="Subtask progress">
-            <header><span>Subtasks <b>{completedSubtasks} / {subtasks.length}</b></span><span>{progressPercent}%</span></header>
-            <div role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={progressPercent} aria-label={`${progressPercent}% of subtasks complete`}><i style={{ width: `${progressPercent}%` }} /></div>
-          </section>
-          <TaskEvidenceList evidence={completionEvidence} loadEvidence={loadEvidence} readOnly={readOnly} busy={busy} completed={task.completed === true} onAttach={onAttachEvidence} onDownload={onDownloadEvidence} />
-          <section className="subtask-section task-detail-next-steps"><header><div><strong>Next steps</strong><small>Keep the next concrete move visible.</small></div><span className="task-detail-next-count">{subtasks.length}</span></header>
+          <TaskDetailProperties task={task} currentDate={currentDate} readOnly={readOnly} assignablePeople={assignablePeople} busy={busy} initialMenu={initialMenu} onStatus={(status) => onStatus?.(status)} onAssign={onAssign} />
+          {(origin || syncWarning) && <p className="task-detail-origin">{origin}{syncWarning && <SyncChip task={task} />}</p>}
+          <section className="subtask-section task-detail-subtasks" aria-labelledby="task-detail-subtasks-title"><header><h3 id="task-detail-subtasks-title">Subtasks</h3>{subtasks.length > 0 && <small>{completedSubtasks} of {subtasks.length} done</small>}</header>
             {sync?.error && String(task.provider ?? "") !== "local" && <p className="subtask-sync-warning" role="status">Couldn’t refresh subtasks. Showing the last records.</p>}
-            <div className="subtask-list">{subtasks.length ? subtasks.map((subtask) => {
+            {subtasks.length ? <div className="subtask-list">{subtasks.map((subtask) => {
               const subtaskId = String(subtask.provider_task_id || subtask.id);
               const subtaskState = displayTaskState(subtask, currentDate);
               const subtaskCapabilities = (subtask.capabilities ?? {}) as Partial<TaskCapabilities>;
@@ -570,13 +597,13 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
                 onDelete={() => onDeleteSubtask(subtask)}
                 moveTargets={moveTargets}
               />}</article>;
-            }) : <p className="empty-subtasks">No subtasks yet.</p>}</div>
-            {!readOnly && <div className="inline-subtask"><span>Add a subtask</span><input value={subtaskTitle} maxLength={240} onChange={(event) => onSubtaskTitle(event.target.value)} placeholder="What is the next concrete step?" /><textarea value={subtaskDescription} maxLength={20000} onChange={(event) => onSubtaskDescription(event.target.value)} placeholder="Description (optional)" /><button className="primary" disabled={busy || !subtaskTitle.trim()} onClick={onSubtaskCreate}><Plus size={14} /> Add subtask</button></div>}
+            })}</div> : readOnly ? <p className="empty-subtasks">No subtasks were recorded.</p> : null}
+            {!readOnly && <InlineSubtaskForm title={subtaskTitle} description={subtaskDescription} busy={busy} onTitle={onSubtaskTitle} onDescription={onSubtaskDescription} onCreate={onSubtaskCreate} />}
           </section>
-          <div className="task-detail-provenance"><span className={`task-state ${state}`}>{taskStatusLabel(state)}</span><SyncChip task={task} /></div>
+          <TaskEvidenceList evidence={completionEvidence} loadEvidence={loadEvidence} readOnly={readOnly} busy={busy} completed={task.completed === true} onAttach={onAttachEvidence} onDownload={onDownloadEvidence} />
         </>}
       </div>
-      <footer className="task-detail-footer"><small>{project} · {taskSourceLabel(task)} is the task record</small><div className="task-detail-footer-actions">
+      <footer className="task-detail-footer"><div className="task-detail-footer-actions">
         {canEdit && <button disabled={busy} onClick={() => onEditTask(task)}>Edit task</button>}
         {canComplete && <button className="primary" disabled={busy} onClick={() => onCompleteTask?.(true)}><Check size={15} /> Mark complete</button>}
         {canReopen && <button className="primary" disabled={busy} onClick={() => onCompleteTask?.(false)}><RotateCcw size={15} /> Reopen</button>}
@@ -617,15 +644,15 @@ export function TaskEditModalForm({ title, description, dueDate = "", busy, onTi
   </>;
 }
 
-export function TaskEditModal({ kind, title, description, dueDate = "", busy, localTask = false, onTitle, onDescription, onDueDate, onClose, onSubmit }: {
-  kind: "task" | "subtask"; title: string; description: string; dueDate?: string; busy: boolean; localTask?: boolean;
+export function TaskEditModal({ kind, title, description, dueDate = "", busy, onTitle, onDescription, onDueDate, onClose, onSubmit }: {
+  kind: "task" | "subtask"; title: string; description: string; dueDate?: string; busy: boolean;
   onTitle: (value: string) => void; onDescription: (value: string) => void; onDueDate?: (value: string) => void;
   onClose: () => void; onSubmit: () => void;
 }) {
   const dialogRef = useRef<HTMLElement | null>(null);
   useDialogFocus(dialogRef);
   return renderViewportSurface(<div className="task-modal-backdrop"><section ref={dialogRef} className="task-modal" role="dialog" aria-modal="true" aria-labelledby="edit-task-title">
-    <header><div><span>Edit {kind}</span><h2 id="edit-task-title">Update the {localTask ? "Work OS" : "Work OS"} record</h2></div><button aria-label="Close editor" disabled={busy} onClick={onClose}><X size={18} /></button></header>
+    <header><h2 id="edit-task-title">Edit {kind}</h2><button aria-label="Close editor" disabled={busy} onClick={onClose}><X size={18} /></button></header>
     <div className="task-modal-body">
       <TaskEditModalForm kind={kind} title={title} description={description} dueDate={dueDate} busy={busy} onTitle={onTitle} onDescription={onDescription} onDueDate={onDueDate} />
     </div>
@@ -641,14 +668,35 @@ export function TaskCarryOverFlyout({ groups, busy, onClose, onSurfaceTask, onTa
   taskFlight?: ReadonlyMap<string, "completing" | "leaving">;
 }) {
   const total = groups.reduce((sum, group) => sum + group.items.length, 0);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const closeMenu = useCallback(() => setMenuId(null), []);
   return <AppWideSidePanel className="carry-over-layer carry-flyout-backdrop" closeLabel="Close unfinished work" onClose={onClose} busy={busy}>
-    <aside className="carry-flyout work-os-side-panel" aria-label="Unfinished work" role="dialog" aria-modal="true" aria-labelledby="unfinished-work-title">
-      <header><div><span>From previous days</span><h2 id="unfinished-work-title">Review unfinished work.</h2><small>{total} unfinished task{total === 1 ? "" : "s"} across {groups.length} workday{groups.length === 1 ? "" : "s"}. Decide what moves forward.</small></div><button aria-label="Close unfinished work" onClick={onClose}><X size={18} /></button></header>
-      <div>{groups.length ? groups.map((group) => <section key={group.date}><h3>{group.label}</h3>{group.items.map(({ task, attribution }) => <article key={task.id}>
-        <div className="carry-row-copy"><strong>{safeTaskText(task.title, `Untitled ${taskSourceLabel(task)} task`)}</strong><small>{attribution.reason === "due" ? "Due on that day" : attribution.reason === "created" ? "Created on that day" : "Previously surfaced"}</small></div>
-        <div className="carry-row-actions"><button disabled={busy} onClick={() => onSurfaceTask(task)}><Plus size={13} /> Add to today</button><button disabled={busy || taskFlight?.has(String(task.provider_task_id || task.id))} onClick={() => onTaskCompletion(task, true)}>{taskFlight?.get(String(task.provider_task_id || task.id)) === "completing" ? <FadeArc size={13} /> : <Check size={13} />} Complete</button><button disabled={busy} onClick={() => onSurfaceTask(task, "deferred")}>Defer</button><button onClick={() => onOpenDay(attribution.date!)}>Open day</button></div>
-      </article>)}</section>) : <div className="carry-empty"><Check size={20} /><strong>Nothing left behind</strong><span>Earlier work is complete or carried forward.</span></div>}</div>
-      <footer><small>Nothing is written until you act.</small><button onClick={onClose}>Close</button></footer>
+    <aside className="carry-flyout work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="unfinished-work-title">
+      <header><div><h2 id="unfinished-work-title">Unfinished work</h2>{total > 0 && <small>{total} task{total === 1 ? "" : "s"} from {groups.length === 1 ? "one earlier day" : `${groups.length} earlier days`}</small>}</div><button aria-label="Close unfinished work" onClick={onClose}><X size={18} /></button></header>
+      <div>{groups.length ? groups.map((group) => <section key={group.date}><h3>{group.label}</h3>{group.items.map(({ task, attribution }) => {
+        const taskId = String(task.provider_task_id || task.id);
+        const title = safeTaskText(task.title, `Untitled ${taskSourceLabel(task)} task`);
+        return <article key={task.id}>
+          <div className="carry-row-copy"><strong>{title}</strong><small>{attribution.reason === "due" ? "Due on that day" : attribution.reason === "created" ? "Created on that day" : "Previously surfaced"}</small></div>
+          <div className="carry-row-actions">
+            <button disabled={busy} onClick={() => onSurfaceTask(task)}><Plus size={13} aria-hidden="true" /> Add to today</button>
+            <button disabled={busy || taskFlight?.has(taskId)} onClick={() => onTaskCompletion(task, true)}>{taskFlight?.get(taskId) === "completing" ? <FadeArc size={13} /> : <Check size={13} aria-hidden="true" />} Complete</button>
+            <DetailMenu
+              open={menuId === taskId}
+              label={`More actions for ${title}`}
+              triggerClassName="ellipsis-button"
+              disabled={busy}
+              onToggle={() => setMenuId(menuId === taskId ? null : taskId)}
+              onClose={closeMenu}
+              trigger={<MoreHorizontal size={17} aria-hidden="true" />}
+            >
+              <button role="menuitem" onClick={() => { closeMenu(); onSurfaceTask(task, "deferred"); }}><CirclePause size={14} aria-hidden="true" /> Defer</button>
+              {attribution.date && <button role="menuitem" onClick={() => { closeMenu(); onOpenDay(attribution.date!); }}><ChevronLeft size={14} aria-hidden="true" /> Open original day</button>}
+            </DetailMenu>
+          </div>
+        </article>;
+      })}</section>) : <div className="carry-empty"><Check size={20} /><strong>Nothing left behind</strong><span>Earlier work is complete or carried forward.</span></div>}</div>
+      <footer><button onClick={onClose}>Close</button></footer>
     </aside>
   </AppWideSidePanel>;
 }
