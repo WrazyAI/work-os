@@ -67,6 +67,7 @@ export interface ConcernCandidate {
   timezone: string;
   severity: ConcernSeverity;
   occurredAt: string;
+  clearedAt?: string | null;
   evidence: ConcernEvidence;
 }
 
@@ -83,6 +84,8 @@ export interface ConcernSessionRow {
   clocked_out_at: unknown;
   attendance_status: string | null;
   attendance_observed_at: unknown;
+  inferred_exit?: boolean;
+  returned_at?: unknown;
 }
 
 export interface ConcernReportRow {
@@ -372,6 +375,57 @@ export function evaluateInactivityConcern(input: {
   };
 }
 
+// A provider reset can close a session without a punch. Keep attendance intact:
+// the next clock-in *event* marks the return even if its session later adopts
+// the original start time. Scheduled breaks interrupt the inactivity timer.
+function inferredExitConcerns(
+  session: ConcernSessionRow,
+  window: WorkOsShiftWindow,
+  now: Date,
+  marker: ConcernInactivityMarker | undefined,
+): ConcernCandidate[] {
+  const exit = instant(session.clocked_out_at);
+  if (!exit || !session.inferred_exit || session.state !== "clocked_out") return [];
+  const exitMs = Date.parse(exit);
+  const shiftStart = Date.parse(instant(session.scheduled_starts_at) ?? window.startsAt);
+  const end = Date.parse(instant(session.scheduled_ends_at) ?? window.endsAt);
+  if (exitMs < shiftStart || exitMs >= end) return [];
+  // A frozen sample may already have opened a gap before the reset. Keep
+  // its original five-minute marker key so a single absence stays one row.
+  const markerAt = marker?.event_type === "no_activity" ? instant(marker.observed_at) : null;
+  const continuing = markerAt && Date.parse(markerAt) <= exitMs ? markerAt : null;
+  const originalStart = continuing ? Date.parse(continuing) - NO_ACTIVITY_THRESHOLD_MS : exitMs;
+  let start = originalStart;
+  const returned = instant(session.returned_at);
+  const stop = Math.min(end, returned ? Date.parse(returned) : Infinity);
+  const gaps: ConcernCandidate[] = [];
+  const addGap = (until: number) => {
+    const observed = Math.min(now.getTime(), until);
+    const due = start + INACTIVITY_MINUTES * MINUTE_MS;
+    if (observed < due) return;
+    const since = new Date(start).toISOString();
+    gaps.push({
+      kind: "inactivity", concernDate: window.shiftDate,
+      dedupeKey: `inactivity:${session.id}:${continuing && start === originalStart ? continuing : since}`,
+      timezone: session.timezone ?? window.timezone, severity: severityFor("inactivity"),
+      occurredAt: new Date(due).toISOString(),
+      clearedAt: until <= now.getTime() ? new Date(until).toISOString() : null,
+      evidence: {
+        schedule: scheduleEvidence(window, session), session: sessionEvidence(session),
+        attendance: { status: "inferred_clock_out", observedAt: since },
+        quietMinutes: minutesBetween(observed, start),
+      },
+    });
+  };
+  for (const pause of [...window.breaks].sort((a, b) => a.startsAt.localeCompare(b.startsAt))) {
+    if (Date.parse(pause.startsAt) >= stop) break;
+    addGap(Date.parse(pause.startsAt));
+    start = Math.max(start, Date.parse(pause.endsAt));
+  }
+  addGap(stop);
+  return gaps;
+}
+
 export function evaluateNoRecapConcern(input: {
   now: Date;
   window: WorkOsShiftWindow;
@@ -497,6 +551,9 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
     const windowEnd = Date.parse(window.endsAt);
     if (!Number.isFinite(windowEnd) || input.now.getTime() > windowEnd + DAY_MS) continue;
     const dateSessions = sessionsByDate.get(window.shiftDate) ?? [];
+    for (const row of dateSessions) {
+      candidates.push(...inferredExitConcerns(row, window, input.now, input.latestMarkers.get(row.id)));
+    }
     const session = dateSessions.find((row) => Boolean(row.clocked_in_at)) ?? dateSessions[0] ?? null;
     const attendance = evaluateAttendanceConcern({ now: input.now, window, session });
     if (attendance) candidates.push(attendance);
@@ -549,6 +606,7 @@ export function evaluatePersonConcerns(input: ConcernEvaluationInput): ConcernEv
 
   for (const pending of input.pending) {
     if (pending.kind === "inactivity") {
+      if (candidates.some((candidate) => candidate.dedupeKey === pending.dedupe_key)) continue;
       const parts = pending.dedupe_key.split(":");
       const sessionId = parts[1] ?? "";
       const gapStart = instant(parts.slice(2).join(":"));
@@ -1045,11 +1103,13 @@ async function updatePendingConcern(
        set severity = $4,
            occurred_at = least(occurred_at, $5::timestamptz),
            evidence = $6::jsonb,
+           condition_cleared_at = coalesce(condition_cleared_at, $7::timestamptz),
            updated_at = now()
      where organization_id = $1 and person_id = $2 and dedupe_key = $3 and status = 'pending'
+       and (kind <> 'inactivity' or condition_cleared_at is null)
   `, [
     organizationId, personId, candidate.dedupeKey, candidate.severity,
-    candidate.occurredAt, JSON.stringify(candidate.evidence),
+    candidate.occurredAt, JSON.stringify(candidate.evidence), candidate.clearedAt ?? null,
   ]);
 }
 
@@ -1082,15 +1142,15 @@ async function upsertConcern(
       for update
     )
     insert into work_admin_concerns
-      (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence)
-    select $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb
+      (organization_id, person_id, kind, concern_date, dedupe_key, timezone, severity, occurred_at, evidence, condition_cleared_at)
+    select $1, $2, $3, $4, $5, $6, $7, $8, $9::jsonb, $10::timestamptz
     from person
     where person.excluded_from_concerns = false
     on conflict (organization_id, person_id, dedupe_key) do nothing
     returning id
   `, [
     organizationId, personId, candidate.kind, candidate.concernDate,
-    candidate.dedupeKey, candidate.timezone, candidate.severity, candidate.occurredAt, JSON.stringify(candidate.evidence),
+    candidate.dedupeKey, candidate.timezone, candidate.severity, candidate.occurredAt, JSON.stringify(candidate.evidence), candidate.clearedAt ?? null,
   ]);
   if (inserted.rows[0]?.id) return { id: inserted.rows[0].id, created: true, updated: false };
   const raced = await db.query<{ id: string; status: string }>(`
@@ -1192,8 +1252,24 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
       pool.query<ConcernSessionRow>(`
         select id, organization_id, person_id, shift_date, state, timezone,
                scheduled_starts_at, scheduled_ends_at, clocked_in_at, clocked_out_at,
-               attendance_status, attendance_observed_at
-        from work_sessions
+               attendance_status, attendance_observed_at,
+               gap.inferred_exit, gap.returned_at
+        from work_sessions s
+        left join lateral (
+          select true as inferred_exit, (
+            select min(r.observed_at) from work_session_events r
+            where r.organization_id = s.organization_id and r.person_id = s.person_id
+              and r.event_type = 'clock_in' and r.observed_at > e.observed_at
+          ) as returned_at
+          from work_session_events e
+          where e.organization_id = s.organization_id and e.person_id = s.person_id
+            and e.session_id = s.id and e.event_type = 'clock_out'
+            and e.observed_at = s.clocked_out_at and e.source = 'worktivity'
+            and e.from_state in ('active', 'clocked_in')
+            and e.metadata->>'providerBoundaryInferred' = 'true'
+            and e.metadata->>'providerStatus' = 'yet_to_start'
+          limit 1
+        ) gap on true
         where organization_id = any($1::uuid[]) and person_id = any($2::uuid[])
           and shift_date between $3::date and $4::date
       `, [organizationIds, personIds, from, to]),

@@ -24,7 +24,7 @@ unscheduled, and leave days produce no concern.
 | `late_clock_in` | Shift start + 30 minutes with no clock-in, or a clock-in at least 30 minutes late | Schedule window; clock-in time; actual late minutes |
 | `no_clock_in_2h` | Shift start + 2 hours with no clock-in, or a clock-in at least 2 hours late | Same; the shift must be longer than 2 hours for the live stage |
 | `no_clock_in` | Shift end + 15 minutes with no clock-in | Schedule window; shift end |
-| `inactivity` | Open active session and newest Worktivity sample at least 15 minutes old | `attendance_status` in `clock_in`/`working`; `attendance_observed_at`; quiet minutes |
+| `inactivity` | 15 quiet minutes on an open session or after an inferred mid-shift Worktivity reset | No-activity marker or inferred exit; quiet minutes |
 | `no_recap` | Shift end + 2 hours: at least one ready recap and zero employee-reviewed recaps | Ready/reviewed counts; payroll auto-approval is not an employee review |
 | `eod_missing` | Next scheduled shift start: the prior scheduled workday has a clock-in or plan and no submitted EOD | Report status/date; prior workday |
 
@@ -34,9 +34,14 @@ Details:
   The newer stage supersedes the older pending stage, which moves to Resolved
   with `resolution = 'superseded'`. Only one attendance concern stays pending
   per teammate/workday.
-- **Idle and break are not inactivity.** Only a frozen Worktivity sample on a
-  genuinely active session counts. The existing five-minute timebot no-activity
-  gap is separate; this concern waits 15 minutes.
+- **Idle and break are not inactivity.** An open session's five-minute
+  no-activity marker needs ten more minutes. A `yet_to_start` reset that
+  infers an exit from an active or clocked-in session starts a separate
+  15-minute timer unless a no-activity gap is already open. A scheduled break
+  interrupts that timer. The next clock-in event or shift end bounds the gap;
+  use the event because a later session can adopt the original punch. The
+  concern records recovery but stays pending for review. Confirmed exits
+  do not start this timer.
 - **No recap** requires that the system asked: zero reviewed out of at least
   one ready recap.
 - **EOD missing** requires recorded work (a clock-in or a daily plan) on the
