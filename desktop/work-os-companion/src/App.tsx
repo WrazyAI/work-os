@@ -4197,8 +4197,12 @@ export default function App() {
     date: visibleDay?.shiftDate ?? "",
     revision: `${visibleDay?.plan?.id ?? ""}:${visibleDay?.plan?.revision ?? 0}:${visibleDay?.plan?.updated_at ?? ""}`,
     tasks: visibleDay?.tasks ?? [],
+    planned: visibleDay?.plan?.items.filter(item => item.disposition === "selected" && !item.blocker && item.completion_state !== "completed").flatMap(item => item.task_id ? [item.task_id] : []),
+    blocked: visibleDay?.plan?.items.flatMap(item => item.blocker && item.task_id ? [item.task_id] : []),
     refresh: visibleDay?.at,
-    enabled: !!visibleDay?.access && !adminShellActive && !syncBypass && (view === "day" || view === "tasks"),
+    enabled: !!visibleDay?.access && visibleDay.access.organizationId === workSessionQuery.data?.organizationId
+      && visibleDay.access.personId === workSessionQuery.data?.personId
+      && !adminShellActive && !syncBypass && (view === "day" || view === "tasks"),
   });
   useListShift(dashboardGridRef);
   const openTasks = visibleTodayTasks.filter((task) => !task.completed);
@@ -4775,6 +4779,7 @@ export default function App() {
       status: completed ? "completed" : "open",
       ...(evidence ? { completion_evidence_count: Number(task.completion_evidence_count ?? 0) + 1 } : {}),
     });
+    if (completed) upNext.confirmRemoval(task);
     setLeavingTaskIds((current) => { const next = new Set(current); next.delete(taskId); return next; });
     // The drawer can change while the row plays its exit. Decide against the
     // committed drawer now, so completing task A never clears task B and a
@@ -5075,6 +5080,7 @@ export default function App() {
     void act(mode === "delete" ? "task.delete" : "task.archive", async () => {
       await apiRequest(`/api/work-os/me/tasks/${encodeURIComponent(taskId)}?mode=${mode}`, { method: "DELETE" });
       removeTaskFromCaches(taskId);
+      upNext.confirmRemoval(task);
       setDeleteRequest(null);
       if (closeParent) setTaskDetails(null);
       else if (taskDetails) setTaskDetails(await loadTaskDetails(String(taskDetails.task.provider_task_id || taskDetails.task.id)));
@@ -6162,6 +6168,7 @@ export default function App() {
       {!worktivityPending && worktivityControlPhase && <WorktivityControlNotice state={{ status: "starting", phase: worktivityControlPhase }} />}
       {view === "day" && (!visibleDay ? <DashboardSkeleton /> : !active ? <OffShiftDashboard
         upNext={upNext}
+        onOpenOverdue={openOverdueTasks}
         onStatusTask={setTaskStatus}
         onAssignTask={(task) => void openTaskDetails(task)}
         onEditTask={editTask}
@@ -6190,6 +6197,7 @@ export default function App() {
         onDismissPendingTask={dismissPendingTask}
       /> : <ActiveWorkdayDashboard
         upNext={upNext}
+        onOpenOverdue={openOverdueTasks}
         onStatusTask={setTaskStatus}
         onAssignTask={(task) => void openTaskDetails(task)}
         onEditTask={editTask}

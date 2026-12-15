@@ -2,6 +2,7 @@ import { requireWorkOsAccess, jsonError } from "@/lib/work-os-api";
 import { readWorkspaceProjection } from "@/lib/work-os-daily-workspace";
 import { requestPlanningJson } from "@/lib/work-os-goal-suggestion";
 import { recommend, type DayInput } from "@/lib/work-os-up-next";
+import { employeeToday } from "@/lib/work-os-task-capabilities";
 
 export async function POST(req: Request) {
   try {
@@ -17,7 +18,8 @@ export async function POST(req: Request) {
       return Response.json({error: "Invalid exclusions"}, {status: 400});
     }
     const load = async (): Promise<DayInput> => {
-      const {date, projected, plan, allTasks} = await readWorkspaceProjection(auth.access);
+      const today = await employeeToday(auth.access);
+      const {date, projected, plan, allTasks} = await readWorkspaceProjection(auth.access, today, { includeBlockers: true });
       const active = new Set(projected.tasks.filter(t => !t.completed && t.dayDisposition !== "deferred").map(t => t.id));
       return {
         date, personId: auth.access.personId!, excludedIds,

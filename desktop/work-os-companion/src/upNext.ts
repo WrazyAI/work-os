@@ -1,7 +1,11 @@
 import type { TaskRow } from "./taskWorkspace";
 
-export type Choice = { taskId: string; reason: string; evidence: "due" | "overdue" | "progress" | "priority" | "plan" };
-export function stillRelevant(task: TaskRow, choice: Choice, date: string) {
+export const evidenceLabels = {
+  due: "Due today.", overdue: "Past its due date.", progress: "Already in progress.",
+  priority: "Marked high priority.", plan: "In today’s plan.",
+};
+export type Choice = { taskId: string; evidence: keyof typeof evidenceLabels };
+export function stillRelevant(task: TaskRow, choice: Choice, date: string, planned: readonly string[]) {
   if (task.blocked || task.blocked_reason || task.dayDisposition === "deferred" || task.workflow_status === "waiting") return false;
   const due = String(task.due_date ?? "").slice(0, 10);
   switch (choice.evidence) {
@@ -9,7 +13,7 @@ export function stillRelevant(task: TaskRow, choice: Choice, date: string) {
     case "overdue": return !!due && due < date;
     case "progress": return task.workflow_status === "in_progress";
     case "priority": return ["high", "urgent"].includes(task.priority);
-    case "plan": return true; // Changes to the plan invalidate the entire choice.
+    case "plan": return planned.includes(task.id) || planned.includes(task.provider_task_id);
     default: return false;
   }
 }
@@ -29,7 +33,7 @@ export function readSelection(raw: string | null, date: string): Selection {
     if (value.date === date && Array.isArray(value.excluded)) {
       result.excluded = value.excluded.filter((id: unknown) => typeof id === "string").slice(-100);
       if (typeof value.revision === "string") result.revision = value.revision;
-      if (value.choice === null || (typeof value.choice?.taskId === "string" && typeof value.choice.reason === "string")) {
+      if (value.choice === null || (typeof value.choice?.taskId === "string" && Object.hasOwn(evidenceLabels, value.choice.evidence))) {
         result.choice = value.choice;
       }
     }

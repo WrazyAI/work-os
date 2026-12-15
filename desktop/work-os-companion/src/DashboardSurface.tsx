@@ -5,6 +5,7 @@ import { formatWorkOsDate, formatWorkOsTime } from "./dateFormat";
 import { dashboardRemainingLabel, type WorkdayDashboardModel } from "./dashboardModel";
 import type { DashboardWeekData } from "./types";
 import { MascotPet } from "./MascotPet";
+import { MASCOT } from "./mascot";
 import { FadeArc } from "./LoadingUi";
 import { safeTaskText, subtaskProgress, taskState, type TaskRow } from "./taskWorkspace";
 import { EllipsisMenu, TaskActionMenuItems } from "./taskSurfaces";
@@ -22,6 +23,7 @@ export interface DashboardSurfaceActions {
   onStatusTask?: (task: TaskRow, status: "pending" | "in_progress") => void;
   onOpenTasks: (view?: DashboardTaskView) => void;
   onOpenCarryover: () => void;
+  onOpenOverdue?: () => void;
   onOpenFocus: () => void;
   onOpenTask: (task: TaskRow) => void;
   onToggleTask: (task: TaskRow, completed: boolean) => void;
@@ -167,7 +169,7 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
   const priority = task.priority ? `${String(task.priority).replace(/^./, (value) => value.toUpperCase())} priority` : null;
   const subtitle = [project, priority].filter(Boolean).join(" · ");
   return <article className={`dashboard-task-row ${state}${pending ? " is-pending" : ""}${flight === "leaving" ? " is-leaving" : ""}`} data-task-id={id}>
-    <button type="button" className={`dashboard-task-check${task.completed || flight === "leaving" ? " is-complete" : ""}${flight === "completing" ? " is-completing" : ""}`} disabled={!!pending || !!flight || !taskCheckboxEnabled(task)} aria-busy={flight === "completing"} aria-label={flight === "completing" ? `Completing ${title}` : task.completed ? `Reopen ${title}` : `Complete ${title}`} onClick={() => { if (!pending && !flight) onToggleTask(task, !task.completed); }}>
+    <button type="button" className={`dashboard-task-check${task.completed || flight === "leaving" ? " is-complete" : ""}${flight === "completing" ? " is-completing" : ""}`} disabled={!!pending || !taskCheckboxEnabled(task)} aria-disabled={!!flight || undefined} aria-busy={flight === "completing"} aria-label={flight === "completing" ? `Completing ${title}` : task.completed ? `Reopen ${title}` : `Complete ${title}`} onClick={() => { if (!pending && !flight) onToggleTask(task, !task.completed); }}>
       {pending === "syncing" || flight === "completing" ? <FadeArc size={13} /> : task.completed || flight === "leaving" ? <Check size={15} aria-hidden="true" /> : null}
     </button>
     <button type="button" className="dashboard-task-row-copy" title={subtitle || undefined} disabled={!!pending || !!flight} onClick={() => onOpenTask(task)}>
@@ -178,7 +180,7 @@ function DashboardTaskRow({ task, currentDate, busy = false, taskFlight, onOpenT
     <span className={`dashboard-task-row-due${state === "overdue" ? " is-overdue" : ""}`}>{dueLabel}</span>
     <div className="dashboard-task-row-actions">
       {next?.canPin(task) && <button type="button" className="day-pin" aria-pressed={pinned} disabled={!!flight}
-        title={pinned ? "Unpin" : "Pin to Up next"} aria-label={`${pinned ? "Unpin" : "Pin"} ${title}`}
+        title={pinned ? "Unpin" : "Pin to Up next"} aria-label={`Pin ${title}`}
         onClick={event => {
           const shell = event.currentTarget.closest("main");
           if (pinned) next.unpin(); else next.pin(task);
@@ -198,6 +200,11 @@ export function previewRows(tasks: TaskRow[], liftedId: string | null) {
   return tasks.filter(task => !task.completed && (!liftedId || task.id !== liftedId)).slice(0, 5);
 }
 
+function QueueCount({ tasks, total, liftedId }: { tasks: TaskRow[]; total: number; liftedId: string | null }) {
+  const lifted = liftedId && tasks.some(task => !task.completed && task.id === liftedId);
+  return <span className="work-queue-showing">Showing {previewRows(tasks, liftedId).length} of {lifted ? total - 1 : total} open</span>;
+}
+
 function UpNextRow({ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask, hasTasks }: Omit<Parameters<typeof DashboardTaskRow>[0], "task"> & { hasTasks: boolean }) {
   const next = actions.upNext;
   if (!next) return null;
@@ -205,7 +212,7 @@ function UpNextRow({ actions, currentDate, busy, taskFlight, onOpenTask, onToggl
   if (next.status === "loading") return <div className="day-hint" role="status">Loading Up next…</div>;
   if (!next.task) return hasTasks ? <p className="day-hint"><Pin size={14} /> Pin a task to put it up next.</p> : null;
   return <section className="up-next" aria-label="Up next">
-    <header><strong>Up next</strong><span>{next.source === "pin" ? "Pinned by you" : "Suggested by Otto"}</span></header>
+    <header><strong>Up next</strong><span>{next.source === "pin" ? "Pinned by you" : `Suggested by ${MASCOT.name}`}</span></header>
     <DashboardTaskRow task={next.task} {...{ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask }} />
     {next.source === "otto" && <footer>{next.reason}<button type="button" onClick={event => {
       const shell = event.currentTarget.closest("main");
@@ -451,7 +458,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
       <div className="workday-band-facts" aria-label="Workday counts">
         <BandFact value={model.metrics.planned} label="planned" detail="on today’s list" review="Review today’s tasks" onClick={() => onOpenTasks("today")} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
-        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={() => onOpenTasks("unfinished")} />
+        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))} />
         <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
       </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
@@ -487,7 +494,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <footer className="dashboard-panel-footer">
           <span className={`dashboard-sync-chip ${syncClass(model.sync.tone)}`}><i />{model.sync.label}</span>
           <small>{model.sync.detail}</small>
-          <span className="work-queue-showing">Showing {previewRows(tasks, actions.upNext?.task?.id).length} of {openCount} open</span>
+          <QueueCount tasks={tasks} total={openCount} liftedId={actions.upNext?.task?.id ?? null} />
         </footer>
       </section>
     </div>
@@ -553,7 +560,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
       <div className="workday-band-facts" aria-label="Workday counts">
         <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
         <BandFact value={model.metrics.open} label="open today" detail="attributed to today" review="Review open tasks for today" onClick={() => onOpenTasks("today")} />
-        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={() => onOpenTasks("unfinished")} />
+        <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
       </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
@@ -579,10 +586,10 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
       <section className="dashboard-panel work-queue-panel" aria-label="Work queue">
         <header className="work-queue-header">
           <div className="work-queue-tabs" role="tablist" aria-label="Workday tasks">
-            {tabs.map((item, index) => <button key={item.id} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`work-queue-tab-${item.id}`} aria-controls="work-queue-list" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)} onKeyDown={onTabKeyDown}>{item.label} <em>{item.count}{item.id !== "today" && backlogPaging?.hasMore ? " loaded" : ""}</em></button>)}
+            {tabs.map((item, index) => <button key={item.id} ref={(node) => { tabRefs.current[index] = node; }} type="button" role="tab" id={`work-queue-tab-${item.id}`} aria-controls="work-queue-list" aria-selected={tab === item.id} tabIndex={tab === item.id ? 0 : -1} className={tab === item.id ? "active" : ""} onClick={() => setTab(item.id)} onKeyDown={onTabKeyDown}>{item.label} <em>{item.count}{item.id !== "today" && !carryOverTotals && backlogPaging?.hasMore ? " loaded" : ""}</em></button>)}
           </div>
           <div className="work-queue-actions">
-            {model.metrics.overdue > 0 && <button className="day-overdue" onClick={() => onOpenTasks("unfinished")}>{model.metrics.overdue} overdue</button>}
+            {model.metrics.overdue > 0 && <button className="day-overdue" onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))}>{model.metrics.overdue} overdue</button>}
             <button className="dashboard-inline-link" onClick={() => onOpenTasks(tab === "today" ? "today" : "unfinished")}>View all tasks <ChevronRight size={14} aria-hidden="true" /></button>
             {tab !== "today" && carryOverTotals && carryOverTotals[tab === "previous" ? "yesterday" : "other"] > sourceTasks.length ? <small>{sourceTasks.length} of {carryOverTotals[tab === "previous" ? "yesterday" : "other"]} loaded</small> : null}
           </div>
@@ -593,7 +600,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
         <footer className="dashboard-panel-footer">
           <span className={`dashboard-sync-chip ${syncClass(model.sync.tone)}`}><i />{model.sync.label}</span>
           <small>{model.sync.detail}</small>
-          <span className="work-queue-showing">Showing {previewRows(sourceTasks, actions.upNext?.task?.id).length} of {openInTab} open</span>
+          <QueueCount tasks={sourceTasks} total={openInTab} liftedId={actions.upNext?.task?.id ?? null} />
           {tab !== "today" && backlogPaging?.hasMore && <>
             <small>{backlogPaging.loaded} of {backlogPaging.total} backlog tasks loaded</small>
             <button type="button" className="dashboard-inline-link" disabled={backlogPaging.loading} onClick={backlogPaging.onLoadMore}>{backlogPaging.loading ? "Loading…" : backlogPaging.error ? "Retry load more" : "Load more"}</button>

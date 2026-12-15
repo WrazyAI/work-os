@@ -118,6 +118,7 @@ export default function TodayPreview() {
   const picked = [...taskRows, ...previousTasks, ...otherTasks].find((task: TaskRow) => !task.completed && task.id === (pin ?? (!dismissed ? "today-1" : null)));
   const actionProps = {
     upNext: {
+      confirmRemoval: () => undefined,
       task: picked ?? null, source: pin ? "pin" as const : "otto" as const, status: "ready", reason: "In today’s plan.",
       canPin: (task: TaskRow) => !task.pending_status, pin: (task: TaskRow) => setPin(task.id),
       unpin: () => { setPin(null); setDismissed(true); }, dismiss: () => setDismissed(true), retry: () => undefined,
