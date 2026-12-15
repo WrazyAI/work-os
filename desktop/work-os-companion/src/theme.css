@@ -6,6 +6,9 @@
  */
 
 :root {
+  /* An empty checkbox's edge: quiet, and at least 3:1 on paper in both themes. */
+  --task-check-edge: color-mix(in srgb, var(--muted) 78%, var(--paper));
+
   /* New semantic aliases the light surfaces can read when they need them. */
   --canvas: #e9e8e1;
   --ink-soft: #304033;

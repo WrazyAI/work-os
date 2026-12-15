@@ -78,11 +78,12 @@ describe("Tasks workspace filters", () => {
 
     expect(markup).toContain('aria-label="Task actions"');
     expect(markup).toContain('aria-label="Search tasks"');
-    expect(markup).toContain('aria-label="Search tasks by date"');
+    // Search owns the date filter, so a second button for it would repeat it.
+    expect(markup).not.toContain('aria-label="Search tasks by date"');
     expect(markup).not.toContain('placeholder="Search tasks"');
   });
 
-  it("puts the views and three icon actions in the panel header and leaves column labels alone", () => {
+  it("puts the views and two icon actions in the panel header and leaves column labels alone", () => {
     const markup = renderToStaticMarkup(createElement(TasksWorkspace, {
       currentDate: "2026-08-26",
       historyDate: "2026-08-26",
@@ -122,7 +123,6 @@ describe("Tasks workspace filters", () => {
     expect(header).toContain('aria-label="Task views"');
     expect(header).toContain('aria-label="Task actions"');
     expect(header).toContain('aria-label="Search tasks"');
-    expect(header).toContain('aria-label="Search tasks by date"');
     expect(header).toContain('aria-label="Add task"');
     expect(header).not.toContain("> Add task<");
     const selectedTab = header.match(/<button[^>]*aria-selected="true"[^>]*>/)?.[0] ?? "";
@@ -662,5 +662,50 @@ describe("Tasks workspace cursor paging", () => {
     expect(allowed).toContain("task-check");
     expect(allowed).not.toContain("disabled");
     expect(allowed).not.toContain("title=");
+  });
+});
+
+describe("Tasks workspace quiet defaults", () => {
+  const noop = () => undefined;
+  const workspace = (extra: Record<string, unknown> = {}) => renderToStaticMarkup(createElement(TasksWorkspace, {
+    currentDate: "2026-08-26", historyDate: "2026-08-26", currentPlan: null, historicalPlan: null, historicalTasks: [],
+    goal: "Ship the release", goalProvenance: null, suggestion: null, saveState: "saved", taskView: "today",
+    taskSort: DEFAULT_TASK_SORT, todayTasks: [], taskHistory: [], carryOver: [], carryOverOpen: false,
+    loadingMore: false, hasMore: false, busy: false, initialFiltersOpen: false,
+    onTaskView: noop, onTaskSort: noop, onDate: async () => undefined, onEditFocus: noop, onAddTask: noop,
+    onOpenTask: noop, onEditTask: noop, onArchiveTask: noop, onDeleteTask: noop, onSurfaceTask: noop,
+    onTaskCompletion: noop, onCarryOverOpen: noop, onLoadMore: noop,
+    ...extra,
+  } as Parameters<typeof TasksWorkspace>[0]));
+  const task = { id: "task-1", title: "Repair provider sync", due_date: "2026-08-26", completed: false, workflow_status: "pending" };
+
+  it("mentions saving only while a save is running or in trouble", () => {
+    expect(workspace()).not.toContain("agenda-strip-save");
+    expect(workspace({ saveState: "saving" })).toContain("Saving…");
+    for (const [saveState, note] of [["offline", "Focus queued offline"], ["conflict", "Focus not saved"]]) {
+      const markup = workspace({ saveState });
+      expect(markup).toContain(note);
+      expect(markup).toContain('aria-label="Retry saving the goal"');
+    }
+  });
+
+  it("marks no sorted column while My day keeps its own order", () => {
+    const sorted = /aria-(?:pressed|sort)="(?:true|ascending|descending)"/;
+    const header = (markup: string) => markup.match(/<div class="sort-header-row[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(header(workspace({ todayTasks: [task] }))).not.toBe("");
+    expect(header(workspace({ todayTasks: [task] }))).not.toMatch(sorted);
+    expect(header(workspace({ taskView: "all", taskHistory: [task] }))).toMatch(sorted);
+  });
+
+  it("repeats status and due date under the title for narrow windows", () => {
+    const markup = workspace({ taskView: "all", taskHistory: [task] });
+    const narrow = markup.match(/<div class="task-row-narrow">[\s\S]*?<\/div>/)?.[0] ?? "";
+    expect(narrow).toContain("Pending");
+    expect(narrow).toContain("Due today");
+  });
+
+  it("shows priority only when it is high", () => {
+    expect(workspace({ taskView: "all", taskHistory: [{ ...task, priority: "high" }] })).toContain("High priority");
+    expect(workspace({ taskView: "all", taskHistory: [{ ...task, priority: "medium" }] })).not.toMatch(/medium priority/i);
   });
 });

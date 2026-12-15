@@ -84,7 +84,9 @@ describe("completion evidence dialog", () => {
       initialEvidence: evidence,
       initialError: "Evidence saved. The task is not marked complete yet.",
     });
-    expect(markup).toContain("Evidence saved — task not complete yet");
+    expect(markup).toMatch(/<h2[^>]*>Evidence saved<\/h2>/);
+    expect(markup).toContain("The task is still open.");
+    expect(markup).not.toContain("Task complete");
     expect(markup).toContain("Retry completion");
     expect(markup).toContain("release-verification.pdf");
     expect(markup).toContain("Employee-attached");
@@ -93,7 +95,7 @@ describe("completion evidence dialog", () => {
   it("confirms completion only with the saved evidence named", () => {
     const markup = dialog({ initialPhase: "done", initialEvidence: evidence });
     expect(markup).toContain("Task complete");
-    expect(markup).toContain("Evidence attached to this completed task");
+    expect(markup).toContain("Evidence is attached.");
     expect(markup).toContain("release-verification.pdf");
     expect(markup).toContain("Done");
     expect(markup).not.toContain("Attach &amp; complete");

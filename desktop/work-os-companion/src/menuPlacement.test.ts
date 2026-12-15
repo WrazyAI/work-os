@@ -74,4 +74,13 @@ describe("computeMenuPlacement", () => {
     expect(result.align).toBe("right");
     expect(result.left).toBe(1410 - 196);
   });
+
+  it("lines up with the trigger's leading edge when asked to", () => {
+    const trigger = { top: 180, bottom: 210, left: 1000, right: 1080 };
+    const menu = { width: 216, height: 80 };
+    expect(computeMenuPlacement({ trigger, menu, viewport, prefer: "left" })).toMatchObject({ align: "left", left: 1000 });
+    expect(computeMenuPlacement({ trigger, menu, viewport })).toMatchObject({ align: "right", left: 864 });
+    // With no room on that side it falls back instead of leaving the window.
+    expect(computeMenuPlacement({ trigger: { ...trigger, left: 1340, right: 1420 }, menu, viewport, prefer: "left" })).toMatchObject({ align: "right", left: 1204 });
+  });
 });

@@ -2262,29 +2262,12 @@
   flex: 1 1 320px;
   flex-direction: column;
   text-align: left;
-}.agenda-strip-edit {
-  display: inline-flex;
-  min-width: 0;
-  align-items: center;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: inherit;
-}.agenda-strip-edit svg {
-  flex: 0 0 auto;
-}.agenda-strip-edit:hover .agenda-strip-text {
-  color: #40543a;
-  text-decoration-color: #91c568;
-  text-underline-offset: 3px;
 }.agenda-strip-carry {
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
-  gap: 6px;
-  border: 1px solid #e4cf9c;
+  gap: 4px;
   white-space: nowrap;
-}.agenda-strip-carry:hover {
-  background: #fff3d6;
 }/* Compact task rows: dot | body | actions | chevron. Grid anatomy lives in
    styles.css so the !important responsive overrides stay in one place. */.task-state-dot {
   width: 9px;
@@ -2303,7 +2286,7 @@
   align-items: center;
   gap: 8px;
 }/* Fixed-size inline furniture; the title owns the remaining width and
-   ellipsizes, so the On today tag always ends the title line. */.task-row-line.primary-line {
+   ellipsizes. */.task-row-line.primary-line {
   flex-wrap: nowrap;
 }.task-row-line.primary-line > * {
   flex: 0 0 auto;
@@ -2403,14 +2386,14 @@
   gap: 7px;
   min-height: 36px;
   padding: 0 14px;
-  border: 1px solid #e4cf9c;
+  border: 1px solid var(--warning);
   border-radius: 10px;
-  background: #fff9e9;
-  color: #6e4a10;
-  font-size: 11px;
-  font-weight: 720;
+  background: transparent;
+  color: var(--warning-ink);
+  font-size: 12px;
+  font-weight: 650;
 }.task-empty-action:hover {
-  background: #fff3d6;
+  background: var(--warning-soft);
 }.carry-alert {
   min-height: 54px;
   margin-bottom: 14px;
@@ -2598,12 +2581,6 @@
     display: block;
     white-space: normal;
     overflow-wrap: anywhere;
-  }
-
-  .agenda-strip-carry {
-    width: 100%;
-    justify-content: center;
-    white-space: normal;
   }
 
   .hero-card {
@@ -2907,17 +2884,14 @@
   color: var(--ink-soft);
   font-size: 10px;
   line-height: 1.45;
-}/* Details modal: provenance footer + subtask states */.task-detail-modal > footer.task-detail-footer {
+}/* Details modal: footer actions + subtask states */.task-detail-modal > footer.task-detail-footer {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 16px;
   padding: 15px 26px;
   border-top: 1px solid var(--line);
   background: #f2f1e9;
-}.task-detail-footer small {
-  color: var(--muted);
-  font-size: 9px;
 }.subtask-list article.completed strong {
   color: var(--muted);
   text-decoration: line-through;

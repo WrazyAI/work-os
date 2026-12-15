@@ -27,6 +27,12 @@ function errorMessage(value: unknown, fallback: string) {
   return value instanceof Error && value.message.trim() ? value.message : fallback;
 }
 
+/** The dialog's title already says the evidence is saved, so the server's reason
+ *  is shown without its "Evidence saved." lead. */
+function completionFailureReason(value: string | null | undefined) {
+  return value?.replace(/^Evidence saved\.\s*/, "").trim() || "The task could not be completed. Try again.";
+}
+
 function validateFile(file: File) {
   try {
     validateCompletionEvidenceUpload({ contentType: file.type, fileName: file.name, size: file.size, note: "" });
@@ -119,7 +125,7 @@ export function TaskEvidenceDialog({
       setEvidence(result.evidence);
       if (result.outcome === "completion_failed" || (mode === "complete" && result.outcome === "attached")) {
         setPhase("evidence_saved");
-        setError(result.error ?? "Evidence saved, but the task is not complete yet.");
+        setError(result.error ?? null);
         return;
       }
       setPhase("done");
@@ -171,20 +177,18 @@ export function TaskEvidenceDialog({
   const outcomeCopy = phase === "done"
     ? mode === "attach"
       ? "Evidence attached"
-      : evidence
-        ? "Task complete"
-        : "Task complete without evidence"
+      : "Task complete"
     : phase === "evidence_saved" ? "Evidence saved" : null;
   const contextCopy = phase === "done"
     ? mode === "attach"
-      ? "Evidence is attached to this task record."
+      ? null
       : evidence
-        ? "The task and its evidence are recorded."
-        : "The task is complete; no evidence was attached."
+        ? "Evidence is attached."
+        : "No evidence was attached."
     : phase === "evidence_saved"
-      ? "The file is saved, but the task is still open."
+      ? "The task is still open."
       : mode === "attach"
-        ? "Attach a file to this task record."
+        ? null
         : requiresEvidence
           ? "This task records an expected outcome, so completion needs a file."
           : "Attach a file if it helps the record. This is optional.";
@@ -192,26 +196,21 @@ export function TaskEvidenceDialog({
   return <div className="task-modal-backdrop completion-evidence-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target && !saving) onClose(); }}>
     <section className={`task-modal completion-evidence-modal${phase === "done" ? " is-done" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
       <header>
-        <div>
-          <span>{mode === "attach" ? "Completion evidence" : "Complete task"}</span>
-          <h2 id={titleId}>{outcomeCopy ?? (mode === "attach" ? "Attach a file" : "Complete this task")}</h2>
-        </div>
+        <h2 id={titleId}>{outcomeCopy ?? (mode === "attach" ? "Attach evidence" : "Complete task")}</h2>
         <button aria-label="Close completion evidence" disabled={saving} onClick={onClose}><X size={18} /></button>
       </header>
       <div className="task-modal-body completion-evidence-body">
-        <p id={descriptionId} className="completion-evidence-task"><strong>{taskTitle}</strong><small>{contextCopy}</small></p>
+        <p id={descriptionId} className="completion-evidence-task"><strong>{taskTitle}</strong>{contextCopy ? <small>{contextCopy}</small> : null}</p>
         {requiresEvidence && typeof task.expected_outcome === "string" && task.expected_outcome.trim() ? <p className="completion-evidence-outcome"><span>Expected outcome</span>{task.expected_outcome.trim()}</p> : null}
 
         {finished && evidence ? <div className="completion-evidence-saved">
           <span className="completion-evidence-saved-icon" aria-hidden="true">{phase === "done" ? <Check size={18} /> : <FileText size={18} />}</span>
-          <div><strong>{phase === "done" ? (mode === "attach" ? "Evidence attached" : "Evidence attached to this completed task") : "Evidence saved — task not complete yet"}</strong><small>{evidence.fileName} · {formatEvidenceFileSize(evidence.sizeBytes)} · Employee-attached</small>{evidence.note ? <p>{evidence.note}</p> : null}</div>
+          <div><strong>{evidence.fileName}</strong><small>{completionEvidenceTypeLabel(evidence.contentType)} · {formatEvidenceFileSize(evidence.sizeBytes)} · Employee-attached</small>{evidence.note ? <p>{evidence.note}</p> : null}</div>
         </div> : null}
-
-        {phase === "done" && !evidence ? <div className="completion-evidence-note"><Check size={17} aria-hidden="true" /><p>No evidence was attached. The task record shows that plainly.</p></div> : null}
 
         {!finished ? <>
           <div className="completion-evidence-field">
-            <label htmlFor={`${titleId}-file`}>Completion evidence</label>
+            <label htmlFor={`${titleId}-file`}>File</label>
             <input
               id={`${titleId}-file`}
               type="file"
@@ -233,7 +232,7 @@ export function TaskEvidenceDialog({
           <p className="completion-evidence-provenance">Saved as employee-attached evidence. It is not a provider confirmation, and it never proves more than the file you chose.</p>
         </> : null}
 
-        {error ? <p className="completion-evidence-error" role="alert">{error}</p> : null}
+        {error || phase === "evidence_saved" ? <p className="completion-evidence-error" role="alert">{phase === "evidence_saved" ? completionFailureReason(error) : error}</p> : null}
         {saving ? <p className="completion-evidence-status" role="status"><FadeArc size={14} /> {mode === "attach" ? "Saving evidence…" : "Saving evidence, then completing…"}</p> : null}
       </div>
       <footer>
@@ -265,10 +264,11 @@ export function TaskEvidenceList({ evidence, loadEvidence, readOnly = false, bus
 }) {
   const [preview, setPreview] = useState<TaskEvidenceRecord | null>(null);
   const closePreview = useCallback(() => setPreview(null), []);
-  return <section className="task-detail-evidence" aria-label="Completion evidence">
+  const headingId = useId();
+  return <section className="task-detail-evidence" aria-labelledby={headingId}>
     <header>
-      <div><strong>Completion evidence</strong><small>Employee-attached files and notes.</small></div>
-      <span className="task-detail-evidence-count">{evidence.length}</span>
+      <h3 id={headingId}>Completion evidence</h3>
+      {evidence.length ? <small>{evidence.length} file{evidence.length === 1 ? "" : "s"}</small> : null}
     </header>
     {evidence.length ? <div className="task-detail-evidence-list">{evidence.map((item) => <article key={item.id} className="task-detail-evidence-row">
       <button type="button" className="task-detail-evidence-open" aria-label={`Preview ${item.fileName}`} disabled={busy} onClick={() => setPreview(item)}>
