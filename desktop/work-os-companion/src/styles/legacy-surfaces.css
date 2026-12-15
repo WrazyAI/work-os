@@ -41,7 +41,7 @@ summary {
   border-top: 1px solid #2e302a;
 }.rail nav button svg { transition: transform 0.2s var(--ease-product), color 0.2s var(--ease-product); }.rail nav button:hover svg { transform: scale(1.08); }.rail nav button.active svg { color: var(--signal); }.stage > main,
 .stage > .page {
-  animation: pageEnter 0.42s var(--ease-product) both;
+  animation: pageEnter 180ms var(--ease-product);
 }.masthead {
   position: relative;
   z-index: 2;
@@ -1301,8 +1301,12 @@ summary {
 .pulse-schedule small,
 .pulse-timeline p,
 .pulse-stats small { font-size: 9px; }@keyframes pageEnter {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: none; }
+}@media (prefers-reduced-motion: reduce) {
+  .stage > main,
+  .stage > .page,
+  .day-grid > section { animation: none; }
 }@keyframes cardEnter {
   from { opacity: 0; transform: translateY(10px) scale(0.995); }
   to { opacity: 1; transform: translateY(0) scale(1); }

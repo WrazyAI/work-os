@@ -966,6 +966,13 @@
       "summary": "Otto reminds employees once a day about overdue tasks, and the bell row opens an Overdue-only task view.",
       "verification": "Full Companion Vitest 260 files / 2,269 tests passed; Companion tsc and production build passed; work-os:typecheck passed; full Work OS suite 1,769 tests / 1,753 passed / 16 opt-in skipped / 0 failed. Rendered 1440/1024/760/390: Overdue tab selected with the My Day task included, exact count 1, no overflow or page errors; bell row bold with badge 1 from the daily key alone and the digest key in data keys; Otto digest card title, body, mascot and close; filtered-empty, empty bell and dense bell states. Synthetic preview fixture; no live account probe.",
       "macosSpecific": false
+    },
+    {
+      "id": "my-day-private-up-next",
+      "type": "feature",
+      "summary": "My Day puts one actionable task first, with private pins and optional Otto suggestions.",
+      "verification": "Ledger 0f9a96b0-54cb-4b49-bda4-a083a7f06b93, PR #318. Companion typecheck and full Vitest suite passed; 41 server checks passed. Local preview follow-ups verified: tooltip portaled inside viewport, interactive Day overview task panels with reopen, 180ms entrance motion with reduced-motion support. Browser checks at 390, 995, 1024 and 1440px. TestSprite blocked by expired key; authenticated live flow pending.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

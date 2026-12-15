@@ -80,3 +80,57 @@ it("shows total break and inactive time beside elapsed and remaining", async () 
     host.remove();
   }
 });
+
+it("portals help tips to the document body and dismisses them with Escape", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const now = Date.parse("2026-08-26T17:00:00Z");
+  const model = buildWorkdayDashboardModel({
+    active: true,
+    paused: false,
+    currentDate: "2026-08-26",
+    shift,
+    attendance,
+    pulse: shiftPulse(null, shift, new Date(now), false, attendance),
+    tasks: [task],
+    carryover: [],
+    focus: "First move",
+    focusSource: "Suggested by Otto",
+  }, now);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => {
+      root.render(
+        <ActiveWorkdayDashboard
+          model={model}
+          tasks={[task]}
+          previousTasks={[]}
+          otherTasks={[]}
+          currentDate="2026-08-26"
+          nextCheckIn="5:00 PM"
+          nextCheckInRequired
+          onOpenTasks={noop}
+          onOpenCarryover={noop}
+          onOpenFocus={noop}
+          onOpenTask={noop}
+          onToggleTask={noop}
+        />,
+      );
+    });
+    const trigger = host.querySelector<HTMLButtonElement>('[aria-label="Worktivity observation details"]');
+    expect(trigger).not.toBeNull();
+    await act(async () => { trigger!.click(); });
+    const tip = document.body.querySelector<HTMLElement>(".dashboard-help-tip");
+    expect(tip?.textContent).toContain("Last observed");
+    expect(tip?.parentElement).toBe(document.body);
+    expect(host.querySelector(".dashboard-help-tip")).toBeNull();
+    await act(async () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(document.body.querySelector(".dashboard-help-tip")).toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
