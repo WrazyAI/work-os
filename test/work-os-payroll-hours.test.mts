@@ -235,6 +235,24 @@ test("breaks union across sources and activity during a break never becomes paya
   assert.equal(findings[0]!.minutes, 2);
 });
 
+test("short breaks separated by active time are not merged into one break", async () => {
+  const { calculatePayrollDay } = await hours();
+  const first = spanMs(t("15:02"), t("15:03"));
+  const second = spanMs(t("15:04"), t("15:05"));
+  const day = calculatePayrollDay(input({
+    sessions: [session(sp("15:00", "15:10"), sp("15:00", "15:10"))],
+    captures: everyMinute("15:00", "15:10", 30),
+    breaks: [
+      { span: first, source: "provider_break" },
+      { span: second, source: "provider_break" },
+    ],
+  }));
+  const findings = day.findings.filter((finding) => finding.kind === "break");
+  assert.deepEqual(findings.map((finding) => finding.span), [first, second]);
+  assert.equal(day.exactMs.break, 120_000);
+  assert.equal(day.exactMs.payable, 480_000);
+});
+
 test("pre-shift and end-plus-sixty boundaries are excluded exactly", async () => {
   const { calculatePayrollDay } = await hours();
   const pre = calculatePayrollDay(input({
