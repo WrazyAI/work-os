@@ -471,7 +471,7 @@ assert.match(app, /Load more/);
 assert.match(app, /role="dialog"/);
 assert.match(app, /assignee_person_ids/);
 assert.match(app, /openTaskDetails/);
-assert.match(taskSurfaces, /Add a subtask/);
+assert.match(taskSurfaces, /Add subtask/);
 assert.match(taskSurfaces, /record/);
 assert.match(taskSurfaces, /Archive.*reversible/);
 assert.match(app, /method: "DELETE"/);
@@ -765,8 +765,7 @@ assert.match(planner, /Confirming creates \$\{taskCopy\} with \$\{subtaskCopy\}\
 const localTaskSurfaces = read("src/taskSurfaces.tsx");
 assert.match(localTaskSurfaces, /export function taskSourceLabel/);
 assert.match(taskSurfaces, /const source = "Work OS";/);
-assert.match(localTaskSurfaces, /\{taskSourceLabel\(task\)\} is the task record/);
-assert.match(localTaskSurfaces, /localTask\?: boolean/);
+assert.match(localTaskSurfaces, /Every task is a Work OS record/);
 const companionTypes = read("src/types.ts");
 assert.match(companionTypes, /item_kind: "nifty_task" \| "outcome" \| "local_task"/);
 // The receipt is built from the counts that actually happened, so a
@@ -978,7 +977,7 @@ assert.match(dashboardStyles, /\.tasks-column-sort \{/);
 assert.match(dashboardStyles, /grid-template-columns: 30px minmax\(0, 1fr\) 36px 100px 116px 38px/);
 assert.match(dashboardStyles, /\.task-record\.workspace-task \{[^\n]*grid-template-columns: 30px minmax\(0, 1fr\) 36px 100px 116px 38px/);
 assert.doesNotMatch(dashboardStyles, /\.tasks-column-sort \.sort-header-action/);
-assert.match(dashboardStyles, /@media \(max-width: 720px\) \{\n  \.tasks-column-sort \{/);
+assert.match(dashboardStyles, /@media \(max-width: 780px\) \{\n  \.tasks-column-sort \{/);
 assert.match(dashboardStyles, /\.task-history-error button:focus-visible/);
 const taskServer = readFileSync(resolve(import.meta.dirname, "../src/lib/work-os-tasks.ts"), "utf8");
 assert.match(taskServer, /work_list_person_tasks_sorted/);
