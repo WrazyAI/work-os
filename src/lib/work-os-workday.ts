@@ -348,14 +348,15 @@ export function workOsCadenceFor(access: WorkOsAccess): ResolvedWorkOsCadence {
 
 export async function getWorkday(access: WorkOsAccess, at = new Date(), preload: ShiftPreload = {}) {
   const cadence = workOsCadenceFor(access);
-  // The schedule rules and active session are independent reads. Load the
-  // rules once, then reuse them for the arrangement, the shift window, and the
-  // scheduled-workday check instead of querying the schedule table up to three
-  // times in one read.
-  const rulesPromise = preload.rules ? Promise.resolve(preload.rules) : loadActiveScheduleRules(access);
-  const loadedSession = await activeSession(access);
+  // The schedule rules and active session are independent reads. Observe both
+  // together so a fast rejection from either is handled immediately, then
+  // reuse the rules for the arrangement, shift window, and scheduled-workday
+  // check instead of querying the schedule table up to three times in one read.
+  const [rules, loadedSession] = await Promise.all([
+    preload.rules ? Promise.resolve(preload.rules) : loadActiveScheduleRules(access),
+    activeSession(access),
+  ]);
   const session = loadedSession ? await transitionToEodIfDue(access, loadedSession, at) : null;
-  const rules = await rulesPromise;
   const preloaded: ShiftPreload = { ...preload, rules };
   const official = await currentWorkArrangement(access, at, rules);
   const context = await localWorkDate(access, at, official, preloaded);
