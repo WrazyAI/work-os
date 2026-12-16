@@ -68,7 +68,8 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+  overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -175,8 +176,9 @@ export default function AdminWorkspace({ session, notifications, profile, concer
    * page refresh (design.md §16.1). */
   const fetching = useIsFetching({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey) });
 
+  const preview = import.meta.env.DEV && section === "overview" ? overviewPreview : undefined;
   const content = section === "overview"
-    ? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
+    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
     : section === "people"
       ? <PeoplePage
           key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
@@ -309,10 +311,10 @@ export default function AdminWorkspace({ session, notifications, profile, concer
                 className="icon"
                 title="Refresh this page"
                 aria-label="Refresh this page"
-                disabled={fetching > 0}
-                onClick={() => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" })}
+                disabled={preview ? preview.busy : fetching > 0}
+                onClick={preview?.refresh ?? (() => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
-                {fetching > 0 ? <FadeArc size={17} /> : <RefreshCw size={17} />}
+                {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>
             ) : null}
             {profile ? (

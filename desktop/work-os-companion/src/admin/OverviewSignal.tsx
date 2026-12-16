@@ -18,6 +18,8 @@ import "./overview-signal.css";
 type MetricKey = "completed" | "updates" | "recaps" | "evidence";
 
 export interface OverviewSignalProps {
+  header?: ReactNode;
+  secondary?: ReactNode;
   data: AdminOverview;
   attention: AdminOverview["attention"];
   readiness: {
@@ -196,7 +198,7 @@ function buildOverviewModel(data: AdminOverview): Model {
   };
 }
 
-export default function OverviewSignal({ data, attention, readiness, onOpenSection, onOpenPerson, onOpenRecaps }: OverviewSignalProps) {
+export default function OverviewSignal({ header, secondary, data, attention, readiness, onOpenSection, onOpenPerson, onOpenRecaps }: OverviewSignalProps) {
   const model = useMemo(() => buildOverviewModel(data), [data]);
   const isEmpty = data.people.length === 0
     && !model.days.some((day) => day.completed || day.updates || day.recaps || day.evidence || day.minutes);
@@ -212,7 +214,7 @@ export default function OverviewSignal({ data, attention, readiness, onOpenSecti
     );
   }
 
-  return <SignalBoard model={model} attention={attention} readiness={readiness} onOpenSection={onOpenSection} onOpenPerson={onOpenPerson} onOpenRecaps={onOpenRecaps} />;
+  return <SignalBoard header={header} secondary={secondary} model={model} attention={attention} readiness={readiness} onOpenSection={onOpenSection} onOpenPerson={onOpenPerson} onOpenRecaps={onOpenRecaps} />;
 }
 
 export function OverviewSignalSkeleton() {
@@ -574,7 +576,7 @@ function PulseFact({ label, metric, model, spark, onSelect, action }: {
   );
 }
 
-function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson, onOpenRecaps }: {
+function SignalBoard({ header, secondary, model, attention, readiness, onOpenSection, onOpenPerson, onOpenRecaps }: {
   model: Model;
   attention: AdminOverview["attention"];
   readiness: OverviewSignalProps["readiness"];
@@ -597,13 +599,13 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
 
   return (
     <div className="ovp ovp-signal">
-      <header className="ovp-signal-head">
+      {header ?? <header className="ovp-signal-head">
         <div>
           <p className="ovp-kicker">Last seven workdays against the seven before</p>
           <h2 className="ovp-display-sm">{model.headline}</h2>
         </div>
         <p className="ovp-note">Snapshot updated {relativeTime(model.data.generatedAt, model.generatedAt)}</p>
-      </header>
+      </header>}
 
       <section className="ovp-pulse" aria-label="The last seven workdays">
         <PulseFact label="Outcomes" metric="completed" model={model} spark={model.days.map((day) => day.completed)} onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
@@ -698,7 +700,7 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
           </ul>
         </section>
 
-        <section className="ovp-module ovp-span-5" aria-labelledby="ovp-signal-decisions-title">
+        {secondary ?? <section className="ovp-module ovp-span-5" aria-labelledby="ovp-signal-decisions-title">
           <div className="ovp-module-head">
             <div>
               <h3 id="ovp-signal-decisions-title">Needs a decision</h3>
@@ -713,7 +715,7 @@ function SignalBoard({ model, attention, readiness, onOpenSection, onOpenPerson,
             </p>
           ) : null}
           <Decisions items={attention} onOpenSection={onOpenSection} compact />
-        </section>
+        </section>}
 
       </div>
 
