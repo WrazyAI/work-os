@@ -52,13 +52,15 @@ function DecisionDesk({ data, navigate, initial, status }: {
           </select>
         </label>
         <div role="group" aria-label="Decisions" onKeyDown={event => {
-          const index = rows.indexOf(active);
+          const buttons = Array.from(event.currentTarget.querySelectorAll("button"));
+          const index = buttons.findIndex(button => button === event.target);
+          if (index < 0) return;
           const target = new Map([["ArrowDown", index + 1], ["ArrowUp", index - 1], ["Home", 0], ["End", rows.length - 1]]).get(event.key);
           if (target === undefined) return;
           event.preventDefault();
           const next = Math.max(0, Math.min(rows.length - 1, target));
           select(rows[next].code);
-          event.currentTarget.querySelectorAll("button")[next].focus();
+          buttons[next].focus();
         }}>
           {rows.map(row => <button type="button" key={row.code} aria-pressed={row === active} onClick={() => select(row.code)}>
             <row.icon size={16} aria-hidden /><span>{row.label}</span><strong>{row.count}</strong><ChevronRight size={15} aria-hidden />
