@@ -34,7 +34,7 @@ async function seed(f: Awaited<ReturnType<typeof payrollFixture>>) {
   };
   await f.db.query(`insert into work_payroll_reviews
     (id,organization_id,person_id,pay_date,period_start,period_end,timezone,status,analysis_revision,row_version,source_hash,totals,retention_expires_at)
-    values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','needs_review',1,0,'hash',$4::jsonb,'2026-12-16Z')`,
+    values($1,$2,$3,'2026-11-16','2026-11-01','2026-11-15','UTC','needs_review',1,0,'hash',$4::jsonb,now()+interval '30 days')`,
   [reviewId, org, person, JSON.stringify(day.minutes)]);
   await f.db.query(`insert into work_payroll_analysis_revisions
     (organization_id,review_id,person_id,analysis_revision,source_hash,policy_version,as_of,input_manifest,citation_snapshot,source_token,provider_watermark,provider_verified_at,resolved_policy)

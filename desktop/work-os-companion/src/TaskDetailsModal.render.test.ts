@@ -56,6 +56,13 @@ const base = {
 };
 
 describe("TaskDetailsModal subtask actions", () => {
+  it("offers a completed filter only when the drawer has finished subtasks", () => {
+    expect(renderToStaticMarkup(createElement(TaskDetailsModal, base))).toContain("Hide completed");
+    expect(renderToStaticMarkup(createElement(TaskDetailsModal, { ...base,
+      details: { ...details, subtasks: [details.subtasks[0]] },
+    }))).not.toContain("Hide completed");
+  });
+
   it("makes each subtask title the edit affordance", () => {
     const markup = renderToStaticMarkup(createElement(TaskDetailsModal, { ...base }));
     expect(markup).toContain('class="task-detail-subtask-title"');

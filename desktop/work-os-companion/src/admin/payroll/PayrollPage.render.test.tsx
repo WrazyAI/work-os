@@ -1,7 +1,7 @@
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import PayrollPage from "./PayrollPage";
 import { seedPayrollPreview } from "./preview";
 
@@ -17,6 +17,16 @@ function render() {
 }
 
 describe("native payroll audit history", () => {
+  // The preview fixture derives its pay period from the real clock; pin it so
+  // the December 2026 window assertions do not drift after the 15th.
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("opens on the single Audits page with every retained audit and no view toggle", () => {
     const markup = render();
     expect(markup).not.toContain('aria-label="Payroll view"');
