@@ -45,8 +45,14 @@ export function OutcomeReview({ data, onReference }: {
             aria-pressed={i === index} aria-label={`${formatWorkOsDate(item.date)}: ${tasks(count)} completed`}
             onClick={() => select(item.date)}
             onKeyDown={event => {
-              const next = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: days.length - 1 }[event.key];
-              if (next === undefined) return;
+              let next: number;
+              switch (event.key) {
+                case "ArrowLeft": next = i - 1; break;
+                case "ArrowRight": next = i + 1; break;
+                case "Home": next = 0; break;
+                case "End": next = days.length - 1; break;
+                default: return;
+              }
               event.preventDefault();
               if (!days[next]) return;
               select(days[next].date);
@@ -74,10 +80,15 @@ export function OutcomeReview({ data, onReference }: {
       {day.goal?.text && <p className="outcome-goal">Focus: {day.goal.text}</p>}
       {refs.length > 0 && <details className="outcome-links">
         <summary>View {refs.length} linked {refs.length === 1 ? "record" : "records"}</summary>
-        <div>{refs.map(ref => <button type="button" key={`${ref.type}:${ref.id}`} onClick={() => onReference(ref)}>
-          <span>{{ plan: "Plan", task: "Task", check_in: "Update", evidence: "Evidence" }[ref.type]}</span>
-          {ref.label}<ChevronRight size={15}/>
-        </button>)}</div>
+        <div>{refs.map(ref => {
+          const key = `${ref.type}:${ref.id}`;
+          if (ref.type === "check_in" || ref.type === "evidence") {
+            return <div key={key} className="outcome-note"><span>{ref.type === "check_in" ? "Update" : "Evidence"}</span>{ref.label}</div>;
+          }
+          return <button type="button" key={key} onClick={() => onReference(ref)}>
+            <span>{ref.type === "task" ? "Task" : "Plan"}</span>{ref.label}<ChevronRight size={15}/>
+          </button>;
+        })}</div>
       </details>}
     </div>
     <aside className="outcome-margin" aria-label="Plan and deadlines">

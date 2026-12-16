@@ -36,6 +36,20 @@ it("opens the selected day's record and keeps the closing overdue count independ
   expect(open).toHaveBeenCalledWith(first.references[0]);
 });
 
+it("keeps updates and evidence inline when destinations cannot open a historical record", () => {
+  const data = fixture();
+  const day = data.days.at(-1)!;
+  day.references = [
+    { type: "check_in", id: "1", date: day.date, label: "Sent the draft", target: "day" },
+    { type: "evidence", id: "2", date: day.date, label: "Draft PDF", target: "evidence" },
+  ];
+  act(() => root.render(<OutcomeReview data={data} onReference={vi.fn()} />));
+  const records = host.querySelector("details")!;
+  expect(records.textContent).toContain("Sent the draft");
+  expect(records.textContent).toContain("Draft PDF");
+  expect(records.querySelectorAll("button")).toHaveLength(0);
+});
+
 it("does not score undated work, missing plans or an incomplete comparison", () => {
   const data = fixture();
   data.comparison!.days.pop();

@@ -103,8 +103,8 @@ body:has(.insights-page) { min-width: 0; }
 .outcome-step button:enabled:hover, .outcome-links button:hover { background: var(--inset); }
 .outcome-links summary { cursor: pointer; font-size: 13px; padding: 12px 0; font-weight: 600; }
 .outcome-links > div { max-height: 260px; overflow: auto; }
-.outcome-links button { width: 100%; text-align: left; display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; min-height: 42px; font-size: 13px; border-top: 1px solid var(--line); }
-.outcome-links button span { color: var(--muted); font-size: 12px; }
+.outcome-links button, .outcome-note { width: 100%; text-align: left; display: grid; grid-template-columns: 64px 1fr auto; gap: 8px; align-items: center; min-height: 42px; font-size: 13px; border-top: 1px solid var(--line); }
+.outcome-links button span, .outcome-note span { color: var(--muted); font-size: 12px; }
 .outcome-margin { border-left: 1px solid var(--line); padding-left: clamp(22px, 3cqi, 48px); }
 .outcome-margin > div + div { margin-top: 24px; padding-top: 22px; border-top: 1px solid var(--line); }
 .outcome-margin h3 { font-size: 16px; font-weight: 600; letter-spacing: -.02em; }
