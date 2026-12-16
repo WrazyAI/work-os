@@ -53,8 +53,8 @@ export const SETTINGS_PAGES: SettingsPageMeta[] = [
   },
   {
     id: "general", label: "General", group: "App", icon: SlidersHorizontal,
-    description: "Startup, voice input, and updates on this device.",
-    keywords: ["start with windows", "startup", "hold to talk", "shortcut", "updates", "automatic", "version", "channel", "nightly", "stable"],
+    description: "Startup, sound, voice input, and updates on this device.",
+    keywords: ["start with windows", "startup", "sound", "audio", "feedback", "tone", "hold to talk", "shortcut", "updates", "automatic", "version", "channel", "nightly", "stable"],
     blocks: ["general"],
   },
   {
@@ -126,6 +126,12 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
         <section className="settings-panel">
           <Setting title="Start with Windows" detail="Open quietly in the tray after sign-in">
             <SettingsSwitch label="Start with Windows" checked={props.autoStart} onChange={props.onAutoStart} />
+          </Setting>
+          <Setting title="Sound feedback" detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives.">
+            <span className="setting-controls">
+              <SettingsSwitch label="Sound feedback" checked={props.soundFeedbackEnabled} onChange={props.onSoundFeedback} />
+              <button type="button" className="quiet-action" aria-label="Preview sound feedback" disabled={!props.soundFeedbackEnabled} onClick={props.onPreviewSoundFeedback}>Preview</button>
+            </span>
           </Setting>
           <Setting title="Hold-to-talk (Ctrl + M)" detail={props.voiceHotkeyError ?? "Hold Ctrl + M anywhere to record a voice update. Release to transcribe it."}>
             <SettingsSwitch label="Hold-to-talk (Ctrl + M)" checked={props.voiceHotkeyEnabled} onChange={props.onVoiceHotkey} />

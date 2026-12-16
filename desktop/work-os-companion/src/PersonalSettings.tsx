@@ -28,6 +28,10 @@ export type PersonalSettingsProps = {
   onOpenProfile: () => void;
   autoStart: boolean;
   onAutoStart: (value: boolean) => void;
+  /** Optional device-local sound cues, off by default. */
+  soundFeedbackEnabled: boolean;
+  onSoundFeedback: (value: boolean) => void;
+  onPreviewSoundFeedback: () => void;
   voiceHotkeyEnabled: boolean;
   voiceHotkeyError?: string | null;
   onVoiceHotkey: (value: boolean) => void;

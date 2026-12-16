@@ -75,6 +75,7 @@ import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
 import { COMPANION_VISIBILITY_EVENT, ottoVisibilityMenuItem, shouldApplyVisibilityPoll } from "./ottoVisibility";
 import { retryWorktivityConfirmation, runWorktivityControl, type WorktivityControlAction, type WorktivityControlPhase } from "./worktivityControl";
 import { MemoryModal } from "./MemorySettings";
+import { persistSoundFeedbackPreference, shouldPlayRecordedOutcomeCue, shouldPlayTaskCreationCue, useSoundFeedback } from "./soundFeedback";
 import { SettingsContent } from "./SettingsContent";
 import { SettingsSidebar } from "./SettingsSidebar";
 import { useSettingsNavigation } from "./settingsNavigation";
@@ -462,6 +463,8 @@ export default function App() {
   const [queueAttentionCount, setQueueAttentionCount] = useState(0);
   const [apiBase, setApiBase] = useState("");
   const [autoStart, setAutoStart] = useState(false);
+  const [soundFeedbackEnabled, setSoundFeedbackEnabled] = useState(false);
+  const soundFeedback = useSoundFeedback(soundFeedbackEnabled);
   const showError = useCallback((value: unknown, fallback = "Something went wrong.", title?: string) => {
     const message = errorMessage(value, fallback);
     setError(message);
@@ -2840,7 +2843,7 @@ export default function App() {
       diagnostics.warn("auth.session.dropped", "This device's stored session is no longer usable", { reason: stored.reason });
       await secureState.clearSession().catch(() => undefined);
     }
-    setSession(current); setQueueCount(queue.length); setQueueAttentionCount(queue.filter((item) => item.status === "needs_attention").length); setApiBase(settings.apiBase); setAutoStart(enabled); setAutoCheckUpdates(settings.autoCheckUpdates); setUpdateChannel(settings.updateChannel); setVoiceHotkeyEnabled(settings.voiceHotkey);
+    setSession(current); setQueueCount(queue.length); setQueueAttentionCount(queue.filter((item) => item.status === "needs_attention").length); setApiBase(settings.apiBase); setAutoStart(enabled); setAutoCheckUpdates(settings.autoCheckUpdates); setUpdateChannel(settings.updateChannel); setVoiceHotkeyEnabled(settings.voiceHotkey); setSoundFeedbackEnabled(settings.soundFeedbackEnabled);
     if (!mainWindowRevealedRef.current) {
       mainWindowRevealedRef.current = true;
       if (isTauri()) {
@@ -3813,6 +3816,31 @@ export default function App() {
     }
   }
 
+  async function toggleSoundFeedback(enabled: boolean) {
+    const previous = soundFeedbackEnabled;
+    soundFeedback.setEnabled(enabled);
+    if (enabled) void soundFeedback.unlockFromGesture();
+    const saved = await persistSoundFeedbackPreference(
+      previous,
+      enabled,
+      () => secureState.saveSettings({ apiBase, soundFeedbackEnabled: enabled }),
+      (value) => { setSoundFeedbackEnabled(value); soundFeedback.setEnabled(value); },
+    );
+    if (!saved) {
+      showError("Sound feedback could not be saved.", "Sound feedback could not be saved.", "Setting not saved");
+      return;
+    }
+    void emit("work-os://sound-feedback-setting", { enabled });
+    notifications.success(enabled ? "Sound feedback is on." : "Sound feedback is off.", "Sound setting saved");
+  }
+
+  async function previewSoundFeedback() {
+    if (!soundFeedbackEnabled) return;
+    if (!(await soundFeedback.preview())) {
+      notifications.info("Audio preview is unavailable in this window. Work OS will stay silent.", "Sound preview unavailable");
+    }
+  }
+
   async function exportAppDiagnostics() {
     try {
       const queue = await secureState.queue();
@@ -4708,6 +4736,7 @@ export default function App() {
     // The server row takes the pending row's slot; the list never loses or
     // gains a row, so nothing slides around a task that never moved.
     if (result.task) replaceTaskInCaches(pending.id, result.task);
+    if (shouldPlayTaskCreationCue(result)) soundFeedback.play("success", `task-created:${pending.id}`);
     setPendingTasks((current) => current.filter((item) => item.id !== pending.id));
     // Draw the server record into the open lists without waiting on a manual
     // refresh; replaceTaskInCaches revalidates the active history variants.
@@ -4806,6 +4835,7 @@ export default function App() {
    * confirmed the state, so the checkbox never reports a false success. */
   async function applyConfirmedTaskCompletion(task: TaskRow, completed: boolean, refreshDetails = false, evidence?: TaskEvidenceRecord) {
     const taskId = String(task.provider_task_id || task.id);
+    if (completed) soundFeedback.play("success", `task-completed:${crypto.randomUUID()}`);
     setCompletingTaskIds((current) => { const next = new Set(current); next.delete(taskId); return next; });
     setLeavingTaskIds((current) => new Set([...current, taskId]));
     setMascotReceipt({});
@@ -5321,6 +5351,8 @@ export default function App() {
       setInterpretation({ status: "ready", operations, taskOptions, reply: review.reply, results: displayResults.length ? displayResults : undefined, reviewId });
       setComposerThinking(null);
       setComposerHistory((current) => [...current, { id: reviewId, role: "assistant", text: review.reply || "Here's what I understood.", meta: filing.proposals.length ? `${filing.proposals.length} proposed update${filing.proposals.length === 1 ? "" : "s"}` : displayResults.length ? "tasks shown" : undefined, createdAt: new Date().toISOString(), operations, toolResults: displayResults.length ? displayResults : undefined }]);
+      // Cue on the new response record, not ChatTurn's animation callback: reduced-motion and long replies may render instantly.
+      soundFeedback.play("reply", `assistant-reply:${reviewId}`);
       // The turn above is the record now: keeping the live interpretation too
       // would render the same reply (and cards) twice, and the persisted turn
       // is what survives a reload (design §25.11).
@@ -5412,6 +5444,7 @@ export default function App() {
       if (skipFailures) parts.push(`${skipFailures} skip failed`);
       const reviewedResults = [...outcome.results, ...deniedResults];
       if (!fence.isCurrent()) return;
+      if (shouldPlayRecordedOutcomeCue(outcome, deniedResults)) soundFeedback.play("success", `approval:${crypto.randomUUID()}`);
       close(reviewedResults, parts.join(" · ") || "No actions were recorded");
       if (!fence.isCurrent()) return;
       void sharePendingTools({
@@ -5446,6 +5479,7 @@ export default function App() {
     const fence = viewFenceRef.current.capture();
     void fileApprovedOperations([op], proposalFilingTransport(), result.createResolution ? { createResolution: result.createResolution } : undefined).then((outcome) => {
       if (!fence.isCurrent()) return;
+      if (shouldPlayRecordedOutcomeCue(outcome)) soundFeedback.play("success", `approval-retry:${crypto.randomUUID()}`);
       const mergedResults = mergeToolResults(review?.results ?? [], outcome.results);
       setInterpretation((current) => current ? { ...current, results: mergeToolResults(current.results ?? [], outcome.results) } : current);
       // Mirror the normal approval path so the avatar window replaces the
@@ -5510,6 +5544,7 @@ export default function App() {
       ]);
       if (!fence.isCurrent()) return;
       if (outcome.recorded > 0 && !outcome.failed.length && outcome.queued === 0 && outcome.processing === 0) setMascotReceipt({});
+      if (shouldPlayRecordedOutcomeCue(outcome, denialResults)) soundFeedback.play("success", `approval-history:${crypto.randomUUID()}`);
       patchHistoryTurn(turnId, [...outcome.results, ...denialResults]);
       const parts: string[] = [];
       if (outcome.recorded) parts.push(`Recorded ${outcome.recorded} update${outcome.recorded === 1 ? "" : "s"}`);
@@ -5555,6 +5590,7 @@ export default function App() {
     const fence = viewFenceRef.current.capture();
     void fileApprovedOperations([op], proposalFilingTransport(), result.createResolution ? { createResolution: result.createResolution } : undefined).then((outcome) => {
       if (!fence.isCurrent()) return;
+      if (shouldPlayRecordedOutcomeCue(outcome)) soundFeedback.play("success", `approval-retry:${crypto.randomUUID()}`);
       patchHistoryTurn(turnId, outcome.results);
       if (outcome.recorded > 0) {
         if (!outcome.failed.length && outcome.queued === 0 && outcome.processing === 0) setMascotReceipt({});
@@ -5643,7 +5679,7 @@ export default function App() {
           description: "Added from the Work OS daily composer.",
           due_date: visibleDay?.shiftDate,
           assignee_person_ids: visibleDay?.access?.personId ? [visibleDay.access.personId] : [],
-        }) as { queued?: boolean; providerStatus?: string; mirrorStatus?: string };
+        }) as { queued?: boolean; providerStatus?: string; mirrorStatus?: string; task?: unknown };
         const updateResult = await sendOrQueue("/api/work-os/check-ins", "POST", {
           source: "desktop",
           kind: visibleDay?.prompt?.kind || "optional",
@@ -5651,6 +5687,7 @@ export default function App() {
           input_text: text,
         }) as { queued?: boolean };
         const queued = taskResult.queued === true || updateResult.queued === true;
+        if (!queued && shouldPlayTaskCreationCue(taskResult)) soundFeedback.play("success", `composer-task:${crypto.randomUUID()}`);
         setProgressReceipt({
           kind,
           text,
@@ -5852,6 +5889,9 @@ export default function App() {
       onOpenProfile: surface === "admin" ? openProfileFromAdmin : () => setProfileOpen(true),
       autoStart,
       onAutoStart: (value: boolean) => void toggleAutoStart(value),
+      soundFeedbackEnabled,
+      onSoundFeedback: (value: boolean) => void toggleSoundFeedback(value),
+      onPreviewSoundFeedback: () => void previewSoundFeedback(),
       voiceHotkeyEnabled,
       voiceHotkeyError,
       onVoiceHotkey: (value: boolean) => void toggleVoiceHotkey(value),

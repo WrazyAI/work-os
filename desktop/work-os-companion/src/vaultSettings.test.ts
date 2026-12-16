@@ -5,6 +5,7 @@ const base = {
   apiBase: "https://work-os.example", autoCheckUpdates: true, updateChannel: "stable" as const, voiceHotkey: true,
   textSize: "small" as const, mascotSize: "large" as const,
   theme: "system" as const, themePromptSeen: false,
+  soundFeedbackEnabled: false,
 };
 
 describe("vault settings", () => {
@@ -39,5 +40,11 @@ describe("vault settings", () => {
   it("keeps the saved update channel through unrelated saves and normalizes unknown values to stable", () => {
     expect(mergeWorkOsSettings({ ...base, updateChannel: "nightly" }, { theme: "dark" }).updateChannel).toBe("nightly");
     expect(mergeWorkOsSettings({ ...base, updateChannel: "beta" as never }, {}).updateChannel).toBe("stable");
+  });
+
+  it("keeps sound feedback off by default and preserves an enabled preference", () => {
+    expect(mergeWorkOsSettings(base, { theme: "dark" }).soundFeedbackEnabled).toBe(false);
+    expect(mergeWorkOsSettings({ ...base, soundFeedbackEnabled: true }, { theme: "light" }).soundFeedbackEnabled).toBe(true);
+    expect(mergeWorkOsSettings(base, { soundFeedbackEnabled: true }).soundFeedbackEnabled).toBe(true);
   });
 });
