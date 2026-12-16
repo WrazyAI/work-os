@@ -973,6 +973,13 @@
       "summary": "My Day puts one actionable task first, with private pins and optional Otto suggestions.",
       "verification": "Ledger 0f9a96b0-54cb-4b49-bda4-a083a7f06b93, PR #318. Companion typecheck and full Vitest suite passed; 41 server checks passed. Local preview follow-ups verified: tooltip portaled inside viewport, interactive Day overview task panels with reopen, 180ms entrance motion with reduced-motion support. Browser checks at 390, 995, 1024 and 1440px. TestSprite blocked by expired key; authenticated live flow pending.",
       "macosSpecific": false
+    },
+    {
+      "id": "employee-insights-daily-outcomes",
+      "type": "feature",
+      "summary": "Insights leads with completed tasks, plan progress and deadlines, with an interactive chart for exploring each day.",
+      "verification": "PR #327, ledger f4d88bd9-f578-4bac-8dfe-ce1e4604ace4. 89 focused tests, desktop static contract, Work OS typecheck and companion build passed. Rendered at 320/390/1000/1440px with keyboard and reduced motion. Full companion 2376 passed, one unrelated date-sensitive payroll failure; TestSprite credential expired.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

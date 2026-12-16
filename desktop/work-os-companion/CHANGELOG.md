@@ -25,6 +25,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Insights shows how many tasks you finished, how many were on time, and how results compare with the previous period. Select a day to see its records.
 - You can turn on soft sounds for confirmed tasks, approvals, and new assistant replies.
 - My Day puts one task up next. Pin your own choice or dismiss Otto’s suggestion, with your shift and focus still in view.
 - Otto reminds you once a day about overdue tasks; the bell row now opens an Overdue-only task view.
