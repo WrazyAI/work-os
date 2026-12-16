@@ -13,6 +13,7 @@ describe("TaskDateNavigator", () => {
 
     expect(markup).toContain('aria-label="Tasks date navigation"');
     expect(markup).toContain('aria-label="Workspace date"');
+    expect(markup).toContain("Back to today");
     expect(markup).not.toContain('aria-label="Next day" disabled');
   });
 
@@ -24,5 +25,6 @@ describe("TaskDateNavigator", () => {
     }));
 
     expect(markup).toContain('aria-label="Next day" disabled');
+    expect(markup).not.toContain("Back to today");
   });
 });

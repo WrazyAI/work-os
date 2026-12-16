@@ -20,6 +20,7 @@ import type { TaskBacklog, TaskFinderSource } from "../../workOsQueries";
 import { moveDate, sentence } from "../constants";
 import type { TaskView } from "../types";
 import { PendingTaskControls } from "./ActiveDayWorkspace";
+import "../../task-studio.css";
 
 /** Render the employee Tasks workspace with shared day history and sorted paginated views. */
 export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpenChange, currentDate, historyDate, backlog = null, backlogLoading = false, backlogError = false, currentPlan, historicalPlan, historicalTasks, goal, goalProvenance, suggestion, saveState, taskView, focusViewRequest = 0, taskSort, todayTasks, focusTasks, taskHistory, workspaceHistory = taskHistory, completedHistory = null, unfinishedHistory = null, overdueHistory = null, overdueCount = 0, pageCounts = null, pageTotal = null, taskSearch = "", filterFrom = "", filterTo = "", historyOrder = "local", historyError = false, historyHasData = false, carryOver, carryOverOpen, loadingMore, loadMoreError = false, hasMore, busy, initialTaskMenuId = null, initialFiltersOpen = false, loading = false, onTaskView, onTaskSort, onDate, onEditFocus, onAddTask, onOpenTask, onEditTask, onArchiveTask, onDeleteTask = () => undefined, onSurfaceTask, onTaskCompletion, onCarryOverOpen, onLoadMore, onRetryHistory, onRetryPendingTask, onDismissPendingTask, onRetryGoalSave, taskFlight, onStatusTask, onAssignTask }: {
@@ -261,6 +262,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
     </TaskFocusDetails>
     <section className="panel task-list-panel" aria-label="Task list"><h2 className="sr-only">{historical ? `Tasks from ${formatWorkOsDate(selectedDate)}` : viewLabel}</h2>
       <header className="task-list-header">
+        {historical && <div className="task-history-label"><strong>Workday history</strong><span>Read only</span></div>}
         {!historical && <nav className="task-list-tabs" role="tablist" aria-label="Task views">{chipCounts.map(({ id, label, count }, index) => <button key={id} ref={(node) => { taskTabRefs.current[index] = node; }} id={`task-list-tab-${id}`} role="tab" aria-controls="task-list-panel" aria-selected={taskView === id} tabIndex={taskView === id ? 0 : -1} className={`task-list-tab ${taskView === id ? "active" : ""}`} onClick={() => onTaskView(id)} onKeyDown={(event) => onTaskTabKeyDown(event, index)}>{label}<em>{count}</em></button>)}</nav>}
         <section className="task-list-controls" aria-label="Task actions">
           <button type="button" className="task-toolbar-icon" aria-label="Search tasks" title="Search tasks" aria-haspopup="dialog" onClick={() => setFinderEntry("search")}><Search size={17} aria-hidden="true" /></button>

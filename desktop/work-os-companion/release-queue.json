@@ -975,6 +975,13 @@
       "macosSpecific": false
     },
     {
+      "id": "employee-tasks-workspace-and-drawers",
+      "type": "feature",
+      "summary": "Refine the employee Tasks workspace, search, task drawers, forms and completion flows.",
+      "verification": "Ledger 7989ef9e-3338-468c-a30e-a6be167c6521: 309 focused checks, desktop contracts, companion build and Work OS typecheck passed. Local browser workflows at 390 and 1240px covered all views, history, search, carry-over, creation, subtasks and attachment preview. TestSprite blocked by invalid key.",
+      "macosSpecific": false
+    },
+    {
       "id": "employee-insights-daily-outcomes",
       "type": "feature",
       "summary": "Insights leads with completed tasks, plan progress and deadlines, with an interactive chart for exploring each day.",
