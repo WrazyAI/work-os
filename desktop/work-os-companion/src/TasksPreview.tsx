@@ -6,7 +6,7 @@ import { ProgressComposer, TasksWorkspace } from "./App";
 import { TaskComposerModal, TaskDetailsModal, TaskEditModal, TaskRemovalConfirmation, toggleAssigneeIds } from "./taskSurfaces";
 import { TaskEvidenceDialog, type TaskEvidenceDialogPhase } from "./CompletionEvidence";
 import { TaskSelectionCard } from "./TaskSelectionCard";
-import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
+import { validateCompletionEvidenceUpload, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { DEFAULT_TASK_SORT, suggestDailyGoal, taskKind, unfinishedBefore, type TaskRow, type TaskSort } from "./taskWorkspace";
 import { taskDueDateSeed } from "./taskActions";
 import type { DailyPlan } from "./types";
@@ -304,7 +304,9 @@ export default function TasksPreview() {
   const setPreviewSubtasks = (update: (rows: TaskRow[]) => TaskRow[]) => {
     setChildren(current => ({ ...current, [previewDetailTask.id]: update(current[previewDetailTask.id] ?? []) }));
   };
-  const openDetail = (task: TaskRow) => {
+  const [detailReadOnly, setDetailReadOnly] = useState(history);
+  const openDetail = (task: TaskRow, readOnly = false) => {
+    setDetailReadOnly(readOnly);
     setSubTitle("");
     setSubDescription("");
     setSubtaskMenuId(null);
@@ -410,14 +412,7 @@ export default function TasksPreview() {
     counts: { total: many ? 30 : 12, open: many ? 28 : 4, completed: 8 },
   } : null;
   const [selectionScenario, setSelectionScenario] = useState(scenario?.startsWith("selection-") ? scenario.slice("selection-".length) : null);
-  // The selection card carries a task's open subtasks with it: the first task
-  // owns three, so ticking it shows the cascade and the loaded-subtask path.
-  const selectionSubtasks = [
-    { id: "selection-sub-1", title: "Trim the header", completed: false },
-    { id: "selection-sub-2", title: "Move the tabs", completed: false },
-    { id: "selection-sub-3", title: "Verify the empty state", completed: true },
-  ];
-  const selectionTasks = tasks.slice(0, 3).map((task, index) => ({
+  const selectionTasks = baseTasks.slice(0, 3).map((task, index) => ({
     id: String(task.id),
     title: String(task.title),
     description: String(task.description),
@@ -425,8 +420,8 @@ export default function TasksPreview() {
     projectName: task.project?.name,
     priority: task.priority,
     state: index === 1 ? "overdue" as const : "pending" as const,
-    subtaskTotal: index === 0 ? selectionSubtasks.length : 0,
-    subtaskCompleted: index === 0 ? selectionSubtasks.filter((subtask) => subtask.completed).length : 0,
+    subtaskTotal: children[task.id]?.length ?? 0,
+    subtaskCompleted: children[task.id]?.filter(child => child.completed).length ?? 0,
   }));
   const emptyHistoryFixture = scenario === "history-empty" || scenario === "history-loading" || (previewHistoryError && !params.has("stale"));
   const previewTaskHistory = emptyHistoryFixture ? [] : degraded;
@@ -446,7 +441,8 @@ export default function TasksPreview() {
   const [evidenceScenario, setEvidenceScenario] = useState(scenario?.startsWith("completion") ? scenario : null);
   const saveFile = (taskId: string, file: File, note: string) => {
     const id = crypto.randomUUID();
-    const evidence = { id, title: file.name, note, fileName: file.name, contentType: file.type, sizeBytes: file.size, createdAt: new Date().toISOString(), url: id };
+    const { contentType } = validateCompletionEvidenceUpload({ fileName: file.name, contentType: file.type, size: file.size, note });
+    const evidence = { id, title: file.name, note, fileName: file.name, contentType, sizeBytes: file.size, createdAt: new Date().toISOString(), url: id };
     files.set(id, file);
     setAttachments(all => ({ ...all, [taskId]: [evidence, ...(all[taskId] ?? [])] }));
     return evidence;
@@ -490,7 +486,7 @@ export default function TasksPreview() {
           setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s agenda.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` });
           setPending("");
         }} onApplyGoal={setGoal} />}
-      {detailsOpen && <TaskDetailsModal details={detailsTask} loading={false} readOnly={previewHistorical || scenario === "details-readonly"} currentDate={CURRENT_DATE} busy={false}
+      {detailsOpen && <TaskDetailsModal details={detailsTask} loading={false} readOnly={detailReadOnly || scenario === "details-readonly"} currentDate={CURRENT_DATE} busy={false}
         subtaskTitle={subTitle} subtaskDescription={subDescription} subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId}
         onSubtaskTitle={setSubTitle} onSubtaskDescription={setSubDescription} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId}
         onSubtaskCreate={() => {
@@ -527,8 +523,15 @@ export default function TasksPreview() {
       {previewRemoval && <TaskRemovalConfirmation mode={previewRemoval.mode} scope={previewRemoval.scope} title={String(previewRemoval.task.title ?? "Untitled task")} subtaskCount={previewRemoval.scope === "task" ? children[previewRemoval.task.id]?.length ?? 0 : 0} busy={false} onCancel={() => setPreviewRemoval(null)} onConfirm={confirmPreviewRemoval} />}
       {selectionScenario && <TaskSelectionCard title="Finish pending work" tasks={selectionScenario === "empty" || selectionScenario === "error" ? [] : selectionTasks} status={selectionScenario === "loading" ? "loading" : selectionScenario === "error" ? "error" : "ready"} degraded={selectionScenario === "degraded"} dense={selectionScenario === "dense"} errorMessage="The task list could not be refreshed."
         onRetry={() => setSelectionScenario("ready")}
-        onMarkSelectedDone={selected => setPreviewRows(rows => rows.map(row => selected.some(item => item.id === row.id) ? { ...row, completed: true } : row))}
-        onLoadSubtasks={async (taskId) => (taskId === selectionTasks[0]?.id ? selectionSubtasks : [])} />}
+        onMarkSelectedDone={selected => {
+          const ids = new Set(selected.map(item => item.id));
+          const complete = (row: TaskRow) => ids.has(String(row.id)) ? { ...row, completed: true } : row;
+          setPreviewRows(rows => rows.map(complete));
+          setChildren(all => Object.fromEntries(Object.entries(all).map(([id, rows]) => [id, rows.map(complete)])));
+        }}
+        onLoadSubtasks={async taskId => (children[taskId] ?? []).map(row => ({
+          id: String(row.id), title: String(row.title), completed: row.completed === true,
+        }))} />}
       {evidenceScenario && <TaskEvidenceDialog
         task={scenario === "completion-required" ? { ...tasks[0], expected_outcome: "A signed verification record for the desktop release." } : tasks[0]}
         mode={scenario === "completion-attach" ? "attach" : "complete"}

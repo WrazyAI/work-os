@@ -145,7 +145,7 @@ body:has(.tasks-workspace) { min-width: 0; }
 .task-detail-modal .task-detail-properties > div { min-height: 40px; align-items: center; }
 .task-detail-modal .task-detail-properties dt { font-size: 13px; color: var(--muted); }
 .task-detail-modal :is(.task-detail-property-trigger,.task-detail-property-value) { font-size: 14px; font-weight: 580; }
-.task-detail-modal .task-detail-property-trigger { min-height: 38px; padding-inline: 8px; border-radius: 8px; background: color-mix(in srgb,var(--ink) 4%,transparent); }
+.task-detail-modal .task-detail-property-trigger { min-height: 40px; padding-inline: 8px; border-radius: 8px; background: color-mix(in srgb,var(--ink) 4%,transparent); }
 .task-detail-modal .task-detail-property-trigger:enabled:hover { background: var(--inset); }
 .task-detail-modal .task-detail-origin { font-size: 12px; line-height: 1.5; }
 .task-detail-modal :is(.task-detail-subtasks,.task-detail-evidence) > header { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; justify-content: flex-start; }
@@ -153,7 +153,7 @@ body:has(.tasks-workspace) { min-width: 0; }
 .task-detail-modal .task-detail-subtasks > header .task-sub-filter {
   margin-left: auto;
   padding: 6px 8px;
-  min-height: 36px;
+  min-height: 40px;
   border: 0;
   background: transparent;
   color: var(--muted);
@@ -235,11 +235,11 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
 .task-finder-dialog .task-finder-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .task-finder-dialog .task-finder-controls > :is(.task-finder-search,.task-finder-statuses,.task-finder-dates) { flex: 1 0 100%; min-width: 0; margin: 0; }
 .task-finder-dialog .task-finder-date-row { margin: 0; min-width: 0; }
-.task-finder-dialog .finder-clear-all { margin-left: auto; min-height: 38px; background: transparent; border: none; color: var(--muted); font-size: 13px; }
+.task-finder-dialog .finder-clear-all { margin-left: auto; min-height: 40px; background: transparent; border: none; color: var(--muted); font-size: 13px; }
 .task-finder-dialog .finder-clear-all:hover { text-decoration: underline; }
 .task-finder-dialog .task-finder-copy strong { font-size: 15px; font-weight: 630; }
 .task-finder-dialog .task-finder-copy small, .task-finder-dialog .task-finder-meta { font-size: 12px; }
-.task-finder-dialog .task-finder-statuses button { min-height: 38px; font-size: 13px; }
+.task-finder-dialog .task-finder-statuses button { min-height: 40px; font-size: 13px; }
 .task-finder-dialog .task-finder-result:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; background: var(--surface); }
 .task-focus-dialog .task-focus-statement p { font-size: 19px; line-height: 1.4; letter-spacing: -.02em; }
 .task-focus-dialog .task-focus-plan-list { border: 0; padding: 0; }
