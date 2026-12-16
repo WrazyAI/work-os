@@ -80,7 +80,7 @@ function DecisionDesk({ data, navigate, initial, status }: {
   </div>;
 }
 
-export function useOverviewPreview(params: URLSearchParams, navigate: Navigate, openRecaps: () => void) {
+export function useOverviewPreview(params: URLSearchParams, openRecaps: () => void) {
   const dark = params.get("theme") === "dark";
   const enabled = params.has("triage");
   const [state, setState] = useState(params.get("state") ?? "dense");
@@ -113,7 +113,7 @@ export function useOverviewPreview(params: URLSearchParams, navigate: Navigate, 
   const refresh = () => setRefreshing(true);
   const error = state === "error" && !refreshing ? "The overview could not be loaded." : null;
   const status = state === "stale" ? "Stale snapshot" : state === "degraded" ? "Partial snapshot" : "Snapshot";
-  const content = <div className="triage" tabIndex={-1} ref={stage} aria-label="Overview preview">
+  const render = (navigate: Navigate) => <div className="triage" tabIndex={-1} ref={stage} aria-label="Overview preview">
     {error ? <div className="triage-notice" role="alert">{error} No counts are available.<button onClick={refresh}>Retry</button></div>
       : !snapshot ? <div role="status" aria-label="Loading overview"><OverviewSignalSkeleton /></div>
       : <>
@@ -128,5 +128,5 @@ export function useOverviewPreview(params: URLSearchParams, navigate: Navigate, 
           onOpenSection={next => navigate(next, next === "tasks" ? { taskView: "completed" } : undefined)} />
       </>}
   </div>;
-  return { content, refresh, busy: refreshing, loading: state === "loading" || refreshing, snapshot, error };
+  return { render, refresh, busy: refreshing, loading: state === "loading" || refreshing, snapshot, error };
 }

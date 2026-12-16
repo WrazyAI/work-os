@@ -233,6 +233,7 @@ export default function AdminPreview() {
     setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 }));
     setOttoOpen(true);
   };
+  const prototype = useOverviewPreview(params, openRecaps);
   function navigate(next: AdminSection, target?: AdminSectionFocus) {
     // The preview has no connected session. Re-prime the seeded reads before
     // entering another section, even after a long pause on the Overview.
@@ -243,7 +244,6 @@ export default function AdminPreview() {
     setSection(next);
     setFocus(target ?? {});
   }
-  const prototype = useOverviewPreview(params, navigate, openRecaps);
   const previewActive = Boolean(prototype);
   const previousSection = useRef(section);
   useEffect(() => {
@@ -317,7 +317,7 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
-        overviewPreview={prototype}
+        overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
