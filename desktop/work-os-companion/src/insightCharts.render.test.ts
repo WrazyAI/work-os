@@ -138,6 +138,8 @@ describe("insight chart rendering", () => {
     }));
     expect((markup.match(/tracked-bar"/g) ?? []).length).toBe(1);
     expect(markup).toContain("Tracked activity minutes per day");
+    expect(markup).toContain("120 min");
+    expect(markup).toContain("0 min");
   });
 
   it("keeps the activity bar list scoped to the tracked total", () => {

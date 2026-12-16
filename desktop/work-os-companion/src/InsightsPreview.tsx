@@ -71,6 +71,21 @@ export default function InsightsPreview() {
       ...day,
       tasks: day.tasks.map((task, index) => ({ ...task, completed: index < 2 })),
     }, range);
+    // Sample app minutes must fit within each day's tracked time.
+    for (const item of fixture.days) {
+      const minutes = item.trackedMinutes ?? 0;
+      item.topApps = [
+        { name: "Figma", minutes: Math.floor(minutes * .45) },
+        { name: "Chrome", minutes: Math.floor(minutes * .32) },
+        { name: "Slack", minutes: Math.floor(minutes * .18) },
+      ];
+      if (item.date !== fixture.through && item.outputEvidence) {
+        item.references = Array.from({ length: item.outputEvidence }, (_, index) => ({
+          type: "evidence" as const, date: item.date, id: `${item.date}-${index}`, target: "evidence",
+          label: index ? "Reviewed the milestone checklist" : "Updated the client handoff notes",
+        }));
+      }
+    }
     if (state !== "empty") return stale ? fixture : {
       ...fixture,
       brief: { ...fixture.brief, nextFocus: ["Follow up on the remaining task in today’s plan."] },
@@ -101,7 +116,7 @@ export default function InsightsPreview() {
           </div>
         </div>}
       </header>
-      <PersonalInsights key={range + state} data={params.has("loading") || params.has("error") ? null : data} loading={params.has("loading")} range={range} onRange={setRange} onOpenToday={() => window.location.assign("?preview-today&preview-state=active")} onReference={ref => window.location.assign(ref.type === "task" ? "?preview-tasks&scenario=details" : "?preview-today")} onCorrect={() => undefined} />
+      <PersonalInsights key={range + state} data={params.has("loading") || params.has("error") ? null : data} loading={params.has("loading")} range={range} onRange={setRange} onOpenToday={() => window.location.assign("?preview-today&preview-state=active")} onReference={ref => window.location.assign(ref.type === "task" ? "?preview-tasks&scenario=details" : "?preview-today")} onCorrect={(_, date) => window.alert(`Sample session · ${date}\nOpen the companion to correct a real session.`)} />
     </div>
   </div>;
 }

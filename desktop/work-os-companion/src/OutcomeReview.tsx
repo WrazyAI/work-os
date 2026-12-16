@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { RecordLinks } from "./InsightRecords";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { formatWorkOsDate } from "./dateFormat";
 import { insightRangeSummary, onTimeRate } from "./insights";
@@ -80,15 +81,7 @@ export function OutcomeReview({ data, onReference }: {
       {day.goal?.text && <p className="outcome-goal">Focus: {day.goal.text}</p>}
       {refs.length > 0 && <details className="outcome-links">
         <summary>View {refs.length} linked {refs.length === 1 ? "record" : "records"}</summary>
-        <div>{refs.map(ref => {
-          const key = `${ref.type}:${ref.id}`;
-          if (ref.type === "check_in" || ref.type === "evidence") {
-            return <div key={key} className="outcome-note"><span>{ref.type === "check_in" ? "Update" : "Evidence"}</span>{ref.label}</div>;
-          }
-          return <button type="button" key={key} onClick={() => onReference(ref)}>
-            <span>{ref.type === "task" ? "Task" : "Plan"}</span>{ref.label}<ChevronRight size={15}/>
-          </button>;
-        })}</div>
+        <RecordLinks refs={refs} onReference={onReference} />
       </details>}
     </div>
     <aside className="outcome-margin" aria-label="Plan and deadlines">

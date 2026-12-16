@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronRight, Fingerprint, Gauge, Inbox, Layers, MessageSquareText, Target } from "lucide-react";
+import { CalendarDays, ChevronRight, Fingerprint, Gauge, Layers, MessageSquareText, Target } from "lucide-react";
 import { apiRequest } from "./api";
 import { formatWorkOsDate, formatWorkOsDateTime } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
@@ -8,6 +8,7 @@ import { OutcomeReview, comparablePeriod } from "./OutcomeReview";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
 import { consistencyChips, durationLabel, flowBreakdown, heatmapCells, insightRangeSummary, insightSeries, onTimeRate, periodDeltas, updateKindBreakdown } from "./insights";
 import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapGrid, KpiCard, PlanReliability, TrackedBars, TrendChart, UpdateKindChart, type ReliabilityRow } from "./InsightCharts";
+import { DailyRecords, EvidenceSources } from "./InsightRecords";
 import { ScrollFadeRegion } from "./ScrollFadeRegion";
 import { InsightsSkeleton } from "./LoadingUi";
 import type { InsightDay, InsightsData } from "./types";
@@ -18,7 +19,6 @@ import "./insight-dashboard.css";
  * a score. Extracted from App so the view can be previewed and rendered-
  * tested on its own while App keeps the data wiring. */
 
-const sentence = (value: string) => value.replaceAll("_", " ").replace(/^./, (char) => char.toUpperCase());
 
 export function PersonalInsights({ data, loading, range, onRange, onOpenToday, onReference, onCorrect }: { data: InsightsData | null; loading: boolean; range: "day" | "7d" | "30d"; onRange: (value: "day" | "7d" | "30d") => void; onOpenToday: () => void; onReference: (reference: InsightDay["references"][number]) => void; onCorrect: (quality: NonNullable<InsightDay["sessionQuality"]>, date: string) => void }) {
   const notifications = useNotifications();
@@ -88,7 +88,6 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
   const pausedTotal = data ? data.totals.pausedSeconds : 0;
   const observedTotal = data ? data.totals.observedSeconds : 0;
   const pauseShare = observedTotal + pausedTotal > 0 ? Math.round((pausedTotal / (observedTotal + pausedTotal)) * 100) : null;
-  const githubSource = data?.evidenceSources?.find((source) => source.provider === "github") ?? null;
   const carryOverCount = rangeSummary?.closingCarryOver ?? 0;
   const dayCount = data?.days.length ?? 0;
   const recordedDays = rangeSummary?.recordedDays ?? 0;
@@ -179,13 +178,8 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         </section>
       <div className={`insight-band insight-band-evidence${hasUpdateChart ? "" : " insight-band-single"}`}>
         <section className="panel insight-evidence-context">
-          <div className="card-title"><span><Fingerprint size={17} /> Evidence &amp; context</span><small>Source health and neutral activity context</small></div>
-          <div className="insight-source-grid">
-            <div><strong>Tasks</strong><span>{data.freshness.stale ? "Sync delayed" : "Synced"}{data.freshness.niftySyncedAt ? " · " + formatWorkOsDateTime(data.freshness.niftySyncedAt) : ""}</span></div>
-            <div><strong>Worktivity</strong><span>{data.freshness.worktivityObservedAt ? "Observed · " + formatWorkOsDateTime(data.freshness.worktivityObservedAt) : "No observation in range"}</span></div>
-            <div><strong>GitHub</strong><span>{githubSource?.connected ? !githubSource.enabled ? "Connected · evidence disabled" : githubSource.verifiedForPerson ? githubSource.evidenceCount + " evidence item" + (githubSource.evidenceCount === 1 ? "" : "s") + " · verified account" : "Connected · employee account not verified" : "Not connected"}</span></div>
-            <div><strong>Output evidence</strong><span>{data.totals.outputEvidence} linked artifact{data.totals.outputEvidence === 1 ? "" : "s"} or record{data.totals.outputEvidence === 1 ? "" : "s"}</span></div>
-          </div>
+          <div className="card-title"><span><Fingerprint size={17} /> Evidence &amp; context</span></div>
+          <EvidenceSources data={data} />
           {activityTotals.trackedMinutes > 0 ? <div className="insight-activity-inline">
             <div className="activity-distribution">
               <p className="split-chart-title">App &amp; site distribution</p>
@@ -194,12 +188,14 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
                 items={activityTotals.topApps}
                 total={activityTotals.trackedMinutes}
               />
-              <p className="activity-provenance">Observed app and site usage is neutral context. It is not a productivity score and never proves task completion.</p>
+              <p className="activity-provenance">App and site time gives context. It doesn’t measure productivity or confirm task completion.</p>
             </div>
-            <div className="split-chart">
-              <p className="split-chart-title">Tracked minutes per day</p>
-              <TrackedBars points={series} rangeLabel={rangeLabel} />
-            </div>
+            {series.some(point => point.trackedMinutes > 0) && <div className="split-chart">
+              <p className="split-chart-title">Tracked minutes · weekdays</p>
+              <ScrollFadeRegion label="Tracked time by weekday" maxHeight={240}>
+                <TrackedBars points={series} rangeLabel={rangeLabel} />
+              </ScrollFadeRegion>
+            </div>}
           </div> : null}
         </section>
         {hasUpdateChart ? <section className="panel insight-updates">
@@ -211,41 +207,8 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
 
       </details>
       <details className="panel insight-detail-disclosure">
-        <summary><span>View daily breakdown</span><small>Exact values, linked records, and provenance</small><ChevronRight size={16} /></summary>
-        <div className="insight-detail-body">
-          <ScrollFadeRegion label="Exact personal insight values" maxHeight={360} scrollAxis="both" className="insight-table-wrap">
-            <table>
-              <caption>Exact personal insight values · {formatWorkOsDate(data.from)} → {formatWorkOsDate(data.through)}</caption>
-              <thead>
-                <tr><th>Date</th><th>Observed</th><th>Paused</th><th>Commitments</th><th>Outcomes</th><th>On time</th><th>Late</th><th>Updates</th><th>Blockers</th><th>Tracked</th><th>Output evidence</th><th>Session quality</th></tr>
-              </thead>
-              <tbody>
-                {data.days.map((day) => <tr key={day.date}>
-                  <th scope="row">{formatWorkOsDate(day.date)}</th>
-                  <td data-label="Observed">{durationLabel(day.observedSeconds)}</td>
-                  <td data-label="Paused">{durationLabel(day.pausedSeconds)}</td>
-                  <td data-label="Commitments">{day.plannedCompleted}/{day.planned}</td>
-                  <td data-label="Outcomes">{day.tasksCompleted}</td>
-                  <td data-label="On time">{day.outcomesOnTime ?? 0}</td>
-                  <td data-label="Late">{(day.outcomesLate ?? 0) > 0 ? day.outcomesLate : "—"}</td>
-                  <td data-label="Updates">{day.updates}</td>
-                  <td data-label="Blockers">{(day.updatesByKind?.blocked ?? 0) > 0 ? day.updatesByKind!.blocked : "—"}</td>
-                  <td data-label="Tracked">{day.trackedMinutes ? day.trackedMinutes + "m" : "—"}</td>
-                  <td data-label="Output evidence">{day.outputEvidence}</td>
-                  <td data-label="Session quality">{day.sessionQuality?.status === "needs_correction" ? <button onClick={() => onCorrect(day.sessionQuality!, day.date)}>Needs correction</button> : sentence(day.sessionQuality?.status ?? "none")}</td>
-                </tr>)}
-              </tbody>
-            </table>
-          </ScrollFadeRegion>
-          <section className="insight-drilldown-flat">
-            <div className="card-title"><span><Inbox size={17} /> Latest-day record</span><small>{formatWorkOsDate(latest?.date)}</small></div>
-            {latest?.references?.length
-              ? <ScrollFadeRegion label="Latest-day linked records" maxHeight={320}>
-                  <div className="drilldown-list">{(latest.references ?? []).map((reference) => <button key={[reference.type, reference.id].join(":")} onClick={() => onReference(reference)}><span>{reference.type === "plan" ? "Daily workspace" : sentence(reference.type)}</span><strong>{reference.label}</strong><ChevronRight size={15} /></button>)}</div>
-                </ScrollFadeRegion>
-              : <Empty title="No linked records" body="This day has no daily goal, task completion, substantive update, or evidence record yet." />}
-          </section>
-        </div>
+        <summary><span>View daily breakdown</span><small>Tasks, session times and linked records</small><ChevronRight size={16} /></summary>
+        <DailyRecords days={data.days} onReference={onReference} onCorrect={onCorrect} />
       </details>
 
       <InsightSynthesisCard state={synthesis} onSynthesize={synthesize} />

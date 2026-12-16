@@ -622,19 +622,15 @@ export function ConsistencyChips({ chips }: { chips: Array<{ key: string; label:
 
 export function TrackedBars({ points, rangeLabel }: { points: InsightSeriesPoint[]; rangeLabel: string }) {
   const max = Math.max(1, ...points.map((point) => point.trackedMinutes));
-  const stride = points.length <= 14 ? 1 : Math.ceil(points.length / 8);
   return (
-    <div className="tracked-bars" role="img" aria-label={`Tracked activity minutes per day for ${rangeLabel}`}>
-      <div className="tracked-bars-plot" aria-hidden="true">
-        {points.map((point) => (
-          <span className="tracked-bar-slot" key={point.date}>
-            {point.trackedMinutes > 0 ? <i className="tracked-bar" style={{ height: `${Math.max((point.trackedMinutes / max) * 100, 4)}%` }} /> : null}
-          </span>
-        ))}
-      </div>
-      <div className="tracked-bars-labels" aria-hidden="true">
-        {points.map((point, index) => <span key={point.date}>{index % stride === 0 || index === points.length - 1 ? point.label : ""}</span>)}
-      </div>
-    </div>
+    <ul className="tracked-weekdays" aria-label={`Tracked activity minutes per day for ${rangeLabel}`}>
+      {points.map(point => <li key={point.date}>
+        <time dateTime={point.date}>{point.label}</time>
+        <span aria-hidden="true">
+          {point.trackedMinutes > 0 && <i className="tracked-bar" style={{ width: `${point.trackedMinutes / max * 100}%` }} />}
+        </span>
+        <strong>{point.trackedMinutes} min</strong>
+      </li>)}
+    </ul>
   );
 }

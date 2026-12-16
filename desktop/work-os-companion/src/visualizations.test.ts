@@ -24,7 +24,7 @@ const styles = readBaseStyles();
 const workspaceStyles = readWorkspaceStyles();
 const dashboardStyles = readDashboardStyles();
 const dashboardSurface = readText(resolve(root, "src/DashboardSurface.tsx"));
-const insightStyles = readText(resolve(root, "src/plan-insights.css"));
+const insightRecords = readText(resolve(root, "src/InsightRecords.tsx"));
 const insightChartStyles = readText(resolve(root, "src/insight-charts.css"));
 const insightCharts = readText(resolve(root, "src/InsightCharts.tsx"));
 const insightDashboardStyles = readText(resolve(root, "src/insight-dashboard.css"));
@@ -767,7 +767,7 @@ describe("operational visualizations", () => {
     expect(insightCharts).toContain("BarBreakdown");
     expect(insightsView).toContain("ActivityDonut");
     expect(insightsView).toContain("TrackedBars");
-    expect(insightsView).toContain("ScrollFadeRegion");
+    expect(insightRecords).toContain("ScrollFadeRegion");
     expect(insightCharts).toContain('role="img"');
     expect(insightCharts).toContain("aria-label");
     expect(insightCharts).toContain("No dated outcomes");
@@ -803,8 +803,8 @@ describe("operational visualizations", () => {
     expect(insightCharts).toContain("trendAxis");
     expect(insightCharts).toContain("heatmapColumns");
     expect(insightCharts).toContain("sharePercent");
-    expect(insightsView).toContain("maxHeight={360}");
-    expect(insightsView).toContain("maxHeight={320}");
+    expect(insightRecords).toContain("maxHeight={360}");
+    expect(insightRecords).toContain("maxHeight={320}");
     expect(insightsView).toContain('className="insight-activity-inline"');
     expect(readFileSync(resolve(root, "src/ScrollFadeRegion.tsx"), "utf8")).toContain('role="region"');
   });

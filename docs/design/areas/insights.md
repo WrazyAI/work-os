@@ -35,6 +35,13 @@ a column to read the underlying counts below the graph. Record mix uses the
 same 0–100% scale on every row. Disclosures open and close from their current
 height, with instant native toggling for reduced motion or older webviews.
 
+Daily breakdown pairs a newest-first day selector with the selected day's
+outcomes, session, corrections and linked records. Keep corrections tied to
+their original session and date. Show updates and evidence inline; only task
+and plan links can navigate to a historical day. Evidence totals exclude
+Worktivity; show provider status separately from counts and never infer a
+disconnected account from a missing status. Label weekday-only app times.
+
 The companion's expandable comparisons and evidence sections retain the
 detailed record, which the web workspace presents directly:
 
@@ -48,7 +55,7 @@ detailed record, which the web workspace presents directly:
   counts in the legend — a composition, never a conversion sequence); closing
   attention (carry-over, overdue, blockers, tinted only when non-zero, plus
   next focus); work rhythm; and evidence & context beside recorded updates.
-- The exact-value daily table stays behind the daily-breakdown disclosure
+- Exact values stay behind the daily-breakdown disclosure
   ([data truth and states](../patterns/data-and-state.md)). Charts keep their accessible exact-value fallbacks and reduced-motion
   behavior; observed activity keeps its cool treatment and never becomes a
   score.
