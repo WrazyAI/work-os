@@ -84,6 +84,9 @@ describe("insights dashboard primitives", () => {
     expect(markup).toContain("Outcomes completed");
     expect(markup).toContain("75%");
     expect(markup).toContain("25%");
+    expect(markup).toContain("width:75%");
+    expect(markup).toContain("width:25%");
+    expect(markup).toContain("width:0%");
     expect(markup).toContain('aria-label="Record mix for these 7 days"');
     expect(markup).not.toContain("→");
   });

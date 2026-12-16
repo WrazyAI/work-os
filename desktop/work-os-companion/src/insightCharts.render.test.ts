@@ -85,7 +85,8 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("daily-rhythm-strip");
     expect(markup).toContain("daily-rhythm-plot");
     expect(markup).toContain("daily-rhythm-hit");
-    expect(markup).toContain("75% plan");
+    expect(markup).toContain("75% of planned commitments completed");
+    expect(markup).toContain("3 of 4 planned tasks finished");
     expect(markup).toContain("No plan");
     expect(markup).toContain("August 17: 2 completed outcomes");
   });

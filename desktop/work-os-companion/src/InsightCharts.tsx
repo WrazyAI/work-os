@@ -152,34 +152,20 @@ export function PlanReliability({ rows }: { rows: ReliabilityRow[] }) {
   );
 }
 
-/** Record mix: one tinted stage block per flow state, sized by its share of
- * the range's recorded items, with exact counts and shares in the legend.
- * The stages form a composition of this range — they are not a sequence and
- * no conversion is implied. */
+/** Shares use the same baseline, including small and zero categories. */
 export function FlowStages({ slices, ariaLabel }: { slices: FlowSlice[]; ariaLabel: string }) {
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
-  const positive = slices.filter((slice) => slice.value > 0);
-  if (total <= 0 || !positive.length) return <p className="insight-empty-note">Nothing was recorded in this range yet.</p>;
-  const max = Math.max(...positive.map((slice) => slice.value));
+  if (total <= 0) return <p className="insight-empty-note">Nothing was recorded in this range yet.</p>;
   return (
     <div className="flow-stages">
-      <div className="flow-stage-plot" role="img" aria-label={ariaLabel}>
-        {positive.map((slice) => (
-          <div className="flow-stage" key={slice.key}>
-            <i
-              className={FLOW_TONE[slice.key]}
-              title={`${slice.label}: ${slice.value} · ${sharePercent(slice.value, total)}%`}
-              style={{ height: `${Math.max(16, Math.round((slice.value / max) * 100))}%` }}
-            />
-          </div>
-        ))}
-      </div>
-      <ul className="flow-stage-legend">
+      <ul className="flow-stage-plot" aria-label={ariaLabel}>
         {slices.map((slice) => (
           <li key={slice.key} className={slice.value === 0 ? "zero" : undefined}>
-            <i className={FLOW_TONE[slice.key]} aria-hidden />
             <span>{slice.label}</span>
-            <b>{slice.value}<small> · {sharePercent(slice.value, total)}%</small></b>
+            <b>{slice.value}</b><small>{sharePercent(slice.value, total)}%</small>
+            <div className="flow-stage" aria-hidden="true">
+              <i className={FLOW_TONE[slice.key]} style={{ width: `${100 * slice.value / total}%` }} />
+            </div>
           </li>
         ))}
       </ul>
@@ -314,20 +300,25 @@ const FLOW_TONE: Record<FlowKey, string> = {
   unplanned: "slice-unplanned",
 };
 
+function donutSegments<T>(slices: T[], total: number, circumference: number, value: (item: T) => number) {
+  const gap = slices.length > 1 ? 3 : 0;
+  const segments = [];
+  let offset = 0;
+  for (const [index, slice] of slices.entries()) {
+    const fraction = value(slice) / total;
+    const dash = Math.max(0.5, fraction * circumference - gap);
+    segments.push({ slice, index, dash, offset: offset * circumference + gap / 2 });
+    offset += fraction;
+  }
+  return segments;
+}
+
 export function FlowDonut({ slices, ariaLabel }: { slices: FlowSlice[]; ariaLabel: string }) {
   const [hover, setHover] = useState<FlowKey | null>(null);
   const total = slices.reduce((sum, slice) => sum + slice.value, 0);
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
-  const gap = slices.filter((slice) => slice.value > 0).length > 1 ? 3 : 0;
-  let offset = 0;
-  const segments = slices.filter((slice) => slice.value > 0).map((slice) => {
-    const fraction = slice.value / total;
-    const dash = Math.max(0.5, fraction * circumference - gap);
-    const segment = { slice, dash, offset: offset * circumference + gap / 2 };
-    offset += fraction;
-    return segment;
-  });
+  const segments = donutSegments(slices.filter(slice => slice.value > 0), total, circumference, slice => slice.value);
   const active = hover === null ? null : slices.find((slice) => slice.key === hover) ?? null;
   return (
     <div className="donut-split">
@@ -388,15 +379,7 @@ export function ActivityDonut({ items, total, ariaLabel }: {
   if (chartTotal <= 0 || !slices.length) return <p className="insight-empty-note">No tracked app activity in this range.</p>;
   const radius = 52;
   const circumference = 2 * Math.PI * radius;
-  const gap = slices.length > 1 ? 3 : 0;
-  let offset = 0;
-  const segments = slices.map((slice, index) => {
-    const fraction = slice.minutes / chartTotal;
-    const dash = Math.max(0.5, fraction * circumference - gap);
-    const segment = { slice, index, dash, offset: offset * circumference + gap / 2 };
-    offset += fraction;
-    return segment;
-  });
+  const segments = donutSegments(slices, chartTotal, circumference, slice => slice.minutes);
   const active = activeName ? slices.find((slice) => slice.name === activeName) ?? null : null;
   return (
     <div className="activity-donut">
@@ -505,14 +488,14 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
   const segments = trendLineSegments(points);
   const slots = Math.max(1, points.length);
   const position = (index: number) => ((index + 0.5) / slots) * 100;
-  const activePoint = active === null ? null : points[active];
+  const activePoint = points[active ?? points.length - 1];
+  const plan = (point: InsightSeriesPoint) => point.planned
+    ? `${point.plannedCompleted} of ${point.planned} planned tasks finished` : "No planned tasks";
   return (
     <div className="daily-rhythm-strip" style={{ ["--daily-rhythm-slots" as string]: Math.max(1, points.length) } as React.CSSProperties}>
-      <div className="daily-rhythm-labels" aria-hidden="true">
-        {points.map((point) => <span key={point.date}>{point.label}</span>)}
-      </div>
+      <div className="week-caption">Tasks completed</div>
       <div className="daily-rhythm-plot" onMouseLeave={() => setActive(null)}>
-        <div className="daily-rhythm-grid" aria-hidden="true"><i /><i /><i /></div>
+        <div className="week-plan">
         <svg className="daily-rhythm-line-layer" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           {segments.map((segment, index) => segment.points.length > 1 ? (
             <path
@@ -522,6 +505,11 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
             />
           ) : null)}
         </svg>
+        {segments.flatMap(segment => segment.points.map(point => (
+          <i key={point.index} className="daily-rhythm-dot" aria-hidden="true" style={{ left: `${position(point.index)}%`, bottom: `${Math.min(100, point.percent)}%` }} />
+        )))}
+        </div>
+        <div className="week-caption">Plan completed</div>
         <div className="daily-rhythm-days" role="list" aria-label={`Daily outcomes and commitment completion for ${rangeLabel}`}>
           {points.map((point, index) => {
             const label = `${formatWorkOsDate(point.date)}: ${point.outcomes} completed outcome${point.outcomes === 1 ? "" : "s"}; ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}; ${minutesLabel(point.observedMinutes)} observed.`;
@@ -530,40 +518,30 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
                 <button
                   type="button"
                   className={`daily-rhythm-hit${active === index ? " active" : ""}`}
-                  aria-label={label}
+                  aria-label={`${label} ${plan(point)}. ${point.updates} updates.`}
                   onMouseEnter={() => setActive(index)}
+                  onClick={() => setActive(index)}
                   onFocus={() => setActive(index)}
                   onBlur={() => setActive(null)}
                 >
-                  <i
-                    className={`daily-rhythm-outcomes${point.outcomes > 0 ? "" : " empty"}`}
-                    style={point.outcomes > 0 ? { height: `${Math.max(10, (point.outcomes / maxOutcomes) * 100)}%` } : undefined}
-                    aria-hidden="true"
-                  />
+                  <span className="week-volume" aria-hidden="true">
+                    <span style={{ height: `${point.outcomes / maxOutcomes * 100}%` }}><b>{point.outcomes}</b></span>
+                  </span>
+                  <span className="week-rate">{point.completionPercent === null ? "No plan" : `${point.completionPercent}%`}</span>
+                  <span className="week-date">{point.label}</span>
                 </button>
               </div>
             );
           })}
         </div>
-        {segments.flatMap((segment) => segment.points.map((point) => (
-          <i key={`weekly-dot-${point.index}`} className="daily-rhythm-dot" aria-hidden="true" style={{ left: `${position(point.index)}%`, bottom: `${Math.min(100, point.percent)}%` }} />
-        )))}
-        {activePoint ? (
-          <div className={`chart-tooltip daily-rhythm-tooltip${active !== null && active <= 1 ? " edge-start" : active !== null && active >= points.length - 2 ? " edge-end" : ""}`} style={{ left: `${position(active!)}%` }} aria-hidden="true">
+      </div>
+      {activePoint && (
+          <div className="week-detail" aria-hidden="true">
             <strong>{formatWorkOsDate(activePoint.date)}</strong>
-            <span><i className="swatch observed" /> {activePoint.outcomes} outcome{activePoint.outcomes === 1 ? "" : "s"}</span>
-            <span><i className="swatch completion" /> {activePoint.completionPercent === null ? "No planned commitments" : `${activePoint.completionPercent}% of commitments completed`}</span>
-            <span>{minutesLabel(activePoint.observedMinutes)} observed · {activePoint.updates} update{activePoint.updates === 1 ? "" : "s"}</span>
+            <span>{plan(activePoint)}</span>
+            <span>{minutesLabel(activePoint.observedMinutes)} observed · {activePoint.updates} {activePoint.updates === 1 ? "update" : "updates"}</span>
           </div>
-        ) : null}
-      </div>
-      <div className="daily-rhythm-values" aria-hidden="true">
-        {points.map((point) => <span key={point.date}><strong>{point.outcomes}</strong><small>{point.completionPercent === null ? "No plan" : `${point.completionPercent}% plan`}</small></span>)}
-      </div>
-      <div className="daily-rhythm-legend" aria-hidden="true">
-        <span><i /> Outcomes</span>
-        <span><b /> Plan completion</span>
-      </div>
+      )}
     </div>
   );
 }

@@ -147,7 +147,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         <KpiCard label="Closing carry-over" value={String(carryOverCount)} delta={carryOverDelta} attention={carryOverCount > 0} detail={carryOverCount > 0 ? "Still open at the close" : "Nothing carried at the close"} />
       </div>
       {series.length >= 2 && <section className="panel insight-primary-chart">
-        <div className="card-title"><span><Gauge size={17} /> {range === "7d" ? "Weekly rhythm" : "Workday trend"}</span><small>{range === "7d" ? "Daily outcomes with planned-commitment completion" : "Observed time and planned commitments · separate scales"}</small></div>
+        <div className="card-title"><span><Gauge size={17} /> {range === "7d" ? "Weekly rhythm" : "Workday trend"}</span><small>{range === "7d" ? "Weekdays only" : "Observed time and planned commitments · separate scales"}</small></div>
         {range === "7d"
           ? <DailyRhythmStrip points={series} rangeLabel={rangeLabel} />
           : <TrendChart points={series} rangeLabel={rangeLabel} />}
@@ -155,12 +155,12 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
 
       <div className="insight-band">
         <section className="panel insight-reliability">
-          <div className="card-title"><span><Target size={17} /> Plan reliability</span><small>Recorded ratios from this range</small></div>
+          <div className="card-title"><span><Target size={17} /> Plan reliability</span></div>
           <PlanReliability rows={reliabilityRows} />
           <p className="insight-reliability-note">Undated work is never classified either way.</p>
         </section>
         <section className="panel insight-mix">
-          <div className="card-title"><span><Layers size={17} /> Record mix</span><small>How this range&apos;s recorded items split — a composition, not a sequence</small></div>
+          <div className="card-title"><span><Layers size={17} /> Record mix</span><small>{flow.reduce((sum, item) => sum + item.value, 0)} entries</small></div>
           <FlowStages slices={flow} ariaLabel={`Record mix for ${rangeLabel}: ${flow.map((slice) => `${slice.label} ${slice.value}`).join(", ")}`} />
         </section>
       </div>

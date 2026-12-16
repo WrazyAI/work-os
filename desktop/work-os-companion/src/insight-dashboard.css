@@ -129,6 +129,24 @@ body:has(.insights-page) { min-width: 0; }
 .outcome-section > summary small, .insights-page .insight-detail-disclosure > summary small { color: var(--muted); font-size: 13px; font-weight: 400; text-align: right; }
 .outcome-section > summary svg { transition: transform 160ms var(--ease-product); }
 .outcome-section[open] > summary svg { transform: rotate(90deg); }
+/* Keep native keyboard handling and let a quick reversal start mid-transition. */
+@supports selector(details::details-content) and (interpolate-size: allow-keywords) {
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .insights-page details::details-content {
+      interpolate-size: allow-keywords;
+      block-size: 0;
+      overflow: clip;
+      opacity: 0;
+      transition: block-size 190ms var(--ease-product), opacity 125ms ease-out,
+        content-visibility 190ms allow-discrete;
+    }
+    .insights-page details[open]::details-content {
+      block-size: auto;
+      opacity: 1;
+      transition-duration: 245ms, 180ms, 245ms;
+    }
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .outcome-section > summary svg, .outcome-bar { transition: none; }
 }
@@ -389,6 +407,11 @@ body:has(.insights-page) { min-width: 0; }
 
 /* --- Plan reliability ---------------------------------------------------- */
 
+.insights-page .insight-band:has(.insight-mix) { align-items: stretch; }
+.insights-page .insight-band:has(.insight-mix) .card-title,
+.insights-page .insight-primary-chart .card-title { margin-bottom: 22px; }
+.insights-page :is(.insight-band,.insight-primary-chart) .card-title > span { font-size: 16px; }
+.insights-page :is(.insight-band,.insight-primary-chart) .card-title > small { font-size: 12px; }
 .ratio-rows {
   display: grid;
   gap: 15px;
@@ -406,7 +429,7 @@ body:has(.insights-page) { min-width: 0; }
 
 .ratio-head > span {
   color: var(--ink);
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 640;
 }
 
@@ -421,14 +444,14 @@ body:has(.insights-page) { min-width: 0; }
   height: 6px;
   border-radius: 999px;
   overflow: hidden;
-  background: #eceee6;
+  background: var(--line);
 }
 
 .ratio-track i {
   display: block;
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, #8ac63f, var(--signal));
+  background: var(--chart-1);
   transition: width 280ms var(--ease-product);
 }
 
@@ -450,35 +473,36 @@ body:has(.insights-page) { min-width: 0; }
 
 /* --- Record mix (composition stages) ------------------------------------- */
 
-.flow-stages {
-  display: grid;
-  gap: 14px;
-}
-
 .flow-stage-plot {
-  display: flex;
-  align-items: flex-end;
-  gap: 10px;
-  height: 150px;
-  padding-top: 4px;
-  border-bottom: 1px solid var(--line);
+  display: grid;
+  gap: 18px;
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
 }
+.flow-stage-plot li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 4ch;
+  align-items: baseline;
+  gap: 8px 12px;
+}
+.flow-stage-plot small { text-align: right; font-size: 13px; color: var(--muted); }
+.flow-stage-plot .zero { color: var(--muted); }
 
 .flow-stage {
-  display: flex;
-  align-items: flex-end;
-  flex: 1;
-  height: 100%;
-  min-width: 0;
+  grid-column: 1 / -1;
+  height: 9px;
+  background: color-mix(in srgb, var(--line) 65%, transparent);
+  border-radius: 4px;
 }
 
 .flow-stage > i {
   display: block;
-  width: 100%;
-  border-radius: 8px 8px 0 0;
+  height: 100%;
+  border-radius: inherit;
   background: var(--muted);
-  transform-origin: bottom;
-  animation: flow-stage-rise 320ms var(--ease-product) both;
 }
 
 .flow-stage > i.slice-completed { background: var(--chart-ink); }
@@ -487,70 +511,65 @@ body:has(.insights-page) { min-width: 0; }
 .flow-stage > i.slice-carried { background: var(--chart-2); }
 .flow-stage > i.slice-unplanned { background: var(--faint); }
 
-@keyframes flow-stage-rise {
-  from {
-    transform: scaleY(0.55);
-    opacity: 0.4;
-  }
-  to {
-    transform: scaleY(1);
-    opacity: 1;
-  }
-}
-
-.flow-stage-legend {
-  display: grid;
-  gap: 6px;
-  margin: 0;
+/* Two aligned scales keep counts and percentages from crossing each other. */
+.insights-page .daily-rhythm-strip {
   padding: 0;
-  list-style: none;
-}
-
-.flow-stage-legend li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--muted);
-  font-size: 11px;
-}
-
-.flow-stage-legend li > i {
-  width: 9px;
-  height: 9px;
-  flex: 0 0 auto;
-  border-radius: 3px;
-  background: var(--muted);
-}
-
-.flow-stage-legend li > i.slice-completed { background: var(--chart-ink); }
-.flow-stage-legend li > i.slice-progressed { background: var(--chart-1); }
-.flow-stage-legend li > i.slice-deferred { background: var(--chart-3); }
-.flow-stage-legend li > i.slice-carried { background: var(--chart-2); }
-.flow-stage-legend li > i.slice-unplanned { background: var(--faint); }
-
-.flow-stage-legend li > span {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.flow-stage-legend li > b {
-  margin-left: auto;
-  color: var(--ink);
-  font-weight: 660;
   font-variant-numeric: tabular-nums;
-  white-space: nowrap;
+  container-type: inline-size;
 }
-
-.flow-stage-legend li > b small {
-  color: var(--muted);
-  font-weight: 500;
+.insights-page .daily-rhythm-plot {
+  height: 282px;
+  border: 0;
+  overflow: visible;
 }
-
-.flow-stage-legend li.zero {
-  opacity: 0.55;
+.week-caption { font-size: 13px; font-weight: 600; color: var(--muted); }
+.daily-rhythm-plot .week-caption { position: absolute; top: 128px; }
+.week-plan {
+  position: absolute;
+  inset: 164px 0 auto;
+  height: 58px;
+  pointer-events: none;
+  z-index: 2;
+  border-block: 1px dashed var(--line);
+}
+.insights-page .daily-rhythm-days { gap: 0; }
+.insights-page .daily-rhythm-hit {
+  display: block;
+  width: 100%;
+  padding: 0;
+  color: var(--ink);
+  cursor: pointer;
+  border-radius: 8px;
+}
+.insights-page .daily-rhythm-hit:is(.active,:focus-visible) {
+  background: color-mix(in srgb, var(--chart-1) 9%, transparent);
+}
+.insights-page .daily-rhythm-hit:focus-visible { outline: 2px solid var(--focus); box-shadow: none; }
+.week-volume {
+  position: absolute;
+  inset: 24px 0 auto;
+  height: 86px;
+  display: flex;
+  justify-content: center;
+  align-items: end;
+  border-bottom: 1px solid var(--line);
+}
+.week-volume > span {
+  width: min(48%, 54px);
+  background: var(--chart-ink);
+  position: relative;
+  border-radius: 5px 5px 0 0;
+}
+.week-volume b { position: absolute; bottom: calc(100% + 4px); inset-inline: 0; font-size: 14px; }
+.week-rate, .week-date { position: absolute; inset-inline: 0; font-size: 13px; }
+.week-rate { top: 233px; font-weight: 600; }
+.week-date { top: 257px; color: var(--muted); }
+.week-detail { display: flex; flex-wrap: wrap; gap: 6px 18px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 13px; }
+.week-detail span { color: var(--muted); }
+@container (max-width: 400px) {
+  .week-rate, .week-date { font-size: 11px; }
+  .insights-page .daily-rhythm-plot { height: 290px; }
+  .week-detail { display: grid; }
 }
 
 /* --- Responsive ---------------------------------------------------------- */

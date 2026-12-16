@@ -29,6 +29,12 @@ usage separate. On narrow windows stack the reading before the supporting
 details. Animate the bars and plan ring once per range, not on each selection;
 respect reduced motion.
 
+In Compare results, align weekday totals and plan percentages in separate
+plots. Keep missing plans distinct from zero completion. Hover, tap or focus
+a column to read the underlying counts below the graph. Record mix uses the
+same 0–100% scale on every row. Disclosures open and close from their current
+height, with instant native toggling for reduced motion or older webviews.
+
 The companion's expandable comparisons and evidence sections retain the
 detailed record, which the web workspace presents directly:
 
