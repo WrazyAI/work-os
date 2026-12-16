@@ -248,7 +248,7 @@ export default function TasksPreview() {
   const [owners, setOwners] = useState(["person-1"]);
   const [subTitle, setSubTitle] = useState("");
   const [subDescription, setSubDescription] = useState("");
-  const [handled, setHandled] = useState<string[]>([]);
+  const [deferred, setDeferred] = useState<string[]>([]);
   const [added, setAdded] = useState<TaskRow[]>([]);
   const [attach, setAttach] = useState(false);
   const [attachments, setAttachments] = useState<Record<string, TaskEvidenceRecord[]>>({ "task-today": PREVIEW_EVIDENCE });
@@ -312,14 +312,15 @@ export default function TasksPreview() {
     setPreviewDetailTask(task);
     setDetailsOpen(true);
   };
-  const focusFixture: DailyPlan = params.get("plan") === "outcomes" ? focusOutcomePlan : {
-    ...currentPlan,
+  const plan = params.get("plan") === "outcomes" ? focusOutcomePlan : currentPlan;
+  const focusFixture: DailyPlan = {
+    ...plan,
     items: [
-      ...currentPlan.items.filter(item => baseTasks.some(task => task.id === item.task_id)),
+      ...plan.items.filter(item => plan === focusOutcomePlan || baseTasks.some(task => task.id === item.task_id)),
       ...added.filter(item => baseTasks.some(task => task.id === item.id)).map((task, index) => ({
-        ...currentPlan.items[0], id: `added-${task.id}`, task_id: task.id, title_snapshot: task.title, rank: currentPlan.items.length + index,
+        ...currentPlan.items[0], id: `added-${task.id}`, task_id: task.id, title_snapshot: task.title, rank: plan.items.length + index,
       })),
-    ],
+    ].filter(item => !deferred.includes(String(item.task_id))),
   };
   const createTask = (title: string, context = "", ids = ["person-1"]) => {
     if (!title.trim()) return;
@@ -461,17 +462,20 @@ export default function TasksPreview() {
         currentPlan={focusFixture} historicalPlan={previewHistorical ? historicalPlan : null} historicalTasks={previewHistorical ? baseTasks : []}
         goal={goal} goalProvenance="accepted_suggestion" suggestion={suggestion} saveState="saved" taskView={taskView} taskSort={taskSort}
         overdueHistory={previewOverdue} overdueCount={previewOverdue.length} taskSearch={previewSearch} onTaskSearch={setPreviewSearch}
-        todayTasks={[...pendingRows, ...degraded.filter(task => task.due_date === CURRENT_DATE)]} focusTasks={baseTasks}
+        todayTasks={[...pendingRows, ...degraded.filter(task => task.due_date === CURRENT_DATE && !deferred.includes(task.id))]} focusTasks={baseTasks}
         taskHistory={previewTaskHistory} workspaceHistory={previewTaskHistory} historyOrder="local" historyError={previewHistoryError} historyHasData={params.has("stale")}
         onRetryHistory={() => setPreviewHistoryError(false)} carryOver={unfinishedBefore(baseTasks, CURRENT_DATE).filter(({ task }) =>
-          !handled.includes(task.id) && !focusFixture.items.some(item => item.task_id === task.id))}
+          !deferred.includes(task.id) && !focusFixture.items.some(item => item.task_id === task.id))}
         carryOverOpen={carryOpen} loadingMore={false} hasMore={false} busy={false} loading={scenario === "history-loading"} initialTaskMenuId={menuId}
         initialFiltersOpen={params.has("filters")} onTaskView={setTaskView} onTaskSort={setTaskSort} onDate={async date => { setTaskView("today"); setPreviewDate(date); }}
         onEditFocus={() => { setComposerPanel("goal"); setComposerOpen(true); }} onAddTask={() => setCreateOpen(true)} onOpenTask={openDetail}
         onEditTask={openPreviewEdit} onArchiveTask={(task) => setPreviewRemoval({ task, mode: "archive", scope: "task" })} onDeleteTask={(task) => setPreviewRemoval({ task, mode: "delete", scope: "task" })}
         onSurfaceTask={(task, disposition) => {
-          setHandled(rows => [...rows, task.id]);
-          if (disposition !== "deferred" && !focusFixture.items.some(item => item.task_id === task.id)) setAdded(rows => [...rows, task]);
+          setDeferred(ids => disposition === "deferred"
+            ? [...new Set([...ids, task.id])] : ids.filter(id => id !== task.id));
+          if (disposition !== "deferred" && !plan.items.some(item => item.task_id === task.id)) {
+            setAdded(rows => rows.some(row => row.id === task.id) ? rows : [...rows, task]);
+          }
         }} onCarryOverOpen={setCarryOpen} onLoadMore={() => undefined}
         onStatusTask={(task, workflow_status) => setPreviewRows((current) => current.map((row) => row.id === task.id ? { ...row, workflow_status } : row))}
         onAssignTask={openDetail}
