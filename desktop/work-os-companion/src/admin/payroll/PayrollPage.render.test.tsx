@@ -21,7 +21,7 @@ describe("native payroll audit history", () => {
   // the December 2026 window assertions do not drift after the 15th.
   beforeEach(() => {
     vi.useFakeTimers();
-    vi.setSystemTime(new Date("2026-12-15T12:00:00Z"));
+    vi.setSystemTime(new Date("2026-12-10T12:00:00Z"));
   });
   afterEach(() => {
     vi.useRealTimers();
