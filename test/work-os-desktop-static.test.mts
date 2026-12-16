@@ -306,7 +306,7 @@ assert.match(app, /task-state/);
 assert.doesNotMatch(app, /evidence-kind \$\{task\.completed/);
 assert.doesNotMatch(app, /You are the write barrier/);
 assert.match(insightsView, /Observed time and planned commitments · separate scales/);
-assert.match(insightsView, /Your work, without the noise/);
+assert.match(insightsView, /<OutcomeReview .*onReference=\{onReference\}/);
 assert.match(insightsView, /Closing carry-over/);
 assert.doesNotMatch(app, /width: active \? "42%"/);
 assert.match(app, /Promise\.allSettled/);

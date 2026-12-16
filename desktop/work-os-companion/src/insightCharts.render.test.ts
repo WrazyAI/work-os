@@ -85,7 +85,8 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("daily-rhythm-strip");
     expect(markup).toContain("daily-rhythm-plot");
     expect(markup).toContain("daily-rhythm-hit");
-    expect(markup).toContain("75% plan");
+    expect(markup).toContain("75% of planned commitments completed");
+    expect(markup).toContain("3 of 4 planned tasks finished");
     expect(markup).toContain("No plan");
     expect(markup).toContain("August 17: 2 completed outcomes");
   });
@@ -137,6 +138,8 @@ describe("insight chart rendering", () => {
     }));
     expect((markup.match(/tracked-bar"/g) ?? []).length).toBe(1);
     expect(markup).toContain("Tracked activity minutes per day");
+    expect(markup).toContain("120 min");
+    expect(markup).toContain("0 min");
   });
 
   it("keeps the activity bar list scoped to the tracked total", () => {
