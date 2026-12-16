@@ -23,6 +23,15 @@ test("model cannot invent tasks or evidence",()=>{
   for(const raw of [null,{taskId:"x",reason:"due"},{taskId:"a",reason:"plan"}]) assert.equal(validateChoice(raw,candidates),null);
   assert.deepEqual(validateChoice({taskId:"a",reason:"due"},candidates),{taskId:"a",reason:"Due today.",evidence:"due"});
 });
+test("high and urgent priority evidence keep truthful reasons",()=>{
+  const high = shortlist({...input,tasks:[{...row,id:"high",priority:"high",due_date:"2026-12-20"}]});
+  const urgent = shortlist({...input,tasks:[{...row,id:"urgent",priority:"urgent",due_date:"2026-12-20"}]});
+  assert.deepEqual(high[0].evidence,["priority"]);
+  assert.deepEqual(urgent[0].evidence,["urgent"]);
+  assert.deepEqual(validateChoice({taskId:"high",reason:"priority"},high),{taskId:"high",reason:"Marked high priority.",evidence:"priority"});
+  assert.deepEqual(validateChoice({taskId:"urgent",reason:"urgent"},urgent),{taskId:"urgent",reason:"Marked urgent priority.",evidence:"urgent"});
+  assert.equal(validateChoice({taskId:"urgent",reason:"priority"},urgent),null);
+});
 test("a compact day keeps active blockers visible for a manual pin",async()=>{
   const {compactWorkspaceTask}=await import("../src/lib/work-os-daily-workspace");
   assert.equal(compactWorkspaceTask({...row,blocked:true}).blocked,true);

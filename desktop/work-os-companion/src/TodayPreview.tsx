@@ -1,5 +1,5 @@
 import { isMacOS } from "./platform";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { ProgressComposer } from "./App";
 import { ActiveWorkdayDashboard, OffShiftDashboard } from "./DashboardSurface";
@@ -118,16 +118,45 @@ function PreviewMetricPanel({ title, tasks, onClose, onReopen }: {
   title: string; tasks: TaskRow[]; onClose: () => void; onReopen: (task: TaskRow) => void;
 }) {
   const [expanded, setExpanded] = useState<string | null>(null);
+  const panel = useRef<HTMLElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const restoreFocus = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
-  return <div className="preview-metric-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="preview-metric-panel" role="dialog" aria-modal="true" aria-labelledby="preview-metric-title">
+    restoreFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    closeButton.current?.focus();
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") { event.preventDefault(); onCloseRef.current(); return; }
+      if (event.key !== "Tab" || !panel.current) return;
+      const controls = Array.from(panel.current.querySelectorAll<HTMLElement>('button:not(:disabled), [href], input:not(:disabled), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])'));
+      if (!controls.length) { event.preventDefault(); return; }
+      const first = controls[0]!;
+      const last = controls[controls.length - 1]!;
+      const active = document.activeElement;
+      if (event.shiftKey && (active === first || !panel.current.contains(active))) { event.preventDefault(); last.focus(); }
+      else if (!event.shiftKey && (active === last || !panel.current.contains(active))) { event.preventDefault(); first.focus(); }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("keydown", onKey);
+      const target = restoreFocus.current?.isConnected
+        ? restoreFocus.current
+        : document.querySelector<HTMLElement>(".work-queue-tabs .active, .work-queue-header button");
+      target?.focus();
+    };
+  }, []);
+  useEffect(() => {
+    if (expanded && !tasks.some((task) => String(task.id) === expanded)) {
+      setExpanded(null);
+      closeButton.current?.focus();
+    }
+  }, [expanded, tasks]);
+  return <div className="preview-metric-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onCloseRef.current(); }}>
+    <section ref={panel} className="preview-metric-panel" role="dialog" aria-modal="true" aria-labelledby="preview-metric-title">
       <header>
         <div><small>Day overview</small><h2 id="preview-metric-title">{title}</h2></div>
-        <button type="button" onClick={onClose}>Close</button>
+        <button ref={closeButton} type="button" onClick={onCloseRef.current}>Close</button>
       </header>
       {tasks.length ? <div className="preview-metric-list">{tasks.map((task) => {
         const id = String(task.id);

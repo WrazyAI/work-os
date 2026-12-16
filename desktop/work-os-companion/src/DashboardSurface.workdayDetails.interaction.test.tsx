@@ -134,3 +134,70 @@ it("portals help tips to the document body and dismisses them with Escape", asyn
     host.remove();
   }
 });
+
+it("clamps help tips inside the viewport beside the trigger", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const now = Date.parse("2026-08-26T17:00:00Z");
+  const model = buildWorkdayDashboardModel({
+    active: true,
+    paused: false,
+    currentDate: "2026-08-26",
+    shift,
+    attendance,
+    pulse: shiftPulse(null, shift, new Date(now), false, attendance),
+    tasks: [task],
+    carryover: [],
+    focus: "First move",
+    focusSource: "Suggested by Otto",
+  }, now);
+  const rect = (left: number, top: number, width: number, height: number) => ({
+    x: left, y: top, left, top, width, height, right: left + width, bottom: top + height, toJSON: () => ({}),
+  }) as DOMRect;
+  const originalRect = HTMLElement.prototype.getBoundingClientRect;
+  const originalInnerWidth = Object.getOwnPropertyDescriptor(window, "innerWidth");
+  const originalInnerHeight = Object.getOwnPropertyDescriptor(window, "innerHeight");
+  Object.defineProperty(window, "innerWidth", { configurable: true, value: 400 });
+  Object.defineProperty(window, "innerHeight", { configurable: true, value: 300 });
+  HTMLElement.prototype.getBoundingClientRect = function getBoundingClientRect() {
+    if (this.classList.contains("dashboard-help-tip")) return rect(0, 0, 260, 64);
+    if (this.getAttribute("aria-label") === "Next check-in details") return rect(360, 250, 20, 20);
+    return originalRect.call(this);
+  };
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => {
+      root.render(
+        <ActiveWorkdayDashboard
+          model={model}
+          tasks={[task]}
+          previousTasks={[]}
+          otherTasks={[]}
+          currentDate="2026-08-26"
+          nextCheckIn="5:00 PM"
+          nextCheckInRequired
+          onOpenTasks={noop}
+          onOpenCarryover={noop}
+          onOpenFocus={noop}
+          onOpenTask={noop}
+          onToggleTask={noop}
+        />,
+      );
+    });
+    const trigger = host.querySelector<HTMLButtonElement>('[aria-label="Next check-in details"]');
+    expect(trigger).not.toBeNull();
+    await act(async () => { trigger!.click(); });
+    const tip = document.body.querySelector<HTMLElement>(".dashboard-help-tip");
+    expect(tip?.parentElement).toBe(document.body);
+    expect(tip?.style.left).toBe("128px");
+    expect(tip?.style.top).toBe("178px");
+  } finally {
+    HTMLElement.prototype.getBoundingClientRect = originalRect;
+    if (originalInnerWidth) Object.defineProperty(window, "innerWidth", originalInnerWidth);
+    if (originalInnerHeight) Object.defineProperty(window, "innerHeight", originalInnerHeight);
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

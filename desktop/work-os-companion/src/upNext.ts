@@ -2,7 +2,8 @@ import type { TaskRow } from "./taskWorkspace";
 
 export const evidenceLabels = {
   due: "Due today.", overdue: "Past its due date.", progress: "Already in progress.",
-  priority: "Marked high priority.", plan: "In today’s plan.",
+  priority: "Marked high priority.", urgent: "Marked urgent priority.",
+  plan: "In today’s plan.",
 };
 export type Choice = { taskId: string; evidence: keyof typeof evidenceLabels };
 export function stillRelevant(task: TaskRow, choice: Choice, date: string, planned: readonly string[]) {
@@ -12,7 +13,8 @@ export function stillRelevant(task: TaskRow, choice: Choice, date: string, plann
     case "due": return due === date;
     case "overdue": return !!due && due < date;
     case "progress": return task.workflow_status === "in_progress";
-    case "priority": return ["high", "urgent"].includes(task.priority);
+    case "priority": return task.priority === "high";
+    case "urgent": return task.priority === "urgent";
     case "plan": return planned.includes(task.id) || planned.includes(task.provider_task_id);
     default: return false;
   }
