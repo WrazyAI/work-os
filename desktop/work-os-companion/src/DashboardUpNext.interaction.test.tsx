@@ -22,7 +22,8 @@ it("keeps the suggestion accessible across tabs without duplicating its task",as
   await act(async()=>root.render(<ActiveWorkdayDashboard model={model} upNext={next} tasks={tasks} previousTasks={[]} otherTasks={[]} currentDate="2026-12-15" onOpenTasks={noop} onOpenCarryover={noop} onOpenFocus={noop} onOpenTask={noop} onToggleTask={noop}/>));
   expect(host.querySelectorAll('[data-task-id="0"]')).toHaveLength(1);
   expect(host.textContent).toContain("Task 5");
-  expect(host.textContent).toContain("Showing 5 of 5 open");
+  expect(host.querySelector('[aria-selected="true"]')?.textContent).toContain("Today 6");
+  expect(host.textContent).toContain("Showing 5 of 6 open");
   const click=(label:string)=>act(()=>Array.from(host.querySelectorAll("button")).find(b=>(b.getAttribute("aria-label")||b.textContent)?.includes(label))!.click());
   await click("Yesterday");
   expect(host.textContent).toContain("Due today.");

@@ -55,6 +55,15 @@ hidden audio fails silently with no stale playback after recovery; on-screen
 status and receipts remain authoritative. Sound does not depend on visual
 animation or `prefers-reduced-motion`.
 
+Current cue scope is explicit: sounds are emitted only for task creation from
+the task composer and daily/agenda composer after provider confirmation,
+confirmed task completion, new main-window and avatar-window assistant
+interpretation replies, and recorded operation approvals or retries (including
+history approvals and avatar approvals) that record without queued, processing,
+or failed outcomes. Every other path — including recaps, reminders, system
+notifications, navigation, optimistic states, reconnects, and restored history
+— stays silent unless a cue is explicitly added to this list and tested.
+
 ## Settings as a category workspace
 
 Settings is a category workspace, not one long page. While Settings is on

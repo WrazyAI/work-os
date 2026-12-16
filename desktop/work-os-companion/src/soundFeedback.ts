@@ -176,18 +176,132 @@ export function shouldPlayRecordedOutcomeCue(outcome: RecordedOutcome, relatedRe
     && !relatedResults.some((result) => result.status === "failed" || result.status === "queued" || result.status === "processing");
 }
 
-export async function persistSoundFeedbackPreference(
-  previous: boolean,
-  next: boolean,
-  save: () => Promise<void>,
+export type SoundPreferenceResult = {
+  saved: boolean;
+  value: boolean;
+  superseded: boolean;
+};
+
+/** Serialize preference saves so rapid toggles cannot apply out of order.
+ * `update` runs immediately for each requested value; a failed save rolls back
+ * only when no newer toggle superseded it, and always to the last confirmed
+ * value rather than a stale optimistic one. */
+export function createSoundFeedbackPreferenceWriter(
+  initial: boolean,
   update: (value: boolean) => void,
+  save: (value: boolean) => Promise<void>,
 ) {
-  update(next);
-  try {
-    await save();
-    return true;
-  } catch {
-    update(previous);
-    return false;
+  let confirmed = initial;
+  let desired = initial;
+  let revision = 0;
+  let settledRevision = 0;
+  let running = false;
+  let waiters: Array<{ revision: number; resolve: (result: SoundPreferenceResult) => void }> = [];
+
+  function settle(targetRevision: number, result: SoundPreferenceResult) {
+    const remaining: typeof waiters = [];
+    for (const waiter of waiters) {
+      if (waiter.revision <= targetRevision) {
+        waiter.resolve({ ...result, superseded: waiter.revision < targetRevision || result.superseded });
+      } else remaining.push(waiter);
+    }
+    waiters = remaining;
   }
+
+  async function drain() {
+    try {
+      while (settledRevision < revision) {
+        const targetRevision = revision;
+        const value = desired;
+        settledRevision = targetRevision;
+        let saved = true;
+        try {
+          await save(value);
+          confirmed = value;
+        } catch {
+          saved = false;
+        }
+        const latest = revision === targetRevision;
+        if (!saved && latest) {
+          desired = confirmed;
+          update(confirmed);
+        }
+        settle(targetRevision, { saved, value: saved ? value : confirmed, superseded: !latest });
+      }
+    } finally {
+      running = false;
+      if (settledRevision < revision) {
+        running = true;
+        void drain();
+      }
+    }
+  }
+
+  function set(next: boolean) {
+    revision += 1;
+    const myRevision = revision;
+    desired = next;
+    update(next);
+    const result = new Promise<SoundPreferenceResult>((resolve) => {
+      waiters.push({ revision: myRevision, resolve });
+    });
+    if (!running) {
+      running = true;
+      void drain();
+    }
+    return result;
+  }
+
+  /** Adopt a stored value while no toggle is in flight. */
+  function sync(value: boolean) {
+    if (running) return false;
+    confirmed = value;
+    desired = value;
+    update(value);
+    return true;
+  }
+
+  return { set, sync };
+}
+
+export type SoundFeedbackPreferenceControllerOptions = {
+  initial: boolean;
+  update: (value: boolean) => void;
+  save: (value: boolean) => Promise<void>;
+  broadcast: (value: boolean) => void;
+  onSaved?: (value: boolean) => void;
+  onFailed?: () => void;
+};
+
+/** Coordinate the visible preference, serialized saves, and cross-window
+ * broadcasts. Superseded requests stay silent; the latest request announces
+ * the confirmed value once, including the confirmed value restored on rollback. */
+export function createSoundFeedbackPreferenceController(options: SoundFeedbackPreferenceControllerOptions) {
+  const writer = createSoundFeedbackPreferenceWriter(options.initial, options.update, options.save);
+  let announced = options.initial;
+
+  function announce(value: boolean) {
+    if (announced === value) return;
+    announced = value;
+    options.broadcast(value);
+  }
+
+  async function toggle(next: boolean) {
+    const result = await writer.set(next);
+    if (result.superseded) return;
+    if (!result.saved) {
+      options.onFailed?.();
+      announce(result.value);
+      return;
+    }
+    announce(result.value);
+    options.onSaved?.(result.value);
+  }
+
+  function sync(value: boolean) {
+    if (!writer.sync(value)) return;
+    announced = value;
+  }
+
+  return { toggle, sync };
 }

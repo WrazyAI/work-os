@@ -218,8 +218,9 @@ export function previewRows(tasks: TaskRow[], liftedId: string | null) {
 }
 
 function QueueCount({ tasks, total, liftedId }: { tasks: TaskRow[]; total: number; liftedId: string | null }) {
-  const lifted = liftedId && tasks.some(task => !task.completed && task.id === liftedId);
-  return <span className="work-queue-showing">Showing {previewRows(tasks, liftedId).length} of {lifted ? total - 1 : total} open</span>;
+  // The selected tab's total is independent of Up next. Only the visible queue
+  // rows leave out the lifted task, so the footer still matches the tab count.
+  return <span className="work-queue-showing">Showing {previewRows(tasks, liftedId).length} of {total} open</span>;
 }
 
 function UpNextRow({ actions, currentDate, busy, taskFlight, onOpenTask, onToggleTask, hasTasks }: Omit<Parameters<typeof DashboardTaskRow>[0], "task"> & { hasTasks: boolean }) {

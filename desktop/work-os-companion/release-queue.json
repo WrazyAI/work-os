@@ -987,6 +987,13 @@
       "summary": "Insights leads with completed tasks, plan progress and deadlines, with an interactive chart for exploring each day.",
       "verification": "PR #327, ledger f4d88bd9-f578-4bac-8dfe-ce1e4604ace4. 89 focused tests, desktop static contract, Work OS typecheck and companion build passed. Rendered at 320/390/1000/1440px with keyboard and reduced motion. Full companion 2376 passed, one unrelated date-sensitive payroll failure; TestSprite credential expired.",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-optional-sound-feedback",
+      "type": "feature",
+      "summary": "Optional device-local sounds play quietly for confirmed tasks, approvals, and new assistant replies. Sound feedback is off by default, with a Settings toggle and preview.",
+      "verification": "PR #325 CI passed; focused sound, vault, settings and interaction tests passed; main CI green at 7c7f18a4. Real native audio playback and the live approval/task flow were not manually verified.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

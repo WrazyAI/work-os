@@ -8,6 +8,7 @@ const reasons = {
   due: "Due today.",
   overdue: "Past its due date.",
   priority: "Marked high priority.",
+  urgent: "Marked urgent priority.",
 };
 type Evidence = keyof typeof reasons;
 type Candidate = { taskId: string; title: string; evidence: Evidence[]; due: string; priority: number };
@@ -31,7 +32,8 @@ export function shortlist(input: DayInput): Candidate[] {
     if (due === input.date) evidence.push("due");
     else if (due < input.date) evidence.push("overdue");
     const priority = ["urgent", "high", "medium", "low"].indexOf(String(task.priority));
-    if (priority === 0 || priority === 1) evidence.push("priority");
+    if (priority === 0) evidence.push("urgent");
+    else if (priority === 1) evidence.push("priority");
     if (evidence.length && typeof task.title === "string" && task.title.trim()) {
       candidates.push({ taskId: id, title: task.title.slice(0, 200), evidence, due, priority: priority < 0 ? 4 : priority });
     }
