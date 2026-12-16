@@ -233,10 +233,17 @@ export default function AdminPreview() {
     setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 }));
     setOttoOpen(true);
   };
-  const prototype = useOverviewPreview(params, (next, target) => {
+  function navigate(next: AdminSection, target?: AdminSectionFocus) {
+    // The preview has no connected session. Re-prime the seeded reads before
+    // entering another section, even after a long pause on the Overview.
+    if (prototype?.snapshot && next !== section) {
+      seedAdminFixtures(queryClient, state);
+      seedOverviewRecords(queryClient, prototype.snapshot);
+    }
     setSection(next);
     setFocus(target ?? {});
-  }, openRecaps);
+  }
+  const prototype = useOverviewPreview(params, navigate, openRecaps);
   const previewActive = Boolean(prototype);
   const previousSection = useRef(section);
   useEffect(() => {
@@ -278,8 +285,7 @@ export default function AdminPreview() {
       },
       onRetry: prototype?.refresh ?? (() => undefined),
       onNavigate: (next, nextFocus) => {
-        setSection(next);
-        setFocus(nextFocus ?? {});
+        navigate(next, nextFocus);
         setNotificationsOpen(false);
       },
     },
@@ -317,7 +323,7 @@ export default function AdminPreview() {
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
-        onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
+        onNavigate={navigate}
         onSwitchToEmployee={prototype ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
@@ -359,8 +365,7 @@ export default function AdminPreview() {
           onOpenRecord={(url) => {
             const target = parseAdminRecordHref(url);
             if (!target) return;
-            setSection(target.section);
-            setFocus(target.focus);
+            navigate(target.section, target.focus);
             setOttoOpen(false);
           }}
           transcriptionEnabled

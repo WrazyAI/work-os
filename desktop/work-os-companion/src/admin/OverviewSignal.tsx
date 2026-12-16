@@ -1,4 +1,4 @@
-import { useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, Minus, Users } from "lucide-react";
 import { StackedTimeBars } from "./charts";
 import { attendanceLabel, attendanceTone, formatMinutes, relativeTime, shortDate } from "./data";
@@ -675,7 +675,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
           <div className="ovp-module-head">
             <div>
               <h3 id="ovp-signal-people-title">Today, by person</h3>
-              <p>The six most active records, with status and today's counts.</p>
+              <p>The six most active records, with status and today&apos;s counts.</p>
             </div>
             <button type="button" className="ovp-text-action" onClick={() => onOpenSection("people")}>Open People <ArrowRight size={13} aria-hidden /></button>
           </div>
@@ -722,7 +722,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
       <Sources data={model.data} />
 
       <p className="ovp-footnote">
-        Observed time and evidence are context, not a score. Recaps count generated intervals; reviews count the employee's confirmations and corrections.
+        Observed time and evidence are context, not a score. Recaps count generated intervals; reviews count the employee&apos;s confirmations and corrections.
         <span> Evidence counts rows, not minutes. Session time is clock-in to clock-out minus pauses.</span>
       </p>
     </div>
