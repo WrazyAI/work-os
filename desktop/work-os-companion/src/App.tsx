@@ -75,7 +75,7 @@ import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
 import { COMPANION_VISIBILITY_EVENT, ottoVisibilityMenuItem, shouldApplyVisibilityPoll } from "./ottoVisibility";
 import { retryWorktivityConfirmation, runWorktivityControl, type WorktivityControlAction, type WorktivityControlPhase } from "./worktivityControl";
 import { MemoryModal } from "./MemorySettings";
-import { createSoundFeedbackPreferenceWriter, shouldPlayRecordedOutcomeCue, shouldPlayTaskCreationCue, useSoundFeedback } from "./soundFeedback";
+import { createSoundFeedbackPreferenceController, shouldPlayRecordedOutcomeCue, shouldPlayTaskCreationCue, useSoundFeedback } from "./soundFeedback";
 import { SettingsContent } from "./SettingsContent";
 import { SettingsSidebar } from "./SettingsSidebar";
 import { useSettingsNavigation } from "./settingsNavigation";
@@ -467,17 +467,22 @@ export default function App() {
   const [autoStart, setAutoStart] = useState(false);
   const [soundFeedbackEnabled, setSoundFeedbackEnabled] = useState(false);
   const soundFeedback = useSoundFeedback(soundFeedbackEnabled);
-  const soundPreferenceWriter = useMemo(() => createSoundFeedbackPreferenceWriter(
-    false,
-    (value) => { setSoundFeedbackEnabled(value); soundFeedback.setEnabled(value); },
-    (value) => secureState.saveSettings({ apiBase: apiBaseRef.current, soundFeedbackEnabled: value }),
-  ), [soundFeedback]);
   const showError = useCallback((value: unknown, fallback = "Something went wrong.", title?: string) => {
     const message = errorMessage(value, fallback);
     setError(message);
     notifications.error(message, title);
     return message;
   }, [notifications]);
+  const soundFeedbackUiRef = useRef({ notifications, showError });
+  soundFeedbackUiRef.current = { notifications, showError };
+  const soundPreferenceController = useMemo(() => createSoundFeedbackPreferenceController({
+    initial: false,
+    update: (value) => { setSoundFeedbackEnabled(value); soundFeedback.setEnabled(value); },
+    save: (value) => secureState.saveSettings({ apiBase: apiBaseRef.current, soundFeedbackEnabled: value }),
+    broadcast: (value) => { void emit("work-os://sound-feedback-setting", { enabled: value }); },
+    onSaved: (value) => { soundFeedbackUiRef.current.notifications.success(value ? "Sound feedback is on." : "Sound feedback is off.", "Sound setting saved"); },
+    onFailed: () => { soundFeedbackUiRef.current.showError("Sound feedback could not be saved.", "Sound feedback could not be saved.", "Setting not saved"); },
+  }), [soundFeedback]);
   const {
     updateFlow,
     updateRowSummary,
@@ -2850,7 +2855,7 @@ export default function App() {
       diagnostics.warn("auth.session.dropped", "This device's stored session is no longer usable", { reason: stored.reason });
       await secureState.clearSession().catch(() => undefined);
     }
-    setSession(current); setQueueCount(queue.length); setQueueAttentionCount(queue.filter((item) => item.status === "needs_attention").length); setApiBase(settings.apiBase); setAutoStart(enabled); setAutoCheckUpdates(settings.autoCheckUpdates); setUpdateChannel(settings.updateChannel); setVoiceHotkeyEnabled(settings.voiceHotkey); soundPreferenceWriter.sync(settings.soundFeedbackEnabled);
+    setSession(current); setQueueCount(queue.length); setQueueAttentionCount(queue.filter((item) => item.status === "needs_attention").length); setApiBase(settings.apiBase); setAutoStart(enabled); setAutoCheckUpdates(settings.autoCheckUpdates); setUpdateChannel(settings.updateChannel); setVoiceHotkeyEnabled(settings.voiceHotkey); soundPreferenceController.sync(settings.soundFeedbackEnabled);
     if (!mainWindowRevealedRef.current) {
       mainWindowRevealedRef.current = true;
       if (isTauri()) {
@@ -2872,7 +2877,7 @@ export default function App() {
       launchUpdateCheckRef.current = true;
       void checkForUpdates({ silent: true, channel: settings.updateChannel });
     }
-  }, [queryClient, refresh, showError, soundPreferenceWriter]);
+  }, [queryClient, refresh, showError, soundPreferenceController]);
 
   // Declared before the boot effect so the first gate attempt opens the real
   // vault, never the placeholder above.
@@ -3824,16 +3829,9 @@ export default function App() {
   }
 
   async function toggleSoundFeedback(enabled: boolean) {
-    const pending = soundPreferenceWriter.set(enabled);
+    const pending = soundPreferenceController.toggle(enabled);
     if (enabled) void soundFeedback.unlockFromGesture();
-    const result = await pending;
-    if (result.superseded) return;
-    if (!result.saved) {
-      showError("Sound feedback could not be saved.", "Sound feedback could not be saved.", "Setting not saved");
-      return;
-    }
-    void emit("work-os://sound-feedback-setting", { enabled: result.value });
-    notifications.success(result.value ? "Sound feedback is on." : "Sound feedback is off.", "Sound setting saved");
+    await pending;
   }
 
   async function previewSoundFeedback() {

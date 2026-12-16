@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  createSoundFeedbackPreferenceController,
   createSoundFeedbackPreferenceWriter,
   createSoundFeedbackService,
   shouldPlayRecordedOutcomeCue,
@@ -206,6 +207,73 @@ describe("Companion sound feedback", () => {
     gates[1]!.reject(new Error("Stronghold unavailable"));
     expect(await second).toEqual({ saved: false, value: true, superseded: false });
     expect(updates).toEqual([true, false, true]);
+  });
+
+  it("broadcasts the rolled-back confirmed value when a superseded save succeeds and the latest fails", async () => {
+    const updates: boolean[] = [];
+    const broadcasts: boolean[] = [];
+    const saved: boolean[] = [];
+    const failures: number[] = [];
+    const gates = [deferred(), deferred()];
+    const saves: boolean[] = [];
+    const controller = createSoundFeedbackPreferenceController({
+      initial: false,
+      update: (value) => { updates.push(value); },
+      save: (value) => { saves.push(value); return gates[saves.length - 1]!.promise; },
+      broadcast: (value) => { broadcasts.push(value); },
+      onSaved: (value) => { saved.push(value); },
+      onFailed: () => { failures.push(1); },
+    });
+
+    const first = controller.toggle(true);
+    const second = controller.toggle(false);
+    expect(updates).toEqual([true, false]);
+    expect(saves).toEqual([true]);
+
+    gates[0]!.resolve();
+    await first;
+    expect(broadcasts).toEqual([]);
+    expect(saved).toEqual([]);
+    expect(failures).toEqual([]);
+    expect(saves).toEqual([true, false]);
+
+    gates[1]!.reject(new Error("Stronghold unavailable"));
+    await second;
+    expect(updates).toEqual([true, false, true]);
+    expect(failures).toEqual([1]);
+    expect(saved).toEqual([]);
+    expect(broadcasts).toEqual([true]);
+  });
+
+  it("broadcasts only changed confirmed values", async () => {
+    const updates: boolean[] = [];
+    const broadcasts: boolean[] = [];
+    const saved: boolean[] = [];
+    const failures: number[] = [];
+    const gates = [deferred(), deferred()];
+    const saves: boolean[] = [];
+    const controller = createSoundFeedbackPreferenceController({
+      initial: false,
+      update: (value) => { updates.push(value); },
+      save: (value) => { saves.push(value); return gates[saves.length - 1]!.promise; },
+      broadcast: (value) => { broadcasts.push(value); },
+      onSaved: (value) => { saved.push(value); },
+      onFailed: () => { failures.push(1); },
+    });
+
+    const first = controller.toggle(true);
+    gates[0]!.resolve();
+    await first;
+    expect(broadcasts).toEqual([true]);
+    expect(saved).toEqual([true]);
+
+    const second = controller.toggle(false);
+    gates[1]!.reject(new Error("Stronghold unavailable"));
+    await second;
+    expect(updates).toEqual([true, false, true]);
+    expect(broadcasts).toEqual([true]);
+    expect(saved).toEqual([true]);
+    expect(failures).toEqual([1]);
   });
 
   it("defaults the preference off when no native settings store is present", async () => {

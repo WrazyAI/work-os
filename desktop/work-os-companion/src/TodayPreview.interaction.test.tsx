@@ -80,3 +80,24 @@ it("keeps the metric dialog open after reopening and returns focus to Close", as
     host.remove();
   }
 });
+
+it("dismisses on backdrop click and restores focus to the queue when the opener was not retained", async () => {
+  const { host, root } = await renderPreview();
+  try {
+    const trigger = host.querySelector<HTMLButtonElement>('button[aria-label*="open today"]');
+    expect(trigger).not.toBeNull();
+    expect(document.activeElement).toBe(document.body);
+    await act(async () => { trigger!.click(); });
+    expect(document.querySelector('[role="dialog"]')).not.toBeNull();
+    const backdrop = document.querySelector<HTMLElement>(".preview-metric-backdrop");
+    expect(backdrop).not.toBeNull();
+    await act(async () => {
+      backdrop!.dispatchEvent(new MouseEvent("mousedown", { bubbles: true, cancelable: true }));
+    });
+    expect(document.querySelector('[role="dialog"]')).toBeNull();
+    expect(document.activeElement).toBe(host.querySelector(".work-queue-tabs .active"));
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

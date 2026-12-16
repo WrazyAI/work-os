@@ -254,11 +254,54 @@ export function createSoundFeedbackPreferenceWriter(
 
   /** Adopt a stored value while no toggle is in flight. */
   function sync(value: boolean) {
-    if (running) return;
+    if (running) return false;
     confirmed = value;
     desired = value;
     update(value);
+    return true;
   }
 
   return { set, sync };
+}
+
+export type SoundFeedbackPreferenceControllerOptions = {
+  initial: boolean;
+  update: (value: boolean) => void;
+  save: (value: boolean) => Promise<void>;
+  broadcast: (value: boolean) => void;
+  onSaved?: (value: boolean) => void;
+  onFailed?: () => void;
+};
+
+/** Coordinate the visible preference, serialized saves, and cross-window
+ * broadcasts. Superseded requests stay silent; the latest request announces
+ * the confirmed value once, including the confirmed value restored on rollback. */
+export function createSoundFeedbackPreferenceController(options: SoundFeedbackPreferenceControllerOptions) {
+  const writer = createSoundFeedbackPreferenceWriter(options.initial, options.update, options.save);
+  let announced = options.initial;
+
+  function announce(value: boolean) {
+    if (announced === value) return;
+    announced = value;
+    options.broadcast(value);
+  }
+
+  async function toggle(next: boolean) {
+    const result = await writer.set(next);
+    if (result.superseded) return;
+    if (!result.saved) {
+      options.onFailed?.();
+      announce(result.value);
+      return;
+    }
+    announce(result.value);
+    options.onSaved?.(result.value);
+  }
+
+  function sync(value: boolean) {
+    if (!writer.sync(value)) return;
+    announced = value;
+  }
+
+  return { toggle, sync };
 }

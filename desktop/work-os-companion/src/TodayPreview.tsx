@@ -124,7 +124,11 @@ function PreviewMetricPanel({ title, tasks, onClose, onReopen }: {
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useEffect(() => {
-    restoreFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const active = document.activeElement;
+    restoreFocus.current = active instanceof HTMLElement
+      && active !== document.body && active !== document.documentElement
+      && active.matches('button, a[href], input, select, textarea, summary, [tabindex]:not([tabindex="-1"])')
+      ? active : null;
     closeButton.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") { event.preventDefault(); onCloseRef.current(); return; }
