@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, ChevronRight, Fingerprint, Gauge, Inbox, Layers, MessageSquareText, Target } from "lucide-react";
+import { CalendarDays, ChevronRight, Fingerprint, Gauge, Inbox, Layers, MessageSquareText, Target } from "lucide-react";
 import { apiRequest } from "./api";
 import { formatWorkOsDate, formatWorkOsDateTime } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
-import { Empty, PageIntro } from "./SharedUi";
+import { Empty } from "./SharedUi";
+import { OutcomeReview, comparablePeriod } from "./OutcomeReview";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
-import { consistencyChips, durationLabel, flowBreakdown, heatmapCells, insightRangeSummary, insightSeries, minutesLabel, onTimeRate, periodDeltas, updateKindBreakdown } from "./insights";
+import { consistencyChips, durationLabel, flowBreakdown, heatmapCells, insightRangeSummary, insightSeries, onTimeRate, periodDeltas, updateKindBreakdown } from "./insights";
 import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapGrid, KpiCard, PlanReliability, TrackedBars, TrendChart, UpdateKindChart, type ReliabilityRow } from "./InsightCharts";
 import { ScrollFadeRegion } from "./ScrollFadeRegion";
 import { InsightsSkeleton } from "./LoadingUi";
@@ -22,7 +23,6 @@ const sentence = (value: string) => value.replaceAll("_", " ").replace(/^./, (ch
 export function PersonalInsights({ data, loading, range, onRange, onOpenToday, onReference, onCorrect }: { data: InsightsData | null; loading: boolean; range: "day" | "7d" | "30d"; onRange: (value: "day" | "7d" | "30d") => void; onOpenToday: () => void; onReference: (reference: InsightDay["references"][number]) => void; onCorrect: (quality: NonNullable<InsightDay["sessionQuality"]>, date: string) => void }) {
   const notifications = useNotifications();
   const [synthesis, setSynthesis] = useState<InsightSynthesisState | null>(null);
-  const liveInsights = new URLSearchParams(window.location.search).has("liveinsights");
   const synthesize = () => {
     if (!data || synthesis?.status === "loading") return;
     setSynthesis({ status: "loading" });
@@ -68,7 +68,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
   const deltas = useMemo(() => (data ? periodDeltas(data.totals, data.comparison?.totals) : []), [data]);
   // Comparison pills only render when the response actually carries an equal
   // earlier period; a missing comparison must never read as a drop against zero.
-  const comparisonAvailable = Boolean(data?.comparison?.days?.length);
+  const comparisonAvailable = Boolean(data && comparablePeriod(data));
   const pillFor = (key: string) => (comparisonAvailable ? deltas.find((stat) => stat.key === key) ?? null : null);
   const hasRecord = !!data?.days.some((day) =>
     day.observedSeconds > 0 ||
@@ -90,10 +90,8 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
   const pauseShare = observedTotal + pausedTotal > 0 ? Math.round((pausedTotal / (observedTotal + pausedTotal)) * 100) : null;
   const githubSource = data?.evidenceSources?.find((source) => source.provider === "github") ?? null;
   const carryOverCount = rangeSummary?.closingCarryOver ?? 0;
-  const overdueCount = rangeSummary?.closingOverdue ?? 0;
   const dayCount = data?.days.length ?? 0;
   const recordedDays = rangeSummary?.recordedDays ?? 0;
-  const plannedDays = data ? data.days.filter((day) => day.planStatus === "confirmed" || day.planStatus === "closed").length : 0;
   const daysWithUpdate = data?.consistency?.daysWithUpdate ?? (data ? data.days.filter((day) => Number(day.updates ?? 0) > 0).length : 0);
   const ratio = (part: number, of: number) => (of > 0 ? Math.round((part / of) * 100) : null);
   const reliabilityRows: ReliabilityRow[] = [
@@ -116,30 +114,19 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
     : null;
   // The rate's own delta in percentage points; the raw completed count can
   // rise while the rate falls, so the pill must never use the count.
-  const commitmentPill = rangeSummary?.commitmentRate != null && rangeSummary.commitmentRateDelta != null
+  const commitmentPill = comparisonAvailable && rangeSummary?.commitmentRate != null && rangeSummary.commitmentRateDelta != null
     ? { key: "commitment-rate", label: "Commitment rate", current: rangeSummary.commitmentRate, previous: rangeSummary.commitmentRate - rangeSummary.commitmentRateDelta, delta: rangeSummary.commitmentRateDelta, unit: "percent" as const, goodDirection: true }
     : null;
   const hasUpdateChart = updateSlices.some((slice) => slice.value > 0);
 
   return <main className="page insights-page">
     <div className="insights-heading">
-      <PageIntro eyebrow="Personal insights" title="Your work, without the noise." body="Outcomes, plan reliability, updates, evidence, and Worktivity context stay separate so the story is useful without becoming a score." />
-      <div className="range-switch" aria-label="Insight range">{(["day", "7d", "30d"] as const).map((value) => <button className={range === value ? "active" : ""} key={value} aria-pressed={range === value} onClick={() => onRange(value)}>{value === "day" ? "Today" : value}</button>)}</div>
+      <h2>{data ? data.from === data.through ? formatWorkOsDate(data.through) : `${formatWorkOsDate(data.from)} – ${formatWorkOsDate(data.through)}` : "Your progress"}</h2>
+      <div className="range-switch" role="group" aria-label="Insight range">{(["day", "7d", "30d"] as const).map((value) => <button type="button" className={range === value ? "active" : ""} key={value} aria-pressed={range === value} onClick={() => onRange(value)}>{value === "day" ? "Today" : value === "7d" ? "7 days" : "30 days"}</button>)}</div>
     </div>
 
     {loading && !data ? <section className="panel"><InsightsSkeleton /></section> : data ? <>
-      <div className="insight-summary" aria-label="Range and sources">
-        <strong>{formatWorkOsDate(data.from)} → {formatWorkOsDate(data.through)}</strong>
-        {data.totals.planned > 0
-          ? <span>{data.totals.plannedCompleted} of {data.totals.planned} planned commitments landed</span>
-          : <span>No planned commitments were recorded in this range</span>}
-        <span className="insight-summary-status">
-          {data.freshness.stale
-            ? <em className="stale">Task record stale{staleAt ? " · " + formatWorkOsDateTime(staleAt) : ""}</em>
-            : <em>Tasks updated {data.freshness.niftySyncedAt ? formatWorkOsDateTime(data.freshness.niftySyncedAt) : "—"}</em>}
-          <em>Worktivity {data.freshness.worktivityObservedAt ? "observed " + formatWorkOsDateTime(data.freshness.worktivityObservedAt) : "not observed"}</em>
-        </span>
-      </div>
+      {data.freshness.stale && <p className="outcome-stale" role="status">Task sync delayed{staleAt ? " · " + formatWorkOsDateTime(staleAt) : ""}</p>}
 
       {!hasRecord ? <section className="panel insight-empty-state" aria-labelledby="insights-empty-title">
         <div>
@@ -148,6 +135,10 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         </div>
         <button type="button" className="primary" onClick={onOpenToday}>Open today</button>
       </section> : <>
+      <OutcomeReview key={`${data.from}:${data.through}`} data={data} onReference={onReference} />
+      {data.brief.nextFocus[0] && <div className="outcome-next"><div><strong>Next focus</strong><p>{data.brief.nextFocus[0]}</p></div><button type="button" onClick={onOpenToday}>Open My Day <ChevronRight size={16}/></button></div>}
+      <details className="outcome-section">
+      <summary>Compare results <small>Plan, deadlines and updates</small><ChevronRight size={17}/></summary>
       <div className="insight-kpi-strip" aria-label={`Key measurements for ${rangeLabel}`}>
         <KpiCard label="Outcomes completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} spark={series.map((point) => point.outcomes)} sparkLabel={`Completed outcomes per day for ${rangeLabel}`} />
         <KpiCard label="Commitment rate" value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"} delta={commitmentPill} detail={rangeSummary?.commitmentRate != null ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned` : "No planned commitments in this range"} />
@@ -155,16 +146,12 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         <KpiCard label="Observed context" value={durationLabel(data.totals.observedSeconds)} delta={pillFor("observedMinutes")} spark={series.map((point) => point.observedMinutes)} sparkLabel={`Observed minutes per day for ${rangeLabel}`} />
         <KpiCard label="Closing carry-over" value={String(carryOverCount)} delta={carryOverDelta} attention={carryOverCount > 0} detail={carryOverCount > 0 ? "Still open at the close" : "Nothing carried at the close"} />
       </div>
-      <InsightSynthesisCard state={synthesis} onSynthesize={synthesize} />
-
-      <section className="panel insight-primary-chart">
+      {series.length >= 2 && <section className="panel insight-primary-chart">
         <div className="card-title"><span><Gauge size={17} /> {range === "7d" ? "Weekly rhythm" : "Workday trend"}</span><small>{range === "7d" ? "Daily outcomes with planned-commitment completion" : "Observed time and planned commitments · separate scales"}</small></div>
-        {range === "7d" && series.length
+        {range === "7d"
           ? <DailyRhythmStrip points={series} rangeLabel={rangeLabel} />
-          : series.length >= 2
-            ? <TrendChart points={series} rangeLabel={rangeLabel} />
-            : <p className="insight-empty-note">A trend needs at least two recorded days. Switch to 7 days or 30 days for comparison.</p>}
-      </section>
+          : <TrendChart points={series} rangeLabel={rangeLabel} />}
+      </section>}
 
       <div className="insight-band">
         <section className="panel insight-reliability">
@@ -178,17 +165,9 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         </section>
       </div>
 
-      <div className="insight-band insight-band-second">
-        <section className="panel insight-attention-panel">
-          <div className="card-title"><span><AlertTriangle size={17} /> Needs attention</span><small>Closing state, not accumulated snapshots</small></div>
-          <div className="insight-attention-list">
-            <p className={carryOverCount > 0 ? "active amber" : undefined}><strong>{carryOverCount}</strong><span>carried items still open at the end of the range</span></p>
-            <p className={overdueCount > 0 ? "active" : undefined}><strong>{overdueCount}</strong><span>overdue items in the latest day</span></p>
-            <p className={blockedTotal > 0 ? "active amber" : undefined}><strong>{blockedTotal}</strong><span>blocker{blockedTotal === 1 ? "" : "s"} raised through recorded updates</span></p>
-            {data.consistency && data.consistency.daysWithUpdate === 0 ? <p className="attention-copy"><span>No substantive updates were recorded in this range.</span></p> : null}
-            {data.brief.nextFocus[0] ? <p className="attention-next"><span>Next focus</span><b>{data.brief.nextFocus[0]}</b></p> : null}
-          </div>
-        </section>
+      </details>
+      <details className="outcome-section">
+      <summary>Work rhythm &amp; evidence <small>{data.totals.updates} updates · {durationLabel(observedTotal)} observed</small><ChevronRight size={17}/></summary>
         <section className="panel insight-rhythm">
           <div className="card-title"><span><CalendarDays size={17} /> Work rhythm</span><small>{pauseShare === null ? "Goals, updates, outcomes, and closing streak" : "Paused share " + pauseShare + "% of observed+paused time"}</small></div>
           <div className="insight-rhythm-layout">
@@ -198,8 +177,6 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
             </div>
           </div>
         </section>
-      </div>
-
       <div className={`insight-band insight-band-evidence${hasUpdateChart ? "" : " insight-band-single"}`}>
         <section className="panel insight-evidence-context">
           <div className="card-title"><span><Fingerprint size={17} /> Evidence &amp; context</span><small>Source health and neutral activity context</small></div>
@@ -232,6 +209,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         </section> : null}
       </div>
 
+      </details>
       <details className="panel insight-detail-disclosure">
         <summary><span>View daily breakdown</span><small>Exact values, linked records, and provenance</small><ChevronRight size={16} /></summary>
         <div className="insight-detail-body">
@@ -270,7 +248,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
         </div>
       </details>
 
-      <p className="insight-disclaimer">These are descriptive personal signals, not a performance score. Idle activity is never labeled productivity, and activity context never proves task completion.</p>
+      <InsightSynthesisCard state={synthesis} onSynthesize={synthesize} />
       </>}
     </> : <section className="panel"><Empty title="Insights unavailable" body="Refresh to retry the personal insights record." /></section>}
   </main>;

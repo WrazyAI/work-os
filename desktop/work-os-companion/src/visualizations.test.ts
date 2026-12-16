@@ -898,7 +898,8 @@ describe("operational visualizations", () => {
     expect(insightsView).toContain('className="insight-kpi-strip"');
     expect(insightsView).toContain("<PlanReliability rows={reliabilityRows} />");
     expect(insightsView).toContain("<FlowStages slices={flow}");
-    expect(insightsView).toContain("Your work, without the noise.");
+    expect(insightsView.indexOf("<OutcomeReview ")).toBeGreaterThan(0);
+    expect(insightsView.indexOf("<OutcomeReview ")).toBeLessThan(insightsView.indexOf("<KpiCard "));
     expect(insightsView).toContain("Closing carry-over");
     expect(insightsView).toContain('className="panel insight-detail-disclosure"');
     expect(insightsView).toContain('range === "30d" ? <div className="split-chart"><HeatmapGrid');

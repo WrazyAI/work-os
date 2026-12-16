@@ -16,8 +16,21 @@
 
 ## Employee Insights
 
-The employee Insights dashboard (companion first, replicated in the web
-workspace) leads with the record itself:
+The companion opens with completed tasks, the change from a complete matching
+prior period, and a selectable daily chart. Keep the total stable while a day
+is selected. Click, arrow keys, Home/End and previous/next controls expose the
+day's exact counts, focus and linked records. Links are context, not a list of
+verified completions. A single day needs no trend chart.
+
+Beside the chart show planned work finished, on-time counts only for dated
+completions, and closing overdue and carry-over counts. Never add overlapping
+counts or turn blocker reports into unresolved blockers. Keep time and tool
+usage separate. On narrow windows stack the reading before the supporting
+details. Animate the bars and plan ring once per range, not on each selection;
+respect reduced motion.
+
+The companion's expandable comparisons and evidence sections retain the
+detailed record, which the web workspace presents directly:
 
 - A five-tile KPI strip: label, exact value, an equal-earlier-period pill only
   when the response actually carries a comparison (never a drop against zero),

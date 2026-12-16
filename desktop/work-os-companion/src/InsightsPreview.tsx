@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
 import { PersonalInsights } from "./InsightsView";
+import SidebarNav from "./SidebarNav";
 import type { DayData, InsightDay, InsightsData } from "./types";
 
 type Range = "day" | "7d" | "30d";
@@ -53,6 +54,7 @@ function zeroTotals(totals: InsightsData["totals"]): InsightsData["totals"] {
  * deep-links a state for screenshots and automated checks. */
 export default function InsightsPreview() {
   const params = new URLSearchParams(window.location.search);
+  const [stale] = useState(() => params.has("stale"));
   const initialRange = RANGES.find((value) => value === params.get("range")) ?? "7d";
   const initialstate: PreviewState = params.get("state") === "empty" ? "empty" : "dense";
   const [range, setRange] = useState<Range>(initialRange);
@@ -65,10 +67,18 @@ export default function InsightsPreview() {
       emptyTasks: state === "empty",
       emptyEvidence: state === "empty",
     }) as DayData;
-    const fixture = insightsFixture(day, range);
-    if (state !== "empty") return fixture;
+    const fixture = insightsFixture({
+      ...day,
+      tasks: day.tasks.map((task, index) => ({ ...task, completed: index < 2 })),
+    }, range);
+    if (state !== "empty") return stale ? fixture : {
+      ...fixture,
+      brief: { ...fixture.brief, nextFocus: ["Follow up on the remaining task in today’s plan."] },
+      freshness: { ...fixture.freshness, stale: false, niftySyncedAt: new Date().toISOString(), error: null },
+    };
     return {
       ...fixture,
+      freshness: { ...fixture.freshness, stale: false, error: null },
       days: fixture.days.map(zeroDay),
       totals: zeroTotals(fixture.totals),
       updateKinds: { progress: 0, starting: 0, completionClaim: 0, blocked: 0, priorityChange: 0, unplannedWork: 0 },
@@ -79,21 +89,19 @@ export default function InsightsPreview() {
         ? { ...fixture.comparison, days: fixture.comparison.days.map(zeroDay), totals: zeroTotals(fixture.comparison.totals) }
         : fixture.comparison,
     };
-  }, [range, state]);
+  }, [range, state, stale]);
   return <div className="workspace preview-workspace">
+    <SidebarNav activeView="insights" initiallyCollapsed onNavigate={() => undefined} onNewChat={() => undefined} />
     <div className="stage">
       <header className="masthead">
-        <div><p>Preview</p><h1>Employee insights</h1></div>
-        <div className="mast-actions">
-          <div className="range-switch" aria-label="Preview range">
-            {RANGES.map((value) => <button key={value} type="button" className={range === value ? "active" : ""} aria-pressed={range === value} onClick={() => setRange(value)}>{value === "day" ? "Today" : value}</button>)}
-          </div>
+        <div><p>Sample data</p><h1>Insights</h1></div>
+        {params.has("controls") && <div className="mast-actions">
           <div className="range-switch" aria-label="Preview record state">
             {(["dense", "empty"] as const).map((value) => <button key={value} type="button" className={state === value ? "active" : ""} aria-pressed={state === value} onClick={() => setState(value)}>{value === "dense" ? "Dense" : "Empty"}</button>)}
           </div>
-        </div>
+        </div>}
       </header>
-      <PersonalInsights data={data} loading={false} range={range} onRange={setRange} onOpenToday={() => undefined} onReference={() => undefined} onCorrect={() => undefined} />
+      <PersonalInsights key={range + state} data={params.has("loading") || params.has("error") ? null : data} loading={params.has("loading")} range={range} onRange={setRange} onOpenToday={() => window.location.assign("?preview-today&preview-state=active")} onReference={ref => window.location.assign(ref.type === "task" ? "?preview-tasks&scenario=details" : "?preview-today")} onCorrect={() => undefined} />
     </div>
   </div>;
 }
