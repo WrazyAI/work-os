@@ -3,14 +3,13 @@ import { filterFinderTasks } from "./taskFinderFilters";
 import type { TaskFinderSource } from "./workOsQueries";
 import SidebarNav from "./SidebarNav";
 import { ProgressComposer, TasksWorkspace } from "./App";
-import { TaskComposerModal, TaskDetailsModal, TaskEditModal, TaskRemovalConfirmation, TaskCarryOverFlyout } from "./taskSurfaces";
+import { TaskComposerModal, TaskDetailsModal, TaskEditModal, TaskRemovalConfirmation, toggleAssigneeIds } from "./taskSurfaces";
 import { TaskEvidenceDialog, type TaskEvidenceDialogPhase } from "./CompletionEvidence";
 import { TaskSelectionCard } from "./TaskSelectionCard";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { DEFAULT_TASK_SORT, suggestDailyGoal, taskKind, unfinishedBefore, type TaskRow, type TaskSort } from "./taskWorkspace";
 import { taskDueDateSeed } from "./taskActions";
 import type { DailyPlan } from "./types";
-import { formatWorkOsDate } from "./dateFormat";
 import { TaskDateNavigator } from "./TaskDateNavigator";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 
@@ -19,6 +18,9 @@ const PREVIEW_PEOPLE = [
   { id: "person-1", displayName: "Dana Whitfield", email: "dana@example.com" },
   { id: "person-2", displayName: "Alex Rivera", email: "alex@example.com" },
   { id: "person-3", displayName: "Priya Raman", email: null },
+  { id: "person-4", displayName: "Sofia Diaz", email: null },
+  { id: "person-5", displayName: "Owen Hill", email: null },
+  { id: "person-6", displayName: "Eli Martin", email: null },
 ];
 const previewPeople = (ids: string[]) => ids.flatMap((id) => {
   const person = PREVIEW_PEOPLE.find((candidate) => candidate.id === id);
@@ -214,6 +216,7 @@ export default function TasksPreview() {
   })) : [];
   const [previewRows, setPreviewRows] = useState<TaskRow[]>(() => [
     ...tasks, ...(many ? manyTasks : []),
+    { id: "brief", title: "Consolidate client feedback", description: "Group the notes from last week’s walkthrough.", provider_created_at: "2026-08-17T11:00:00Z", workflow_status: "in_progress", completed: false, provider: "local", assigned_by_person_id: "person-1", assignee_person_ids: ["person-1"] },
     ...(finderMode === "dense" ? Array.from({ length: 73 }, (_, i) => ({
       id: `finder-${i}`, finderOnly: true,
       title: `${i === 72 ? "Integration needle" : "Review workspace record"} ${i + 1}`,
@@ -223,13 +226,33 @@ export default function TasksPreview() {
       assignee_person_ids: ["person-1"], assigned_by_person_id: "person-1",
     })) : []),
   ]);
-  const baseTasks: TaskRow[] = previewRows.filter(task => !task.finderOnly).map((task) => ({ ...task, capabilities: taskCapabilities(task, { role: "employee", personId: "person-1" }, CURRENT_DATE) }));
+  const [children, setChildren] = useState<Record<string, TaskRow[]>>({
+    "task-today": DETAIL_SUBTASKS,
+    "task-carry": FOCUS_CARRY_SUBTASKS.map(item => ({ ...item, assigned_by_person_id: "person-1", assignee_person_ids: ["person-1"] })),
+  });
+  const baseTasks: TaskRow[] = previewRows.filter(task => !task.finderOnly).map(task => ({
+    ...task,
+    ...(children[task.id] && {
+      subtasks: children[task.id], subtask_total: children[task.id].length,
+      subtask_completed: children[task.id].filter(child => child.completed).length,
+    }),
+    capabilities: taskCapabilities(task, { role: "employee", personId: "person-1" }, CURRENT_DATE),
+  }));
   const previewOverdue = baseTasks.filter((task) => task.completed !== true && !!task.due_date && String(task.due_date).slice(0, 10) < CURRENT_DATE);
   const degraded = scenario === "degraded" ? baseTasks.map((task, index) => index === 1 ? { ...task, sync_error: "nifty_unreachable" } : task) : baseTasks;
   const [carryOpen, setCarryOpen] = useState(params.has("carryover") || scenario === "carryover");
-  const [detailsOpen, setDetailsOpen] = useState(detailScenario);
+  const [detailsOpen, setDetailsOpen] = useState(detailScenario || scenario === "move-menu");
   const [createOpen, setCreateOpen] = useState(scenario === "create");
   const [createTitle, setCreateTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [owners, setOwners] = useState(["person-1"]);
+  const [subTitle, setSubTitle] = useState("");
+  const [subDescription, setSubDescription] = useState("");
+  const [handled, setHandled] = useState<string[]>([]);
+  const [added, setAdded] = useState<TaskRow[]>([]);
+  const [attach, setAttach] = useState(false);
+  const [attachments, setAttachments] = useState<Record<string, TaskEvidenceRecord[]>>({ "task-today": PREVIEW_EVIDENCE });
+  const [files] = useState(() => new Map<string, File>());
   const finderSource: TaskFinderSource = async (filters, cursor, signal) => {
     if (finderMode === "error") throw new Error("Task read unavailable");
     if (finderMode === "loading") await new Promise<void>((resolve, reject) => {
@@ -242,15 +265,16 @@ export default function TasksPreview() {
   };
   const [previewDate, setPreviewDate] = useState(history ? "2026-08-20" : CURRENT_DATE);
   const previewHistorical = previewDate !== CURRENT_DATE;
-  const [previewSubtasks, setPreviewSubtasks] = useState(() => DETAIL_SUBTASKS.map((subtask) => ({ ...subtask })));
   const [subtaskMenuId, setSubtaskMenuId] = useState<string | null>(scenario === "move-menu" ? "sub-2" : null);
   const [moveMenuId, setMoveMenuId] = useState<string | null>(scenario === "move-menu" ? "sub-2" : null);
-  const [previewEditTask, setPreviewEditTask] = useState<Record<string, any> | null>(null);
-  const [previewEditKind, setPreviewEditKind] = useState<"task" | "subtask">("subtask");
-  const [previewEditTitle, setPreviewEditTitle] = useState("");
-  const [previewEditDescription, setPreviewEditDescription] = useState("");
-  const [previewEditDueDate, setPreviewEditDueDate] = useState("");
-  const [previewRemoval, setPreviewRemoval] = useState<{ task: Record<string, any>; mode: "archive" | "delete"; scope: "task" | "subtask" } | null>(null);
+  const [previewEditTask, setPreviewEditTask] = useState<TaskRow | null>(scenario === "edit" ? tasks[0] : null);
+  const [previewEditKind, setPreviewEditKind] = useState<"task" | "subtask">("task");
+  const [previewEditTitle, setPreviewEditTitle] = useState<string>(previewEditTask?.title ?? "");
+  const [previewEditDescription, setPreviewEditDescription] = useState<string>(previewEditTask?.description ?? "");
+  const [previewEditDueDate, setPreviewEditDueDate] = useState(taskDueDateSeed(previewEditTask?.due_date));
+  const [previewRemoval, setPreviewRemoval] = useState<{ task: TaskRow; mode: "archive" | "delete"; scope: "task" | "subtask" } | null>(
+    scenario === "confirm-archive" || scenario === "confirm-delete"
+      ? { task: tasks[0]!, mode: scenario === "confirm-delete" ? "delete" : "archive", scope: "task" } : null);
   // The drawer fixture is state, not a frozen literal, so status, completion,
   // assignment, and field edits all read back truthfully in the preview.
   const [previewDetailTask, setPreviewDetailTask] = useState<TaskRow>(() => {
@@ -276,7 +300,35 @@ export default function TasksPreview() {
     setPreviewDetailTask(current => ({ ...current, ...patch }));
     setPreviewRows(rows => rows.map(task => String(task.id) === String(previewDetailTask.id) ? { ...task, ...patch } : task));
   };
-  const focusFixture = params.get("plan") === "outcomes" ? focusOutcomePlan : currentPlan;
+  const previewSubtasks = children[previewDetailTask.id] ?? [];
+  const setPreviewSubtasks = (update: (rows: TaskRow[]) => TaskRow[]) => {
+    setChildren(current => ({ ...current, [previewDetailTask.id]: update(current[previewDetailTask.id] ?? []) }));
+  };
+  const openDetail = (task: TaskRow) => {
+    setSubTitle("");
+    setSubDescription("");
+    setSubtaskMenuId(null);
+    setMoveMenuId(null);
+    setPreviewDetailTask(task);
+    setDetailsOpen(true);
+  };
+  const focusFixture: DailyPlan = params.get("plan") === "outcomes" ? focusOutcomePlan : {
+    ...currentPlan,
+    items: [
+      ...currentPlan.items.filter(item => baseTasks.some(task => task.id === item.task_id)),
+      ...added.filter(item => baseTasks.some(task => task.id === item.id)).map((task, index) => ({
+        ...currentPlan.items[0], id: `added-${task.id}`, task_id: task.id, title_snapshot: task.title, rank: currentPlan.items.length + index,
+      })),
+    ],
+  };
+  const createTask = (title: string, context = "", ids = ["person-1"]) => {
+    if (!title.trim()) return;
+    const task = { id: crypto.randomUUID(), provider: "local", title: title.trim(), description: context, due_date: CURRENT_DATE,
+      completed: false, assigned_by_person_id: "person-1", assignee_person_ids: ids, assignees: previewPeople(ids) };
+    setPreviewRows(rows => [...rows, task]);
+    setAdded(rows => [...rows, task]);
+    setTaskView("today");
+  };
   const [goal, setGoal] = useState(focusFixture.freeform_intent ?? "");
   const [input, setInput] = useState("");
   const [composerOpen, setComposerOpen] = useState(params.has("agenda") || params.has("focus"));
@@ -296,8 +348,8 @@ export default function TasksPreview() {
       ...previewDetailTask,
       capabilities: taskCapabilities(previewDetailTask, { role: "employee", personId: "person-1" }, CURRENT_DATE),
     },
-    subtasks: previewSubtasks.map((subtask) => ({ ...subtask, capabilities: taskCapabilities(subtask, { role: "employee", personId: "person-1" }, CURRENT_DATE) })),
-    moveTargets: baseTasks.slice(1, 3),
+    subtasks: previewSubtasks.map((subtask) => ({ ...subtask, parent_task_id: previewDetailTask.id, capabilities: taskCapabilities(subtask, { role: "employee", personId: "person-1" }, CURRENT_DATE) })),
+    moveTargets: baseTasks.filter(task => !task.completed && task.id !== previewDetailTask.id),
     subtaskSync: scenario === "degraded" ? { tasks: null, syncedAt: null, error: "nifty_unreachable" } : { tasks: 3, syncedAt: `${CURRENT_DATE}T09:05:00Z`, error: null },
   };
   const openPreviewEdit = (task: Record<string, any>) => {
@@ -356,7 +408,7 @@ export default function TasksPreview() {
     ],
     counts: { total: many ? 30 : 12, open: many ? 28 : 4, completed: 8 },
   } : null;
-  const selectionScenario = scenario?.startsWith("selection-") ? scenario.slice("selection-".length) : null;
+  const [selectionScenario, setSelectionScenario] = useState(scenario?.startsWith("selection-") ? scenario.slice("selection-".length) : null);
   // The selection card carries a task's open subtasks with it: the first task
   // owns three, so ticking it shows the cascade and the loaded-subtask path.
   const selectionSubtasks = [
@@ -375,11 +427,13 @@ export default function TasksPreview() {
     subtaskTotal: index === 0 ? selectionSubtasks.length : 0,
     subtaskCompleted: index === 0 ? selectionSubtasks.filter((subtask) => subtask.completed).length : 0,
   }));
-  const emptyHistoryFixture = scenario === "history-empty" || scenario === "history-loading" || (scenario === "history-error" && !params.has("stale"));
+  const emptyHistoryFixture = scenario === "history-empty" || scenario === "history-loading" || (previewHistoryError && !params.has("stale"));
   const previewTaskHistory = emptyHistoryFixture ? [] : degraded;
   // The preview resolves fixture data URLs directly; a missing or corrupt
   // scenario exercises the fallback states without a live workspace.
   const loadPreviewEvidence = async (record: TaskEvidenceRecord) => {
+    const uploaded = files.get(record.id);
+    if (uploaded) return uploaded;
     if (scenario === "evidence-missing") throw new Error("The evidence file could not be found.");
     if (scenario === "evidence-corrupt" && record.contentType === "image/png") {
       return new Blob([new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x00])], { type: "image/png" });
@@ -388,30 +442,89 @@ export default function TasksPreview() {
     if (!response.ok) throw new Error(`The evidence file failed (${response.status}).`);
     return response.blob();
   };
-  const evidenceScenario = scenario?.startsWith("completion") ? scenario : null;
+  const [evidenceScenario, setEvidenceScenario] = useState(scenario?.startsWith("completion") ? scenario : null);
+  const saveFile = (taskId: string, file: File, note: string) => {
+    const id = crypto.randomUUID();
+    const evidence = { id, title: file.name, note, fileName: file.name, contentType: file.type, sizeBytes: file.size, createdAt: new Date().toISOString(), url: id };
+    files.set(id, file);
+    setAttachments(all => ({ ...all, [taskId]: [evidence, ...(all[taskId] ?? [])] }));
+    return evidence;
+  };
   const evidencePhase: TaskEvidenceDialogPhase = scenario === "completion-uploading" ? "saving"
     : scenario === "completion-failed" ? "failed"
       : scenario === "completion-saved" ? "evidence_saved"
         : scenario === "completion-done" ? "done" : "idle";
   return <div className="workspace preview-workspace">
     <SidebarNav activeView="tasks" onNavigate={() => undefined} onNewChat={() => undefined} initiallyCollapsed={new URLSearchParams(window.location.search).get("sidebar") !== "expanded"} />
-    <div className={`stage${previewHistorical ? "" : " has-dock"}`}><header className="masthead"><div><h1>Tasks</h1></div><div className="mast-actions"><TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={async (date) => setPreviewDate(date)} /><button className="avatar">DZ</button></div></header>
-      <TasksWorkspace finderScope={`preview:${finderMode}`} finderSource={finderSource} currentDate={CURRENT_DATE} historyDate={previewDate} backlog={backlog} currentPlan={focusFixture} historicalPlan={previewHistorical ? historicalPlan : null} historicalTasks={previewHistorical ? baseTasks : []} goal={goal} goalProvenance="accepted_suggestion" suggestion={suggestion} saveState="saved" taskView={taskView} taskSort={taskSort} overdueHistory={previewOverdue} overdueCount={previewOverdue.length} taskSearch={previewSearch} onTaskSearch={setPreviewSearch} todayTasks={[...pendingRows, ...degraded.filter((task) => task.due_date === CURRENT_DATE)]} focusTasks={baseTasks} taskHistory={previewTaskHistory} workspaceHistory={previewTaskHistory} historyOrder="local" historyError={previewHistoryError} historyHasData={params.has("stale")} onRetryHistory={() => setPreviewHistoryError(false)} carryOver={unfinishedBefore(baseTasks, CURRENT_DATE)} carryOverOpen={carryOpen} loadingMore={false} hasMore={false} busy={false} loading={scenario === "history-loading"} initialTaskMenuId={menuId} initialFiltersOpen={params.has("filters")} onTaskView={setTaskView} onTaskSort={setTaskSort} onDate={async (date) => setPreviewDate(date)} onEditFocus={() => { setComposerPanel("goal"); setComposerOpen(true); }} onAddTask={() => setCreateOpen(true)} onOpenTask={task => { setPreviewDetailTask(task); setPreviewSubtasks(task.id === "task-today" ? DETAIL_SUBTASKS : []); setDetailsOpen(true); }} onEditTask={openPreviewEdit} onArchiveTask={(task) => setPreviewRemoval({ task, mode: "archive", scope: "task" })} onDeleteTask={(task) => setPreviewRemoval({ task, mode: "delete", scope: "task" })} onSurfaceTask={() => undefined} onCarryOverOpen={setCarryOpen} onLoadMore={() => undefined}
+    <div className={`stage${previewHistorical ? "" : " has-dock"}`}><header className="masthead"><div><h1>Tasks</h1></div><div className="mast-actions">{taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}<button className="avatar">DZ</button></div></header>
+      <TasksWorkspace finderScope={`preview:${finderMode}`} finderSource={finderSource} currentDate={CURRENT_DATE} historyDate={previewDate} backlog={backlog}
+        currentPlan={focusFixture} historicalPlan={previewHistorical ? historicalPlan : null} historicalTasks={previewHistorical ? baseTasks : []}
+        goal={goal} goalProvenance="accepted_suggestion" suggestion={suggestion} saveState="saved" taskView={taskView} taskSort={taskSort}
+        overdueHistory={previewOverdue} overdueCount={previewOverdue.length} taskSearch={previewSearch} onTaskSearch={setPreviewSearch}
+        todayTasks={[...pendingRows, ...degraded.filter(task => task.due_date === CURRENT_DATE)]} focusTasks={baseTasks}
+        taskHistory={previewTaskHistory} workspaceHistory={previewTaskHistory} historyOrder="local" historyError={previewHistoryError} historyHasData={params.has("stale")}
+        onRetryHistory={() => setPreviewHistoryError(false)} carryOver={unfinishedBefore(baseTasks, CURRENT_DATE).filter(({ task }) =>
+          !handled.includes(task.id) && !focusFixture.items.some(item => item.task_id === task.id))}
+        carryOverOpen={carryOpen} loadingMore={false} hasMore={false} busy={false} loading={scenario === "history-loading"} initialTaskMenuId={menuId}
+        initialFiltersOpen={params.has("filters")} onTaskView={setTaskView} onTaskSort={setTaskSort} onDate={async date => { setTaskView("today"); setPreviewDate(date); }}
+        onEditFocus={() => { setComposerPanel("goal"); setComposerOpen(true); }} onAddTask={() => setCreateOpen(true)} onOpenTask={openDetail}
+        onEditTask={openPreviewEdit} onArchiveTask={(task) => setPreviewRemoval({ task, mode: "archive", scope: "task" })} onDeleteTask={(task) => setPreviewRemoval({ task, mode: "delete", scope: "task" })}
+        onSurfaceTask={(task, disposition) => {
+          setHandled(rows => [...rows, task.id]);
+          if (disposition !== "deferred" && !focusFixture.items.some(item => item.task_id === task.id)) setAdded(rows => [...rows, task]);
+        }} onCarryOverOpen={setCarryOpen} onLoadMore={() => undefined}
         onStatusTask={(task, workflow_status) => setPreviewRows((current) => current.map((row) => row.id === task.id ? { ...row, workflow_status } : row))}
-        onAssignTask={() => setDetailsOpen(true)}
+        onAssignTask={openDetail}
         onTaskCompletion={(task, completed) => setPreviewRows((current) => current.map((row) => row.id === task.id ? { ...row, completed } : row))}
       />
-      {!previewHistorical && <ProgressComposer mode="agenda" input={input} open={composerOpen} panel={composerPanel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="accepted_suggestion" goalSuggestion={suggestion} saveState="saved" onInput={setInput} onOpen={() => { setComposerPanel("update"); setComposerOpen(true); }} onOpenGoal={() => { setComposerPanel("goal"); setComposerOpen(true); }} onClose={() => { setComposerOpen(false); setPending(""); }} onSubmit={() => { const text = input.trim(); if (!text) return; setPending(text); setReceipt(null); setInput(""); setComposerOpen(true); }} onClassify={(kind) => { const text = pending; setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s agenda.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` }); setPending(""); }} onApplyGoal={setGoal} />}
-      {detailsOpen && <TaskDetailsModal details={detailsTask} loading={false} readOnly={scenario === "details-readonly"} currentDate={CURRENT_DATE} busy={false} subtaskTitle="" subtaskDescription="" subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId} onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId} onSubtaskCreate={() => undefined} onEditTask={openPreviewEdit} onCompleteTask={previewDetailCompleted} completionEvidence={PREVIEW_EVIDENCE} loadEvidence={loadPreviewEvidence} onAttachEvidence={() => undefined} onDownloadEvidence={() => undefined} onMoveSubtask={(subtask) => { setSubtaskMenuId(null); setMoveMenuId(null); setPreviewSubtasks((current) => current.filter((row) => String(row.provider_task_id || row.id) !== String(subtask.provider_task_id || subtask.id))); }} onToggleSubtask={(subtask) => setPreviewSubtasks((current) => current.map((row) => String(row.provider_task_id || row.id) === String(subtask.provider_task_id || subtask.id) ? { ...row, completed: !row.completed } : row))} onArchiveSubtask={(subtask) => setPreviewRemoval({ task: subtask, mode: "archive", scope: "subtask" })} onDeleteSubtask={(subtask) => setPreviewRemoval({ task: subtask, mode: "delete", scope: "subtask" })} {...detailActions} initialMenu={detailInitialMenu} onClose={() => setDetailsOpen(false)} />}
+      {!previewHistorical && <ProgressComposer mode="agenda" input={input} open={composerOpen} panel={composerPanel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="accepted_suggestion" goalSuggestion={suggestion} saveState="saved"
+        onInput={setInput} onOpen={() => { setComposerPanel("update"); setComposerOpen(true); }} onOpenGoal={() => { setComposerPanel("goal"); setComposerOpen(true); }}
+        onClose={() => { setComposerOpen(false); setPending(""); }} onSubmit={() => { const text = input.trim(); if (!text) return; setPending(text); setReceipt(null); setInput(""); setComposerOpen(true); }}
+        onClassify={kind => {
+          const text = pending;
+          if (kind === "new_task") createTask(text);
+          setReceipt({ text, kind, createdAt: new Date().toISOString(), message: kind === "new_task" ? `Added “${text}” to today’s agenda.` : `Recorded “${text}” as ${kind.replaceAll("_", " ")} for today.` });
+          setPending("");
+        }} onApplyGoal={setGoal} />}
+      {detailsOpen && <TaskDetailsModal details={detailsTask} loading={false} readOnly={previewHistorical || scenario === "details-readonly"} currentDate={CURRENT_DATE} busy={false}
+        subtaskTitle={subTitle} subtaskDescription={subDescription} subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId}
+        onSubtaskTitle={setSubTitle} onSubtaskDescription={setSubDescription} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId}
+        onSubtaskCreate={() => {
+          const id = crypto.randomUUID();
+          setPreviewSubtasks(rows => [...rows, { id, provider_task_id: id, title: subTitle, description: subDescription, completed: false, assigned_by_person_id: "person-1", assignee_person_ids: ["person-1"] }]);
+          setSubTitle(""); setSubDescription("");
+        }} onEditTask={openPreviewEdit} onCompleteTask={previewDetailCompleted} completionEvidence={attachments[previewDetailTask.id] ?? []}
+        loadEvidence={loadPreviewEvidence} onAttachEvidence={() => setAttach(true)}
+        onDownloadEvidence={async record => {
+          const link = document.createElement("a");
+          link.href = URL.createObjectURL(await loadPreviewEvidence(record));
+          link.download = record.fileName;
+          link.click();
+          setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+        }}
+        onMoveSubtask={(subtask, target) => {
+          setSubtaskMenuId(null); setMoveMenuId(null);
+          setChildren(all => ({ ...all, [previewDetailTask.id]: previewSubtasks.filter(row => row.id !== subtask.id), [target.id]: [...(all[target.id] ?? []), subtask] }));
+        }}
+        onToggleSubtask={subtask => setPreviewSubtasks(rows => rows.map(row => row.id === subtask.id ? { ...row, completed: !row.completed } : row))}
+        onArchiveSubtask={(subtask) => setPreviewRemoval({ task: subtask, mode: "archive", scope: "subtask" })}
+        onDeleteSubtask={(subtask) => setPreviewRemoval({ task: subtask, mode: "delete", scope: "subtask" })}
+        {...detailActions} initialMenu={detailInitialMenu} onClose={() => setDetailsOpen(false)} />}
+      {attach && <TaskEvidenceDialog task={previewDetailTask} mode="attach" onClose={() => setAttach(false)}
+        onAttach={async (file, note) => ({ outcome: "attached", evidence: saveFile(previewDetailTask.id, file, note) })} />}
       {scenario === "details-loading" && <TaskDetailsModal details={{ task: tasks[0] as unknown as Record<string, unknown>, subtasks: [], moveTargets: [], subtaskSync: undefined }} loading={true} readOnly={false} currentDate={CURRENT_DATE} busy={false} subtaskTitle="" subtaskDescription="" subtaskMenuId={null} moveMenuId={null} loadEvidence={loadPreviewEvidence} onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={() => undefined} onMoveMenu={() => undefined} onSubtaskCreate={() => undefined} onEditTask={() => undefined} onMoveSubtask={() => undefined} onToggleSubtask={() => undefined} onArchiveSubtask={() => undefined} onDeleteSubtask={() => undefined} onClose={() => undefined} />}
-      {createOpen && <TaskComposerModal busy={false} title={createTitle} description="" assignees={["person-1"]} options={[{ id: "person-1", displayName: "Dana Whitfield", email: "dana@example.com" }, { id: "person-2", displayName: "Alex Rivera", email: null }]} optionsLoading={false} onTitle={setCreateTitle} onDescription={() => undefined} onToggleAssignee={() => undefined} onClose={() => setCreateOpen(false)} onSubmit={() => { if (createTitle.trim()) { setPreviewRows(rows => [...rows, { id: `created-${rows.length}`, title: createTitle, due_date: CURRENT_DATE }]); setCreateOpen(false); setCreateTitle(""); } }} />}
-      {scenario === "edit" && <TaskEditModal kind="task" title="Ship unified Tasks workspace" description="Finish the desktop implementation and validation." dueDate="2026-09-04" busy={false} onTitle={() => undefined} onDescription={() => undefined} onDueDate={() => undefined} onClose={() => undefined} onSubmit={() => undefined} />}
-      {scenario === "confirm-archive" && <TaskRemovalConfirmation mode="archive" scope="task" title="Ship unified Tasks workspace" subtaskCount={3} busy={false} onCancel={() => undefined} onConfirm={() => undefined} />}
-      {scenario === "confirm-delete" && <TaskRemovalConfirmation mode="delete" scope="task" title="Ship unified Tasks workspace" subtaskCount={3} busy={false} onCancel={() => undefined} onConfirm={() => undefined} />}
-      {scenario === "move-menu" && <TaskDetailsModal details={detailsTask} loading={false} readOnly={false} currentDate={CURRENT_DATE} busy={false} subtaskTitle="" subtaskDescription="" subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId} loadEvidence={loadPreviewEvidence} onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId} onSubtaskCreate={() => undefined} onEditTask={openPreviewEdit} onCompleteTask={previewDetailCompleted} onMoveSubtask={() => undefined} onToggleSubtask={() => undefined} onArchiveSubtask={() => undefined} onDeleteSubtask={() => undefined} {...detailActions} onClose={() => undefined} />}
+      {createOpen && <TaskComposerModal busy={false} title={createTitle} description={description} assignees={owners} options={PREVIEW_PEOPLE}
+        optionsLoading={false} onTitle={setCreateTitle} onDescription={setDescription} onToggleAssignee={id => setOwners(ids => toggleAssigneeIds(ids, id))}
+        onClose={() => setCreateOpen(false)} onSubmit={() => {
+          createTask(createTitle, description, owners);
+          setCreateOpen(false); setCreateTitle(""); setDescription(""); setOwners(["person-1"]);
+        }} />}
       {previewEditTask && <TaskEditModal kind={previewEditKind} title={previewEditTitle} description={previewEditDescription} dueDate={previewEditDueDate} busy={false} onTitle={setPreviewEditTitle} onDescription={setPreviewEditDescription} onDueDate={setPreviewEditDueDate} onClose={() => setPreviewEditTask(null)} onSubmit={savePreviewEdit} />}
-      {previewRemoval && <TaskRemovalConfirmation mode={previewRemoval.mode} scope={previewRemoval.scope} title={String(previewRemoval.task.title ?? "Untitled task")} subtaskCount={previewRemoval.scope === "task" ? previewSubtasks.length : 0} busy={false} onCancel={() => setPreviewRemoval(null)} onConfirm={confirmPreviewRemoval} />}
-      {selectionScenario && <TaskSelectionCard title="Finish pending work" tasks={selectionScenario === "empty" || selectionScenario === "error" ? [] : selectionTasks} status={selectionScenario === "loading" ? "loading" : selectionScenario === "error" ? "error" : "ready"} degraded={selectionScenario === "degraded"} dense={selectionScenario === "dense"} errorMessage="The task list could not be refreshed." onRetry={() => undefined} onMarkSelectedDone={() => undefined} onLoadSubtasks={async (taskId) => (taskId === selectionTasks[0]?.id ? selectionSubtasks : [])} />}
+      {previewRemoval && <TaskRemovalConfirmation mode={previewRemoval.mode} scope={previewRemoval.scope} title={String(previewRemoval.task.title ?? "Untitled task")} subtaskCount={previewRemoval.scope === "task" ? children[previewRemoval.task.id]?.length ?? 0 : 0} busy={false} onCancel={() => setPreviewRemoval(null)} onConfirm={confirmPreviewRemoval} />}
+      {selectionScenario && <TaskSelectionCard title="Finish pending work" tasks={selectionScenario === "empty" || selectionScenario === "error" ? [] : selectionTasks} status={selectionScenario === "loading" ? "loading" : selectionScenario === "error" ? "error" : "ready"} degraded={selectionScenario === "degraded"} dense={selectionScenario === "dense"} errorMessage="The task list could not be refreshed."
+        onRetry={() => setSelectionScenario("ready")}
+        onMarkSelectedDone={selected => setPreviewRows(rows => rows.map(row => selected.some(item => item.id === row.id) ? { ...row, completed: true } : row))}
+        onLoadSubtasks={async (taskId) => (taskId === selectionTasks[0]?.id ? selectionSubtasks : [])} />}
       {evidenceScenario && <TaskEvidenceDialog
         task={scenario === "completion-required" ? { ...tasks[0], expected_outcome: "A signed verification record for the desktop release." } : tasks[0]}
         mode={scenario === "completion-attach" ? "attach" : "complete"}
@@ -419,10 +532,13 @@ export default function TasksPreview() {
         initialError={scenario === "completion-failed" ? "The connection dropped before the file was saved." : scenario === "completion-saved" ? "Evidence saved. The task is not marked complete yet." : null}
         initialFileName={scenario === "completion-uploading" || scenario === "completion-failed" ? "release-verification.pdf" : ""}
         initialEvidence={scenario === "completion-saved" || scenario === "completion-done" ? PREVIEW_EVIDENCE[0] : null}
-        onAttach={async (_file, _note, _key) => ({ outcome: "completed", evidence: PREVIEW_EVIDENCE[0] })}
-        onRetryCompletion={async () => ({ completed: false, error: "Still waiting for the server. Try again." })}
+        onAttach={async (file, note) => ({ outcome: scenario === "completion-attach" ? "attached" : "completed", evidence: saveFile("task-today", file, note) })}
+        onRetryCompletion={async () => ({ completed: true })}
         onCompleteWithoutEvidence={async () => ({ completed: true })}
-        onClose={() => undefined}
+        onCompleted={() => {
+          if (scenario !== "completion-attach") setPreviewRows(rows => rows.map(row => row.id === "task-today" ? { ...row, completed: true } : row));
+        }}
+        onClose={() => setEvidenceScenario(null)}
       />}
     </div>
   </div>;

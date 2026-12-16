@@ -244,14 +244,19 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   onTitle: (value: string) => void; onDescription: (value: string) => void; onToggleAssignee: (id: string) => void;
   onClose: () => void; onSubmit: () => void;
 }) {
+  const [query, setQuery] = useState("");
+  const searchPeople = options.length > 5;
+  const matches = searchPeople ? options.filter(person =>
+    `${person.displayName} ${person.email ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())) : options;
   return <div className={`task-modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.currentTarget === event.target && !busy) onClose(); }}>
     <section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
       <header><h2 id="task-modal-title">New task</h2><button aria-label="Close task composer" disabled={busy} onClick={onClose}><X size={18} /></button></header>
       <div className="task-modal-body">
         <label><span>Task title</span><input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="Give the task a clear outcome" /></label>
         <label><span>Description <em>optional</em></span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} placeholder="Add context, expectations, links, or a definition of done…" /></label>
-        <fieldset><legend><UserRound size={14} /> Assignees <em>optional</em></legend>
-          {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">{options.map((person) => {
+        <fieldset><legend><UserRound size={14} /> Assignees <em>{assignees.length ? `${assignees.length} selected` : "optional"}</em></legend>
+          {searchPeople && !optionsLoading && <input className="task-person-search" type="search" aria-label="Find an assignee" placeholder="Find by name or email" value={query} onChange={event => setQuery(event.target.value)} />}
+          {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">{!matches.length && <p role="status">No matching people.</p>}{matches.map((person) => {
             const selected = assignees.includes(person.id);
              return <label className={selected ? "selected" : ""} key={person.id}><input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} /><span><strong>{person.displayName}</strong><small>{person.email || "Organization member"}</small></span><Check size={14} /></label>;
           })}</div> : <p>No active organization members were found. You can still create this task unassigned.</p>}
@@ -278,10 +283,10 @@ function SubtaskActions({ subtask, busy, menuOpen, moveOpen, onMenuToggle, onMov
   const canToggle = subtask.completed === true ? capabilities.canReopen === true : capabilities.canComplete === true;
   const canManage = canEdit || canMove || canArchive || canDelete;
   const { triggerRef, menuRef, style } = useAnchoredMenu(menuOpen);
-  const move = useAnchoredMenu(moveOpen);
-  const triggerRefs = useMemo(() => [triggerRef, move.triggerRef], [move.triggerRef, triggerRef]);
-  const menuRefs = useMemo(() => [menuRef, move.menuRef], [menuRef, move.menuRef]);
-  usePortalMenuInteraction({ open: menuOpen || moveOpen, triggerRefs, menuRefs, focusMenuRef: moveOpen ? move.menuRef : menuRef, onClose });
+  const { triggerRef: moveTriggerRef, menuRef: moveMenuRef, style: moveStyle } = useAnchoredMenu(moveOpen);
+  const triggerRefs = useMemo(() => [triggerRef, moveTriggerRef], [moveTriggerRef, triggerRef]);
+  const menuRefs = useMemo(() => [menuRef, moveMenuRef], [menuRef, moveMenuRef]);
+  usePortalMenuInteraction({ open: menuOpen || moveOpen, triggerRefs, menuRefs, focusMenuRef: moveOpen ? moveMenuRef : menuRef, onClose });
   return <div className="subtask-actions">
     {canManage && <button
       className="ellipsis-button"
@@ -295,11 +300,11 @@ function SubtaskActions({ subtask, busy, menuOpen, moveOpen, onMenuToggle, onMov
     {canManage && menuOpen && renderViewportSurface(<div className="subtask-menu task-detail-menu anchored-menu" role="menu" style={style} ref={menuRef}>
       {canToggle && <button role="menuitem" onClick={onToggle}>{subtask.completed ? <RotateCcw size={14} /> : <Check size={14} />} {subtask.completed ? "Reopen subtask" : "Mark subtask done"}</button>}
       {canEdit && <button role="menuitem" onClick={onEdit}><Pencil size={14} /> Edit</button>}
-      {canMove && <button role="menuitem" aria-haspopup="menu" aria-expanded={moveOpen} ref={(node) => { move.triggerRef.current = node; }} onClick={onMoveToggle}><MoveRight size={14} /> Move to <ChevronRight size={13} /></button>}
+      {canMove && <button role="menuitem" aria-haspopup="menu" aria-expanded={moveOpen} ref={(node) => { moveTriggerRef.current = node; }} onClick={onMoveToggle}><MoveRight size={14} /> Move to <ChevronRight size={13} /></button>}
       {canArchive && <button role="menuitem" onClick={onArchive}><Archive size={14} /> Archive <small>reversible</small></button>}
       {canDelete && <button className="danger" role="menuitem" onClick={onDelete}><Trash2 size={14} /> Delete permanently</button>}
     </div>)}
-    {canMove && moveOpen && renderViewportSurface(<div className="move-target-menu task-detail-move-menu anchored-menu" role="menu" aria-label="Move subtask to" style={move.style} ref={move.menuRef}>
+    {canMove && moveOpen && renderViewportSurface(<div className="move-target-menu task-detail-move-menu anchored-menu" role="menu" aria-label="Move subtask to" style={moveStyle} ref={moveMenuRef}>
       <span>Move to task</span>
       {(moveTargets || []).length ? moveTargets.map((target) => <button role="menuitem" key={target.id} onClick={() => onMove(target)}>{safeTaskText(target.title, "Untitled task")}</button>) : <p>No other open tasks available.</p>}
     </div>)}
@@ -542,6 +547,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   onClose: () => void;
 }) {
   const task = details.task;
+  const [hideCompleted, setHideCompleted] = useState(false);
   const capabilities = (task.capabilities ?? {}) as Partial<TaskCapabilities>;
   const canEdit = !readOnly && capabilities.canEdit === true;
   const canComplete = !readOnly && !!onCompleteTask && task.completed !== true && capabilities.canComplete === true;
@@ -563,6 +569,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   const syncWarning = String(task.provider ?? "") !== "local" && (Boolean(task.sync_error) || !task.synced_at);
   const description = safeTaskText(task.description, "");
   const completedSubtasks = subtasks.filter((subtask) => subtask.completed === true).length;
+  const visibleSubtasks = hideCompleted ? subtasks.filter(item => !item.completed) : subtasks;
   return <AppWideSidePanel className="task-detail-layer" closeLabel="Close task details" onClose={onClose} busy={busy}>
     <section className="task-modal task-detail-modal work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
       <header><p className="task-detail-location">{location}</p><div className="task-detail-header-actions">
@@ -576,9 +583,17 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
           {String(task.expected_outcome ?? "").trim() ? <section className="task-detail-outcome" aria-label="Expected outcome"><span>Expected outcome</span><p>{safeTaskText(task.expected_outcome, "")}</p></section> : null}
           <TaskDetailProperties task={task} currentDate={currentDate} readOnly={readOnly} assignablePeople={assignablePeople} busy={busy} initialMenu={initialMenu} onStatus={(status) => onStatus?.(status)} onAssign={onAssign} />
           {(origin || syncWarning) && <p className="task-detail-origin">{origin}{syncWarning && <SyncChip task={task} />}</p>}
-          <section className="subtask-section task-detail-subtasks" aria-labelledby="task-detail-subtasks-title"><header><h3 id="task-detail-subtasks-title">Subtasks</h3>{subtasks.length > 0 && <small>{completedSubtasks} of {subtasks.length} done</small>}</header>
+          <section className="subtask-section task-detail-subtasks" aria-labelledby="task-detail-subtasks-title">
+            <header><h3 id="task-detail-subtasks-title">Subtasks</h3>
+              {subtasks.length > 0 && <small>{completedSubtasks} of {subtasks.length} done</small>}
+              {completedSubtasks > 0 && <button type="button" className="task-sub-filter" onClick={() => setHideCompleted(!hideCompleted)}>
+                {hideCompleted ? "Show completed" : "Hide completed"}
+              </button>}
+            </header>
+            {subtasks.length > 0 && <progress aria-label="Subtasks completed" value={completedSubtasks} max={subtasks.length} />}
+            {subtasks.length > 0 && !visibleSubtasks.length && <p role="status" className="empty-subtasks">All subtasks are done.</p>}
             {sync?.error && String(task.provider ?? "") !== "local" && <p className="subtask-sync-warning" role="status">Couldn’t refresh subtasks. Showing the last records.</p>}
-            {subtasks.length ? <div className="subtask-list">{subtasks.map((subtask) => {
+            {subtasks.length ? <div className="subtask-list">{visibleSubtasks.map((subtask) => {
               const subtaskId = String(subtask.provider_task_id || subtask.id);
               const subtaskState = displayTaskState(subtask, currentDate);
               const subtaskCapabilities = (subtask.capabilities ?? {}) as Partial<TaskCapabilities>;
@@ -839,7 +854,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", redra
     }
   };
   /** Rebuilds the draft from the analyzed recording. Nothing is filed. */
-  const useLoomInDraft = async () => {
+  const applyLoomToDraft = async () => {
     if (!loomUrl.trim() || !onLoomDraft || loomDrafting) return;
     setLoomDrafting(true);
     setLoomError(null);
@@ -963,7 +978,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", redra
         </details>
         <div className="eod-loom-actions">
           <small>Analysis only shapes this draft. It never files an update, task, or evidence row.</small>
-          <button type="button" className="primary" disabled={!loomUrl.trim() || loomDrafting || redrafting || loomReadback?.usableForDay === false} onClick={() => void useLoomInDraft()}>{loomDrafting || redrafting ? "Analyzing…" : "Analyze and rebuild draft"}</button>
+          <button type="button" className="primary" disabled={!loomUrl.trim() || loomDrafting || redrafting || loomReadback?.usableForDay === false} onClick={() => void applyLoomToDraft()}>{loomDrafting || redrafting ? "Analyzing…" : "Analyze and rebuild draft"}</button>
         </div>
         {loomError ? <p className="eod-loom-error" role="alert">{loomError}</p> : null}
       </div> : null}

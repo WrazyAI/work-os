@@ -25,6 +25,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Tasks is easier to scan. Jump back to today, clear search filters, find assignees by name or email, and hide finished subtasks.
 - You can turn on soft sounds for confirmed tasks, approvals, and new assistant replies.
 - My Day puts one task up next. Pin your own choice or dismiss Otto’s suggestion, with your shift and focus still in view.
 - Otto reminds you once a day about overdue tasks; the bell row now opens an Overdue-only task view.
