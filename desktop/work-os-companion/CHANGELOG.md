@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.69 — 2026-12-16
+
 - Insights shows how many tasks you finished, how many were on time, and how results compare with the previous period. Select a day to see its records.
 - Tasks is easier to scan. Jump back to today, clear search filters, find assignees by name or email, and hide finished subtasks.
 - You can turn on soft sounds for confirmed tasks, approvals, and new assistant replies.
