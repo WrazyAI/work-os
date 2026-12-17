@@ -39,6 +39,7 @@ import { isCalendarDate, type TaskCapabilities } from "@wrazy/work-os-shared/tas
 import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, CheckField, Drawer, Notice, Pill, Segmented, SelectField, TextField } from "./ui";
 import { TaskDetailSkeleton, TaskListSkeleton } from "../LoadingUi";
+import RecapLedger from "./RecapLedger";
 
 type TaskFilter = "open" | "completed" | "all";
 
@@ -357,9 +358,10 @@ async function loadTaskEvidenceFile(evidence: TaskEvidenceRecord) {
 
 /** The organization task record: bounded filters, the flat list, and a drawer
  * that opens one task's detail with its subtasks. */
-export default function TasksPage({ initialTaskId, initialPersonId, initialFilter, onOpenEvidence }: { initialTaskId?: string; initialPersonId?: string; initialFilter?: TaskFilter; onOpenEvidence?: (personId: string) => void } = {}) {
+export default function TasksPage({ initialTaskId, initialPersonId, initialFilter, initialRecapId, initialRecapView = false, onOpenEvidence }: { initialTaskId?: string; initialPersonId?: string; initialFilter?: TaskFilter; initialRecapId?: string | null; initialRecapView?: boolean; onOpenEvidence?: (personId: string) => void } = {}) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
+  const [view, setView] = useState<"tasks" | "recaps">(initialRecapView || initialRecapId ? "recaps" : "tasks");
   const downloadTaskEvidence = async (evidence: TaskEvidenceRecord) => {
     try {
       const blob = await loadTaskEvidenceFile(evidence);
@@ -611,8 +613,42 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
   });
   const mutationError = (statusChange.error ?? removeTask.error ?? saveEdit.error ?? assigneeChange.error ?? null) as Error | null;
 
+  const changeView = (next: "tasks" | "recaps") => {
+    if (next === view) return;
+    setSelectedId(null);
+    setCreateOpen(false);
+    setEditTask(null);
+    setConfirm(null);
+    setMenuTaskId(null);
+    setView(next);
+  };
+
   return (
     <div className="admin-grid">
+      <div className="admin-record-views" role="tablist" aria-label="Tasks and recaps view">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "tasks"}
+          className={view === "tasks" ? "is-active" : undefined}
+          onClick={() => changeView("tasks")}
+        >
+          <ListChecks size={15} aria-hidden /> Tasks
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === "recaps"}
+          className={view === "recaps" ? "is-active" : undefined}
+          onClick={() => changeView("recaps")}
+        >
+          <Activity size={15} aria-hidden /> Recaps
+        </button>
+      </div>
+      {view === "recaps" ? (
+        <RecapLedger initialRecapId={initialRecapId} />
+      ) : (
+      <>
       <AdminCard
         className="admin-task-record-card"
         icon={ListChecks}
@@ -778,6 +814,8 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
 
       {complete.error ? <Notice tone="err">{(complete.error as Error).message}</Notice> : null}
       {mutationError ? <Notice tone="err">{mutationError.message}</Notice> : null}
+      </>
+      )}
 
       <Drawer
         open={!!selectedId}

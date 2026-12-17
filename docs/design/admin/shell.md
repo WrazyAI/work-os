@@ -23,7 +23,7 @@ record shows, and what the next useful action is.
 ## Shell and navigation
 
 The workspace lives at `/work-os/admin` with real routes: Overview, People,
-Tasks, EOD Review, Payroll, Insights, Evidence, and Settings. The server route gates the
+Tasks & Recaps, EOD Review, Payroll, Insights, Evidence, and Settings. The server route gates the
 whole subtree to Work OS admins; employees and managers keep their own
 surfaces, and a mapped administrator reaches their employee workspace through
 `Switch to my workspace` on the masthead (the employee home is
@@ -46,8 +46,8 @@ for one to nine and red for ten or more, and absent at zero. The count is
 text, so color is never the only signal. The People masthead entry carries the same
 count and is the persistent destination after the bell row is dismissed.
 
-Tasks and EOD Review carry pending-work count pills from the same overview the
-Admin bell reads. Tasks counts overdue tasks across the workspace; EOD Review
+Tasks & Recaps and EOD Review carry pending-work count pills from the same overview the
+Admin bell reads. Tasks & Recaps counts overdue tasks across the workspace; EOD Review
 counts submitted reports awaiting review. The pills hide at zero, cap at `99+`,
 and are part of the destination's one action and accessible name rather than a
 second control. Payroll has no rail count until a workspace-wide payroll pending
@@ -102,7 +102,7 @@ owns its measure strip; the masthead still owns the page title.
 
 **Cached state.** Administration reads through the shared in-memory TanStack
 Query cache, not a fetch per visit: list and summary reads revalidate after 45
-seconds, record/detail reads after 60 seconds, and the two live queues (Tasks
+seconds, record/detail reads after 60 seconds, and the two live queues (Tasks & Recaps
 and EOD Review) plus the Overview snapshot keep a deliberate shorter 30-second
 TTL. Moving between sections inside that window paints the cached record
 immediately; returning to a stale section keeps the cached record on screen

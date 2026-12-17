@@ -1294,7 +1294,14 @@ export type ActivityIntervalView = {
   payrollDate: string | null;
   headline: string | null;
   detail: string | null;
+  /** Structured synthesis lines and provider activity for the recap card. */
+  activities: string[];
+  workflow: string[];
+  uncertainties: string[];
   recordedActivity?: Array<{ description: string; relation: "performed" | "triggered"; url: string | null; source?: "github" | "ghl"; eventId?: string }>;
+  /** Employee-local calendar day and IANA timezone, when recorded. */
+  localDate: string | null;
+  timezone: string | null;
   employeeFeedback: string | null;
   failureReason: string | null;
   generatedAt: string | null;
@@ -1395,6 +1402,8 @@ function intervalView(row: ActivityIntervalProjectionRow, evidence: ActivityInte
     headline: row.headline ? String(row.headline) : null,
     detail: row.final_detail ? String(row.final_detail) : row.ai_detail ? String(row.ai_detail) : null,
     ...intervalStructure(row),
+    localDate: typeof row.local_date === "string" ? row.local_date.slice(0, 10) : null,
+    timezone: typeof row.timezone === "string" && row.timezone ? row.timezone : null,
     employeeFeedback: row.employee_feedback ? String(row.employee_feedback) : null,
     failureReason: row.failure_reason ? String(row.failure_reason) : null,
     generatedAt: isoInstant(row.generated_at),
@@ -1587,19 +1596,26 @@ async function loadIntervalEvidence(intervalIds: string[]): Promise<Map<string, 
  * summaries and retention state, never raw image bytes or storage paths. */
 export async function listAdminActivityIntervals(
   access: WorkOsAccess,
-  options: { from?: string | null; to?: string | null; personId?: string | null; personIds?: string[] | null; limit?: number; reviewStatus?: "inferred" | null } = {},
+  options: { from?: string | null; to?: string | null; personId?: string | null; personIds?: string[] | null; limit?: number; reviewStatus?: "inferred" | null; intervalId?: string | null } = {},
 ): Promise<Array<ActivityIntervalView & { personId: string; personName: string | null }>> {
   const to = options.to && /^\d{4}-\d{2}-\d{2}$/.test(options.to) ? options.to : localDateForTimezone(new Date(), "UTC");
   const from = options.from && /^\d{4}-\d{2}-\d{2}$/.test(options.from) ? options.from : to;
   const limit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 60)));
+  const intervalId = options.intervalId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(options.intervalId)
+    ? options.intervalId.toLowerCase()
+    : null;
+  if (options.intervalId && !intervalId) return [];
   let query = db().from("work_activity_intervals").select("*")
-    .eq("organization_id", access.organizationId)
-    .gte("local_date", from).lte("local_date", to);
+    .eq("organization_id", access.organizationId);
+  // A direct recap link resolves its one record whatever the ledger's date
+  // window is, so an old linked recap never depends on the visible range.
+  if (!intervalId) query = query.gte("local_date", from).lte("local_date", to);
   // Apply the awaiting-review filter in the query, before the row limit, so an
   // older unreviewed recap can never be truncated out of the result set.
   if (options.reviewStatus === "inferred") {
     query = query.eq("review_status", "inferred").eq("generation_status", "ready");
   }
+  if (intervalId) query = query.eq("id", intervalId);
   query = query.order("window_end", { ascending: false }).limit(limit);
   if (options.personId) {
     query = query.eq("person_id", options.personId);
@@ -1628,6 +1644,8 @@ export async function listAdminActivityIntervals(
       ...intervalView(projected, evidenceByInterval.get(String(row.id)) ?? []),
       personId: String(projected.person_id),
       personName: nameById.get(String(projected.person_id)) ?? null,
+      localDate: typeof row.local_date === "string" ? row.local_date.slice(0, 10) : null,
+      timezone: typeof row.timezone === "string" && row.timezone ? row.timezone : null,
     }];
   });
 }

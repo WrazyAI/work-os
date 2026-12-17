@@ -200,13 +200,13 @@ export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
     ],
   },
   admin_tasks: {
-    title: "How Tasks works",
-    promise: "The organization's task record, with bounded filters and the local add flow.",
+    title: "How Tasks & Recaps works",
+    promise: "The organization's task record and read-only recap ledger, each with its evidence intact.",
     steps: [
       {
         icon: Filter,
         title: "Filter the record",
-        body: "Narrow by status, assignee, and date; the filters stay bounded to the loaded record.",
+        body: "Switch between Tasks and Recaps, then narrow by status, person, and date without leaving the record.",
       },
       {
         icon: ListChecks,

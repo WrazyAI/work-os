@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Check, ListFilter, RefreshCw, Square, Volume2 } from "lucide-react";
+import { Check, ExternalLink, ListFilter, RefreshCw, Square, Volume2 } from "lucide-react";
 import type { InboxPage, OttoScope, ReviewedRecap } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { computeMenuPlacement } from "../menuPlacement";
 import { renderViewportSurface } from "../viewportSurface";
@@ -18,6 +18,8 @@ export type AdminRecapInboxProps = {
   scope: OttoScope;
   onOpenRecap: (recap: ReviewedRecap) => void;
   onListen: (recap: ReviewedRecap) => void;
+  /** Open the recap in the Tasks & Recaps ledger. */
+  onViewInApp: (recap: ReviewedRecap) => void;
   /** Optional typed transport for the local preview and component tests. */
   transport?: AdminInboxLoad;
   initialPage?: InboxPage | null;
@@ -56,6 +58,7 @@ export function AdminRecapInbox({
   scope,
   onOpenRecap,
   onListen,
+  onViewInApp,
   transport,
   initialPage = null,
   initialError = null,
@@ -249,6 +252,17 @@ export function AdminRecapInbox({
                         >
                           {listening ? <Square size={12} aria-hidden="true" /> : <Volume2 size={14} aria-hidden="true" />}
                           {listening ? "Stop" : "Listen"}
+                        </button>
+                        <button
+                          type="button"
+                          className="admin-otto-view-app"
+                          data-admin-recap-id={recap.intervalId}
+                          data-admin-recap-action="view-in-app"
+                          aria-label={`View ${recap.person.displayName}'s recap in Tasks & Recaps`}
+                          onClick={() => onViewInApp(recap)}
+                        >
+                          <ExternalLink size={13} aria-hidden="true" />
+                          View in App
                         </button>
                       </footer>
                     </article>

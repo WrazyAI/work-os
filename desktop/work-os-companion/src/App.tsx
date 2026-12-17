@@ -1240,6 +1240,12 @@ export default function App() {
         && current.scope.mode === requestedSnapshot.scope.mode;
     };
     setAdminOttoEntryOpen(false);
+    // The Tasks & Recaps ledger owns recap details; never reopen Otto for it.
+    if (target.section === "tasks" && target.focus.taskRecordView === "recaps") {
+      if (!stillCurrent()) return;
+      navigateAdmin("tasks", target.focus);
+      return;
+    }
     if (target.focus.recapId) {
       const recapId = target.focus.recapId;
       if (ADMIN_SHELL_BOOT) {

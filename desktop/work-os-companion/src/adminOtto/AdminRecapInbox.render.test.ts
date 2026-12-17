@@ -11,6 +11,7 @@ const render = (props: Partial<Parameters<typeof AdminRecapInbox>[0]> = {}) =>
     scope,
     onOpenRecap() {},
     onListen() {},
+    onViewInApp() {},
     ...props,
   }));
 
@@ -30,6 +31,8 @@ describe("admin recap inbox", () => {
     expect(html).toContain("Corrected by employee");
     expect(html).toContain("View recap");
     expect(html).toContain("Listen");
+    expect(html).toContain("View in App");
+    expect(html).toContain('data-admin-recap-action="view-in-app"');
     expect(html).toContain("Showing 1 of 1");
     expect(html).not.toContain("Load more");
     // Order-facing actions share one horizontal card footer instead of a

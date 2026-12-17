@@ -354,13 +354,73 @@ function evidenceFixture(state: PreviewState) {
 
 function intervalsFixture(state: PreviewState) {
   const empty = state === "empty";
+  const frame = (summaryId: string, capturedAt: string, visibleApp: string, frameSummary: string, retained = true) => ({
+    summaryId, capturedAt, visibleApp, frameSummary, usedInModel: true, rawImageShown: false, selectionReason: null, retained,
+  });
   return {
     intervals: empty ? [] : [
-      { id: "i-1", personId: "p-ada", personName: "Ada Okafor", label: "13:30 – 14:30", windowStart: `${TODAY}T13:30:00.000Z`, windowEnd: `${TODAY}T14:30:00.000Z`, promptKind: "follow_up", generationStatus: "ready", reviewStatus: "confirmed", headline: "Reviewed the reconciliation queue and updated three records", detail: "Frames show the reconciliation sheet, a finance thread, and the payout runbook. No deployment or completion is established by these frames.", employeeFeedback: null, failureReason: null, generatedAt: NOW, reviewedAt: NOW, evidenceExpired: false, evidenceCount: 4, evidence: [
-        { summaryId: "s-1", capturedAt: `${TODAY}T13:34:00.000Z`, visibleApp: "Chrome", frameSummary: "Reconciliation sheet with three rows highlighted.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true },
-        { summaryId: "s-2", capturedAt: `${TODAY}T13:52:00.000Z`, visibleApp: "Slack", frameSummary: "Finance thread about the vendor export.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true },
-      ] },
-      { id: "i-2", personId: "p-luis", personName: "Luis Moreno", label: "11:00 – 12:00", windowStart: `${TODAY}T11:00:00.000Z`, windowEnd: `${TODAY}T12:00:00.000Z`, promptKind: "hourly_fallback", generationStatus: "ready", reviewStatus: "inferred", headline: "Worked through the invoice batch", detail: "Frames show the invoice spreadsheet and a vendor statement PDF.", employeeFeedback: null, failureReason: null, generatedAt: NOW, reviewedAt: null, evidenceExpired: false, evidenceCount: 3, evidence: [] },
+      {
+        id: "i-1", personId: "p-ada", personName: "Ada Okafor",
+        windowStart: `${TODAY}T13:30:00.000Z`, windowEnd: `${TODAY}T14:30:00.000Z`, localDate: TODAY, timezone: "Europe/London",
+        label: "1:30–2:30 PM", promptKind: "follow_up", generationStatus: "ready", revision: 2, reviewVersion: 2,
+        reviewStatus: "confirmed", reviewSource: "employee", payrollDate: null,
+        headline: "Reviewed the reconciliation queue and updated three records",
+        detail: "Frames show the reconciliation sheet, a finance thread, and the payout runbook. They describe what was visible, not whether a record was submitted.",
+        activities: ["1:34 PM Highlighted three unmatched rows in the reconciliation sheet", "1:46 PM Read the finance thread about the Northwind export", "2:02 PM Checked the payout runbook retry section"],
+        workflow: ["Review queue", "Update records", "Check runbook"], uncertainties: ["Whether any record was submitted"],
+        recordedActivity: [
+          { description: "Opened pull request #482 · Harden payout retries", relation: "performed", url: "https://github.com/WrazyAI/work-os/pull/482", source: "github" },
+          { description: "Payout worker checks passed", relation: "triggered", url: "https://github.com/WrazyAI/work-os/actions", source: "github" },
+        ],
+        employeeFeedback: null, failureReason: null, generatedAt: `${TODAY}T14:31:00.000Z`, reviewedAt: `${TODAY}T14:41:00.000Z`,
+        evidenceExpired: false, evidenceCount: 2,
+        evidence: [frame("s-1", `${TODAY}T13:34:00.000Z`, "Chrome", "Reconciliation sheet with three highlighted rows and a totals column."), frame("s-2", `${TODAY}T13:46:00.000Z`, "Slack", "Finance thread about the missing Northwind export.")],
+        coverage: { framesRecorded: 7, framesAnalyzed: 4 },
+      },
+      {
+        id: "i-2", personId: "p-mei", personName: "Mei Tanaka",
+        windowStart: `${TODAY}T11:00:00.000Z`, windowEnd: `${TODAY}T12:00:00.000Z`, localDate: TODAY, timezone: "Asia/Tokyo",
+        label: "11:00 AM–12:00 PM", promptKind: "follow_up", generationStatus: "ready", revision: 1, reviewVersion: 0,
+        reviewStatus: "inferred", reviewSource: null, payrollDate: null,
+        headline: "Refined onboarding empty states in Figma",
+        detail: "Frames show the Figma onboarding flow, a spec comment thread, and the component library.",
+        activities: ["11:06 AM Adjusted empty-state frames in the onboarding flow", "11:28 AM Left a spacing note on the review thread"],
+        workflow: ["Open onboarding flow", "Adjust empty states"], uncertainties: [],
+        recordedActivity: [], employeeFeedback: null, failureReason: null, generatedAt: `${TODAY}T12:04:00.000Z`, reviewedAt: null,
+        evidenceExpired: false, evidenceCount: 1,
+        evidence: [frame("s-3", `${TODAY}T11:06:00.000Z`, "Figma", "Onboarding flow with the first empty-state frame selected.")],
+        coverage: { framesRecorded: 4, framesAnalyzed: 3 },
+      },
+      {
+        id: "i-3", personId: "p-luis", personName: "Luis Moreno",
+        windowStart: `2026-09-29T16:00:00.000Z`, windowEnd: `2026-09-29T17:00:00.000Z`, localDate: "2026-09-29", timezone: "America/New_York",
+        label: "12:00–1:00 PM", promptKind: "hourly_fallback", generationStatus: "ready", revision: 3, reviewVersion: 2,
+        reviewStatus: "amended", reviewSource: "employee", payrollDate: null,
+        headline: "Worked through the September invoice batch",
+        detail: "Frames show the invoice spreadsheet, a vendor statement PDF, and a finance thread. Luis added a correction about the late export.",
+        activities: ["12:08 PM Compared invoice rows with the Northwind statement", "12:31 PM Posted the finance question about the missing export"],
+        workflow: ["Compare invoices", "Ask finance"], uncertainties: [],
+        recordedActivity: [{ description: "Logged call with Northwind billing", relation: "performed", url: null, source: "ghl" }],
+        employeeFeedback: "The Northwind export arrived late; two rows were still pending at the end of the hour.",
+        failureReason: null, generatedAt: "2026-09-29T17:09:00.000Z", reviewedAt: "2026-09-29T17:18:00.000Z",
+        evidenceExpired: false, evidenceCount: 1,
+        evidence: [frame("s-4", "2026-09-29T16:08:00.000Z", "Chrome", "Invoice spreadsheet open to the September batch.")],
+        coverage: { framesRecorded: 5, framesAnalyzed: 3 },
+      },
+      {
+        id: "i-4", personId: "p-ada", personName: "Ada Okafor",
+        windowStart: "2026-09-28T09:00:00.000Z", windowEnd: "2026-09-28T10:00:00.000Z", localDate: "2026-09-28", timezone: "Europe/London",
+        label: "9:00–10:00 AM", promptKind: "follow_up", generationStatus: "ready", revision: 1, reviewVersion: 1,
+        reviewStatus: "confirmed", reviewSource: "payroll_auto", payrollDate: "2026-10-02",
+        headline: "Prepared the payout runbook updates",
+        detail: "Frames show the payout runbook, a pull request review, and the incident checklist.",
+        activities: ["9:12 AM Reviewed the payout retry section of the runbook"], workflow: [], uncertainties: [],
+        recordedActivity: [], employeeFeedback: null, failureReason: null,
+        generatedAt: "2026-09-28T10:04:00.000Z", reviewedAt: "2026-09-28T10:05:00.000Z",
+        evidenceExpired: true, evidenceCount: 0,
+        evidence: [frame("s-5", "2026-09-28T09:12:00.000Z", "Chrome", "Payout runbook with the retry section highlighted.", false)],
+        coverage: { framesRecorded: 4, framesAnalyzed: 2 },
+      },
     ],
   };
 }
@@ -587,7 +647,7 @@ function installAdminFetchStub(state: PreviewState) {
 const SECTIONS: Record<string, { section: AdminSection; label: string; render: () => React.ReactNode }> = {
   overview: { section: "overview", label: "Overview", render: () => <AdminOverviewPage /> },
   people: { section: "people", label: "People", render: () => <AdminPeoplePage /> },
-  tasks: { section: "tasks", label: "Tasks", render: () => <AdminTasksPage /> },
+  tasks: { section: "tasks", label: "Tasks & Recaps", render: () => <AdminTasksPage /> },
   review: { section: "review", label: "EOD Review", render: () => <AdminReviewPage /> },
   insights: { section: "insights", label: "Insights", render: () => <AdminInsightsPage /> },
   evidence: { section: "evidence", label: "Evidence", render: () => <AdminEvidencePage /> },

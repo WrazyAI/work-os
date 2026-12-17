@@ -64,7 +64,7 @@ interface Model {
 }
 
 const METRICS: Array<{ id: MetricKey; label: string; noun: string; action: string }> = [
-  { id: "completed", label: "Outcomes", noun: "completed outcomes", action: "Open Tasks" },
+  { id: "completed", label: "Outcomes", noun: "completed outcomes", action: "Open Tasks & Recaps" },
   { id: "updates", label: "Updates", noun: "recorded updates", action: "Open People" },
   { id: "recaps", label: "Recaps", noun: "generated recaps", action: "Open Admin Otto recaps" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", action: "Open Evidence" },

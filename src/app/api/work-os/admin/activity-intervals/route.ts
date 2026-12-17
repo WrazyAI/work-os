@@ -15,6 +15,7 @@ export async function GET(req: Request) {
   try {
     const params = new URL(req.url).searchParams;
     const personId = params.get("personId");
+    const intervalId = params.get("intervalId");
     if (personId) {
       const denied = await requireWorkOsPersonAccess(auth.access, personId);
       if (denied) return denied;
@@ -31,6 +32,7 @@ export async function GET(req: Request) {
       personIds: allowedPersonIds,
       limit: Number.isFinite(limitParam) ? limitParam : undefined,
       reviewStatus: params.get("review_status") === "inferred" ? "inferred" : undefined,
+      intervalId,
     });
     return NextResponse.json({ intervals });
   } catch (error) {

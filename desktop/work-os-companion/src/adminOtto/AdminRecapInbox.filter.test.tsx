@@ -12,6 +12,33 @@ afterEach(() => {
   document.querySelectorAll(".admin-recap-filter-menu").forEach((menu) => menu.remove());
 });
 
+it("asks the host to open a recap in Tasks & Recaps from the card footer", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const page = fixtureInboxPage({ count: 1, total: 1, nextCursor: null });
+  const opened: string[] = [];
+  const host = document.body.appendChild(document.createElement("div"));
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(
+      <AdminRecapInbox
+        scope={scope}
+        onOpenRecap={() => undefined}
+        onListen={() => undefined}
+        onViewInApp={(recap) => opened.push(recap.intervalId)}
+        initialPage={page}
+        previewOnly
+      />,
+    ));
+    const button = host.querySelector<HTMLButtonElement>('[data-admin-recap-action="view-in-app"]')!;
+    expect(button.textContent).toContain("View in App");
+    await act(async () => button.click());
+    expect(opened).toEqual([page.items[0]!.recap.intervalId]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
 it("filters the reviewed inbox by employee and clears on a second press", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const page = fixtureInboxPage({ count: 2, total: 2, nextCursor: null });
@@ -23,6 +50,7 @@ it("filters the reviewed inbox by employee and clears on a second press", async 
         scope={scope}
         onOpenRecap={() => undefined}
         onListen={() => undefined}
+        onViewInApp={() => undefined}
         initialPage={page}
         previewOnly
       />,
@@ -74,6 +102,7 @@ it("closes the employee menu with Escape and returns focus to its button", async
         scope={scope}
         onOpenRecap={() => undefined}
         onListen={() => undefined}
+        onViewInApp={() => undefined}
         initialPage={fixtureInboxPage({ count: 2, total: 2, nextCursor: null })}
         previewOnly
       />,
@@ -108,6 +137,7 @@ it("keeps the focused employee when a refresh adds another employee", async () =
         scope={scope}
         onOpenRecap={() => undefined}
         onListen={() => undefined}
+        onViewInApp={() => undefined}
         initialPage={fixtureInboxPage({ count: 2, total: 2, nextCursor: null })}
         transport={transport}
         controllerRef={(controller) => { refresh = controller ? controller.refresh : null; }}
@@ -141,6 +171,7 @@ it("treats Tab and Shift+Tab as menu exits", async () => {
         scope={scope}
         onOpenRecap={() => undefined}
         onListen={() => undefined}
+        onViewInApp={() => undefined}
         initialPage={fixtureInboxPage({ count: 2, total: 2, nextCursor: null })}
         previewOnly
       />,

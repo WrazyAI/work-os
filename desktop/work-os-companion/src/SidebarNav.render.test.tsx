@@ -75,7 +75,7 @@ describe("employee sidebar pending counts", () => {
       },
     }));
 
-    expect(markup).toContain('aria-label="Tasks, 7 tasks overdue"');
+    expect(markup).toContain('aria-label="Tasks &amp; Recaps, 7 tasks overdue"');
     expect(markup).toContain('aria-label="EOD Review, 2 EOD reports awaiting review"');
     expect(markup).toContain('class="sidebar-row-count" aria-hidden="true">7</span>');
     expect(markup).toContain('class="sidebar-row-count" aria-hidden="true">2</span>');
