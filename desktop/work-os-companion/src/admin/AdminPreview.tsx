@@ -57,6 +57,7 @@ export default function AdminPreview() {
   const queue = params.has("queue");
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
+  const [taskNavigation, setTaskNavigation] = useState(0);
   const dark = queue && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
@@ -92,6 +93,11 @@ export default function AdminPreview() {
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
     return initialSection === "review" && reportId ? { reportId } : {};
   });
+  function navigate(next: AdminSection, nextFocus: AdminSectionFocus = {}) {
+    setSection(next);
+    setFocus(nextFocus);
+    if (queue && next === "tasks") setTaskNavigation(value => value + 1);
+  }
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [ottoOpen, setOttoOpen] = useState(!!ottoState);
   const [ottoTab, setOttoTab] = useState<"chat" | "recaps">(ottoState && ottoState !== "chat" && ottoState !== "evidence" ? "recaps" : "chat");
@@ -273,8 +279,7 @@ export default function AdminPreview() {
       },
       onRetry: () => undefined,
       onNavigate: (next, nextFocus) => {
-        setSection(next);
-        setFocus(nextFocus ?? {});
+        navigate(next, nextFocus);
         setNotificationsOpen(false);
       },
     },
@@ -283,7 +288,7 @@ export default function AdminPreview() {
     if (requestedState === "loading") return;
     seedAdminFixtures(queryClient, state);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-  }, [payrollRebuilding, queryClient, requestedState, state]);
+  }, [payrollRebuilding, queryClient, requestedState, state, revision]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -305,8 +310,8 @@ export default function AdminPreview() {
       ) : null}
       <AdminWorkspace
         taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
-          key={revision} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? params.get("task")}
-          initialView={focus.taskView ?? params.get("view")} initialPerson={focus.personId}
+          key={taskNavigation} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? (taskNavigation ? null : params.get("task"))}
+          initialView={focus.taskView ?? (taskNavigation ? null : params.get("view"))} initialPerson={focus.personId}
           openEvidence={personId => { setSection("evidence"); setFocus({ personId, evidenceSource: "ghl" }); }}
         /> } : undefined}
         session={PREVIEW_SESSION}
@@ -314,7 +319,7 @@ export default function AdminPreview() {
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
-        onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
+        onNavigate={navigate}
         onSwitchToEmployee={queue ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
@@ -356,8 +361,7 @@ export default function AdminPreview() {
           onOpenRecord={(url) => {
             const target = parseAdminRecordHref(url);
             if (!target) return;
-            setSection(target.section);
-            setFocus(target.focus);
+            navigate(target.section, target.focus);
             setOttoOpen(false);
           }}
           transcriptionEnabled

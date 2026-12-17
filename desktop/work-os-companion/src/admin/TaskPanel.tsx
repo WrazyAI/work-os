@@ -1,3 +1,4 @@
+import { fixtureTaskResult } from "../adminOtto/fixtures";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Check, Circle } from "lucide-react";
@@ -36,7 +37,11 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
   const [mode, setMode] = useState(panel.mode);
   const [review, setReview] = useState(false);
   const [tab, setTab] = useState("Details");
-  const title = task?.title || task?.name || "Task";
+  // Otto cards are a separate historical sample. They supply an effective
+  // deadline but no recorded date, capabilities or linked task details.
+  const result = !task && panel.mode === "Details" ? fixtureTaskResult() : null;
+  const card = result?.kind === "tasks" ? result.page.items.find(item => item.id === panel.id) : null;
+  const title = task?.title || task?.name || card?.title || "Task";
   const [name, setName] = useState(task ? title : "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [priority, setPriority] = useState(task?.priority ?? "");
@@ -85,7 +90,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
     else close();
   };
   return <Drawer open title={details ? title : review ? "Review draft" : mode}
-    subtitle={details ? task?.project?.name ?? "No project" : creating ? "TASKS · Local draft" : title}
+    subtitle={card ? "Otto · Read-only snapshot" : details ? task?.project?.name ?? "No project" : creating ? "TASKS · Local draft" : title}
     backdropClassName={pointer ? "tq-panel tq-pointer" : "tq-panel"} width={568} onClose={close}
     footer={!details ? <div className="tq-foot">
       <AdminButton onClick={back}>{review ? "Back to draft" : "Cancel"}</AdminButton>
@@ -93,7 +98,15 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
         : <AdminButton onClick={close}>Close preview</AdminButton>}
     </div> : undefined}>
     <div className="tq-body" ref={body}>
-      {details && task && record ? <>
+      {card ? <>
+        {card.parentTitle && <p>Part of {card.parentTitle}</p>}
+        <dl>
+          <dt>Status at capture</dt><dd>{statusLabel(card.status)}</dd>
+          <dt>Assignees</dt><dd>{card.assignees.map(a => a.displayName).join(", ") || "Unassigned"}</dd>
+          <dt>Created</dt><dd>{formatWorkOsFullDate(card.createdDate)}</dd>
+          <dt>Effective due</dt><dd>{formatWorkOsFullDate(card.effectiveDueDate)}</dd>
+        </dl>
+      </> : details && task && record ? <>
         <div className="tq-tabs" role="group" aria-label="Task sections">
           {["Details", "Subtasks", "Evidence"].map(label => <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}>{label}
             {label !== "Details" && <span>{label === "Subtasks" ? subtasks.length : files.length}</span>}</button>)}
