@@ -588,7 +588,7 @@ function personEngagement(personId: string): PersonEngagementResponse {
   };
 }
 
-function reportsResponse(status: string): ReportsResponse {
+export function reportsResponse(status: string): ReportsResponse {
   const all = [
     { id: "r-1", person: "p-2", date: DATES[DATES.length - 1], status: "pending_review", title: "EOD · Platform reliability" },
     { id: "r-2", person: "p-1", date: DATES[DATES.length - 1], status: "pending_review", title: "EOD · Settings IA" },

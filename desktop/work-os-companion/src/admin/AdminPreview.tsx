@@ -1,3 +1,5 @@
+import { ReviewPreview } from "./ReviewPreview";
+import { reviewSamples } from "./reviewSamples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -53,7 +55,22 @@ export default function AdminPreview() {
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
-  const requestedState = params.get("state");
+  const reading = params.has("reader");
+  const [requestedState, setRequestedState] = useState(params.get("state"));
+  const [refresh, setRefresh] = useState(0);
+  const [navigation, setNavigation] = useState(0);
+  const dark = reading && params.get("theme") === "dark";
+  useEffect(() => {
+    if (!dark) return;
+    const root = document.documentElement;
+    const previous = root.dataset.theme;
+    root.dataset.theme = "dark";
+    return () => { if (previous) root.dataset.theme = previous; else delete root.dataset.theme; };
+  }, [dark]);
+  function refreshReview() {
+    setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
+    setRefresh(value => value + 1);
+  }
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
@@ -77,6 +94,11 @@ export default function AdminPreview() {
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
     return initialSection === "review" && reportId ? { reportId } : {};
   });
+  function navigate(next: AdminSection, nextFocus: AdminSectionFocus = {}) {
+    setSection(next);
+    setFocus(nextFocus);
+    if (reading && next === "review") setNavigation(value => value + 1);
+  }
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [ottoOpen, setOttoOpen] = useState(!!ottoState);
   const [ottoTab, setOttoTab] = useState<"chat" | "recaps">(ottoState && ottoState !== "chat" && ottoState !== "evidence" ? "recaps" : "chat");
@@ -226,6 +248,9 @@ export default function AdminPreview() {
   // The Admin tab resolves inside this preview; the Employee rows belong to
   // the employee workspace, which this page does not mount, so those actions
   // only close the panel and stay honest no-ops here.
+  const overview = adminPreviewOverview(state);
+  const samples = useMemo(() => reading ? reviewSamples(state) : [], [reading, state, refresh]);
+  if (reading && state === "dense") overview.counts.reportsPendingReview = samples.filter(row => row.status === "pending_review").length;
   const notifications: AdminNotifications = {
     ...adminPreviewNotifications(state),
     loading: false,
@@ -240,7 +265,7 @@ export default function AdminPreview() {
     onRetry: () => undefined,
     defaultTab: "admin",
     admin: {
-      overview: adminPreviewOverview(state),
+      overview,
       loading: false,
       error: null,
       concerns: adminPreviewConcernSummary(state),
@@ -258,8 +283,7 @@ export default function AdminPreview() {
       },
       onRetry: () => undefined,
       onNavigate: (next, nextFocus) => {
-        setSection(next);
-        setFocus(nextFocus ?? {});
+        navigate(next, nextFocus);
         setNotificationsOpen(false);
       },
     },
@@ -268,7 +292,7 @@ export default function AdminPreview() {
     if (requestedState === "loading") return;
     seedAdminFixtures(queryClient, state);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-  }, [payrollRebuilding, queryClient, requestedState, state]);
+  }, [payrollRebuilding, queryClient, requestedState, state, refresh]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -289,13 +313,20 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
+        reviewPreview={reading ? { refresh: refreshReview, page: <ReviewPreview
+          key={navigation} samples={samples} scenario={requestedState} retry={refreshReview}
+          initialId={focus.reportId} initialPerson={focus.personId} initialView={navigation ? null : params.get("view")}
+          openEvidence={personId => navigate("evidence", { personId })}
+          openConcerns={(personId, personName) => navigate("people", { peopleView: "concerns", personId, personName })}
+          openRecaps={() => { setOttoTab("recaps"); setOttoTabRequest(current => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}
+        /> } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
-        onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
-        onSwitchToEmployee={() => undefined}
+        onNavigate={navigate}
+        onSwitchToEmployee={reading ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={() => { setOttoTab("recaps"); setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}
@@ -336,8 +367,7 @@ export default function AdminPreview() {
           onOpenRecord={(url) => {
             const target = parseAdminRecordHref(url);
             if (!target) return;
-            setSection(target.section);
-            setFocus(target.focus);
+            navigate(target.section, target.focus);
             setOttoOpen(false);
           }}
           transcriptionEnabled
