@@ -1618,7 +1618,8 @@ export async function listAdminActivityIntervals(
     query = query.eq("review_status", "inferred").eq("generation_status", "ready");
   }
   if (intervalId) query = query.eq("id", intervalId);
-  query = query.order("window_end", { ascending: false }).order("id", { ascending: false }).range(offset, offset + limit - 1);
+  query = query.order("window_end", { ascending: false }).order("id", { ascending: false });
+  query = offset > 0 ? query.range(offset, offset + limit - 1) : query.limit(limit);
   if (options.personId) {
     query = query.eq("person_id", options.personId);
   } else if (options.personIds) {
