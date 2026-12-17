@@ -196,7 +196,6 @@ body:has(.pl-dialog[open]) { overflow: hidden; }
 .pl-dialog label { display: grid; gap: 7px; font-weight: 650; min-width: 0; }
 .pl-dialog :is(select,input,textarea) { width: 100%; }
 .pl-dialog textarea { resize: vertical; }
-.pl-pair { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(155px,100%),1fr)); gap: 12px; }
 @container ledger (max-width: 980px) {
   .pl-grid { grid-template-columns: minmax(0,1fr) 218px; }
   .pl-grid aside,.pl-panel { padding: 16px; }
@@ -286,4 +285,60 @@ body:has(.pl) { min-width: 0; }
 @container ledger (max-width: 510px) {
   .pl-cover p > span:first-child { display: none; }
   .pl-payday { display: block; }
+}
+
+/* One calendar, two explicit endpoints. Month changes keep the footer still. */
+.pl-dialog:has(.pl-calendar) > div { gap: 16px; padding: 20px 24px; }
+.pl-calendar { min-width: 0; }
+.pl-dates, .pl-shortcuts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+.pl-dialog .pl-dates button {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 6px;
+  padding: 10px 13px;
+  text-align: left;
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 13px;
+}
+.pl-dates button span, .pl-dates svg { font-size: 12px; color: var(--muted); font-weight: 500; }
+.pl-dates b { grid-column: 1 / -1; }
+.pl-dialog .pl-dates button[aria-pressed=true] {
+  border-color: var(--ink);
+  background: var(--pl-wash);
+  box-shadow: inset 0 0 0 .5px var(--ink);
+}
+.pl-dialog .pl-dates button[aria-pressed=true]:focus-visible { outline-color: var(--ink); outline-offset: 2px; }
+.pl-month { margin: 14px 0 2px; display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+.pl-dialog .pl-month button, .pl-dialog .pl-days button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.pl-dialog .pl-month button[aria-disabled=true] { opacity: .4; cursor: default; }
+.pl-days { display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); row-gap: 2px; }
+.pl-days > span { text-align: center; color: var(--muted); font-size: 11.5px; line-height: 30px; }
+.pl-dialog .pl-days button { font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 550; position: relative; }
+.pl-dialog .pl-days button[data-range] { background: var(--pl-wash); border-radius: 0; }
+.pl-dialog .pl-days button:is([data-start],[data-end]) { color: var(--paper); background: var(--ink); font-weight: 700; border-radius: 9px; }
+.pl-dialog .pl-days button[data-range][data-start]:not([data-end]) { border-radius: 9px 0 0 9px; }
+.pl-dialog .pl-days button[data-range][data-end]:not([data-start]) { border-radius: 0 9px 9px 0; }
+.pl-days button[aria-current=date]::after { position: absolute; bottom: 4px; content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.pl-dialog .pl-shortcuts { margin-top: 10px; }
+.pl-dialog .pl-shortcuts button { padding-inline: 6px; background-color: transparent; }
+.pl-dialog:has(.pl-calendar) small { display: block; }
+.pl-dialog:has(.pl-calendar) footer { position: sticky; bottom: 0; z-index: 2; background: var(--paper); padding: 14px 0; }
+.pl-dialog:has(.pl-calendar) > div { padding-bottom: 0; }
+.pl-dialog :is(button,input,select,textarea) { scroll-margin-block: 10px 84px; }
+@media (hover:hover) and (pointer:fine) {
+  .pl-dialog .pl-days button:enabled:not([aria-pressed=true]):hover { background: color-mix(in srgb,var(--ink) 12%,var(--paper)); }
+}
+@media (max-width: 410px) {
+  .pl-dialog:has(.pl-calendar) > div { padding: 14px 16px 0; gap: 13px; }
+  .pl-dialog .pl-dates button { padding-inline: 10px; }
+  .pl-dialog .pl-shortcuts button { font-size: 12px; }
+  .pl-dialog .pl-month { margin-top: 8px; }
 }

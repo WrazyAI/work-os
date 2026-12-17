@@ -1,3 +1,4 @@
+import { PayrollCalendar } from "./PayrollCalendar";
 import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { currentPayrollWindowForDate, payrollPayDateForThrough, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
@@ -36,7 +37,7 @@ export function NewAudit({ today, rows, open, close }: {
   const [through, setThrough] = useState(today);
   const [preview, setPreview] = useState(false);
   const existing = rows.find(row => row.name === name && row.from === from && row.through === through);
-  const days = from && through ? payrollWindowDayCount(from, through) : 0;
+  const days = from && through && from <= through ? payrollWindowDayCount(from, through) : 0;
   const problem = !from || !through ? "Choose both dates." : from > through ? "End date precedes the start date."
     : through > today ? "Choose a date no later than today." : days > 31 ? "Choose at most 31 days." : "";
   return <LedgerDialog title="New audit" close={close}>
@@ -47,10 +48,8 @@ export function NewAudit({ today, rows, open, close }: {
         <option value="">Choose an employee</option>
         {employees.map(([employee]) => <option key={employee}>{employee}</option>)}
       </select></label>
-      <div className="pl-pair">
-        <label>From<input type="date" max={today} value={from} onChange={e => setFrom(e.target.value)}/></label>
-        <label>Through<input type="date" max={today} value={through} onChange={e => setThrough(e.target.value)}/></label>
-      </div>
+      <PayrollCalendar limited today={today} from={from} through={through}
+        update={(a, b) => { setFrom(a); setThrough(b); }}/>
       <p role="status">{problem || (existing ? "This window already has an audit. " + existing.status + "." :
         "Pay date " + payrollFullDate(payrollPayDateForThrough(through)) + " · " + days + (days === 1 ? " day" : " days"))}</p>
       <small>Sample data only. Running an audit does not approve hours.</small>

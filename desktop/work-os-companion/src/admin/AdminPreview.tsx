@@ -56,6 +56,17 @@ export default function AdminPreview() {
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const ledger = params.has("ledger");
+  const darkLedger = ledger && params.get("theme") === "dark";
+  useEffect(() => {
+    if (!darkLedger) return;
+    const root = document.documentElement;
+    const previous = root.dataset.theme;
+    root.dataset.theme = "dark";
+    return () => {
+      if (previous === undefined) delete root.dataset.theme;
+      else root.dataset.theme = previous;
+    };
+  }, [darkLedger]);
   const [ledgerRefresh, setLedgerRefresh] = useState(0);
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";

@@ -1,3 +1,4 @@
+import { PayrollCalendar } from "./PayrollCalendar";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { CalendarDays, ChevronRight, Plus, Search } from "lucide-react";
 import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
@@ -118,12 +119,13 @@ export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry 
     </>}
     {dialog === "new" && <NewAudit today={today} rows={rows} close={() => setDialog(null)}
       open={id => { hide(hidden.filter(key => key !== id)); navigate(id); }}/>}
-    {dialog === "dates" && <PeriodFilter from={from} through={through} close={() => setDialog(null)}
+    {dialog === "dates" && <PeriodFilter today={today} from={from} through={through} close={() => setDialog(null)}
       apply={(start, end) => { setFrom(start); setThrough(end); setDialog(null); }}/>}
   </div>;
 }
 
-function PeriodFilter({ from, through, apply, close }: {
+function PeriodFilter({ today, from, through, apply, close }: {
+  today: string;
   from: string; through: string; apply: (from: string, through: string) => void; close: () => void;
 }) {
   const [start, setStart] = useState(from);
@@ -131,10 +133,8 @@ function PeriodFilter({ from, through, apply, close }: {
   const invalid = !!start && !!end && start > end;
   return <LedgerDialog title="Audit period" close={close}>
     <p>Show audits that overlap these dates.</p>
-    <div className="pl-pair">
-      <label>From<input type="date" value={start} onChange={e => setStart(e.target.value)}/></label>
-      <label>Through<input type="date" value={end} onChange={e => setEnd(e.target.value)}/></label>
-    </div>
+    <PayrollCalendar today={today} from={start} through={end}
+      update={(a, b) => { setStart(a); setEnd(b); }}/>
     {invalid && <p role="alert">Choose an end date on or after the start date.</p>}
     <footer><button onClick={() => apply("", "")}>Clear period</button>
       <button className="pl-primary" disabled={invalid} onClick={() => apply(start, end)}>Apply dates</button></footer>

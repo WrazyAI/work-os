@@ -11,7 +11,7 @@ Run `npm --prefix desktop/work-os-companion run dev -- --port 5298 --host 127.0.
 
 ## Walkthrough
 
-1. Search for Ada, filter by status and try a period touching either end of an audit. Dates match overlapping periods. Open New audit and try the same employee and exact dates, an inverted range, a future end date and a window longer than 31 days.
+1. Search for Ada, filter by status and try a period touching either end of an audit. Dates match overlapping periods. Open New audit and try the same employee and exact dates, a reversed selection, a disabled future date and a window longer than 31 days. The shared calendar highlights the endpoints, offers current and previous pay periods, and supports arrow keys, Home, End, Page Up and Page Down. Hold Shift with Page Up or Page Down to jump years.
 2. Open `&audit=a-1`. Inspect the daily strip with arrow keys. Reject the 17-minute gap and approve the break mismatch. Check the projection in Hours, Findings, Excluded and Daily. Return to the ledger and reopen the report. The ledger keeps the published sample amount. Reset decisions to restore the projection.
 3. Try `&audit=a-5` for schedule corrections, `a-2` for a receipt, `a-3` for failed analysis, `a-4` for approval preview and `a-6` for progress. Add `&payroll=rebuilding` to `&audit=a-1` to hide a previous revision.
 4. Inspect evidence references, brief sources and app distribution. There are no employee images or source URLs. Payroll use is independent of decisions. The three-step delete control only hides a sample row, which Restore all recovers.
