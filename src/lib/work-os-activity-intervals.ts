@@ -1596,11 +1596,13 @@ async function loadIntervalEvidence(intervalIds: string[]): Promise<Map<string, 
  * summaries and retention state, never raw image bytes or storage paths. */
 export async function listAdminActivityIntervals(
   access: WorkOsAccess,
-  options: { from?: string | null; to?: string | null; personId?: string | null; personIds?: string[] | null; limit?: number; reviewStatus?: "inferred" | null; intervalId?: string | null } = {},
+  options: { from?: string | null; to?: string | null; personId?: string | null; personIds?: string[] | null; limit?: number; offset?: number; reviewStatus?: "inferred" | null; intervalId?: string | null } = {},
 ): Promise<Array<ActivityIntervalView & { personId: string; personName: string | null }>> {
   const to = options.to && /^\d{4}-\d{2}-\d{2}$/.test(options.to) ? options.to : localDateForTimezone(new Date(), "UTC");
   const from = options.from && /^\d{4}-\d{2}-\d{2}$/.test(options.from) ? options.from : to;
   const limit = Math.max(1, Math.min(200, Math.floor(options.limit ?? 60)));
+  const rawOffset = options.offset ?? 0;
+  const offset = Number.isFinite(rawOffset) ? Math.max(0, Math.floor(rawOffset)) : 0;
   const intervalId = options.intervalId && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(options.intervalId)
     ? options.intervalId.toLowerCase()
     : null;
@@ -1616,7 +1618,7 @@ export async function listAdminActivityIntervals(
     query = query.eq("review_status", "inferred").eq("generation_status", "ready");
   }
   if (intervalId) query = query.eq("id", intervalId);
-  query = query.order("window_end", { ascending: false }).limit(limit);
+  query = query.order("window_end", { ascending: false }).order("id", { ascending: false }).range(offset, offset + limit - 1);
   if (options.personId) {
     query = query.eq("person_id", options.personId);
   } else if (options.personIds) {

@@ -24,7 +24,7 @@ import {
   type AdminRecapRow,
   type AdminRecapStatusFilter,
 } from "@wrazy/work-os-shared/admin-recap-ledger";
-import { adminKeys, fetchAdminIntervals, fetchPeople, normalizePeople, todayIso } from "./data";
+import { adminKeys, fetchAdminIntervals, fetchPeople, normalizePeople, todayIso, type AdminIntervalListResponse } from "./data";
 import type { ActivityIntervalView } from "./types";
 import "./recap-ledger.css";
 
@@ -514,6 +514,19 @@ function RecordedList({ entries }: { entries: NonNullable<AdminRecapRow["recorde
   );
 }
 
+const RECAP_PAGE_SIZE = 200;
+
+async function fetchAllAdminIntervals(filters: Record<string, string>): Promise<AdminIntervalListResponse> {
+  const intervals: AdminIntervalListResponse["intervals"] = [];
+  let offset = 0;
+  for (;;) {
+    const page = await fetchAdminIntervals({ ...filters, limit: String(RECAP_PAGE_SIZE), offset: String(offset) });
+    intervals.push(...page.intervals);
+    if (page.intervals.length < RECAP_PAGE_SIZE) return { intervals };
+    offset += page.intervals.length;
+  }
+}
+
 /** Fetching wrapper for the Tasks & Recaps ledger. */
 export default function RecapLedger({ initialRecapId = null, onRecapChange }: {
   initialRecapId?: string | null;
@@ -541,7 +554,7 @@ export default function RecapLedger({ initialRecapId = null, onRecapChange }: {
   if (filters.status === "awaiting") queryFilters.review_status = "inferred";
   const intervals = useQuery({
     queryKey: adminKeys.intervals(queryFilters),
-    queryFn: () => fetchAdminIntervals(queryFilters),
+    queryFn: () => fetchAllAdminIntervals(queryFilters),
     staleTime: 30_000,
   });
 

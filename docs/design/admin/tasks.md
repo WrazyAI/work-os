@@ -29,7 +29,9 @@ no recap query is present.
 
 **Recaps** reads the bounded admin activity-interval record for the selected
 range (last 30 days by default, with last 7 days and today available), person,
-status, and search. It shows ready recaps of every review state, grouped by the
+status, and search. It accumulates the 200-row pages so matching recaps in the
+selected range stay reachable. It shows ready recaps of every review state,
+grouped by the
 employee's local report day, newest day and newest work window first. Each row
 names the person, short state, window, headline, one line of detail, and its
 screenshot / GitHub / GoHighLevel counts; raw report ids and model scratch

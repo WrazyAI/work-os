@@ -52,10 +52,26 @@ function dayIsoLocal(date = new Date()): string {
   return `${year}-${month}-${day}`;
 }
 
+const RECAP_PAGE_SIZE = 200;
+
 function addDaysIso(iso: string, delta: number): string {
   const date = new Date(`${iso}T12:00:00Z`);
   date.setUTCDate(date.getUTCDate() + delta);
   return date.toISOString().slice(0, 10);
+}
+
+async function fetchRecapIntervals(params: URLSearchParams): Promise<{ intervals: AdminRecapInterval[] }> {
+  const intervals: AdminRecapInterval[] = [];
+  let offset = 0;
+  for (;;) {
+    const pageParams = new URLSearchParams(params);
+    pageParams.set("limit", String(RECAP_PAGE_SIZE));
+    pageParams.set("offset", String(offset));
+    const page = await adminFetch<{ intervals: AdminRecapInterval[] }>(`/api/work-os/admin/activity-intervals?${pageParams.toString()}`);
+    intervals.push(...page.intervals);
+    if (page.intervals.length < RECAP_PAGE_SIZE) return { intervals };
+    offset += page.intervals.length;
+  }
 }
 
 function rangeFrom(today: string, range: RecapRange): string {
@@ -145,10 +161,10 @@ export default function AdminRecaps({ initialRecapId = null, onRecapChange }: {
   const intervals = useQuery<{ intervals: AdminRecapInterval[] }>({
     queryKey: adminKeys.intervals(from, today, personId, status === "awaiting" ? "inferred" : ""),
     queryFn: () => {
-      const params = new URLSearchParams({ from, to: today, limit: "200" });
+      const params = new URLSearchParams({ from, to: today });
       if (personId) params.set("personId", personId);
       if (status === "awaiting") params.set("review_status", "inferred");
-      return adminFetch<{ intervals: AdminRecapInterval[] }>(`/api/work-os/admin/activity-intervals?${params.toString()}`);
+      return fetchRecapIntervals(params);
     },
     staleTime: 30_000,
   });

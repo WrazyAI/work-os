@@ -14,6 +14,8 @@ test("admin interval reads carry the employee's local day and timezone and can r
   assert.match(adminList, /options\.intervalId/);
   const route = await read("src/app/api/work-os/admin/activity-intervals/route.ts");
   assert.match(route, /params\.get\("intervalId"\)/);
+  assert.match(route, /params\.get\("offset"\)/);
+  assert.match(adminList, /\.range\(offset, offset \+ limit - 1\)/);
 });
 
 test("the web administration Tasks & Recaps page exposes both views and keeps the task record contract", async () => {
@@ -29,6 +31,7 @@ test("the web administration Tasks & Recaps page exposes both views and keeps th
   const recaps = await read("src/modules/work-os/admin/AdminRecaps.tsx");
   assert.match(recaps, /\/api\/work-os\/admin\/activity-intervals/);
   assert.match(recaps, /groupAdminRecaps/);
+  assert.match(recaps, /pageParams\.set\("offset"/);
   assert.match(recaps, /Screenshots/);
   assert.match(recaps, /GitHub/);
   assert.match(recaps, /GoHighLevel/);
@@ -47,6 +50,7 @@ test("the desktop administration Tasks & Recaps page fetches recap intervals and
   assert.match(data, /normalizeIntervals/);
   const ledger = await read("desktop/work-os-companion/src/admin/RecapLedger.tsx");
   assert.match(ledger, /@wrazy\/work-os-shared\/admin-recap-ledger/);
+  assert.match(ledger, /fetchAllAdminIntervals/);
   assert.match(ledger, /Screenshots/);
   assert.match(ledger, /GitHub/);
   assert.match(ledger, /GoHighLevel/);

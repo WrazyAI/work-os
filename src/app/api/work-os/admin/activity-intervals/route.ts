@@ -25,12 +25,15 @@ export async function GET(req: Request) {
     const allowedPersonIds = await accessibleWorkOsPersonIds(auth.access);
     const rawLimit = params.get("limit");
     const limitParam = rawLimit == null || rawLimit === "" ? Number.NaN : Number(rawLimit);
+    const rawOffset = params.get("offset");
+    const offsetParam = rawOffset == null || rawOffset === "" ? Number.NaN : Number(rawOffset);
     const intervals = await listAdminActivityIntervals(auth.access, {
       from: params.get("from"),
       to: params.get("to"),
       personId,
       personIds: allowedPersonIds,
       limit: Number.isFinite(limitParam) ? limitParam : undefined,
+      offset: Number.isFinite(offsetParam) ? offsetParam : undefined,
       reviewStatus: params.get("review_status") === "inferred" ? "inferred" : undefined,
       intervalId,
     });
