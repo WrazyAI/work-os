@@ -1,3 +1,4 @@
+import { PayrollLedger } from "./payroll/PayrollLedger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -53,7 +54,9 @@ export default function AdminPreview() {
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
-  const requestedState = params.get("state");
+  const [requestedState, setRequestedState] = useState(params.get("state"));
+  const ledger = params.has("ledger");
+  const [ledgerRefresh, setLedgerRefresh] = useState(0);
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
@@ -285,7 +288,7 @@ export default function AdminPreview() {
   }, [stubApi]);
   return (
     <>
-      {section === "payroll" ? (
+      {section === "payroll" && !ledger ? (
         <p role="note" style={{
           position: "fixed", right: 16, bottom: 16, zIndex: 40, margin: 0, padding: "6px 10px",
           border: "1px solid var(--line)", borderRadius: 8, background: "var(--paper)",
@@ -293,13 +296,18 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
+        payrollPreview={ledger ? {
+          page: <PayrollLedger scenario={requestedState} initialId={params.get("audit")} rebuilding={payrollRebuilding}
+            refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
+          refresh: () => { setRequestedState(current => current === "loading" || current === "error" ? null : current); setLedgerRefresh(value => value + 1); },
+        } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
-        onSwitchToEmployee={() => undefined}
+        onSwitchToEmployee={ledger && section === "payroll" ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={() => { setOttoTab("recaps"); setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}

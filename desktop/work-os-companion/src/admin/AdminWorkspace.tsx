@@ -68,7 +68,8 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ payrollPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+  payrollPreview?: { page: ReactNode; refresh: () => void };
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -215,7 +216,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
             />
           : section === "payroll"
-            ? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
+            ? payrollPreview?.page ?? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
           : section === "insights"
             ? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
             : section === "evidence"
@@ -319,7 +320,7 @@ export default function AdminWorkspace({ session, notifications, profile, concer
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={fetching > 0}
-                onClick={() => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" })}
+                onClick={section === "payroll" && payrollPreview ? payrollPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" })}
               >
                 {fetching > 0 ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>
