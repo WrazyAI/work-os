@@ -1,3 +1,4 @@
+import type { PeoplePreview } from "./PeoplePreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -216,6 +217,7 @@ function ConcernRow({
 /** The administration concern ledger. Pending is the actionable queue;
  * Resolved is the decision history. Both read the same day-banded record. */
 export default function PeopleConcerns({
+  preview,
   initialStatus = "pending",
   initialConcernId,
   initialPersonId,
@@ -223,6 +225,7 @@ export default function PeopleConcerns({
   onBack,
   onOpenPerson,
 }: {
+  preview?: PeoplePreview;
   initialStatus?: ConcernStatus;
   initialConcernId?: string;
   /** A record header's concern flag opens the ledger filtered to that person. */
@@ -267,8 +270,8 @@ export default function PeopleConcerns({
   // The administration cache contract keeps Overview as the one deliberate
   // poll. The ledger revalidates on focus, tab changes, and confirmed writes.
   const list = useQuery<AdminConcernList>({
-    queryKey: adminKeys.concerns(filters),
-    queryFn: () => fetchAdminConcerns(filters),
+    queryKey: preview ? ["directory-preview", filters, preview.state] : adminKeys.concerns(filters),
+    queryFn: () => preview ? preview.concerns(filters) : fetchAdminConcerns(filters),
     staleTime: 30_000,
   });
 
@@ -371,11 +374,11 @@ export default function PeopleConcerns({
   };
 
   return (
-    <div className="admin-grid concerns-view" ref={rootRef}>
+    <div className={preview ? "admin-grid concerns-view pd-concerns" : "admin-grid concerns-view"} ref={rootRef}>
       <AdminCard
         icon={ShieldAlert}
         title="Concerns"
-        detail={detail}
+        detail={preview ? detail + " · Read-only preview" : detail}
         padded={false}
         controls={
           <AdminControls>
@@ -486,7 +489,7 @@ export default function PeopleConcerns({
                   expanded={expanded.has(row.id)}
                   resolving={resolvingId === row.id || leavingId === row.id}
                   leaving={leavingId === row.id}
-                  disabled={resolve.isPending || resolvingId !== null || leavingId !== null}
+                  disabled={!!preview || resolve.isPending || resolvingId !== null || leavingId !== null}
                   onToggle={toggleExpanded}
                   onResolve={requestResolve}
                   onOpenPerson={onOpenPerson}

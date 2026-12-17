@@ -1,0 +1,152 @@
+/* Development directory, including the person drawer portalled to body. */
+.pd { min-width: 0; container-type: inline-size; font-variant-numeric: tabular-nums; }
+.pd :is(button, select), .pd-nav button, .pd-error button {
+  color: var(--ink);
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  min-height: 40px;
+}
+:is(.pd,.pd-drawer,.pd-concerns,.pd-error) :is(button,select,input):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+}
+.pd-tools, .pd-search, .pd-clear, .pd-filters, .pd-nav, .pd-name, .pd-attendance, .pd-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.pd-tools { flex-wrap: wrap; margin-bottom: 18px; font-size: 13px; }
+.pd-search, .pd-tools select, .pd-error button {
+  border-radius: 10px;
+  background: var(--paper);
+  border: 1px solid var(--line-strong);
+  padding: 0 12px;
+  height: 42px;
+}
+.pd-search { width: min(340px, 100%); color: var(--muted); }
+.pd-search input { flex: 1; width: 0; padding: 0; height: 100%; color: var(--ink); font: inherit; border: none; background: transparent; }
+.pd .pd-search input:focus-visible { outline: none; }
+.pd-search:focus-within { outline: 2px solid var(--ink); }
+.pd-tools [role=status] { margin-left: auto; color: var(--muted); }
+.pd-clear { gap: 5px; }
+.pd-sheet { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+.pd-filters { padding: 12px 18px; gap: 5px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.pd-filters button, .pd-nav button {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 0 14px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--muted);
+}
+.pd-filters span { font-weight: 500; }
+:is(.pd-filters,.pd-nav) button[aria-pressed=true] { background: var(--ink); color: var(--paper); }
+:is(.pd-filters,.pd-nav) button[aria-pressed=true]:focus-visible { outline-color: var(--paper); }
+.pd-filters button[aria-pressed=true] span { color: var(--paper); }
+.pd-list { padding: 0; margin: 0; list-style: none; }
+.pd .pd-row {
+  display: grid;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  grid-template-columns: minmax(172px,2fr) 1.18fr 1.16fr .64fr .55fr .85fr 1fr 1.15fr 16px;
+  padding: 13px 24px;
+  gap: 10px;
+  font-size: 13px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.pd-list li + li { border-top: 1px solid var(--line); }
+.pd .pd-columns { background: var(--inset); font-size: 12px; font-weight: 600; color: var(--muted); padding-block: 10px; }
+.pd-name { gap: 12px; min-width: 0; }
+.pd-name b { font-size: 14px; font-weight: 650; letter-spacing: -.015em; }
+.pd-row small { display: block; color: var(--muted); font-size: 12px; margin-top: 2px; }
+.pd-row > svg, .pd-last { color: var(--muted); }
+.pd-attendance { flex-wrap: wrap; gap: 3px 8px; }
+.pd-attendance::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--line-strong); }
+.pd-attendance[data-state=active]::before { background: var(--signal-deep); }
+.pd-attendance[data-state=paused]::before { background: var(--warning); }
+.pd-attendance[data-state=unknown]::before { background: transparent; border: 1px dashed var(--muted); }
+.pd-attendance small { flex-basis: 100%; padding-left: 16px; }
+.pd-value, .pd-columns span:nth-child(n+4):nth-child(-n+6) { text-align: center; }
+.pd-value { font-size: 15px; font-weight: 600; }
+.pd-last { text-align: center; }
+.pd-columns span:nth-child(7) { text-align: center; }
+.pd-row :is(.pd-value,.pd-last,.pd-report) small { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.pd-empty { padding: 36px; }
+@container (max-width: 930px) {
+  .pd .pd-row { grid-template-columns: minmax(154px,2fr) 1.25fr .85fr .65fr .95fr 1.1fr 1.3fr 16px; padding-inline: 16px; gap: 6px; }
+  .pd-shift,.pd-columns span:nth-child(3) { display: none; }
+}
+@container (max-width: 740px) {
+  .pd .pd-columns,.pd-row > svg { display: none; }
+  .pd .pd-row { grid-template-columns: auto auto auto 1fr; gap: 10px 13px; padding-block: 16px; }
+  .pd-name { grid-column: 1 / 4; }
+  .pd-attendance { justify-self: end; justify-content: end; text-align: right; }
+  .pd-value { font-size: 12px; text-align: left; }
+  .pd-row :is(.pd-value,.pd-last,.pd-report) small { position: static; width: auto; height: auto; clip-path: none; display: inline; font-weight: 500; }
+  .pd-value small { margin-left: 4px; }
+  .pd-last { font-size: 12px; text-align: right; }
+  .pd-report { grid-column: 1/-1; font-size: 12px; }
+  .pd-filters { padding: 8px; gap: 2px; }
+  .pd-filters button { font-size: 12px; padding: 0 9px; gap: 5px; }
+}
+@container (max-width: 510px) {
+  .pd-search { width: 100%; }
+  .pd-tools { margin-bottom: 12px; gap: 6px; font-size: 12px; }
+  .pd-tools select { max-width: 45%; }
+  .pd .pd-row { grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .pd-name { grid-column: 1 / 3; }
+  .pd-last { grid-column: 1/3; text-align: left; }
+  .pd-report { grid-column: 3; text-align: right; }
+  .pd-attendance { font-size: 12px; }
+}
+.pd-drawer .admin-drawer { animation: none; max-width: 100%; }
+.pd-drawer .admin-drawer-head { align-items: center; }
+.pd-drawer .admin-drawer-head :is(h2,p) { overflow-wrap: anywhere; }
+.pd-drawer .admin-drawer-head h2 { font-size: 21px; letter-spacing: -.03em; }
+.pd-drawer .admin-drawer-body { padding-top: 0; scroll-padding-top: 80px; }
+.pd-drawer .admin-person-record { gap: 0; }
+.pd-drawer .admin-block[hidden] { display: none; }
+.pd-drawer .admin-person-record .admin-block { padding: 22px 0; border-top: 0; border-bottom: 1px solid var(--line); }
+.pd-drawer .admin-person-record .admin-block h3 { font-size: 16px; text-transform: none; color: var(--ink); letter-spacing: -.02em; }
+.pd-drawer .admin-block h3 svg { display: none; }
+.pd-nav { position: sticky; top: 0; z-index: 2; gap: 4px; background: var(--paper); padding: 14px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.pd-drawer .admin-kv span, .pd-concerns .admin-kv span { font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0; }
+.pd-drawer .admin-kv b { font-size: 15px; }
+.pd-drawer .admin-today-grid { gap: 16px; }
+.pd-drawer .admin-block :is(.admin-quiet,.admin-recap-items p,.admin-empty-note) { font-size: 13px; line-height: 1.55; }
+.pd-drawer button, .pd-concerns :is(button,select,input) { min-height: 40px; }
+.pd-drawer .icon, .pd-concerns .concern-disclosure { min-width: 40px; }
+.pd-concerns .admin-card { box-shadow: none; }
+.pd-concerns .concern-kind-label { display: none; }
+.pd-concerns .concern-title,.pd-concerns .concern-person b { font-size: 14px; }
+.pd-concerns .concern-detail,.pd-concerns .concern-time,.pd-concerns .concern-person small { font-size: 12px; color: var(--muted); }
+.pd-concerns .concern-row { transition: none; }
+.pd-concerns .concern-disclosure svg { transition: transform 160ms var(--ease-product); }
+.pd-concerns .concern-resolve:disabled { cursor: not-allowed; }
+@media (max-width: 600px) {
+  .pd-drawer .admin-drawer-head { padding: 16px; gap: 6px; flex-wrap: wrap; }
+  .pd-drawer .admin-drawer-head h2 { font-size: 17px; }
+  .pd-drawer .admin-drawer-body { padding-inline: 14px; }
+  .pd-drawer .admin-drawer-head-actions { margin-left: auto; }
+  .pd-nav { justify-content: space-between; gap: 0; padding-block: 10px; }
+  .pd-nav button { padding: 0 6px; font-size: 12px; }
+}
+@media (hover:hover) and (pointer:fine) {
+  .pd-list button:hover, .pd-filters button[aria-pressed=false]:hover,.pd-nav button[aria-pressed=false]:hover { background-color: var(--inset); }
+  .pd-list button, .pd-concerns .concern-row { transition: background-color 140ms var(--ease-product); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pd-drawer:not(:has(:focus-visible)) .admin-drawer { animation: pd-enter 200ms var(--ease-product); }
+  .pd-concerns .concern-row:not(:focus-within) .concern-evidence { animation: pd-reveal 160ms var(--ease-product); }
+}
+@keyframes pd-enter { from { opacity: .65; transform: translateX(8px); } }
+@keyframes pd-reveal { from { opacity: .4; transform: translateY(-4px); } }
+@media (prefers-reduced-motion:reduce) {
+  :is(.pd,.pd-concerns,.pd-drawer) * { transition: none !important; animation: none !important; }
+}

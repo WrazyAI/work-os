@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
 import { useNotifications } from "../NotificationFlyouts";
+import { peoplePreview } from "./PeoplePreview";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { AdminOttoChat } from "../adminOtto/AdminOttoChat";
 import { AdminOttoSettings } from "../adminOtto/AdminOttoSettings";
@@ -53,7 +54,19 @@ export default function AdminPreview() {
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
-  const requestedState = params.get("state");
+  const directory = params.has("directory");
+  const [requestedState, setRequestedState] = useState(params.get("state"));
+  const dark = directory && params.get("theme") === "dark";
+  useEffect(() => {
+    if (!dark) return;
+    const root = document.documentElement;
+    const previous = root.dataset.theme;
+    root.dataset.theme = "dark";
+    return () => {
+      if (previous) root.dataset.theme = previous;
+      else delete root.dataset.theme;
+    };
+  }, [dark]);
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
@@ -74,6 +87,10 @@ export default function AdminPreview() {
   const [section, setSection] = useState<AdminSection>(initialSection);
   const [focus, setFocus] = useState<AdminSectionFocus>(() => {
     const reportId = params.get("report");
+    if (directory && initialSection === "people") {
+      const personId = params.get("person") ?? undefined;
+      return { peopleView: requestedPeopleView, personId };
+    }
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
     return initialSection === "review" && reportId ? { reportId } : {};
   });
@@ -226,6 +243,10 @@ export default function AdminPreview() {
   // The Admin tab resolves inside this preview; the Employee rows belong to
   // the employee workspace, which this page does not mount, so those actions
   // only close the panel and stay honest no-ops here.
+  const refreshDirectory = () => {
+    setRequestedState(current => current === "loading" || current === "error" ? "dense" : current);
+    seedAdminFixtures(queryClient, state, true);
+  };
   const notifications: AdminNotifications = {
     ...adminPreviewNotifications(state),
     loading: false,
@@ -266,9 +287,9 @@ export default function AdminPreview() {
   };
   useMemo(() => {
     if (requestedState === "loading") return;
-    seedAdminFixtures(queryClient, state);
+    seedAdminFixtures(queryClient, state, directory);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-  }, [payrollRebuilding, queryClient, requestedState, state]);
+  }, [payrollRebuilding, queryClient, requestedState, state, directory]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -289,13 +310,14 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
+        peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory, params.get("record")) : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
-        onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
-        onSwitchToEmployee={() => undefined}
+        onNavigate={(next, nextFocus) => { if (directory) refreshDirectory(); setSection(next); setFocus(nextFocus ?? {}); }}
+        onSwitchToEmployee={directory ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={() => { setOttoTab("recaps"); setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}
