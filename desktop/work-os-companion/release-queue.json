@@ -994,6 +994,13 @@
       "summary": "Optional device-local sounds play quietly for confirmed tasks, approvals, and new assistant replies. Sound feedback is off by default, with a Settings toggle and preview.",
       "verification": "PR #325 CI passed; focused sound, vault, settings and interaction tests passed; main CI green at 7c7f18a4. Real native audio playback and the live approval/task flow were not manually verified.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-tasks-recaps-ledger-and-otto-view-in-app",
+      "type": "feature",
+      "summary": "Admins can switch between Tasks and Recaps, review recap evidence, and open Otto recaps in the app.",
+      "verification": "PR #335: Work OS typecheck and full suite 1,865 tests passed (1,849 passed, 16 skipped, 0 failed); desktop tsc, production build, and full Vitest 281 files / 2,395 tests passed; CI passed; rendered web and desktop wide/narrow checks covered recap detail, deep links, and reopening Otto View in App.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
