@@ -1,3 +1,4 @@
+import { TaskPreview } from "./TaskPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -53,7 +54,21 @@ export default function AdminPreview() {
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
-  const requestedState = params.get("state");
+  const queue = params.has("queue");
+  const [requestedState, setRequestedState] = useState(params.get("state"));
+  const [revision, setRevision] = useState(0);
+  const dark = queue && params.get("theme") === "dark";
+  useEffect(() => {
+    if (!dark) return;
+    const root = document.documentElement;
+    const old = root.dataset.theme;
+    root.dataset.theme = "dark";
+    return () => { if (old) root.dataset.theme = old; else delete root.dataset.theme; };
+  }, [dark]);
+  function refreshTasks() {
+    setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
+    setRevision(value => value + 1);
+  }
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
@@ -289,13 +304,18 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
+        taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
+          key={revision} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? params.get("task")}
+          initialView={focus.taskView ?? params.get("view")} initialPerson={focus.personId}
+          openEvidence={personId => { setSection("evidence"); setFocus({ personId, evidenceSource: "ghl" }); }}
+        /> } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
-        onSwitchToEmployee={() => undefined}
+        onSwitchToEmployee={queue ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={() => { setOttoTab("recaps"); setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}
