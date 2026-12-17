@@ -100,6 +100,23 @@ describe("PeopleConcerns", () => {
     expect(markup).not.toContain("Ben is 2 hours late");
   });
 
+  it("renders the preview ledger read-only when writes are disabled", () => {
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    client.setQueryData(adminKeys.concerns(filtersFor("pending")), adminPreviewConcerns("dense", "pending"));
+    const markup = renderToStaticMarkup(
+      createElement(QueryClientProvider, { client },
+        createElement(NotificationProvider, null,
+          createElement(PeopleConcerns, {
+            writesDisabled: true,
+            onBack: () => undefined,
+            onOpenPerson: () => undefined,
+          }))),
+    );
+    expect(markup).toContain("Preview only: resolving concerns is disabled.");
+    expect(markup).toMatch(/class="concern-resolve"[^>]*disabled/);
+    expect(markup).toContain("Resolving concerns is disabled in this preview");
+  });
+
   it("states the honest empty pending and resolved records", () => {
     const pending = render("pending", "empty");
     expect(pending).toContain("No unresolved concerns");

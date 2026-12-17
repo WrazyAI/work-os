@@ -185,6 +185,7 @@ export default function AdminWorkspace({ reviewPreview, session, notifications, 
           initialPersonName={focus.personName}
           initialView={focus.peopleView}
           initialConcernId={focus.concernId}
+          writesDisabled={!!reviewPreview}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
           onOpenSection={(next, nextFocus) => navigate(next, nextFocus)}
           onOpenRecaps={onOpenRecaps}

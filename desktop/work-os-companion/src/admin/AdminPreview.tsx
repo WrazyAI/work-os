@@ -1,5 +1,5 @@
 import { ReviewPreview } from "./ReviewPreview";
-import { reviewSamples } from "./reviewSamples";
+import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -59,7 +59,7 @@ export default function AdminPreview() {
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [refresh, setRefresh] = useState(0);
   const [navigation, setNavigation] = useState(0);
-  const dark = reading && params.get("theme") === "dark";
+  const dark = params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -90,9 +90,14 @@ export default function AdminPreview() {
   const stubApi = params.get("api") === "stub";
   const [section, setSection] = useState<AdminSection>(initialSection);
   const [focus, setFocus] = useState<AdminSectionFocus>(() => {
-    const reportId = params.get("report");
+    const reportId = params.get("report")?.trim();
+    const personId = params.get("person")?.trim();
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
-    return initialSection === "review" && reportId ? { reportId } : {};
+    if (initialSection !== "review") return {};
+    return {
+      ...(reportId ? { reportId } : {}),
+      ...(personId ? { personId } : {}),
+    };
   });
   function navigate(next: AdminSection, nextFocus: AdminSectionFocus = {}) {
     setSection(next);
@@ -292,7 +297,8 @@ export default function AdminPreview() {
     if (requestedState === "loading") return;
     seedAdminFixtures(queryClient, state);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-  }, [payrollRebuilding, queryClient, requestedState, state, refresh]);
+    if (reading && state === "dense") seedReviewRecaps(queryClient);
+  }, [payrollRebuilding, queryClient, reading, requestedState, state, refresh]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
