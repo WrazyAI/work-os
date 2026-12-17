@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, X } from "lucide-react";
 import { EllipsisMenu } from "../taskSurfaces";
@@ -27,14 +27,15 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, retr
   const projects = normalizeProjects(client.getQueryData(adminKeys.projects())).projects;
   const page = client.getQueryData<{pages: { tasks: AdminTaskRow[] }[]}>(previewTaskKey(today));
   const tasks = previewRows(page?.pages[0]?.tasks ?? [], roster, today, state);
-  const [view, setView] = useState<TaskView>(views.find(v => v.toLowerCase() === initialView) ?? "Open");
+  const [view, setView] = useState<TaskView>(views.find(v => v.toLowerCase() === initialView) ?? (state === "sparse" ? "All" : "Open"));
   const [person, setPerson] = useState(initialPerson ?? "");
   const [project, setProject] = useState("");
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState<TaskSortState | null>(null);
   const [limit, setLimit] = useState(100);
   const [menu, setMenu] = useState<string>();
-  const [panel, setPanel] = useState<Panel | null>(initialId ? { mode: initialId === "new" ? "Add task" : "Details", id: initialId } : null);
+  const pointer = useRef(false);
+  const [panel, setPanel] = useState<(Panel & { pointer?: boolean }) | null>(initialId ? { mode: initialId === "new" ? "Add task" : "Details", id: initialId } : null);
   const { groups, rows, more, recorded } = queueRows(tasks, today, { view, person, project, search, limit, sort });
   const defaults = groups.Overdue.length - recorded;
   const filtering = !!(search || person || project);
@@ -43,13 +44,13 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, retr
   }
   if (state === "loading") return <TaskListSkeleton />;
   if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
-  return <div className="tq">
+  return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
     <div className="tq-header">
       <div>
-        <strong>{groups.Open.length} open</strong> · {recorded} past a recorded due date · {groups.Completed.length} completed
-        {defaults > 0 && <small>{defaults} more overdue by default · one day after creation</small>}
+        <strong>{recorded} overdue</strong> with a recorded due date
+        {defaults > 0 && <small>{defaults} more by default · one day after creation</small>}
       </div>
-      <AdminButton icon={Plus} variant="primary" onClick={() => setPanel({ mode: "Add task" })}>Add task</AdminButton>
+      <AdminButton icon={Plus} variant="primary" onClick={() => setPanel({ mode: "Add task", pointer: pointer.current })}>Add task</AdminButton>
     </div>
     <div className="tq-sheet">
       <div className="tq-toolbar">
@@ -89,7 +90,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, retr
           const title = task.title ?? task.name ?? "Untitled task";
           const record = adminTaskStatusRecord(task, today);
           const status = typeof task.completed === "boolean" ? displayTaskState(record, today) : null;
-          const show = (mode: Panel["mode"]) => setPanel({ mode, id });
+          const show = (mode: Panel["mode"]) => setPanel({ mode, id, pointer: pointer.current });
           const created = taskCreatedDate(task);
           return <tr key={id} onClick={event => {
             event.currentTarget.querySelector<HTMLButtonElement>(".tq-title")?.focus({ preventScroll: true });
@@ -103,8 +104,8 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, retr
             <td className="tq-who">{task.assignees?.map(a => a.displayName).join(", ") || "Unassigned"}</td>
             <td className="tq-created"><span>Created </span>{formatWorkOsFullDate(created)}</td>
             <td className="tq-due">{task.due_date ? <><span>Due </span>{formatWorkOsFullDate(task.due_date)}</> : created ? "No due date" : "—"}</td>
-            <td className="tq-state"><span data-state={status}>{status ? taskStatusLabel(status) : "Unknown"}</span>
-              <TaskAttachmentIndicator attachments={task.completion_evidence ?? []}/></td>
+            <td className="tq-state"><div><span data-state={status}>{status ? taskStatusLabel(status) : "Unknown"}</span>
+              <TaskAttachmentIndicator attachments={task.completion_evidence ?? []}/></div></td>
             <td className="tq-actions" onClick={event => event.stopPropagation()}>
               {hasTaskMenu(record, today) && <EllipsisMenu open={menu === id} label={"Actions for " + title}
                 onToggle={() => setMenu(menu === id ? undefined : id)} onClose={() => setMenu(undefined)}>
@@ -118,7 +119,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, retr
       </table> : <Empty title={filtering ? "No matching tasks" : "No tasks here"} body={filtering ? "Try another search or clear the filters." : "Choose another view or draft a task."}/>}
       {more && <div className="tq-more"><AdminButton onClick={() => setLimit(limit + 100)}>Show more</AdminButton></div>}
     </div>
-    {panel && <TaskPanel panel={panel} task={tasks.find(t => t.id === panel.id)} today={today} roster={roster}
+    {panel && <TaskPanel pointer={!!panel.pointer} panel={panel} task={tasks.find(t => t.id === panel.id)} today={today} roster={roster}
       close={() => setPanel(null)} openEvidence={openEvidence}/>}
   </div>;
 }

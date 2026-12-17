@@ -22,13 +22,14 @@ async function loadFile(file: TaskEvidenceRecord) {
 function download(file: TaskEvidenceRecord) {
   if (!file.url.startsWith("data:")) return;
   const link = document.createElement("a");
-  link.download = file.fileName;
+  // The shared dashboard illustration is an SVG stand-in for a PNG upload.
+  link.download = file.url.startsWith("data:image/svg+xml,") ? file.fileName.replace(/\.png$/, ".svg") : file.fileName;
   link.href = file.url;
   link.click();
 }
 
-export function TaskPanel({ panel, task, today, roster, close, openEvidence }: {
-  panel: Panel; task?: AdminTaskRow; today: string; roster: Roster; close: () => void; openEvidence: (id: string) => void;
+export function TaskPanel({ pointer, panel, task, today, roster, close, openEvidence }: {
+  pointer: boolean; panel: Panel; task?: AdminTaskRow; today: string; roster: Roster; close: () => void; openEvidence: (id: string) => void;
 }) {
   const client = useQueryClient();
   const { subtasks, assignee_ghl: activity } = normalizeAdminTaskDetails(client.getQueryData(adminKeys.taskDetails(panel.id ?? "")));
@@ -49,14 +50,13 @@ export function TaskPanel({ panel, task, today, roster, close, openEvidence }: {
   const draft = creating || mode === "Edit task" || mode === "Assign";
   const details = mode === "Details";
   const body = useRef<HTMLDivElement>(null);
-  const [pointer] = useState(() => !document.activeElement?.matches(":focus-visible"));
   useEffect(() => {
     const drawer = body.current?.closest<HTMLElement>(".admin-drawer");
     if (!drawer) return;
     const cycle = (event: KeyboardEvent) => {
       if (event.key !== "Tab") return;
-      const items = Array.from(drawer.querySelectorAll<HTMLElement>("button:enabled,input:enabled,select:enabled,textarea:enabled,a[href]"))
-        .filter(node => node.offsetHeight && node.tabIndex >= 0);
+      const items = Array.from(drawer.querySelectorAll<HTMLElement>("button:enabled,input:enabled,select:enabled,textarea:enabled,a[href],summary"))
+        .filter(node => node.getClientRects().length > 0 && node.tabIndex >= 0 && !node.closest("details:not([open]) > :not(summary)"));
       const first = items[0], last = items.at(-1);
       if (document.activeElement === (event.shiftKey ? first : last)) {
         event.preventDefault();
@@ -68,13 +68,20 @@ export function TaskPanel({ panel, task, today, roster, close, openEvidence }: {
   }, []);
   useEffect(() => {
     body.current?.closest(".admin-drawer-body")?.scrollTo(0, 0);
-    body.current?.focus({ preventScroll: true });
+    body.current?.closest(".admin-drawer")?.querySelector<HTMLButtonElement>(".admin-drawer-head button")?.focus({ preventScroll: true });
   }, [mode, review]);
   const effective = task && taskEffectiveDueDate(task);
   const assignedBy = roster.find(p => p.id === task?.assigned_by_person_id);
   const back = () => {
     if (review) setReview(false);
-    else if (panel.mode === "Details" && !details) setMode("Details");
+    else if (panel.mode === "Details" && !details) {
+      setIds(task?.assignee_person_ids ?? []);
+      setName(title);
+      setDescription(task?.description ?? "");
+      setPriority(task?.priority ?? "");
+      setDue(task?.due_date ?? "");
+      setMode("Details");
+    }
     else close();
   };
   return <Drawer open title={details ? title : review ? "Review draft" : mode}
@@ -85,7 +92,7 @@ export function TaskPanel({ panel, task, today, roster, close, openEvidence }: {
       {draft && !review ? <AdminButton variant="primary" disabled={!name.trim()} onClick={() => setReview(true)}>Review draft</AdminButton>
         : <AdminButton onClick={close}>Close preview</AdminButton>}
     </div> : undefined}>
-    <div className="tq-body" ref={body} tabIndex={-1}>
+    <div className="tq-body" ref={body}>
       {details && task && record ? <>
         <div className="tq-tabs" role="group" aria-label="Task sections">
           {["Details", "Subtasks", "Evidence"].map(label => <button key={label} aria-pressed={tab === label} onClick={() => setTab(label)}>{label}

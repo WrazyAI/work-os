@@ -137,3 +137,22 @@
 @media (prefers-reduced-motion:reduce) {
   .tq *, .tq-panel * { transition: none !important; animation: none !important; }
 }
+.tq-state > div { display: flex; align-items: center; }
+.tq-state .admin-attachment-stack { width: 40px; }
+.tq-state .admin-attachment-card { left: 11px; top: 10px; }
+.tq-body .evidence-thumb,.tq-body .evidence-thumb img {
+  display: block;
+  width: 44px;
+  height: 44px;
+  border-radius: 8px;
+  object-fit: cover;
+}
+.tq-body .task-detail-evidence-copy p { margin: 6px 0; }
+.tq-body .task-detail-evidence-copy small { font-size: 12px; }
+.tq-body .task-detail-evidence-download { color: var(--ink); }
+@container (max-width: 790px) {
+  .tq-state > div { justify-content: flex-end; }
+}
+@media (max-width: 400px) {
+  .tq-form input[type=date] { padding-inline: 5px; font-size: 13px; }
+}

@@ -40,7 +40,7 @@ export function queueRows(tasks: AdminTaskRow[], today: string, options: {
 }) {
   const scope = tasks.filter(task => (!options.person || task.assignee_person_ids?.includes(options.person))
     && (!options.project || task.project?.id === options.project));
-  const open = scope.filter(task => !task.completed);
+  const open = scope.filter(task => task.completed === false);
   const overdue = open.filter(task => {
     const due = taskEffectiveDueDate(task);
     return due && due < today;
