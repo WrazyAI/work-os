@@ -11,9 +11,10 @@ import { AdminButton, Drawer } from "./ui";
 import type { PeopleResponse, WorkOsReportRow as Report } from "./types";
 
 const tabs = ["Report", "Evidence", "Recaps", "History"] as const;
-type Decision = "approved" | "rejected";
-export type Note = { text: string; version: string; custom?: boolean };
+export type Decision = "approved" | "rejected";
+export type Note = { text: string; version: string; custom: boolean };
 const labels: Record<string, string> = { approved: "Approved", rejected: "Changes requested", pending_review: "Awaiting review", draft: "Draft" };
+export const reportStatusText = (status: string) => labels[status] ?? statusLabel(status);
 const personNameOf = (report: Report) => report.person?.display_name || "Unmapped person";
 const sourceTitle = (source: string) => source === "github" ? "GitHub" : source === "ghl" ? "GoHighLevel" : statusLabel(source);
 const versionTitle = (kind: string) => ({
@@ -24,9 +25,9 @@ const versionTitle = (kind: string) => ({
   manager_edit: "Manager edit",
 } as Record<string, string>)[kind] ?? statusLabel(kind);
 
-export function ReportReader({ report, personName = personNameOf(report), scenario, decide, note, openConcerns, openEvidence, openRecaps }: {
+export function ReportReader({ report, personName = personNameOf(report), scenario, decide, drafts, openConcerns, openEvidence, openRecaps }: {
   report: Report; personName?: string; scenario: string | null;
-  decide: (action: Decision, pointer: boolean) => void; note?: Note;
+  decide: (action: Decision, pointer: boolean) => void; drafts?: Partial<Record<Decision, Note>>;
   openEvidence: (id: string) => void; openRecaps: () => void;
   openConcerns: (id: string, name: string) => void;
 }) {
@@ -45,7 +46,10 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
     .filter(row => row.evidence_date.slice(0, 10) === date && (!row.person_id || row.person_id === id)) : [];
   const sources = [...new Set(evidence.map(item => item.source))];
   const pending = report.status === "pending_review";
-  const hasDraft = Boolean(note && (note.custom || note.text || note.version));
+  const draftActions = (["approved", "rejected"] as const).filter(action => {
+    const note = drafts?.[action];
+    return note && (note.custom || note.text || note.version);
+  }).map(action => action === "approved" ? "Approve" : "Request changes");
   function resetDocumentScroll() {
     content.current?.closest<HTMLElement>(".er-page")?.scrollTo?.({ top: 0 });
   }
@@ -61,7 +65,7 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
       <header className="er-heading">
         <div>
           <h2>{personName}</h2>
-          <p><span>{formatWorkOsFullDate(date)}</span><span aria-hidden>·</span><span>{labels[report.status] ?? statusLabel(report.status)}</span></p>
+          <p><span>{formatWorkOsFullDate(date)}</span><span aria-hidden>·</span><span>{reportStatusText(report.status)}</span></p>
         </div>
         {concerns > 0 && id && <button type="button" className="admin-concern-flag is-watch" onClick={() => openConcerns(id, personName)}>
           <ShieldAlert size={15} aria-hidden/>{concerns} concern{concerns === 1 ? "" : "s"}
@@ -103,8 +107,11 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
             <p className="er-caveat">Activity gives context. It cannot establish attendance, productivity, or completion.</p>
             {sources.map(source => {
               const items = evidence.filter(row => row.source === source);
+              const count = `${items.length} ${items.length === 1 ? "record" : "records"}`;
               return <details className="er-source" key={source}>
-                <summary><span>{sourceTitle(source)}</span><small>{items.length} {items.length === 1 ? "record" : "records"}</small><ChevronDown size={15} aria-hidden/></summary>
+                <summary aria-label={`Activity recorded that day, ${sourceTitle(source)}, ${count}`}>
+                  <span>{sourceTitle(source)}</span><small>{count}</small><ChevronDown size={15} aria-hidden/>
+                </summary>
                 <div className="er-source-body">
                   {items.map((row, itemIndex) => <article key={row.id || `${source}-${itemIndex}`} className="er-entry">
                     <strong>{row.title || "Activity record"}</strong>
@@ -170,7 +177,7 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
                 <small><time dateTime={version.created_at}>{formatWorkOsDateTime(version.created_at)}</time></small></div>
             </div>)}
             {report.reviewed_at && <div className="er-entry">
-              <div className="er-entry-head"><strong>{labels[report.status] ?? statusLabel(report.status)}</strong>
+              <div className="er-entry-head"><strong>{reportStatusText(report.status)}</strong>
                 <small><time dateTime={report.reviewed_at}>{formatWorkOsDateTime(report.reviewed_at)}</time></small></div>
             </div>}
           </div> : <p className="er-muted">No version history available.</p>}
@@ -183,7 +190,7 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
       </div>
     </div>
     {pending && <footer className="er-decision">
-      <small>{hasDraft ? "Local draft · not saved" : "Preview only · nothing is saved"}</small>
+      <small>{draftActions.length ? `Local draft · ${draftActions.join(" / ")} · not saved` : "Preview only · nothing is saved"}</small>
       <button type="button" className="admin-button secondary" onClick={event => decide("rejected", event.detail > 0)}>Request changes</button>
       <button type="button" className="admin-button primary" onClick={event => decide("approved", event.detail > 0)}><Check size={15} aria-hidden/>Approve</button>
     </footer>}
@@ -197,7 +204,7 @@ export function ReviewForm({ mode, report, reports, people, pointer, note, updat
   const [person, setPerson] = useState("");
   const [date, setDate] = useState(todayIso);
   const [confirming, setConfirming] = useState(false);
-  const [custom, setCustom] = useState(Boolean(note?.version || note?.custom));
+  const custom = note?.custom ?? false;
   const form = useRef<HTMLDivElement>(null);
   const draft = mode === "draft";
   const existing = reports.find(row => row.person_id === person && row.report_date === date);
@@ -259,16 +266,12 @@ export function ReviewForm({ mode, report, reports, people, pointer, note, updat
           <option value="">Choose a person</option>{people.map(entry => <option key={entry.id} value={entry.id}>{entry.display_name}</option>)}
         </select></label>
         <label>Report date<input type="date" max={todayIso()} value={date} onChange={event => setDate(event.target.value)}/></label>
-        {existing && <p role="status" className="er-form-status">A report already exists for this day ({labels[existing.status] ?? statusLabel(existing.status)}).</p>}
+        {existing && <p role="status" className="er-form-status">A report already exists for this day ({reportStatusText(existing.status)}).</p>}
         {!people.length && <p className="er-form-note">No people available to draft for.</p>}
       </> : <>
         <label>Notes for the employee<textarea rows={5} value={input.text} onChange={event => update({ ...input, text: event.target.value, custom })}
           placeholder={mode === "approved" ? "Optional feedback" : "What should change before resubmission?"}/></label>
-        <label className="er-check"><input type="checkbox" checked={custom} onChange={event => {
-          const checked = event.target.checked;
-          setCustom(checked);
-          update({ ...input, version: checked ? input.version : "", custom: checked });
-        }}/> Include a manager version</label>
+        <label className="er-check"><input type="checkbox" checked={custom} onChange={event => update({ ...input, custom: event.target.checked })}/> Include a manager version</label>
         {custom && <label>Manager version<textarea rows={8} value={input.version}
           onChange={event => update({ ...input, version: event.target.value, custom: true })}/></label>}
       </>}

@@ -1,11 +1,11 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, ChevronLeft, ChevronRight, FilePlus2, X } from "lucide-react";
+import { ArrowLeft, ChevronLeft, ChevronRight, CircleDot, FilePlus2, X } from "lucide-react";
 import { formatWorkOsFullDate, formatWorkOsDateTime, formatWorkOsTime } from "../dateFormat";
-import { adminKeys, isoDaysAgo, normalizePeople, normalizeReports, statusLabel, todayIso } from "./data";
+import { adminKeys, isoDaysAgo, normalizePeople, normalizeReports, todayIso } from "./data";
 import { AdminButton, AdminRowsSkeleton, Avatar, Empty } from "./ui";
 import { ReportRangeControl, sortReportsNewestFirst } from "./ReviewPage";
-import { ReportReader, ReviewForm, type Note } from "./ReportReader";
+import { ReportReader, ReviewForm, reportStatusText, type Decision, type Note } from "./ReportReader";
 import type { WorkOsReportRow as Report } from "./types";
 import "./review-preview.css";
 
@@ -16,7 +16,6 @@ const views = [
 export type ReviewView = typeof views[number][0];
 const personNameOf = (row: Report, people: ReturnType<typeof normalizePeople>["people"]) =>
   row.person?.display_name || people.find((person) => person.id === row.person_id)?.display_name || "Unmapped person";
-const statusText = (status: string) => statusLabel(status) === "Pending review" ? "Awaiting review" : statusLabel(status);
 const submittedLabel = (row: Report) => {
   if (!row.submitted_at) return row.status === "draft" ? "Not submitted" : "Submission time unavailable";
   const sameDay = formatWorkOsFullDate(row.submitted_at) === formatWorkOsFullDate(row.report_date);
@@ -30,13 +29,18 @@ export function reviewQueue(reports: Report[], person: string, from: string, to:
   return { rows: matching(view), counts: views.map(([key, label]) => ({ key, label, count: matching(key).length })) };
 }
 
+export function useReviewDrafts() {
+  return useState<Record<string, Partial<Record<Decision, Note>>>>({});
+}
+
 type Props = {
+  drafts: ReturnType<typeof useReviewDrafts>;
   samples: Report[]; scenario: string | null; initialView: string | null; initialId?: string; initialPerson?: string;
   retry: () => void; openEvidence: (id: string) => void; openRecaps: () => void;
   openConcerns: (id: string, name: string) => void;
 };
 
-export function ReviewPreview({ samples, scenario, initialView, initialId, initialPerson, retry, ...links }: Props) {
+export function ReviewPreview({ samples, scenario, initialView, initialId, initialPerson, retry, drafts: [notes, setNotes], ...links }: Props) {
   const client = useQueryClient();
   const [today] = useState(() => todayIso());
   const [defaultFrom] = useState(() => isoDaysAgo(30));
@@ -53,9 +57,10 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
   const [to, setTo] = useState(today);
   const [selected, setSelected] = useState(initialId);
   const [reading, setReading] = useState(!!initialId);
-  const [notes, setNotes] = useState<Record<string, Note>>({});
-  const [form, setForm] = useState<"draft" | "approved" | "rejected" | null>(null);
+  const [form, setForm] = useState<"draft" | Decision | null>(null);
   const [pointer, setPointer] = useState(false);
+  const restoreFocus = useRef<"queue" | "pager" | null>(null);
+  const tabs = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const reader = useRef<HTMLElement>(null);
   const { rows, counts } = reviewQueue(reports, person, from, to, view);
@@ -71,12 +76,25 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
       : null,
   ].filter(Boolean);
   function resetSelection() { setSelected(undefined); setReading(false); }
-  function clear() { setPerson(""); setFrom(defaultFrom); setTo(today); resetSelection(); }
+  function clear() { restoreFocus.current = "queue"; setPerson(""); setFrom(defaultFrom); setTo(today); resetSelection(); }
   function choose(row: Report) { setSelected(row.id); setReading(true); }
+  function page(next: number) {
+    if (!rows[next]) return;
+    if (next === 0 || next === rows.length - 1) restoreFocus.current = "pager";
+    choose(rows[next]);
+  }
   function back() {
     setReading(false);
     requestAnimationFrame(() => list.current?.querySelector<HTMLButtonElement>('[aria-current="true"]')?.focus());
   }
+  useLayoutEffect(() => {
+    if (!restoreFocus.current || scenario === "loading" || scenario === "error") return;
+    const target = restoreFocus.current === "pager"
+      ? reader.current?.querySelector<HTMLButtonElement>(".er-pager button:not([disabled])")
+      : list.current?.querySelector<HTMLButtonElement>('[aria-current="true"]');
+    restoreFocus.current = null;
+    (target ?? tabs.current?.querySelector<HTMLButtonElement>('[aria-pressed="true"]'))?.focus();
+  }, [scenario, selected, filtered, report?.id]);
   useEffect(() => {
     if (!reading) return;
     if (reader.current) reader.current.scrollTop = 0;
@@ -90,14 +108,14 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
   }, [reading, report?.id, scenario]);
   if (scenario === "loading") return <AdminRowsSkeleton label="Loading reports" rows={5} leading />;
   if (scenario === "error") {
-    return <div className="er"><div className="er-message" role="alert">Reports couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div></div>;
+    return <div className="er"><div className="er-message" role="alert">Reports couldn’t load. <AdminButton onClick={() => { restoreFocus.current = "queue"; retry(); }}>Retry</AdminButton></div></div>;
   }
 
   return <div className="er" data-reading={reading && !!report}
     onKeyDown={e => { if (!form && e.key === "Escape" && reader.current?.contains(e.target as Node)) back(); }}>
     <div className="er-sheet">
       <div className="er-tools">
-        <div role="group" aria-label="Report status" className="er-tabs">
+        <div ref={tabs} role="group" aria-label="Report status" className="er-tabs">
           {counts.map(({ key, label, count }) => <button key={key} type="button" aria-pressed={view === key}
             onClick={() => { setView(key); resetSelection(); }}>{label} <span>{count}</span></button>)}
         </div>
@@ -141,10 +159,10 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
                 <span className="er-row-title">{row.title?.replace(/^EOD · /, "") || "End-of-day report"}</span>
                 <span className="er-row-meta">
                   <small>{submittedLabel(row)}</small>
-                  {view === "all" && <small className="er-row-status" data-status={row.status}>{statusText(row.status)}</small>}
+                  {view === "all" && <small className="er-row-status" data-status={row.status}>{reportStatusText(row.status)}</small>}
                 </span>
               </span>
-              <ChevronRight size={15} aria-hidden/>
+              {active ? <CircleDot size={15} aria-hidden/> : <ChevronRight size={15} aria-hidden/>}
             </button>;
           })}
         </div>
@@ -153,17 +171,21 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
             <button type="button" className="er-back" onClick={back}><ArrowLeft size={15} aria-hidden/> Reports</button>
             <div className="er-pager">
               <span aria-live="polite">{index + 1} of {rows.length}</span>
-              <button type="button" aria-label="Previous report" disabled={index <= 0} onClick={() => { if (index > 0) choose(rows[index - 1]); }}><ChevronLeft size={16} aria-hidden/></button>
-              <button type="button" aria-label="Next report" disabled={index + 1 >= rows.length} onClick={() => { if (index + 1 < rows.length) choose(rows[index + 1]); }}><ChevronRight size={16} aria-hidden/></button>
+              <button type="button" aria-label="Previous report" disabled={index <= 0} onClick={() => page(index - 1)}><ChevronLeft size={16} aria-hidden/></button>
+              <button type="button" aria-label="Next report" disabled={index + 1 >= rows.length} onClick={() => page(index + 1)}><ChevronRight size={16} aria-hidden/></button>
             </div>
           </div>
           <ReportReader key={report.id} report={report} personName={personNameOf(report, people)} scenario={scenario} {...links}
-            decide={(action, viaPointer) => { setPointer(viaPointer); setForm(action); }} note={notes[report.id]}/>
+            decide={(action, viaPointer) => { setPointer(viaPointer); setForm(action); }} drafts={notes[report.id]}/>
         </article>
       </div>}
     </div>
     {form && <ReviewForm key={`${form}:${report?.id ?? "draft"}`} mode={form} report={report} reports={reports} people={people} pointer={pointer}
-      note={report ? notes[report.id] : undefined} update={note => { if (report) setNotes(current => ({ ...current, [report.id]: note })); }}
+      note={report && form !== "draft" ? notes[report.id]?.[form] : undefined}
+      update={note => {
+        if (!report || form === "draft") return;
+        setNotes(current => ({ ...current, [report.id]: { ...current[report.id], [form]: note } }));
+      }}
       close={() => setForm(null)}
       openReport={row => {
         setForm(null); setView("all"); setPerson(""); setFrom(row.report_date < defaultFrom ? row.report_date : defaultFrom); setTo(today);

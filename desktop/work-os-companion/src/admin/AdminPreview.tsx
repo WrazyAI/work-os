@@ -1,4 +1,4 @@
-import { ReviewPreview } from "./ReviewPreview";
+import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
 import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -58,6 +58,7 @@ export default function AdminPreview() {
   const reading = params.has("reader");
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [refresh, setRefresh] = useState(0);
+  const reviewDrafts = useReviewDrafts();
   const [navigation, setNavigation] = useState(0);
   const dark = params.get("theme") === "dark";
   useEffect(() => {
@@ -320,7 +321,7 @@ export default function AdminPreview() {
       ) : null}
       <AdminWorkspace
         reviewPreview={reading ? { refresh: refreshReview, page: <ReviewPreview
-          key={navigation} samples={samples} scenario={requestedState} retry={refreshReview}
+          key={navigation} drafts={reviewDrafts} samples={samples} scenario={requestedState} retry={refreshReview}
           initialId={focus.reportId} initialPerson={focus.personId} initialView={navigation ? null : params.get("view")}
           openEvidence={personId => navigate("evidence", { personId })}
           openConcerns={(personId, personName) => navigate("people", { peopleView: "concerns", personId, personName })}

@@ -4,13 +4,18 @@ import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { seedAdminFixtures } from "./adminFixtures";
-import { ReviewPreview } from "./ReviewPreview";
+import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
 import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
 import { isoDaysAgo, todayIso } from "./data";
 
 const noop = () => undefined;
 const links = { retry: noop, openEvidence: noop, openRecaps: noop, openConcerns: noop };
-type Props = Parameters<typeof ReviewPreview>[0];
+type Props = Omit<Parameters<typeof ReviewPreview>[0], "drafts">;
+
+function PreviewSession({ navigation, ...props }: Props & { navigation: number }) {
+  const drafts = useReviewDrafts();
+  return <ReviewPreview key={navigation} {...props} drafts={drafts} />;
+}
 
 function changeValue(element: HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement, value: string) {
   const prototype = element instanceof HTMLSelectElement
@@ -40,10 +45,10 @@ async function mount(state: "dense" | "sparse" | "empty", overrides: Partial<Pro
     ...links,
     ...overrides,
   };
-  async function render(next: Partial<Props> = {}) {
+  async function render(next: Partial<Props> = {}, navigation = 0) {
     Object.assign(props, next);
     await act(async () => {
-      root.render(<QueryClientProvider client={client}><ReviewPreview {...props} /></QueryClientProvider>);
+      root.render(<QueryClientProvider client={client}><PreviewSession {...props} navigation={navigation} /></QueryClientProvider>);
     });
   }
   await render();
@@ -68,6 +73,44 @@ function buttonByText(scope: ParentNode, text: string) {
 afterEach(() => vi.unstubAllGlobals());
 
 describe("ReviewPreview interactions", () => {
+  it("restores the manager version after navigating away but excludes it while unchecked", async () => {
+    const view = await mount("dense");
+    try {
+      const toggle = () => document.querySelector<HTMLInputElement>(".er-dialog input[type=checkbox]")!;
+      const version = () => document.querySelectorAll<HTMLTextAreaElement>(".er-dialog textarea")[1];
+      await click(view.host.querySelector(".er-decision .secondary"));
+      await click(toggle());
+      expect(document.querySelector<HTMLButtonElement>(".er-dialog .primary")?.disabled).toBe(true);
+      await act(async () => { changeValue(version(), "Revised copy"); });
+      await click(toggle());
+      await click(document.querySelector(".er-dialog .primary"));
+      expect(document.querySelector(".er-form")?.textContent).not.toContain("Revised copy");
+      await click(buttonByText(document.querySelector(".er-dialog")!, "Close preview"));
+
+      await view.render({}, 1);
+      await click(view.host.querySelector(".er-decision .secondary"));
+      expect(toggle().checked).toBe(false);
+      await click(toggle());
+      expect(version().value).toBe("Revised copy");
+    } finally {
+      await view.cleanup();
+    }
+  });
+
+  it("moves focus from disappearing recovery and boundary controls", async () => {
+    const view = await mount("dense", { initialId: "unavailable" });
+    try {
+      await click(view.host.querySelector(".er-message button"));
+      expect(document.activeElement).toBe(view.host.querySelector(".er-row"));
+      await click(view.host.querySelector(".er-pager button:last-child"));
+      await click(view.host.querySelector(".er-pager button:first-of-type"));
+      expect(document.activeElement).toBe(view.host.querySelector(".er-pager button:last-child"));
+      expect(view.host.querySelector(".er-list")?.textContent).toContain("Changes requested");
+    } finally {
+      await view.cleanup();
+    }
+  });
+
   it("keeps notes isolated by report and preserves draft state through refresh", async () => {
     const view = await mount("dense");
     try {
@@ -184,7 +227,8 @@ describe("ReviewPreview interactions", () => {
       dialog = document.querySelector(".er-dialog");
       await click(dialog!.querySelector(".admin-button.primary"));
       expect(dialog!.querySelector(".er-form")?.textContent).toContain("Would request changes.");
-      expect(dialog!.querySelector(".er-form")?.textContent).toContain("Strong week.");
+      expect(dialog!.querySelector(".er-form")?.textContent).not.toContain("Strong week.");
+      expect(dialog!.querySelector(".er-form")?.textContent).not.toContain("Manager summary.");
       expect(view.fetchSpy).not.toHaveBeenCalled();
     } finally {
       await view.cleanup();
