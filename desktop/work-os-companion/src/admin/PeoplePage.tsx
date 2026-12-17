@@ -62,6 +62,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   const [attendance, setAttendance] = useState<AttendanceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
   const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
+  const [pointerOpen, setPointerOpen] = useState(false);
   const [recordView, setRecordView] = useState<RecordView>(preview?.initial ?? "Today");
   const rosterEnabled = view === "roster" && !preview;
 
@@ -201,7 +202,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   return (
     <div className="admin-grid">
       {preview ? <preview.Directory roster={roster.data} statusById={statusById} state={preview.state} retry={preview.retry}
-        open={id => { setRecordView("Today"); setSelectedId(id); }} /> : <AdminCard icon={Users} title="Roster" detail={`${people.length} of ${roster.data?.people?.length ?? 0} teammates shown · select a person to open their record`} padded={false}
+        open={(id, pointer) => { setPointerOpen(pointer); setRecordView("Today"); setSelectedId(id); }} /> : <AdminCard icon={Users} title="Roster" detail={`${people.length} of ${roster.data?.people?.length ?? 0} teammates shown · select a person to open their record`} padded={false}
         controls={
           <AdminControls>
             <AdminControlsGroup>
@@ -308,7 +309,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
             }}
           />
         ) : null}
-        backdropClassName={preview ? "pd-drawer" : undefined}
+        backdropClassName={preview ? (pointerOpen ? "pd-drawer pd-pointer" : "pd-drawer") : undefined}
         width={640}
       >
         {detail.isLoading ? (
@@ -319,7 +320,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
           <div className="admin-grid admin-drawer-grid admin-person-record">
             {preview && <preview.RecordNavigation view={recordView} select={setRecordView} />}
             <section className="admin-block" hidden={preview && recordView !== "Profile"}>
-              <h3><ShieldCheck size={14} aria-hidden /> Mappings</h3>
+              <h3><ShieldCheck size={14} aria-hidden /> {preview ? "Connected accounts" : "Mappings"}</h3>
               <div className="admin-kv-grid">
                 <KeyValue label="Nifty member" value={detail.data.person.nifty_member_id ?? "Not mapped"} mono />
                 <KeyValue label="Worktivity employee" value={detail.data.person.worktivity_employee_id ?? "Not mapped"} mono />
@@ -420,7 +421,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               {concernExclusion.error ? <Notice tone="err">{(concernExclusion.error as Error).message}</Notice> : null}
             </section>
 
-            {detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
+            {!preview && detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
               const result = await apiRequest<{ status: string; effectiveFrom?: string | null }>(`/api/work-os/admin/people/${selectedId}/arrangement`, { method: "POST", body: JSON.stringify(body) });
               void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
               void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
@@ -472,7 +473,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
             </section>
 
             <section className="admin-block" hidden={preview && recordView !== "Activity"}>
-              <h3><Activity size={14} aria-hidden /> Engagement (7 days)</h3>
+              <h3><Activity size={14} aria-hidden /> {preview ? "Prompt delivery · 7 days" : "Engagement (7 days)"}</h3>
               <p className="admin-quiet">What reached this person and what they did with it. Done counts reviewed recaps, submitted EOD reports, and confirmed morning plans.</p>
               {engagement.isLoading ? (
                 <p className="admin-quiet">Loading the delivery record…</p>
@@ -513,7 +514,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
 
             <section className="admin-block" hidden={preview && recordView !== "Today"}>
               <h3><MessageSquareText size={14} aria-hidden /> Updates</h3>
-              <p className="admin-quiet">{preview ? "Today’s interval recaps" : "Interval recaps recorded today. Open Admin Otto to confirm or correct one."}</p>
+              {!preview && <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>}
               {todayRecaps.length ? (
                 <ul className="admin-recap-items">
                   {todayRecaps.slice(0, 4).map((recap, index) => {

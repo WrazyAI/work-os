@@ -27,7 +27,7 @@
 }
 .pd-search { width: min(340px, 100%); color: var(--muted); }
 .pd-search input { flex: 1; width: 0; padding: 0; height: 100%; color: var(--ink); font: inherit; border: none; background: transparent; }
-.pd .pd-search input:focus-visible { outline: none; }
+.pd .pd-search input:focus-visible { outline: none; box-shadow: none; }
 .pd-search:focus-within { outline: 2px solid var(--ink); }
 .pd-tools [role=status] { margin-left: auto; color: var(--muted); }
 .pd-clear { gap: 5px; }
@@ -96,6 +96,9 @@
   .pd-filters button { font-size: 12px; padding: 0 9px; gap: 5px; }
 }
 @container (max-width: 510px) {
+  .pd-filters { display: grid; grid-template-columns: repeat(6, 1fr); }
+  .pd-filters button { grid-column: span 2; justify-content: center; padding-inline: 3px; }
+  .pd-filters button:nth-last-child(-n+2) { grid-column: span 3; }
   .pd-search { width: 100%; }
   .pd-tools { margin-bottom: 12px; gap: 6px; font-size: 12px; }
   .pd-tools select { max-width: 45%; }
@@ -128,7 +131,7 @@
 .pd-concerns .concern-detail,.pd-concerns .concern-time,.pd-concerns .concern-person small { font-size: 12px; color: var(--muted); }
 .pd-concerns .concern-row { transition: none; }
 .pd-concerns .concern-disclosure svg { transition: transform 160ms var(--ease-product); }
-.pd-concerns .concern-resolve:disabled { cursor: not-allowed; }
+
 @media (max-width: 600px) {
   .pd-drawer .admin-drawer-head { padding: 16px; gap: 6px; flex-wrap: wrap; }
   .pd-drawer .admin-drawer-head h2 { font-size: 17px; }
@@ -142,11 +145,92 @@
   .pd-list button, .pd-concerns .concern-row { transition: background-color 140ms var(--ease-product); }
 }
 @media (prefers-reduced-motion:no-preference) {
-  .pd-drawer:not(:has(:focus-visible)) .admin-drawer { animation: pd-enter 200ms var(--ease-product); }
-  .pd-concerns .concern-row:not(:focus-within) .concern-evidence { animation: pd-reveal 160ms var(--ease-product); }
+  .pd-drawer.pd-pointer .admin-drawer { animation: pd-enter 200ms var(--ease-product); }
+  .pd-concerns .concern-row:not(:has(:focus-visible)) .concern-evidence { animation: pd-reveal 160ms var(--ease-product); }
 }
 @keyframes pd-enter { from { opacity: .65; transform: translateX(8px); } }
 @keyframes pd-reveal { from { opacity: .4; transform: translateY(-4px); } }
 @media (prefers-reduced-motion:reduce) {
   :is(.pd,.pd-concerns,.pd-drawer) * { transition: none !important; animation: none !important; }
+}
+:is(.pd,.pd-concerns) .admin-avatar { color: var(--ink); background: color-mix(in srgb,var(--ink) 10%,var(--paper)); }
+.pd-drawer .admin-pill.info { color: var(--ink); background: var(--inset); }
+.pd-drawer .admin-person-record > .admin-block + .admin-block { border-top: none; }
+.pd-concerns .concern-row {
+  grid-template-columns: minmax(155px, 1fr) 28px minmax(200px, 2.2fr) 82px 104px;
+  grid-template-areas: "person icon main time disclosure" "evidence evidence evidence evidence evidence";
+  row-gap: 0;
+  padding: 12px 14px;
+}
+.pd-concerns .concern-row.is-resolved {
+  grid-template-areas: "person icon main time disclosure" ". . action action action" "evidence evidence evidence evidence evidence";
+}
+.pd-concerns .concern-person { grid-area: person; padding-inline: 0; }
+.pd-concerns .concern-kind-tile { grid-area: icon; }
+.pd-concerns .concern-main { grid-area: main; }
+.pd-concerns .concern-time { grid-area: time; }
+.pd-concerns .concern-action { grid-area: action; justify-content: start; }
+.pd-concerns .concern-resolution { text-align: left; }
+.pd-concerns .concern-disclosure {
+  grid-area: disclosure;
+  display: flex;
+  justify-content: center;
+  width: 100%;
+  gap: 6px;
+  padding: 0 8px;
+  color: var(--ink);
+  background: var(--inset);
+  font-weight: 600;
+  font-size: 12px;
+}
+.pd-concerns .concern-evidence { grid-area: evidence; margin: 12px 0 0; border: 0; background: var(--inset); }
+.pd-concerns .concern-day-head > span,.pd-concerns .concern-time small { color: var(--muted); font-size: 11px; }
+@media (max-width: 890px) {
+  .pd-concerns .concern-row, .pd-concerns .concern-row.is-resolved {
+    grid-template-columns: minmax(0, 1fr) 94px;
+    grid-template-areas: "person time" "main disclosure" "action action" "evidence evidence";
+    padding-inline: 6px;
+    column-gap: 8px;
+  }
+  .pd-concerns .concern-kind-tile { display: none; }
+  .pd-concerns .concern-main { padding-top: 8px; }
+  .pd-concerns .concern-time { text-align: right; align-self: center; }
+  .pd-concerns .concern-disclosure { align-self: center; }
+  .pd-concerns .concern-evidence { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (max-width: 560px) {
+  .pd-concerns .concern-row, .pd-concerns .concern-row.is-resolved {
+    grid-template-columns: minmax(0, 1fr) 88px;
+    grid-template-areas: "person time" "main main" "action disclosure" "evidence evidence";
+    padding-bottom: 8px;
+  }
+  .pd-concerns .concern-main { padding-bottom: 6px; }
+  .pd-concerns .concern-person { max-width: 100%; }
+  .pd-concerns .concern-person small { display: none; }
+  .pd-concerns .concern-evidence { margin-top: 6px; }
+  .pd-concerns .concern-disclosure { padding: 0; }
+  .pd-drawer .admin-drawer-body { scroll-padding-top: 110px; }
+}
+
+/* Short date and count columns fit side by side even in the phone drawer. */
+@media (max-width: 720px) {
+  .pd-drawer .admin-table.compact { display: table; }
+  .pd-drawer .admin-table.compact thead {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    clip: auto;
+    overflow: visible;
+  }
+  .pd-drawer .admin-table.compact tbody { display: table-row-group; }
+  .pd-drawer .admin-table.compact tbody tr { display: table-row; border: none; }
+  .pd-drawer .admin-table.compact :is(td,th) {
+    display: table-cell;
+    padding: 9px 3px;
+    font-size: 11px;
+    white-space: normal;
+    border-bottom: 1px solid var(--line);
+  }
+  .pd-drawer .admin-table.compact td::before { content: none; }
 }

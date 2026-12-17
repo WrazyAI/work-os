@@ -131,6 +131,7 @@ function EvidenceDetail({ row }: { row: AdminConcernRow }) {
 }
 
 function ConcernRow({
+  readOnly,
   row,
   expanded,
   resolving,
@@ -140,6 +141,7 @@ function ConcernRow({
   onResolve,
   onOpenPerson,
 }: {
+  readOnly?: boolean;
   row: AdminConcernRow;
   expanded: boolean;
   resolving: boolean;
@@ -180,7 +182,7 @@ function ConcernRow({
         <Avatar name={row.personName} size={26} />
         <span><b>{row.personName}</b><small>{row.personEmail ?? "Teammate"}</small></span>
       </button>
-      <div className="concern-action">
+      {(!readOnly || row.status === "resolved") && <div className="concern-action">
         {row.status === "pending" ? (
           <button
             type="button"
@@ -198,7 +200,7 @@ function ConcernRow({
             {row.resolvedAt ? <small>{relativeTime(row.resolvedAt)}</small> : null}
           </span>
         )}
-      </div>
+      </div>}
       <button
         type="button"
         className="concern-disclosure"
@@ -207,6 +209,7 @@ function ConcernRow({
         aria-label={`${expanded ? "Hide" : "Show"} evidence for ${row.personName}`}
         onClick={() => onToggle(row.id)}
       >
+        {readOnly && <span>{expanded ? "Hide" : "Evidence"}</span>}
         <ChevronDown size={14} aria-hidden />
       </button>
       {expanded ? <EvidenceDetail row={row} /> : null}
@@ -484,6 +487,7 @@ export default function PeopleConcerns({
               </header>
               {day.rows.map((row) => (
                 <ConcernRow
+                  readOnly={!!preview}
                   key={row.id}
                   row={row}
                   expanded={expanded.has(row.id)}

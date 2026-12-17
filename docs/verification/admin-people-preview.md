@@ -25,3 +25,11 @@ React with CSS transitions and the existing product curve, cubic-bezier(0.22, 1,
 | Low | concerns.css:102,386 | Replace generic ease with the shared curve. Keep hover feedback on fine pointers. Reveal evidence without moving neighboring controls over time. |
 
 Keep repeated filtering immediate. Interruptible hover changes use background-color only. Remove translation and animation for reduced motion, preserving labels, pressed state and keyboard focus. No changes to the resolution receipt or confirmed-write exit.
+
+## Review the development preview
+
+Run `npm --prefix desktop/work-os-companion run dev -- --host 127.0.0.1 --port 5295 --strictPort`. Open [People](http://127.0.0.1:5295/?preview-admin&section=people&directory) or [Concerns](http://127.0.0.1:5295/?preview-admin&section=people&directory&people-view=concerns). Remove `&directory` to compare the original. Append `&person=p-1&record=workdays` for a direct record, `&theme=dark` for dark mode or `&state=loading`, `empty`, `sparse` or `error` for directory states. Refresh exits loading. Retry restores the directory.
+
+Chromium checks covered 1440, 1024 and 390px, both themes, search and clear, role and attendance filters, all five record views, arrow and Home/End navigation, Escape and restored row focus, reduced motion, person-scoped concerns, pending and resolved results and evidence disclosure. At 390px the same roster measured 1,423px and the Today drawer body measured 771px. At 320px the existing shell retains its 360px minimum. The compact workday table fits inside the drawer.
+
+The preview uses seeded records. Profile assignments, concern settings, resolution and schedule review are read-only or omitted. No admin write is simulated. Live integration and release remain subject to design approval.

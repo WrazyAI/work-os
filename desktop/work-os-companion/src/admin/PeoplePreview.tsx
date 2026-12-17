@@ -18,7 +18,7 @@ function roleName(person: Person) {
 }
 
 function Directory({ roster, statusById, open, state, retry }: {
-  roster?: PeopleResponse; statusById: Map<string, Status>; open: (id: string) => void;
+  roster?: PeopleResponse; statusById: Map<string, Status>; open: (id: string, pointer: boolean) => void;
   state: string; retry: () => void;
 }) {
   const [filter, setFilter] = useState<Filter>("all");
@@ -70,7 +70,7 @@ function Directory({ roster, statusById, open, state, retry }: {
           const shift = status?.schedule;
           const report = status?.eodToday;
           return <li key={person.id}>
-            <button className="pd-row" onClick={() => open(person.id)}>
+            <button className="pd-row" onClick={event => open(person.id, event.detail > 0)}>
               <span className="pd-name"><Avatar name={person.display_name} size={36} />
                 <span><b>{person.display_name}</b><small>{roleName(person)}{person.active === false && " · Inactive"}{person.excluded_from_concerns && " · Concerns excluded"}</small></span>
               </span>
@@ -80,7 +80,7 @@ function Directory({ roster, statusById, open, state, retry }: {
               <span className="pd-value">{status?.tasksCompletedToday ?? "—"}<small>done</small></span>
               <span className="pd-value">{status?.evidenceToday ?? "—"}<small>evidence</small></span>
               <span className="pd-last"><small>Last recap </small>{status?.lastRecapAt ? relativeTime(status.lastRecapAt) : "—"}</span>
-              <span className="pd-report"><small>EOD </small>{report ? statusLabel(report) : "—"}</span>
+              <span className="pd-report"><small>EOD </small>{report ? report === "pending_review" ? "Pending" : statusLabel(report) : "—"}</span>
               <ChevronRight size={16} aria-hidden />
             </button>
           </li>;
@@ -130,10 +130,11 @@ export function peoplePreview(state: string, retry: () => void, initial: string 
     concerns: (filters: { status: "pending" | "resolved"; personId?: string; kind?: string; q?: string; from?: string }) => {
       const result = adminPreviewConcerns(state === "empty" || state === "sparse" ? "empty" : "dense", filters.status);
       result.from = filters.from ?? null;
+      const needle = filters.q?.trim().toLowerCase();
       result.concerns = result.concerns.filter(row =>
         (!filters.personId || filters.personId === row.personId) &&
         (!filters.kind || filters.kind === row.kind) &&
-        (!filters.q || [row.personName, row.personEmail].some(text => text?.toLowerCase().includes(filters.q!.toLowerCase()))) &&
+        (!needle || [row.personName, row.personEmail].some(text => text?.toLowerCase().includes(needle))) &&
         (!filters.from || row.concernDate >= filters.from));
       result.counts.filtered = result.concerns.length;
       return result;
