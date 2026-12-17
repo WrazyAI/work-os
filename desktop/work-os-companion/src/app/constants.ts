@@ -60,7 +60,7 @@ export const views: Array<{ id: View; label: string; icon: typeof LayoutDashboar
 export const ADMIN_MENU_SECTIONS: Array<{ id: AdminSection; label: string }> = [
   { id: "overview", label: "Overview" },
   { id: "people", label: "People" },
-  { id: "tasks", label: "Tasks" },
+  { id: "tasks", label: "Tasks & Recaps" },
   { id: "review", label: "EOD Review" },
   { id: "payroll", label: "Payroll" },
   { id: "insights", label: "Insights" },

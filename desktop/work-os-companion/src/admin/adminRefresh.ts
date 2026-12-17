@@ -25,6 +25,8 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
     ["work-os", "admin", "projects"], // TasksPage: projects()
     ["work-os", "admin", "tasks"], // TasksPage: tasks(filters)
     ["work-os", "admin", "task"], // TasksPage: taskDetails(id) drawer record
+    ["work-os", "admin", "intervals"], // RecapLedger: recap range
+    ["work-os", "admin", "recap"], // RecapLedger: direct recap lookup
   ],
   review: [
     ["work-os", "admin", "reports"], // ReviewPage: reports(filters)

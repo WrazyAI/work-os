@@ -244,6 +244,7 @@
  * conversation itself. */
 .admin-otto-secondary,
 .admin-otto-listen,
+.admin-otto-view-app,
 .admin-otto-refresh {
   display: inline-flex;
   min-height: 32px;
@@ -280,6 +281,19 @@
 }
 
 .admin-otto-listen:hover:not(:disabled) { transform: translateY(-1px); }
+
+.admin-otto-view-app {
+  margin-left: auto;
+  border-color: var(--conversation-ink);
+  background: var(--conversation-ink);
+  color: var(--conversation-paper);
+}
+
+.admin-otto-view-app:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--conversation-ink) 86%, var(--conversation-paper));
+  background: color-mix(in srgb, var(--conversation-ink) 86%, var(--conversation-paper));
+  color: var(--conversation-paper);
+}
 
 .admin-otto-listen.is-listening {
   border-color: var(--conversation-line);
@@ -913,6 +927,7 @@
   .admin-otto-close,
   .admin-otto-secondary,
   .admin-otto-listen,
+  .admin-otto-view-app,
   .admin-otto-refresh,
   .admin-otto-back,
   .admin-otto-inbox-inline-error button,

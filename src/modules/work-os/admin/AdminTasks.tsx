@@ -1,10 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowUpDown, Check, ChevronDown, ChevronUp, ExternalLink, ListChecks, Plus, Search } from "lucide-react";
+import { Activity, ArrowUpDown, Check, ChevronDown, ChevronUp, ExternalLink, ListChecks, Plus, Search } from "lucide-react";
 import { formatWorkOsDate } from "@/modules/work-os/date-format";
 import { adminFetch, adminKeys } from "./api";
+import AdminRecaps from "./AdminRecaps";
 import {
   Button,
   Drawer,
@@ -95,7 +97,11 @@ function sortTasks(rows: AnyRow[], sort: { key: SortKey; dir: 1 | -1 }, peopleBy
 
 export default function AdminTasksPage() {
   const queryClient = useQueryClient();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
   const today = new Date().toISOString().slice(0, 10);
+  const recapParam = searchParams.get("recap");
+  const view: "tasks" | "recaps" = searchParams.get("view") === "recaps" || recapParam ? "recaps" : "tasks";
   const [filter, setFilter] = useState<TaskFilter>("open");
   const [personId, setPersonId] = useState("");
   const [projectId, setProjectId] = useState("");
@@ -196,7 +202,84 @@ export default function AdminTasksPage() {
     setSort((current) => current.key === key ? { key, dir: current.dir === 1 ? -1 : 1 } : { key, dir: SORT_NATURAL[key] });
   };
 
+  const writeUrl = (recapId: string | null, nextView: "tasks" | "recaps") => {
+    const params = new URLSearchParams(searchParams.toString());
+    if (nextView === "recaps") params.set("view", "recaps");
+    else params.delete("view");
+    if (nextView === "recaps" && recapId) params.set("recap", recapId);
+    else params.delete("recap");
+    const query = params.toString();
+    window.history.replaceState(null, "", `${pathname}${query ? `?${query}` : ""}`);
+  };
+
+  const changeView = (nextView: "tasks" | "recaps") => {
+    if (nextView === view) return;
+    setCreateOpen(false);
+    writeUrl(null, nextView);
+  };
+
+  const recordRecapUrl = (recapId: string | null) => {
+    writeUrl(recapId, "recaps");
+  };
+
   return (
+    <div className="flex flex-col">
+      <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+        <div
+          role="tablist"
+          aria-label="Tasks and recaps view"
+          className="inline-flex items-center gap-0.5 rounded-[12px] border p-1"
+          style={{ borderColor: "var(--border)", background: "var(--color-paper)" }}
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tasks-recaps-tab-tasks"
+            aria-selected={view === "tasks"}
+            aria-controls="tasks-recaps-panel"
+            tabIndex={view === "tasks" ? 0 : -1}
+            onClick={() => changeView("tasks")}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              event.preventDefault();
+              changeView(view === "tasks" ? "recaps" : "tasks");
+              document.getElementById(view === "tasks" ? "tasks-recaps-tab-recaps" : "tasks-recaps-tab-tasks")?.focus();
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[9px] px-3 text-[12px] font-[640] transition"
+            style={view === "tasks"
+              ? { background: "var(--color-raised, var(--bg-card))", color: "var(--text-primary)", boxShadow: "var(--shadow-sm)" }
+              : { background: "transparent", color: "var(--text-tertiary)" }}
+          >
+            <ListChecks size={15} aria-hidden /> Tasks
+          </button>
+          <button
+            type="button"
+            role="tab"
+            id="tasks-recaps-tab-recaps"
+            aria-selected={view === "recaps"}
+            aria-controls="tasks-recaps-panel"
+            tabIndex={view === "recaps" ? 0 : -1}
+            onClick={() => changeView("recaps")}
+            onKeyDown={(event) => {
+              if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+              event.preventDefault();
+              changeView(view === "tasks" ? "recaps" : "tasks");
+              document.getElementById(view === "tasks" ? "tasks-recaps-tab-recaps" : "tasks-recaps-tab-tasks")?.focus();
+            }}
+            className="inline-flex h-9 items-center gap-1.5 rounded-[9px] px-3 text-[12px] font-[640] transition"
+            style={view === "recaps"
+              ? { background: "var(--color-raised, var(--bg-card))", color: "var(--text-primary)", boxShadow: "var(--shadow-sm)" }
+              : { background: "transparent", color: "var(--text-tertiary)" }}
+          >
+            <Activity size={15} aria-hidden /> Recaps
+          </button>
+        </div>
+      </div>
+
+      <div id="tasks-recaps-panel" role="tabpanel" aria-labelledby={`tasks-recaps-tab-${view}`}>
+      {view === "recaps" ? (
+        <AdminRecaps initialRecapId={recapParam} onRecapChange={recordRecapUrl} />
+      ) : (
     <div className="flex flex-col">
       <Group label="Record" detail="The workspace task record and what is still open.">
         <div className="flex flex-wrap items-end justify-between gap-3 pb-3">
@@ -408,6 +491,9 @@ export default function AdminTasksPage() {
           {create.error ? <Notice tone="err">{(create.error as Error).message}</Notice> : null}
         </div>
       </Drawer>
+    </div>
+      )}
+      </div>
     </div>
   );
 }

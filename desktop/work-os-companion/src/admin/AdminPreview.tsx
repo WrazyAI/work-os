@@ -74,7 +74,11 @@ export default function AdminPreview() {
   const [section, setSection] = useState<AdminSection>(initialSection);
   const [focus, setFocus] = useState<AdminSectionFocus>(() => {
     const reportId = params.get("report");
+    const recapId = params.get("recap");
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
+    if (initialSection === "tasks" && (recapId || params.get("view") === "recaps")) {
+      return { taskRecordView: "recaps", ...(recapId ? { recapId } : {}) };
+    }
     return initialSection === "review" && reportId ? { reportId } : {};
   });
   const [notificationsOpen, setNotificationsOpen] = useState(false);
