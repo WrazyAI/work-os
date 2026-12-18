@@ -80,7 +80,9 @@ jobs:
       display_version: ${{ steps.release.outputs.display_version }}
       tag: ${{ steps.release.outputs.tag }}
       publish: ${{ steps.release.outputs.publish }}
-    runs-on: blacksmith-4vcpu-windows-2025
+    # GitHub-hosted Windows is the same runner used by Stable promotion and
+    # stays available when Blacksmith services are paused.
+    runs-on: windows-latest
     timeout-minutes: 60
     environment: windows-production-release
     permissions:
