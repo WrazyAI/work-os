@@ -93,11 +93,11 @@ test("insight notes name the facts, attention, and next focus without scores", (
     outstandingDays: 3,
     overdueOpen: 7,
   });
-  assert.match(notes.summary, /33 completed outcomes/);
+  assert.match(notes.summary, /33 completed tasks/);
   assert.match(notes.summary, /never a score/i);
   assert.ok(notes.wins.some((line) => /72% of planned commitments/.test(line)));
   assert.ok(notes.wins.some((line) => /up from 28 in the equal earlier period/.test(line)));
-  assert.ok(notes.attention.some((line) => /2 completed outcomes landed after/.test(line)));
+  assert.ok(notes.attention.some((line) => /2 completed tasks landed after/.test(line)));
   assert.ok(notes.attention.some((line) => /3 workdays/.test(line)));
   assert.ok(notes.attention.some((line) => /7 open tasks are past their due date/.test(line)));
   assert.ok(notes.attention.some((line) => /1 session still need/.test(line)));
@@ -112,8 +112,8 @@ test("an empty range leads with the missing record instead of inventing activity
     outstandingDays: 0,
     overdueOpen: 0,
   });
-  assert.match(notes.summary, /No completed outcomes or updates were recorded/);
+  assert.match(notes.summary, /No completed tasks or updates were recorded/);
   assert.deepEqual(notes.wins, []);
-  assert.ok(notes.attention.some((line) => /No completed task outcomes/.test(line)));
+  assert.ok(notes.attention.some((line) => /No completed tasks/.test(line)));
   assert.ok(notes.nextFocus.length >= 1);
 });

@@ -68,19 +68,19 @@ strip wraps to three then two tiles; nothing gains horizontal scroll.
 **Insights** is the Control room: one instrument, not a card wall. A range and
 person toolbar scopes the payload server-side; the masthead keeps the page
 title. The instrument leads with the selected range and four range facts
-(outcomes, commitments landed, people with recorded work, EOD submitted), then
+(completed tasks, commitments landed, people with recorded work, EOD submitted), then
 the people × days/weeks matrix.
 
-- **Matrix measures.** Session time (default), outcomes, updates, and evidence.
+- **Matrix measures.** Session time (default), completed tasks, updates, and evidence.
   A cell is the selected measure for one teammate in one day (7d) or one
   Monday-based week (30/90d). Session time is clock-in to clock-out minus
-  pauses; it is not app/site tracking and never a productivity score. Outcomes
-  are completed task outcomes, updates are recorded check-ins, and evidence
+  pauses; it is not app/site tracking and never a productivity score. Completed
+  tasks are recorded task completions, updates are recorded check-ins, and evidence
   counts output + activity evidence rows.
-- **Exact facts.** The row header keeps the teammate's range outcomes and
+- **Exact facts.** The row header keeps the teammate's range completed tasks and
   commitment rate; the right total is the selected measure's total over the
   displayed buckets. Hovering or focusing a cell always shows the full record
-  for that bucket — session time, outcomes, updates, EOD reports, and evidence —
+  for that bucket — session time, completed tasks, updates, EOD reports, and evidence —
   regardless of the active measure. The tooltip sits beside the cell, stays
   inside the viewport, and follows the material. Keyboard focus gets the same
   readout through the cell's accessible name.

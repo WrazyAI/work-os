@@ -143,7 +143,7 @@ describe("administration page headers", () => {
     expect(markup).toContain('aria-label="Insight range"');
     expect(markup).toContain('aria-label="Filter insights by person"');
     expect(markup).toContain('aria-label="Matrix measure"');
-    for (const label of ["Session time", "Outcomes", "Updates", "Evidence"]) expect(markup).toContain(label);
+    for (const label of ["Session time", "Completed tasks", "Updates", "Evidence"]) expect(markup).toContain(label);
     expect(markup).toContain("Session time runs clock-in to clock-out");
   });
 

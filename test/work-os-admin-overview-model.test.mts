@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AdminOverview } from "../src/lib/work-os-admin-overview";
-import { buildOverviewModel } from "../src/modules/work-os/admin/overview-model";
+import { buildOverviewModel, OVERVIEW_METRICS } from "../src/modules/work-os/admin/overview-model";
 
 function workdaysEnding(through: string, count: number) {
   const dates: string[] = [];
@@ -124,6 +124,13 @@ test("the overview model reads the final seven workdays and keeps the prior seve
   assert.equal(model.eodSubmittedPeople, 2);
   assert.match(model.headline, /evidence record is waiting on a ruling/);
   assert.match(model.deck, /2 of 3 teammates are on shift/);
+});
+
+test("overdue headlines name tasks and the completed metric reads Completed tasks", () => {
+  const model = buildOverviewModel(fixture({ tasksOverdue: 5, reportsPendingReview: 2, disputedEvidence: 0 }));
+  assert.equal(model.headline, "5 tasks are past due.");
+  assert.match(model.deck, /3 tasks completed today/);
+  assert.equal(OVERVIEW_METRICS[0]?.label, "Completed tasks");
 });
 
 test("an age under a day is reported in hours", () => {

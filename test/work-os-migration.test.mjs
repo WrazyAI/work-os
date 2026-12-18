@@ -86,6 +86,7 @@ const migrations = [
     "supabase/migrations/0089_work_engagement_telemetry.sql",
     "supabase/migrations/0091_work_admin_concerns.sql",
     "supabase/migrations/0093_work_ghl_reference.sql",
+    "supabase/migrations/0094_work_task_completed_events_backfill.sql",
   ];
 
 test("Work OS companion migration is complete and idempotent", async () => {
@@ -893,6 +894,101 @@ test("Phase 1 ledger closure keeps one canonical exact completion event", async 
     person_id: "00000000-0000-0000-0000-000000000003",
     idempotency_key: "nifty:completed:provider-task:2026-08-10T20:16:52.120Z",
   }]);
+});
+
+test("0094 backfills one local-day completion event for every completed task lacking one", async () => {
+  const db = new PGlite();
+  await db.exec(`
+    create table work_tasks (
+      id uuid primary key,
+      organization_id uuid not null,
+      provider text,
+      provider_task_id text,
+      title text,
+      status text,
+      due_date date,
+      completed boolean,
+      completed_at timestamptz,
+      assignee_person_ids uuid[],
+      raw jsonb
+    );
+    create table work_people (id uuid primary key, organization_id uuid, nifty_member_id text);
+    create table work_employee_onboarding (organization_id uuid, person_id uuid, timezone text);
+    create table work_task_day_events (
+      id uuid primary key default gen_random_uuid(),
+      organization_id uuid not null,
+      person_id uuid,
+      task_id uuid not null,
+      provider text not null,
+      provider_task_id text not null,
+      local_date date not null,
+      event_type text not null,
+      provenance text not null,
+      exact_at timestamptz,
+      observed_at timestamptz not null default now(),
+      task_snapshot jsonb not null default '{}'::jsonb,
+      metadata jsonb not null default '{}'::jsonb,
+      idempotency_key text not null,
+      created_at timestamptz not null default now(),
+      unique (organization_id, idempotency_key),
+      constraint work_task_day_events_provenance_check check (provenance in ('nifty_exact', 'provider_observed', 'employee_explicit', 'migration_exact', 'migration_observed', 'agent'))
+    );
+    insert into work_people values
+      ('00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000001', 'member-ada'),
+      ('00000000-0000-4000-8000-000000000012', '00000000-0000-4000-8000-000000000001', 'member-luis');
+    insert into work_employee_onboarding values
+      ('00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000011', 'America/New_York');
+    insert into work_tasks values
+      ('00000000-0000-4000-8000-000000000101', '00000000-0000-4000-8000-000000000001', 'local', 'local-101', 'Late New York task', 'completed', '2026-12-18', true, '2026-12-18T02:30:00Z', array['00000000-0000-4000-8000-000000000011']::uuid[], '{}'),
+      ('00000000-0000-4000-8000-000000000102', '00000000-0000-4000-8000-000000000001', 'local', 'local-102', 'Already recorded', 'completed', null, true, '2026-12-17T15:00:00Z', array['00000000-0000-4000-8000-000000000011']::uuid[], '{}'),
+      ('00000000-0000-4000-8000-000000000103', '00000000-0000-4000-8000-000000000001', 'local', 'local-103', 'Creator fallback', 'completed', null, true, '2026-12-18T12:00:00Z', '{}', '{"created_by":"member-luis"}'),
+      ('00000000-0000-4000-8000-000000000104', '00000000-0000-4000-8000-000000000001', 'local', 'local-104', 'Unattributed UTC', 'completed', null, true, '2026-12-18T23:30:00Z', '{}', '{}'),
+      ('00000000-0000-4000-8000-000000000105', '00000000-0000-4000-8000-000000000001', 'local', 'local-105', 'Still open', 'open', null, false, null, '{}', '{}');
+    insert into work_task_day_events (
+      organization_id, person_id, task_id, provider, provider_task_id, local_date, event_type, provenance, exact_at, observed_at, task_snapshot, metadata, idempotency_key
+    ) values (
+      '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000011', '00000000-0000-4000-8000-000000000102',
+      'local', 'local-102', '2026-12-17', 'completed', 'employee_explicit', '2026-12-17T15:00:00Z', '2026-12-17T15:00:00Z',
+      '{"title":"Already recorded"}', '{}', 'employee:completed:local-102'
+    );
+  `);
+  const migration = await readFile("supabase/migrations/0094_work_task_completed_events_backfill.sql", "utf8");
+  await db.exec(migration);
+  await db.exec(migration);
+  const events = await db.query(`
+    select task_id, person_id, local_date::text as local_date, event_type, provenance, task_snapshot, metadata
+    from work_task_day_events order by task_id
+  `);
+  assert.equal(events.rows.length, 4, "three missing tasks backfilled, existing event untouched, open task skipped");
+  const backfilled = new Map(events.rows.map((row) => [row.task_id, row]));
+  assert.deepEqual(backfilled.get("00000000-0000-4000-8000-000000000102"), {
+    task_id: "00000000-0000-4000-8000-000000000102",
+    person_id: "00000000-0000-4000-8000-000000000011",
+    local_date: "2026-12-17",
+    event_type: "completed",
+    provenance: "employee_explicit",
+    task_snapshot: { title: "Already recorded" },
+    metadata: {},
+  });
+  assert.equal(backfilled.get("00000000-0000-4000-8000-000000000101")?.local_date, "2026-12-17", "New York local day owns the completion");
+  assert.equal(backfilled.get("00000000-0000-4000-8000-000000000101")?.person_id, "00000000-0000-4000-8000-000000000011");
+  assert.equal(backfilled.get("00000000-0000-4000-8000-000000000101")?.provenance, "migration_exact");
+  assert.deepEqual(backfilled.get("00000000-0000-4000-8000-000000000101")?.metadata, { sourceField: "work_tasks.completed_at", backfill: "completed-task-metrics" });
+  assert.equal(backfilled.get("00000000-0000-4000-8000-000000000103")?.person_id, "00000000-0000-4000-8000-000000000012", "creator fallback keeps attribution");
+  assert.equal(backfilled.get("00000000-0000-4000-8000-000000000104")?.person_id, null);
+  assert.equal(backfilled.get("00000000-0000-4000-8000-000000000104")?.local_date, "2026-12-18");
+  assert.equal(backfilled.has("00000000-0000-4000-8000-000000000105"), false, "open tasks are not completed events");
+  await db.exec(`
+    insert into work_task_day_events (
+      organization_id, task_id, provider, provider_task_id, local_date, event_type, provenance, idempotency_key
+    ) values (
+      '00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000101', 'local', 'local-101',
+      '2026-12-18', 'reopened', 'admin_explicit', 'admin:reopened:local-101'
+    );
+  `);
+  const adminEvents = await db.query(`select count(*)::int as n from work_task_day_events where provenance = 'admin_explicit'`);
+  assert.equal(adminEvents.rows[0].n, 1);
+  await db.close();
 });
 
 test("migration directories enforce NNNN_snake_case.sql naming and unique numeric prefixes", async () => {

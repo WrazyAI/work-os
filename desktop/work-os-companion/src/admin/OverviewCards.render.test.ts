@@ -26,7 +26,7 @@ describe("administration overview signal board", () => {
   it("leads with the last seven workdays and makes every measure a control", () => {
     const markup = render();
     expect(markup).toContain("Last seven workdays against the seven before");
-    expect(markup).toContain('aria-label="Outcomes: 21 in the last seven workdays, level with prior 7. Open Tasks &amp; Recaps"');
+    expect(markup).toContain('aria-label="Completed tasks: 21 in the last seven workdays, level with prior 7. Open Tasks &amp; Recaps"');
     expect(markup).toContain('aria-label="Updates: 54 in the last seven workdays, 4% above prior 7. Open People"');
     expect(markup).toContain('aria-label="Recaps: 35 in the last seven workdays, level with prior 7. Open Admin Otto recaps"');
     expect(markup).toContain('aria-label="Evidence: 142 in the last seven workdays, 1% above prior 7. Open Evidence"');
@@ -38,7 +38,7 @@ describe("administration overview signal board", () => {
   it("keeps the trend's exact-value fallback and full-day readout", () => {
     const markup = render();
     expect(markup).toContain("Use the left and right arrow keys to review each workday.");
-    expect(markup).toContain("Outcomes per workday with the full daily record");
+    expect(markup).toContain("Completed tasks per workday with the full daily record");
     expect(markup).toContain("Observed minutes");
     expect(markup).toContain("14-day mean");
     expect(markup).toContain("days above mean");

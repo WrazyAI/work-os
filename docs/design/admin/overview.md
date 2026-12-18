@@ -23,18 +23,18 @@ sentence naming the highest-consequence condition, and the snapshot time. The
 reading order is Pulse, Daily shape, Right now, Observed time, People, Decisions,
 and Sources.
 
-**Pulse.** Four controls: **Outcomes**, **Updates**, **Recaps**, and
+**Pulse.** Four controls: **Completed tasks**, **Updates**, **Recaps**, and
 **Evidence**. Each is the seven-workday total, a fourteen-workday sparkline
 whose midpoint rule separates the two weeks, the change against the prior seven
 (never a drop against zero), and the per-day mean. Every control opens its
-destination: Outcomes opens Tasks & Recaps, Updates opens People, Recaps opens Admin Otto
+destination: Completed tasks opens Tasks & Recaps, Updates opens People, Recaps opens Admin Otto
 recaps, and Evidence opens Evidence. The values are counts, never a score.
 
-**Daily shape.** One trend with a four-way measure switch (Outcomes, Updates,
+**Daily shape.** One trend with a four-way measure switch (Completed tasks, Updates,
 Recaps, Evidence). Bars are the workday values, and the prior and current
 seven-day means are reference lines. The strip beneath states the best day, the
 fourteen-day mean, days above the mean, and the prior seven-day total. Hover or
-focus gives the full day regardless of the selected measure — outcomes,
+focus gives the full day regardless of the selected measure — completed tasks,
 updates, recaps, evidence, and observed minutes — with exact values in the
 visually hidden table. Arrow keys walk the workdays; `Home` and `End` jump to
 the edges.
@@ -51,7 +51,7 @@ Observed time is distinct from app/site tracking and evidence row counts, and it
 is never a score.
 
 **Today, by person.** The six most active records with status, role, and today's
-outcomes, updates, and evidence. Every row opens the person record. The section
+completed tasks, updates, and evidence. Every row opens the person record. The section
 action is **Open People**.
 
 **Needs a decision.** The ranked attention queue with the verb inline (Review,

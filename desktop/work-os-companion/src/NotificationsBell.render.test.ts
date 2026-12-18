@@ -69,7 +69,7 @@ describe("NotificationsBell panel", () => {
   it("keeps the outstanding EOD rows with their status pills", () => {
     const markup = render({ days, open: true });
     expect(markup).toContain("Outstanding EODs");
-    expect(markup).toContain("Thursday · 4h 50m observed · 10 task outcomes");
+    expect(markup).toContain("Thursday · 4h 50m observed · 10 completed tasks");
     expect(markup).toContain("eod-pill");
   });
 
@@ -260,16 +260,16 @@ describe("NotificationsBell aggregate employee concerns", () => {
 });
 
 describe("outstandingRowMeta", () => {
-  it("names the weekday, observed time, and outcomes", () => {
-    expect(outstandingRowMeta(days[0]!)).toBe("Thursday · 4h 50m observed · 10 task outcomes");
+  it("names the weekday, observed time, and completed tasks", () => {
+    expect(outstandingRowMeta(days[0]!)).toBe("Thursday · 4h 50m observed · 10 completed tasks");
   });
 
-  it("omits empty observed and outcome segments", () => {
+  it("omits empty observed and completed-task segments", () => {
     expect(outstandingRowMeta({ ...days[0]!, observedMinutes: 0, completedTasks: 0 })).toBe("Thursday");
   });
 
   it("never renders an invalid date", () => {
-    expect(outstandingRowMeta({ ...days[0]!, date: "not-a-date" })).toBe("4h 50m observed · 10 task outcomes");
+    expect(outstandingRowMeta({ ...days[0]!, date: "not-a-date" })).toBe("4h 50m observed · 10 completed tasks");
   });
 });
 

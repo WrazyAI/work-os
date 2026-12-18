@@ -67,13 +67,32 @@ export interface DailyWorkspaceRecord {
   taskIds?: string[];
 }
 
+/** Resolve the local-day timezone for one task day event. A person's own
+ * onboarding timezone wins; unattributed tasks use UTC. */
+async function taskEventTimezone(organizationId: string, personId: string | null): Promise<string> {
+  if (!personId) return "UTC";
+  const onboarding = await db().from("work_employee_onboarding").select("timezone")
+    .eq("organization_id", organizationId).eq("person_id", personId).maybeSingle();
+  if (onboarding.error) throw new Error(`load task event timezone: ${onboarding.error.message}`);
+  return typeof onboarding.data?.timezone === "string" && onboarding.data.timezone ? onboarding.data.timezone : "UTC";
+}
+
 export async function recordTaskDayEvent(
   access: WorkOsAccess,
   taskValue: Json,
   eventType: "surfaced" | "deferred" | "carried" | "completed" | "reopened" | "creation_observed",
-  options: { idempotencyKey: string; exactAt?: string | null; localDate?: string; provenance?: "nifty_exact" | "provider_observed" | "employee_explicit" | "agent"; metadata?: Json } ,
+  options: {
+    idempotencyKey: string;
+    exactAt?: string | null;
+    localDate?: string;
+    provenance?: "nifty_exact" | "provider_observed" | "employee_explicit" | "admin_explicit" | "agent";
+    metadata?: Json;
+    /** The person whose local day owns the event. Defaults to the caller; an
+     * administrator completing a task attributes its day to an assignee. */
+    personId?: string | null;
+  },
 ) {
-  const context = await employeeContext(access);
+  const eventPersonId = options.personId !== undefined ? options.personId : access.personId;
   const providerTaskId = String(taskValue.provider_task_id ?? taskValue.id ?? "");
   let task = taskValue;
   if (!taskValue.organization_id || !taskValue.provider_task_id) {
@@ -84,11 +103,12 @@ export async function recordTaskDayEvent(
     task = result.data;
   }
   const exactAt = options.exactAt ?? null;
-  const localDate = options.localDate ?? (exactAt ? localDateForTimezone(new Date(exactAt), context.timezone) : context.currentDate);
+  const localDate = options.localDate
+    ?? localDateForTimezone(exactAt ? new Date(exactAt) : new Date(), await taskEventTimezone(access.organizationId, eventPersonId));
   const observedAt = exactAt ?? new Date().toISOString();
   const { error } = await db().from("work_task_day_events").upsert({
     organization_id: access.organizationId,
-    person_id: access.personId,
+    person_id: eventPersonId,
     task_id: task.id,
     provider: task.provider ?? "local",
     provider_task_id: task.provider_task_id,
@@ -102,9 +122,9 @@ export async function recordTaskDayEvent(
     idempotency_key: options.idempotencyKey,
   }, { onConflict: "organization_id,idempotency_key", ignoreDuplicates: true });
   if (error) throw new Error(`record task day event: ${error.message}`);
-  if (options.provenance === "employee_explicit") {
+  if (options.provenance === "employee_explicit" && eventPersonId) {
     await recordWorkMemory(
-      { organizationId: access.organizationId, personId: access.personId as string },
+      { organizationId: access.organizationId, personId: eventPersonId },
       {
         kind: "task_event",
         sourceTable: "work_task_day_events",

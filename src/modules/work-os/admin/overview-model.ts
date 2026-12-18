@@ -46,7 +46,7 @@ export interface OverviewModel {
 }
 
 export const OVERVIEW_METRICS: Array<{ id: OverviewMetric; label: string; noun: string; href: string; action: string }> = [
-  { id: "completed", label: "Outcomes", noun: "completed outcomes", href: "/work-os/admin/tasks", action: "Open Tasks & Recaps" },
+  { id: "completed", label: "Completed tasks", noun: "completed tasks", href: "/work-os/admin/tasks", action: "Open Tasks & Recaps" },
   { id: "updates", label: "Updates", noun: "recorded updates", href: "/work-os/admin/people", action: "Open People" },
   { id: "recaps", label: "Recaps", noun: "generated recaps", href: "/work-os/admin/insights", action: "Open Insights" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", href: "/work-os/admin/evidence", action: "Open Evidence" },
@@ -128,7 +128,7 @@ export function buildOverviewModel(data: AdminOverview): OverviewModel {
   if (counts.disputedEvidence > 0) {
     headline = `${plural(counts.disputedEvidence, "evidence record")} ${isAre(counts.disputedEvidence)} waiting on a ruling.`;
   } else if (counts.tasksOverdue > counts.reportsPendingReview && counts.tasksOverdue > 0) {
-    headline = `${plural(counts.tasksOverdue, "outcome")} ${isAre(counts.tasksOverdue)} past due.`;
+    headline = `${plural(counts.tasksOverdue, "task")} ${isAre(counts.tasksOverdue)} past due.`;
   } else if (counts.reportsPendingReview > 0) {
     headline = `${plural(counts.reportsPendingReview, "report")} ${isAre(counts.reportsPendingReview)} waiting on review.`;
   } else if (counts.eodOutstandingDays > 0) {
@@ -137,7 +137,7 @@ export function buildOverviewModel(data: AdminOverview): OverviewModel {
 
   const deckParts = [
     `${counts.onShift} of ${counts.people} ${counts.people === 1 ? "teammate" : "teammates"} ${isAre(counts.onShift)} on shift.`,
-    `${plural(counts.tasksCompletedToday, "outcome")} landed today, with ${plural(counts.evidenceToday, "evidence item")} recorded.`,
+    `${plural(counts.tasksCompletedToday, "task")} completed today, with ${plural(counts.evidenceToday, "evidence item")} recorded.`,
   ];
   if (oldestReview) {
     deckParts.push(`The oldest report has waited ${oldestReview.phrase}.`);

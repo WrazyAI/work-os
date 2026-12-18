@@ -134,6 +134,7 @@ function harness(name: string, task: Record<string, unknown> = row, optionsPeopl
     WorkOsForbiddenError: Forbidden, WorkOsNotFoundError: NotFound, WorkOsValidationError: Validation, WorkOsConflictError: Conflict,
     taskRequiresCompletionEvidence: () => false,
     completionRow: (task: Record<string, unknown>) => task,
+    recordTaskDayEvent: async () => undefined,
     // Any lifecycle I/O here means a refusal arrived too late.
     applyTaskCompletion: async () => { writes.push({ completion: true }); return { failures: [] }; },
     archiveTask: async () => { writes.push({ archive: true }); return task; },

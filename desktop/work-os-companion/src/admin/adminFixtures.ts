@@ -975,15 +975,15 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       ],
       overdueOpen: 5,
       notes: {
-        summary: `The workspace recorded 34 completed outcomes and 61 updates in ${windowDates[0]} to ${today}. Activity context is descriptive and never a score.`,
+        summary: `The workspace recorded 34 completed tasks and 61 updates in ${windowDates[0]} to ${today}. Activity context is descriptive and never a score.`,
         wins: [
-          "34 task outcomes completed in this range, up from 28 in the equal earlier period.",
+          "34 completed tasks in this range, up from 28 in the equal earlier period.",
           "44 substantive progress updates recorded.",
           "85% of planned commitments were completed (41 of 48).",
           "21 EOD reports submitted for review.",
         ],
         attention: [
-          "3 completed outcomes landed after the recorded due date.",
+          "3 completed tasks landed after the recorded due date.",
           "3 workdays in the last seven days still have an unsubmitted EOD report.",
           "5 open tasks are past their due date.",
         ],
@@ -1037,13 +1037,13 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     };
     const commitment = row.planned ? Math.round((row.plannedCompleted / row.planned) * 100) : null;
     const wins = [
-      row.outcomesCompleted ? `${row.outcomesCompleted} task outcomes completed in this range.` : null,
+      row.outcomesCompleted ? `${row.outcomesCompleted} completed tasks in this range.` : null,
       row.updates ? `${row.updates} progress updates recorded.` : null,
       commitment !== null ? `${commitment}% of planned commitments were completed (${row.plannedCompleted} of ${row.planned}).` : null,
       row.eodSubmitted ? `${row.eodSubmitted} EOD reports submitted for review.` : null,
     ].filter((line): line is string => Boolean(line));
     const attention = [
-      row.outcomesLate ? `${row.outcomesLate} completed outcomes landed after the recorded due date.` : null,
+      row.outcomesLate ? `${row.outcomesLate} completed tasks landed after the recorded due date.` : null,
       row.sessionsNeedingCorrection ? `${row.sessionsNeedingCorrection} sessions still need a correction.` : null,
       row.eodSubmitted === 0 ? "No EOD reports were submitted in this range." : null,
     ].filter((line): line is string => Boolean(line));
@@ -1056,10 +1056,10 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       peopleSeries: [personSeries],
       overdueOpen: null,
       notes: {
-        summary: `${person.name} recorded ${row.outcomesCompleted} completed outcomes and ${row.updates} updates in ${base.from} to ${base.through}. Activity context is descriptive and never a score.`,
+        summary: `${person.name} recorded ${row.outcomesCompleted} completed tasks and ${row.updates} updates in ${base.from} to ${base.through}. Activity context is descriptive and never a score.`,
         wins,
         attention,
-        nextFocus: ["Review the person's record and confirm the week's outcomes."],
+        nextFocus: ["Review the person's record and confirm the week's completed tasks."],
       },
     };
   };
@@ -1377,10 +1377,10 @@ function emptyInsights(range: AdminInsightRange, today: string): AdminInsights {
     topApps: [],
     overdueOpen: 0,
     notes: {
-      summary: `No completed outcomes or updates were recorded in ${DATES[0]} to ${today}.`,
+      summary: `No completed tasks or updates were recorded in ${DATES[0]} to ${today}.`,
       wins: [],
-      attention: ["No completed task outcomes were recorded in this range."],
-      nextFocus: ["Keep the review queue clear and confirm the week's outcomes."],
+      attention: ["No completed tasks were recorded in this range."],
+      nextFocus: ["Keep the review queue clear and confirm the week's completed tasks."],
     },
     freshness: { generatedAt: `${DATES[DATES.length - 1]}T09:42:00.000Z` },
   };

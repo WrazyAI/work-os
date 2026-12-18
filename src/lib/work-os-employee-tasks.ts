@@ -444,7 +444,7 @@ const completionRow = (value: Json): CompletionRow => ({
 async function openSubtaskRows(input: { organizationId: string; task: Json }): Promise<Json[]> {
   const providerTaskId = String(input.task.provider_task_id ?? input.task.id);
   let query = db().from("work_tasks")
-    .select("id,provider_task_id,title,provider,status,completed,parent_task_id,parent_provider_task_id")
+    .select("id,provider_task_id,title,provider,status,completed,parent_task_id,parent_provider_task_id,assignee_person_ids")
     .eq("organization_id", input.organizationId)
     .eq("completed", false)
     .not("status", "in", "(archived,deleted)")
@@ -852,6 +852,15 @@ export async function completeWorkOsTask(access: WorkOsAccess, taskId: string, c
       "evidence_required",
     );
   }
+  // Administration completions belong to the same completed-task day record
+  // as employee completions. Attribute the event to the task's first assignee
+  // (falling back to the acting admin) and never to a non-existent employee.
+  const eventPerson = (taskRow: Json): string | null => {
+    const assigned = Array.isArray(taskRow.assignee_person_ids)
+      ? taskRow.assignee_person_ids.find((id: unknown) => typeof id === "string" && id.trim())
+      : null;
+    return typeof assigned === "string" ? assigned : access.personId ?? null;
+  };
   // The administration record follows the same rule as the employee surfaces:
   // completing a task completes the open subtasks beneath it, subtasks first.
   let updatedTask: Json | undefined;
@@ -861,6 +870,14 @@ export async function completeWorkOsTask(access: WorkOsAccess, taskId: string, c
     openChildren: async (candidate) => (await openSubtaskRows({ organizationId: access.organizationId, task: candidate })).map(completionRow),
     complete: async (candidate) => {
       const updated = await completeTask(ownerId, String(candidate.provider_task_id ?? candidate.id), true);
+      const exactAt = text((updated as Json).completed_at) ?? new Date().toISOString();
+      await recordTaskDayEvent(access, updated as Json, "completed", {
+        idempotencyKey: `${candidate.provider === "local" ? "local" : "nifty"}:completed:${String(candidate.provider_task_id ?? candidate.id)}:${exactAt}`,
+        exactAt,
+        provenance: "admin_explicit",
+        personId: eventPerson(updated as Json),
+        metadata: { completedBy: "admin", adminPersonId: access.personId ?? null },
+      });
       // An admin completing a task still completes the plan items that committed
       // to it, across whoever planned it.
       await syncPlanItemCompletion({
@@ -874,6 +891,14 @@ export async function completeWorkOsTask(access: WorkOsAccess, taskId: string, c
     },
     reopen: async (candidate) => {
       const updated = await completeTask(ownerId, String(candidate.provider_task_id ?? candidate.id), false);
+      const exactAt = text((updated as Json).provider_updated_at) ?? new Date().toISOString();
+      await recordTaskDayEvent(access, updated as Json, "reopened", {
+        idempotencyKey: `${candidate.provider === "local" ? "local" : "nifty"}:reopened:${String(candidate.provider_task_id ?? candidate.id)}:${exactAt}`,
+        exactAt,
+        provenance: "admin_explicit",
+        personId: eventPerson(updated as Json),
+        metadata: { reopenedBy: "admin", adminPersonId: access.personId ?? null },
+      });
       await syncPlanItemCompletion({
         organizationId: access.organizationId,
         taskId: String(candidate.id),

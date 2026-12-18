@@ -261,7 +261,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                         </Pill>
                       </td>
                       <td data-label="Today" className="admin-numeric">
-                        {status ? `${status.recapsToday} recap${status.recapsToday === 1 ? "" : "s"} · ${status.tasksCompletedToday} done${status.evidenceToday ? ` · ${status.evidenceToday} evidence` : ""}` : "—"}
+                        {status ? `${status.recapsToday} recap${status.recapsToday === 1 ? "" : "s"} · ${status.tasksCompletedToday} task${status.tasksCompletedToday === 1 ? "" : "s"} completed${status.evidenceToday ? ` · ${status.evidenceToday} evidence` : ""}` : "—"}
                       </td>
                       <td data-label="EOD">
                         {status?.eodToday
@@ -360,13 +360,13 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   <b>{selectedStatus?.session || todayWorkday ? formatDuration(observedSeconds) : "No session"}</b>
                 </div>
                 <Measure
-                  label="Updates"
+                  label="Recaps"
                   value={String(Math.max(selectedStatus?.recapsToday ?? 0, todayRecaps.length))}
                   onOpen={onOpenRecaps}
                   actionLabel="Open recaps in Admin Otto"
                 />
                 <Measure
-                  label="Outcomes"
+                  label="Completed tasks"
                   value={selectedStatus ? String(selectedStatus.tasksCompletedToday) : "—"}
                   onOpen={personRecord?.person.id ? () => openSection("tasks", { personId: personRecord.person.id, taskView: "completed" }) : undefined}
                   actionLabel="Open completed tasks for this person"
@@ -444,14 +444,14 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               {workdays.length ? (
                 <div className="admin-table-wrap">
                   <table className="admin-table compact">
-                    <thead><tr><th>Day</th><th>State</th><th>Observed</th><th>Updates</th></tr></thead>
+                    <thead><tr><th>Day</th><th>State</th><th>Observed</th><th>Recaps</th></tr></thead>
                     <tbody>
                       {workdays.map((workday) => (
                         <tr key={workday.date} className="static">
                           <td data-label="Day">{formatWorkOsFullDate(workday.date)}</td>
                           <td data-label="State">{statusLabel(workday.state)}</td>
                           <td data-label="Observed" className="admin-numeric">{workday.observedSeconds ? formatDuration(workday.observedSeconds) : "—"}</td>
-                          <td data-label="Updates" className="admin-numeric" title={workday.recapCount ? `${workday.recapCount} recap${workday.recapCount === 1 ? "" : "s"} · ${workday.recapReviewed} reviewed` : "No recaps"}>
+                          <td data-label="Recaps" className="admin-numeric" title={workday.recapCount ? `${workday.recapCount} recap${workday.recapCount === 1 ? "" : "s"} · ${workday.recapReviewed} reviewed` : "No recaps"}>
                             {workday.recapCount ? String(workday.recapCount) : "—"}
                           </td>
                         </tr>
@@ -505,7 +505,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
             </section>
 
             <section className="admin-block">
-              <h3><MessageSquareText size={14} aria-hidden /> Updates</h3>
+              <h3><MessageSquareText size={14} aria-hidden /> Recaps</h3>
               <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>
               {todayRecaps.length ? (
                 <ul className="admin-recap-items">

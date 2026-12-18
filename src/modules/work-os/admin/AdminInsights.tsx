@@ -36,10 +36,10 @@ function comparison(current: number, previous: number, unit: string) {
   return `${current > previous ? "up" : "down"} ${delta}${unit} from the earlier period`;
 }
 
-/** The three series read as one record: ink for outcomes, muted for updates,
+/** The three series read as one record: ink for completed tasks, muted for updates,
  * cool observation for submissions. Green stays reserved for state. */
 const SERIES = [
-  { key: "outcomesCompleted", label: "Completed outcomes", color: "var(--text-primary)" },
+  { key: "outcomesCompleted", label: "Completed tasks", color: "var(--text-primary)" },
   { key: "updates", label: "Updates", color: "var(--text-tertiary)" },
   { key: "eodSubmitted", label: "EOD submitted", color: "var(--status-observed)" },
 ] as const;
@@ -144,7 +144,7 @@ export default function AdminInsightsPage() {
 
       <Group label="Facts" detail={`One record for ${data.from} to ${data.through}.`}>
         <Record columns={4}>
-          <Fact label="Outcomes completed" value={totals.outcomesCompleted} detail={comparison(totals.outcomesCompleted, data.previous.outcomesCompleted, "")} tone="signal" lead />
+          <Fact label="Completed tasks" value={totals.outcomesCompleted} detail={comparison(totals.outcomesCompleted, data.previous.outcomesCompleted, "")} tone="signal" lead />
           <Fact label="Commitment rate" value={commitment == null ? "—" : `${commitment}%`} detail={totals.planned ? `${totals.plannedCompleted} of ${totals.planned} planned` : "No confirmed plans"} />
           <Fact label="Active people" value={totals.activePeople} detail={`of ${data.people.length} in scope`} />
           <Fact label="EOD submitted" value={totals.eodSubmitted} detail={`${totals.eodApproved} approved`} />
@@ -162,10 +162,10 @@ export default function AdminInsightsPage() {
         </p>
       </Group>
 
-      <Group label="Daily record" detail="Completed outcomes, updates, and submissions.">
+      <Group label="Daily record" detail="Completed tasks, updates, and submissions.">
         <Panel>
           <TrendBars
-            ariaLabel={`Daily completed outcomes, updates, and EOD submissions from ${data.from} to ${data.through}`}
+            ariaLabel={`Daily completed tasks, updates, and EOD submissions from ${data.from} to ${data.through}`}
             data={data.series.map((point) => ({
               label: point.date.slice(5).replace("-", "/"),
               outcomesCompleted: point.outcomesCompleted,
@@ -257,7 +257,7 @@ export default function AdminInsightsPage() {
                 <thead>
                   <tr className="border-b text-[10.5px] text-[var(--text-tertiary)]" style={{ borderColor: "var(--border)" }}>
                     <th className="px-4 py-2.5 font-medium">Person</th>
-                    <th className="px-3 py-2.5 font-medium">Outcomes</th>
+                    <th className="px-3 py-2.5 font-medium">Completed tasks</th>
                     <th className="px-3 py-2.5 font-medium">Commitment</th>
                     <th className="px-3 py-2.5 font-medium">Updates</th>
                     <th className="px-3 py-2.5 font-medium">EOD</th>
@@ -329,8 +329,8 @@ export default function AdminInsightsPage() {
           <div className="grid gap-4">
             <dl className="grid grid-cols-2 gap-x-5 gap-y-3.5">
               {[
-                ["Outcomes completed", String(selectedRow.outcomesCompleted)],
-                ["Late outcomes", String(selectedRow.outcomesLate)],
+                ["Completed tasks", String(selectedRow.outcomesCompleted)],
+                ["Completed late", String(selectedRow.outcomesLate)],
                 ["Substantive updates", String(selectedRow.substantiveUpdates)],
                 ["Commitment rate", selectedRow.commitmentRate == null ? "—" : `${selectedRow.commitmentRate}%`],
                 ["EOD submitted", String(selectedRow.eodSubmitted)],
