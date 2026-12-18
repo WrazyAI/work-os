@@ -132,6 +132,7 @@ function EvidenceDetail({ row }: { row: AdminConcernRow }) {
 
 function ConcernRow({
   readOnly,
+  hideAction = false,
   row,
   expanded,
   resolving,
@@ -141,12 +142,13 @@ function ConcernRow({
   onResolve,
   onOpenPerson,
 }: {
+  readOnly: boolean;
+  hideAction?: boolean;
   row: AdminConcernRow;
   expanded: boolean;
   resolving: boolean;
   leaving: boolean;
   disabled: boolean;
-  readOnly: boolean;
   onToggle: (id: string) => void;
   onResolve: (row: AdminConcernRow) => void;
   onOpenPerson: (personId: string) => void;
@@ -182,7 +184,7 @@ function ConcernRow({
         <Avatar name={row.personName} size={26} />
         <span><b>{row.personName}</b><small>{row.personEmail ?? "Teammate"}</small></span>
       </button>
-      {(!readOnly || row.status === "resolved") && <div className="concern-action">
+      {(!hideAction || row.status === "resolved") && <div className="concern-action">
         {row.status === "pending" ? (
           <button
             type="button"
@@ -497,6 +499,7 @@ export default function PeopleConcerns({
               {day.rows.map((row) => (
                 <ConcernRow
                   readOnly={!!preview || writesDisabled}
+                  hideAction={!!preview}
                   key={row.id}
                   row={row}
                   expanded={expanded.has(row.id)}
