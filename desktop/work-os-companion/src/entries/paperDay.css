@@ -1,0 +1,263 @@
+@font-face {
+  font-family: Inter;
+  src: url("../../../../public/fonts/InterVariable.woff2") format("woff2");
+}
+:root {
+  --stationery: #f3f1e9;
+  --print: #191b16;
+  --ticket: #d2fc64;
+  --orange: #ff643a;
+  --cobalt: #344fe4;
+}
+:root[data-theme="dark"] {
+  --stationery: #232422;
+  --print: #f6f4ec;
+  --ticket: #c3ef58;
+  --cobalt: #344fd4;
+}
+.today-preview.workspace,
+.today-preview .stage {
+  background: var(--stationery);
+  color: var(--print);
+}
+.today-preview .stage:has(.dashboard-shell) .masthead {
+  margin-bottom: 26px;
+  align-items: center;
+}
+.today-preview .masthead h1 {
+  font:
+    720 clamp(32px, 3.2vw, 50px)/1.1 Inter,
+    sans-serif;
+  letter-spacing: -0.066em;
+  color: var(--print);
+}
+.today-preview .masthead .day-add {
+  background: var(--print);
+  color: var(--stationery);
+  border: 0;
+  border-radius: 40px;
+  padding: 0 18px;
+  min-height: 40px;
+  font-weight: 570;
+  letter-spacing: -0.02em;
+}
+.today-preview .masthead .day-add:hover {
+  opacity: 0.8;
+}
+.today-preview .masthead .avatar {
+  background: var(--orange);
+  color: #1d190d;
+  font-weight: 640;
+  border: none;
+}
+.today-preview .day-context {
+  padding-left: 0;
+  border: 0;
+}
+.today-preview .dashboard-shell {
+  gap: clamp(18px, 2.3vw, 36px);
+}
+.today-preview .dashboard-body {
+  gap: 28px;
+}
+.today-preview .up-next {
+  --dash-ink: #171914;
+  --dash-muted: #424b2e;
+  --dash-signal-deep: #151713;
+  background: var(--ticket);
+  color: #171914;
+  border-radius: 15px;
+  position: relative;
+  padding: 20px 24px 12px;
+  isolation: isolate;
+}
+.today-preview .up-next::before {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  z-index: -1;
+  right: 22px;
+  bottom: 47px;
+  width: 100px;
+  height: 85px;
+  background: #151713;
+  opacity: 0.08;
+  clip-path: polygon(0 48%, 13% 34%, 40% 61%, 85% 2%, 100% 17%, 42% 95%);
+}
+.today-preview .up-next header {
+  border-bottom: 1px solid #15171340;
+  padding-bottom: 14px;
+  gap: 8px;
+}
+.today-preview .up-next header strong,
+.today-preview .day-context .day-focus-kicker {
+  font:
+    670 13px/1.25 Inter,
+    sans-serif;
+  letter-spacing: -0.025em;
+  color: inherit;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.today-preview .up-next header strong::before {
+  content: "";
+  width: 17px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 46%, 13% 32%, 40% 59%, 85% 0, 100% 15%, 42% 96%);
+}
+.today-preview .up-next .dashboard-task-row {
+  min-height: 94px;
+  background: transparent;
+  padding: 15px 0;
+  gap: 10px;
+}
+.today-preview .up-next .dashboard-task-row-copy strong {
+  font:
+    640 clamp(19px, 1.8vw, 27px)/1.2 Inter,
+    sans-serif;
+  letter-spacing: -0.045em;
+  color: #181b13;
+}
+.today-preview .up-next .dashboard-task-check {
+  background: transparent;
+  border-color: #485733;
+}
+.today-preview .up-next footer {
+  padding: 0;
+  border-top: 1px solid #15171340;
+  padding-top: 5px;
+}
+.today-preview .up-next footer::before {
+  content: "";
+  height: 14px;
+  width: 52px;
+  background: repeating-linear-gradient(
+    90deg,
+    #202315 0 1px,
+    transparent 1px 3px,
+    #202315 3px 6px,
+    transparent 6px 7px,
+    #202315 7px 9px,
+    transparent 9px 12px
+  );
+}
+.today-preview .workday-band-state .workday-band-label {
+  font:
+    650 16px Inter,
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.today-preview .day-context .dashboard-status-dot {
+  height: 28px;
+  width: 28px;
+  border-radius: 50%;
+  background:
+    radial-gradient(
+      circle,
+      var(--orange) 0 13%,
+      transparent 14% 25%,
+      transparent 26%
+    ),
+    repeating-conic-gradient(var(--orange) 0 7deg, transparent 7deg 14deg);
+  box-shadow: none;
+}
+.today-preview .day-context .dashboard-pulse-line i {
+  background: var(--orange);
+}
+.today-preview .day-context .band-reading strong {
+  font-size: clamp(17px, 1.6vw, 24px);
+  letter-spacing: -0.055em;
+}
+.today-preview .day-context .day-focus-strip {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  gap: 18px;
+  background: var(--cobalt);
+  color: white;
+  border: none;
+  padding: 18px 20px;
+  border-radius: 14px;
+  min-height: 174px;
+  justify-content: space-between;
+}
+.today-preview .day-focus-strip::after {
+  content: "";
+  position: absolute;
+  top: -20px;
+  right: -19px;
+  z-index: -1;
+  width: 100px;
+  height: 100px;
+  background: url("./paperRosette.svg") center/contain no-repeat;
+}
+.today-preview .day-context .day-focus-copy {
+  color: white;
+  font-size: clamp(17px, 1.4vw, 21px);
+  line-height: 1.28;
+  font-weight: 550;
+  letter-spacing: -0.035em;
+  max-width: 100%;
+  text-align: left;
+}
+.today-preview .day-focus-strip .day-focus-source,
+.today-preview .day-focus-copy svg {
+  color: #f1f4ff;
+}
+.today-preview .day-context details {
+  margin-top: 2px;
+}
+.today-preview .work-queue-tabs button.active {
+  color: var(--print);
+  font-weight: 690;
+}
+.today-preview .work-queue-tabs button.active::after {
+  background: var(--print);
+}
+.today-preview .work-queue-tabs button.active em {
+  background: var(--ticket);
+  color: #151713;
+  border-radius: 5px;
+  padding: 2px 6px;
+}
+.today-preview .dashboard-task-row-copy strong {
+  font-weight: 540;
+  letter-spacing: -0.025em;
+}
+.today-preview .work-queue-list .dashboard-task-row {
+  min-height: 57px;
+}
+.today-preview .conversation-launcher {
+  border-radius: 16px;
+}
+@media (max-width: 800px) {
+  .today-preview .up-next {
+    padding: 15px 16px 10px;
+  }
+  .today-preview .up-next .dashboard-task-row {
+    row-gap: 3px;
+  }
+  .today-preview .up-next .dashboard-task-row-meta {
+    flex-wrap: wrap;
+  }
+  .today-preview .up-next footer::before {
+    width: 34px;
+  }
+  .today-preview .masthead .day-add {
+    padding: 0 12px;
+  }
+  .today-preview .dashboard-body {
+    gap: 16px;
+  }
+}
+
+.today-preview .day-focus-kicker svg,
+.today-preview .day-focus-source button {
+  color: white;
+  border-color: #b7c1ff;
+}
+.today-preview .up-next .dashboard-task-menu {
+  --dash-ink: var(--print);
+}
