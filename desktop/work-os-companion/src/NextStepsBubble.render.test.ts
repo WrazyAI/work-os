@@ -85,6 +85,9 @@ describe("NextStepsBubble", () => {
     expect(markup).toContain("Add subtask");
     expect(markup).toContain("Skip");
     expect(markup).toContain("Listen");
+    // The header mark is a list of decisions, not a generic sparkle.
+    expect(markup).toContain("lucide-list-checks");
+    expect(markup).not.toContain("lucide-sparkles");
     // No bulk acceptance: every item keeps its own accept control.
     expect(markup).not.toContain("Apply all");
   });

@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Pencil, RotateCw, SkipForward, Sparkles, X } from "lucide-react";
+import { Check, ListChecks, Pencil, RotateCw, SkipForward, X } from "lucide-react";
 import {
   ACCEPT_LABEL,
   APPLIED_LABEL,
@@ -209,7 +209,7 @@ export function NextStepsBubble({
       data-workos-tool-state={moment.status}
     >
       <header className="avatar-next-steps-head">
-        <span className="avatar-next-steps-mark" aria-hidden="true"><Sparkles size={13} /></span>
+        <span className="avatar-next-steps-mark" aria-hidden="true"><ListChecks size={13} /></span>
         <div className="avatar-next-steps-title">
           <strong>Next steps</strong>
           {recapSaved && moment.status === "drafting"
@@ -308,10 +308,16 @@ export function NextStepsBubble({
                       onChange={(event) => setDraft(event.target.value)}
                       onKeyDown={(event) => {
                         if (event.key === "Enter" && draft.trim()) {
+                          event.preventDefault();
+                          event.stopPropagation();
                           setEdited((current) => ({ ...current, [item.proposalId]: draft.trim() }));
                           setEditingId(null);
                         }
-                        if (event.key === "Escape") setEditingId(null);
+                        if (event.key === "Escape") {
+                          event.preventDefault();
+                          event.stopPropagation();
+                          setEditingId(null);
+                        }
                       }}
                     />
                     <div className="avatar-next-steps-actions">

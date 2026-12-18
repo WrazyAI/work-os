@@ -88,7 +88,11 @@ kind (`Mark done`, `New task`, `Subtask`), the title, the evidence-bounded
 reason, and that item's own accept, edit, and skip controls. Nothing is applied
 in bulk and nothing is applied by opening the bubble; each control decides only
 its row, and a failed row keeps its reason and a retry. Titles that can be
-edited are edited in the bubble.
+edited are edited in the bubble. The bubble, the in-app Recaps toast, and the
+durable chat card share one decision-slip treatment: a single raised surface
+with a list-check mark (never a sparkle), a quiet kind eyebrow, hairline row
+dividers, and one signal action per row; secondary actions stay quiet and no
+bordered card is nested inside another.
 
 The compact window grows upward with the list, keeping Otto and the elapsed pill
 in place; three rows fit, and a longer list scrolls inside the bubble rather

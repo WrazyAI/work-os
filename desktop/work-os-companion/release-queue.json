@@ -1022,6 +1022,13 @@
       "summary": "View in app on the floating companion's Recent activity opens the dedicated Administration Recaps page, filtered to the signed-in person, instead of the in-app Otto chat.",
       "verification": "Follow-up on PRs #335/#337/#338; focused desktop Vitest 4 files / 29 tests passed; desktop tsc and production build passed; full desktop Vitest 294 files / 2,454 tests passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed; release-gate tests 53 passed; rendered ?preview-admin Recaps destination confirmed at 1440 and 390 with person filter p-1.",
       "macosSpecific": false
+    },
+    {
+      "id": "recap-next-steps-popup-clarity",
+      "type": "fix",
+      "summary": "Next-step suggestions after a recap are cleaner and easier to scan, with a list icon instead of the sparkle.",
+      "verification": "Ledger 729df4e6-77cf-4f3a-8cf3-e59b0b3bfe63. Full Companion Vitest 294 files / 2,453 tests: 2,452 passed; the one admin task pagination timeout passed alone (6.3s). Companion tsc and production build passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Chromium rendered the in-app Recaps sheet at 540 and 390px in light and dark plus the 300px floating bubble across ready, long scroll, drafting, empty, failed/retry, applied, edit, keyboard focus and reduced-motion states with no overflow or page errors. CodeRabbit review completed with 0 findings. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

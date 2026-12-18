@@ -1,5 +1,5 @@
-import { useState } from "react";
-import { Check, Pencil, RotateCw, SkipForward, Sparkles, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Check, ListChecks, Pencil, RotateCw, SkipForward, X } from "lucide-react";
 import type { RecapNextStepItem } from "./types";
 
 export type RecapNextStepState = "pending" | "processing" | "applied" | "skipped" | "failed";
@@ -55,10 +55,37 @@ export function RecapNextStepsCard({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [edited, setEdited] = useState<Record<string, string>>({});
+  const listRef = useRef<HTMLUListElement | null>(null);
+  const [scrollEdges, setScrollEdges] = useState({ top: false, bottom: false });
 
   const titleFor = (item: RecapNextStepItem) => edited[item.proposalId] ?? item.title;
   const stateFor = (item: RecapNextStepItem) => moment.states[item.proposalId] ?? "pending";
   const shown = moment.status === "ready" || moment.status === "done";
+  const syncScrollEdges = useCallback(() => {
+    const list = listRef.current;
+    if (!list) {
+      setScrollEdges({ top: false, bottom: false });
+      return;
+    }
+    const overflows = list.scrollHeight > list.clientHeight + 2;
+    const top = overflows && list.scrollTop > 2;
+    const bottom = overflows && list.scrollTop + list.clientHeight < list.scrollHeight - 2;
+    setScrollEdges((current) => current.top === top && current.bottom === bottom ? current : { top, bottom });
+  }, []);
+  useEffect(() => {
+    if (!shown || !listRef.current) {
+      setScrollEdges({ top: false, bottom: false });
+      return undefined;
+    }
+    syncScrollEdges();
+    const frame = requestAnimationFrame(syncScrollEdges);
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(syncScrollEdges);
+    if (listRef.current) observer?.observe(listRef.current);
+    return () => {
+      cancelAnimationFrame(frame);
+      observer?.disconnect();
+    };
+  }, [shown, moment.items.length, moment.status, moment.states, editingId, edited, syncScrollEdges]);
   const applied = moment.items.filter((item) => stateFor(item) === "applied").length;
   const skipped = moment.items.filter((item) => stateFor(item) === "skipped").length;
   const failed = moment.items.filter((item) => stateFor(item) === "failed").length;
@@ -76,7 +103,7 @@ export function RecapNextStepsCard({
       data-workos-tool-state={moment.status}
     >
       <header className="chat-next-steps-head">
-        <span className="chat-next-steps-mark" aria-hidden="true"><Sparkles size={13} /></span>
+        <span className="chat-next-steps-mark" aria-hidden="true"><ListChecks size={13} /></span>
         <div className="chat-next-steps-title">
           <strong>Next steps</strong>
           <small>{moment.label ? `From your ${moment.label} recap` : "From your approved recap"}</small>
@@ -102,7 +129,13 @@ export function RecapNextStepsCard({
       ) : null}
 
       {shown ? (
-        <ul className="chat-next-steps-list">
+        <ul
+          className="chat-next-steps-list"
+          ref={listRef}
+          data-top={scrollEdges.top ? "true" : undefined}
+          data-bottom={scrollEdges.bottom ? "true" : undefined}
+          onScroll={syncScrollEdges}
+        >
           {moment.items.map((item) => {
             const state = stateFor(item);
             const editing = editingId === item.proposalId;
@@ -120,10 +153,16 @@ export function RecapNextStepsCard({
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => {
                           if (event.key === "Enter" && draft.trim()) {
+                            event.preventDefault();
+                            event.stopPropagation();
                             setEdited((current) => ({ ...current, [item.proposalId]: draft.trim() }));
                             setEditingId(null);
                           }
-                          if (event.key === "Escape") setEditingId(null);
+                          if (event.key === "Escape") {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setEditingId(null);
+                          }
                         }}
                       />
                     ) : (
