@@ -49,6 +49,7 @@ from their generic messages. No error classification itself replaces data.
 ## Paper Trail
 
 The Schedule, Focus and Tasks cards open once over the current theme's canvas.
+The app caption is hidden until the overlay leaves. Its reserved height keeps the dashboard in place.
 Only the dots pulse during a long wait. Changing the stage line preserves the deck.
 The moment the next surface is ready, mount it and lift the non-interactive
 overlay over 460ms. Never wait for the entrance to finish. Reduced motion keeps

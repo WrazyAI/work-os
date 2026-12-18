@@ -1029,6 +1029,13 @@
       "summary": "Next-step suggestions after a recap are cleaner and easier to scan, with a list icon instead of the sparkle.",
       "verification": "Ledger 729df4e6-77cf-4f3a-8cf3-e59b0b3bfe63. Full Companion Vitest 294 files / 2,453 tests: 2,452 passed; the one admin task pagination timeout passed alone (6.3s). Companion tsc and production build passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Chromium rendered the in-app Recaps sheet at 540 and 390px in light and dark plus the 300px floating bubble across ready, long scroll, drafting, empty, failed/retry, applied, edit, keyboard focus and reduced-motion states with no overflow or page errors. CodeRabbit review completed with 0 findings. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-desktop-startup",
+      "type": "feature",
+      "summary": "Paper Trail matches your theme, hides the menu during startup and lifts away when your workspace is ready.",
+      "verification": "Ledger d4c69251-88df-4ea8-8fe0-cbfc85c221e8. Companion typecheck, production build, 47 focused tests, static and mascot checks. Isolated Windows Tauri WebView2 test build verified a fresh signed-out launch plus light and dark My Day fixtures. The menu stayed hidden through exit and returned afterward. Cold launch frame gaps remain. TestSprite key rejected.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

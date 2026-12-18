@@ -7,6 +7,7 @@ import { workOsQueryClient } from "../queryClient";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { applyBootTheme, watchSystemTheme } from "../appearance";
 import { BootOverlay } from "../BootHandoff";
+import AppMenuBar from "../AppMenuBar";
 import TodayPreview from "../TodayPreview";
 
 // The simulator controls only data availability. Rendering and the exit are production code.
@@ -28,9 +29,19 @@ function Preview() {
     };
   }, []);
   return (
-    <BootOverlay surface={surface}>
-      <TodayPreview />
-    </BootOverlay>
+    <div className="window-chrome-frame">
+      <AppMenuBar
+        pageLabel="My Day"
+        menuGroups={[]}
+        onQuit={() => window.close()}
+        variant="windows"
+      />
+      <div className="window-chrome-content">
+        <BootOverlay surface={surface}>
+          <TodayPreview />
+        </BootOverlay>
+      </div>
+    </div>
   );
 }
 
