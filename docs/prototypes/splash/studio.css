@@ -15,6 +15,7 @@ body {
   width: min(94%, 1440px);
   padding: 0 0 20px;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 78px minmax(350px, 1fr) auto;
   height: 100dvh;
 }
@@ -69,6 +70,7 @@ input:focus-visible {
 }
 main {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: 1fr 60px;
   min-height: 0;
 }
