@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>WrazyOS · Desktop splash studies</title>
+  <link rel="stylesheet" href="studio.css" />
+  <header>
+    <img src="../../../brand/work-os-logo-mark.svg" alt="" width="38" />
+    <h1>WrazyOS</h1>
+    <span>Desktop splash studies</span>
+    <button id="compare">Compare all</button>
+  </header>
+  <main>
+    <section aria-label="Simulated startup"></section>
+    <div class="transport">
+      <button id="play" aria-label="Pause"></button>
+      <button id="restart" aria-label="Replay" title="Replay">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6" /></svg>
+      </button>
+      <input
+        type="range"
+        min="0"
+        max="6000"
+        value="0"
+        aria-label="Preview time"
+      />
+      <output>0.0 / 6s</output>
+      <button id="speed" aria-label="Playback speed">1×</button>
+      <button id="expand" title="Full screen" aria-label="Full screen">
+        <svg viewBox="0 0 24 24">
+          <path d="M4 9V4h5m6 0h5v5m0 6v5h-5M9 20H4v-5" />
+        </svg>
+      </button>
+    </div>
+  </main>
+  <nav aria-label="Choose a concept"></nav>
+  <script src="motion.js"></script>
+  <script src="studio.js"></script>
+</html>
