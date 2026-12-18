@@ -72,7 +72,7 @@ function choose(i, compare = false) {
 }
 function animate(now) {
   if (running && now - last >= 1000 / 65) {
-    position = (position + now - last) % 6000;
+    position = (position + (now - last) * speed) % 6000;
     last = now;
     render();
   }

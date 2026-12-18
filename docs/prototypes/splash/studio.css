@@ -207,3 +207,11 @@ small {
     gap: 4px;
   }
 }
+@media (max-width: 760px), (pointer: coarse) {
+  button,
+  #play,
+  input {
+    min-height: 40px;
+    min-width: 40px;
+  }
+}
