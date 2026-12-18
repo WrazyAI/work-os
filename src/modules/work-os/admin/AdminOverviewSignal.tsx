@@ -272,7 +272,7 @@ function SignalBoard({ model, attention, readiness }: {
                   </span>
                   <StateMark tone={attendanceTone(person.attendance.state)}>{attendanceLabel(person.attendance.state)}</StateMark>
                   <span className="flex w-full flex-wrap items-center gap-x-2 pl-[37px] text-[9.5px] text-[var(--text-tertiary)] sm:w-auto sm:justify-end sm:pl-0">
-                    <span><b className="font-semibold text-[var(--text-primary)]">{person.tasksCompletedToday}</b> {person.tasksCompletedToday === 1 ? "task" : "tasks"} completed</span>
+                    <span><b className="font-semibold text-[var(--text-primary)]">{person.tasksCompletedToday}</b> completed tasks</span>
                     <span><b className="font-semibold text-[var(--text-primary)]">{person.updatesToday}</b> updates</span>
                     <span><b className="font-semibold text-[var(--text-primary)]">{person.evidenceToday}</b> evidence</span>
                   </span>
@@ -415,7 +415,7 @@ function TrendChart({ days, metric, metricLabel, refs = [], caption, height = 21
             aria-hidden
           >
             <b className={styles.readoutTitle}>{shortDate(activeDay.date)}</b>
-            <ReadoutRow label="Tasks completed" value={activeDay.completed} />
+            <ReadoutRow label="Completed tasks" value={activeDay.completed} />
             <ReadoutRow label="Updates" value={activeDay.updates} />
             <ReadoutRow label="Recaps" value={activeDay.recaps} />
             <ReadoutRow label="Evidence" value={activeDay.evidence} />
@@ -434,7 +434,7 @@ function TrendChart({ days, metric, metricLabel, refs = [], caption, height = 21
       <div className="sr-only">
         <table>
           <caption>{metricLabel} per workday with the full daily record</caption>
-        <thead><tr><th>Workday</th><th>Tasks completed</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
+        <thead><tr><th>Workday</th><th>Completed tasks</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
         <tbody>
           {days.map((day) => (
             <tr key={day.date}><th>{day.date}</th><td>{day.completed}</td><td>{day.updates}</td><td>{day.recaps}</td><td>{day.evidence}</td><td>{day.minutes}</td></tr>

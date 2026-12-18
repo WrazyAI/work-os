@@ -121,7 +121,7 @@ export function buildAdminInsightNotes(input: {
       : totals.outcomesCompleted > previous.outcomesCompleted
         ? `, up from ${previous.outcomesCompleted} in the equal earlier period`
         : `, down from ${previous.outcomesCompleted} in the equal earlier period`;
-    wins.push(`${totals.outcomesCompleted} task${totals.outcomesCompleted === 1 ? "" : "s"} completed in this range${direction}.`);
+    wins.push(`${totals.outcomesCompleted} completed task${totals.outcomesCompleted === 1 ? "" : "s"} in this range${direction}.`);
   } else {
     attention.push("No completed tasks were recorded in this range.");
   }

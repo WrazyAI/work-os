@@ -24,7 +24,7 @@ export interface AdminSectionFocus {
   personName?: string;
   reportId?: string;
   taskId?: string;
-  /** The task view a person measure opens. Completed is the Outcomes target. */
+  /** The task view a person measure opens. Completed is the Completed tasks target. */
   taskView?: "open" | "completed" | "all";
   /** The Tasks & Recaps page view a deep link opens. */
   taskRecordView?: "tasks" | "recaps";

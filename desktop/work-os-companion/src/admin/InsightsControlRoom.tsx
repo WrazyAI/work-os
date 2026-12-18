@@ -13,7 +13,7 @@ type MatrixMeasure = "observedMinutes" | "outcomesCompleted" | "updates" | "evid
 
 const MEASURES: Array<{ id: MatrixMeasure; label: string; noun: string; ink: string; kind: "minutes" | "count" }> = [
   { id: "observedMinutes", label: "Session time", noun: "session minutes", ink: "var(--observed)", kind: "minutes" },
-  { id: "outcomesCompleted", label: "Tasks completed", noun: "recorded task completions", ink: "var(--ink)", kind: "count" },
+  { id: "outcomesCompleted", label: "Completed tasks", noun: "completed tasks", ink: "var(--ink)", kind: "count" },
   { id: "updates", label: "Check-ins", noun: "recorded check-ins", ink: "var(--chart-7)", kind: "count" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", ink: "var(--chart-4)", kind: "count" },
 ];
@@ -235,7 +235,7 @@ function reliabilityRows(data: AdminInsights, derived: Derived): ReliabilityRow[
     },
     {
       key: "on-time",
-      label: "Tasks completed on time",
+      label: "Completed tasks on time",
       percent: derived.onTime,
       detail: data.totals.outcomesOnTime == null ? "On-time count unavailable"
         : derived.onTime === null ? "No completed tasks with due dates"
@@ -245,7 +245,7 @@ function reliabilityRows(data: AdminInsights, derived: Derived): ReliabilityRow[
       key: "active",
       label: "People with recorded work",
       percent: derived.activeRate,
-      detail: `${data.totals.activePeople} of ${derived.people.length} people recorded task completions, check-ins, tracked time, or an EOD`,
+      detail: `${data.totals.activePeople} of ${derived.people.length} people recorded completed tasks, check-ins, tracked time, or an EOD`,
     },
   ];
 }
@@ -272,7 +272,7 @@ function PersonFactsDrawer({ person, data, derived, onClose }: {
         <section className="control-drawer-section">
           <h3>Recorded facts</h3>
           <div className="control-kv-grid">
-            <div><span>Tasks completed</span><b>{person.outcomesCompleted}</b></div>
+            <div><span>Completed tasks</span><b>{person.outcomesCompleted}</b></div>
             <div><span>Late</span><b className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</b></div>
             <div><span>Check-ins</span><b>{person.updates}</b></div>
             <div><span>Substantive</span><b>{person.substantiveUpdates}</b></div>
@@ -423,9 +423,9 @@ export default function InsightsControlRoom({
             <span>{data.notes.summary}</span>
           </div>
           <div className="control-ribbon">
-            <Metric label="Tasks completed" value={data.totals.outcomesCompleted} detail={<DeltaMark current={data.totals.outcomesCompleted} previous={data.previous.outcomesCompleted} />} />
+            <Metric label="Completed tasks" value={data.totals.outcomesCompleted} detail={<DeltaMark current={data.totals.outcomesCompleted} previous={data.previous.outcomesCompleted} />} />
             <Metric label="Planned items completed" value={derived.commitment === null ? "—" : `${derived.commitment}%`} tone="signal" detail={`${data.totals.plannedCompleted} of ${data.totals.planned} planned`} />
-            <Metric label="Active employees" value={`${data.totals.activePeople}/${derived.people.length}`} detail={`${derived.peopleLate} with tasks completed late`} />
+            <Metric label="Active employees" value={`${data.totals.activePeople}/${derived.people.length}`} detail={`${derived.peopleLate} with completed tasks late`} />
             <Metric label="Reports submitted" value={data.totals.eodSubmitted} detail={`${data.totals.eodApproved} approved · ${data.totals.eodRejected} returned`} />
           </div>
         </header>
@@ -457,14 +457,14 @@ export default function InsightsControlRoom({
                   <div className="control-matrix-grid" style={{ gridTemplateColumns: `minmax(150px, 1.4fr) repeat(${buckets.length}, minmax(24px, 1fr)) 74px` }}>
                     <div className="control-matrix-corner">Person</div>
                     {buckets.map((bucket) => <div key={bucket.key} className="control-matrix-day" title={bucket.label}>{bucket.kind === "week" ? dayLabel(bucket.start) : bucket.label}</div>)}
-                    <div className="control-matrix-total-head">{measure === "observedMinutes" ? "Session" : measure === "evidence" ? "Evidence" : measure === "outcomesCompleted" ? "Tasks completed" : "Check-ins"}</div>
+                    <div className="control-matrix-total-head">{measure === "observedMinutes" ? "Session" : measure === "evidence" ? "Evidence" : measure === "outcomesCompleted" ? "Completed tasks" : "Check-ins"}</div>
                     {scopedPeople.map((person) => {
                       const total = buckets.reduce((sum, bucket) => sum + valueFor(bucketFacts(person.personId, bucket), measure), 0);
                       return (
                         <Fragment key={person.personId}>
                           <button type="button" className="control-matrix-person" onClick={() => setSelectedPersonId(person.personId)}>
                             <span>{person.displayName}</span>
-                            <small>{plural(person.outcomesCompleted, "task")} completed · {person.commitmentRate === null ? "no plan" : `${person.commitmentRate}%`}</small>
+                            <small>{plural(person.outcomesCompleted, "completed task")} · {person.commitmentRate === null ? "no plan" : `${person.commitmentRate}%`}</small>
                           </button>
                           {buckets.map((bucket) => {
                             const facts = bucketFacts(person.personId, bucket);
@@ -537,17 +537,17 @@ export default function InsightsControlRoom({
 
             <section className="control-table-section">
               <header className="control-section-head">
-                <div><h2>Person record</h2><p>Tasks completed, timeliness, evidence, and the last recorded activity.</p></div>
+                <div><h2>Person record</h2><p>Completed tasks, timeliness, evidence, and the last recorded activity.</p></div>
                 <span>{derived.people.length} people</span>
               </header>
               <div className="control-table-wrap">
                 <table className="control-table">
-                  <thead><tr><th>Person</th><th>Tasks completed</th><th>Late</th><th>Check-ins</th><th>Commitment</th><th>EOD</th><th>Evidence</th><th>Tracked</th><th>Last</th></tr></thead>
+                  <thead><tr><th>Person</th><th>Completed tasks</th><th>Late</th><th>Check-ins</th><th>Commitment</th><th>EOD</th><th>Evidence</th><th>Tracked</th><th>Last</th></tr></thead>
                   <tbody>
                     {derived.people.map((person) => (
                       <tr key={person.personId} onClick={() => setSelectedPersonId(person.personId)}>
                         <td data-label="Person"><span className="control-person">{person.displayName}<small>{person.roleProfile ?? "Unmapped role"}</small></span></td>
-                        <td data-label="Tasks completed">{person.outcomesCompleted}</td>
+                        <td data-label="Completed tasks">{person.outcomesCompleted}</td>
                         <td data-label="Late" className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</td>
                         <td data-label="Check-ins">{person.updates}</td>
                         <td data-label="Commitment">{person.commitmentRate === null ? "—" : `${person.commitmentRate}%`}</td>

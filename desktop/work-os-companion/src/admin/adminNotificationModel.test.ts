@@ -76,7 +76,7 @@ describe("admin notification decisions", () => {
   });
 
   it("keeps the pulse line to the four live workspace measures", () => {
-    expect(adminNotificationPulse(overview()).map((item) => item.label)).toEqual(["on shift", "recaps", "tasks completed", "evidence"]);
+    expect(adminNotificationPulse(overview()).map((item) => item.label)).toEqual(["on shift", "recaps", "completed tasks", "evidence"]);
     expect(adminNotificationPulse(null)).toEqual([]);
   });
 

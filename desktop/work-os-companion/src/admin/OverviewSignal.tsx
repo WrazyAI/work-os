@@ -66,7 +66,7 @@ interface Model {
 }
 
 const METRICS: Array<{ id: MetricKey; label: string; noun: string; action: string }> = [
-  { id: "completed", label: "Tasks completed", noun: "completed tasks", action: "Open Tasks & Recaps" },
+  { id: "completed", label: "Completed tasks", noun: "completed tasks", action: "Open Tasks & Recaps" },
   { id: "updates", label: "Updates", noun: "recorded updates", action: "Open People" },
   { id: "recaps", label: "Recaps", noun: "generated recaps", action: "Open Admin Otto recaps" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", action: "Open Evidence" },
@@ -353,7 +353,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
             aria-hidden
           >
             <b>{shortDate(activeDay.date)}</b>
-            <span><i />Tasks completed<em>{activeDay.completed}</em></span>
+            <span><i />Completed tasks<em>{activeDay.completed}</em></span>
             <span><i />Updates<em>{activeDay.updates}</em></span>
             <span><i />Recaps<em>{activeDay.recaps}</em></span>
             <span><i />Evidence<em>{activeDay.evidence}</em></span>
@@ -371,7 +371,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
       <figcaption className="ovp-chart-caption">{caption}</figcaption>
       <table className="ovp-visually-hidden">
         <caption>{metricLabel} per workday with the full daily record</caption>
-        <thead><tr><th>Workday</th><th>Tasks completed</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
+        <thead><tr><th>Workday</th><th>Completed tasks</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
         <tbody>
           {days.map((day) => (
             <tr key={day.date}>
@@ -608,7 +608,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
       </header>}
 
       <section className="ovp-pulse" aria-label="The last seven workdays">
-        <PulseFact label="Tasks completed" metric="completed" model={model} spark={model.days.map((day) => day.completed)} onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
+        <PulseFact label="Completed tasks" metric="completed" model={model} spark={model.days.map((day) => day.completed)} onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
         <PulseFact label="Updates" metric="updates" model={model} spark={model.days.map((day) => day.updates)} onSelect={() => onOpenSection("people")} action={METRICS[1].action} />
         <PulseFact label="Recaps" metric="recaps" model={model} spark={model.days.map((day) => day.recaps)} onSelect={onOpenRecaps} action={METRICS[2].action} />
         <PulseFact label="Evidence" metric="evidence" model={model} spark={model.days.map((day) => day.evidence)} onSelect={() => onOpenSection("evidence")} action={METRICS[3].action} />
@@ -690,7 +690,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
                   </span>
                   <Pill tone={attendanceTone(person.attendance.state)}>{attendanceLabel(person.attendance.state)}</Pill>
                   <span className="ovp-person-facts">
-                    <b>{person.tasksCompletedToday}</b> {person.tasksCompletedToday === 1 ? "task" : "tasks"} completed
+                    <b>{person.tasksCompletedToday}</b> completed tasks
                     <b>{person.updatesToday}</b> updates
                     <b>{person.evidenceToday}</b> evidence
                   </span>

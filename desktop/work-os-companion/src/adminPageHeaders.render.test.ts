@@ -143,10 +143,10 @@ describe("administration page headers", () => {
     expect(markup).toContain('aria-label="Insight range"');
     expect(markup).toContain('aria-label="Filter insights by person"');
     expect(markup).toContain('aria-label="Matrix measure"');
-    for (const label of ["Session time", "Tasks completed", "Check-ins", "Evidence"]) expect(markup).toContain(label);
+    for (const label of ["Session time", "Completed tasks", "Check-ins", "Evidence"]) expect(markup).toContain(label);
     expect(markup).toContain("Session time runs clock-in to clock-out");
     expect(markup).toContain("24 on time · 3 late");
-    expect(markup).toContain("Tasks completed on time: 89%");
+    expect(markup).toContain("Completed tasks on time: 89%");
   });
 
   it("keeps the hybrid view switch at the top, above the record filters", () => {

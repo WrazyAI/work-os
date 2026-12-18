@@ -46,7 +46,7 @@ export interface OverviewModel {
 }
 
 export const OVERVIEW_METRICS: Array<{ id: OverviewMetric; label: string; noun: string; href: string; action: string }> = [
-  { id: "completed", label: "Tasks completed", noun: "completed tasks", href: "/work-os/admin/tasks", action: "Open Tasks & Recaps" },
+  { id: "completed", label: "Completed tasks", noun: "completed tasks", href: "/work-os/admin/tasks", action: "Open Tasks & Recaps" },
   { id: "updates", label: "Updates", noun: "recorded updates", href: "/work-os/admin/people", action: "Open People" },
   { id: "recaps", label: "Recaps", noun: "generated recaps", href: "/work-os/admin/insights", action: "Open Insights" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", href: "/work-os/admin/evidence", action: "Open Evidence" },

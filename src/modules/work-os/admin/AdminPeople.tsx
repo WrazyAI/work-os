@@ -419,7 +419,7 @@ function PersonRow({ row, onOpen }: { row: BoardRow; onOpen: (id: string) => voi
   const today = status
     ? [
         status.updatesToday ? `${status.updatesToday} update${status.updatesToday === 1 ? "" : "s"}` : null,
-        status.tasksCompletedToday ? `${status.tasksCompletedToday} done` : null,
+        status.tasksCompletedToday ? `${status.tasksCompletedToday} task${status.tasksCompletedToday === 1 ? "" : "s"} completed` : null,
         status.evidenceToday ? `${status.evidenceToday} evidence` : null,
       ].filter(Boolean)
     : [];

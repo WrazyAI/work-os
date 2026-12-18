@@ -172,6 +172,100 @@ test("a parent link that loops back never closes the same task twice", async () 
   assert.deepEqual(outcome.failures, []);
 });
 
+test("recording a task day event attributes explicit people and local days per person", async () => {
+  const writes: Array<Record<string, unknown>> = [];
+  let memoryWrites = 0;
+  const onboarding: Record<string, Record<string, unknown> | null> = {
+    "assignee-1": { timezone: "America/New_York" },
+    "employee-1": { timezone: "America/New_York" },
+    "utc-person": {},
+  };
+  let currentPerson: string | null = null;
+  const db = () => ({
+    from: (table: string) => {
+      if (table === "work_employee_onboarding") {
+        const query = {
+          select: () => query,
+          eq: (column: string, value: unknown) => {
+            if (column === "person_id") currentPerson = String(value);
+            return query;
+          },
+          maybeSingle: async () => ({ data: currentPerson ? onboarding[currentPerson] ?? null : null, error: null }),
+        };
+        return query;
+      }
+      if (table === "work_task_day_events") {
+        return {
+          upsert: async (payload: Record<string, unknown>) => {
+            writes.push(payload);
+            return { error: null };
+          },
+        };
+      }
+      throw new Error(`unexpected table ${table}`);
+    },
+  });
+  const source = read("src/lib/work-os-daily-workspace.ts");
+  const start = source.indexOf("async function taskEventTimezone");
+  const stop = source.indexOf("const db = () => createAdminClient();", start);
+  assert.ok(start >= 0 && stop > start, "recordTaskDayEvent source found");
+  const body = source.slice(start, stop).replace("export async function recordTaskDayEvent", "async function recordTaskDayEvent");
+  const js = ts.transpileModule(`${body}\nglobalThis.subject = recordTaskDayEvent;`, {
+    compilerOptions: { target: ts.ScriptTarget.ES2022 },
+  }).outputText;
+  const context: Record<string, unknown> = {
+    db,
+    localDateForTimezone: (at: Date, timezone: string) => timezone === "America/New_York"
+      ? new Date(at.getTime() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10)
+      : at.toISOString().slice(0, 10),
+    recordWorkMemory: async () => { memoryWrites += 1; },
+  };
+  vm.runInNewContext(js, context);
+  const subject = context.subject as (...args: unknown[]) => Promise<void>;
+  const task = {
+    id: "task-1",
+    organization_id: "org-1",
+    provider: "nifty",
+    provider_task_id: "nifty-1",
+    title: "Close the ledger",
+    completed: true,
+    status: "completed",
+    due_date: "2026-12-17",
+  };
+  const access = { organizationId: "org-1", personId: "admin-1" };
+
+  await subject(access, task, "completed", {
+    idempotencyKey: "nifty:completed:nifty-1:2026-12-18T02:30:00.000Z",
+    exactAt: "2026-12-18T02:30:00.000Z",
+    provenance: "admin_explicit",
+    personId: "assignee-1",
+    metadata: { completedBy: "admin" },
+  });
+  await subject(access, task, "completed", {
+    idempotencyKey: "nifty:completed:nifty-1:2026-12-18T23:30:00.000Z",
+    exactAt: "2026-12-18T23:30:00.000Z",
+    provenance: "admin_explicit",
+    personId: null,
+  });
+  await subject({ organizationId: "org-1", personId: "employee-1" }, task, "reopened", {
+    idempotencyKey: "nifty:reopened:nifty-1:2026-12-18T02:30:00.000Z",
+    exactAt: "2026-12-18T02:30:00.000Z",
+    provenance: "employee_explicit",
+  });
+
+  assert.deepEqual(writes.map((row) => ({
+    person: row.person_id ?? null,
+    localDate: row.local_date,
+    eventType: row.event_type,
+    provenance: row.provenance,
+  })), [
+    { person: "assignee-1", localDate: "2026-12-17", eventType: "completed", provenance: "admin_explicit" },
+    { person: null, localDate: "2026-12-18", eventType: "completed", provenance: "admin_explicit" },
+    { person: "employee-1", localDate: "2026-12-17", eventType: "reopened", provenance: "employee_explicit" },
+  ]);
+  assert.equal(memoryWrites, 1, "only an employee explicit event records employee memory");
+});
+
 /* ------------------------------------------------------------------ */
 /* The surfaces that mark a task done inherit the rule                 */
 /* ------------------------------------------------------------------ */
@@ -282,9 +376,10 @@ test("reopening a task through the employee path leaves its subtasks alone", asy
   assert.deepEqual(askedForChildren, []);
 });
 
-test("the administration completion path closes the open subtasks before the task", async () => {
+test("the administration completion path closes the open subtasks before the task and records day events", async () => {
   const closed: string[] = [];
   const audited: string[] = [];
+  const dayEvents: Array<{ id: unknown; type: string; options: Record<string, unknown> }> = [];
   const subject = loadFunction("src/lib/work-os-employee-tasks.ts", "completeWorkOsTask", "", {
     ...permissionContext,
     getTaskByLocalOrProviderId: async () => root,
@@ -301,7 +396,10 @@ test("the administration completion path closes the open subtasks before the tas
     openSubtaskRows: async () => [child],
     completeTask: async (_ownerId: string, id: string, completed: boolean) => {
       closed.push(`${id}:${completed}`);
-      return { ...root, completed_at: "2026-10-22T10:00:00Z" };
+      return { ...(id === "provider-child" ? child : root), completed_at: "2026-10-22T10:00:00Z" };
+    },
+    recordTaskDayEvent: async (_access: unknown, taskValue: Record<string, unknown>, type: string, options: Record<string, unknown>) => {
+      dayEvents.push({ id: taskValue.id, type, options });
     },
     syncPlanItemCompletion: async () => undefined,
     audit: async (_access: unknown, action: string, type: string, id: string) => { audited.push(`${action}:${type}:${id}`); },
@@ -312,18 +410,70 @@ test("the administration completion path closes the open subtasks before the tas
 
   assert.deepEqual(closed, ["provider-child:true", "provider-root:true"]);
   assert.deepEqual(audited, ["task.completed:nifty_task:provider-child", "task.completed:nifty_task:provider-root"]);
+  assert.deepEqual(dayEvents.map((event) => ({
+    id: event.id,
+    type: event.type,
+    provenance: event.options.provenance,
+    personId: event.options.personId,
+    exactAt: event.options.exactAt,
+    adminPersonId: (event.options.metadata as Record<string, unknown>).adminPersonId,
+  })), [
+    { id: "child-local", type: "completed", provenance: "admin_explicit", personId: "person", exactAt: "2026-10-22T10:00:00Z", adminPersonId: null },
+    { id: "root-local", type: "completed", provenance: "admin_explicit", personId: "person", exactAt: "2026-10-22T10:00:00Z", adminPersonId: null },
+  ]);
 });
 
-test("administration reopen audits the changed local task", async () => {
+test("administration completion attributes an unassigned task to the acting admin", async () => {
+  const unassigned = { ...root, assignee_person_ids: [] };
+  const dayEvents: Array<Record<string, unknown>> = [];
+  const subject = loadFunction("src/lib/work-os-employee-tasks.ts", "completeWorkOsTask", "", {
+    ...permissionContext,
+    getTaskByLocalOrProviderId: async () => unassigned,
+    taskRequiresCompletionEvidence: () => false,
+    completionEvidence: async () => null,
+    WorkOsConflictError: class extends Error {},
+    applyTaskCompletion,
+    taskCompletionFailureMessage,
+    completionRow: (value: Record<string, unknown>) => ({ ...value, id: String(value.id ?? ""), title: String(value.title ?? "Untitled task") }),
+    openSubtaskRows: async () => [],
+    completeTask: async () => ({ ...unassigned, completed: true, completed_at: "2026-10-22T10:00:00Z" }),
+    recordTaskDayEvent: async (_access: unknown, _taskValue: Record<string, unknown>, type: string, options: Record<string, unknown>) => {
+      dayEvents.push({ type, ...options });
+    },
+    syncPlanItemCompletion: async () => undefined,
+    audit: async () => undefined,
+    text: (value: unknown) => (typeof value === "string" ? value.trim() : ""),
+  });
+
+  await subject({ organizationId: "org", personId: "admin-person", role: "admin" }, "provider-root");
+
+  assert.equal(dayEvents.length, 1);
+  assert.equal(dayEvents[0]?.personId, "admin-person");
+  assert.equal(dayEvents[0]?.provenance, "admin_explicit");
+  const metadata = dayEvents[0]?.metadata as Record<string, unknown> | undefined;
+  assert.equal(metadata?.completedBy, "admin");
+  assert.equal(metadata?.adminPersonId, "admin-person");
+});
+
+test("administration reopen audits the changed local task and records a reopen event", async () => {
   const audited: string[] = [];
+  const dayEvents: Array<Record<string, unknown>> = [];
   const subject = loadFunction("src/lib/work-os-employee-tasks.ts", "completeWorkOsTask", "", employeeContext({
     getTaskByLocalOrProviderId: async () => ({ ...root, provider: "local", completed: true }),
-    completeTask: async () => ({ ...root, completed: false }),
+    completeTask: async () => ({ ...root, provider: "local", completed: false, provider_updated_at: "2026-10-23T09:00:00Z" }),
+    recordTaskDayEvent: async (_access: unknown, taskValue: Record<string, unknown>, type: string, options: Record<string, unknown>) => {
+      dayEvents.push({ id: taskValue.id, type, ...options });
+    },
     syncPlanItemCompletion: async () => undefined,
     audit: async (_access: unknown, action: string, type: string, id: string) => { audited.push(`${action}:${type}:${id}`); },
   }));
   await subject({ organizationId: "org", personId: null, role: "admin" }, "provider-root", false);
   assert.deepEqual(audited, ["task.reopened:work_os_task:provider-root"]);
+  assert.equal(dayEvents.length, 1);
+  assert.equal(dayEvents[0]?.type, "reopened");
+  assert.equal(dayEvents[0]?.provenance, "admin_explicit");
+  assert.equal(dayEvents[0]?.personId, "person");
+  assert.equal(dayEvents[0]?.exactAt, "2026-10-23T09:00:00Z");
 });
 
 for (const name of ["setWorkOsEmployeeTaskCompletion", "completeWorkOsTask"]) {

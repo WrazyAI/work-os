@@ -165,7 +165,7 @@ export function adminNotificationPulse(overview: AdminOverview | null | undefine
   return [
     { value: overview.counts.onShift, label: "on shift" },
     { value: overview.counts.recapsToday, label: "recaps" },
-    { value: overview.counts.tasksCompletedToday, label: "tasks completed" },
+    { value: overview.counts.tasksCompletedToday, label: "completed tasks" },
     { value: overview.counts.evidenceToday, label: "evidence" },
   ];
 }

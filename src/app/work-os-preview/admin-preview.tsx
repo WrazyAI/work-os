@@ -216,7 +216,7 @@ function insightsFixture(state: PreviewState) {
     overdueOpen: empty ? 0 : 7,
     notes: {
       summary: empty ? "No completed tasks or updates were recorded in 2026-09-24 to 2026-09-30." : "The workspace recorded 33 completed tasks and 60 updates in 2026-09-24 to 2026-09-30. Activity context is descriptive and never a score.",
-      wins: empty ? [] : ["33 tasks completed in this range, up from 28 in the equal earlier period.", "41 substantive progress updates recorded.", "72% of planned commitments were completed (21 of 29).", "23 EOD reports submitted for review."],
+      wins: empty ? [] : ["33 completed tasks in this range, up from 28 in the equal earlier period.", "41 substantive progress updates recorded.", "72% of planned commitments were completed (21 of 29).", "23 EOD reports submitted for review."],
       attention: empty ? ["No completed tasks were recorded in this range."] : ["2 completed tasks landed after the recorded due date.", "3 workdays in the last seven days still have an unsubmitted EOD report."],
       nextFocus: ["Review outstanding EOD reports and follow up with the teammate.", "Rebalance or close the overdue backlog."],
     },

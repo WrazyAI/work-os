@@ -999,7 +999,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       notes: {
         summary: `The workspace recorded 34 completed tasks and 61 updates in ${windowDates[0]} to ${today}. Activity context is descriptive and never a score.`,
         wins: [
-          "34 tasks completed in this range, up from 28 in the equal earlier period.",
+          "34 completed tasks in this range, up from 28 in the equal earlier period.",
           "44 substantive progress updates recorded.",
           "85% of planned commitments were completed (41 of 48).",
           "21 EOD reports submitted for review.",
@@ -1061,7 +1061,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     };
     const commitment = row.planned ? Math.round((row.plannedCompleted / row.planned) * 100) : null;
     const wins = [
-      row.outcomesCompleted ? `${row.outcomesCompleted} tasks completed in this range.` : null,
+      row.outcomesCompleted ? `${row.outcomesCompleted} completed tasks in this range.` : null,
       row.updates ? `${row.updates} progress updates recorded.` : null,
       commitment !== null ? `${commitment}% of planned commitments were completed (${row.plannedCompleted} of ${row.planned}).` : null,
       row.eodSubmitted ? `${row.eodSubmitted} EOD reports submitted for review.` : null,
