@@ -152,7 +152,7 @@ export function RecapNextStepsCard({
                         aria-label="Suggestion title"
                         onChange={(event) => setDraft(event.target.value)}
                         onKeyDown={(event) => {
-                          if (event.key === "Enter" && draft.trim()) {
+                          if (event.key === "Enter" && !event.nativeEvent.isComposing && event.nativeEvent.keyCode !== 229 && draft.trim()) {
                             event.preventDefault();
                             event.stopPropagation();
                             setEdited((current) => ({ ...current, [item.proposalId]: draft.trim() }));

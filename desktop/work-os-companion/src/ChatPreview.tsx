@@ -368,6 +368,7 @@ function InAppSection() {
       nextSteps: previewNextStepsMoment(status),
     }];
   });
+  const [recapToastEntryId, setRecapToastEntryId] = useState<string | null>(nextStepsTurnId);
   const [pending, setPending] = useState("");
   const [receipt, setReceipt] = useState<{
     text: string;
@@ -411,7 +412,7 @@ function InAppSection() {
         saveState="saved"
         activityDate={activityDate}
         activityTimezone="UTC"
-        recapNextStepsEntryId={nextStepsTurnId}
+        recapNextStepsEntryId={recapToastEntryId}
         onDecideNextStep={(turnId, item, decision, edits) => setHistory((current) => current.map((turn) => {
           if (turn.id !== turnId || !turn.nextSteps) return turn;
           const state = decision === "skip" ? "skipped" as const : "applied" as const;
@@ -425,7 +426,7 @@ function InAppSection() {
           };
           return { ...turn, nextSteps };
         }))}
-        onDismissRecapNextSteps={() => setHistory((current) => current.filter((turn) => turn.id !== nextStepsTurnId))}
+        onDismissRecapNextSteps={() => setRecapToastEntryId(null)}
         onRetryRecapNextSteps={() => setHistory((current) => current.map((turn) => turn.id === nextStepsTurnId ? { ...turn, nextSteps: previewNextStepsMoment("ready") } : turn))}
         onInput={setInput}
         onOpen={() => {
