@@ -187,6 +187,17 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
     if (onOpenSection && personRecord?.person.id) openSection("review", { reportId, personId: personRecord.person.id });
     else onOpenReport?.(reportId);
   };
+  const openAllRecaps = () => {
+    if (onOpenSection && personRecord?.person.id) {
+      openSection("tasks", {
+        personId: personRecord.person.id,
+        personName: personRecord.person.display_name,
+        taskRecordView: "recaps",
+      });
+      return;
+    }
+    onOpenRecaps?.();
+  };
 
   if (view === "concerns") {
     return (
@@ -547,7 +558,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               ) : (
                 <p className="admin-empty-note">No recaps recorded today.</p>
               )}
-              {onOpenRecaps ? <button type="button" className="admin-block-action" onClick={onOpenRecaps}>View all recaps</button> : null}
+              {onOpenRecaps || onOpenSection ? <button type="button" className="admin-block-action" onClick={openAllRecaps}>View all recaps</button> : null}
             </section>
 
             <section className="admin-block" hidden={preview && recordView !== "Reports"}>

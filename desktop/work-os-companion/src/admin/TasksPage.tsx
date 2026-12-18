@@ -640,7 +640,7 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
     <div className="admin-grid">
       {recordView.shared ? null : <TaskRecordViewSwitch view={view} onChange={changeView} />}
       {view === "recaps" ? (
-        <RecapLedger initialRecapId={initialRecapId} />
+        <RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPersonId} />
       ) : (
       <>
       <AdminCard

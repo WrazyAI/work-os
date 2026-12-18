@@ -528,18 +528,22 @@ async function fetchAllAdminIntervals(filters: Record<string, string>): Promise<
 }
 
 /** Fetching wrapper for the Tasks & Recaps ledger. */
-export default function RecapLedger({ initialRecapId = null, onRecapChange }: {
+export default function RecapLedger({ initialRecapId = null, initialPersonId = "", onRecapChange }: {
   initialRecapId?: string | null;
+  initialPersonId?: string;
   onRecapChange?: (recapId: string | null) => void;
 }) {
   const [today] = useState(todayIso);
-  const [filters, setFilters] = useState<RecapLedgerFilters>({ search: "", personId: "", status: "all", range: "30" });
+  const [filters, setFilters] = useState<RecapLedgerFilters>({ search: "", personId: initialPersonId, status: "all", range: "30" });
   const [selectedId, setSelectedId] = useState<string | null>(initialRecapId);
   const [previousRecapProp, setPreviousRecapProp] = useState(initialRecapId);
   if (initialRecapId !== previousRecapProp) {
     setPreviousRecapProp(initialRecapId);
     setSelectedId(initialRecapId ?? null);
   }
+  useEffect(() => {
+    setFilters((current) => current.personId === initialPersonId ? current : { ...current, personId: initialPersonId });
+  }, [initialPersonId]);
   const restoreRowId = useRef<string | null>(null);
 
   const people = useQuery({

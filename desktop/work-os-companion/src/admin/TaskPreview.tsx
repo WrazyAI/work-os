@@ -48,7 +48,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
   function clear() {
     setSearch(""); setPerson(""); setProject(""); setLimit(100);
   }
-  if (recordView.view === "recaps") return <div className="tq tq-recaps"><RecapLedger initialRecapId={initialRecapId} /></div>;
+  if (recordView.view === "recaps") return <div className="tq tq-recaps"><RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
   if (state === "loading") return <TaskListSkeleton />;
   if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
   return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>

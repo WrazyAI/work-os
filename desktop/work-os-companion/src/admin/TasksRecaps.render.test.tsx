@@ -6,7 +6,7 @@ import { NotificationProvider } from "../NotificationFlyouts";
 import { seedAdminFixtures } from "./adminFixtures";
 import TasksPage from "./TasksPage";
 
-type TasksPageProps = { initialRecapView?: boolean; initialRecapId?: string | null };
+type TasksPageProps = { initialRecapView?: boolean; initialRecapId?: string | null; initialPersonId?: string };
 
 function render(props: TasksPageProps = {}) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -36,5 +36,12 @@ describe("desktop Tasks & Recaps page", () => {
     const markup = render();
     expect(markup).toContain("Organization tasks");
     expect(markup).not.toContain("Search recaps");
+  });
+
+  it("opens the recap ledger filtered to the focused person", () => {
+    const markup = render({ initialRecapView: true, initialPersonId: "p-1" });
+    expect(markup).toContain('aria-label="Filter recaps by person"');
+    expect(markup).toContain('<option value="p-1" selected="">Amara Okafor</option>');
+    expect(markup).toContain("Clear");
   });
 });

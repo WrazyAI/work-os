@@ -18,18 +18,19 @@
 
 **People** is a coverage table with a person drawer: mappings, today's
 record, schedule and exceptions, recent workdays, delivery and presence,
-reports, updates, and a seven-day evidence summary. The roster names each person's recap count,
+reports, recaps, and a seven-day evidence summary. The roster names each person's recap count,
 completed-task count, evidence count, and latest recap; EOD shows the report
 status or a dash, never an invented state. Search, role, and attendance
 filters sit in one controls row. The drawer is where a mapping or role is set.
 **Person record.** The drawer's Today record reads status now, observed time,
 Recaps (ready interval recaps recorded today), Completed tasks (tasks completed
 today), Evidence (today's evidence), and EOD (the day's report status, or a
-dash when no report exists). Recaps opens Admin Otto on its Recaps tab,
+dash when no report exists). Today’s Recaps measure opens Admin Otto on its Recaps tab,
 Completed tasks opens Tasks & Recaps filtered to the person in the Completed view, Evidence
 opens Evidence filtered to the person, and EOD opens that day's report in EOD
 Review. Recent workdays is one row per day with that day's observed session
-time and recap count. Recaps lists that day's recaps with `View all recaps`;
+time and recap count. The Recaps section lists that day’s recaps, and `View all recaps`
+opens Tasks & Recaps on its Recaps view filtered to that person;
 every report row opens its report in EOD Review with the person filtered, and
 `View all reports` opens the same filtered queue. A value with no record stays
 a dash, and an outstanding EOD is never turned into a second status. Today's

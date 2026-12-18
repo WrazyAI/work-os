@@ -101,6 +101,8 @@ describe("admin person record", () => {
     expect(markup).toContain('aria-label="Open completed tasks for this person: 2"');
     expect(markup).toContain('aria-label="Open evidence for this person: 0"');
     expect(markup).toContain("Open today&#x27;s EOD report: Pending review");
+    expect(markup).toContain("Recaps</h3>");
+    expect(markup).not.toContain("Updates</h3>");
     expect(markup).toContain("View all recaps");
     expect(markup).toContain("View all reports");
     expect(markup).toContain("GoHighLevel");
