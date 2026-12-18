@@ -11,11 +11,11 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 describe("desktop connect URL", () => {
   it("keeps PKCE query parameters intact for Windows browser launch", () => {
     const url = buildDesktopConnectUrl(
-      "https://app.wrazyos.com/",
+      "https://app.wrazyhq.com/",
       "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFG",
       "state-value-123456",
     );
-    expect(url.origin).toBe("https://app.wrazyos.com");
+    expect(url.origin).toBe("https://app.wrazyhq.com");
     expect(url.pathname).toBe("/work-os/desktop/connect");
     expect(url.searchParams.get("challenge")).toHaveLength(43);
     expect(url.searchParams.get("state")).toBe("state-value-123456");

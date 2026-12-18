@@ -48,13 +48,13 @@ export default function LoadingPreview() {
     return <HandoffPreview />;
   }
   if (state === "connect" || state === "connecting") {
-    return <ConnectScreen apiBase="https://app.wrazyos.com" setApiBase={() => undefined} connecting={state === "connecting"} onConnect={() => undefined} onSave={async () => undefined} />;
+    return <ConnectScreen apiBase="https://app.wrazyhq.com" setApiBase={() => undefined} connecting={state === "connecting"} onConnect={() => undefined} onSave={async () => undefined} />;
   }
   if (state === "connect-signed-out") {
     // A stored device session that expired or was rejected: the connect screen
     // has to say so, because the workspace is no longer available on it.
     return <ConnectScreen
-      apiBase="https://app.wrazyos.com"
+      apiBase="https://app.wrazyhq.com"
       setApiBase={() => undefined}
       connecting={false}
       onConnect={() => undefined}

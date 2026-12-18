@@ -5,7 +5,7 @@ import { ConnectScreen } from "./App";
 
 function screen(overrides: Partial<Parameters<typeof ConnectScreen>[0]> = {}) {
   return renderToStaticMarkup(createElement(ConnectScreen, {
-    apiBase: "https://app.wrazyos.com",
+    apiBase: "https://app.wrazyhq.com",
     setApiBase: () => undefined,
     connecting: false,
     onConnect: () => undefined,

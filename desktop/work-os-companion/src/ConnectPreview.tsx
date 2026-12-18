@@ -8,7 +8,7 @@ export default function ConnectPreview() {
   const [awaiting, setAwaiting] = useState(initial === "awaiting");
   return (
     <ConnectScreen
-      apiBase="https://app.wrazyos.com"
+      apiBase="https://app.wrazyhq.com"
       setApiBase={() => undefined}
       connecting={initial === "connecting"}
       awaiting={awaiting}

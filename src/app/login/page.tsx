@@ -106,7 +106,7 @@ export default function LoginPage() {
           <div className={styles.invitation}><span className={styles.invitationDot} aria-hidden="true" /><p>Accounts are invitation only.<br /><span>New to WrazyOS? Ask your workspace administrator.</span></p></div>
         </div>
       </div>
-      <footer className={styles.footer}><span>© {new Date().getFullYear()} WrazyAI, LLC</span><nav aria-label="Legal and support"><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><a href="mailto:info@wrazyos.com">Contact</a></nav></footer>
+      <footer className={styles.footer}><span>© {new Date().getFullYear()} WrazyAI, LLC</span><nav aria-label="Legal and support"><Link href="/privacy">Privacy Policy</Link><Link href="/terms">Terms of Service</Link><a href="mailto:info@wrazyhq.com">Contact</a></nav></footer>
     </section>
   </main>;
 }

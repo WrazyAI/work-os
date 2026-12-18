@@ -23,13 +23,13 @@ import {
 
 describe("updateChannelOrigin", () => {
   it("points at the WrazyOS catalog by default", () => {
-    expect(updateChannelOrigin()).toBe("https://app.wrazyos.com");
+    expect(updateChannelOrigin()).toBe("https://app.wrazyhq.com");
   });
 });
 
 describe("isManagedUpdateChannel", () => {
   it("uses the companion catalog for the WrazyOS origin", () => {
-    expect(isManagedUpdateChannel("https://app.wrazyos.com")).toBe(false);
+    expect(isManagedUpdateChannel("https://app.wrazyhq.com")).toBe(false);
   });
 
   it("defers to the server for any other origin", () => {

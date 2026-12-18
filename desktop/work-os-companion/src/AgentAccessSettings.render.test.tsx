@@ -13,34 +13,34 @@ describe("agent access inline views", () => {
   it("renders employee management inline with the user guide", () => {
     const markup = render(createElement(AgentAccessSettings, {
       surface: "employee",
-      apiBase: "https://app.wrazyos.com",
+      apiBase: "https://app.wrazyhq.com",
     }));
     expect(markup).toContain("New token");
     expect(markup).toContain("Token name");
     expect(markup).toContain("tasks:read");
     expect(markup).toContain("Active tokens");
     expect(markup).toContain("User API guide");
-    expect(markup).toContain("https://app.wrazyos.com/docs/agent-api/user");
+    expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/user");
     expect(markup).not.toContain("Admin API guide");
   });
 
   it("renders administrator scopes and the admin guide inline", () => {
     const markup = render(createElement(AgentAccessSettings, {
       surface: "admin",
-      apiBase: "https://app.wrazyos.com",
+      apiBase: "https://app.wrazyhq.com",
       adminEnabled: true,
     }));
     expect(markup).toContain("people:read");
     expect(markup).toContain("Review EOD reports");
     expect(markup).toContain("Admin API guide");
-    expect(markup).toContain("https://app.wrazyos.com/docs/agent-api/admin");
+    expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/admin");
     expect(markup).not.toContain("User API guide");
   });
 
   it("keeps the feature-flag gate in the administrator view", () => {
     const markup = render(createElement(AgentAccessSettings, {
       surface: "admin",
-      apiBase: "https://app.wrazyos.com",
+      apiBase: "https://app.wrazyhq.com",
       adminEnabled: false,
     }));
     expect(markup).toContain("Admin agent access is off");
@@ -51,11 +51,11 @@ describe("agent access inline views", () => {
   it("keeps the summary band's manage action and guide on the employee surface", () => {
     const markup = render(createElement(AgentAccessSummary, {
       surface: "employee",
-      apiBase: "app.wrazyos.com",
+      apiBase: "app.wrazyhq.com",
       onManage: () => undefined,
     }));
     expect(markup).toContain("Scoped tokens");
     expect(markup).toContain("Manage tokens");
-    expect(markup).toContain("https://app.wrazyos.com/docs/agent-api/user");
+    expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/user");
   });
 });

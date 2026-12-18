@@ -81,7 +81,7 @@ export function buildMemberPasswordResetUrl(authBaseUrl: string, appOrigin: stri
 export async function createDefaultMemberPasswordResetDeps(): Promise<MemberPasswordResetDeps> {
   const db = createAdminClient();
   const authCtx = await auth.$context;
-  const appOrigin = (process.env.APP_PUBLIC_ORIGIN?.trim() || "https://app.wrazyos.com").replace(/\/+$/, "");
+  const appOrigin = (process.env.APP_PUBLIC_ORIGIN?.trim() || "https://app.wrazyhq.com").replace(/\/+$/, "");
   const authBaseUrl = (authCtx.baseURL || `${appOrigin}/api/auth`).replace(/\/+$/, "");
   const tokenExpiresInSeconds =
     authCtx.options.emailAndPassword?.resetPasswordTokenExpiresIn || MEMBER_PASSWORD_RESET_TTL_SECONDS;

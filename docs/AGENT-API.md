@@ -29,7 +29,7 @@ The API and `scripts/work-os-ledger.mjs` read the secret as
 
 ## Endpoints
 
-Base URL: `https://app.wrazyos.com/api/agent/v1`
+Base URL: `https://app.wrazyhq.com/api/agent/v1`
 
 | Method | Path | Scope |
 |---|---|---|
@@ -70,7 +70,7 @@ that is gone — deleted, or outside this token's person — answers `404`.
 ## Authentication
 
 ```bash
-curl -s https://app.wrazyos.com/api/agent/v1/me \
+curl -s https://app.wrazyhq.com/api/agent/v1/me \
   -H "Authorization: Bearer wos_agent_…"
 ```
 
@@ -108,7 +108,7 @@ Codes: `unauthorized`, `token_revoked`, `token_expired`, `insufficient_scope`,
 ## Walkthrough
 
 ```bash
-BASE=https://app.wrazyos.com/api/agent/v1
+BASE=https://app.wrazyhq.com/api/agent/v1
 TOKEN=wos_agent_…
 
 # 1. Create a task for yourself
@@ -172,7 +172,7 @@ carries the saved evidence id, so a retry only re-runs the completion.
 ## MCP (Phase B)
 
 The same token can drive an MCP client through
-`https://app.wrazyos.com/api/mcp`. The endpoint uses **stateless Streamable
+`https://app.wrazyhq.com/api/mcp`. The endpoint uses **stateless Streamable
 HTTP** with JSON responses. It accepts only `POST`; `GET` and `DELETE` answer
 `405`. It is not a second auth path: the bearer token, scopes, person, evidence
 gate, rate limits, and provenance are the ones the REST surface already uses.
@@ -182,7 +182,7 @@ import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
 const transport = new StreamableHTTPClientTransport(
-  new URL("https://app.wrazyos.com/api/mcp"),
+  new URL("https://app.wrazyhq.com/api/mcp"),
   { requestInit: { headers: { Authorization: `Bearer ${process.env.WORK_OS_API_TOKEN}` } } },
 );
 const client = new Client({ name: "my-agent", version: "1.0.0" });

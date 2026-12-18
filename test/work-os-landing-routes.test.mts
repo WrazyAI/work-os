@@ -49,7 +49,7 @@ test("the canonical public site lives at /work-os and keeps its subroutes public
 
   for (const route of CANONICAL_SITE_ROUTES) {
     assert.equal(isWorkOsSitePath(route), true, `${route} must be a public site path`);
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must be public`);
     assert.equal(response.headers.get("location"), null, `${route} must not redirect`);
   }
@@ -58,7 +58,7 @@ test("the canonical public site lives at /work-os and keeps its subroutes public
 test("the former /welcome links stay compatible without becoming the canonical URLs", async () => {
   for (const route of LEGACY_SITE_ROUTES) {
     assert.equal(isWorkOsSitePath(route), true, `${route} must remain reachable for old links`);
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must remain public`);
   }
 });
@@ -66,7 +66,7 @@ test("the former /welcome links stay compatible without becoming the canonical U
 test("canonical site routes also survive a trailing slash normalization", async () => {
   for (const route of ["/work-os/", "/work-os/downloads/", "/work-os/downloads/thank-you/windows/", "/work-os/tutorials/", "/work-os/tutorials/eod-draft/", "/work-os/welcome/"]) {
     assert.equal(isWorkOsSitePath(route), true, `${route} must reach the canonical redirect`);
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must not be sent to /login`);
   }
 });
@@ -85,7 +85,7 @@ test("the public landing never opens the protected workspace or an adjacent path
     "/api/work-os/me/day",
   ]) {
     assert.equal(isWorkOsSitePath(route), false, `${route} must not be public site surface`);
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 307, `${route} must still require sign-in`);
     assert.equal(new URL(response.headers.get("location")!).pathname, "/login");
   }
@@ -150,7 +150,7 @@ test("the site never links back to its former /welcome paths", () => {
 test("the workspace CTA opens the protected workspace, not the marketing page", () => {
   const chrome = read("src/modules/work-os/marketing/SiteChrome.tsx");
   assert.match(chrome, /href="\/work-os\/workspace"/);
-  assert.doesNotMatch(chrome, /href="https:\/\/app\.wrazyos\.com\/work-os"/);
+  assert.doesNotMatch(chrome, /href="https:\/\/app\.wrazyhq\.com\/work-os"/);
 
   const workspace = read("src/modules/work-os/workspace.ts");
   assert.match(workspace, /WORK_OS_WORKSPACE_HOME = "\/work-os\/workspace"/);

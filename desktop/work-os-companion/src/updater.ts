@@ -7,7 +7,7 @@ import { check, type DownloadEvent, type Update } from "@tauri-apps/plugin-updat
 
 /** Server origin that owns the signed internal update catalog. */
 export function updateChannelOrigin(): string {
-  return new URL(import.meta.env.VITE_WORK_OS_UPDATE_ORIGIN || "https://app.wrazyos.com").origin;
+  return new URL(import.meta.env.VITE_WORK_OS_UPDATE_ORIGIN || "https://app.wrazyhq.com").origin;
 }
 
 /** True when the signed-in server manages updates itself, so the

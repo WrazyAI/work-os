@@ -9,7 +9,7 @@ info:
     `Idempotent-Replay: true`. A token never sees another person's work: an
     out-of-scope task id answers 404.
 servers:
-  - url: https://app.wrazyos.com/api/agent/v1
+  - url: https://app.wrazyhq.com/api/agent/v1
     description: Production
 security:
   - bearerAuth: []

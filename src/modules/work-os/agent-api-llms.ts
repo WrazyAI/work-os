@@ -41,7 +41,7 @@ Base URL: ${AGENT_API_BASE_URL}
 ## 1. Get a token
 
 Create a token in the Work OS employee workspace at Settings -> Agent access:
-https://app.wrazyos.com/work-os/agent-access
+https://app.wrazyhq.com/work-os/agent-access
 
 Token creation requires sign-in. The secret is shown once and stored only as a SHA-256 hash. Choose scopes at creation; scopes cannot be edited later. Revoke a token from the same panel. Tokens expire after 90 days by default and at most 365 days.
 

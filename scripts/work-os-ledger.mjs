@@ -37,7 +37,7 @@
  * the current repo's .env.local/.env (including the main checkout when run from a
  * worktree), or the VPS Agent OS .env.local/.env. Never print the token.
  *
- * Base URL: WORK_OS_API_BASE, default https://app.wrazyos.com/api/agent/v1
+ * Base URL: WORK_OS_API_BASE, default https://app.wrazyhq.com/api/agent/v1
  */
 
 import { readFileSync, existsSync } from "node:fs";
@@ -45,7 +45,7 @@ import { randomUUID } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { basename, dirname, resolve } from "node:path";
 
-export const DEFAULT_API_BASE = "https://app.wrazyos.com/api/agent/v1";
+export const DEFAULT_API_BASE = "https://app.wrazyhq.com/api/agent/v1";
 export const LEDGER_LABEL = "agent-ledger";
 export const ENV_TOKEN_KEYS = ["WORK_OS_API_TOKEN", "WORK_OS_AGENT_TOKEN"];
 const VPS_ENV_FILES = ["/home/dev/agent-os/.env.local", "/home/dev/agent-os/.env"];

@@ -559,7 +559,7 @@ function githubReposFixture(state: PreviewState) {
       { full_name: "WrazyAI/launchloom", private: true, default_branch: "main", pushed_at: null },
     ],
     connectedRepos: empty ? [] : [{ full_name: "WrazyAI/work-os", hook_id: "h-1", created_at: NOW }],
-    webhookUrl: "https://app.wrazyos.com/api/work-os/integrations/github/webhook",
+    webhookUrl: "https://app.wrazyhq.com/api/work-os/integrations/github/webhook",
     configuration: { repositoryManagementReady: !empty, webhookReceiverReady: true, reason: empty ? "No GitHub repository-management token is configured for this deployment." : null },
   };
 }
@@ -630,7 +630,7 @@ function installAdminFetchStub(state: PreviewState) {
       return json({
         sent: true,
         membershipId,
-        email: match?.person?.email ?? "member@wrazyos.com",
+        email: match?.person?.email ?? "member@wrazyhq.com",
         sentAt: now.toISOString(),
         expiresAt: new Date(now.getTime() + 60 * 60 * 1000).toISOString(),
         emailId: "preview-reset-1",

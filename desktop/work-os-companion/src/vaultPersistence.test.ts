@@ -47,8 +47,8 @@ vi.mock("@tauri-apps/api/core", () => ({
 }));
 vi.mock("./diagnostics", () => ({ diagnostics: { info() {}, warn() {}, error() {} } }));
 vi.mock("@tauri-apps/api/path", () => ({ appDataDir: async () => "/fixture", join: async (...parts: string[]) => parts.join("/") }));
-const otherSession = { token: "other-fixture-token", expiresAt: "2099-01-01T00:00:00.000Z", organizationId: "other-org", apiBase: "https://app.wrazyos.com" };
-const session = { token: "fixture-not-a-real-token", expiresAt: "2099-01-01T00:00:00.000Z", organizationId: "fixture-org", apiBase: "https://app.wrazyos.com" };
+const otherSession = { token: "other-fixture-token", expiresAt: "2099-01-01T00:00:00.000Z", organizationId: "other-org", apiBase: "https://app.wrazyhq.com" };
+const session = { token: "fixture-not-a-real-token", expiresAt: "2099-01-01T00:00:00.000Z", organizationId: "fixture-org", apiBase: "https://app.wrazyhq.com" };
 const encode = (value: unknown) => [...new TextEncoder().encode(JSON.stringify(value))];
 async function windowState() {
   vi.resetModules();
@@ -134,7 +134,7 @@ describe("session persistence through the shared native vault transport", () => 
   it("resumes sign-out cleanup after a durable failure retires the lease", async () => {
     const main = (await windowState()).secureState;
     await main.saveSession(session);
-    await main.savePendingAuth({ verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyos.com" });
+    await main.savePendingAuth({ verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyhq.com" });
     await main.saveConversation("shift", [{ id: "one", role: "user", text: "fixture", createdAt: "2026-11-16T00:00:00Z" }]);
     host.failRemoveKey = "pending-auth";
     await expect(main.clearAccount()).resolves.toBeUndefined();
@@ -153,7 +153,7 @@ describe("session persistence through the shared native vault transport", () => 
   it("still clears account data when the first session read fails", async () => {
     const main = (await windowState()).secureState;
     await main.saveSession(session);
-    await main.savePendingAuth({ verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyos.com" });
+    await main.savePendingAuth({ verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyhq.com" });
     host.failReadKey = "session";
     await expect(main.clearAccount(session.token)).resolves.toBeUndefined();
     expect(await main.session()).toBeNull();
@@ -162,7 +162,7 @@ describe("session persistence through the shared native vault transport", () => 
   it("does not delete a newer account's session when cleanup resumes", async () => {
     const main = (await windowState()).secureState;
     await main.saveSession(session);
-    await main.savePendingAuth({ verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyos.com" });
+    await main.savePendingAuth({ verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyhq.com" });
     host.failRemoveKey = "pending-auth";
     host.onRemoveFailure = () => { host.disk.set("session", [...new TextEncoder().encode(JSON.stringify(otherSession))]); };
     await main.clearAccount();
@@ -180,7 +180,7 @@ describe("session persistence through the shared native vault transport", () => 
     const main = (await windowState()).secureState;
     await main.saveSession(session);
     await main.saveSettings({ theme: "dark", themePromptSeen: true });
-    const auth = { verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyos.com" };
+    const auth = { verifier: "fixture", state: "fixture", apiBase: "https://app.wrazyhq.com" };
     await main.savePendingAuth(auth);
     expect(await main.pendingAuth()).toEqual(auth);
     await main.saveConversation("shift", [{ id: "one", role: "user", text: "fixture", createdAt: "2026-11-16T00:00:00Z" }]);

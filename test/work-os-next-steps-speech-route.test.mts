@@ -46,7 +46,7 @@ function deps(overrides: Partial<NextStepsSpeechRouteDeps> = {}) {
   return { deps: base, spoken };
 }
 
-const request = (body: unknown) => new Request("https://app.wrazyos.com/api/work-os/voice/next-steps", {
+const request = (body: unknown) => new Request("https://app.wrazyhq.com/api/work-os/voice/next-steps", {
   method: "POST",
   headers: { "content-type": "application/json", authorization: "Bearer session" },
   body: JSON.stringify(body),

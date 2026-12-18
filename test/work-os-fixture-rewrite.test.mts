@@ -9,7 +9,7 @@ import { rewritePlanSteps } from "../scripts/rotate-e2e-fixture.mts";
 // 1. Description-only plans (the shape stored on the prod-audit tests).
 {
   const steps = [
-    { type: "action", description: "Navigate to https://app.wrazyos.com/login" },
+    { type: "action", description: "Navigate to https://app.wrazyhq.com/login" },
     { type: "action", description: "Fill 'e2e-verify@wrazyos.com' into email field" },
     { type: "action", description: "Fill 'OldPass123' into password field" },
     { type: "action", description: "Click 'Sign in button'" },

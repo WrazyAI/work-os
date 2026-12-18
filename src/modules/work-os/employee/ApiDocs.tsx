@@ -284,7 +284,7 @@ export default function ApiDocs() {
   -F "file=@release-check.png" \\
   -F "note=Signed build verified" \\
   -F "complete=true" \\
-  "https://app.wrazyos.com/api/agent/v1/tasks/$TASK_ID/evidence"`}
+  "https://app.wrazyhq.com/api/agent/v1/tasks/$TASK_ID/evidence"`}
               />
             </section>
 

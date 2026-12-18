@@ -86,7 +86,7 @@ function personalProps(overrides: Partial<PersonalSettingsProps> = {}): Personal
     onMascotSize: noop,
     queueCount: 0,
     queueAttentionCount: 0,
-    sessionApiBase: "https://app.wrazyos.com",
+    sessionApiBase: "https://app.wrazyhq.com",
     agentAccessSurface: "employee",
     onSignOut: noop,
     memory: { facts: [], loading: false, error: null },

@@ -22,7 +22,7 @@ function getResendConfig() {
   }
   return {
     apiKey,
-    from: process.env.RESEND_FROM_EMAIL?.trim() || "WrazyOS <info@wrazyos.com>",
+    from: process.env.RESEND_FROM_EMAIL?.trim() || "WrazyOS <info@wrazyhq.com>",
   };
 }
 

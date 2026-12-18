@@ -6,24 +6,24 @@
  * must not import server-only modules.
  */
 
-export const AGENT_API_BASE_URL = "https://app.wrazyos.com/api/agent/v1";
+export const AGENT_API_BASE_URL = "https://app.wrazyhq.com/api/agent/v1";
 export const AGENT_API_OPENAPI_URL = `${AGENT_API_BASE_URL}/openapi.yaml`;
 export const AGENT_API_GUIDE_PATH = "/docs/agent-api/user";
-export const AGENT_API_GUIDE_URL = `https://app.wrazyos.com${AGENT_API_GUIDE_PATH}`;
+export const AGENT_API_GUIDE_URL = `https://app.wrazyhq.com${AGENT_API_GUIDE_PATH}`;
 export const AGENT_API_LLMS_PATH = `${AGENT_API_GUIDE_PATH}/llms.txt`;
-export const AGENT_API_LLMS_URL = `https://app.wrazyos.com${AGENT_API_LLMS_PATH}`;
+export const AGENT_API_LLMS_URL = `https://app.wrazyhq.com${AGENT_API_LLMS_PATH}`;
 export const AGENT_API_AGENT_PROMPT = `Read the agent instructions at ${AGENT_API_LLMS_URL}`;
-export const AGENT_API_MCP_URL = "https://app.wrazyos.com/api/mcp";
+export const AGENT_API_MCP_URL = "https://app.wrazyhq.com/api/mcp";
 export const AGENT_API_TOKEN_PREFIX = "wos_agent_";
 
 export const ADMIN_AGENT_API_GUIDE_PATH = "/docs/agent-api/admin";
-export const ADMIN_AGENT_API_GUIDE_URL = `https://app.wrazyos.com${ADMIN_AGENT_API_GUIDE_PATH}`;
+export const ADMIN_AGENT_API_GUIDE_URL = `https://app.wrazyhq.com${ADMIN_AGENT_API_GUIDE_PATH}`;
 export const ADMIN_AGENT_API_LLMS_PATH = `${ADMIN_AGENT_API_GUIDE_PATH}/llms.txt`;
-export const ADMIN_AGENT_API_LLMS_URL = `https://app.wrazyos.com${ADMIN_AGENT_API_LLMS_PATH}`;
+export const ADMIN_AGENT_API_LLMS_URL = `https://app.wrazyhq.com${ADMIN_AGENT_API_LLMS_PATH}`;
 export const ADMIN_AGENT_API_AGENT_PROMPT = `Read the administrator agent instructions at ${ADMIN_AGENT_API_LLMS_URL}`;
-export const ADMIN_AGENT_API_BASE_URL = "https://app.wrazyos.com/api/agent/admin/v1";
+export const ADMIN_AGENT_API_BASE_URL = "https://app.wrazyhq.com/api/agent/admin/v1";
 export const ADMIN_AGENT_API_OPENAPI_URL = `${ADMIN_AGENT_API_BASE_URL}/openapi.yaml`;
-export const ADMIN_AGENT_API_MCP_URL = "https://app.wrazyos.com/api/agent/admin/mcp";
+export const ADMIN_AGENT_API_MCP_URL = "https://app.wrazyhq.com/api/agent/admin/mcp";
 export const ADMIN_AGENT_API_TOKEN_PREFIX = "wos_admin_";
 
 export type AgentApiScopeId =
@@ -280,7 +280,7 @@ export const AGENT_API_SECTIONS = [
 export const AGENT_API_CURL_SAMPLE = `export WORK_OS_API_TOKEN="wos_agent_..."
 curl --fail-with-body \\
   -H "Authorization: Bearer $WORK_OS_API_TOKEN" \\
-  "https://app.wrazyos.com/api/agent/v1/me"`;
+  "https://app.wrazyhq.com/api/agent/v1/me"`;
 
 export const AGENT_API_TYPESCRIPT_SAMPLE = `type AgentError = { error: string; code: string; request_id: string };
 type Me = {
@@ -296,7 +296,7 @@ type Me = {
 };
 
 async function main() {
-  const base = "https://app.wrazyos.com/api/agent/v1";
+  const base = "https://app.wrazyhq.com/api/agent/v1";
   const token = process.env.WORK_OS_API_TOKEN;
 
   if (!token) {
