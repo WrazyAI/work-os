@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#14170f">
+    <title>Work OS — First Light Lab</title>
+    <link rel="icon" href="./assets/work-os-mark.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="./splash.css">
+  </head>
+  <body>
+    <a class="skip-link" href="#app-mock">Skip to the desktop app</a>
+
+    <svg class="svg-defs" aria-hidden="true" focusable="false">
+      <defs>
+        <symbol id="i-day" viewBox="0 0 24 24"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></symbol>
+        <symbol id="i-tasks" viewBox="0 0 24 24"><path d="M9 6h12M9 12h12M9 18h12M3.5 6l1.6 1.6L8.2 4.4M3.5 12l1.6 1.6 3.1-3.2M3.5 18l1.6 1.6 3.1-3.2"/></symbol>
+        <symbol id="i-eod" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></symbol>
+        <symbol id="i-gauge" viewBox="0 0 24 24"><path d="M12 14l4.2-4.2"/><path d="M3.5 18.5a9 9 0 1 1 17 0"/><circle cx="12" cy="14" r="1.4"/></symbol>
+        <symbol id="i-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></symbol>
+        <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.4 2.6a2 2 0 0 1 2.83 2.83L12 14.66l-4 1 1-4z"/></symbol>
+        <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+        <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+        <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+        <symbol id="i-pause" viewBox="0 0 24 24"><rect x="6" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/><rect x="14" y="4" width="4" height="16" rx="1.2" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+        <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6"/></symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+        <symbol id="i-min" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+        <symbol id="i-max" viewBox="0 0 24 24"><rect x="5.5" y="5.5" width="13" height="13" rx="1.4"/></symbol>
+        <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+        <symbol id="i-spark" viewBox="0 0 24 24"><path d="M12 2.5l2.1 7.4 7.4 2.1-7.4 2.1L12 21.5l-2.1-7.4L2.5 12l7.4-2.1z" fill="currentColor" stroke="none"/></symbol>
+        <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v5.4c0 4.3 2.9 7.9 7 9.6 4.1-1.7 7-5.3 7-9.6V6z"/><path d="m9 12 2.2 2.2L15.4 10"/></symbol>
+        <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+      </defs>
+    </svg>
+
+    <!-- ── Shared destination: Work OS Companion desktop window ────────────── -->
+    <div id="app-mock" class="app-mock" aria-hidden="true" inert>
+      <header class="wc-bar">
+        <div class="wc-brand">
+          <span class="wc-mark"><img src="./assets/work-os-mark.svg" alt=""></span>
+          <button type="button" class="wc-trigger" tabindex="-1">Work OS <svg class="ic ic--xs"><use href="#i-chevron"/></svg></button>
+          <span class="wc-nightly" title="Nightly channel"><svg class="ic ic--xs"><use href="#i-moon"/></svg></span>
+        </div>
+        <div class="wc-drag">
+          <span class="wc-page" id="wc-page">My Day</span>
+          <i></i>
+          <span class="wc-status" id="wc-status">Working · Day shift</span>
+        </div>
+        <div class="wc-controls" aria-hidden="true">
+          <span><svg class="ic"><use href="#i-min"/></svg></span>
+          <span><svg class="ic ic--sm"><use href="#i-max"/></svg></span>
+          <span class="wc-close"><svg class="ic"><use href="#i-x"/></svg></span>
+        </div>
+      </header>
+
+      <div class="app-shell">
+        <aside class="sidebar">
+          <div class="sb-head">
+            <span class="sb-mark"><img src="./assets/work-os-mark.svg" alt=""></span>
+            <span class="sb-copy"><strong>Work OS</strong><small>Workspace</small></span>
+            <span class="sb-collapse" aria-hidden="true"><svg class="ic ic--sm"><use href="#i-chevron"/></svg></span>
+          </div>
+          <button type="button" class="sb-new"><svg class="ic"><use href="#i-pen"/></svg><span>New chat</span></button>
+          <nav class="sb-nav" aria-label="Work OS desktop preview">
+            <button type="button" class="sb-row is-active" data-view="day"><svg class="ic"><use href="#i-day"/></svg><span>My Day</span></button>
+            <button type="button" class="sb-row" data-view="tasks"><svg class="ic"><use href="#i-tasks"/></svg><span>Tasks</span><em id="sb-task-count">2</em></button>
+            <button type="button" class="sb-row" data-view="review"><svg class="ic"><use href="#i-eod"/></svg><span>EOD Review</span></button>
+            <span class="sb-rule" aria-hidden="true"></span>
+            <button type="button" class="sb-row" data-view="insights"><svg class="ic"><use href="#i-gauge"/></svg><span>Insights</span></button>
+          </nav>
+          <div class="sb-foot">
+            <button type="button" class="sb-row sb-settings" data-view="settings"><svg class="ic"><use href="#i-settings"/></svg><span>Settings</span></button>
+          </div>
+        </aside>
+
+        <main class="dash">
+          <!-- My Day -->
+          <section class="view is-active" data-panel="day" aria-label="My Day">
+            <div class="day-context">
+              <div class="band">
+                <div class="band-status">
+                  <span class="band-orb"><img src="./assets/work-os-companion.png" alt=""></span>
+                  <div class="band-copy">
+                    <span class="band-label"><i class="status-dot"></i>Working · Day shift</span>
+                    <p>You’re on track. Otto is keeping the day steady beside you.</p>
+                  </div>
+                </div>
+                <div class="band-actions">
+                  <button type="button" class="d-btn"><svg class="ic ic--sm"><use href="#i-pause"/></svg>Pause</button>
+                  <button type="button" class="d-btn d-btn--danger">Clock out</button>
+                </div>
+                <div class="band-instrument">
+                  <div class="reading"><small>Elapsed</small><strong>2h 41m</strong></div>
+                  <div class="pulse-track" aria-hidden="true"><i style="width:58%"></i><b style="left:58%"></b></div>
+                  <div class="reading reading--end"><small>Remaining</small><strong>3h 19m</strong></div>
+                </div>
+              </div>
+              <div class="band-facts" aria-label="Workday counts">
+                <div class="fact"><small>Completed</small><strong id="fact-done">2</strong><span>tasks today</span></div>
+                <div class="fact"><small>Open today</small><strong id="fact-open">2</strong><span>attributed today</span></div>
+                <div class="fact"><small>Overdue</small><strong>0</strong><span>past due</span></div>
+                <div class="fact"><small>Carried over</small><strong>1</strong><span>from earlier days</span></div>
+              </div>
+              <div class="focus-strip">
+                <span class="focus-kicker"><svg class="ic ic--sm"><use href="#i-target"/></svg>Today’s focus</span>
+                <span class="focus-text">Ship a clearer recap next-steps moment</span>
+                <small>Written by you · Next check-in 3:00 PM</small>
+              </div>
+            </div>
+
+            <div class="day-grid">
+              <div class="col-main">
+                <section class="panel up-next" aria-label="Up next">
+                  <header class="panel-head"><span class="kicker">Up next</span><span class="meta">Pinned by you</span></header>
+                  <div class="upnext-body" id="upnext-body">
+                    <span class="task-check" data-task-box="t3" aria-hidden="true"><svg class="ic ic--sm"><use href="#i-check"/></svg></span>
+                    <div class="upnext-copy"><strong id="upnext-title">Confirm launch checklist with team</strong><small id="upnext-meta">Today · High priority · 2 subtasks</small></div>
+                    <span class="upnext-arrow" aria-hidden="true"><svg class="ic"><use href="#i-arrow"/></svg></span>
+                  </div>
+                </section>
+
+                <section class="panel queue" aria-label="Work queue">
+                  <header class="queue-head">
+                    <div class="queue-tabs" role="tablist" aria-label="Workday tasks">
+                      <button type="button" class="is-active" role="tab" aria-selected="true">Today <em id="queue-count">2</em></button>
+                      <button type="button" role="tab" aria-selected="false">Carryover <em>1</em></button>
+                    </div>
+                    <button type="button" class="inline-link">View all tasks <svg class="ic ic--sm"><use href="#i-chevron-right"/></svg></button>
+                  </header>
+                  <div class="task-list">
+                    <div class="task-row">
+                      <button type="button" class="task-check is-done" data-task="t1" aria-pressed="true" aria-label="Reopen Review recap from 2:17 PM"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                      <div class="task-copy"><strong>Review recap from 2:17 PM</strong><small>Approved · 2 next steps suggested</small></div>
+                      <span class="task-tag is-done">Done</span>
+                    </div>
+                    <div class="task-row">
+                      <button type="button" class="task-check is-done" data-task="t2" aria-pressed="true" aria-label="Reopen Send handoff notes"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                      <div class="task-copy"><strong>Send handoff notes</strong><small>Evidence attached · 2:41 PM</small></div>
+                      <span class="task-tag is-done">Done</span>
+                    </div>
+                    <div class="task-row">
+                      <button type="button" class="task-check" data-task="t3" aria-pressed="false" aria-label="Complete Confirm launch checklist with team"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                      <div class="task-copy"><strong>Confirm launch checklist with team</strong><small>Up next · 2 subtasks</small></div>
+                      <span class="task-tag">Today</span>
+                    </div>
+                    <div class="task-row">
+                      <button type="button" class="task-check" data-task="t4" aria-pressed="false" aria-label="Complete Write end-of-day summary"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                      <div class="task-copy"><strong>Write end-of-day summary</strong><small>Otto will draft from today’s evidence</small></div>
+                      <span class="task-tag">4:30 PM</span>
+                    </div>
+                  </div>
+                  <footer class="queue-foot">
+                    <span class="sync-chip"><i></i>Synced just now</span>
+                    <div class="queue-progress"><i id="queue-bar" style="width:50%"></i></div>
+                    <small id="queue-total">2 of 4 complete</small>
+                  </footer>
+                </section>
+
+              <section class="panel recap-panel" aria-label="Latest recap">
+                <header class="panel-head">
+                  <span class="kicker">Latest recap · 2:17–3:17 PM</span>
+                  <span class="recap-badge"><i></i>Approved</span>
+                </header>
+                <div class="recap-body">
+                  <div class="recap-time" aria-hidden="true"><i></i><span>2:17</span><i></i><span>2:38</span><i></i><span>2:54</span></div>
+                  <div class="recap-copy">
+                    <strong>Focus held while you shipped the next-steps clarity fix.</strong>
+                    <p>3 evidence frames · 2 tasks moved · 2 next steps suggested by Otto</p>
+                  </div>
+                  <button type="button" class="d-btn js-open-next-steps">Review next steps <svg class="ic ic--sm"><use href="#i-arrow"/></svg></button>
+                </div>
+                </section>
+              </div>
+
+              <div class="col-side">
+                <section class="panel week-panel" aria-label="This week">
+                  <header class="panel-head"><span class="kicker">This week</span><span class="meta">Last 7 days</span></header>
+                  <div class="week-chart">
+                    <svg viewBox="0 0 320 132" role="img" aria-label="Tasks completed each day over the last seven days. Today is the highest mark.">
+                      <defs>
+                        <linearGradient id="week-fill" x1="0" y1="0" x2="0" y2="1">
+                          <stop offset="0" stop-color="#b8ff5a" stop-opacity=".34"/>
+                          <stop offset="1" stop-color="#b8ff5a" stop-opacity="0"/>
+                        </linearGradient>
+                      </defs>
+                      <line x1="24" y1="104" x2="308" y2="104" stroke="#d9d9cf" stroke-width="1"/>
+                      <line x1="24" y1="66" x2="308" y2="66" stroke="#e5e5dc" stroke-width="1" stroke-dasharray="3 4"/>
+                      <line x1="24" y1="28" x2="308" y2="28" stroke="#e5e5dc" stroke-width="1" stroke-dasharray="3 4"/>
+                      <path d="M36 86 L81 72 L126 92 L171 60 L216 74 L261 38 L292 52 L292 104 L36 104 Z" fill="url(#week-fill)"/>
+                      <path d="M36 86 L81 72 L126 92 L171 60 L216 74 L261 38" fill="none" stroke="#5a7d2e" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                      <circle cx="36" cy="86" r="3.2" fill="#fbfaf4" stroke="#5a7d2e" stroke-width="2"/>
+                      <circle cx="81" cy="72" r="3.2" fill="#fbfaf4" stroke="#5a7d2e" stroke-width="2"/>
+                      <circle cx="126" cy="92" r="3.2" fill="#fbfaf4" stroke="#5a7d2e" stroke-width="2"/>
+                      <circle cx="171" cy="60" r="3.2" fill="#fbfaf4" stroke="#5a7d2e" stroke-width="2"/>
+                      <circle cx="216" cy="74" r="3.2" fill="#fbfaf4" stroke="#5a7d2e" stroke-width="2"/>
+                      <circle cx="261" cy="38" r="3.4" fill="#fbfaf4" stroke="#5a7d2e" stroke-width="2"/>
+                      <circle cx="292" cy="52" r="5" fill="#b8ff5a" stroke="#171914" stroke-width="2"/>
+                      <g fill="#8b8d84" font-family="JetBrains Mono, monospace" font-size="8" text-anchor="middle">
+                        <text x="36" y="122">TH</text><text x="81" y="122">FR</text><text x="126" y="122">SA</text><text x="171" y="122">SU</text><text x="216" y="122">MO</text><text x="261" y="122">TU</text><text x="292" y="122" fill="#171914" font-weight="700">TODAY</text>
+                      </g>
+                    </svg>
+                  </div>
+                  <p class="panel-note">Tasks completed, not a productivity score. Today is the filled mark.</p>
+                </section>
+
+                <section class="panel otto-card" aria-label="Ask Otto">
+                  <header class="otto-card-head">
+                    <span class="otto-mini"><img src="./assets/work-os-companion.png" alt=""></span>
+                    <div><strong>Ask Otto</strong><small>Knows your day, tasks, and recaps.</small></div>
+                  </header>
+                  <div class="otto-snippet">
+                    <p>“Your 2:17 recap is approved. I drafted two next steps for you.”</p>
+                    <button type="button" class="pill-btn js-open-next-steps">Review next steps</button>
+                  </div>
+                  <div class="composer"><span>Ask Otto about your day…</span><kbd>↵</kbd></div>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <!-- Tasks -->
+          <section class="view" data-panel="tasks" aria-label="Tasks" hidden>
+            <header class="view-head"><div><span class="kicker">Tasks</span><h2>Close the loop.</h2></div><span class="view-chip">Today · 4 tasks</span></header>
+            <div class="panel task-board">
+              <div class="task-board-tabs"><span class="is-active">Today <em>2 open</em></span><span>Carryover <em>1</em></span><span>Completed <em id="tasks-done-chip">2</em></span></div>
+              <div class="task-list task-list--roomy">
+                <div class="task-row">
+                  <button type="button" class="task-check is-done" data-task="t1" aria-pressed="true" aria-label="Reopen Review recap from 2:17 PM"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                  <div class="task-copy"><strong>Review recap from 2:17 PM</strong><small>Approved · 2 next steps suggested</small></div>
+                  <span class="task-tag is-done">Done</span>
+                </div>
+                <div class="task-row">
+                  <button type="button" class="task-check is-done" data-task="t2" aria-pressed="true" aria-label="Reopen Send handoff notes"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                  <div class="task-copy"><strong>Send handoff notes</strong><small>Evidence attached · 2:41 PM</small></div>
+                  <span class="task-tag is-done">Done</span>
+                </div>
+                <div class="task-row">
+                  <button type="button" class="task-check" data-task="t3" aria-pressed="false" aria-label="Complete Confirm launch checklist with team"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                  <div class="task-copy"><strong>Confirm launch checklist with team</strong><small>Up next · 2 subtasks · High priority</small></div>
+                  <span class="task-tag">Today</span>
+                </div>
+                <div class="task-row">
+                  <button type="button" class="task-check" data-task="t4" aria-pressed="false" aria-label="Complete Write end-of-day summary"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                  <div class="task-copy"><strong>Write end-of-day summary</strong><small>Otto will draft from today’s evidence</small></div>
+                  <span class="task-tag">4:30 PM</span>
+                </div>
+                <div class="task-row task-row--muted">
+                  <button type="button" class="task-check" aria-label="Complete Reconcile yesterday’s sync notes"><svg class="ic ic--sm"><use href="#i-check"/></svg></button>
+                  <div class="task-copy"><strong>Reconcile yesterday’s sync notes</strong><small>Carried over from yesterday</small></div>
+                  <span class="task-tag">Carryover</span>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <!-- EOD Review -->
+          <section class="view" data-panel="review" aria-label="EOD Review" hidden>
+            <header class="view-head"><div><span class="kicker">EOD Review</span><h2>End the day clear.</h2></div><span class="view-chip">Wednesday · 2:14 PM</span></header>
+            <div class="review-grid">
+              <article class="panel eod-card">
+                <span class="eod-kicker">Today’s report</span>
+                <h3>Your end-of-day draft</h3>
+                <p>Otto gathers today’s outcomes, evidence, and open threads so the close takes a minute, not an evening.</p>
+                <ul class="eod-points"><li>4 outcomes ready to summarize</li><li>2 open threads carried forward</li><li>Evidence grouped from recaps and tasks</li></ul>
+                <button type="button" class="d-btn d-btn--primary">Draft today’s EOD</button>
+              </article>
+              <article class="panel eod-side">
+                <span class="eod-kicker">Outstanding</span>
+                <h3>Nothing overdue.</h3>
+                <p class="panel-note">Submitted reports appear here with their evidence, read receipts, and replies.</p>
+                <div class="outstanding-row"><span class="task-check is-done"><svg class="ic ic--sm"><use href="#i-check"/></svg></span><div><strong>No outstanding EODs</strong><small>You’re clear for this workday.</small></div></div>
+              </article>
+            </div>
+          </section>
+
+          <!-- Insights -->
+          <section class="view" data-panel="insights" aria-label="Insights" hidden>
+            <header class="view-head"><div><span class="kicker">Insights</span><h2>Outcomes over activity.</h2></div><span class="view-chip">Last 7 days</span></header>
+            <div class="kpi-row">
+              <div class="panel kpi"><small>Outcomes landed</small><strong>18</strong><span>+4 vs prior week</span></div>
+              <div class="panel kpi"><small>Plan follow-through</small><strong>83%</strong><span>17 of 21 planned moves</span></div>
+              <div class="panel kpi"><small>Daily streak</small><strong>3<span> days</span></strong><span>Goal set and revisited</span></div>
+            </div>
+            <div class="insights-grid">
+              <section class="panel insights-chart">
+                <header class="panel-head"><span class="kicker">Tasks completed</span><span class="meta">Thu – Today</span></header>
+                <div class="bars" aria-hidden="true"><i style="height:44%"></i><i style="height:62%"></i><i style="height:48%"></i><i style="height:76%"></i><i style="height:70%"></i><i style="height:92%"></i><i class="is-today" style="height:78%"></i></div>
+                <p class="panel-note">A record of what actually moved, not a surveillance score.</p>
+              </section>
+              <section class="panel reliability">
+                <header class="panel-head"><span class="kicker">Plan reliability</span><span class="meta">7 days</span></header>
+                <div class="rel-row"><div><span>Committed work completed</span><small>80%</small></div><i><b style="width:80%"></b></i></div>
+                <div class="rel-row"><div><span>Days with a written focus</span><small>86%</small></div><i><b style="width:86%"></b></i></div>
+                <div class="rel-row"><div><span>Carryover kept to one day</span><small>72%</small></div><i><b style="width:72%"></b></i></div>
+              </section>
+            </div>
+          </section>
+
+          <!-- Settings -->
+          <section class="view" data-panel="settings" aria-label="Settings" hidden>
+            <header class="view-head"><div><span class="kicker">Settings</span><h2>Make Work OS yours.</h2></div><span class="view-chip">Desktop companion</span></header>
+            <div class="settings-grid">
+              <section class="panel setting-card">
+                <span class="eod-kicker">Appearance</span><h3>Soft ash</h3>
+                <p class="panel-note">The light paper material tuned for long workdays.</p>
+                <div class="swatch-row"><span class="swatch is-active" style="--sw:#f5f4ed"></span><span class="swatch" style="--sw:#303133;background:#303133"></span><span class="swatch" style="--sw:#e9e8e1"></span></div>
+              </section>
+              <section class="panel setting-card">
+                <span class="eod-kicker">Companion</span><h3>Otto stays close.</h3>
+                <p class="panel-note">Floating companion on, mascot size large, voice available for recaps and next steps.</p>
+                <div class="toggle-row"><span>Floating companion</span><i class="toggle is-on"></i></div>
+                <div class="toggle-row"><span>Read recaps aloud</span><i class="toggle is-on"></i></div>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+
+      <!-- Floating desktop companion (production orb asset) -->
+      <div class="orb-dock" id="orb-dock">
+        <button type="button" class="orb-peek" id="orb-peek" aria-label="Review 2 suggested next steps from your 2:17 recap">
+          <span class="orb-peek-dot"></span>
+          <span><b>2 next steps</b> from your 2:17 recap</span>
+          <svg class="ic ic--sm"><use href="#i-chevron-right"/></svg>
+        </button>
+        <div class="orb-bubble" id="orb-bubble" role="dialog" aria-label="Otto suggested next steps" hidden>
+          <header class="bubble-head">
+            <span class="bubble-brand"><img src="./assets/work-os-companion.png" alt=""><strong>Otto</strong><small>Next steps</small></span>
+            <button type="button" class="bubble-close" id="bubble-close" aria-label="Dismiss next steps"><svg class="ic ic--sm"><use href="#i-x"/></svg></button>
+          </header>
+          <p class="bubble-context">Recap approved · 2:17–3:17 PM</p>
+          <ul class="step-list">
+            <li data-step="s1">
+              <span class="step-kind">Continue</span>
+              <strong>Confirm launch checklist with team</strong>
+              <div class="step-actions"><button type="button" data-decide="accept">Accept</button><button type="button" data-decide="skip">Skip</button></div>
+            </li>
+            <li data-step="s2">
+              <span class="step-kind">Create task</span>
+              <strong>Draft the end-of-day summary</strong>
+              <div class="step-actions"><button type="button" data-decide="accept">Accept</button><button type="button" data-decide="skip">Skip</button></div>
+            </li>
+          </ul>
+          <footer class="bubble-foot" id="orb-result">Nothing changes until you choose.</footer>
+        </div>
+        <button type="button" class="orb-button" id="orb-button" aria-label="Open Otto’s suggested next steps" aria-expanded="false" aria-controls="orb-bubble">
+          <span class="orb-ring" aria-hidden="true"></span>
+          <img src="./assets/work-os-companion.png" alt="">
+          <span class="orb-status-dot" aria-hidden="true"></span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ── 01 · FIRST LIGHT — kinetic editorial launch ─────────────────────── -->
+    <section class="scene scene-light" data-scene="1" aria-label="First Light splash prototype">
+      <div class="splash light-splash">
+        <div class="light-bg" aria-hidden="true">
+          <div class="light-grid"></div>
+          <div class="light-glow"></div>
+          <div class="light-ring light-ring--a"></div>
+          <div class="light-ring light-ring--b"></div>
+          <div class="light-grain"></div>
+        </div>
+
+        <div class="ribbon ribbon--top" aria-hidden="true">
+          <div class="ribbon-track">
+            <span>FIRST LIGHT</span><i>✦</i><span>WORK OS DESKTOP COMPANION</span><i>✦</i><span>GETTING YOUR DAY READY</span><i>✦</i><span>FIRST LIGHT</span><i>✦</i><span>WORK OS DESKTOP COMPANION</span><i>✦</i><span>GETTING YOUR DAY READY</span><i>✦</i>
+          </div>
+        </div>
+        <div class="ribbon ribbon--bottom" aria-hidden="true">
+          <div class="ribbon-track ribbon-track--reverse">
+            <span>LESS KEEPING UP</span><i>●</i><span>MORE FOLLOWING THROUGH</span><i>●</i><span>LESS KEEPING UP</span><i>●</i><span>MORE FOLLOWING THROUGH</span><i>●</i><span>LESS KEEPING UP</span><i>●</i><span>MORE FOLLOWING THROUGH</span><i>●</i>
+          </div>
+        </div>
+
+        <header class="scene-top scene-top--onDark">
+          <div class="scene-brand"><img src="./assets/work-os-mark.svg" alt=""><strong>WORK OS</strong><span>FIRST LIGHT</span></div>
+          <div class="scene-edition"><span>01</span><i>/</i><span>OVERTURE</span><i>/</i><span>DESKTOP 0.5.71</span></div>
+        </header>
+
+        <div class="light-stage">
+          <p class="light-kicker"><span class="light-pip"></span>DESKTOP COMPANION <em>·</em> LAUNCH SEQUENCE</p>
+          <div class="light-poster">
+            <span class="light-word light-word--a" data-word="FIRST">FIRST</span>
+            <span class="light-word light-word--b" data-word="LIGHT">LIGHT</span>
+          </div>
+          <div class="light-orb-wrap">
+            <span class="orb-halo"></span>
+            <span class="orb-orbit" aria-hidden="true"><i></i><i></i><i></i></span>
+            <img class="light-orb" src="./assets/work-os-companion.png" alt="">
+            <span class="orb-bench" aria-hidden="true"><i></i></span>
+          </div>
+          <div class="light-copy">
+            <h1>Getting your day ready.</h1>
+            <p>Your workday, remembered and already in motion.</p>
+          </div>
+        </div>
+
+        <footer class="light-foot">
+          <span class="light-side" aria-hidden="true">WRAZY LABS <i>/</i> WORK OS DESKTOP</span>
+          <div class="light-progress">
+            <div class="light-progress-row"><span class="light-stage-text">Opening this device’s saved session</span><span class="light-count">00</span></div>
+            <div class="light-track"><i></i></div>
+          </div>
+          <span class="light-side light-side--end" aria-hidden="true">FIRST LIGHT <i>/</i> VOL. 0.5.71</span>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ── 02 · LIQUID ORBIT — WebGL chrome study ──────────────────────────── -->
+    <section class="scene scene-liquid" data-scene="2" aria-label="Liquid Orbit splash prototype">
+      <div class="splash liquid-splash">
+        <canvas class="liquid-canvas" id="liquid-canvas" aria-hidden="true"></canvas>
+        <div class="liquid-fallback" aria-hidden="true"><img src="./assets/work-os-companion.png" alt=""></div>
+        <div class="liquid-vignette" aria-hidden="true"></div>
+        <div class="liquid-grain" aria-hidden="true"></div>
+
+        <header class="scene-top scene-top--onDark">
+          <div class="scene-brand scene-brand--glass"><img src="./assets/work-os-mark.svg" alt=""><strong>WORK OS</strong></div>
+          <div class="scene-edition scene-edition--glass"><span>02</span><i>/</i><span>LIQUID ORBIT</span><i>/</i><span>WEBGL</span></div>
+        </header>
+
+        <div class="liquid-vrail liquid-vrail--l" aria-hidden="true">MOVE TO BEND THE LIGHT <i>↕</i> CLICK TO SEND A RIPPLE</div>
+        <div class="liquid-vrail liquid-vrail--r" aria-hidden="true">WORK OS DESKTOP <i>/</i> FIRST LIGHT 0.5.71</div>
+
+        <div class="liquid-caption">
+          <span class="liquid-pip"></span>
+          <strong>Getting your day ready</strong>
+          <small id="liquid-stage">Opening this device’s saved session</small>
+        </div>
+
+        <footer class="liquid-foot">
+          <div class="liquid-chip"><span>WEBGL</span><b>LIVE ORB</b><em>work-os-companion.png</em></div>
+          <div class="liquid-readout"><span id="liquid-mini">OPENING SESSION</span><b class="liquid-pct">00</b><em>%</em></div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ── 03 · DAY DECK — inertial workday deck ───────────────────────────── -->
+    <section class="scene scene-deck" data-scene="3" aria-label="Day Deck splash prototype">
+      <div class="splash deck-splash">
+        <div class="deck-bg" aria-hidden="true">
+          <div class="deck-word deck-word--a">YOUR DAY,</div>
+          <div class="deck-word deck-word--b">IN MOTION</div>
+          <div class="deck-glow"></div>
+          <div class="deck-grid"></div>
+          <div class="deck-grain"></div>
+        </div>
+
+        <header class="scene-top scene-top--onDark">
+          <div class="scene-brand"><img src="./assets/work-os-mark.svg" alt=""><strong>WORK OS</strong></div>
+          <div class="scene-edition"><span>03</span><i>/</i><span>DAY DECK</span><i>/</i><span>DRAG THE WORKDAY</span></div>
+        </header>
+
+        <div class="deck-stage" id="deck-stage" tabindex="0" role="group" aria-label="Workday cards. Drag, scroll, or use the left and right arrow keys to move between cards.">
+          <div class="deck-track" id="deck-track"></div>
+          <div class="deck-floor" aria-hidden="true"></div>
+        </div>
+
+        <footer class="deck-foot">
+          <div class="deck-caption">
+            <span class="deck-num" id="deck-index">0001</span>
+            <div><strong id="deck-name">MY DAY</strong><small id="deck-blurb">The day, at a glance</small></div>
+          </div>
+          <div class="deck-hint" aria-hidden="true"><span>↔</span> DRAG THE DAY</div>
+          <div class="deck-status"><small>Opening your workspace</small><span id="deck-pct">00%</span></div>
+        </footer>
+      </div>
+    </section>
+
+    <!-- ── 04 · BOOT RITUAL — split terminal + editorial specimen ──────────── -->
+    <section class="scene scene-ritual" data-scene="4" aria-label="Boot Ritual splash prototype">
+      <div class="splash crit-splash">
+        <div class="crit-panel crit-panel--dark">
+          <div class="crit-top">
+            <div class="scene-brand"><img src="./assets/work-os-mark.svg" alt=""><strong>WORK OS</strong></div>
+            <span class="crit-tag">BOOT RITUAL / 04</span>
+          </div>
+          <div class="crit-ghost" aria-hidden="true">FIRST<br>LIGHT</div>
+          <div class="crit-logwrap"><div class="crit-log" id="crit-log" aria-hidden="true"></div></div>
+          <div class="crit-terminal-foot">
+            <div class="crit-bar-row">
+              <span class="crit-status"><i class="crit-blink"></i><span id="crit-stage">Opening this device’s saved session</span></span>
+              <b id="crit-pct">00%</b>
+            </div>
+            <div class="crit-bar"><i></i></div>
+          </div>
+        </div>
+
+        <div class="crit-panel crit-panel--paper">
+          <div class="crit-paper-top"><span>GETTING YOUR DAY READY</span><span>0.5.71 / FIRST LIGHT</span></div>
+          <div class="crit-specimen" aria-hidden="true">
+            <div class="crit-seal">
+              <svg viewBox="0 0 200 200">
+                <defs><path id="seal-circle" d="M100,100 m-76,0 a76,76 0 1,1 152,0 a76,76 0 1,1 -152,0"/></defs>
+                <text><textPath href="#seal-circle" startOffset="0">WORK OS DESKTOP ✦ FIRST LIGHT ✦ GETTING YOUR DAY READY ✦ </textPath></text>
+              </svg>
+            </div>
+            <img class="crit-orb" src="./assets/work-os-companion.png" alt="">
+            <span class="crit-cross crit-cross--a">+</span>
+            <span class="crit-cross crit-cross--b">+</span>
+            <span class="crit-cross crit-cross--c">+</span>
+          </div>
+          <div class="crit-paper-copy">
+            <div class="crit-words" id="crit-words" aria-hidden="true"><span>WAKE</span><span>READ</span><span>PLAN</span><span>BEGIN</span></div>
+            <h2>Getting<br>your day<br><em>ready.</em></h2>
+          </div>
+          <div class="crit-paper-foot"><span>YOUR WORK, REMEMBERED.</span><b>→</b></div>
+        </div>
+
+        <div class="crit-marquee" aria-hidden="true">
+          <div>WORK OS <b>✦</b> FIRST LIGHT <b>✦</b> DESKTOP COMPANION <b>✦</b> GETTING YOUR DAY READY <b>✦</b> WORK OS <b>✦</b> FIRST LIGHT <b>✦</b> DESKTOP COMPANION <b>✦</b> GETTING YOUR DAY READY <b>✦</b></div>
+        </div>
+        <div class="crit-grain" aria-hidden="true"></div>
+      </div>
+    </section>
+
+    <div class="reveal-beam" id="reveal-beam" aria-hidden="true"></div>
+    <div class="cursor" id="cursor" aria-hidden="true"><i></i><span id="cursor-label">DRAG</span></div>
+
+    <nav class="lab-bar" id="lab-bar" aria-label="Splash prototype controls">
+      <div class="lab-title"><span class="lab-dot"></span><strong>FIRST LIGHT LAB</strong><small>4 desktop splash directions</small></div>
+      <div class="lab-tabs" role="tablist" aria-label="Choose a splash concept">
+        <button type="button" role="tab" data-goto="1" aria-selected="true"><i>01</i>First Light</button>
+        <button type="button" role="tab" data-goto="2" aria-selected="false"><i>02</i>Liquid Orbit</button>
+        <button type="button" role="tab" data-goto="3" aria-selected="false"><i>03</i>Day Deck</button>
+        <button type="button" role="tab" data-goto="4" aria-selected="false"><i>04</i>Boot Ritual</button>
+      </div>
+      <div class="lab-actions">
+        <button type="button" class="lab-replay" id="lab-replay" title="Replay intro (R)"><span>↻</span>Replay</button>
+        <button type="button" class="lab-skip" id="lab-skip" title="Skip to the desktop app (S)">Skip</button>
+      </div>
+      <span class="lab-hint" aria-hidden="true">1–4 switch · R replay · S skip · H hide</span>
+    </nav>
+
+    <p id="live-region" class="sr-only" aria-live="polite"></p>
+    <noscript><p class="noscript">This prototype needs JavaScript to play its splash sequences.</p></noscript>
+    <script src="./splash.js"></script>
+  </body>
+</html>
