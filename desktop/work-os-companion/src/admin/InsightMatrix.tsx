@@ -5,28 +5,25 @@ import { formatMinutes as time } from "./data";
 import { formatWorkOsFullDate as date } from "../dateFormat";
 import { Avatar } from "./ui";
 import { matrixBuckets } from "./InsightsControlRoom";
+import { dailyMetrics, formatMetric, sources } from "./insightSources";
 import { ratio, sum, type InsightSample, type SamplePerson } from "./insightSamples";
 
 export type Bucket = ReturnType<typeof matrixBuckets>[number];
 export type OpenRecord = (person: SamplePerson, bucket?: Bucket) => void;
 type Totals = ReturnType<typeof sum>;
-export const measures = ["Session time", "Tasks completed", "Updates", "Evidence"] as const;
+export const measures = ["Session time", "Tasks completed", "Check-ins", "Evidence"] as const;
 export type Measure = typeof measures[number];
 const value = (facts: Totals, measure: Measure) => {
   if (measure === "Session time") return facts.observedMinutes;
   if (measure === "Tasks completed") return facts.outcomesCompleted;
-  if (measure === "Updates") return facts.updates;
+  if (measure === "Check-ins") return facts.updates;
   return facts.evidenceActivity + facts.evidenceOutput;
 };
 
 export const short = (day: string) => new Date(day).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 export const period = (from: string, to: string) => from === to ? date(from) : date(from) + " – " + date(to);
 export function factLines(facts: Totals) {
-  return [
-    ["Session time", time(facts.observedMinutes)], ["Tasks completed", facts.outcomesCompleted],
-    ["Updates", facts.updates], ["Reports submitted", facts.eodSubmitted],
-    ["Other evidence", facts.evidenceOutput], ["Worktivity evidence", facts.evidenceActivity],
-  ] as const;
+  return dailyMetrics.map(key => [sources[key][0], formatMetric(key, facts[key])] as const);
 }
 
 type Tip = { name: string; label: string; facts: Totals; rect: DOMRect };
@@ -150,7 +147,7 @@ export function InsightMatrix({ data, measure, open }: { data: InsightSample; me
       <strong><span className="sr-only">Range total </span>{format(value(person.totals, measure))}</strong>
     </div>)}
     <div className="insight-key"><span>— Zero</span><span aria-hidden="true">{[1,2,3,4,5].map(n => <i key={n} data-level={n}/>)}</span>
-      <span>{format(max)} max</span><span>{measure === "Session time" ? "Clocked time excludes pauses." : measure === "Evidence" ? "Evidence entries from all sources." : measure === "Updates" ? "Recorded check-ins." : "Completed tasks."}</span></div>
+      <span>{format(max)} max</span><span>{measure === "Session time" ? "Clocked time excludes pauses." : measure === "Evidence" ? "Evidence entries from all sources." : measure === "Check-ins" ? "Recorded check-ins." : "Completed tasks."}</span></div>
     {tip && <Readout tip={tip}/>}
   </div>;
 }

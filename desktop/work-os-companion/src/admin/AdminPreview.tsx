@@ -1,3 +1,4 @@
+import { sources, type SourceScope } from "./insightSources";
 import { InsightsPreview } from "./InsightsPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -89,7 +90,12 @@ export default function AdminPreview() {
     userId: settingsAccount === "two" ? "user-preview-two" : SCOPE.userId,
   }));
   const stubApi = params.get("api") === "stub";
-  const [section, setSection] = useState<AdminSection>(initialSection);
+  const [section, selectSection] = useState<AdminSection>(initialSection);
+  const [source, setSource] = useState<SourceScope | null>(null);
+  const setSection = (next: AdminSection) => {
+    setSource(null);
+    selectSection(next);
+  };
   const [focus, setFocus] = useState<AdminSectionFocus>(() => {
     const reportId = params.get("report");
     const recapId = params.get("recap");
@@ -312,14 +318,15 @@ export default function AdminPreview() {
       ) : null}
       <AdminWorkspace
         insightsPreview={pulse ? {
-          page: <InsightsPreview key={focus.personId} snapshot={snapshot} retry={refreshSnapshot}
+          showSource: !!source,
+          page: <InsightsPreview source={source} setSource={setSource} key={focus.personId} snapshot={snapshot} retry={refreshSnapshot}
             initialPerson={focus.personId ?? params.get("person")} initialRange={params.get("range")} initialView={params.get("view")}/>,
           refresh: refreshSnapshot,
         } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
-        section={section}
+        section={source ? sources[source.metric][1] : section}
         focus={focus}
         onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
         onSwitchToEmployee={pulse && section === "insights" ? undefined : () => undefined}

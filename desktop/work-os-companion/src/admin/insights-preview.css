@@ -320,3 +320,37 @@ body:has(.insight-record[open]) { overflow: hidden; }
   .insight-preview .insight-usage summary { gap: 8px; padding-inline: 2px; }
   .insight-usage .insight-breakdowns { padding-inline: 0; }
 }
+
+.insight-record dl div { position: relative; }
+.insight-record .insight-record-link {
+  padding: 0; border: 0; border-radius: 0; min-height: 0; background: none;
+  font: inherit; color: var(--ink); text-align: left;
+  text-decoration: underline dashed var(--muted); text-underline-offset: 4px;
+}
+.insight-record-link::after { content: ""; position: absolute; inset: 0; }
+.insight-record dl div:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+.insight-record dl .insight-record-link:focus-visible { outline: none; }
+@media (hover: hover) {
+  .insight-record dl div:has(button:hover) { background: var(--wash); }
+  .insight-record-link:hover { text-decoration-style: solid; }
+}
+.insight-source .insight-back { margin-bottom: 16px; }
+.insight-source header { display: flex; gap: 12px; padding: 22px; align-items: center; }
+.insight-source header .admin-avatar { background: var(--wash); color: var(--ink); }
+.insight-source .insight-nav > div { max-width: 100%; }
+.insight-source .insight-nav button { flex: 1 1 auto; }
+.insight-source h3 { margin: 20px 0 10px; }
+.insight-source ul { padding: 0; margin: 16px 0; }
+.insight-source li { display: flex; gap: 18px; align-items: baseline; padding: 14px 0; border-top: 1px solid var(--line); }
+.insight-source li small { display: block; margin-top: 3px; }
+.insight-source li > b { margin-left: auto; flex: none; }
+.insight-source time { color: var(--muted); font-size: 12px; flex: 0 0 108px; }
+@container insight (max-width: 510px) {
+  .insight-source header { padding: 16px 12px; }
+  .insight-source li { flex-wrap: wrap; gap: 4px; }
+  .insight-source time { flex-basis: 100%; }
+  .insight-source li > div { flex: 1; }
+}
+.insight-source .insight-page { justify-content: flex-start; padding: 0; }
+.insight-source h2:focus { outline: none; }
+.insight-record .insight-record-link { scroll-margin-block: 110px 20px; }

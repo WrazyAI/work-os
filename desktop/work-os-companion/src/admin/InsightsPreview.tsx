@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 import { formatWorkOsFullDate as date } from "../dateFormat";
 import { StackedTimeBars } from "./charts";
@@ -8,16 +8,20 @@ import type { AdminInsightRange } from "./types";
 import { InsightMatrix, measures, period, type Measure, type OpenRecord, type Bucket } from "./InsightMatrix";
 import { InsightRecord } from "./InsightRecord";
 import { appBreakdown, insightSample, ratio, type InsightSample, type SamplePerson } from "./insightSamples";
+import { InsightSourcesPage } from "./InsightSourcesPage";
+import type { SourceScope } from "./insightSources";
 import "./insights-preview.css";
 
 const ranges: AdminInsightRange[] = ["7d", "30d", "90d"];
 const views = ["Activity", "Trends", "People", "Apps & sites"];
 type Props = {
+  source: SourceScope | null; setSource: (source: SourceScope | null) => void;
   snapshot: { scenario: string | null; at: Date }; retry: () => void;
   initialPerson: string | null; initialRange: string | null; initialView: string | null;
 };
 
-export function InsightsPreview({ snapshot, retry, initialRange, initialPerson, initialView }: Props) {
+export function InsightsPreview({ source, setSource, snapshot, retry, initialRange, initialPerson, initialView }: Props) {
+  const back = useCallback(() => setSource(null), [setSource]);
   const { scenario, at } = snapshot;
   const [range, setRange] = useState(ranges.find(item => item === initialRange) ?? "7d");
   const [personId, setPerson] = useState(initialPerson ?? "");
@@ -40,7 +44,8 @@ export function InsightsPreview({ snapshot, retry, initialRange, initialPerson, 
     <AdminRowsSkeleton label="Loading team activity" leading rows={8}/></div>;
   if (scenario === "error") return <div className="insight-preview insight-sheet insight-empty" role="alert">Insights couldn’t load.
     <button onClick={recover}>Retry</button></div>;
-  return <div ref={root} className="insight-preview" onClickCapture={e => { pointer.current = e.detail > 0; }}>
+  return <>
+    <div hidden={!!source} ref={root} className="insight-preview" onClickCapture={e => { pointer.current = e.detail > 0; }}>
     <div className="insight-tools">
       <b>{period(data.from, today)}</b>
       <div role="group" className="insight-switch" aria-label="Insight range">
@@ -58,7 +63,7 @@ export function InsightsPreview({ snapshot, retry, initialRange, initialPerson, 
       {unknown ? <div className="insight-empty" role="status">This person isn’t in the sample.
         <button onClick={() => { setPerson(""); root.current?.querySelector("select")?.focus(); }}>Show everyone</button></div>
       : !active ? <div className="insight-empty"><h2>No activity recorded</h2>
-        <p>{personId ? "Try a different person or range." : "Workdays will appear when the team records sessions, updates or completed tasks."}</p>
+        <p>{personId ? "Try a different person or range." : "Workdays will appear when the team records sessions, check-ins or completed tasks."}</p>
         {!!personId && <button onClick={() => { setPerson(""); root.current?.querySelector("select")?.focus(); }}>Show everyone</button>}</div>
       : <>
         <div className="insight-totals" aria-live="polite">
@@ -88,8 +93,10 @@ export function InsightsPreview({ snapshot, retry, initialRange, initialPerson, 
       </>}
     </div>
     <footer>Sample data · {scenario === "stale" ? "Saved snapshot" : "Updated " + at.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" })}</footer>
-    {record && <InsightRecord {...record} close={() => setRecord(null)} from={data.from} today={today} sparse={data.sparse}/>}
-  </div>;
+    {record && <InsightRecord {...record} suspended={!!source} inspect={setSource} close={() => setRecord(null)} from={data.from} today={today} sparse={data.sparse}/>}
+  </div>
+  {source && <InsightSourcesPage scope={source} back={back}/>}
+  </>;
 }
 
 type Content = { data: InsightSample; open: OpenRecord };
@@ -109,7 +116,7 @@ function FollowUp({ data, open }: Content) {
         </details> : <p className="insight-none" key={key}>{label}<span>None</span></p>;
       })}
     </div>
-    <div><h3>Update mix <small>{data.totals.updates} updates</small></h3>
+    <div><h3>Check-in types <small>{data.totals.updates} check-ins</small></h3>
       <Bars items={data.kinds} total={data.totals.updates}/>
     </div>
   </div>;
@@ -171,7 +178,7 @@ function Trends({ data, open }: Content) {
 
 function People({ data, open }: Content) {
   return <div className="insight-people">
-    <div className="insight-columns" aria-hidden="true">{["Person", "Tasks completed", "Plan completed", "Updates", "EOD", "Evidence", "App / site time", "Last activity"].map(label => <span key={label}>{label}</span>)}</div>
+    <div className="insight-columns" aria-hidden="true">{["Person", "Tasks completed", "Plan completed", "Check-ins", "EOD", "Evidence", "App / site time", "Last activity"].map(label => <span key={label}>{label}</span>)}</div>
     {data.people.map(person => {
       const t = person.totals;
       const last = [...person.days].reverse().find(day => day.updates || day.observedMinutes);
@@ -179,7 +186,7 @@ function People({ data, open }: Content) {
         <span className="insight-name"><Avatar name={person.name} size={32}/><span>{person.name}<small>{person.role}</small></span></span>
         <span><small>Tasks completed</small>{t.outcomesCompleted} · {t.outcomesLate} late</span>
         <span><small>Plan completed</small>{ratio(t.plannedCompleted, t.planned)}</span>
-        <span><small>Updates</small>{t.updates}</span>
+        <span><small>Check-ins</small>{t.updates}</span>
         <span><small>EOD</small>{t.eodSubmitted}</span>
         <span><small>Evidence</small>{t.evidenceActivity + t.evidenceOutput}</span>
         <span><small>App / site time</small>{data.sparse ? "—" : time(t.trackedMinutes)}</span>

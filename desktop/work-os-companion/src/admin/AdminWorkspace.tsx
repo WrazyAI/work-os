@@ -69,7 +69,7 @@ export type AdminProfileEntry = {
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
 export default function AdminWorkspace({ insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
-  insightsPreview?: { page: ReactNode; refresh: () => void };
+  insightsPreview?: { showSource?: boolean; page: ReactNode; refresh: () => void };
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -183,7 +183,8 @@ export default function AdminWorkspace({ insightsPreview, session, notifications
    * page refresh (design.md §16.1). */
   const fetching = useIsFetching({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey) });
 
-  const content = section === "overview"
+  const content = insightsPreview?.showSource ? insightsPreview.page
+    : section === "overview"
     ? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
     : section === "people"
       ? <PeoplePage
@@ -313,7 +314,7 @@ export default function AdminWorkspace({ insightsPreview, session, notifications
               <span className="admin-quiet">No personal workday is mapped to this account</span>
             )}
             {session.personId && notifications ? <NotificationsBell {...notifications} /> : null}
-            {session.role === "admin" && section !== "settings" ? (
+            {session.role === "admin" && section !== "settings" && !insightsPreview?.showSource ? (
               <button
                 type="button"
                 className="icon"
