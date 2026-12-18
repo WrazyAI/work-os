@@ -1,6 +1,7 @@
 import { TaskPreview } from "./TaskPreview";
 import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
 import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
+import { PayrollLedger } from "./payroll/PayrollLedger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -62,13 +63,15 @@ export default function AdminPreview() {
   const directory = params.has("directory");
   const queue = params.has("queue");
   const reading = params.has("reader");
+  const ledger = params.has("ledger");
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
   const [taskNavigation, setTaskNavigation] = useState(0);
   const [refresh, setRefresh] = useState(0);
   const reviewDrafts = useReviewDrafts();
   const [navigation, setNavigation] = useState(0);
-  const dark = (directory || queue || reading) && params.get("theme") === "dark";
+  const [ledgerRefresh, setLedgerRefresh] = useState(0);
+  const dark = (directory || queue || reading || ledger) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -363,7 +366,7 @@ export default function AdminPreview() {
   }, [stubApi]);
   return (
     <>
-      {section === "payroll" ? (
+      {section === "payroll" && !ledger ? (
         <p role="note" style={{
           position: "fixed", right: 16, bottom: 16, zIndex: 40, margin: 0, padding: "6px 10px",
           border: "1px solid var(--line)", borderRadius: 8, background: "var(--paper)",
@@ -386,13 +389,18 @@ export default function AdminPreview() {
           openConcerns={(personId, personName) => navigate("people", { peopleView: "concerns", personId, personName })}
           openRecaps={openRecaps}
         /> } : undefined}
+        payrollPreview={ledger ? {
+          page: <PayrollLedger scenario={requestedState} initialId={params.get("audit")} rebuilding={payrollRebuilding}
+            refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
+          refresh: () => { setRequestedState(current => current === "loading" || current === "error" ? null : current); setLedgerRefresh(value => value + 1); },
+        } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory || queue || reading ? undefined : () => undefined}
+        onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
