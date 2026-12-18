@@ -29,10 +29,10 @@ test("the prompt grounds the model in exact values, hrs/mins durations, and the 
   assert.match(prompt, /Shipped the debugger fix/);
   assert.match(prompt, /never invent/i);
   assert.match(prompt, /2026-08-27: 1h observed, 45m tracked activity context, 1\/2 planned tasks done/);
-  assert.match(prompt, /4 outcomes on time, 1 outcomes late/);
+  assert.match(prompt, /4 tasks completed on time, 1 task completed late/);
   assert.match(prompt, /2 blockers/);
   assert.match(prompt, /6\/7 days with a written goal/);
-  assert.match(prompt, /Earlier equal period: 3 task outcomes, 4h observed/);
+  assert.match(prompt, /Earlier equal period: 3 completed tasks, 4h observed/);
   assert.match(prompt, /never use decimal hours such as 2\.8h/i);
   assert.match(prompt, /bold the most important figure/i);
   assert.match(prompt, /short paragraph/i);

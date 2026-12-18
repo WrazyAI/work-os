@@ -284,7 +284,7 @@ describe("dashboard surfaces", () => {
     expect(markup).toContain("3</strong> completed");
     expect(markup).toContain('aria-label="Tasks completed each day:');
     expect(markup).toContain('aria-label="Next check-in details"');
-    expect(markup).toContain("On-time outcomes");
+    expect(markup).toContain("Tasks completed on time");
 
     const failed = renderToStaticMarkup(createElement(ActiveWorkdayDashboard, { ...baseActions(), model, tasks: [task], previousTasks: [], otherTasks: [], currentDate: "2026-08-26", weekError: true, canPause: true, canClockOut: true, onPause: noop, onClockOut: noop, onAddTask: noop }));
     expect(failed).toContain("This week’s record is unavailable right now.");

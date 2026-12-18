@@ -380,7 +380,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
                   actionLabel="Open recaps in Admin Otto"
                 />
                 <Measure
-                  label="Outcomes"
+                  label="Tasks completed"
                   value={selectedStatus ? String(selectedStatus.tasksCompletedToday) : "—"}
                   onOpen={personRecord?.person.id ? () => openSection("tasks", { personId: personRecord.person.id, taskView: "completed" }) : undefined}
                   actionLabel="Open completed tasks for this person"

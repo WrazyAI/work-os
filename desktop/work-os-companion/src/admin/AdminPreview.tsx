@@ -2,6 +2,8 @@ import { TaskPreview } from "./TaskPreview";
 import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
 import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
 import { PayrollLedger } from "./payroll/PayrollLedger";
+import { sources, type SourceScope } from "./insightSources";
+import { InsightsPreview } from "./InsightsPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -64,6 +66,7 @@ export default function AdminPreview() {
   const queue = params.has("queue");
   const reading = params.has("reader");
   const ledger = params.has("ledger");
+  const pulse = params.has("pulse");
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
   const [taskNavigation, setTaskNavigation] = useState(0);
@@ -71,7 +74,12 @@ export default function AdminPreview() {
   const reviewDrafts = useReviewDrafts();
   const [navigation, setNavigation] = useState(0);
   const [ledgerRefresh, setLedgerRefresh] = useState(0);
-  const dark = (directory || queue || reading || ledger) && params.get("theme") === "dark";
+  const [snapshot, setSnapshot] = useState(() => ({ scenario: params.get("state"), at: new Date() }));
+  const refreshSnapshot = () => setSnapshot(current => ({
+    scenario: ["loading", "stale", "error"].includes(current.scenario ?? "") ? null : current.scenario,
+    at: new Date(),
+  }));
+  const dark = (directory || queue || reading || ledger || pulse) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -79,7 +87,9 @@ export default function AdminPreview() {
     root.dataset.theme = "dark";
     return () => {
       if (previous) root.dataset.theme = previous;
-      else delete root.dataset.theme;
+      else {
+        delete root.dataset.theme;
+      }
     };
   }, [dark]);
   function refreshTasks() {
@@ -107,7 +117,12 @@ export default function AdminPreview() {
     userId: settingsAccount === "two" ? "user-preview-two" : SCOPE.userId,
   }));
   const stubApi = params.get("api") === "stub";
-  const [section, setSection] = useState<AdminSection>(initialSection);
+  const [section, selectSection] = useState<AdminSection>(initialSection);
+  const [source, setSource] = useState<SourceScope | null>(null);
+  const setSection = (next: AdminSection) => {
+    setSource(null);
+    selectSection(next);
+  };
   const [focus, setFocus] = useState<AdminSectionFocus>(() => {
     const reportId = params.get("report")?.trim();
     const recapId = params.get("recap");
@@ -394,13 +409,19 @@ export default function AdminPreview() {
             refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
           refresh: () => { setRequestedState(current => current === "loading" || current === "error" ? null : current); setLedgerRefresh(value => value + 1); },
         } : undefined}
+        insightsPreview={pulse ? {
+          showSource: !!source,
+          page: <InsightsPreview source={source} setSource={setSource} key={focus.personId} snapshot={snapshot} retry={refreshSnapshot}
+            initialPerson={focus.personId ?? params.get("person")} initialRange={params.get("range")} initialView={params.get("view")}/>,
+          refresh: refreshSnapshot,
+        } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
-        section={section}
+        section={source ? sources[source.metric][1] : section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") ? undefined : () => undefined}
+        onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}

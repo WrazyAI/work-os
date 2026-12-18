@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildEodOutcomeLead, buildEodReportMarkdown, rankEodCompleted, type EodReportFacts } from "../src/lib/work-os-eod-report";
+import { buildEodSummary, buildEodOutcomeLead, buildEodReportMarkdown, rankEodCompleted, type EodReportFacts } from "../src/lib/work-os-eod-report";
 import { eodSectionIconKind, parseEodInline, parseEodMarkdown, splitEodNoteRow, splitEodRecapRow, splitEodTaskRow } from "../src/modules/work-os/eod-document";
 import { eodSnippet } from "../src/modules/work-os/admin/eod";
 import { buildEodFactBlock, preservesEodStructure, splitEodBrief } from "../src/lib/aiEod";
@@ -252,9 +252,9 @@ test("provider-observed sync times never become work times", () => {
 
 test("the summary leads with the day's recorded outcomes", () => {
   const summary = document.summary?.lines.map((line) => line.text).join(" ") ?? "";
-  assert.match(summary, /Delivered 6 work outcomes, including work in LaunchLoom and Work OS\./);
+  assert.match(summary, /Completed 6 tasks, including work in LaunchLoom and Work OS\./);
   assert.match(summary, /On GitHub, worked on 3 pull requests and pushed 83 commits\./);
-  assert.match(summary, /Main outcomes: /);
+  assert.match(summary, /Tasks completed: /);
   assert.doesNotMatch(summary, /No recorded progress update/);
   assert.match(summary, /Recorded work also covered/);
 });
@@ -298,7 +298,7 @@ test("a day with only recorded provider activity still leads with outcomes", () 
   });
   const summary = parseEodMarkdown(sales.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
   assert.match(summary, /Handled 4 GHL actions: 3 calls \(2 outbound\), 1 email sent\./);
-  assert.match(summary, /No task-level outcomes were recorded\./);
+  assert.match(summary, /No completed tasks were recorded\./);
 });
 
 test("a merge performed by someone else is not stated as the employee's action", () => {
@@ -441,4 +441,21 @@ test("deterministic evidence lines keep their neutral summary", () => {
     "- Worktivity screenshot context — A browser window shows the settlement dashboard.",
     "- Completed Nifty task",
   ]);
+});
+
+test("two completed tasks with a shared title count twice but appear once", () => {
+  const summary = buildEodSummary({ ...facts, completed: [
+    { ...completed[2], id: "shared-a" },
+    { ...completed[2], id: "shared-b" },
+  ] });
+  assert.match(summary, /^Completed 2 tasks/);
+  assert.equal(summary.match(/companion approvals and controls/gi)?.length, 1);
+});
+
+test("provider activity with personal completions never claims no tasks were completed", () => {
+  const summary = buildEodSummary({ ...facts, completed: [
+    { ...completed[2], title: "Review the queue", project: "Personal" },
+  ] });
+  assert.match(summary, /On GitHub/);
+  assert.doesNotMatch(summary, /No completed tasks|Review the queue/);
 });

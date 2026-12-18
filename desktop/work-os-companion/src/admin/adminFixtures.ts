@@ -41,7 +41,7 @@ import type {
  * embeds a live response can omit — so the normalizers and empty states are
  * exercised against the shapes the workspace actually returns. */
 
-const PEOPLE = [
+export const PEOPLE = [
   { id: "p-1", name: "Amara Okafor", role: "Design", email: "amara@example.com" },
   { id: "p-2", name: "Ben Sato", role: "Engineering", email: "ben@example.com" },
   { id: "p-3", name: "Chloe Marin", role: "Engineering", email: "chloe@example.com" },
@@ -935,8 +935,8 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   }
   queryClient.setQueryData(adminKeys.overview(today), snapshot);
   const insightsFor = (range: "7d" | "30d" | "90d"): AdminInsights => {
-    const totals = { outcomesCompleted: 34, outcomesLate: 3, updates: 61, substantiveUpdates: 44, eodSubmitted: 21, eodApproved: 17, eodRejected: 2, planned: 48, plannedCompleted: 41, trackedMinutes: 9120, evidenceOutput: 38, evidenceActivity: 214, sessionsNeedingCorrection: 1, activePeople: 7 };
-    const previous = { ...totals, outcomesCompleted: 28, updates: 52, substantiveUpdates: 36, eodSubmitted: 18, trackedMinutes: 8340, outcomesLate: 4, plannedCompleted: 33, planned: 46, sessionsNeedingCorrection: 2 };
+    const totals = { outcomesCompleted: 34, outcomesOnTime: 24, outcomesLate: 3, updates: 61, substantiveUpdates: 44, eodSubmitted: 21, eodApproved: 17, eodRejected: 2, planned: 48, plannedCompleted: 41, trackedMinutes: 9120, evidenceOutput: 38, evidenceActivity: 214, sessionsNeedingCorrection: 1, activePeople: 7 };
+    const previous = { ...totals, outcomesCompleted: 28, outcomesOnTime: 19, updates: 52, substantiveUpdates: 36, eodSubmitted: 18, trackedMinutes: 8340, outcomesLate: 4, plannedCompleted: 33, planned: 46, sessionsNeedingCorrection: 2 };
     const windowDates = range === "7d" ? DATES.slice(-5) : DATES;
     const windowTimeSeries = timeSeries().filter((point) => windowDates.includes(point.date));
     const observedMinutes = new Map(windowTimeSeries.flatMap((point) => point.people.map((person) => [`${person.personId}:${point.date}`, person.minutes] as const)));
@@ -997,15 +997,15 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       ],
       overdueOpen: 5,
       notes: {
-        summary: `The workspace recorded 34 completed outcomes and 61 updates in ${windowDates[0]} to ${today}. Activity context is descriptive and never a score.`,
+        summary: `The workspace recorded 34 completed tasks and 61 updates in ${windowDates[0]} to ${today}. Activity context is descriptive and never a score.`,
         wins: [
-          "34 task outcomes completed in this range, up from 28 in the equal earlier period.",
+          "34 tasks completed in this range, up from 28 in the equal earlier period.",
           "44 substantive progress updates recorded.",
           "85% of planned commitments were completed (41 of 48).",
           "21 EOD reports submitted for review.",
         ],
         attention: [
-          "3 completed outcomes landed after the recorded due date.",
+          "3 completed tasks landed after the recorded due date.",
           "3 workdays in the last seven days still have an unsubmitted EOD report.",
           "5 open tasks are past their due date.",
         ],
@@ -1036,6 +1036,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     const totals = {
       ...base.totals,
       outcomesCompleted: row.outcomesCompleted,
+      outcomesOnTime: row.outcomesCompleted - row.outcomesLate,
       outcomesLate: row.outcomesLate,
       updates: row.updates,
       substantiveUpdates: row.substantiveUpdates,
@@ -1053,19 +1054,20 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     const previous = {
       ...base.previous,
       outcomesCompleted: Math.max(0, row.outcomesCompleted - 1),
+      outcomesOnTime: Math.max(0, row.outcomesCompleted - 1 - base.previous.outcomesLate),
       updates: Math.max(0, row.updates - 2),
       eodSubmitted: Math.max(0, row.eodSubmitted - 1),
       trackedMinutes: Math.max(0, row.trackedMinutes - 60),
     };
     const commitment = row.planned ? Math.round((row.plannedCompleted / row.planned) * 100) : null;
     const wins = [
-      row.outcomesCompleted ? `${row.outcomesCompleted} task outcomes completed in this range.` : null,
+      row.outcomesCompleted ? `${row.outcomesCompleted} tasks completed in this range.` : null,
       row.updates ? `${row.updates} progress updates recorded.` : null,
       commitment !== null ? `${commitment}% of planned commitments were completed (${row.plannedCompleted} of ${row.planned}).` : null,
       row.eodSubmitted ? `${row.eodSubmitted} EOD reports submitted for review.` : null,
     ].filter((line): line is string => Boolean(line));
     const attention = [
-      row.outcomesLate ? `${row.outcomesLate} completed outcomes landed after the recorded due date.` : null,
+      row.outcomesLate ? `${row.outcomesLate} completed tasks landed after the recorded due date.` : null,
       row.sessionsNeedingCorrection ? `${row.sessionsNeedingCorrection} sessions still need a correction.` : null,
       row.eodSubmitted === 0 ? "No EOD reports were submitted in this range." : null,
     ].filter((line): line is string => Boolean(line));
@@ -1078,10 +1080,10 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       peopleSeries: [personSeries],
       overdueOpen: null,
       notes: {
-        summary: `${person.name} recorded ${row.outcomesCompleted} completed outcomes and ${row.updates} updates in ${base.from} to ${base.through}. Activity context is descriptive and never a score.`,
+        summary: `${person.name} recorded ${row.outcomesCompleted} completed tasks and ${row.updates} updates in ${base.from} to ${base.through}. Activity context is descriptive and never a score.`,
         wins,
         attention,
-        nextFocus: ["Review the person's record and confirm the week's outcomes."],
+        nextFocus: ["Review the person's record and confirm the week's completed tasks."],
       },
     };
   };
@@ -1400,10 +1402,10 @@ function emptyInsights(range: AdminInsightRange, today: string): AdminInsights {
     topApps: [],
     overdueOpen: 0,
     notes: {
-      summary: `No completed outcomes or updates were recorded in ${DATES[0]} to ${today}.`,
+      summary: `No completed tasks or updates were recorded in ${DATES[0]} to ${today}.`,
       wins: [],
-      attention: ["No completed task outcomes were recorded in this range."],
-      nextFocus: ["Keep the review queue clear and confirm the week's outcomes."],
+      attention: ["No completed tasks were recorded in this range."],
+      nextFocus: ["Keep the review queue clear and confirm the week's completed tasks."],
     },
     freshness: { generatedAt: `${DATES[DATES.length - 1]}T09:42:00.000Z` },
   };

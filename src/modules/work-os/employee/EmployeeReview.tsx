@@ -37,7 +37,7 @@ function observedLabel(minutes: number) {
 }
 
 function outstandingRowMeta(day: OutstandingEodDay) {
-  const outcomes = day.completedTasks > 0 ? `${day.completedTasks} task outcome${day.completedTasks === 1 ? "" : "s"}` : null;
+  const outcomes = day.completedTasks > 0 ? `${day.completedTasks} task${day.completedTasks === 1 ? "" : "s"} completed` : null;
   return [observedLabel(day.observedMinutes), outcomes].filter(Boolean).join(" · ");
 }
 

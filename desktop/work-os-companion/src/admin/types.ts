@@ -198,6 +198,7 @@ export interface AdminInsightPersonSeries {
 }
 
 export interface AdminInsightTotals {
+  outcomesOnTime?: number;
   outcomesCompleted: number;
   outcomesLate: number;
   updates: number;

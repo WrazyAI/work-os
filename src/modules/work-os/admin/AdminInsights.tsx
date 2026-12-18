@@ -39,9 +39,9 @@ function comparison(current: number, previous: number, unit: string) {
 /** The three series read as one record: ink for outcomes, muted for updates,
  * cool observation for submissions. Green stays reserved for state. */
 const SERIES = [
-  { key: "outcomesCompleted", label: "Completed outcomes", color: "var(--text-primary)" },
+  { key: "outcomesCompleted", label: "Tasks completed", color: "var(--text-primary)" },
   { key: "updates", label: "Updates", color: "var(--text-tertiary)" },
-  { key: "eodSubmitted", label: "EOD submitted", color: "var(--status-observed)" },
+  { key: "eodSubmitted", label: "Reports submitted", color: "var(--status-observed)" },
 ] as const;
 
 export default function AdminInsightsPage() {
@@ -144,10 +144,10 @@ export default function AdminInsightsPage() {
 
       <Group label="Facts" detail={`One record for ${data.from} to ${data.through}.`}>
         <Record columns={4}>
-          <Fact label="Outcomes completed" value={totals.outcomesCompleted} detail={comparison(totals.outcomesCompleted, data.previous.outcomesCompleted, "")} tone="signal" lead />
-          <Fact label="Commitment rate" value={commitment == null ? "—" : `${commitment}%`} detail={totals.planned ? `${totals.plannedCompleted} of ${totals.planned} planned` : "No confirmed plans"} />
-          <Fact label="Active people" value={totals.activePeople} detail={`of ${data.people.length} in scope`} />
-          <Fact label="EOD submitted" value={totals.eodSubmitted} detail={`${totals.eodApproved} approved`} />
+          <Fact label="Tasks completed" value={totals.outcomesCompleted} detail={comparison(totals.outcomesCompleted, data.previous.outcomesCompleted, "")} tone="signal" lead />
+          <Fact label="Planned items completed" value={commitment == null ? "—" : `${commitment}%`} detail={totals.planned ? `${totals.plannedCompleted} of ${totals.planned} planned` : "No confirmed plans"} />
+          <Fact label="Active employees" value={totals.activePeople} detail={`of ${data.people.length} in scope`} />
+          <Fact label="Reports submitted" value={totals.eodSubmitted} detail={`${totals.eodApproved} approved`} />
         </Record>
         <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-[var(--text-tertiary)]">
           <span>
@@ -162,10 +162,10 @@ export default function AdminInsightsPage() {
         </p>
       </Group>
 
-      <Group label="Daily record" detail="Completed outcomes, updates, and submissions.">
+      <Group label="Daily record" detail="Tasks completed, updates, and submissions.">
         <Panel>
           <TrendBars
-            ariaLabel={`Daily completed outcomes, updates, and EOD submissions from ${data.from} to ${data.through}`}
+            ariaLabel={`Daily task completions, updates, and EOD submissions from ${data.from} to ${data.through}`}
             data={data.series.map((point) => ({
               label: point.date.slice(5).replace("-", "/"),
               outcomesCompleted: point.outcomesCompleted,
@@ -257,7 +257,7 @@ export default function AdminInsightsPage() {
                 <thead>
                   <tr className="border-b text-[10.5px] text-[var(--text-tertiary)]" style={{ borderColor: "var(--border)" }}>
                     <th className="px-4 py-2.5 font-medium">Person</th>
-                    <th className="px-3 py-2.5 font-medium">Outcomes</th>
+                    <th className="px-3 py-2.5 font-medium">Tasks completed</th>
                     <th className="px-3 py-2.5 font-medium">Commitment</th>
                     <th className="px-3 py-2.5 font-medium">Updates</th>
                     <th className="px-3 py-2.5 font-medium">EOD</th>
@@ -329,11 +329,11 @@ export default function AdminInsightsPage() {
           <div className="grid gap-4">
             <dl className="grid grid-cols-2 gap-x-5 gap-y-3.5">
               {[
-                ["Outcomes completed", String(selectedRow.outcomesCompleted)],
-                ["Late outcomes", String(selectedRow.outcomesLate)],
+                ["Tasks completed", String(selectedRow.outcomesCompleted)],
+                ["Tasks completed late", String(selectedRow.outcomesLate)],
                 ["Substantive updates", String(selectedRow.substantiveUpdates)],
                 ["Commitment rate", selectedRow.commitmentRate == null ? "—" : `${selectedRow.commitmentRate}%`],
-                ["EOD submitted", String(selectedRow.eodSubmitted)],
+                ["Reports submitted", String(selectedRow.eodSubmitted)],
                 ["EOD approved", String(selectedRow.eodApproved)],
                 ["Tracked context", selectedRow.trackedMinutes >= 60 ? formatDuration(selectedRow.trackedMinutes * 60) : `${selectedRow.trackedMinutes}m`],
                 ["Sessions to fix", String(selectedRow.sessionsNeedingCorrection)],

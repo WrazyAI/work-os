@@ -3,11 +3,11 @@ import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynth
 
 const PROSE = [
   "**What went well**", "",
-  "**85 task outcomes** completed in this range, the strongest stretch against the equal earlier period, while observed work time held at **28h 35m**. A written goal was set on 5 of 7 days.", "",
+  "**85 tasks** completed in this range, the strongest stretch against the equal earlier period, while observed work time held at **28h 35m**. A written goal was set on 5 of 7 days.", "",
   "**Needs attention**", "",
-  "**12 outcomes** landed after their due dates and **6 blockers** were raised through the update record, with 356 carried or overdue items still visible.", "",
+  "**12 tasks** landed after their due dates and **6 blockers** were raised through the update record, with 356 carried or overdue items still visible.", "",
   "**Next focus**", "",
-  "Review the blockers raised this period and **rebalance due dates** on the late outcomes.",
+  "Review the blockers raised this period and **rebalance due dates** on the tasks completed late.",
 ].join("\n");
 
 const STATES: Array<{ key: string; label: string; state: InsightSynthesisState }> = [

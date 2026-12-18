@@ -209,7 +209,7 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
             ) : null}
             <div className="trend-days" role="group" aria-label={`Observed work time and planned-commitment completion by day for ${rangeLabel}`}>
               {points.map((point, index) => {
-                const label = `${formatWorkOsDate(point.date)}: ${minutesLabel(point.observedMinutes)} observed, ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}, ${point.outcomes} outcome${point.outcomes === 1 ? "" : "s"}, ${point.updates} update${point.updates === 1 ? "" : "s"}${point.blocked ? `, ${point.blocked} blocker${point.blocked === 1 ? "" : "s"}` : ""}`;
+                const label = `${formatWorkOsDate(point.date)}: ${minutesLabel(point.observedMinutes)} observed, ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}, ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}, ${point.updates} update${point.updates === 1 ? "" : "s"}${point.blocked ? `, ${point.blocked} blocker${point.blocked === 1 ? "" : "s"}` : ""}`;
                 const showLabel = index % labelStride === 0 || index === points.length - 1;
                 return (
                   <div className="trend-day" key={point.date}>
@@ -239,7 +239,7 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
                 <strong>{formatWorkOsDate(activePoint.date)}</strong>
                 <span><i className="swatch observed" /> {minutesLabel(activePoint.observedMinutes)} observed</span>
                 <span><i className="swatch completion" /> {activePoint.completionPercent === null ? "No planned commitments" : `${activePoint.completionPercent}% of commitments completed`}</span>
-                <span>{activePoint.outcomes} outcome{activePoint.outcomes === 1 ? "" : "s"} · {activePoint.updates} update{activePoint.updates === 1 ? "" : "s"}{activePoint.blocked ? ` · ${activePoint.blocked} blocker` : ""}</span>
+                <span>{activePoint.outcomes} completed task{activePoint.outcomes === 1 ? "" : "s"} · {activePoint.updates} update{activePoint.updates === 1 ? "" : "s"}{activePoint.blocked ? ` · ${activePoint.blocked} blocker` : ""}</span>
               </div>
             ) : null}
           </div>
@@ -270,7 +270,7 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
       </div>
       <table className="trend-chart-table">
         <caption>Observed time and planned-commitment completion by day</caption>
-        <thead><tr><th scope="col">Day</th><th scope="col">Observed</th><th scope="col">Commitments</th><th scope="col">Outcomes</th><th scope="col">Updates</th></tr></thead>
+        <thead><tr><th scope="col">Day</th><th scope="col">Observed</th><th scope="col">Commitments</th><th scope="col">Tasks completed</th><th scope="col">Updates</th></tr></thead>
         <tbody>
           {points.map((point) => (
             <tr key={point.date}>
@@ -465,7 +465,7 @@ export function OnTimeBar({ onTime, late, percent }: { onTime: number; late: num
   const total = onTime + late;
   return (
     <div className="on-time">
-      <div className="on-time-bar" role="img" aria-label={total ? `${onTime} of ${total} outcomes with a due date landed on time` : "No outcomes with a due date in this range"}>
+      <div className="on-time-bar" role="img" aria-label={total ? `${onTime} of ${total} tasks with a due date landed on time` : "No completed tasks with a due date in this range"}>
         {total > 0 ? (
           <>
             <i className="on-time-fill" style={{ width: `${(onTime / total) * 100}%` } as React.CSSProperties} />
@@ -476,7 +476,7 @@ export function OnTimeBar({ onTime, late, percent }: { onTime: number; late: num
       <div className="on-time-legend">
         <span><i className="swatch on-time" /> {onTime} on time</span>
         <span><i className="swatch late" /> {late} late</span>
-        <b>{percent === null ? "No dated outcomes" : `${percent}% on time`}</b>
+        <b>{percent === null ? "No completed tasks with due dates" : `${percent}% on time`}</b>
       </div>
     </div>
   );
@@ -510,9 +510,9 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
         )))}
         </div>
         <div className="week-caption">Plan completed</div>
-        <div className="daily-rhythm-days" role="list" aria-label={`Daily outcomes and commitment completion for ${rangeLabel}`}>
+        <div className="daily-rhythm-days" role="list" aria-label={`Daily task completions and commitment completion for ${rangeLabel}`}>
           {points.map((point, index) => {
-            const label = `${formatWorkOsDate(point.date)}: ${point.outcomes} completed outcome${point.outcomes === 1 ? "" : "s"}; ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}; ${minutesLabel(point.observedMinutes)} observed.`;
+            const label = `${formatWorkOsDate(point.date)}: ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}; ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}; ${minutesLabel(point.observedMinutes)} observed.`;
             return (
               <div className="daily-rhythm-day" role="listitem" key={point.date}>
                 <button
@@ -558,7 +558,7 @@ export function HeatmapGrid({ cells, rangeLabel }: { cells: HeatmapCell[]; range
         <div
           className="heatmap"
           role="group"
-          aria-label={`Completed outcomes per day for ${rangeLabel}`}
+          aria-label={`Tasks completed per day for ${rangeLabel}`}
           style={{ ["--heatmap-weeks" as string]: columns.length } as React.CSSProperties}
         >
           <span className="heatmap-corner" aria-hidden="true" />
@@ -574,7 +574,7 @@ export function HeatmapGrid({ cells, rangeLabel }: { cells: HeatmapCell[]; range
               type="button"
               className={`heatmap-cell bucket-${cell.bucket}${active === cell.date ? " active" : ""}`}
               style={{ gridRow: weekday + 2, gridColumn: column.index + 2 }}
-              aria-label={`${formatWorkOsDate(cell.date)}: ${cell.value} completed outcome${cell.value === 1 ? "" : "s"}`}
+              aria-label={`${formatWorkOsDate(cell.date)}: ${cell.value} completed task${cell.value === 1 ? "" : "s"}`}
               onMouseEnter={() => setActive(cell.date)}
               onFocus={() => setActive(cell.date)}
               onBlur={() => setActive(null)}
@@ -587,8 +587,8 @@ export function HeatmapGrid({ cells, rangeLabel }: { cells: HeatmapCell[]; range
       <div className="heatmap-foot">
         <p className="heatmap-readout">
           {activeCell
-            ? <><strong>{formatWorkOsDate(activeCell.date)}</strong> · {activeCell.value} completed outcome{activeCell.value === 1 ? "" : "s"}</>
-            : "Completed outcomes per day · darker means more completed work"}
+            ? <><strong>{formatWorkOsDate(activeCell.date)}</strong> · {activeCell.value} completed task{activeCell.value === 1 ? "" : "s"}</>
+            : "Tasks completed per day · darker means more completed work"}
         </p>
         <span className="heatmap-scale" aria-hidden="true">Less <i className="bucket-1" /><i className="bucket-2" /><i className="bucket-3" /><i className="bucket-4" /> More</span>
       </div>

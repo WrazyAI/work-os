@@ -96,9 +96,9 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
   const reliabilityRows: ReliabilityRow[] = [
     {
       key: "on-time",
-      label: "Outcomes on time",
+      label: "Tasks completed on time",
       percent: timing?.percent ?? null,
-      detail: timing && timing.total > 0 ? `${timing.onTime} on time · ${timing.late} late` : "No outcomes with a due date in this range",
+      detail: timing && timing.total > 0 ? `${timing.onTime} on time · ${timing.late} late` : "No completed tasks with a due date in this range",
     },
     { key: "update-coverage", label: "Days with an update", percent: ratio(daysWithUpdate, dayCount), detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a substantive update` },
     {
@@ -130,7 +130,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
       {!hasRecord ? <section className="panel insight-empty-state" aria-labelledby="insights-empty-title">
         <div>
           <h2 id="insights-empty-title">No work recorded in this range</h2>
-          <p>Goals, updates, task outcomes, evidence, and observed time will appear here as you record them. Activity alone never becomes an outcome.</p>
+          <p>Goals, updates, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
         </div>
         <button type="button" className="primary" onClick={onOpenToday}>Open today</button>
       </section> : <>
@@ -139,7 +139,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
       <details className="outcome-section">
       <summary>Compare results <small>Plan, deadlines and updates</small><ChevronRight size={17}/></summary>
       <div className="insight-kpi-strip" aria-label={`Key measurements for ${rangeLabel}`}>
-        <KpiCard label="Outcomes completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} spark={series.map((point) => point.outcomes)} sparkLabel={`Completed outcomes per day for ${rangeLabel}`} />
+        <KpiCard label="Tasks completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} spark={series.map((point) => point.outcomes)} sparkLabel={`Tasks completed per day for ${rangeLabel}`} />
         <KpiCard label="Commitment rate" value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"} delta={commitmentPill} detail={rangeSummary?.commitmentRate != null ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned` : "No planned commitments in this range"} />
         <KpiCard label="Updates recorded" value={String(data.totals.updates)} delta={pillFor("updates")} spark={series.map((point) => point.updates)} sparkLabel={`Recorded updates per day for ${rangeLabel}`} />
         <KpiCard label="Observed context" value={durationLabel(data.totals.observedSeconds)} delta={pillFor("observedMinutes")} spark={series.map((point) => point.observedMinutes)} sparkLabel={`Observed minutes per day for ${rangeLabel}`} />
@@ -168,7 +168,7 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
       <details className="outcome-section">
       <summary>Work rhythm &amp; evidence <small>{data.totals.updates} updates · {durationLabel(observedTotal)} observed</small><ChevronRight size={17}/></summary>
         <section className="panel insight-rhythm">
-          <div className="card-title"><span><CalendarDays size={17} /> Work rhythm</span><small>{pauseShare === null ? "Goals, updates, outcomes, and closing streak" : "Paused share " + pauseShare + "% of observed+paused time"}</small></div>
+          <div className="card-title"><span><CalendarDays size={17} /> Work rhythm</span><small>{pauseShare === null ? "Goals, updates, completed tasks, and closing streak" : "Paused share " + pauseShare + "% of observed+paused time"}</small></div>
           <div className="insight-rhythm-layout">
             {range === "30d" ? <div className="split-chart"><HeatmapGrid cells={heatmap} rangeLabel={rangeLabel} /></div> : null}
             <div className="split-data">

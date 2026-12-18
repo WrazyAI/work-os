@@ -29,7 +29,7 @@ describe("insight chart rendering", () => {
       slices: flowBreakdown([day({ tasksCompleted: 3, progressed: 1 })]),
       ariaLabel: "Work mix",
     }));
-    expect(markup).toContain("Outcomes completed");
+    expect(markup).toContain("Tasks completed");
     expect(markup).toContain("· 75%");
     expect(markup).toContain("· 25%");
     expect(markup).toContain("records");
@@ -71,7 +71,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("Aug");
     expect(markup).toContain("darker means more completed work");
     expect((markup.match(/heatmap-cell bucket-/g) ?? []).length).toBe(2);
-    expect(markup).toContain("August 24: 5 completed outcomes");
+    expect(markup).toContain("August 24: 5 completed tasks");
   });
 
   it("renders seven-day rhythm as a compact daily strip with exact accessible values", () => {
@@ -88,7 +88,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("75% of planned commitments completed");
     expect(markup).toContain("3 of 4 planned tasks finished");
     expect(markup).toContain("No plan");
-    expect(markup).toContain("August 17: 2 completed outcomes");
+    expect(markup).toContain("August 17: 2 completed tasks");
   });
 
   it("connects consecutive weekly commitment points with one shared line", () => {

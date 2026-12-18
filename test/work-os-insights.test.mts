@@ -12,7 +12,7 @@ test("personal insight ranges are inclusive and deterministic", () => {
 
 test("deterministic insight brief keeps activity separate from outcomes", () => {
   const brief = deterministicInsightBrief([{ tasksCompleted: 0, plannedCompleted: 0, carryOver: 1, outputEvidence: 0, planned: 2 }], [{ id: "plan-1" }]);
-  assert.match(brief.summary, /separates goals, task outcomes, employee updates, evidence, and activity context/i);
+  assert.match(brief.summary, /separates goals, completed tasks, employee updates, evidence, and activity context/i);
   assert.match(brief.attention.join(" "), /carried or overdue item remained visible/i);
   assert.doesNotMatch(JSON.stringify(brief), /productivity score/i);
   assert.deepEqual(brief.referenceIds, ["plan-1"]);
@@ -149,12 +149,12 @@ test("the expanded brief grounds blockers, on-time outcomes, rhythm, and deltas"
   const consistency = insightConsistency(days, { planned: 4, plannedCompleted: 3 });
   const brief = deterministicInsightBrief(days, [], { comparison, consistency });
   const all = [...brief.wins, ...brief.attention, ...brief.nextFocus].join(" ");
-  assert.match(all, /2 of 3 outcomes with a due date landed on time/i);
+  assert.match(all, /2 of 3 tasks with a due date landed on time/i);
   assert.match(all, /2 blockers were raised through the update record/i);
-  assert.match(all, /1 outcome landed after its due date/i);
+  assert.match(all, /1 task landed after its due date/i);
   assert.match(all, /session still needs correction/i);
   assert.match(all, /written goal was set on every one of the 2 days/i);
-  assert.match(all, /Task outcomes were up from 1 in the equal earlier period/i);
+  assert.match(all, /Task completions were up from 1 in the equal earlier period/i);
   assert.match(all, /Review the blockers raised this period/i);
   assert.doesNotMatch(JSON.stringify(brief), /productivity score/i);
 });

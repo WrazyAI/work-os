@@ -391,7 +391,7 @@ export default function EmployeeToday() {
             <span className={styles.countValue}>
               {workspace?.completed ?? 0}<span className={styles.countDenom}>/{workspace?.total ?? 0}</span>
             </span>
-            <span className={styles.countSub}>outcomes today</span>
+            <span className={styles.countSub}>tasks today</span>
           </Link>
           <Link className={styles.count} href="/work-os/tasks">
             <span className={styles.countLabel}>Open today</span>
@@ -715,7 +715,7 @@ export default function EmployeeToday() {
                 {onTimePercent !== null ? (
                   <div className={styles.relRow}>
                     <div className={styles.relTop}>
-                      <span className={styles.relLabel}>On-time outcomes</span>
+                      <span className={styles.relLabel}>Tasks completed on time</span>
                       <span className={styles.relValue}>{onTime} of {onTime + late} · {onTimePercent}%</span>
                     </div>
                     <div className={styles.relTrack}><div className={styles.relFill} style={{ width: `${onTimePercent}%` }} /></div>

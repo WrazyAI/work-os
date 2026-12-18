@@ -219,7 +219,7 @@ export interface FlowSlice {
 }
 
 const FLOW_LABELS: Record<FlowKey, string> = {
-  completed: "Outcomes completed",
+  completed: "Tasks completed",
   progressed: "Progress updates",
   deferred: "Deferred",
   carried: "Carried over",
@@ -299,10 +299,10 @@ export interface DeltaStat {
 
 export function periodDeltas(totals: Partial<InsightDay> | null | undefined, previousTotals: Partial<InsightDay> | null | undefined): DeltaStat[] {
   const raw: Array<{ key: string; label: string; read: (row: Partial<InsightDay>) => number; unit: DeltaStat["unit"]; goodDirection: boolean | null }> = [
-    { key: "tasksCompleted", label: "Outcomes", read: (row) => Number(row.tasksCompleted ?? 0), unit: "count", goodDirection: true },
+    { key: "tasksCompleted", label: "Tasks completed", read: (row) => Number(row.tasksCompleted ?? 0), unit: "count", goodDirection: true },
     { key: "plannedCompleted", label: "Commitment rate", read: (row) => Number(row.planned ?? 0) > 0 ? Math.round((Number(row.plannedCompleted ?? 0) / Number(row.planned)) * 100) : 0, unit: "percent", goodDirection: true },
     { key: "updates", label: "Updates", read: (row) => Number(row.updates ?? 0), unit: "count", goodDirection: true },
-    { key: "outcomesLate", label: "Late outcomes", read: (row) => Number(row.outcomesLate ?? 0), unit: "count", goodDirection: false },
+    { key: "outcomesLate", label: "Tasks completed late", read: (row) => Number(row.outcomesLate ?? 0), unit: "count", goodDirection: false },
     { key: "outputEvidence", label: "Output evidence", read: (row) => Number(row.outputEvidence ?? 0), unit: "count", goodDirection: true },
     { key: "observedMinutes", label: "Observed time", read: (row) => Math.round(Number(row.observedSeconds ?? 0) / 60), unit: "minutes", goodDirection: null },
     { key: "trackedMinutes", label: "Tracked context", read: (row) => Number(row.trackedMinutes ?? 0), unit: "minutes", goodDirection: null },
@@ -414,9 +414,9 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
     });
     chips.push({
       key: "completion",
-      label: "Days with outcomes",
+      label: "Days with completed tasks",
       value: `${consistency.daysWithCompletion}/${consistency.dayCount}`,
-      detail: "workdays with at least one completed outcome",
+      detail: "workdays with at least one completed task",
     });
     if (consistency.currentStreak > 0) {
       chips.push({
@@ -439,7 +439,7 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
         key: "best",
         label: "Largest day",
         value: `${consistency.bestDay.tasksCompleted}`,
-        detail: `completed outcomes on ${consistency.bestDay.date}`,
+        detail: `completed tasks on ${consistency.bestDay.date}`,
       });
     }
     return chips;

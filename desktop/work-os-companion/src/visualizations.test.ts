@@ -770,14 +770,14 @@ describe("operational visualizations", () => {
     expect(insightRecords).toContain("ScrollFadeRegion");
     expect(insightCharts).toContain('role="img"');
     expect(insightCharts).toContain("aria-label");
-    expect(insightCharts).toContain("No dated outcomes");
+    expect(insightCharts).toContain("No completed tasks with due dates");
     expect(insightsView).toContain("Undated work is never classified either way");
     expect(insightChartStyles).toContain("prefers-reduced-motion");
     expect(insightChartStyles).toContain(".trend-chart-table");
     expect(insightChartStyles).toContain(".activity-donut");
     expect(insightChartStyles).toContain(".daily-rhythm-line");
     expect(insightChartStyles).toContain(".heatmap-cell.bucket-4");
-    expect(insightMath).toContain('completed: "Outcomes completed"');
+    expect(insightMath).toContain('completed: "Tasks completed"');
     expect(insightMath).toContain('label: "Blockers"');
   });
 

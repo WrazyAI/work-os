@@ -27,21 +27,21 @@ describe("insights dashboard primitives", () => {
   it("renders a KPI tile with its value, comparison pill, and sparkline", () => {
     const stat = periodDeltas({ tasksCompleted: 9 }, { tasksCompleted: 6 }).find((entry) => entry.key === "tasksCompleted")!;
     const markup = renderToStaticMarkup(createElement(KpiCard, {
-      label: "Outcomes completed",
+      label: "Tasks completed",
       value: "9",
       delta: stat,
       spark: [1, 3, 2, 3],
-      sparkLabel: "Completed outcomes per day",
+      sparkLabel: "Tasks completed per day",
     }));
-    expect(markup).toContain("Outcomes completed");
+    expect(markup).toContain("Tasks completed");
     expect(markup).toContain(">9<");
     expect(markup).toContain("+3");
     expect(markup).toContain("vs earlier period");
     expect(markup).toContain("delta-badge-wrap");
     expect(markup).toContain("delta-badge better");
     expect(markup).toContain("sparkline");
-    expect(markup).toContain('aria-label="Completed outcomes per day"');
-    expect(markup).toContain('title="Outcomes: 9 now, 6 in the equal earlier period"');
+    expect(markup).toContain('aria-label="Tasks completed per day"');
+    expect(markup).toContain('title="Tasks completed: 9 now, 6 in the equal earlier period"');
   });
 
   it("quiets a KPI tile without a comparison and marks closing attention", () => {
@@ -56,20 +56,20 @@ describe("insights dashboard primitives", () => {
     expect(quiet).toContain("Nothing carried at the close");
     expect(quiet).not.toContain("sparkline");
 
-    const singleDay = renderToStaticMarkup(createElement(KpiCard, { label: "Outcomes", value: "0", spark: [0] }));
+    const singleDay = renderToStaticMarkup(createElement(KpiCard, { label: "Tasks completed", value: "0", spark: [0] }));
     expect(singleDay).not.toContain("sparkline");
   });
 
   it("reports recorded ratios with exact percentages and counts", () => {
     const markup = renderToStaticMarkup(createElement(PlanReliability, {
       rows: [
-        { key: "on-time", label: "Outcomes on time", percent: 91, detail: "10 on time · 1 late" },
+        { key: "on-time", label: "Tasks completed on time", percent: 91, detail: "10 on time · 1 late" },
         { key: "coverage", label: "Days with an update", percent: null, detail: "0 of 5 days with a substantive update" },
       ],
     }));
-    expect(markup).toContain("Outcomes on time");
+    expect(markup).toContain("Tasks completed on time");
     expect(markup).toContain("91%");
-    expect(markup).toContain('aria-label="Outcomes on time: 91%"');
+    expect(markup).toContain('aria-label="Tasks completed on time: 91%"');
     expect(markup).toContain("10 on time · 1 late");
     expect(markup).toContain("Days with an update");
     expect(markup).toContain("—");
@@ -81,7 +81,7 @@ describe("insights dashboard primitives", () => {
     const markup = renderToStaticMarkup(createElement(FlowStages, { slices, ariaLabel: "Record mix for these 7 days" }));
     expect(markup).toContain("flow-stage-plot");
     expect(markup).toContain("slice-completed");
-    expect(markup).toContain("Outcomes completed");
+    expect(markup).toContain("Tasks completed");
     expect(markup).toContain("75%");
     expect(markup).toContain("25%");
     expect(markup).toContain("width:75%");

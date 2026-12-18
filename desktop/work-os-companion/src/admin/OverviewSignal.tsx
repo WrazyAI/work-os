@@ -66,7 +66,7 @@ interface Model {
 }
 
 const METRICS: Array<{ id: MetricKey; label: string; noun: string; action: string }> = [
-  { id: "completed", label: "Outcomes", noun: "completed outcomes", action: "Open Tasks & Recaps" },
+  { id: "completed", label: "Tasks completed", noun: "completed tasks", action: "Open Tasks & Recaps" },
   { id: "updates", label: "Updates", noun: "recorded updates", action: "Open People" },
   { id: "recaps", label: "Recaps", noun: "generated recaps", action: "Open Admin Otto recaps" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", action: "Open Evidence" },
@@ -174,7 +174,7 @@ function buildOverviewModel(data: AdminOverview): Model {
   if (counts.disputedEvidence > 0) {
     headline = `${plural(counts.disputedEvidence, "evidence record")} ${isAre(counts.disputedEvidence)} waiting on a ruling.`;
   } else if (counts.tasksOverdue > counts.reportsPendingReview && counts.tasksOverdue > 0) {
-    headline = `${plural(counts.tasksOverdue, "outcome")} ${isAre(counts.tasksOverdue)} past due.`;
+    headline = `${plural(counts.tasksOverdue, "task")} ${isAre(counts.tasksOverdue)} past due.`;
   } else if (counts.reportsPendingReview > 0) {
     headline = `${plural(counts.reportsPendingReview, "report")} ${isAre(counts.reportsPendingReview)} waiting on review.`;
   } else if (counts.eodOutstandingDays > 0) {
@@ -183,7 +183,7 @@ function buildOverviewModel(data: AdminOverview): Model {
 
   const deckParts = [
     `${counts.onShift} of ${counts.people} ${counts.people === 1 ? "teammate" : "teammates"} ${isAre(counts.onShift)} on shift.`,
-    `${plural(counts.tasksCompletedToday, "outcome")} landed today, with ${plural(counts.evidenceToday, "evidence item")} recorded.`,
+    `${plural(counts.tasksCompletedToday, "task")} completed today, with ${plural(counts.evidenceToday, "evidence item")} recorded.`,
   ];
   if (oldestReview) {
     deckParts.push(`The oldest report has waited ${oldestReview.phrase}.`);
@@ -208,7 +208,7 @@ export default function OverviewSignal({ header, secondary, data, attention, rea
       <div className="ovp ovp-empty">
         <p className="ovp-kicker">No recorded work</p>
         <h2 className="ovp-display">The window is empty.</h2>
-        <p className="ovp-deck">No teammate, outcome, update, recap, evidence, or session minute was recorded in the last fourteen workdays. The instrument fills as the record arrives. People are created through onboarding or membership mapping in Settings.</p>
+        <p className="ovp-deck">No teammate, completed task, update, recap, evidence, or session minute was recorded in the last fourteen workdays. The instrument fills as the record arrives. People are created through onboarding or membership mapping in Settings.</p>
         <button type="button" className="ovp-text-action" onClick={() => onOpenSection("settings")}>Open Settings <ArrowRight size={13} aria-hidden /></button>
       </div>
     );
@@ -294,7 +294,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
     const clamped = Math.min(Math.max(index, 0), days.length - 1);
     setActive(clamped);
     const day = days[clamped];
-    setAnnouncement(`${shortDate(day.date)}. ${plural(day.completed, "outcome")}, ${plural(day.updates, "update")}, ${plural(day.recaps, "recap")}, ${plural(day.evidence, "evidence row")}, ${formatMinutes(day.minutes)} observed.`);
+    setAnnouncement(`${shortDate(day.date)}. ${plural(day.completed, "completed task")}, ${plural(day.updates, "update")}, ${plural(day.recaps, "recap")}, ${plural(day.evidence, "evidence row")}, ${formatMinutes(day.minutes)} observed.`);
   };
   const step = (direction: number) => {
     const current = active ?? days.length - 1;
@@ -353,7 +353,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
             aria-hidden
           >
             <b>{shortDate(activeDay.date)}</b>
-            <span><i />Outcomes<em>{activeDay.completed}</em></span>
+            <span><i />Tasks completed<em>{activeDay.completed}</em></span>
             <span><i />Updates<em>{activeDay.updates}</em></span>
             <span><i />Recaps<em>{activeDay.recaps}</em></span>
             <span><i />Evidence<em>{activeDay.evidence}</em></span>
@@ -371,7 +371,7 @@ function TrendBars({ days, metric, metricLabel, refs = [], caption, height = 168
       <figcaption className="ovp-chart-caption">{caption}</figcaption>
       <table className="ovp-visually-hidden">
         <caption>{metricLabel} per workday with the full daily record</caption>
-        <thead><tr><th>Workday</th><th>Outcomes</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
+        <thead><tr><th>Workday</th><th>Tasks completed</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
         <tbody>
           {days.map((day) => (
             <tr key={day.date}>
@@ -608,7 +608,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
       </header>}
 
       <section className="ovp-pulse" aria-label="The last seven workdays">
-        <PulseFact label="Outcomes" metric="completed" model={model} spark={model.days.map((day) => day.completed)} onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
+        <PulseFact label="Tasks completed" metric="completed" model={model} spark={model.days.map((day) => day.completed)} onSelect={() => onOpenSection("tasks")} action={METRICS[0].action} />
         <PulseFact label="Updates" metric="updates" model={model} spark={model.days.map((day) => day.updates)} onSelect={() => onOpenSection("people")} action={METRICS[1].action} />
         <PulseFact label="Recaps" metric="recaps" model={model} spark={model.days.map((day) => day.recaps)} onSelect={onOpenRecaps} action={METRICS[2].action} />
         <PulseFact label="Evidence" metric="evidence" model={model} spark={model.days.map((day) => day.evidence)} onSelect={() => onOpenSection("evidence")} action={METRICS[3].action} />
@@ -690,7 +690,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
                   </span>
                   <Pill tone={attendanceTone(person.attendance.state)}>{attendanceLabel(person.attendance.state)}</Pill>
                   <span className="ovp-person-facts">
-                    <b>{person.tasksCompletedToday}</b> outcomes
+                    <b>{person.tasksCompletedToday}</b> {person.tasksCompletedToday === 1 ? "task" : "tasks"} completed
                     <b>{person.updatesToday}</b> updates
                     <b>{person.evidenceToday}</b> evidence
                   </span>
