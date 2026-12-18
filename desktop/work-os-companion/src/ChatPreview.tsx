@@ -6,6 +6,7 @@ import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval } from "./types";
+import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
 import { ChatTabs, ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, workOsChatCommands } from "./WorkOsChat";
 import { AvatarThinking } from "./AvatarThinking";
 import { NavigateButton } from "./NavigateButton";
@@ -228,6 +229,40 @@ function HistorySection() {
   );
 }
 
+/** DEV-only fixture: the post-approval next-steps moment inside the real
+ * in-app Recaps sheet, including live accept/edit/skip/dismiss behavior. */
+function previewNextStepsMoment(status: RecapNextStepsMoment["status"]): RecapNextStepsMoment {
+  const ready = status === "ready" || status === "done";
+  return {
+    intervalId: "preview-interval-1",
+    label: PREVIEW_INTERVALS[0]?.label ?? null,
+    status,
+    items: ready ? [
+      {
+        proposalId: "preview-step-1",
+        operation: "complete_task",
+        status: "pending",
+        title: "Finish the rollout checklist",
+        rationale: "The recap shows each checklist item was reviewed and verified.",
+        taskId: "preview-task-1",
+        editable: false,
+      },
+      {
+        proposalId: "preview-step-2",
+        operation: "create_task",
+        status: "pending",
+        title: "Verify the checkout test and confirm payment settings",
+        rationale: "The recap notes the checkout flow was opened but does not show a completed test, so confirming the payment settings is still a concrete follow-up.",
+        taskId: null,
+        editable: true,
+      },
+    ] : [],
+    states: {},
+    failures: {},
+    error: status === "failed" ? "The model timed out while drafting next steps." : null,
+  };
+}
+
 /** Deterministic recap so the Focus tab's embedded interval stream renders
  * without a backend in the preview and TestSprite fixtures. */
 const PREVIEW_INTERVALS: ActivityInterval[] = [{
@@ -258,7 +293,9 @@ function InAppSection() {
   const showViewSwitch = params.has("view-switch");
   const focusParam = params.get("focus");
   const empty = params.has("empty");
+  const nextStepsParam = params.get("next-steps");
   const activityDate = focusParam ? "2026-09-28" : null;
+  const nextStepsTurnId = activityDate && nextStepsParam ? "preview-next-steps-turn" : null;
   // Seed before the stream mounts so its first render reads the fixture instead
   // of racing a real (unauthenticated) fetch into the error state. The stream
   // reads an infinite query, so the fixture carries its paged shape with one
@@ -310,17 +347,28 @@ function InAppSection() {
   const goalSuggestion = focusParam === "empty"
     ? { text: "From today’s tasks: ship the focus card and verify the flow.", taskIds: ["preview-task-1"] }
     : null;
-  const [history, setHistory] = useState<WorkOsConversationTurn[]>(() => empty ? [] : (() => {
+  const [history, setHistory] = useState<WorkOsConversationTurn[]>(() => {
+    if (empty) return [];
     // Relative times so the preview always demonstrates the session divider:
     // the opening marker plus a pause longer than twenty minutes.
     const base = Date.now() - 3 * 60 * 60 * 1000;
-    return [
+    const turns: WorkOsConversationTurn[] = [
       { id: "preview-1", role: "user", text: "Finished the chat revamp draft and started verification.", createdAt: new Date(base).toISOString() },
       { id: "preview-2", role: "assistant", text: "Nice — share what is left and I will turn it into records.", meta: "recorded", createdAt: new Date(base + 60_000).toISOString() },
       { id: "preview-3", role: "user", text: "Picking this back up after the review call.", createdAt: new Date(base + 2 * 60 * 60 * 1000).toISOString() },
       { id: "preview-4", role: "assistant", text: "Welcome back — I kept your place.", createdAt: new Date(base + 2 * 60 * 60 * 1000 + 60_000).toISOString() },
     ];
-  })());
+    if (!nextStepsTurnId || !nextStepsParam) return turns;
+    const status = nextStepsParam === "failed" ? "failed" : nextStepsParam === "empty" ? "empty" : "ready";
+    return [...turns, {
+      id: nextStepsTurnId,
+      role: "assistant",
+      text: "Recap confirmed — while it's fresh, here's what could come next:",
+      createdAt: new Date().toISOString(),
+      nextSteps: previewNextStepsMoment(status),
+    }];
+  });
+  const [recapToastEntryId, setRecapToastEntryId] = useState<string | null>(nextStepsTurnId);
   const [pending, setPending] = useState("");
   const [receipt, setReceipt] = useState<{
     text: string;
@@ -364,6 +412,22 @@ function InAppSection() {
         saveState="saved"
         activityDate={activityDate}
         activityTimezone="UTC"
+        recapNextStepsEntryId={recapToastEntryId}
+        onDecideNextStep={(turnId, item, decision, edits) => setHistory((current) => current.map((turn) => {
+          if (turn.id !== turnId || !turn.nextSteps) return turn;
+          const state = decision === "skip" ? "skipped" as const : "applied" as const;
+          const states = { ...turn.nextSteps.states, [item.proposalId]: state };
+          const settled = turn.nextSteps.items.every((entry) => states[entry.proposalId] === "applied" || states[entry.proposalId] === "skipped");
+          const nextSteps: RecapNextStepsMoment = {
+            ...turn.nextSteps,
+            items: turn.nextSteps.items.map((entry) => entry.proposalId === item.proposalId && edits?.name ? { ...entry, title: edits.name } : entry),
+            states,
+            status: settled ? "done" : turn.nextSteps.status,
+          };
+          return { ...turn, nextSteps };
+        }))}
+        onDismissRecapNextSteps={() => setRecapToastEntryId(null)}
+        onRetryRecapNextSteps={() => setHistory((current) => current.map((turn) => turn.id === nextStepsTurnId ? { ...turn, nextSteps: previewNextStepsMoment("ready") } : turn))}
         onInput={setInput}
         onOpen={() => {
           setPanel("update");

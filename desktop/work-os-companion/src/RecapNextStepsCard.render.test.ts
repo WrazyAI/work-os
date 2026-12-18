@@ -43,6 +43,9 @@ describe("RecapNextStepsCard", () => {
     expect(markup).toContain("Deploy the recap release");
     expect(markup).toContain("Add task");
     expect(markup).toContain("Add subtask");
+    // Next steps use the list-check mark, never the generic sparkle.
+    expect(markup).toContain("lucide-list-checks");
+    expect(markup).not.toContain("lucide-sparkles");
     // Only new task/subtask suggestions offer an inline title edit.
     expect(markup.match(/> Edit</g)?.length).toBe(2);
   });

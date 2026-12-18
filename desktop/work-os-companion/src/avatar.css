@@ -1168,17 +1168,17 @@ body.avatar-window {
 /* ── Next steps: the approved recap's decisions, in the bubble ─────────────
    The chat card remains the record; this surface is the front door. The list
    is a set of decisions, not a card stack: one quiet divider per row, one
-   accent (the same signal lime), and the buttons the chat already taught. */
+   accent (the same signal lime), and one clear action per suggestion. */
 .avatar-next-steps {
   position: relative;
   width: 100%;
   animation: avatarNextStepsIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  padding: 10px 11px 11px;
-  border: 1px solid #344535;
-  border-radius: 15px 15px 15px 5px;
+  padding: 12px 11px 13px;
+  border: 1px solid #3a4c3b;
+  border-radius: 16px 16px 16px 6px;
   background: #202421;
   color: #f4f5ee;
-  box-shadow: 0 9px 20px rgba(0, 0, 0, .28);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, .3);
   text-align: left;
 }
 .avatar-next-steps::after {
@@ -1189,38 +1189,39 @@ body.avatar-window {
   width: 10px;
   height: 10px;
   margin-left: -5px;
-  border-right: 1px solid #344535;
-  border-bottom: 1px solid #344535;
+  border-right: 1px solid #3a4c3b;
+  border-bottom: 1px solid #3a4c3b;
   background: #202421;
   transform: rotate(45deg);
 }
 .avatar-next-steps-head {
   display: flex;
   align-items: flex-start;
-  gap: 7px;
+  gap: 6px;
 }
 .avatar-next-steps-mark {
   display: grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   flex: none;
-  margin-top: 1px;
-  border-radius: 7px;
-  background: rgba(168, 241, 91, .13);
+  margin-top: 0;
+  border-radius: 8px;
+  background: rgba(168, 241, 91, .14);
   color: #c8f58a;
 }
 .avatar-next-steps-title { min-width: 0; flex: 1; }
 .avatar-next-steps-title strong {
   display: block;
-  font: 700 12px/1.3 Manrope, Inter, sans-serif;
+  font: 750 13px/1.35 Manrope, Inter, sans-serif;
   letter-spacing: -.01em;
 }
 .avatar-next-steps-title small {
   display: block;
-  margin-top: 1px;
-  color: #aab3a4;
-  font: 500 10.5px/1.35 Manrope, Inter, sans-serif;
+  margin-top: 2px;
+  color: #b4bcae;
+  font: 500 11px/1.4 Manrope, Inter, sans-serif;
+  text-wrap: balance;
 }
 .avatar-next-steps-tools {
   display: flex;
@@ -1229,20 +1230,39 @@ body.avatar-window {
   flex: none;
 }
 .avatar-next-steps-tool {
-  border: 1px solid rgba(244, 245, 238, .26);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  border: 1px solid rgba(244, 245, 238, .22);
   border-radius: 8px;
-  padding: 4px 9px;
+  padding: 0 7px;
   background: transparent;
   color: #e7ecdf;
-  font: 700 10.5px/1 Manrope, Inter, sans-serif;
+  font: 650 11px/1 Manrope, Inter, sans-serif;
   cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
 }
-.avatar-next-steps-tool:hover { border-color: rgba(244, 245, 238, .48); }
+.avatar-next-steps-tool:hover {
+  border-color: rgba(244, 245, 238, .44);
+  background: rgba(244, 245, 238, .06);
+}
 .avatar-next-steps-tool:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
-.avatar-next-steps-close { padding: 4px 6px; color: #b9c0b0; }
+.avatar-next-steps-close {
+  width: 34px;
+  padding: 0;
+  border-color: transparent;
+  color: #b9c0b0;
+}
+.avatar-next-steps-close:hover {
+  border-color: transparent;
+  background: rgba(244, 245, 238, .08);
+  color: #f4f5ee;
+}
 .avatar-next-steps-scroll {
   position: relative;
-  margin-top: 9px;
+  margin-top: 10px;
+  border-top: 1px solid rgba(244, 245, 238, .1);
   animation: avatarNextStepsRows 260ms 50ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 /* The frosted edges: a soft blur and the bubble's own tint fading out, shown
@@ -1295,10 +1315,10 @@ body.avatar-window {
 }
 .avatar-next-steps-list li {
   position: relative;
-  padding: 9px 2px 10px;
-  border-top: 1px solid rgba(244, 245, 238, .12);
+  padding: 10px 0 11px;
+  border-top: 1px solid rgba(244, 245, 238, .1);
 }
-.avatar-next-steps-list li:first-child { border-top: 0; padding-top: 0; }
+.avatar-next-steps-list li:first-child { border-top: 0; padding-top: 10px; }
 .avatar-next-steps-list li[data-state="applied"],
 .avatar-next-steps-list li[data-state="skipped"] { opacity: .72; }
 .avatar-next-steps-list li[data-active="true"]::before {
@@ -1313,15 +1333,18 @@ body.avatar-window {
 }
 .avatar-next-steps-kind {
   display: block;
-  color: #aab3a4;
-  font: 650 9.5px/1 Manrope, Inter, sans-serif;
-  letter-spacing: .04em;
+  color: #b4bcae;
+  font: 750 10px/1.2 Manrope, Inter, sans-serif;
+  letter-spacing: .08em;
+  text-transform: uppercase;
 }
 .avatar-next-steps-list strong {
   display: block;
   margin-top: 3px;
-  font: 650 12px/1.35 Manrope, Inter, sans-serif;
+  color: #f4f5ee;
+  font: 700 13px/1.38 Manrope, Inter, sans-serif;
   letter-spacing: -.01em;
+  text-wrap: pretty;
 }
 .avatar-next-steps-list strong.is-speaking,
 .avatar-next-steps-list small.is-speaking { color: #eaffc8; }
@@ -1332,39 +1355,50 @@ body.avatar-window {
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  color: #c8cec4;
-  font: 500 10.5px/1.4 Manrope, Inter, sans-serif;
+  color: #c3cabe;
+  font: 500 12px/1.45 Manrope, Inter, sans-serif;
 }
 .avatar-next-steps-actions {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
-  margin-top: 7px;
+  gap: 4px 6px;
+  margin-top: 8px;
 }
 .avatar-next-steps-actions button,
 .avatar-next-steps-state button,
 .avatar-next-steps-retry {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  border: 1px solid rgba(244, 245, 238, .26);
-  border-radius: 8px;
-  padding: 4px 9px;
+  justify-content: center;
+  gap: 5px;
+  min-height: 34px;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 0 11px;
   background: transparent;
-  color: #e7ecdf;
-  font: 650 10.5px/1 Manrope, Inter, sans-serif;
+  color: #c8cec4;
+  font: 650 12px/1 Manrope, Inter, sans-serif;
   cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease, border-color 140ms ease, filter 140ms ease;
 }
 .avatar-next-steps-actions button.primary {
   border-color: #4d6349;
+  padding: 0 14px;
   background: #a8f15b;
   color: #182018;
   font-weight: 750;
 }
-.avatar-next-steps-actions button:hover,
-.avatar-next-steps-state button:hover,
-.avatar-next-steps-retry:hover { filter: brightness(1.06); }
-.avatar-next-steps-actions button:disabled { opacity: .55; cursor: default; }
+.avatar-next-steps-actions button:not(.primary):hover:not(:disabled),
+.avatar-next-steps-state button:hover:not(:disabled),
+.avatar-next-steps-retry:hover:not(:disabled) {
+  background: rgba(244, 245, 238, .08);
+  color: #f4f5ee;
+}
+.avatar-next-steps-actions button.primary:hover:not(:disabled) { filter: brightness(1.05); }
+.avatar-next-steps-actions button:disabled,
+.avatar-next-steps-state button:disabled,
+.avatar-next-steps-retry:disabled { opacity: .55; cursor: default; }
 .avatar-next-steps-actions button:focus-visible,
 .avatar-next-steps-state button:focus-visible,
 .avatar-next-steps-retry:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
@@ -1373,54 +1407,79 @@ body.avatar-window {
   flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  margin-top: 6px;
+  margin-top: 8px;
   color: #b9c0b0;
-  font: 650 10.5px/1.3 Manrope, Inter, sans-serif;
+  font: 650 11px/1.35 Manrope, Inter, sans-serif;
 }
 .avatar-next-steps-state small {
   flex-basis: 100%;
   color: #d9b4a8;
-  font: 500 10px/1.35 Manrope, Inter, sans-serif;
+  font: 500 11px/1.4 Manrope, Inter, sans-serif;
+}
+.avatar-next-steps-state button,
+.avatar-next-steps-retry {
+  min-height: 34px;
+  border-color: rgba(244, 245, 238, .22);
+  padding: 0 11px;
+  font-size: 11px;
 }
 .avatar-next-steps-edit input {
   display: block;
   width: 100%;
+  min-height: 36px;
   margin-top: 4px;
   border: 1px solid #4d6349;
-  border-radius: 8px;
-  padding: 5px 7px;
+  border-radius: 9px;
+  padding: 7px 10px;
   background: #171b17;
   color: #f4f5ee;
-  font: 600 11px/1.3 Manrope, Inter, sans-serif;
+  font: 600 12px/1.4 Manrope, Inter, sans-serif;
 }
 .avatar-next-steps-edit input:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 1px; }
 .avatar-next-steps-wait {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 2px 8px;
+  margin-top: 10px;
+  padding-top: 11px;
+  border-top: 1px solid rgba(244, 245, 238, .1);
+}
+/* Only the drafting wait leads with the animated dots; it is a two-column
+   row. The empty and failed notes lay out as a heading, reason, and action. */
+.avatar-next-steps-wait:has(.avatar-reading-dots) {
   display: flex;
   align-items: flex-start;
-  gap: 8px;
-  margin-top: 9px;
+  gap: 9px;
 }
 .avatar-next-steps-wait strong {
   display: block;
-  font: 650 11.5px/1.35 Manrope, Inter, sans-serif;
+  grid-column: 1 / -1;
+  color: #f4f5ee;
+  font: 700 13px/1.38 Manrope, Inter, sans-serif;
 }
 .avatar-next-steps-wait span:not(.avatar-reading-dots) {
   display: block;
-  margin-top: 2px;
-  color: #c8cec4;
-  font: 500 10.5px/1.4 Manrope, Inter, sans-serif;
+  grid-column: 1;
+  margin-top: 0;
+  color: #c3cabe;
+  font: 500 12px/1.45 Manrope, Inter, sans-serif;
 }
-.avatar-next-steps-retry { margin-top: 7px; }
+.avatar-next-steps-retry {
+  grid-column: 2;
+  justify-self: end;
+  margin-top: 0;
+}
 .avatar-next-steps-done {
   animation: avatarNextStepsRows 220ms ease both;
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 9px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(244, 245, 238, .12);
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(244, 245, 238, .1);
   color: #eaffc8;
-  font: 650 11px/1.3 Manrope, Inter, sans-serif;
+  font: 650 12px/1.35 Manrope, Inter, sans-serif;
 }
 @keyframes avatarNextStepsIn {
   from { opacity: 0; transform: translateY(8px) scale(0.985); }
@@ -1433,8 +1492,8 @@ body.avatar-window {
 .avatar-next-steps-check {
   display: grid;
   place-items: center;
-  width: 19px;
-  height: 19px;
+  width: 20px;
+  height: 20px;
   flex: none;
   border-radius: 999px;
   background: #a8f15b;

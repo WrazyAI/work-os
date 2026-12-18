@@ -166,6 +166,37 @@ describe("recap next-steps feedback in the recap windows", () => {
     expect(onRetryRecapNextSteps).toHaveBeenCalledWith("recap-older", "9–10 AM");
   });
 
+  it("cancels inline editing with Escape without closing its recap window", async () => {
+    const onClose = vi.fn();
+    const host = await mount(
+      <ProgressComposer
+        {...composerProps}
+        history={[{
+          id: "next-steps-edit",
+          role: "assistant",
+          text: "Recap confirmed — while it's fresh, here's what could come next:",
+          createdAt: "2026-12-02T15:20:00.000Z",
+          nextSteps: moment("ready"),
+        }]}
+        recapNextStepsEntryId="next-steps-edit"
+        onDecideNextStep={() => undefined}
+        onDismissRecapNextSteps={() => undefined}
+        onClose={onClose}
+      />,
+    );
+    await act(async () => {
+      [...host.querySelectorAll<HTMLButtonElement>(".chat-next-steps-actions button")]
+        .find((button) => button.textContent?.includes("Edit"))!.click();
+    });
+    const input = host.querySelector<HTMLInputElement>(".chat-next-steps-copy input");
+    expect(input).not.toBeNull();
+    await act(async () => {
+      input!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
+    });
+    expect(host.querySelector(".chat-next-steps-copy input")).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
+
   it("keeps retry progress visible after the save receipt has expired", async () => {
     vi.useFakeTimers();
     const onDecide = vi.fn(async () => ({

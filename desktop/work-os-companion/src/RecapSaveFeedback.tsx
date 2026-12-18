@@ -1,4 +1,4 @@
-import { AlertCircle, Check, Sparkles } from "lucide-react";
+import { AlertCircle, Check, ListChecks } from "lucide-react";
 import { FadeArc } from "./LoadingUi";
 import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
 import type { ActivityIntervalCard } from "./types";
@@ -46,7 +46,7 @@ export function RecapSaveFeedback({ phase, savedLabel = "Recap saved" }: { phase
         ? <FadeArc size={15} role="presentation" aria-label={undefined} aria-hidden="true" />
         : null}
       {phase === "saved" || phase === "empty" ? <Check size={15} aria-hidden="true" /> : null}
-      {phase === "ready" ? <Sparkles size={14} aria-hidden="true" /> : null}
+      {phase === "ready" ? <ListChecks size={14} aria-hidden="true" /> : null}
       {phase === "failed" ? <AlertCircle size={14} aria-hidden="true" /> : null}
       {label ? <span>{label}</span> : null}
     </span>
