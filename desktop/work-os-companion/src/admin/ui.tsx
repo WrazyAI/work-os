@@ -135,18 +135,19 @@ export function Segmented<T extends string>({ value, onChange, options, ariaLabe
   );
 }
 
-export function SelectField({ label, value, onChange, options, placeholder, ariaLabel }: {
+export function SelectField({ label, value, onChange, options, placeholder, ariaLabel, disabled = false }: {
   label?: string;
   value: string;
   onChange: (next: string) => void;
   options: Array<{ value: string; label: string }>;
   placeholder?: string;
   ariaLabel?: string;
+  disabled?: boolean;
 }) {
   return (
     <label className="admin-field">
       {label ? <span>{label}</span> : null}
-      <select value={value} aria-label={ariaLabel ?? label} onChange={(event) => onChange(event.target.value)}>
+      <select value={value} aria-label={ariaLabel ?? label} disabled={disabled} onChange={(event) => onChange(event.target.value)}>
         {placeholder ? <option value="">{placeholder}</option> : null}
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>

@@ -141,12 +141,12 @@ function ConcernRow({
   onResolve,
   onOpenPerson,
 }: {
-  readOnly?: boolean;
   row: AdminConcernRow;
   expanded: boolean;
   resolving: boolean;
   leaving: boolean;
   disabled: boolean;
+  readOnly: boolean;
   onToggle: (id: string) => void;
   onResolve: (row: AdminConcernRow) => void;
   onOpenPerson: (personId: string) => void;
@@ -188,6 +188,7 @@ function ConcernRow({
             type="button"
             className="concern-resolve"
             disabled={disabled || resolving}
+            title={readOnly ? "Resolving concerns is disabled in this preview" : undefined}
             onClick={() => onResolve(row)}
             aria-label={`Resolve ${row.personName}: ${row.label}`}
           >
@@ -227,6 +228,7 @@ export default function PeopleConcerns({
   initialPersonName,
   onBack,
   onOpenPerson,
+  writesDisabled = false,
 }: {
   preview?: PeoplePreview;
   initialStatus?: ConcernStatus;
@@ -236,6 +238,8 @@ export default function PeopleConcerns({
   initialPersonName?: string;
   onBack: () => void;
   onOpenPerson: (personId: string) => void;
+  /** Preview seam: the ledger reads and expands, but never resolves. */
+  writesDisabled?: boolean;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -304,7 +308,7 @@ export default function PeopleConcerns({
   // Resolutions are serialized: the next row cannot overwrite the active
   // row's busy state or its exit timer while the first decision is landing.
   const requestResolve = (row: AdminConcernRow) => {
-    if (resolvingRef.current || resolvingId || leavingId) return;
+    if (writesDisabled || resolvingRef.current || resolvingId || leavingId) return;
     resolve.mutate(row);
   };
 
@@ -434,6 +438,11 @@ export default function PeopleConcerns({
         }
       >
         <div className="concern-ledger" ref={ledgerRef} aria-busy={list.isLoading || undefined}>
+          {writesDisabled ? (
+            <div className="concern-filter-bar" role="note">
+              <span>Preview only: resolving concerns is disabled.</span>
+            </div>
+          ) : null}
           {personId ? (
             <div className="concern-filter-bar">
               <span>Showing concerns for <b>{personName}</b></span>
@@ -487,13 +496,13 @@ export default function PeopleConcerns({
               </header>
               {day.rows.map((row) => (
                 <ConcernRow
-                  readOnly={!!preview}
+                  readOnly={!!preview || writesDisabled}
                   key={row.id}
                   row={row}
                   expanded={expanded.has(row.id)}
                   resolving={resolvingId === row.id || leavingId === row.id}
                   leaving={leavingId === row.id}
-                  disabled={!!preview || resolve.isPending || resolvingId !== null || leavingId !== null}
+                  disabled={!!preview || writesDisabled || resolve.isPending || resolvingId !== null || leavingId !== null}
                   onToggle={toggleExpanded}
                   onResolve={requestResolve}
                   onOpenPerson={onOpenPerson}

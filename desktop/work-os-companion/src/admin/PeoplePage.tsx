@@ -41,7 +41,7 @@ type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
  * that carries the person's own record — mappings, today's measures, schedule,
  * workdays, today's recaps, reports, and the evidence summary behind their row.
  * Every measure whose record has a destination opens it. */
-export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps }: {
+export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled = false }: {
   preview?: PeoplePreview;
   initialPersonId?: string;
   initialPersonName?: string;
@@ -50,6 +50,8 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   onOpenReport?: (reportId: string) => void;
   onOpenSection?: (section: AdminSection, focus?: AdminSectionFocus) => void;
   onOpenRecaps?: () => void;
+  /** Preview seam: reading stays live while profile and concern writes stay off. */
+  writesDisabled?: boolean;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -193,6 +195,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
         initialConcernId={initialConcernId}
         initialPersonId={initialPersonId}
         initialPersonName={initialPersonName}
+        writesDisabled={writesDisabled}
         onBack={() => onOpenSection?.("people", { peopleView: "roster" })}
         onOpenPerson={(personId) => onOpenSection?.("people", { personId, peopleView: "roster" })}
       />
@@ -319,6 +322,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
         ) : (
           <div className="admin-grid admin-drawer-grid admin-person-record">
             {preview && <preview.RecordNavigation view={recordView} select={setRecordView} />}
+            {writesDisabled ? <Notice tone="info">Preview only. Person changes are disabled.</Notice> : null}
             <section className="admin-block" hidden={preview && recordView !== "Profile"}>
               <h3><ShieldCheck size={14} aria-hidden /> {preview ? "Connected accounts" : "Mappings"}</h3>
               <div className="admin-kv-grid">
@@ -332,7 +336,8 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
                   label="Role profile"
                   ariaLabel="Set role profile"
                   value={detail.data.person.role_profile_id ?? ""}
-                  onChange={(next) => updatePerson.mutate({ id: detail.data!.person.id, role_profile_id: next || null })}
+                  disabled={writesDisabled}
+                  onChange={(next) => { if (!writesDisabled) updatePerson.mutate({ id: detail.data!.person.id, role_profile_id: next || null }); }}
                   options={roleOptions}
                   placeholder="Unmapped"
                 />
@@ -340,7 +345,8 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
                   <input
                     type="checkbox"
                     checked={detail.data.person.active}
-                    onChange={(event) => updatePerson.mutate({ id: detail.data!.person.id, active: event.target.checked })}
+                    disabled={writesDisabled}
+                    onChange={(event) => { if (!writesDisabled) updatePerson.mutate({ id: detail.data!.person.id, active: event.target.checked }); }}
                   />
                   Active for planning and evidence
                 </label>
@@ -400,11 +406,14 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
                 <input
                   type="checkbox"
                   checked={!detail.data.person.excluded_from_concerns}
-                  disabled={!!preview || concernExclusion.isPending}
-                  onChange={(event) => concernExclusion.mutate({
-                    personId: detail.data!.person.id,
-                    excluded: !event.target.checked,
-                  })}
+                  disabled={!!preview || writesDisabled || concernExclusion.isPending}
+                  onChange={(event) => {
+                    if (preview || writesDisabled) return;
+                    concernExclusion.mutate({
+                      personId: detail.data!.person.id,
+                      excluded: !event.target.checked,
+                    });
+                  }}
                 />
                 Detect attendance, recap, and EOD concerns
               </label>
@@ -421,7 +430,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               {concernExclusion.error ? <Notice tone="err">{(concernExclusion.error as Error).message}</Notice> : null}
             </section>
 
-            {!preview && detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
+            {!preview && !writesDisabled && detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
               const result = await apiRequest<{ status: string; effectiveFrom?: string | null }>(`/api/work-os/admin/people/${selectedId}/arrangement`, { method: "POST", body: JSON.stringify(body) });
               void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
               void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
