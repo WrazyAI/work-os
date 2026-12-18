@@ -15,6 +15,8 @@ import { AdminOttoSpeechChangedError } from "../adminOtto/api";
 import { createLocalAudioBus, createOttoAudioBroker, createOttoAudioRequester, installOttoAudioRequester } from "../adminOtto/audioOwner";
 import { useAdminOttoRecapAudio } from "../adminOtto/useAdminOttoRecapAudio";
 import { parseAdminRecordHref } from "../adminOtto/recordLinks";
+import { useOverviewPreview } from "./OverviewPreview";
+import { seedOverviewRecords } from "./overviewPreviewData";
 import { seedPayrollPreview } from "./payroll/preview";
 
 const PREVIEW_SESSION: SessionResponse = {
@@ -48,7 +50,7 @@ export const PREVIEW_ADMIN_OTTO_TRANSPORT = ADMIN_FIXTURE_TRANSPORT;
 export default function AdminPreview() {
   const queryClient = useQueryClient();
   const notificationsApi = useNotifications();
-  const params = new URLSearchParams(window.location.search);
+  const params = useMemo(() => new URLSearchParams(window.location.search), []);
   const toastFixture = params.get("toasts");
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
@@ -230,6 +232,31 @@ export default function AdminPreview() {
   // The Admin tab resolves inside this preview; the Employee rows belong to
   // the employee workspace, which this page does not mount, so those actions
   // only close the panel and stay honest no-ops here.
+  const openRecaps = () => {
+    setOttoTab("recaps");
+    setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 }));
+    setOttoOpen(true);
+  };
+  const prototype = useOverviewPreview(params, openRecaps);
+  function navigate(next: AdminSection, target?: AdminSectionFocus) {
+    // The preview has no connected session. Re-prime the seeded reads before
+    // entering another section, even after a long pause on the Overview.
+    if (prototype?.snapshot && next !== section) {
+      seedAdminFixtures(queryClient, state);
+      seedOverviewRecords(queryClient, prototype.snapshot);
+    }
+    setSection(next);
+    setFocus(target ?? {});
+  }
+  const previewActive = Boolean(prototype);
+  const previousSection = useRef(section);
+  useEffect(() => {
+    if (!previewActive || previousSection.current === section) return;
+    previousSection.current = section;
+    // A section link removes its trigger. Let a newly opened drawer keep
+    // focus, otherwise resume keyboard navigation at the destination.
+    if (document.activeElement === document.body) document.getElementById("work-os-main")?.focus();
+  }, [previewActive, section]);
   const notifications: AdminNotifications = {
     ...adminPreviewNotifications(state),
     loading: false,
@@ -244,9 +271,9 @@ export default function AdminPreview() {
     onRetry: () => undefined,
     defaultTab: "admin",
     admin: {
-      overview: adminPreviewOverview(state),
-      loading: false,
-      error: null,
+      overview: prototype ? prototype.snapshot : adminPreviewOverview(state),
+      loading: prototype?.loading ?? false,
+      error: prototype?.error ?? null,
       concerns: adminPreviewConcernSummary(state),
       concernsLoading: false,
       concernsError: null,
@@ -260,19 +287,20 @@ export default function AdminPreview() {
           acknowledgedAt: new Date().toISOString(),
         });
       },
-      onRetry: () => undefined,
+      onRetry: prototype?.refresh ?? (() => undefined),
       onNavigate: (next, nextFocus) => {
-        setSection(next);
-        setFocus(nextFocus ?? {});
+        navigate(next, nextFocus);
         setNotificationsOpen(false);
       },
     },
   };
+  const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading") return;
+    if (requestedState === "loading" && !params.has("triage")) return;
     seedAdminFixtures(queryClient, state);
+    if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-  }, [payrollRebuilding, queryClient, requestedState, state]);
+  }, [payrollRebuilding, queryClient, requestedState, state, params, previewSnapshot]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -293,16 +321,17 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
+        overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
-        onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
-        onSwitchToEmployee={() => undefined}
+        onNavigate={navigate}
+        onSwitchToEmployee={prototype ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
-        onOpenRecaps={() => { setOttoTab("recaps"); setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}
+        onOpenRecaps={openRecaps}
         onSignOut={() => undefined}
         personalSettings={(
           <AdminOttoSettings
@@ -340,8 +369,7 @@ export default function AdminPreview() {
           onOpenRecord={(url) => {
             const target = parseAdminRecordHref(url);
             if (!target) return;
-            setSection(target.section);
-            setFocus(target.focus);
+            navigate(target.section, target.focus);
             setOttoOpen(false);
           }}
           transcriptionEnabled
