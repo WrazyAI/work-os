@@ -845,7 +845,7 @@ export function seedAdminTaskPage(queryClient: QueryClient, page: unknown, date 
   queryClient.setQueryData(adminKeys.tasks(filters), { pages: [normalizeAdminTaskList(page)], pageParams: [0] });
 }
 
-export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "empty" | "sparse") {
+export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "empty" | "sparse", directory = false) {
   const today = todayIso();
   const evidenceFrom = isoDaysAgo(13);
   const reportFrom = isoDaysAgo(30);
@@ -906,12 +906,30 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     return;
   }
 
-  queryClient.setQueryData(adminKeys.overview(today), overview());
-  queryClient.setQueryData(adminKeys.people(), peopleResponse());
+  const snapshot = overview();
+  const roster = peopleResponse();
+  queryClient.setQueryData(adminKeys.people(), roster);
   for (const person of PEOPLE) {
-    queryClient.setQueryData(adminKeys.person(person.id), personDetail(person.id));
+    const detail = personDetail(person.id);
+    if (directory) {
+      const profile = roster.people.find(entry => entry.id === person.id)!;
+      Object.assign(detail.person, profile);
+      const row = snapshot.people.find(entry => entry.personId === person.id)!;
+      row.roleProfile = profile.role_profile?.name ?? null;
+      row.eodToday = detail.reports.find(report => report.report_date === today)?.status ?? null;
+      const tasks = Array.from({ length: row.tasksCompletedToday }, (_, index) => ({
+        id: `done-${person.id}-${index}`, completed: true, updated_at: row.lastUpdateAt,
+        title: index ? "Review release checklist" : "Confirm workspace settings",
+        assignees: [{ displayName: person.name }], assignee_person_ids: [person.id],
+      }));
+      const filters = { filter: "completed", personId: person.id, projectId: "", limit: "100", completed: "true", date: today };
+      queryClient.setQueryData(adminKeys.tasks(filters), { pages: [{ tasks, nextOffset: null }], pageParams: [0] });
+      for (const task of tasks) queryClient.setQueryData(adminKeys.taskDetails(task.id), { task, subtasks: [], assignee_ghl: [] });
+    }
+    queryClient.setQueryData(adminKeys.person(person.id), detail);
     queryClient.setQueryData(adminKeys.engagement(person.id, isoDaysAgo(6), today), personEngagement(person.id));
   }
+  queryClient.setQueryData(adminKeys.overview(today), snapshot);
   const insightsFor = (range: "7d" | "30d" | "90d"): AdminInsights => {
     const totals = { outcomesCompleted: 34, outcomesLate: 3, updates: 61, substantiveUpdates: 44, eodSubmitted: 21, eodApproved: 17, eodRejected: 2, planned: 48, plannedCompleted: 41, trackedMinutes: 9120, evidenceOutput: 38, evidenceActivity: 214, sessionsNeedingCorrection: 1, activePeople: 7 };
     const previous = { ...totals, outcomesCompleted: 28, updates: 52, substantiveUpdates: 36, eodSubmitted: 18, trackedMinutes: 8340, outcomesLate: 4, plannedCompleted: 33, planned: 46, sessionsNeedingCorrection: 2 };
@@ -1174,7 +1192,8 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   }
   queryClient.setQueryData(adminKeys.evidence({ from: evidenceFrom, to: today, limit: "1", summary: "1", pulse: "1" }), reportEvidence);
   queryClient.setQueryData(adminKeys.evidence({ from: evidenceFrom, to: today, limit: "1", summary: "1", coverage: "1" }), reportEvidence);
-  for (const personId of ["p-1", "p-2"]) {
+  const evidencePeople = directory ? PEOPLE.map(person => person.id) : ["p-1", "p-2"];
+  for (const personId of evidencePeople) {
     queryClient.setQueryData(adminKeys.evidence(evidencePageFilters({ personId })), evidenceForPerson(personId));
     queryClient.setQueryData(adminKeys.intervals({ personId, from: evidenceFrom, to: today, limit: "60" }), {
       intervals: intervalRows.filter((entry) => entry.personId === personId),
@@ -1182,7 +1201,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   }
   // The rendered fixture must exercise the GHL filter, including the deep link
   // from a person panel. Seed the filtered query keys with the matching rows.
-  for (const personId of ["", "p-1", "p-2"]) {
+  for (const personId of ["", ...evidencePeople]) {
     const base = personId ? evidenceForPerson(personId) : reportEvidence;
     const rows = base.evidence.filter((row) => row.source === "ghl");
     queryClient.setQueryData(

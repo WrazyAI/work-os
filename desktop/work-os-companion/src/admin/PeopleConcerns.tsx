@@ -1,3 +1,4 @@
+import type { PeoplePreview } from "./PeoplePreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -130,6 +131,7 @@ function EvidenceDetail({ row }: { row: AdminConcernRow }) {
 }
 
 function ConcernRow({
+  readOnly,
   row,
   expanded,
   resolving,
@@ -139,6 +141,7 @@ function ConcernRow({
   onResolve,
   onOpenPerson,
 }: {
+  readOnly?: boolean;
   row: AdminConcernRow;
   expanded: boolean;
   resolving: boolean;
@@ -179,7 +182,7 @@ function ConcernRow({
         <Avatar name={row.personName} size={26} />
         <span><b>{row.personName}</b><small>{row.personEmail ?? "Teammate"}</small></span>
       </button>
-      <div className="concern-action">
+      {(!readOnly || row.status === "resolved") && <div className="concern-action">
         {row.status === "pending" ? (
           <button
             type="button"
@@ -197,7 +200,7 @@ function ConcernRow({
             {row.resolvedAt ? <small>{relativeTime(row.resolvedAt)}</small> : null}
           </span>
         )}
-      </div>
+      </div>}
       <button
         type="button"
         className="concern-disclosure"
@@ -206,6 +209,7 @@ function ConcernRow({
         aria-label={`${expanded ? "Hide" : "Show"} evidence for ${row.personName}`}
         onClick={() => onToggle(row.id)}
       >
+        {readOnly && <span>{expanded ? "Hide" : "Evidence"}</span>}
         <ChevronDown size={14} aria-hidden />
       </button>
       {expanded ? <EvidenceDetail row={row} /> : null}
@@ -216,6 +220,7 @@ function ConcernRow({
 /** The administration concern ledger. Pending is the actionable queue;
  * Resolved is the decision history. Both read the same day-banded record. */
 export default function PeopleConcerns({
+  preview,
   initialStatus = "pending",
   initialConcernId,
   initialPersonId,
@@ -223,6 +228,7 @@ export default function PeopleConcerns({
   onBack,
   onOpenPerson,
 }: {
+  preview?: PeoplePreview;
   initialStatus?: ConcernStatus;
   initialConcernId?: string;
   /** A record header's concern flag opens the ledger filtered to that person. */
@@ -267,8 +273,8 @@ export default function PeopleConcerns({
   // The administration cache contract keeps Overview as the one deliberate
   // poll. The ledger revalidates on focus, tab changes, and confirmed writes.
   const list = useQuery<AdminConcernList>({
-    queryKey: adminKeys.concerns(filters),
-    queryFn: () => fetchAdminConcerns(filters),
+    queryKey: preview ? ["directory-preview", filters, preview.state] : adminKeys.concerns(filters),
+    queryFn: () => preview ? preview.concerns(filters) : fetchAdminConcerns(filters),
     staleTime: 30_000,
   });
 
@@ -371,11 +377,11 @@ export default function PeopleConcerns({
   };
 
   return (
-    <div className="admin-grid concerns-view" ref={rootRef}>
+    <div className={preview ? "admin-grid concerns-view pd-concerns" : "admin-grid concerns-view"} ref={rootRef}>
       <AdminCard
         icon={ShieldAlert}
         title="Concerns"
-        detail={detail}
+        detail={preview ? detail + " · Read-only preview" : detail}
         padded={false}
         controls={
           <AdminControls>
@@ -481,12 +487,13 @@ export default function PeopleConcerns({
               </header>
               {day.rows.map((row) => (
                 <ConcernRow
+                  readOnly={!!preview}
                   key={row.id}
                   row={row}
                   expanded={expanded.has(row.id)}
                   resolving={resolvingId === row.id || leavingId === row.id}
                   leaving={leavingId === row.id}
-                  disabled={resolve.isPending || resolvingId !== null || leavingId !== null}
+                  disabled={!!preview || resolve.isPending || resolvingId !== null || leavingId !== null}
                   onToggle={toggleExpanded}
                   onResolve={requestResolve}
                   onOpenPerson={onOpenPerson}

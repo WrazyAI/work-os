@@ -1,3 +1,4 @@
+import type { PeoplePreview, RecordView } from "./PeoplePreview";
 import { useMemo, useState } from "react";
 import { ArrangementReview } from "@wrazy/work-os-shared/ui/ArrangementReview";
 import { apiRequest } from "../api";
@@ -40,7 +41,8 @@ type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
  * that carries the person's own record — mappings, today's measures, schedule,
  * workdays, today's recaps, reports, and the evidence summary behind their row.
  * Every measure whose record has a destination opens it. */
-export default function PeoplePage({ initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps }: {
+export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps }: {
+  preview?: PeoplePreview;
   initialPersonId?: string;
   initialPersonName?: string;
   initialView?: "roster" | "concerns";
@@ -60,7 +62,9 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   const [attendance, setAttendance] = useState<AttendanceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
   const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
-  const rosterEnabled = view === "roster";
+  const [pointerOpen, setPointerOpen] = useState(false);
+  const [recordView, setRecordView] = useState<RecordView>(preview?.initial ?? "Today");
+  const rosterEnabled = view === "roster" && !preview;
 
   const overview = useQuery<AdminOverview>({
     queryKey: adminKeys.overview(todayIso()),
@@ -185,6 +189,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
   if (view === "concerns") {
     return (
       <PeopleConcerns
+        preview={preview}
         initialConcernId={initialConcernId}
         initialPersonId={initialPersonId}
         initialPersonName={initialPersonName}
@@ -196,7 +201,8 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
 
   return (
     <div className="admin-grid">
-      <AdminCard icon={Users} title="Roster" detail={`${people.length} of ${roster.data?.people?.length ?? 0} teammates shown · select a person to open their record`} padded={false}
+      {preview ? <preview.Directory roster={roster.data} statusById={statusById} state={preview.state} retry={preview.retry}
+        open={(id, pointer) => { setPointerOpen(pointer); setRecordView("Today"); setSelectedId(id); }} /> : <AdminCard icon={Users} title="Roster" detail={`${people.length} of ${roster.data?.people?.length ?? 0} teammates shown · select a person to open their record`} padded={false}
         controls={
           <AdminControls>
             <AdminControlsGroup>
@@ -283,7 +289,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
             />
           </div>
         )}
-      </AdminCard>
+      </AdminCard>}
 
       <Drawer
         open={!!selectedId}
@@ -303,6 +309,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
             }}
           />
         ) : null}
+        backdropClassName={preview ? (pointerOpen ? "pd-drawer pd-pointer" : "pd-drawer") : undefined}
         width={640}
       >
         {detail.isLoading ? (
@@ -311,15 +318,16 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
           <Notice tone="err">{((detail.error as Error | null)?.message) ?? "The person record could not be loaded."}</Notice>
         ) : (
           <div className="admin-grid admin-drawer-grid admin-person-record">
-            <section className="admin-block">
-              <h3><ShieldCheck size={14} aria-hidden /> Mappings</h3>
+            {preview && <preview.RecordNavigation view={recordView} select={setRecordView} />}
+            <section className="admin-block" hidden={preview && recordView !== "Profile"}>
+              <h3><ShieldCheck size={14} aria-hidden /> {preview ? "Connected accounts" : "Mappings"}</h3>
               <div className="admin-kv-grid">
                 <KeyValue label="Nifty member" value={detail.data.person.nifty_member_id ?? "Not mapped"} mono />
                 <KeyValue label="Worktivity employee" value={detail.data.person.worktivity_employee_id ?? "Not mapped"} mono />
                 <KeyValue label="Role profile" value={detail.data.person.role_profile?.name ?? "Unmapped"} />
                 <KeyValue label="Status" value={detail.data.person.active ? "Active" : "Inactive"} />
               </div>
-              <div className="admin-inline-fields">
+              {preview ? <p className="admin-quiet">Preview only. Account and concern settings are read-only.</p> : <div className="admin-inline-fields">
                 <SelectField
                   label="Role profile"
                   ariaLabel="Set role profile"
@@ -336,7 +344,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   />
                   Active for planning and evidence
                 </label>
-              </div>
+              </div>}
               {updatePerson.error ? <Notice tone="err">{(updatePerson.error as Error).message}</Notice> : null}
               {receipt?.personId === selectedId ? <Notice tone="ok">{receipt.message}</Notice> : null}
               {detail.data.teams.length ? (
@@ -348,7 +356,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               ) : null}
             </section>
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Today"}>
               <h3><CalendarClock size={14} aria-hidden /> Today</h3>
               <div className="admin-today-grid">
                 <div className="admin-kv">
@@ -386,13 +394,13 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               </div>
             </section>
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Profile"}>
               <h3><ShieldAlert size={14} aria-hidden /> Employee concerns</h3>
               <label className="admin-check">
                 <input
                   type="checkbox"
                   checked={!detail.data.person.excluded_from_concerns}
-                  disabled={concernExclusion.isPending}
+                  disabled={!!preview || concernExclusion.isPending}
                   onChange={(event) => concernExclusion.mutate({
                     personId: detail.data!.person.id,
                     excluded: !event.target.checked,
@@ -413,14 +421,14 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               {concernExclusion.error ? <Notice tone="err">{(concernExclusion.error as Error).message}</Notice> : null}
             </section>
 
-            {detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
+            {!preview && detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
               const result = await apiRequest<{ status: string; effectiveFrom?: string | null }>(`/api/work-os/admin/people/${selectedId}/arrangement`, { method: "POST", body: JSON.stringify(body) });
               void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
               void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
               return result;
             }} /> : null}
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Workdays"}>
               <h3><CalendarClock size={14} aria-hidden /> Schedule</h3>
               {detail.data.schedules.length ? (
                 <ul className="admin-rows">
@@ -439,7 +447,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               ) : null}
             </section>
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Workdays"}>
               <h3><CalendarClock size={14} aria-hidden /> Recent workdays</h3>
               {workdays.length ? (
                 <div className="admin-table-wrap">
@@ -464,8 +472,8 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               )}
             </section>
 
-            <section className="admin-block">
-              <h3><Activity size={14} aria-hidden /> Engagement (7 days)</h3>
+            <section className="admin-block" hidden={preview && recordView !== "Activity"}>
+              <h3><Activity size={14} aria-hidden /> {preview ? "Prompt delivery · 7 days" : "Engagement (7 days)"}</h3>
               <p className="admin-quiet">What reached this person and what they did with it. Done counts reviewed recaps, submitted EOD reports, and confirmed morning plans.</p>
               {engagement.isLoading ? (
                 <p className="admin-quiet">Loading the delivery record…</p>
@@ -504,9 +512,9 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               )}
             </section>
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Today"}>
               <h3><MessageSquareText size={14} aria-hidden /> Updates</h3>
-              <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>
+              {!preview && <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>}
               {todayRecaps.length ? (
                 <ul className="admin-recap-items">
                   {todayRecaps.slice(0, 4).map((recap, index) => {
@@ -533,7 +541,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               {onOpenRecaps ? <button type="button" className="admin-block-action" onClick={onOpenRecaps}>View all recaps</button> : null}
             </section>
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Reports"}>
               <h3><FileCheck2 size={14} aria-hidden /> Reports</h3>
               {detail.data.reports.length ? (
                 <>
@@ -579,7 +587,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
               </button>
             </section>
 
-            <section className="admin-block">
+            <section className="admin-block" hidden={preview && recordView !== "Activity"}>
               <h3><ShieldCheck size={14} aria-hidden /> Evidence (7 days)</h3>
               <div className="admin-kv-grid">
                 <KeyValue label="Total" value={String(detail.data.evidenceSummary.total)} />

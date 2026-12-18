@@ -9,6 +9,7 @@ import { FadeArc } from "../LoadingUi";
 import { adminSectionQueryMatches } from "./adminRefresh";
 import { adminSidebarCounts } from "./adminNotificationModel";
 import OverviewPage from "./OverviewPage";
+import type { PeoplePreview } from "./PeoplePreview";
 import PeoplePage from "./PeoplePage";
 import TasksPage from "./TasksPage";
 import ReviewPage from "./ReviewPage";
@@ -68,8 +69,9 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
+  peoplePreview?: PeoplePreview;
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -184,10 +186,12 @@ export default function AdminWorkspace({ overviewPreview, session, notifications
   const fetching = useIsFetching({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey) });
 
   const preview = import.meta.env.DEV && section === "overview" ? overviewPreview : undefined;
+  const directory = import.meta.env.DEV && section === "people" ? peoplePreview : undefined;
   const content = section === "overview"
     ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
     : section === "people"
       ? <PeoplePage
+          preview={directory}
           key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
           initialPersonId={focus.personId}
           initialPersonName={focus.personName}
@@ -321,7 +325,7 @@ export default function AdminWorkspace({ overviewPreview, session, notifications
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? (() => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
+                onClick={preview?.refresh ?? directory?.retry ?? (() => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
                 {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>
