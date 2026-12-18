@@ -15,7 +15,7 @@ export const WORK_OS_SITE = {
     { label: "Downloads", href: "/work-os/downloads" },
   ],
   // The site is served from the WrazyOS origin, so the homepage is the local
-  // root. An absolute app.wrazyos.com link would leave local previews and
+  // root. An absolute app.wrazyhq.com link would leave local previews and
   // alternate hosts pointing at production.
   wrazyos: { label: "WrazyOS", href: "/" },
 } as const;

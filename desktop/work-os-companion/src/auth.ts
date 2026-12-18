@@ -6,7 +6,7 @@ import { secureState } from "./vault";
 import type { DesktopSession } from "./types";
 
 export const DESKTOP_REDIRECT_URI = "wrazy-workos://auth";
-export const DESKTOP_CONNECT_HOST = "app.wrazyos.com";
+export const DESKTOP_CONNECT_HOST = "app.wrazyhq.com";
 export const DESKTOP_CONNECT_PATH = "/work-os/desktop/connect";
 let pending: { verifier: string; state: string; apiBase: string } | null = null;
 

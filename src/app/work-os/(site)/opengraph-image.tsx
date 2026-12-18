@@ -32,7 +32,7 @@ export default function OpenGraphImage() {
         </div>
         <div style={{ display: "flex", justifyContent: "space-between", fontSize: 21, color: "#9cb5ac" }}>
           <span>Desktop companion for Windows & macOS</span>
-          <span>app.wrazyos.com/work-os</span>
+          <span>app.wrazyhq.com/work-os</span>
         </div>
       </div>
     ),

@@ -92,8 +92,8 @@ jobs:
         shell: pwsh
         working-directory: desktop/work-os-companion
     env:
-      VITE_WORK_OS_API_URL: https://app.wrazyos.com
-      VITE_WORK_OS_UPDATE_ORIGIN: https://app.wrazyos.com
+      VITE_WORK_OS_API_URL: https://app.wrazyhq.com
+      VITE_WORK_OS_UPDATE_ORIGIN: https://app.wrazyhq.com
 
     steps:
       - name: Check out the release commit
@@ -445,8 +445,8 @@ jobs:
         shell: bash
         working-directory: desktop/work-os-companion
     env:
-      VITE_WORK_OS_API_URL: https://app.wrazyos.com
-      VITE_WORK_OS_UPDATE_ORIGIN: https://app.wrazyos.com
+      VITE_WORK_OS_API_URL: https://app.wrazyhq.com
+      VITE_WORK_OS_UPDATE_ORIGIN: https://app.wrazyhq.com
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

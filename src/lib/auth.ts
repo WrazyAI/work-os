@@ -28,18 +28,21 @@ const kysely = new Kysely<AnyDB>({
 
 const trustedOrigins = [
   "http://localhost:3000",
-  process.env.APP_PUBLIC_ORIGIN ?? "https://app.wrazyos.com",
-].filter((o): o is string => Boolean(o));
+  process.env.APP_PUBLIC_ORIGIN ?? "https://app.wrazyhq.com",
+  "https://app.wrazyhq.com",
+  // Keep the legacy host trusted while existing links and sessions drain.
+  "https://app.wrazyos.com",
+].filter((o, index, all): o is string => Boolean(o) && all.indexOf(o) === index);
 
 export const auth = betterAuth({
-  // Pin the public auth origin. cloudflared forwards app.wrazyos.com to
+  // Pin the public auth origin. cloudflared forwards app.wrazyhq.com to
   // localhost:3000, so a request-derived base URL produced password reset
   // links on https://localhost:3000. Set BETTER_AUTH_URL (or APP_PUBLIC_ORIGIN)
   // per deployment; the canonical domain is the last resort.
   baseURL:
     process.env.BETTER_AUTH_URL?.trim() ||
     process.env.APP_PUBLIC_ORIGIN?.trim() ||
-    "https://app.wrazyos.com",
+    "https://app.wrazyhq.com",
   database: kyselyAdapter(kysely, { type: "postgres" }),
   // neon_auth tables use uuid primary keys — make Better Auth emit uuids.
   advanced: { database: { generateId: "uuid" } },
@@ -57,7 +60,7 @@ export const auth = betterAuth({
     // response. Failures are logged for operators.
     sendResetPassword: ({ user, url }) => {
       sendPasswordResetEmail({
-        appOrigin: process.env.APP_PUBLIC_ORIGIN?.trim() || "https://app.wrazyos.com",
+        appOrigin: process.env.APP_PUBLIC_ORIGIN?.trim() || "https://app.wrazyhq.com",
         displayName: user.name || user.email || "",
         email: user.email,
         resetUrl: url,

@@ -98,9 +98,9 @@ test("MCP lists the seven live tool names once", () => {
 });
 
 test("the copyable first-call examples use the documented base and bearer header", () => {
-  assert.match(AGENT_API_CURL_SAMPLE, /https:\/\/app\.wrazyos\.com\/api\/agent\/v1\/me/);
+  assert.match(AGENT_API_CURL_SAMPLE, /https:\/\/app\.wrazyhq\.com\/api\/agent\/v1\/me/);
   assert.match(AGENT_API_CURL_SAMPLE, /Authorization: Bearer \$WORK_OS_API_TOKEN/);
-  assert.match(AGENT_API_TYPESCRIPT_SAMPLE, /https:\/\/app\.wrazyos\.com\/api\/agent\/v1/);
+  assert.match(AGENT_API_TYPESCRIPT_SAMPLE, /https:\/\/app\.wrazyhq\.com\/api\/agent\/v1/);
   assert.match(AGENT_API_TYPESCRIPT_SAMPLE, /Authorization: `Bearer \$\{token\}`/);
   assert.match(AGENT_API_TYPESCRIPT_SAMPLE, /async function main\(\)/);
   assert.match(AGENT_API_TYPESCRIPT_SAMPLE, /void main\(\);/);
@@ -200,8 +200,8 @@ test("the chooser is indexable and links to both canonical guides", async () => 
   assert.match(chooser, /href=\{AGENT_API_GUIDE_PATH\}/);
   assert.match(chooser, /href=\{ADMIN_AGENT_API_GUIDE_PATH\}/);
   assert.doesNotMatch(chooser, /<ApiDocs/);
-  assert.equal(AGENT_API_GUIDE_URL, "https://app.wrazyos.com/docs/agent-api/user");
-  assert.equal(AGENT_API_LLMS_URL, "https://app.wrazyos.com/docs/agent-api/user/llms.txt");
+  assert.equal(AGENT_API_GUIDE_URL, "https://app.wrazyhq.com/docs/agent-api/user");
+  assert.equal(AGENT_API_LLMS_URL, "https://app.wrazyhq.com/docs/agent-api/user/llms.txt");
 });
 
 test("the published llms.txt alias uses a permanent host-relative redirect", async () => {
@@ -215,8 +215,8 @@ test("each guide's llms.txt serves its contract as cacheable public text", async
   const { GET: user } = await import("../src/app/docs/agent-api/user/llms.txt/route.ts");
   const { GET: admin } = await import("../src/app/docs/agent-api/admin/llms.txt/route.ts");
   for (const [get, base] of [
-    [user, "https://app.wrazyos.com/api/agent/v1"],
-    [admin, "https://app.wrazyos.com/api/agent/admin/v1"],
+    [user, "https://app.wrazyhq.com/api/agent/v1"],
+    [admin, "https://app.wrazyhq.com/api/agent/admin/v1"],
   ] as const) {
     const response = await get();
     assert.equal(response.status, 200);
@@ -254,10 +254,10 @@ test("admin docs match the OpenAPI base, method/path/scope map, and vocabulary",
   const docs = await import("../src/modules/work-os/admin-agent-api-docs.ts");
   assert.equal(urls.ADMIN_AGENT_API_BASE_URL, spec.servers[0].url);
   assert.equal(urls.ADMIN_AGENT_API_OPENAPI_URL, `${spec.servers[0].url}/openapi.yaml`);
-  assert.equal(urls.ADMIN_AGENT_API_MCP_URL, "https://app.wrazyos.com/api/agent/admin/mcp");
+  assert.equal(urls.ADMIN_AGENT_API_MCP_URL, "https://app.wrazyhq.com/api/agent/admin/mcp");
   assert.equal(urls.ADMIN_AGENT_API_TOKEN_PREFIX, "wos_admin_");
-  assert.equal(urls.ADMIN_AGENT_API_GUIDE_URL, "https://app.wrazyos.com/docs/agent-api/admin");
-  assert.equal(urls.ADMIN_AGENT_API_LLMS_URL, "https://app.wrazyos.com/docs/agent-api/admin/llms.txt");
+  assert.equal(urls.ADMIN_AGENT_API_GUIDE_URL, "https://app.wrazyhq.com/docs/agent-api/admin");
+  assert.equal(urls.ADMIN_AGENT_API_LLMS_URL, "https://app.wrazyhq.com/docs/agent-api/admin/llms.txt");
   assert.ok(urls.ADMIN_AGENT_API_AGENT_PROMPT.includes(urls.ADMIN_AGENT_API_LLMS_URL));
   const endpoints = docs.ADMIN_AGENT_API_ENDPOINTS
     .map(({ method, path, requiredScope }) => ({ method, path, requiredScope }))

@@ -7,7 +7,7 @@ export const metadata: Metadata = {
   title: "Agent API",
   description: "Choose the Work OS Agent API guide for employee or administrator tokens.",
   robots: { index: true, follow: true },
-  alternates: { canonical: "https://app.wrazyos.com/docs/agent-api" },
+  alternates: { canonical: "https://app.wrazyhq.com/docs/agent-api" },
 };
 
 export default function AgentApiDocsPage() {

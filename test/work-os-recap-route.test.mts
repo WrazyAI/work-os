@@ -32,7 +32,7 @@ function deps(overrides: Partial<RecapSpeechRouteDeps> = {}) {
   return { deps: base, spoken };
 }
 
-const request = (body: unknown, init: RequestInit = {}) => new Request("https://app.wrazyos.com/api/work-os/voice/recap", {
+const request = (body: unknown, init: RequestInit = {}) => new Request("https://app.wrazyhq.com/api/work-os/voice/recap", {
   method: "POST",
   headers: { "content-type": "application/json", authorization: "Bearer session", ...(init.headers ?? {}) },
   body: JSON.stringify(body),

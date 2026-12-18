@@ -82,7 +82,7 @@ function errorText(error: unknown, fallback: string) {
 }
 
 function docsOrigin(apiBase?: string) {
-  const fallback = "https://app.wrazyos.com";
+  const fallback = "https://app.wrazyhq.com";
   const raw = (apiBase ?? "").trim();
   if (!raw) return fallback;
   try {

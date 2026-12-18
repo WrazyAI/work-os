@@ -44,7 +44,7 @@ function props(overrides: Partial<PersonalSettingsProps> = {}): PersonalSettings
     onMascotSize: noop,
     queueCount: 0,
     queueAttentionCount: 0,
-    sessionApiBase: "https://app.wrazyos.com",
+    sessionApiBase: "https://app.wrazyhq.com",
     agentAccessSurface: "admin",
     adminAgentApiEnabled: true,
     onSignOut: noop,
@@ -127,7 +127,7 @@ describe("administration settings takeover", () => {
     expect(markup).toContain("Agent access");
     expect(markup).toContain("Admin tokens");
     expect(markup).toContain("Admin API guide");
-    expect(markup).toContain("https://app.wrazyos.com/docs/agent-api/admin");
+    expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/admin");
     expect(markup).not.toContain("User API guide");
   });
 
@@ -135,7 +135,7 @@ describe("administration settings takeover", () => {
     const markup = render("session", { adminAgentApiEnabled: false });
     expect(markup).toContain("Admin agent access is off");
     expect(markup).toContain("Admin API guide");
-    expect(markup).toContain("https://app.wrazyos.com/docs/agent-api/admin");
+    expect(markup).toContain("https://app.wrazyhq.com/docs/agent-api/admin");
     expect(markup).not.toContain("Manage tokens");
   });
 

@@ -13,7 +13,7 @@ function stored(overrides: Record<string, unknown> = {}) {
     token: "token",
     expiresAt: "2026-11-06T19:09:21.220Z",
     organizationId: "org",
-    apiBase: "https://app.wrazyos.com",
+    apiBase: "https://app.wrazyhq.com",
     ...overrides,
   };
 }
@@ -23,7 +23,7 @@ describe("device session state", () => {
     const state = sessionStateFrom(stored(), normalize, NOW);
     expect(state.reason).toBe("none");
     expect(state.session?.token).toBe("token");
-    expect(state.session?.apiBase).toBe("https://app.wrazyos.com");
+    expect(state.session?.apiBase).toBe("https://app.wrazyhq.com");
   });
 
   it("reports an expired session instead of signing the workspace in with it", () => {

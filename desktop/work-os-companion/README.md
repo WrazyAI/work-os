@@ -82,7 +82,7 @@ https://github.com/OWNER/REPOSITORY/releases/latest/download/ASSET.exe
 The Work OS repository is currently private. That GitHub URL therefore requires GitHub authentication and is **not** an employee-facing website link. The production website should expose a stable same-origin route such as:
 
 ```text
-https://app.wrazyos.com/downloads/work-os/windows
+https://app.wrazyhq.com/downloads/work-os/windows
 ```
 
 That route must resolve the newest published prerelease whose tag starts with `work-os-companion-internal-v`, require the exact asset `Work-OS-Companion-Setup-UNSIGNED.exe`, and stream it through the authenticated website using a server-only, read-only token. It must never expose the token or authenticated GitHub URL, and it must fail closed on drafts, ordinary releases, unexpected tag names, missing assets, or ambiguous assets. The parallel `/downloads/work-os/windows/checksums` route serves `SHA256SUMS.txt` from the same release.

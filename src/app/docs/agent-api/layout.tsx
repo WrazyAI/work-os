@@ -45,7 +45,7 @@ export default async function AgentApiDocsLayout({ children }: { children: React
         <nav aria-label="Legal and support" className="flex flex-wrap items-center gap-5">
           <Link href="/privacy" className="hover:text-[var(--text-primary)]">Privacy Policy</Link>
           <Link href="/terms" className="hover:text-[var(--text-primary)]">Terms of Service</Link>
-          <a href="mailto:info@wrazyos.com" className="hover:text-[var(--text-primary)]">Contact</a>
+          <a href="mailto:info@wrazyhq.com" className="hover:text-[var(--text-primary)]">Contact</a>
         </nav>
       </footer>
     </div>

@@ -14,7 +14,7 @@ test("public Work OS site routes are reachable anonymously", async () => {
     "/work-os/welcome/tutorials",
     "/work-os/welcome/tutorials/eod-draft",
   ]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must be public`);
     assert.equal(response.headers.get("location"), null, `${route} must not redirect`);
   }
@@ -30,7 +30,7 @@ test("the public site does not open the employee workspace", async () => {
     "/work-os/tutorials/eod-draft/private",
     "/work-os/welcome/internal",
   ]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 307, `${route} must require sign-in`);
     assert.equal(new URL(response.headers.get("location")!).pathname, "/login");
   }

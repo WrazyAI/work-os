@@ -98,7 +98,7 @@ async function rememberChatScope(scope: string, lease = vault()) {
     if (isStorageRetirement(error)) throw error;
   }
 }
-const defaultApiBase = import.meta.env.VITE_WORK_OS_API_URL || "https://app.wrazyos.com";
+const defaultApiBase = import.meta.env.VITE_WORK_OS_API_URL || "https://app.wrazyhq.com";
 
 function httpsOrigin(value: string) {
   const url = new URL(value);

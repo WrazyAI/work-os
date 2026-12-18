@@ -12,7 +12,7 @@ test("anonymous visitors can follow legal and Agent API docs links without signi
     "/docs/agent-api/admin", "/docs/agent-api/admin/llms.txt",
     "/landing/task-workflow.mp4", "/landing/task-workflow.vtt",
   ]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must remain public`);
     assert.equal(response.headers.get("location"), null);
   }
@@ -20,7 +20,7 @@ test("anonymous visitors can follow legal and Agent API docs links without signi
 
 test("making legal pages public does not open the dashboard or task APIs", async () => {
   for (const route of ["/kanban", "/seo-os", "/api/work-os/tasks", "/landing/private.mp4", "/privacy/internal"]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 307, `${route} must still require sign-in`);
     assert.equal(new URL(response.headers.get("location")!).pathname, "/login");
   }
@@ -41,7 +41,7 @@ test("the Work OS employee site is public without opening the workspace", async 
     "/site/work-os/tutorials/eod-draft.mp4",
     "/fonts/InterVariable.woff2",
   ]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must be public`);
   }
   for (const route of [
@@ -51,7 +51,7 @@ test("the Work OS employee site is public without opening the workspace", async 
     "/api/work-os/desktop/updates/windows/x86_64/1.0.0",
     "/work-os/welcome/internal",
   ]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 307, `${route} must require sign-in`);
   }
 });

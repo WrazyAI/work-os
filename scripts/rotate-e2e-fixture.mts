@@ -7,7 +7,7 @@ import bcrypt from "bcryptjs";
 import { Client } from "pg";
 
 const DEFAULT_EMAIL = "e2e-verify@wrazyos.com";
-const DEFAULT_BASE = "https://app.wrazyos.com";
+const DEFAULT_BASE = "https://app.wrazyhq.com";
 const DEFAULT_PROJECT = "e8fa6d35-586c-47a7-a69c-13e6b8552a0b";
 const DEFAULT_TESTSRITE = "/home/zahemen/.nvm/versions/node/v24.20.0/bin/testsprite";
 

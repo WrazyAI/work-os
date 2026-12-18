@@ -25,7 +25,7 @@ test("platform detection is explicit about Linux and unknown devices", () => {
 });
 
 test("an unsupported platform fails closed instead of redirecting to login", async () => {
-  const response = await GET(new Request("https://app.wrazyos.com/downloads/work-os/linux"), {
+  const response = await GET(new Request("https://app.wrazyhq.com/downloads/work-os/linux"), {
     params: Promise.resolve({ platform: "linux" }),
   });
   assert.equal(response.status, 404);
@@ -34,9 +34,9 @@ test("an unsupported platform fails closed instead of redirecting to login", asy
 
 test("public download routes are reachable without a session", async () => {
   for (const route of ["/downloads/work-os/windows", "/downloads/work-os/macos", "/downloads/work-os/windows/checksums", "/downloads/work-os/linux"]) {
-    const response = await proxy(new NextRequest(`https://app.wrazyos.com${route}`));
+    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must not require sign-in`);
   }
-  const privateRoute = await proxy(new NextRequest("https://app.wrazyos.com/api/work-os/desktop/updates/windows/x86_64/1.0.0"));
+  const privateRoute = await proxy(new NextRequest("https://app.wrazyhq.com/api/work-os/desktop/updates/windows/x86_64/1.0.0"));
   assert.equal(privateRoute.status, 307, "updater grants stay private");
 });

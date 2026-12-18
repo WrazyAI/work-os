@@ -69,7 +69,7 @@ const DATES = (() => {
 
 /** A deterministic, self-contained frame used by the admin fixture. It is a
  * data URI so rendered QA never fetches an external image or needs a session. */
-const PREVIEW_SHOT_URL = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="#1d211c"/><rect x="20" y="20" width="440" height="260" rx="10" fill="#f7f7f2"/><rect x="20" y="20" width="440" height="34" rx="10" fill="#e7e9e2"/><circle cx="38" cy="37" r="4" fill="#c94e43"/><circle cx="52" cy="37" r="4" fill="#c88918"/><circle cx="66" cy="37" r="4" fill="#5e9d27"/><text x="88" y="42" font-family="sans-serif" font-size="11" fill="#304033">app.wrazyos.com/work-os/review</text><text x="40" y="86" font-family="sans-serif" font-size="16" font-weight="700" fill="#182018">Billing retry suite</text><rect x="40" y="104" width="210" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="122" width="300" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="150" width="180" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="168" width="260" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="204" width="120" height="26" rx="6" fill="#a8f15b"/><text x="56" y="221" font-family="sans-serif" font-size="11" font-weight="700" fill="#182018">Run tests</text></svg>`)}`;
+const PREVIEW_SHOT_URL = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="#1d211c"/><rect x="20" y="20" width="440" height="260" rx="10" fill="#f7f7f2"/><rect x="20" y="20" width="440" height="34" rx="10" fill="#e7e9e2"/><circle cx="38" cy="37" r="4" fill="#c94e43"/><circle cx="52" cy="37" r="4" fill="#c88918"/><circle cx="66" cy="37" r="4" fill="#5e9d27"/><text x="88" y="42" font-family="sans-serif" font-size="11" fill="#304033">app.wrazyhq.com/work-os/review</text><text x="40" y="86" font-family="sans-serif" font-size="16" font-weight="700" fill="#182018">Billing retry suite</text><rect x="40" y="104" width="210" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="122" width="300" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="150" width="180" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="168" width="260" height="9" rx="4" fill="#d9ded5"/><rect x="40" y="204" width="120" height="26" rx="6" fill="#a8f15b"/><text x="56" y="221" font-family="sans-serif" font-size="11" font-weight="700" fill="#182018">Run tests</text></svg>`)}`;
 const PREVIEW_TEXT_URL = `data:text/plain,${encodeURIComponent("Retry verification\n\nStaging retries completed after backoff.\n")}`;
 
 const PREVIEW_ATTACHMENTS = [
@@ -1246,7 +1246,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       { full_name: "wrazy/work-os", private: true, default_branch: "main", pushed_at: `${DATES[12]}T16:20:00.000Z` },
     ],
     connectedRepos: [{ full_name: "wrazy/agent-os", hook_id: "1", created_at: `${DATES[4]}T10:00:00.000Z` }],
-    webhookUrl: "https://app.wrazyos.com/api/work-os/integrations/github/webhook",
+    webhookUrl: "https://app.wrazyhq.com/api/work-os/integrations/github/webhook",
     configuration: { repositoryManagementReady: true, webhookReceiverReady: true },
   } satisfies GithubIntegrationReposResponse);
   queryClient.setQueryData(adminKeys.connections(), {

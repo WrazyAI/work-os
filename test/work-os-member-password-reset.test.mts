@@ -26,8 +26,8 @@ function makeDeps(overrides: Partial<MemberPasswordResetDeps> = {}) {
   }> = [];
 
   const deps: MemberPasswordResetDeps = {
-    appOrigin: "https://app.wrazyos.com",
-    authBaseUrl: "https://app.wrazyos.com/api/auth",
+    appOrigin: "https://app.wrazyhq.com",
+    authBaseUrl: "https://app.wrazyhq.com/api/auth",
     tokenExpiresInSeconds: 3600,
     now: () => Date.parse("2026-11-24T17:00:00.000Z"),
     generateToken: () => "tok_test_1234567890",
@@ -64,12 +64,12 @@ function makeDeps(overrides: Partial<MemberPasswordResetDeps> = {}) {
 
 test("buildMemberPasswordResetUrl emits Better Auth callback URL without duplicating /api/auth", () => {
   assert.equal(
-    buildMemberPasswordResetUrl("https://app.wrazyos.com/api/auth", "https://app.wrazyos.com", "abc123"),
-    "https://app.wrazyos.com/api/auth/reset-password/abc123?callbackURL=https%3A%2F%2Fapp.wrazyos.com%2Freset-password",
+    buildMemberPasswordResetUrl("https://app.wrazyhq.com/api/auth", "https://app.wrazyhq.com", "abc123"),
+    "https://app.wrazyhq.com/api/auth/reset-password/abc123?callbackURL=https%3A%2F%2Fapp.wrazyhq.com%2Freset-password",
   );
   assert.equal(
-    buildMemberPasswordResetUrl("https://app.wrazyos.com/", "https://app.wrazyos.com/", "abc123"),
-    "https://app.wrazyos.com/api/auth/reset-password/abc123?callbackURL=https%3A%2F%2Fapp.wrazyos.com%2Freset-password",
+    buildMemberPasswordResetUrl("https://app.wrazyhq.com/", "https://app.wrazyhq.com/", "abc123"),
+    "https://app.wrazyhq.com/api/auth/reset-password/abc123?callbackURL=https%3A%2F%2Fapp.wrazyhq.com%2Freset-password",
   );
 });
 

@@ -21,7 +21,7 @@ info:
     `Idempotent-Replay: true`. An out-of-scope id, a missing id, and another
     organization's id are all the same 404.
 servers:
-  - url: https://app.wrazyos.com/api/agent/admin/v1
+  - url: https://app.wrazyhq.com/api/agent/admin/v1
     description: Production
 security:
   - bearerAuth: []
