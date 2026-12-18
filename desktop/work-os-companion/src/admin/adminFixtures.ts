@@ -840,9 +840,13 @@ function evidenceResponse(): EvidenceResponse {
   return { evidence, summary: summaryFor(evidence) };
 }
 
-export function seedAdminTaskPage(queryClient: QueryClient, page: unknown, date = todayIso()) {
+export function previewTaskKey(date = todayIso()) {
   const filters = { filter: "open", personId: "", projectId: "", limit: "100", completed: "false", date };
-  queryClient.setQueryData(adminKeys.tasks(filters), { pages: [normalizeAdminTaskList(page)], pageParams: [0] });
+  return adminKeys.tasks(filters);
+}
+
+export function seedAdminTaskPage(queryClient: QueryClient, page: unknown, date = todayIso()) {
+  queryClient.setQueryData(previewTaskKey(date), { pages: [normalizeAdminTaskList(page)], pageParams: [0] });
 }
 
 export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "empty" | "sparse", directory = false) {

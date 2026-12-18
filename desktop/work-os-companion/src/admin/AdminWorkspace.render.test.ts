@@ -177,6 +177,26 @@ describe("administration masthead profile entry", () => {
   });
 });
 
+describe("administration Tasks & Recaps switch", () => {
+  it("renders the labeled switch beside the page title in the masthead and measures it off-flow", () => {
+    const markup = render({ section: "tasks", guideView: "admin_tasks", onOpenGuide: noop });
+    const titleRow = markup.indexOf('class="masthead-title-row"');
+    const firstSwitch = markup.indexOf('aria-label="Tasks and recaps view"');
+    const probe = markup.indexOf('class="admin-record-view-probe"');
+    const main = markup.indexOf("<main");
+    expect(firstSwitch).toBeGreaterThan(titleRow);
+    expect(firstSwitch).toBeLessThan(probe);
+    expect(probe).toBeLessThan(main);
+    expect(markup.slice(main)).not.toContain('aria-label="Tasks and recaps view"');
+  });
+
+  it("keeps the narrow fallback off the accessibility tree until it is needed", () => {
+    const markup = render({ section: "tasks" });
+    expect(markup).toContain('class="admin-record-view-probe" aria-hidden="true"');
+    expect(markup).not.toContain("admin-record-views-fallback");
+  });
+});
+
 describe("administration masthead Otto entry", () => {
   it("renders a labeled Ask Otto button when the shell supplies the resume callback", () => {
     // No mapped personal workday: the administration entry must not depend on

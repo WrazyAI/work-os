@@ -1,3 +1,4 @@
+import { TaskPreview } from "./TaskPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -57,8 +58,11 @@ export default function AdminPreview() {
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const directory = params.has("directory");
+  const queue = params.has("queue");
   const [requestedState, setRequestedState] = useState(params.get("state"));
-  const dark = directory && params.get("theme") === "dark";
+  const [revision, setRevision] = useState(0);
+  const [taskNavigation, setTaskNavigation] = useState(0);
+  const dark = (directory || queue) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -69,6 +73,10 @@ export default function AdminPreview() {
       else delete root.dataset.theme;
     };
   }, [dark]);
+  function refreshTasks() {
+    setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
+    setRevision(value => value + 1);
+  }
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
@@ -260,15 +268,16 @@ export default function AdminPreview() {
     seedAdminFixtures(queryClient, state, true);
   };
   function navigate(next: AdminSection, target?: AdminSectionFocus) {
+    if (directory) refreshDirectory();
     // The preview has no connected session. Re-prime the seeded reads before
     // entering another section, even after a long pause on the Overview.
     if (prototype?.snapshot && next !== section) {
       seedAdminFixtures(queryClient, state, directory);
       seedOverviewRecords(queryClient, prototype.snapshot);
     }
-    if (directory) refreshDirectory();
     setSection(next);
     setFocus(target ?? {});
+    if (queue && next === "tasks") setTaskNavigation(value => value + 1);
   }
   const previewActive = Boolean(prototype);
   const previousSection = useRef(section);
@@ -322,7 +331,7 @@ export default function AdminPreview() {
     seedAdminFixtures(queryClient, state, directory);
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-  }, [payrollRebuilding, queryClient, requestedState, state, directory, params, previewSnapshot]);
+  }, [directory, payrollRebuilding, queryClient, requestedState, revision, state, params, previewSnapshot]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -345,13 +354,19 @@ export default function AdminPreview() {
       <AdminWorkspace
         overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
         peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory, params.get("record")) : undefined}
+        taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
+          key={taskNavigation} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? (taskNavigation ? null : params.get("task"))}
+          initialView={focus.taskView ?? (taskNavigation ? null : params.get("view"))} initialPerson={focus.personId}
+          initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
+          openEvidence={personId => navigate("evidence", { personId, evidenceSource: "ghl" })}
+        /> } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory ? undefined : () => undefined}
+        onSwitchToEmployee={prototype || directory || queue ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}

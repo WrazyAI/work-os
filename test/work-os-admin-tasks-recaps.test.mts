@@ -51,6 +51,13 @@ test("the desktop administration Tasks & Recaps page fetches recap intervals and
   const ledger = await read("desktop/work-os-companion/src/admin/RecapLedger.tsx");
   assert.match(ledger, /@wrazy\/work-os-shared\/admin-recap-ledger/);
   assert.match(ledger, /fetchAllAdminIntervals/);
+  const taskRecordView = await read("desktop/work-os-companion/src/admin/TaskRecordView.tsx");
+  assert.match(taskRecordView, /is-icon-only|iconOnly/);
+  assert.match(workspace, /taskRecordViewFits/);
+  assert.match(workspace, /admin-record-view-probe/);
+  const preview = await read("desktop/work-os-companion/src/admin/TaskPreview.tsx");
+  assert.match(preview, /RecapLedger/);
+  assert.match(preview, /useTaskRecordView/);
   assert.match(ledger, /Screenshots/);
   assert.match(ledger, /GitHub/);
   assert.match(ledger, /GoHighLevel/);
