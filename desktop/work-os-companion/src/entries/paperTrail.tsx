@@ -1,6 +1,6 @@
 // Standalone preview only. No vault, attendance or session requests.
 import "./appEntry";
-import { useEffect, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { workOsQueryClient } from "../queryClient";
@@ -90,11 +90,23 @@ function PaperCards() {
   );
 }
 
+const Dashboard = memo(TodayPreview);
+const Deck = memo(PaperCards);
+
 function Preview() {
+  const [painted, setPainted] = useState(false);
+  useEffect(() => {
+    // Keep the stack still through the first layout and paint of My Day.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setPainted(true));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const [phase, setPhase] = useState<
     keyof typeof BOOT_STAGE_COPY | "exit" | "done"
   >("vault_loading");
   useEffect(() => {
+    if (!painted) return;
     // Simulate the two startup events only in this demo. My Day is already mounted.
     const read = window.setTimeout(() => setPhase("data_loading"), 1250);
     const ready = window.setTimeout(() => setPhase("exit"), 2850);
@@ -107,7 +119,7 @@ function Preview() {
       clearTimeout(ready);
       stop();
     };
-  }, []);
+  }, [painted]);
   useEffect(() => {
     if (phase !== "exit") return;
     const fallback = window.setTimeout(() => setPhase("done"), 900);
@@ -117,11 +129,12 @@ function Preview() {
   return (
     <>
       <div className="trail-day" inert={phase !== "done"} data-phase={phase}>
-        <TodayPreview />
+        <Dashboard />
       </div>
       {phase !== "done" && (
         <div
           className="trail-screen"
+          data-painted={painted}
           data-phase={phase}
           onAnimationEnd={(event) => {
             if (event.target === event.currentTarget && phase === "exit")
@@ -129,7 +142,7 @@ function Preview() {
           }}
         >
           <div className="trail-stack">
-            <PaperCards />
+            <Deck />
           </div>
           <div className="trail-signature">
             <h1>WrazyOS</h1>

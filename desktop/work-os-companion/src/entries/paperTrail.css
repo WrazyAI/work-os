@@ -106,13 +106,13 @@
 }
 .trail-sheet {
   transform: var(--fan);
-  animation: trail-open 1050ms 180ms var(--ease) backwards;
+  animation: trail-open 1050ms 60ms var(--ease) backwards;
 }
 .trail-sheet:nth-child(2) {
-  animation-delay: 230ms;
+  animation-delay: 110ms;
 }
 .trail-sheet:last-child {
-  animation-delay: 280ms;
+  animation-delay: 160ms;
 }
 .trail-signature {
   animation: trail-label 650ms 440ms var(--ease) backwards;
@@ -130,10 +130,12 @@
   transform: translateY(8%) rotate(-3deg) scale(0.9);
   transition: transform 410ms cubic-bezier(0.6, 0, 0.25, 1);
 }
+.trail-screen[data-painted="false"] * {
+  animation-play-state: paused;
+}
 @keyframes trail-open {
   0% {
-    opacity: 0;
-    transform: translateY(80%) scale(0.75) rotate(-12deg);
+    transform: translateY(24%) scale(0.85) rotate(-9deg);
   }
   30% {
     opacity: 1;
