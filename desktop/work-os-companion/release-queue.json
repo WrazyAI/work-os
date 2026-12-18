@@ -1015,6 +1015,13 @@
       "summary": "A teammate's record labels its recap section Recaps, and View all recaps opens the dedicated Recaps tab filtered to that teammate.",
       "verification": "Follow-up on PRs #337/#338; focused desktop Vitest 5 files / 15 tests passed; desktop tsc and production build passed; full desktop Vitest 294 files / 2,452 tests passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed; rendered ?preview-admin checks at 1440 and 390 confirmed the Recaps heading and View all recaps opening Tasks & Recaps with Recaps active and the person filter set to p-1 (Amara Okafor).",
       "macosSpecific": false
+    },
+    {
+      "id": "companion-view-in-app-opens-admin-recaps-page",
+      "type": "fix",
+      "summary": "View in app on the floating companion's Recent activity opens the dedicated Administration Recaps page, filtered to the signed-in person, instead of the in-app Otto chat.",
+      "verification": "Follow-up on PRs #335/#337/#338; focused desktop Vitest 4 files / 29 tests passed; desktop tsc and production build passed; full desktop Vitest 294 files / 2,454 tests passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed; release-gate tests 53 passed; rendered ?preview-admin Recaps destination confirmed at 1440 and 390 with person filter p-1.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

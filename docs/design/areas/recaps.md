@@ -113,8 +113,10 @@ its screenshot and GitHub counts as icon metrics. Opening the evidence panel
 reveals separate `Screenshots` and `GitHub activity` sections: screenshots show
 the exact analyzed frames with capture time and neutral frame summary, while
 GitHub shows provider-recorded events with their relation tags and links. The
-floating stream's header carries a dark `View in app` action on the right that
-opens the dock's Focus tab in the main window, where the same stream sits
+floating stream's header carries a dark `View in app` action on the right. For
+an administrator it opens the dedicated Tasks & Recaps ledger on its Recaps
+view, filtered to the signed-in person. Accounts without administration open
+the dock's Focus/Recaps stream in the main window, where the same recaps sit
 beneath the daily goal. Expired images say
 so honestly without deleting the recap; there are no charts, scores, or hours
 totals.
@@ -138,9 +140,10 @@ a page never yanks the reader's position.
 A notification action that names unapproved recaps opens this stream with the
 unapproved-only filter already active. Activation is idempotent, so a repeated
 notification press never toggles the queue back to every recap; the visible
-filter control still lets the employee show all recaps. The floating stream's
-plain `View in app` action preserves the main window's own filter choice; only
-the unapproved reminder asks the dock to activate it.
+filter control still lets the employee show all recaps. The unapproved reminder
+asks the dock to activate the queue; a plain `View in app` from an administrator
+instead opens the dedicated Tasks & Recaps ledger filtered to that person.
+Accounts without administration keep the dock's own filter choice.
 
 ## Due recap review bubble
 

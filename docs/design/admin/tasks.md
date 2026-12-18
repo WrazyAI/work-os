@@ -57,11 +57,12 @@ icon-only with accessible names; the panel closes on Escape and returns focus
 to its ledger row.
 
 Recap details are read-only and never add employee review or admin decision
-controls. A direct link resolves its one recap even when it sits outside the
-visible ledger range, so links from Otto always land on the named recap. The
-shared pure model in `packages/work-os-shared/src/admin-recap-ledger.ts` owns
-status words, filtering, evidence tallies, grouping, and day labels for both
-surfaces.
+controls. The floating companion's `View in app` action opens this ledger on
+Recaps filtered to the signed-in administrator's own person. A direct link
+resolves its one recap even when it sits outside the visible ledger range, so
+links from Otto always land on the named recap. The shared pure model in
+`packages/work-os-shared/src/admin-recap-ledger.ts` owns status words,
+filtering, evidence tallies, grouping, and day labels for both surfaces.
 
 ## Task record
 

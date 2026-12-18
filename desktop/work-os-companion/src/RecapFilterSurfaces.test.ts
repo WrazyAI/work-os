@@ -82,12 +82,20 @@ describe("companion recap filter", () => {
     // The bell row switches to the employee Day workspace before opening the
     // dock, so Recaps is reachable from every page.
     expect(app).toContain("onOpenRecap={() => requestProfileLeave(openRecapInEmployeeView)}");
-    // A plain View in app preserves the main window's filter; only the
-    // unapproved reminder asks the dock to activate it.
+    // An administrator's View in app opens the dedicated Recaps page; the
+    // unapproved reminder asks the dock to activate its queue. Accounts without
+    // administration keep the dock's own filter choice.
     expect(app).toContain("avatarOpenFocusRequest");
+    expect(app).toContain("dedicatedRecapsTarget({");
+    expect(app).toContain("role: workSessionQuery.data?.role ?? null");
+    expect(app).toContain("personId: viewStateRef.current?.personId ?? workSessionQuery.data?.personId ?? null");
+    expect(app).toContain('requestWorkspaceMode("admin")');
+    expect(app).toContain("navigateAdmin(recapsTarget.section, recapsTarget.focus)");
     expect(app).toContain("openGoalComposer({ unapprovedRecaps: request.unapprovedRecaps })");
-    expect(read("AvatarApp.tsx")).toContain('emit("work-os://avatar-open-focus", { unapprovedRecaps: options.unapprovedRecaps === true })');
-    expect(read("AvatarApp.tsx")).toContain("openFocusInApp({ unapprovedRecaps: true })");
+    expect(avatar).toContain("unapprovedRecaps: options.unapprovedRecaps === true");
+    expect(avatar).toContain("openRecapsPage: options.openRecapsPage === true");
+    expect(avatar).toContain("openFocusInApp({ openRecapsPage: true })");
+    expect(avatar).toContain("openFocusInApp({ unapprovedRecaps: true })");
   });
 
   it("gives Admin Otto's recap inbox an employee filter", () => {

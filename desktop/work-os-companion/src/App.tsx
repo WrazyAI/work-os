@@ -55,7 +55,7 @@ import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
 import { MEMORY_SEEN_KEY, memoryCandidateIds, mergeSeenIds, overdueDigestCandidate, overdueDigestDecision, overdueSummary, recapSurfaceDecision, type RecapWatermark, unseenMemoryIds } from "./notificationsLogic";
-import { avatarOpenFocusRequest } from "./avatarFocus";
+import { avatarOpenFocusRequest, dedicatedRecapsTarget } from "./avatarFocus";
 import { engagementEvent, markNotificationReads, recordEngagementEvents } from "./engagement";
 import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
 import { fireCompanionToast } from "./scheduler";
@@ -3020,8 +3020,10 @@ export default function App() {
     return () => unlisten?.();
   }, [refresh, requestWorkspaceMode, visibleDay?.shiftDate]);
 
-  // The floating Tasks tab's "View in app" jumps straight to the dock's Recaps
-  // tab, where the same interval stream lives beneath the daily goal.
+  // The floating companion's "View in app" opens the dedicated Tasks & Recaps
+  // Recaps view for administrators, filtered to their own employee record. The
+  // unapproved reminder and accounts without administration keep the in-app
+  // Recaps dock stream.
   useEffect(() => {
     if (!isTauri()) return;
     let unlisten: (() => void) | undefined;
@@ -3038,12 +3040,26 @@ export default function App() {
           idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
         })]);
       }
+      const recapsTarget = dedicatedRecapsTarget({
+        request,
+        role: workSessionQuery.data?.role ?? null,
+        personId: viewStateRef.current?.personId ?? workSessionQuery.data?.personId ?? null,
+      });
+      if (recapsTarget) {
+        const opened = await requestWorkspaceMode("admin");
+        if (!opened.ok) {
+          notifications.error("The Recaps page could not be opened. Try again from Administration.", "Recaps unavailable");
+          return;
+        }
+        navigateAdmin(recapsTarget.section, recapsTarget.focus);
+        return;
+      }
       if (effectiveWorkspaceRef.current === "admin" && !(await requestWorkspaceMode("employee")).ok) return;
       setView("day");
       openGoalComposer({ unapprovedRecaps: request.unapprovedRecaps });
     }).then((fn) => { unlisten = fn; }).catch(() => undefined);
     return () => unlisten?.();
-  }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
+  }, [requestWorkspaceMode, latestRecapQuery.data?.interval, visibleDay?.shiftDate, workSessionQuery.data?.role, workSessionQuery.data?.personId, navigateAdmin, notifications]); // eslint-disable-line react-hooks/exhaustive-deps -- openGoalComposer only calls stable setters
 
   // A Windows toast click on the memory reminder lands on the same review
   // modal the notifications panel opens.

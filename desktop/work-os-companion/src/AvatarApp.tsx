@@ -2505,10 +2505,11 @@ export default function AvatarApp(): React.ReactElement {
     await toggleExpanded(false);
   }, [toggleExpanded, facts.shiftDate]);
 
-  // "View in app" on the Recent activity header opens the dock's Recaps tab,
-  // where the same recaps live beneath the daily goal. It preserves the main
-  // window's own filter choice; the unapproved reminder asks for the queue.
-  const openFocusInApp = useCallback(async (options: { unapprovedRecaps?: boolean } = {}): Promise<void> => {
+  // "View in app" opens the dedicated administration Recaps view for an
+  // administrator; accounts without administration keep the dock's Recaps
+  // stream beneath the daily goal. The unapproved reminder asks for the dock's
+  // queue and preserves the main window's own filter choice.
+  const openFocusInApp = useCallback(async (options: { unapprovedRecaps?: boolean; openRecapsPage?: boolean } = {}): Promise<void> => {
     const interval = latestRecapQuery.data?.interval;
     if (interval) {
       recordPromptEvent("prompt.clicked", {
@@ -2520,7 +2521,10 @@ export default function AvatarApp(): React.ReactElement {
         idempotencyKey: `prompt-clicked:recap:${interval.id}:${interval.revision ?? 0}`,
       });
     }
-    void emit("work-os://avatar-open-focus", { unapprovedRecaps: options.unapprovedRecaps === true });
+    void emit("work-os://avatar-open-focus", {
+      unapprovedRecaps: options.unapprovedRecaps === true,
+      openRecapsPage: options.openRecapsPage === true,
+    });
     await invoke("focus_main").catch(() => undefined);
     await toggleExpanded(false);
   }, [toggleExpanded, latestRecapQuery.data?.interval, facts.shiftDate]);
@@ -3964,7 +3968,7 @@ export default function AvatarApp(): React.ReactElement {
               onDecide={decideActivityPrompt}
               decidingId={decidingIntervalId}
               pollMs={DAY_POLL_MS}
-              onViewInApp={() => void openFocusInApp()}
+              onViewInApp={() => void openFocusInApp({ openRecapsPage: true })}
               onListen={toggleRecapRead}
               listeningId={recapSpeech.status === "idle" ? null : recapSpeech.intervalId}
               filter={recapFilter}
