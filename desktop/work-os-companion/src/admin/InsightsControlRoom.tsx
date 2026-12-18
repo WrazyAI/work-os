@@ -13,7 +13,7 @@ type MatrixMeasure = "observedMinutes" | "outcomesCompleted" | "updates" | "evid
 
 const MEASURES: Array<{ id: MatrixMeasure; label: string; noun: string; ink: string; kind: "minutes" | "count" }> = [
   { id: "observedMinutes", label: "Session time", noun: "session minutes", ink: "var(--observed)", kind: "minutes" },
-  { id: "outcomesCompleted", label: "Outcomes", noun: "recorded outcomes", ink: "var(--ink)", kind: "count" },
+  { id: "outcomesCompleted", label: "Tasks completed", noun: "recorded task completions", ink: "var(--ink)", kind: "count" },
   { id: "updates", label: "Updates", noun: "recorded updates", ink: "var(--chart-7)", kind: "count" },
   { id: "evidence", label: "Evidence", noun: "evidence rows", ink: "var(--chart-4)", kind: "count" },
 ];
@@ -215,7 +215,8 @@ function derive(data: AdminInsights, people: AdminInsightPersonRow[]): Derived {
   );
   return {
     commitment: percent(data.totals.plannedCompleted, data.totals.planned),
-    onTime: percent(data.totals.outcomesCompleted, data.totals.outcomesCompleted + data.totals.outcomesLate),
+    onTime: data.totals.outcomesOnTime == null ? null
+      : percent(data.totals.outcomesOnTime, data.totals.outcomesOnTime + data.totals.outcomesLate),
     activeRate: percent(data.totals.activePeople, people.length),
     eodApproval: percent(data.totals.eodApproved, data.totals.eodSubmitted),
     peopleLate: people.filter((person) => person.outcomesLate > 0).length,
@@ -228,21 +229,23 @@ function reliabilityRows(data: AdminInsights, derived: Derived): ReliabilityRow[
   return [
     {
       key: "commitment",
-      label: "Commitments landed",
+      label: "Planned items completed",
       percent: derived.commitment,
       detail: data.totals.planned > 0 ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned items` : "No planned items in this range",
     },
     {
       key: "on-time",
-      label: "Outcomes on time",
+      label: "Tasks completed on time",
       percent: derived.onTime,
-      detail: `${data.totals.outcomesLate} late of ${data.totals.outcomesCompleted + data.totals.outcomesLate} dated outcomes`,
+      detail: data.totals.outcomesOnTime == null ? "On-time count unavailable"
+        : derived.onTime === null ? "No completed tasks with due dates"
+        : `${data.totals.outcomesOnTime} on time · ${data.totals.outcomesLate} late`,
     },
     {
       key: "active",
       label: "People with recorded work",
       percent: derived.activeRate,
-      detail: `${data.totals.activePeople} of ${derived.people.length} people recorded outcomes, updates, tracked time, or an EOD`,
+      detail: `${data.totals.activePeople} of ${derived.people.length} people recorded task completions, updates, tracked time, or an EOD`,
     },
   ];
 }
@@ -269,22 +272,22 @@ function PersonFactsDrawer({ person, data, derived, onClose }: {
         <section className="control-drawer-section">
           <h3>Recorded facts</h3>
           <div className="control-kv-grid">
-            <div><span>Outcomes</span><b>{person.outcomesCompleted}</b></div>
+            <div><span>Tasks completed</span><b>{person.outcomesCompleted}</b></div>
             <div><span>Late</span><b className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</b></div>
             <div><span>Updates</span><b>{person.updates}</b></div>
             <div><span>Substantive</span><b>{person.substantiveUpdates}</b></div>
-            <div><span>EOD submitted</span><b>{person.eodSubmitted}</b></div>
+            <div><span>Reports submitted</span><b>{person.eodSubmitted}</b></div>
             <div><span>Session time</span><b>{sessionMinutes ? formatMinutes(sessionMinutes) : "—"}</b></div>
             <div><span>App/site tracked</span><b>{person.trackedMinutes ? formatMinutes(person.trackedMinutes) : "—"}</b></div>
-            <div><span>Output evidence</span><b>{person.evidenceOutput}</b></div>
-            <div><span>Activity evidence</span><b>{person.evidenceActivity}</b></div>
+            <div><span>Other evidence</span><b>{person.evidenceOutput}</b></div>
+            <div><span>Worktivity evidence</span><b>{person.evidenceActivity}</b></div>
           </div>
         </section>
         <section className="control-drawer-section">
           <h3>Commitment</h3>
           <PlanReliability rows={[{
             key: "person-commitment",
-            label: "Commitments landed",
+            label: "Planned items completed",
             percent: person.commitmentRate,
             detail: person.planned > 0 ? `${person.plannedCompleted} of ${person.planned} planned items` : "No planned items in this range",
           }]} />
@@ -420,10 +423,10 @@ export default function InsightsControlRoom({
             <span>{data.notes.summary}</span>
           </div>
           <div className="control-ribbon">
-            <Metric label="Outcomes" value={data.totals.outcomesCompleted} detail={<DeltaMark current={data.totals.outcomesCompleted} previous={data.previous.outcomesCompleted} />} />
-            <Metric label="Commitments landed" value={derived.commitment === null ? "—" : `${derived.commitment}%`} tone="signal" detail={`${data.totals.plannedCompleted} of ${data.totals.planned} planned`} />
-            <Metric label="People with work" value={`${data.totals.activePeople}/${derived.people.length}`} detail={`${derived.peopleLate} with late outcomes`} />
-            <Metric label="EOD submitted" value={data.totals.eodSubmitted} detail={`${data.totals.eodApproved} approved · ${data.totals.eodRejected} returned`} />
+            <Metric label="Tasks completed" value={data.totals.outcomesCompleted} detail={<DeltaMark current={data.totals.outcomesCompleted} previous={data.previous.outcomesCompleted} />} />
+            <Metric label="Planned items completed" value={derived.commitment === null ? "—" : `${derived.commitment}%`} tone="signal" detail={`${data.totals.plannedCompleted} of ${data.totals.planned} planned`} />
+            <Metric label="Active employees" value={`${data.totals.activePeople}/${derived.people.length}`} detail={`${derived.peopleLate} with tasks completed late`} />
+            <Metric label="Reports submitted" value={data.totals.eodSubmitted} detail={`${data.totals.eodApproved} approved · ${data.totals.eodRejected} returned`} />
           </div>
         </header>
 
@@ -431,7 +434,7 @@ export default function InsightsControlRoom({
           <div className="control-empty">
             <Gauge size={22} aria-hidden />
             <h2>Nothing recorded in this range</h2>
-            <p>No completed outcomes, updates, EOD reports, or tracked time landed between {formatWorkOsFullDate(data.from)} and {formatWorkOsFullDate(data.through)}.</p>
+            <p>No completed tasks, updates, EOD reports, or tracked time landed between {formatWorkOsFullDate(data.from)} and {formatWorkOsFullDate(data.through)}.</p>
             <p className="control-quiet">Widen the range, choose another person, or check that the workspace sources are connected.</p>
           </div>
         ) : (
@@ -441,7 +444,7 @@ export default function InsightsControlRoom({
                 <header className="control-section-head">
                   <div>
                     <h2>People × {buckets[0]?.kind === "week" ? "weeks" : "days"}</h2>
-                    <p>Session time per person per {buckets[0]?.kind === "week" ? "week" : "day"}. Switch the measure; hover for the full record.</p>
+                    <p>Selected measure per person per {buckets[0]?.kind === "week" ? "week" : "day"}. Switch the measure; hover for the full record.</p>
                   </div>
                   <Segmented<MatrixMeasure>
                     ariaLabel="Matrix measure"
@@ -454,14 +457,14 @@ export default function InsightsControlRoom({
                   <div className="control-matrix-grid" style={{ gridTemplateColumns: `minmax(150px, 1.4fr) repeat(${buckets.length}, minmax(24px, 1fr)) 74px` }}>
                     <div className="control-matrix-corner">Person</div>
                     {buckets.map((bucket) => <div key={bucket.key} className="control-matrix-day" title={bucket.label}>{bucket.kind === "week" ? dayLabel(bucket.start) : bucket.label}</div>)}
-                    <div className="control-matrix-total-head">{measure === "observedMinutes" ? "Session" : measure === "evidence" ? "Evidence" : measure === "outcomesCompleted" ? "Outcomes" : "Updates"}</div>
+                    <div className="control-matrix-total-head">{measure === "observedMinutes" ? "Session" : measure === "evidence" ? "Evidence" : measure === "outcomesCompleted" ? "Tasks completed" : "Updates"}</div>
                     {scopedPeople.map((person) => {
                       const total = buckets.reduce((sum, bucket) => sum + valueFor(bucketFacts(person.personId, bucket), measure), 0);
                       return (
                         <Fragment key={person.personId}>
                           <button type="button" className="control-matrix-person" onClick={() => setSelectedPersonId(person.personId)}>
                             <span>{person.displayName}</span>
-                            <small>{person.outcomesCompleted} outcomes · {person.commitmentRate === null ? "no plan" : `${person.commitmentRate}%`}</small>
+                            <small>{plural(person.outcomesCompleted, "task")} completed · {person.commitmentRate === null ? "no plan" : `${person.commitmentRate}%`}</small>
                           </button>
                           {buckets.map((bucket) => {
                             const facts = bucketFacts(person.personId, bucket);
@@ -478,7 +481,7 @@ export default function InsightsControlRoom({
                                 onMouseLeave={() => setActiveCell(null)}
                                 onBlur={() => setActiveCell(null)}
                                 onClick={() => setSelectedPersonId(person.personId)}
-                                aria-label={`${person.displayName}, ${bucket.kind === "week" ? `week of ${bucket.label}` : bucket.label}: ${formatMinutes(facts.observedMinutes)} worked, ${plural(facts.outcomesCompleted, "outcome")}, ${plural(facts.updates, "update")}, ${plural(facts.eodSubmitted, "EOD report")}, ${facts.evidenceOutput + facts.evidenceActivity} evidence rows`}
+                                aria-label={`${person.displayName}, ${bucket.kind === "week" ? `week of ${bucket.label}` : bucket.label}: ${formatMinutes(facts.observedMinutes)} worked, ${plural(facts.outcomesCompleted, "completed task")}, ${plural(facts.updates, "update")}, ${plural(facts.eodSubmitted, "EOD report")}, ${facts.evidenceOutput + facts.evidenceActivity} evidence rows`}
                               >
                                 {value ? <span>{cellLabel(value, measure)}</span> : null}
                               </button>
@@ -492,7 +495,7 @@ export default function InsightsControlRoom({
                 </div>
                 <div className="control-matrix-foot">
                   <span className="control-key"><i style={{ background: "var(--inset)" }} /> 0 <i style={{ background: measureMeta.ink }} /> {measureMeta.kind === "minutes" ? formatMinutes(max) : max} {measureMeta.noun}</span>
-                  <span className="control-hint">Hover or focus a cell for session time, outcomes, updates, EOD, and evidence.</span>
+                  <span className="control-hint">Hover or focus a cell for session time, completed tasks, updates, EOD, and evidence.</span>
                 </div>
                 <p className="control-matrix-note">Session time runs clock-in to clock-out, minus pauses. It is not app/site tracking, and it is never a productivity score. Evidence counts recorded rows, not minutes.</p>
               </section>
@@ -534,17 +537,17 @@ export default function InsightsControlRoom({
 
             <section className="control-table-section">
               <header className="control-section-head">
-                <div><h2>Person record</h2><p>Outcomes, timeliness, evidence, and the last recorded activity.</p></div>
+                <div><h2>Person record</h2><p>Tasks completed, timeliness, evidence, and the last recorded activity.</p></div>
                 <span>{derived.people.length} people</span>
               </header>
               <div className="control-table-wrap">
                 <table className="control-table">
-                  <thead><tr><th>Person</th><th>Outcomes</th><th>Late</th><th>Updates</th><th>Commitment</th><th>EOD</th><th>Evidence</th><th>Tracked</th><th>Last</th></tr></thead>
+                  <thead><tr><th>Person</th><th>Tasks completed</th><th>Late</th><th>Updates</th><th>Commitment</th><th>EOD</th><th>Evidence</th><th>Tracked</th><th>Last</th></tr></thead>
                   <tbody>
                     {derived.people.map((person) => (
                       <tr key={person.personId} onClick={() => setSelectedPersonId(person.personId)}>
                         <td data-label="Person"><span className="control-person">{person.displayName}<small>{person.roleProfile ?? "Unmapped role"}</small></span></td>
-                        <td data-label="Outcomes">{person.outcomesCompleted}</td>
+                        <td data-label="Tasks completed">{person.outcomesCompleted}</td>
                         <td data-label="Late" className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</td>
                         <td data-label="Updates">{person.updates}</td>
                         <td data-label="Commitment">{person.commitmentRate === null ? "—" : `${person.commitmentRate}%`}</td>
@@ -568,8 +571,8 @@ export default function InsightsControlRoom({
                 <ShareBars ariaLabel="Tracked app and site minutes, strongest first" items={data.topApps.map((app) => ({ label: app.name, value: Math.round(app.minutes), note: "minutes" }))} />
                 <div className="control-context-facts">
                   <div><span>Tracked context</span><b>{data.totals.trackedMinutes ? formatMinutes(data.totals.trackedMinutes) : "—"}</b><small>app/site minutes from Worktivity evidence</small></div>
-                  <div><span>Activity evidence</span><b>{data.totals.evidenceActivity}</b><small>retained observation rows</small></div>
-                  <div><span>Output evidence</span><b>{data.totals.evidenceOutput}</b><small>provider-recorded output rows</small></div>
+                  <div><span>Worktivity evidence</span><b>{data.totals.evidenceActivity}</b><small>entries from Worktivity</small></div>
+                  <div><span>Other evidence</span><b>{data.totals.evidenceOutput}</b><small>entries from other sources</small></div>
                 </div>
               </div>
             </section>
@@ -586,7 +589,7 @@ export default function InsightsControlRoom({
         >
           <span className="matrix-tip-head">{activePerson.displayName} · {activeCell.bucket.kind === "week" ? `Week of ${activeCell.bucket.label}` : activeCell.bucket.label}</span>
           <strong>{formatMinutes(activeCell.facts.observedMinutes)} worked</strong>
-          <span>{plural(activeCell.facts.outcomesCompleted, "outcome")}</span>
+          <span>{plural(activeCell.facts.outcomesCompleted, "completed task")}</span>
           <span>{plural(activeCell.facts.updates, "update")}</span>
           {activeCell.facts.eodSubmitted ? <span>{plural(activeCell.facts.eodSubmitted, "EOD report")} submitted</span> : null}
           {activeCell.facts.evidenceOutput + activeCell.facts.evidenceActivity ? <span>{plural(activeCell.facts.evidenceOutput + activeCell.facts.evidenceActivity, "evidence row")}</span> : null}

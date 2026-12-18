@@ -252,9 +252,9 @@ test("provider-observed sync times never become work times", () => {
 
 test("the summary leads with the day's recorded outcomes", () => {
   const summary = document.summary?.lines.map((line) => line.text).join(" ") ?? "";
-  assert.match(summary, /Delivered 6 work outcomes, including work in LaunchLoom and Work OS\./);
+  assert.match(summary, /Completed 6 tasks, including work in LaunchLoom and Work OS\./);
   assert.match(summary, /On GitHub, worked on 3 pull requests and pushed 83 commits\./);
-  assert.match(summary, /Main outcomes: /);
+  assert.match(summary, /Tasks completed: /);
   assert.doesNotMatch(summary, /No recorded progress update/);
   assert.match(summary, /Recorded work also covered/);
 });
@@ -298,7 +298,7 @@ test("a day with only recorded provider activity still leads with outcomes", () 
   });
   const summary = parseEodMarkdown(sales.markdown).summary?.lines.map((line) => line.text).join(" ") ?? "";
   assert.match(summary, /Handled 4 GHL actions: 3 calls \(2 outbound\), 1 email sent\./);
-  assert.match(summary, /No task-level outcomes were recorded\./);
+  assert.match(summary, /No completed tasks were recorded\./);
 });
 
 test("a merge performed by someone else is not stated as the employee's action", () => {

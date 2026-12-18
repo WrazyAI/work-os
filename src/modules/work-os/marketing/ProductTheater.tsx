@@ -22,7 +22,7 @@ const VIEWS = [
     id: "insights",
     label: "Insights",
     src: "/site/work-os/workspace-insights.webp",
-    alt: "Work OS desktop Insights with measured outcomes, plan reliability and the weekly chart; demonstration data",
+    alt: "Work OS desktop Insights with completed tasks, plan reliability and the weekly chart; demonstration data",
   },
 ] as const;
 

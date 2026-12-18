@@ -59,6 +59,12 @@ function sampleDay(date: string, index: number, sparse: boolean): SampleDay {
     overdue: +(seed % 19 === 0) };
 }
 
+export function appBreakdown(days: SampleDay[]) {
+  return appLabels.map((label, i) => ({
+    label, value: days.reduce((n, day) => n + day.apps[i], 0),
+  })).filter(item => item.value > 0).sort((a, b) => b.value - a.value);
+}
+
 export function insightSample(today: string, range: AdminInsightRange, personId: string, scenario: string | null) {
   const length = parseInt(range, 10);
   const from = offsetDate(today, 1 - length);
@@ -80,12 +86,12 @@ export function insightSample(today: string, range: AdminInsightRange, personId:
     date: point.date, totalMinutes: point.observedMinutes,
     people: people.map(person => ({ personId: person.id, name: person.name, minutes: person.days[index].observedMinutes })),
   }));
-  const breakdown = (labels: string[], key: "apps" | "kinds") => labels.map((label, i) => ({
-    label, value: days.reduce((n, day) => n + day[key][i], 0),
+  const kinds = updateLabels.map((label, i) => ({
+    label, value: days.reduce((n, day) => n + day.kinds[i], 0),
   })).sort((a, b) => b.value - a.value);
   return { roster, people, series, timeSeries, from, today, sparse, range,
     totals: sum(days), previous: sparse ? null : sum(prior),
     active: people.filter(person => person.totals.updates || person.totals.observedMinutes).length,
-    apps: breakdown(appLabels, "apps"), kinds: breakdown(updateLabels, "kinds") };
+    apps: appBreakdown(days), kinds };
 }
 export type InsightSample = ReturnType<typeof insightSample>;

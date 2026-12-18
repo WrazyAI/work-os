@@ -107,7 +107,7 @@ export default function EmployeeInsights() {
   const closingCarryOver = rangeSummary?.closingCarryOver ?? 0;
   const closingOverdue = rangeSummary?.closingOverdue ?? 0;
   const blockers = rangeSummary?.blockers ?? 0;
-  // A range with no recorded plan, outcome, update, observation, or evidence
+  // A range with no recorded plan, completed task, update, observation, or evidence
   // is an invitation to begin, not a dashboard of zeros (design §9).
   const hasRecordedWork = Boolean(data) && (
     Number(data?.totals.tasksCompleted ?? 0) > 0 ||
@@ -131,7 +131,7 @@ export default function EmployeeInsights() {
         <div className={styles.metaRow}><span>{through ? longDateLabel(through) : "Loading your record"}</span></div>
         <div className={styles.titleRow}>
           <h1>Your record</h1>
-          <p className={styles.titleMeta}>Outcomes, plan reliability, updates, evidence, and Worktivity context stay separate — the record is not a score.</p>
+          <p className={styles.titleMeta}>Tasks completed, plan reliability, updates, evidence, and Worktivity context stay separate — the record is not a score.</p>
           <div className={styles.utilities}>
             <nav className={styles.segmented} aria-label="Insight range">
               {RANGES.map((item) => {
@@ -193,7 +193,7 @@ export default function EmployeeInsights() {
 
           {hasRecordedWork ? <>
           <section className={`${styles.kpis} ${styles.reveal}`} style={{ "--delay": "60ms" } as CSSProperties} aria-label="Range facts">
-            <Kpi label="Outcomes completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} />
+            <Kpi label="Tasks completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} />
             <Kpi
               label="Commitment rate"
               value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"}
@@ -264,8 +264,8 @@ export default function EmployeeInsights() {
           <section className={`${styles.section} ${styles.chartSection} ${styles.reveal}`} style={{ "--delay": "220ms" } as CSSProperties} aria-labelledby="insights-chart-title">
             <header className={styles.sectionHead}>
               <div>
-                <h2 id="insights-chart-title">Outcomes by day</h2>
-                <p className={styles.sectionMeta}>Completed outcomes across {rangeLabel}. Bars are exact counts; the brief above explains the narrative.</p>
+                <h2 id="insights-chart-title">Tasks completed by day</h2>
+                <p className={styles.sectionMeta}>Tasks completed across {rangeLabel}. Bars are exact counts; the brief above explains the narrative.</p>
               </div>
             </header>
             <div className={styles.chartWrap}>
@@ -275,7 +275,7 @@ export default function EmployeeInsights() {
                 <span>Recorded days: {summary.recordedDays}</span>
                 <span>Average plan completion: {Number(data.totals.planned ?? 0) > 0 && summary.averageCompletionPercent != null ? `${summary.averageCompletionPercent}%` : "—"}</span>
               </div>
-              <p className={styles.chartNote}>Completed outcomes per day · unit: outcomes · values appear above non-zero bars for 14 or fewer days; hover any bar for its exact count.</p>
+              <p className={styles.chartNote}>Tasks completed per day · values appear above non-zero bars for 14 or fewer days; hover any bar for its exact count.</p>
             </div>
           </section>
 
@@ -289,9 +289,9 @@ export default function EmployeeInsights() {
               </header>
               <div className={styles.reliability}>
                 <ReliabilityRow
-                  label="Outcomes on time"
+                  label="Tasks completed on time"
                   percent={timing?.percent ?? null}
-                  detail={timing && timing.total > 0 ? `${timing.onTime} on time · ${timing.late} late` : "No outcomes with a due date in this range"}
+                  detail={timing && timing.total > 0 ? `${timing.onTime} on time · ${timing.late} late` : "No completed tasks with a due date in this range"}
                 />
                 <ReliabilityRow
                   label="Days with an update"
@@ -366,7 +366,7 @@ export default function EmployeeInsights() {
               <header className={styles.sectionHead}>
                 <div>
                   <h2 id="insights-rhythm-title">Work rhythm</h2>
-                  <p className={styles.sectionMeta}>Goals, updates, outcomes, and the closing streak.</p>
+                  <p className={styles.sectionMeta}>Goals, updates, completed tasks, and the closing streak.</p>
                 </div>
               </header>
               <div className={styles.rhythm}>
@@ -438,7 +438,7 @@ export default function EmployeeInsights() {
           </> : (
             <section className={styles.insightsEmpty} aria-labelledby="insights-empty-title">
               <h2 id="insights-empty-title">No work recorded in this range</h2>
-              <p>Goals, updates, completed tasks, evidence, and observed time will appear here as you record them. Activity alone never becomes an outcome.</p>
+              <p>Goals, updates, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
               <div className={styles.emptyActions}>
                 <Link className={styles.primaryButton} href="/work-os/today">Open today</Link>
                 <Link className={styles.secondaryButton} href="/work-os/tasks">View tasks</Link>
@@ -518,7 +518,7 @@ function AttentionRow({ count, amber = false, children }: { count: number; amber
 function DayBars({ points }: { points: InsightSeriesPoint[] }) {
   if (!points.length) return <p className={styles.chartEmpty}>No days in this range.</p>;
   if (!points.some((point) => point.outcomes > 0)) {
-    return <p className={styles.chartEmpty}>No completed outcomes were recorded in this range. The daily record is still available below.</p>;
+    return <p className={styles.chartEmpty}>No completed tasks were recorded in this range. The daily record is still available below.</p>;
   }
   const width = 720;
   const height = 190;
@@ -540,7 +540,7 @@ function DayBars({ points }: { points: InsightSeriesPoint[] }) {
       className={styles.chart}
       viewBox={`0 0 ${width} ${height}`}
       role="img"
-      aria-label={`Outcomes completed per day: ${points.map((point) => `${point.label} ${point.outcomes}`).join(", ")}.`}
+      aria-label={`Tasks completed per day: ${points.map((point) => `${point.label} ${point.outcomes}`).join(", ")}.`}
     >
       {ticks.map((tick) => (
         <g key={tick}>
@@ -562,7 +562,7 @@ function DayBars({ points }: { points: InsightSeriesPoint[] }) {
               rx={2}
               style={{ animationDelay: `${index * 18}ms` }}
             >
-              <title>{point.label}: {point.outcomes} outcome{point.outcomes === 1 ? "" : "s"}</title>
+              <title>{point.label}: {point.outcomes} completed task{point.outcomes === 1 ? "" : "s"}</title>
             </rect>
             {showValues && point.outcomes > 0 ? (
               <text className={styles.chartValue} x={x + barWidth / 2} y={top + innerH - barHeight - 5} textAnchor="middle">{point.outcomes}</text>

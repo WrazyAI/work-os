@@ -338,7 +338,7 @@ function DashboardMargin({ week, weekLoading = false, weekError = false, current
   const onTime = days.reduce((sum, entry) => sum + Number(entry.outcomesOnTime ?? 0), 0);
   const late = days.reduce((sum, entry) => sum + Number(entry.outcomesLate ?? 0), 0);
   const reliability = [
-    onTime + late > 0 ? { label: "On-time outcomes", value: `${onTime} of ${onTime + late}`, percent: Math.round((onTime / (onTime + late)) * 100) } : null,
+    onTime + late > 0 ? { label: "Tasks completed on time", value: `${onTime} of ${onTime + late}`, percent: Math.round((onTime / (onTime + late)) * 100) } : null,
     consistency && dayCount > 0 ? { label: "Days with an update", value: `${consistency.daysWithUpdate} of ${dayCount}`, percent: Math.round((consistency.daysWithUpdate / dayCount) * 100) } : null,
     consistency && dayCount > 0 ? { label: "Days with a completed task", value: `${consistency.daysWithCompletion} of ${dayCount}`, percent: Math.round((consistency.daysWithCompletion / dayCount) * 100), quiet: true } : null,
   ].filter((row): row is { label: string; value: string; percent: number; quiet?: boolean } => row !== null);
@@ -477,7 +477,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <BandFact value={model.metrics.planned} label="planned" detail="on today’s list" review="Review today’s tasks" onClick={() => onOpenTasks("today")} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />
         <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))} />
-        <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
+        <BandFact value={model.metrics.completed} label="completed" detail="tasks today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
       </div></details>
       <section className="day-focus-strip" aria-label="Today’s focus">
         <span className="day-focus-kicker"><Target size={12} aria-hidden="true" /> Today’s focus</span>
@@ -576,7 +576,7 @@ export function ActiveWorkdayDashboard({ model, tasks, previousTasks, otherTasks
       </div>
       <details className="day-overview"><summary>Day overview</summary>
       <div className="workday-band-facts" aria-label="Workday counts">
-        <BandFact value={model.metrics.completed} label="completed" detail="outcomes today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
+        <BandFact value={model.metrics.completed} label="completed" detail="tasks today" review="Review completed tasks" onClick={() => onOpenTasks("completed")} />
         <BandFact value={model.metrics.open} label="open today" detail="attributed to today" review="Review open tasks for today" onClick={() => onOpenTasks("today")} />
         <BandFact value={model.metrics.overdue} label="overdue" detail="open work past due" review="Review overdue work" danger onClick={actions.onOpenOverdue ?? (() => onOpenTasks("unfinished"))} />
         <BandFact value={model.metrics.carryover} label="carried over" detail="older open work" review="Review tasks carried over from earlier workdays" onClick={onOpenCarryover} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { matrixBuckets } from "./InsightsControlRoom";
-import { insightSample, offsetDate, ratio, sum } from "./insightSamples";
+import { appBreakdown, insightSample, offsetDate, ratio, sum } from "./insightSamples";
 
 const today = "2026-01-04"; // Sunday, across the year boundary
 describe("Insights design preview", () => {
@@ -30,4 +30,20 @@ describe("Insights design preview", () => {
     expect(ratio(0, 0)).toBe("—");
     expect(ratio(0, 1)).toBe("0%");
   });
+});
+
+it("reconciles individual app minutes with the team and excludes unused apps", () => {
+  const data = insightSample(today, "30d", "", null);
+  const byApp = new Map<string, number>();
+  for (const person of data.people) {
+    const apps = appBreakdown(person.days);
+    expect(apps.reduce((sum, item) => sum + item.value, 0)).toBe(person.totals.trackedMinutes);
+    expect(apps).toEqual(insightSample(today, "30d", person.id, null).apps);
+    for (const { label, value } of apps) {
+      expect(value).toBeGreaterThan(0);
+      byApp.set(label, (byApp.get(label) ?? 0) + value);
+    }
+  }
+  expect(byApp).toEqual(new Map(data.apps.map(item => [item.label, item.value])));
+  expect(insightSample(today, "7d", "", "sparse").apps).toEqual([]);
 });

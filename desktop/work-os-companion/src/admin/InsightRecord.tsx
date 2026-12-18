@@ -35,12 +35,12 @@ export function InsightRecord({ person, bucket, from, today, sparse, pointer, cl
         <button aria-pressed={all} onClick={() => setAll(true)}>Full range</button>
       </div>}
       <h3 aria-live="polite">{subset ? period(subset.start, subset.end) : period(from, today)}</h3>
-      <dl>{[...factLines(t), ["Overdue tasks", t.overdue], ["Late outcomes", t.outcomesLate], ["Substantive updates", t.substantiveUpdates],
+      <dl>{[...factLines(t), ["Overdue tasks", t.overdue], ["Tasks completed late", t.outcomesLate], ["Substantive updates", t.substantiveUpdates],
         ["EOD approved", t.eodApproved], ["EOD returned", t.eodRejected],
         ["App and site time", sparse ? "Unavailable" : time(t.trackedMinutes)]].map(([label, value]) =>
         <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
       {!!t.corrections && <p>{t.corrections} unresolved session{t.corrections === 1 ? "" : "s"} excluded from session time.</p>}
-      <div className="insight-plan"><h3>Commitments met</h3><b>{ratio(t.plannedCompleted, t.planned)}</b></div>
+      <div className="insight-plan"><h3>Planned items completed</h3><b>{ratio(t.plannedCompleted, t.planned)}</b></div>
       <p>{t.planned ? t.plannedCompleted + " of " + t.planned + " planned items completed." : "No planned items in this period."}</p>
       {days.length > 1 && <>
         <h3>Daily record</h3>

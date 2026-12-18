@@ -421,7 +421,7 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
     const scope = counts.projects.length
       ? `, including work in ${listPhrase(counts.projects)}`
       : "";
-    sentences.push(`Delivered ${countPhrase(counts.workOutcomes, "work outcome")}${scope}.`);
+    sentences.push(`Completed ${countPhrase(counts.workOutcomes, "task")}${scope}.`);
   }
 
   if (counts.github && (counts.github.mergedPullRequests || counts.github.pullRequests || counts.github.commits || counts.github.reviews || counts.github.issues)) {
@@ -495,8 +495,8 @@ export function buildEodSummary(facts: EodReportFacts): string {
     if (progress) return `No work deliverables were recorded today. Recorded work covered ${shortTitle(recapHeadline(progress), 110)}.`;
     return `No work deliverables were recorded today; the full record lists ${completed} completed task${completed === 1 ? "" : "s"}.`;
   }
-  const named = top.length ? `Main outcomes: ${listPhrase(top)}.` : "";
-  const noTask = workCount ? "" : "No task-level outcomes were recorded.";
+  const named = top.length ? `Tasks completed: ${listPhrase(top)}.` : "";
+  const noTask = workCount ? "" : "No completed tasks were recorded.";
   return [lead, named, noTask, progressLine].filter(Boolean).join(" ");
 }
 

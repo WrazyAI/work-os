@@ -127,7 +127,7 @@ export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
       {
         icon: Layers,
         title: "Read one stream at a time",
-        body: "Outcomes, plan reliability, updates, and recorded activity context stay separate.",
+        body: "Completed tasks, plan reliability, updates, and recorded activity context stay separate.",
       },
       {
         icon: ShieldCheck,

@@ -51,6 +51,7 @@ export interface AdminInsightPersonSeries {
 }
 
 export interface AdminInsightTotals {
+  outcomesOnTime?: number;
   outcomesCompleted: number;
   outcomesLate: number;
   updates: number;
@@ -86,7 +87,7 @@ export function previousAdminInsightWindow(range: AdminInsightRange, throughValu
   return adminInsightWindow(range, previousThrough, now);
 }
 
-/** Completion timing uses the task snapshot's due date: a completed outcome is
+/** Completion timing uses the task snapshot's due date: a completed task is
  * late only when it carried a due date it missed; undated work is neither. */
 export function outcomeTimingFromEvents(events: Json[]) {
   let onTime = 0;
@@ -120,9 +121,9 @@ export function buildAdminInsightNotes(input: {
       : totals.outcomesCompleted > previous.outcomesCompleted
         ? `, up from ${previous.outcomesCompleted} in the equal earlier period`
         : `, down from ${previous.outcomesCompleted} in the equal earlier period`;
-    wins.push(`${totals.outcomesCompleted} task outcome${totals.outcomesCompleted === 1 ? "" : "s"} completed in this range${direction}.`);
+    wins.push(`${totals.outcomesCompleted} task${totals.outcomesCompleted === 1 ? "" : "s"} completed in this range${direction}.`);
   } else {
-    attention.push("No completed task outcomes were recorded in this range.");
+    attention.push("No completed tasks were recorded in this range.");
   }
   if (totals.substantiveUpdates > 0) {
     wins.push(`${totals.substantiveUpdates} substantive progress update${totals.substantiveUpdates === 1 ? "" : "s"} recorded.`);
@@ -138,7 +139,7 @@ export function buildAdminInsightNotes(input: {
     wins.push(`${totals.trackedMinutes} tracked minute${totals.trackedMinutes === 1 ? "" : "s"} of app/site activity context recorded (observed context, not a productivity score).`);
   }
   if (totals.outcomesLate > 0) {
-    attention.push(`${totals.outcomesLate} completed outcome${totals.outcomesLate === 1 ? "" : "s"} landed after the recorded due date.`);
+    attention.push(`${totals.outcomesLate} completed task${totals.outcomesLate === 1 ? "" : "s"} landed after the recorded due date.`);
   }
   if (outstandingDays > 0) {
     attention.push(`${outstandingDays} workday${outstandingDays === 1 ? "" : "s"} in the last seven days still have an unsubmitted EOD report.`);
@@ -152,11 +153,11 @@ export function buildAdminInsightNotes(input: {
     attention.push(`${totals.sessionsNeedingCorrection} session${totals.sessionsNeedingCorrection === 1 ? "" : "s"} still need a correction; unresolved time is excluded.`);
     nextFocus.push("Resolve the sessions that need correction.");
   }
-  if (!nextFocus.length) nextFocus.push("Keep the review queue clear and confirm the week's outcomes.");
+  if (!nextFocus.length) nextFocus.push("Keep the review queue clear and confirm the week's completed tasks.");
 
   const summary = totals.outcomesCompleted || totals.updates
-    ? `The workspace recorded ${totals.outcomesCompleted} completed outcome${totals.outcomesCompleted === 1 ? "" : "s"} and ${totals.updates} update${totals.updates === 1 ? "" : "s"} in ${input.rangeLabel}. Activity context is descriptive and never a score.`
-    : `No completed outcomes or updates were recorded in ${input.rangeLabel}.`;
+    ? `The workspace recorded ${totals.outcomesCompleted} completed task${totals.outcomesCompleted === 1 ? "" : "s"} and ${totals.updates} update${totals.updates === 1 ? "" : "s"} in ${input.rangeLabel}. Activity context is descriptive and never a score.`
+    : `No completed tasks or updates were recorded in ${input.rangeLabel}.`;
 
   return { summary, wins, attention, nextFocus };
 }
@@ -391,6 +392,7 @@ export async function getAdminInsights(access: WorkOsAccess, range: AdminInsight
 
   const totals: AdminInsightTotals = {
     outcomesCompleted: currentEvents.length,
+    outcomesOnTime: timing.onTime,
     outcomesLate: timing.late,
     updates: currentUpdates.length,
     substantiveUpdates: currentUpdates.filter((row) => row.substantive === true).length,
@@ -406,7 +408,7 @@ export async function getAdminInsights(access: WorkOsAccess, range: AdminInsight
     activePeople: peopleRows.filter((row) => row.outcomesCompleted > 0 || row.updates > 0 || row.trackedMinutes > 0 || row.eodSubmitted > 0).length,
   };
   // Previous-window activity per person, matching the current definition
-  // (a completed outcome, a recorded update, tracked minutes, or a submitted EOD).
+  // (a completed task, a recorded update, tracked minutes, or a submitted EOD).
   const previousActivePeople = new Set<string>();
   for (const row of previousEvents) if (row.person_id) previousActivePeople.add(String(row.person_id));
   for (const row of previousUpdates) if (row.person_id) previousActivePeople.add(String(row.person_id));
@@ -420,6 +422,7 @@ export async function getAdminInsights(access: WorkOsAccess, range: AdminInsight
 
   const previousTotals: AdminInsightTotals = {
     outcomesCompleted: previousEvents.length,
+    outcomesOnTime: previousTiming.onTime,
     outcomesLate: previousTiming.late,
     updates: previousUpdates.length,
     substantiveUpdates: previousUpdates.filter((row) => row.substantive === true).length,

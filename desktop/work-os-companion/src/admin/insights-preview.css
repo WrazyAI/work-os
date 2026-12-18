@@ -91,7 +91,7 @@ body:has(.insight-preview) { min-width: 0; }
   border: none;
   padding: 4px 0;
 }
-.insight-name .admin-avatar { background: color-mix(in srgb,var(--ink) 9%,var(--paper)); color: var(--ink); flex: none; }
+:is(.insight-name,.insight-usage) .admin-avatar { background: color-mix(in srgb,var(--ink) 9%,var(--paper)); color: var(--ink); flex: none; }
 .insight-name small,.insight-person small { display: block; font-size: 11.5px; margin-top: 2px; }
 .insight-preview .insight-cell {
   border: none;
@@ -221,7 +221,7 @@ body:has(.insight-record[open]) { overflow: hidden; }
   .insight-matrix-row .insight-name { grid-column: 1 / -1; padding-right: 80px; }
   .insight-matrix-row strong { position: absolute; right: 0; top: 13px; }
   .insight-preview .insight-cell { font-size: 11.5px; }
-  .insight-name .admin-avatar { width: 28px !important; height: 28px !important; }
+  :is(.insight-name,.insight-usage) .admin-avatar { width: 28px !important; height: 28px !important; }
   .insight-nav > div { gap: 12px; }
   .insight-nav button { min-height: 46px; }
   .insight-nav { padding-inline: 14px; }
@@ -304,4 +304,19 @@ body:has(.insight-record[open]) { overflow: hidden; }
 @container insight (max-width: 360px) {
   .insight-preview .insight-cell { font-size: 10.5px; }
   .insight-matrix-head { font-size: 10px; }
+}
+
+.insight-usage { padding-block: 16px 10px; }
+.insight-usage-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.insight-usage > p { margin-bottom: 16px; }
+.insight-preview .insight-usage summary { min-height: 66px; padding: 9px 6px; gap: 12px; font-weight: 650; }
+.insight-usage summary small { display: block; margin-top: 2px; }
+.insight-usage summary :is(b,svg,.admin-avatar) { flex: none; }
+.insight-usage details[open] summary { background: var(--wash); }
+.insight-usage .insight-breakdowns { padding-inline: 8px; }
+@container insight (max-width: 480px) {
+  .insight-usage .insight-switch { width: 100%; }
+  .insight-usage .insight-switch button { flex: 1; padding-inline: 4px; }
+  .insight-preview .insight-usage summary { gap: 8px; padding-inline: 2px; }
+  .insight-usage .insight-breakdowns { padding-inline: 0; }
 }

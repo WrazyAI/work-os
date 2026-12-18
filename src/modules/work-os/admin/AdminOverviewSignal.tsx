@@ -107,7 +107,7 @@ export default function AdminOverviewSignal({ data, attention, readiness }: Admi
         <div className="rounded-[16px] border px-6 py-12" style={{ borderColor: "var(--border)", background: "var(--color-paper)" }}>
           <EmptyState
             title="The window is empty"
-            body="No teammate, outcome, update, recap, evidence, or session minute was recorded in the last fourteen workdays. People are created through onboarding or membership mapping in Settings."
+            body="No teammate, completed task, update, recap, evidence, or session minute was recorded in the last fourteen workdays. People are created through onboarding or membership mapping in Settings."
             action={<Link href="/work-os/admin/settings" className="text-[11.5px] font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]">Open Settings</Link>}
           />
         </div>
@@ -272,7 +272,7 @@ function SignalBoard({ model, attention, readiness }: {
                   </span>
                   <StateMark tone={attendanceTone(person.attendance.state)}>{attendanceLabel(person.attendance.state)}</StateMark>
                   <span className="flex w-full flex-wrap items-center gap-x-2 pl-[37px] text-[9.5px] text-[var(--text-tertiary)] sm:w-auto sm:justify-end sm:pl-0">
-                    <span><b className="font-semibold text-[var(--text-primary)]">{person.tasksCompletedToday}</b> outcomes</span>
+                    <span><b className="font-semibold text-[var(--text-primary)]">{person.tasksCompletedToday}</b> {person.tasksCompletedToday === 1 ? "task" : "tasks"} completed</span>
                     <span><b className="font-semibold text-[var(--text-primary)]">{person.updatesToday}</b> updates</span>
                     <span><b className="font-semibold text-[var(--text-primary)]">{person.evidenceToday}</b> evidence</span>
                   </span>
@@ -364,7 +364,7 @@ function TrendChart({ days, metric, metricLabel, refs = [], caption, height = 21
     const clamped = Math.min(Math.max(index, 0), days.length - 1);
     setActive(clamped);
     const day = days[clamped];
-    setAnnouncement(`${shortDate(day.date)}. ${plural(day.completed, "outcome")}, ${plural(day.updates, "update")}, ${plural(day.recaps, "recap")}, ${plural(day.evidence, "evidence row")}, ${formatMinutes(day.minutes)} observed.`);
+    setAnnouncement(`${shortDate(day.date)}. ${plural(day.completed, "completed task")}, ${plural(day.updates, "update")}, ${plural(day.recaps, "recap")}, ${plural(day.evidence, "evidence row")}, ${formatMinutes(day.minutes)} observed.`);
   };
   const step = (direction: number) => focusAt((active ?? days.length - 1) + direction);
 
@@ -415,7 +415,7 @@ function TrendChart({ days, metric, metricLabel, refs = [], caption, height = 21
             aria-hidden
           >
             <b className={styles.readoutTitle}>{shortDate(activeDay.date)}</b>
-            <ReadoutRow label="Outcomes" value={activeDay.completed} />
+            <ReadoutRow label="Tasks completed" value={activeDay.completed} />
             <ReadoutRow label="Updates" value={activeDay.updates} />
             <ReadoutRow label="Recaps" value={activeDay.recaps} />
             <ReadoutRow label="Evidence" value={activeDay.evidence} />
@@ -434,7 +434,7 @@ function TrendChart({ days, metric, metricLabel, refs = [], caption, height = 21
       <div className="sr-only">
         <table>
           <caption>{metricLabel} per workday with the full daily record</caption>
-        <thead><tr><th>Workday</th><th>Outcomes</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
+        <thead><tr><th>Workday</th><th>Tasks completed</th><th>Updates</th><th>Recaps</th><th>Evidence</th><th>Observed minutes</th></tr></thead>
         <tbody>
           {days.map((day) => (
             <tr key={day.date}><th>{day.date}</th><td>{day.completed}</td><td>{day.updates}</td><td>{day.recaps}</td><td>{day.evidence}</td><td>{day.minutes}</td></tr>

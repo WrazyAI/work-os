@@ -7,7 +7,7 @@ import { AdminRowsSkeleton, Avatar } from "./ui";
 import type { AdminInsightRange } from "./types";
 import { InsightMatrix, measures, period, type Measure, type OpenRecord, type Bucket } from "./InsightMatrix";
 import { InsightRecord } from "./InsightRecord";
-import { insightSample, ratio, type InsightSample, type SamplePerson } from "./insightSamples";
+import { appBreakdown, insightSample, ratio, type InsightSample, type SamplePerson } from "./insightSamples";
 import "./insights-preview.css";
 
 const ranges: AdminInsightRange[] = ["7d", "30d", "90d"];
@@ -58,16 +58,16 @@ export function InsightsPreview({ snapshot, retry, initialRange, initialPerson, 
       {unknown ? <div className="insight-empty" role="status">This person isn’t in the sample.
         <button onClick={() => { setPerson(""); root.current?.querySelector("select")?.focus(); }}>Show everyone</button></div>
       : !active ? <div className="insight-empty"><h2>No activity recorded</h2>
-        <p>{personId ? "Try a different person or range." : "Workdays will appear when the team records sessions, updates or outcomes."}</p>
+        <p>{personId ? "Try a different person or range." : "Workdays will appear when the team records sessions, updates or completed tasks."}</p>
         {!!personId && <button onClick={() => { setPerson(""); root.current?.querySelector("select")?.focus(); }}>Show everyone</button>}</div>
       : <>
         <div className="insight-totals" aria-live="polite">
-          <div><span>Outcomes</span><b>{t.outcomesCompleted}</b>
+          <div><span>Tasks completed</span><b>{t.outcomesCompleted}</b>
             <small>{delta === null ? "No prior data" : (delta > 0 ? "+" : "") + delta + " vs previous " + parseInt(range, 10) + " days"}</small></div>
-          <div><span>Commitments met</span><b>{ratio(t.plannedCompleted, t.planned)}</b>
+          <div><span>Planned items completed</span><b>{ratio(t.plannedCompleted, t.planned)}</b>
             <small>{t.plannedCompleted} of {t.planned} planned</small></div>
-          <div><span>People with work</span><b>{active} <em>/ {people.length}</em></b><small>{time(t.observedMinutes)} in sessions</small></div>
-          <div><span>EOD submitted</span><b>{t.eodSubmitted}</b><small>{t.eodApproved} approved · {t.eodRejected} returned</small></div>
+          <div><span>Active employees</span><b>{active} <em>/ {people.length}</em></b><small>{time(t.observedMinutes)} in sessions</small></div>
+          <div><span>Reports submitted</span><b>{t.eodSubmitted}</b><small>{t.eodApproved} approved · {t.eodRejected} returned</small></div>
         </div>
         <div className="insight-nav">
           <div role="group" aria-label="Insight sections">
@@ -83,7 +83,7 @@ export function InsightsPreview({ snapshot, retry, initialRange, initialPerson, 
           </>}
           {view === "Trends" && <Trends key={range + personId} data={data} open={open}/>}
           {view === "People" && <People data={data} open={open}/>}
-          {view === "Apps & sites" && <Apps data={data}/>}
+          {view === "Apps & sites" && <Apps key={personId} data={data}/>}
         </section>
       </>}
     </div>
@@ -148,8 +148,8 @@ function DailyChart({ data }: { data: InsightSample }) {
 function Trends({ data, open }: Content) {
   const t = data.totals;
   const ratios = [
-    ["Commitments met", t.plannedCompleted, t.planned],
-    ["On-time outcomes", t.outcomesCompleted - t.outcomesLate, t.outcomesCompleted],
+    ["Planned items completed", t.plannedCompleted, t.planned],
+    ["Tasks completed on time", t.outcomesCompleted - t.outcomesLate, t.outcomesCompleted],
     ["Approved reports", t.eodApproved, t.eodSubmitted],
   ] as const;
   return <div className="insight-trends">
@@ -171,14 +171,14 @@ function Trends({ data, open }: Content) {
 
 function People({ data, open }: Content) {
   return <div className="insight-people">
-    <div className="insight-columns" aria-hidden="true">{["Person", "Outcomes", "Plan met", "Updates", "EOD", "Evidence", "App / site time", "Last activity"].map(label => <span key={label}>{label}</span>)}</div>
+    <div className="insight-columns" aria-hidden="true">{["Person", "Tasks completed", "Plan completed", "Updates", "EOD", "Evidence", "App / site time", "Last activity"].map(label => <span key={label}>{label}</span>)}</div>
     {data.people.map(person => {
       const t = person.totals;
       const last = [...person.days].reverse().find(day => day.updates || day.observedMinutes);
       return <button className="insight-person" key={person.id} onClick={() => open(person)}>
         <span className="insight-name"><Avatar name={person.name} size={32}/><span>{person.name}<small>{person.role}</small></span></span>
-        <span><small>Outcomes</small>{t.outcomesCompleted} · {t.outcomesLate} late</span>
-        <span><small>Plan met</small>{ratio(t.plannedCompleted, t.planned)}</span>
+        <span><small>Tasks completed</small>{t.outcomesCompleted} · {t.outcomesLate} late</span>
+        <span><small>Plan completed</small>{ratio(t.plannedCompleted, t.planned)}</span>
         <span><small>Updates</small>{t.updates}</span>
         <span><small>EOD</small>{t.eodSubmitted}</span>
         <span><small>Evidence</small>{t.evidenceActivity + t.evidenceOutput}</span>
@@ -190,16 +190,44 @@ function People({ data, open }: Content) {
 }
 
 function Apps({ data }: { data: InsightSample }) {
-  const t = data.totals;
-  return <div className="insight-breakdowns">
-    <div><h3>App and site time</h3>
-      {data.sparse ? <p>Tracking data is unavailable for this sample.</p> : <>
-        <p>{time(t.trackedMinutes)} recorded by Worktivity</p><Bars items={data.apps} minutes total={t.trackedMinutes}/>
-      </>}
+  const [team, setTeam] = useState(false);
+  const single = data.people.length === 1;
+  return <div className="insight-usage">
+    <div className="insight-usage-head">
+      <h3>App and site time</h3>
+      {!single && <div className="insight-switch" role="group" aria-label="App and site view">
+        <button aria-pressed={!team} onClick={() => setTeam(false)}>Employees</button>
+        <button aria-pressed={team} onClick={() => setTeam(true)}>Team summary</button>
+      </div>}
     </div>
-    <div><h3>Evidence</h3><p>Evidence counts records. Activity doesn’t establish completion.</p>
-      <div className="insight-ratio">Output records<b>{t.evidenceOutput}</b></div>
-      <div className="insight-ratio">Activity records<b>{t.evidenceActivity}</b></div>
-      <p>App and site time is separate from clocked sessions.</p></div>
+    <p>{data.sparse ? "Tracking data is unavailable for this sample." :
+      "Worktivity records app and site use separately from clocked sessions."}</p>
+    {team ? <UsageBreakdown apps={data.apps} totals={data.totals} sparse={data.sparse}/> :
+      data.people.map(person => {
+        const apps = appBreakdown(person.days);
+        const top = apps.slice(0, 2).map(item => item.label).join(" · ");
+        return <details key={person.id} open={single}>
+          <summary>
+            <Avatar name={person.name} size={32}/>
+            <span>{person.name}<small>{data.sparse ? "Tracking unavailable" : top || "No usage recorded"}</small></span>
+            <b>{data.sparse ? "—" : time(person.totals.trackedMinutes)}</b>
+            <ChevronDown size={16} aria-hidden/>
+          </summary>
+          <UsageBreakdown apps={apps} totals={person.totals} sparse={data.sparse}/>
+        </details>;
+      })}
+  </div>;
+}
+
+function UsageBreakdown({ apps, totals, sparse }: Pick<InsightSample, "apps" | "totals" | "sparse">) {
+  return <div className="insight-breakdowns">
+    <div><h3>{sparse ? "Tracking unavailable" : time(totals.trackedMinutes) + " recorded"}</h3>
+      {apps.length ? <Bars items={apps} minutes total={totals.trackedMinutes}/> :
+        <p>{sparse ? "No tracking data was supplied." : "No app or site time in this period."}</p>}
+    </div>
+    <div><h3>Evidence by source</h3>
+      <div className="insight-ratio">Other sources<b>{totals.evidenceOutput}</b></div>
+      <div className="insight-ratio">Worktivity<b>{totals.evidenceActivity}</b></div>
+      <p>Each entry counts once, regardless of how many tasks it covers.</p></div>
   </div>;
 }

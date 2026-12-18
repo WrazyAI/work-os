@@ -192,7 +192,7 @@ export function deterministicInsightBrief(days: Json[], references: Json[], extr
   const consistency = extras.consistency ?? null;
   const comparison = extras.comparison ?? null;
   const wins = [
-    completed ? `${completed} task outcome${completed === 1 ? "" : "s"} completed in this range.` : "No completed task outcomes were recorded in this range.",
+    completed ? `${completed} task${completed === 1 ? "" : "s"} completed in this range.` : "No completed tasks were recorded in this range.",
     progressed ? `${progressed} substantive progress update${progressed === 1 ? "" : "s"} recorded.` : "No substantive progress updates were recorded.",
     tracked ? `${tracked} tracked minute${tracked === 1 ? "" : "s"} of app/site activity context recorded (observed context, not a productivity score).` : "No Worktivity app/site activity context was recorded in this range.",
   ];
@@ -203,7 +203,7 @@ export function deterministicInsightBrief(days: Json[], references: Json[], extr
   const nextFocus = [carried ? "Review overdue work and explicitly surface or defer it." : "Set or update the next workday goal from the Tasks workspace."];
 
   if (onTime + late > 0) {
-    wins.push(late ? `${onTime} of ${onTime + late} outcome${onTime + late === 1 ? "" : "s"} with a due date landed on time.` : `${onTime} outcome${onTime === 1 ? "" : "s"} with a due date all landed on time.`);
+    wins.push(late ? `${onTime} of ${onTime + late} task${onTime + late === 1 ? "" : "s"} with a due date landed on time.` : `${onTime} task${onTime === 1 ? "" : "s"} with a due date all landed on time.`);
   }
   if (consistency && consistency.dayCount > 1) {
     if (consistency.daysWithGoal > 0) wins.push(consistency.daysWithGoal === consistency.dayCount
@@ -220,16 +220,16 @@ export function deterministicInsightBrief(days: Json[], references: Json[], extr
     const currentObserved = sumDays(days, "observedSeconds");
     if (completed !== previousCompleted) {
       const direction = completed > previousCompleted ? "up from" : "down from";
-      wins.push(`Task outcomes were ${direction} ${previousCompleted} in the equal earlier period.`);
+      wins.push(`Task completions were ${direction} ${previousCompleted} in the equal earlier period.`);
     }
     if (previousObserved > 0 && currentObserved > 0 && currentObserved !== previousObserved) {
       wins.push(`Observed work time moved ${currentObserved > previousObserved ? "up" : "down"} ${formatDuration(Math.abs(currentObserved - previousObserved))} against the equal earlier period.`);
     }
   }
-  if (late > 0) attention.push(`${late} outcome${late === 1 ? "" : "s"} landed after ${late === 1 ? "its" : "their"} due date${late === 1 ? "" : "s"}.`);
+  if (late > 0) attention.push(`${late} task${late === 1 ? "" : "s"} landed after ${late === 1 ? "its" : "their"} due date${late === 1 ? "" : "s"}.`);
   if (blockers > 0) attention.push(`${blockers} blocker${blockers === 1 ? " was" : "s were"} raised through the update record.`);
   if (corrections > 0) attention.push(`${corrections} session${corrections === 1 ? " still needs" : "s still need"} correction; unresolved time is excluded.`);
-  if (late > 0) nextFocus.push("Rebalance due dates on the outcomes that landed late.");
+  if (late > 0) nextFocus.push("Rebalance due dates on the tasks completed late.");
   if (blockers > 0) nextFocus.push("Review the blockers raised this period and set the next action for each.");
   if (consistency && consistency.daysWithGoal === 0 && consistency.dayCount > 1) nextFocus.push("Set a written goal on workdays so intent stays comparable over time.");
 
@@ -238,8 +238,8 @@ export function deterministicInsightBrief(days: Json[], references: Json[], extr
     summary: latest.sessionQuality?.status === "needs_correction"
       ? "The selected range contains a session that needs correction; unresolved time is excluded."
       : completed
-        ? `The shared daily record shows ${completed} completed task outcome${completed === 1 ? "" : "s"} without converting activity into a score.`
-        : "The daily record separates goals, task outcomes, employee updates, evidence, and activity context.",
+        ? `The shared daily record shows ${completed} completed task${completed === 1 ? "" : "s"} without converting activity into a score.`
+        : "The daily record separates goals, completed tasks, employee updates, evidence, and activity context.",
     wins,
     attention,
     nextFocus,

@@ -10,11 +10,11 @@ import { ratio, sum, type InsightSample, type SamplePerson } from "./insightSamp
 export type Bucket = ReturnType<typeof matrixBuckets>[number];
 export type OpenRecord = (person: SamplePerson, bucket?: Bucket) => void;
 type Totals = ReturnType<typeof sum>;
-export const measures = ["Session time", "Outcomes", "Updates", "Evidence"] as const;
+export const measures = ["Session time", "Tasks completed", "Updates", "Evidence"] as const;
 export type Measure = typeof measures[number];
 const value = (facts: Totals, measure: Measure) => {
   if (measure === "Session time") return facts.observedMinutes;
-  if (measure === "Outcomes") return facts.outcomesCompleted;
+  if (measure === "Tasks completed") return facts.outcomesCompleted;
   if (measure === "Updates") return facts.updates;
   return facts.evidenceActivity + facts.evidenceOutput;
 };
@@ -23,9 +23,9 @@ export const short = (day: string) => new Date(day).toLocaleDateString("en-US", 
 export const period = (from: string, to: string) => from === to ? date(from) : date(from) + " – " + date(to);
 export function factLines(facts: Totals) {
   return [
-    ["Session time", time(facts.observedMinutes)], ["Outcomes", facts.outcomesCompleted],
-    ["Updates", facts.updates], ["EOD submitted", facts.eodSubmitted],
-    ["Output evidence", facts.evidenceOutput], ["Activity evidence", facts.evidenceActivity],
+    ["Session time", time(facts.observedMinutes)], ["Tasks completed", facts.outcomesCompleted],
+    ["Updates", facts.updates], ["Reports submitted", facts.eodSubmitted],
+    ["Other evidence", facts.evidenceOutput], ["Worktivity evidence", facts.evidenceActivity],
   ] as const;
 }
 
@@ -127,7 +127,7 @@ export function InsightMatrix({ data, measure, open }: { data: InsightSample; me
     {rows.map(({ person, cells }, r) => <div className="insight-matrix-row" key={person.id}>
       <button className="insight-name" onClick={() => open(person)}>
         <Avatar name={person.name} size={32}/><span>{person.name}
-          <small>{person.totals.outcomesCompleted} {person.totals.outcomesCompleted === 1 ? "outcome" : "outcomes"} · {person.totals.planned ? ratio(person.totals.plannedCompleted, person.totals.planned) + " of plan" : "No plan"}</small>
+          <small>{person.totals.outcomesCompleted} {person.totals.outcomesCompleted === 1 ? "task completed" : "tasks completed"} · {person.totals.planned ? ratio(person.totals.plannedCompleted, person.totals.planned) + " of plan" : "No plan"}</small>
         </span>
       </button>
       {visible.map((bucket, i) => {
@@ -150,7 +150,7 @@ export function InsightMatrix({ data, measure, open }: { data: InsightSample; me
       <strong><span className="sr-only">Range total </span>{format(value(person.totals, measure))}</strong>
     </div>)}
     <div className="insight-key"><span>— Zero</span><span aria-hidden="true">{[1,2,3,4,5].map(n => <i key={n} data-level={n}/>)}</span>
-      <span>{format(max)} max</span><span>{measure === "Session time" ? "Clocked time excludes pauses." : measure === "Evidence" ? "Output and activity rows combined." : measure === "Updates" ? "Recorded check-ins." : "Completed tasks."}</span></div>
+      <span>{format(max)} max</span><span>{measure === "Session time" ? "Clocked time excludes pauses." : measure === "Evidence" ? "Evidence entries from all sources." : measure === "Updates" ? "Recorded check-ins." : "Completed tasks."}</span></div>
     {tip && <Readout tip={tip}/>}
   </div>;
 }

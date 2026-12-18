@@ -77,8 +77,8 @@ const structuredPreviewReport: EodStructuredReport = (() => {
   const next = ["Update the intake checklist"];
   return {
     version: 1,
-    summary: "Delivered 3 work outcomes in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits. Finished the settlement reconciliation and handoff checklist, with the companion approvals flow still in review; tomorrow starts with the intake checklist.",
-    summaryLead: "Delivered 3 work outcomes in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits.",
+    summary: "Completed 3 tasks in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits. Finished the settlement reconciliation and handoff checklist, with the companion approvals flow still in review; tomorrow starts with the intake checklist.",
+    summaryLead: "Completed 3 tasks in Payments and Work OS. On GitHub, worked on 1 pull request and pushed 83 commits.",
     summaryGeneratedAt: "2026-09-14T17:01:00.000Z",
     summarySource: "otto",
     summarySignature: eodCompositionSignature({ completed, inProgress, next }),

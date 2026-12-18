@@ -572,6 +572,7 @@ export function normalizeAdminConcernList(raw: unknown): AdminConcernList {
 function normalizeInsightTotals(row: Loose): AdminInsightTotals {
   return {
     outcomesCompleted: asNumber(row.outcomesCompleted),
+    outcomesOnTime: row.outcomesOnTime == null ? undefined : asNumber(row.outcomesOnTime),
     outcomesLate: asNumber(row.outcomesLate),
     updates: asNumber(row.updates),
     substantiveUpdates: asNumber(row.substantiveUpdates),
