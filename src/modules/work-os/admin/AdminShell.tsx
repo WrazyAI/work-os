@@ -14,7 +14,7 @@ export type AdminSection = "overview" | "people" | "tasks" | "review" | "insight
 const SECTION_META: Record<AdminSection, { title: string }> = {
   overview: { title: "Overview" },
   people: { title: "People" },
-  tasks: { title: "Tasks" },
+  tasks: { title: "Tasks & Recaps" },
   review: { title: "EOD Review" },
   insights: { title: "Insights" },
   evidence: { title: "Evidence" },

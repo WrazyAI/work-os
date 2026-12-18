@@ -26,6 +26,8 @@ export interface AdminSectionFocus {
   taskId?: string;
   /** The task view a person measure opens. Completed is the Outcomes target. */
   taskView?: "open" | "completed" | "all";
+  /** The Tasks & Recaps page view a deep link opens. */
+  taskRecordView?: "tasks" | "recaps";
   evidenceTab?: "evidence" | "recaps";
   /** The source a deep link should preselect on the Evidence page. */
   evidenceSource?: string;
@@ -345,6 +347,20 @@ export interface EvidenceResponse {
   summary?: EvidenceSummary;
 }
 
+export interface ActivityIntervalEvidence {
+  id: string;
+  kind: string;
+  summary: string | null;
+  capturedAt: string;
+  summaryId?: string | null;
+  visibleApp?: string | null;
+  frameSummary?: string | null;
+  usedInModel?: boolean;
+  retained?: boolean;
+  rawImageShown?: boolean;
+  selectionReason?: string | null;
+}
+
 export type ActivityIntervalView = {
   id: string;
   windowStart: string;
@@ -352,11 +368,18 @@ export type ActivityIntervalView = {
   label: string;
   promptKind: "follow_up" | "hourly_fallback";
   generationStatus: string;
+  revision?: number;
+  reviewVersion?: number;
   reviewStatus: "inferred" | "confirmed" | "amended";
   reviewSource?: "employee" | "admin" | "payroll_auto" | null;
   payrollDate?: string | null;
   headline: string | null;
   detail: string | null;
+  activities?: string[];
+  workflow?: string[];
+  uncertainties?: string[];
+  localDate?: string | null;
+  timezone?: string | null;
   recordedActivity?: Array<{ description: string; relation: "performed" | "triggered"; url: string | null; source?: "github" | "ghl"; eventId?: string }>;
   employeeFeedback: string | null;
   failureReason: string | null;
@@ -364,7 +387,8 @@ export type ActivityIntervalView = {
   reviewedAt: string | null;
   evidenceExpired: boolean;
   evidenceCount: number;
-  evidence: Array<{ id: string; kind: string; summary: string | null; capturedAt: string | null }>;
+  evidence: ActivityIntervalEvidence[];
+  coverage?: { framesRecorded: number | null; framesAnalyzed: number | null } | null;
 };
 
 export interface PersonDetailResponse {

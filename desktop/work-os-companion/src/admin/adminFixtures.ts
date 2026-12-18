@@ -1103,22 +1103,68 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     queryClient.setQueryData(adminKeys.reports({ status: "", personId: person.id, from: isoDaysAgo(365), to: today }), { reports, counts });
   }
   const seedIntervals = [
-    { id: "i-1", person: "p-2", label: "10:00–11:00", reviewStatus: "confirmed", headline: "Worked through the webhook retry test suite and left review comments.", evidenceCount: 6, recordedActivity: [{ description: "Pushed commits to wrazy/agent-os", relation: "performed" as const, url: null }, { description: "CI run on wrazy/agent-os passed", relation: "triggered" as const, url: null }] },
-    { id: "i-2", person: "p-1", label: "11:00–12:00", reviewStatus: "inferred", headline: "Drafted the settings IA in Figma with a Notion outline open.", evidenceCount: 5, recordedActivity: [] },
+    {
+      id: "11111111-1111-4111-8111-111111111111", person: "p-2", label: "10:00–11:00", reviewStatus: "amended", reviewSource: "employee" as const,
+      headline: "Worked through the webhook retry test suite and left review comments.",
+      detail: "The window shows one drafting block and one review pass; the record does not establish completion.",
+      activities: ["10:12 AM Read the webhook retry test suite", "10:45 AM Left review comments on the pull request"],
+      workflow: ["Draft tests", "Review changes"], uncertainties: ["Whether the retry was deployed"],
+      employeeFeedback: "The review comments were left on the earlier revision.",
+      evidenceCount: 2,
+      evidence: [
+        { summaryId: "s-1", capturedAt: `${reportDate}T10:18:00.000Z`, visibleApp: "VS Code", frameSummary: "Webhook retry test open in the editor.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true },
+        { summaryId: "s-2", capturedAt: `${reportDate}T10:42:00.000Z`, visibleApp: "GitHub", frameSummary: "Pull request files view with two review comments.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true },
+      ],
+      coverage: { framesRecorded: 5, framesAnalyzed: 3 },
+      recordedActivity: [
+        { description: "Pushed 2 commits to wrazy/agent-os", relation: "performed" as const, url: "https://github.com/WrazyAI/work-os", source: "github" as const },
+        { description: "CI run on wrazy/agent-os passed", relation: "triggered" as const, url: null, source: "github" as const },
+      ],
+    },
+    {
+      id: "i-2", person: "p-1", label: "11:00–12:00", reviewStatus: "inferred", reviewSource: null,
+      headline: "Drafted the settings IA in Figma with a Notion outline open.",
+      detail: "The window shows the settings layout, mapping copy, and the first pass at the empty state.",
+      activities: ["11:14 AM Moved the workspace status block in Figma", "11:36 AM Drafted the Notion outline"],
+      workflow: [], uncertainties: [], evidenceCount: 1,
+      evidence: [{ summaryId: "s-3", capturedAt: `${reportDate}T11:14:00.000Z`, visibleApp: "Figma", frameSummary: "Settings information architecture frame.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
+      coverage: { framesRecorded: 4, framesAnalyzed: 2 }, recordedActivity: [],
+    },
+    {
+      id: "i-3", person: "p-2", label: "9:00–10:00", reviewStatus: "amended", reviewSource: "employee" as const,
+      headline: "Matched the billing contact fields with the CRM export.",
+      detail: "Frames show the CRM export, a mapping spreadsheet, and a short Slack thread.",
+      activities: ["9:08 AM Compared CRM columns with the mapping sheet", "9:42 AM Posted the mapping question in Slack"],
+      workflow: ["Compare export", "Note mapping gaps"], uncertainties: [], evidenceCount: 1,
+      evidence: [{ summaryId: "s-4", capturedAt: `${reportDate}T09:08:00.000Z`, visibleApp: "Chrome", frameSummary: "Mapping spreadsheet with three highlighted fields.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
+      coverage: { framesRecorded: 6, framesAnalyzed: 4 },
+      recordedActivity: [{ description: "Logged call with billing operations", relation: "performed" as const, url: null, source: "ghl" as const }],
+      employeeFeedback: "The export was partial; two fields were still missing.",
+    },
+    {
+      id: "i-4", person: "p-1", label: "9:00–10:00", reviewStatus: "confirmed", reviewSource: "payroll_auto" as const,
+      headline: "Prepared the payout runbook updates.", detail: "Frames show the payout runbook and the incident checklist.",
+      activities: ["9:12 AM Reviewed the payout retry section"], workflow: [], uncertainties: [], evidenceCount: 1,
+      evidence: [{ summaryId: "s-5", capturedAt: `${reportDate}T09:12:00.000Z`, visibleApp: "Chrome", frameSummary: "Payout runbook with the retry section highlighted.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
+      coverage: { framesRecorded: 4, framesAnalyzed: 2 }, recordedActivity: [],
+    },
   ];
   const intervalRows = seedIntervals.map((entry) => ({
     ...entry,
     windowStart: `${reportDate}T10:00:00.000Z`,
     windowEnd: `${reportDate}T11:00:00.000Z`,
+    localDate: reportDate,
+    timezone: "Europe/Berlin",
     promptKind: "follow_up" as const,
     generationStatus: "ready",
-    detail: "The window shows one drafting block and one review pass; the record does not establish completion.",
-    employeeFeedback: null,
+    reviewVersion: entry.reviewStatus === "inferred" ? 0 : 1,
+    revision: 1,
+    payrollDate: entry.reviewSource === "payroll_auto" ? "2026-10-02" : null,
+    employeeFeedback: "employeeFeedback" in entry ? entry.employeeFeedback ?? null : null,
     failureReason: null,
     generatedAt: `${reportDate}T11:05:00.000Z`,
-    reviewedAt: entry.reviewStatus === "confirmed" ? `${reportDate}T11:10:00.000Z` : null,
+    reviewedAt: entry.reviewStatus === "inferred" ? null : `${reportDate}T11:10:00.000Z`,
     evidenceExpired: false,
-    evidence: [],
     personId: entry.person,
     personName: PEOPLE.find((person) => person.id === entry.person)?.name ?? null,
   }));
@@ -1159,6 +1205,10 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
   const emailSearch = reportEvidence.evidence.filter((row) => `${row.title} ${row.summary}`.toLowerCase().includes("email"));
   queryClient.setQueryData(adminKeys.evidence(evidencePageFilters({ q: "Email" })), { evidence: emailSearch, summary: summaryFor(emailSearch) });
   queryClient.setQueryData(adminKeys.intervals({ personId: "", from: evidenceFrom, to: today, limit: "60" }), {
+    intervals: intervalRows,
+  });
+  // The Tasks & Recaps ledger reads the wider 30-day range by default.
+  queryClient.setQueryData(adminKeys.intervals({ from: isoDaysAgo(29), to: today, limit: "200" }), {
     intervals: intervalRows,
   });
   queryClient.setQueryData(adminKeys.githubActors(), {

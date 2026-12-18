@@ -146,6 +146,7 @@ export const adminKeys = {
   reportIntervals: (personId: string, date: string) => ["work-os", "admin", "report-intervals", personId, date] as const,
   evidence: (filters: Record<string, string>) => ["work-os", "admin", "evidence", filters] as const,
   intervals: (filters: Record<string, string>) => ["work-os", "admin", "intervals", filters] as const,
+  recap: (intervalId: string) => ["work-os", "admin", "recap", intervalId] as const,
   screenshots: (summaryId: string) => ["work-os", "admin", "screenshot", summaryId] as const,
   githubActors: () => ["work-os", "admin", "github", "actors"] as const,
   ghlActors: () => ["work-os", "admin", "ghl", "actors"] as const,
@@ -972,40 +973,64 @@ export interface AdminIntervalListResponse {
 export function normalizeIntervals(raw: unknown): AdminIntervalListResponse {
   const source = asRecord(raw);
   return {
-    intervals: asRows(source.intervals).map((row) => ({
-      ...row,
-      id: asText(row.id),
-      windowStart: asText(row.windowStart),
-      windowEnd: asText(row.windowEnd),
-      label: asText(row.label, "Interval"),
-      promptKind: row.promptKind === "hourly_fallback" ? "hourly_fallback" : "follow_up",
-      generationStatus: asText(row.generationStatus, "ready"),
-      reviewStatus: oneOf(row.reviewStatus, INTERVAL_REVIEW_STATUSES, "inferred"),
-      reviewSource: row.reviewSource === "payroll_auto" || row.reviewSource === "admin" || row.reviewSource === "employee"
-        ? row.reviewSource : undefined,
-      payrollDate: asTextOrNull(row.payrollDate),
-      headline: asTextOrNull(row.headline),
-      detail: asTextOrNull(row.detail),
-      recordedActivity: asRows(row.recordedActivity).map((entry) => ({
+    intervals: asRows(source.intervals).map((row) => {
+      const coverage = row.coverage && typeof row.coverage === "object" ? asRecord(row.coverage) : null;
+      const framesRecorded = coverage && typeof coverage.framesRecorded === "number" ? coverage.framesRecorded : null;
+      const framesAnalyzed = coverage && typeof coverage.framesAnalyzed === "number" ? coverage.framesAnalyzed : null;
+      const recorded = asRows(row.recordedActivity).map((entry) => ({
         description: asText(entry.description),
-        relation: entry.relation === "triggered" ? "triggered" : "performed",
+        relation: entry.relation === "triggered" ? "triggered" as const : "performed" as const,
         url: asTextOrNull(entry.url),
-      })),
-      employeeFeedback: asTextOrNull(row.employeeFeedback),
-      failureReason: asTextOrNull(row.failureReason),
-      generatedAt: asIsoOrNull(row.generatedAt),
-      reviewedAt: asIsoOrNull(row.reviewedAt),
-      evidenceExpired: asBoolean(row.evidenceExpired),
-      evidenceCount: asNumber(row.evidenceCount),
-      evidence: asRows(row.evidence).map((entry) => ({
-        id: asText(entry.id),
-        kind: asText(entry.kind, "frame"),
-        summary: asTextOrNull(entry.summary),
-        capturedAt: asIsoOrNull(entry.capturedAt),
-      })),
-      personId: asText(row.personId),
-      personName: asTextOrNull(row.personName),
-    })),
+        source: entry.source === "ghl" ? "ghl" as const : "github" as const,
+        ...(asTextOrNull(entry.eventId) ? { eventId: asTextOrNull(entry.eventId) as string } : {}),
+      }));
+      return {
+        ...row,
+        id: asText(row.id),
+        windowStart: asText(row.windowStart),
+        windowEnd: asText(row.windowEnd),
+        label: asText(row.label, "Interval"),
+        promptKind: row.promptKind === "hourly_fallback" ? "hourly_fallback" as const : "follow_up" as const,
+        generationStatus: asText(row.generationStatus, "ready"),
+        revision: row.revision == null ? undefined : asNumber(row.revision),
+        reviewVersion: row.reviewVersion == null ? undefined : asNumber(row.reviewVersion),
+        reviewStatus: oneOf(row.reviewStatus, INTERVAL_REVIEW_STATUSES, "inferred"),
+        reviewSource: row.reviewSource === "payroll_auto" || row.reviewSource === "admin" || row.reviewSource === "employee"
+          ? row.reviewSource as "payroll_auto" | "admin" | "employee"
+          : null,
+        payrollDate: asTextOrNull(row.payrollDate),
+        headline: asTextOrNull(row.headline),
+        detail: asTextOrNull(row.detail),
+        activities: Array.isArray(row.activities) ? row.activities.map((entry) => asText(entry)).filter(Boolean) : [],
+        workflow: Array.isArray(row.workflow) ? row.workflow.map((entry) => asText(entry)).filter(Boolean) : [],
+        uncertainties: Array.isArray(row.uncertainties) ? row.uncertainties.map((entry) => asText(entry)).filter(Boolean) : [],
+        localDate: asTextOrNull(row.localDate)?.slice(0, 10) ?? null,
+        timezone: asTextOrNull(row.timezone),
+        recordedActivity: recorded,
+        employeeFeedback: asTextOrNull(row.employeeFeedback),
+        failureReason: asTextOrNull(row.failureReason),
+        generatedAt: asIsoOrNull(row.generatedAt),
+        reviewedAt: asIsoOrNull(row.reviewedAt),
+        evidenceExpired: asBoolean(row.evidenceExpired),
+        evidenceCount: asNumber(row.evidenceCount),
+        evidence: asRows(row.evidence).map((entry) => ({
+          id: asText(entry.summaryId ?? entry.id),
+          kind: asText(entry.kind, "frame"),
+          summary: asTextOrNull(entry.frameSummary ?? entry.summary),
+          capturedAt: asText(entry.capturedAt),
+          summaryId: asTextOrNull(entry.summaryId ?? entry.id),
+          visibleApp: asTextOrNull(entry.visibleApp),
+          frameSummary: asTextOrNull(entry.frameSummary ?? entry.summary),
+          usedInModel: entry.usedInModel !== false,
+          retained: entry.retained !== false,
+          rawImageShown: entry.rawImageShown === true,
+          selectionReason: asTextOrNull(entry.selectionReason),
+        })),
+        coverage: coverage ? { framesRecorded, framesAnalyzed } : null,
+        personId: asText(row.personId),
+        personName: asTextOrNull(row.personName),
+      };
+    }),
   };
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseAdminRecordHref, safeAdminRecordHref } from "./recordLinks";
+import { adminRecapLedgerHref, parseAdminRecordHref, safeAdminRecordHref } from "./recordLinks";
 import { adminCalendarDate } from "./labels";
 
 const person = "33333333-3333-4333-8333-333333333333";
@@ -8,6 +8,9 @@ describe("admin record links", () => {
   it("accepts only the exact same-app administration record shapes", () => {
     expect(safeAdminRecordHref("/work-os/admin/tasks?task=task-1"))
       .toBe("/work-os/admin/tasks?task=task-1");
+    expect(safeAdminRecordHref("/work-os/admin/tasks?view=recaps&recap=interval-1"))
+      .toBe("/work-os/admin/tasks?view=recaps&recap=interval-1");
+    expect(adminRecapLedgerHref("interval-1")).toBe("/work-os/admin/tasks?view=recaps&recap=interval-1");
     expect(safeAdminRecordHref("/work-os/admin/review?report=report-1"))
       .toBe("/work-os/admin/review?report=report-1");
     expect(safeAdminRecordHref(`/work-os/admin/people/${person}?recap=interval-1`))
@@ -27,6 +30,11 @@ describe("admin record links", () => {
       "data:text/html,<script>alert(1)</script>",
       "/work-os/admin/tasks?task=1&next=https://evil.test",
       "/work-os/admin/tasks?task=",
+      "/work-os/admin/tasks?view=recaps",
+      "/work-os/admin/tasks?view=recaps&recap=",
+      "/work-os/admin/tasks?view=tasks&recap=interval-1",
+      "/work-os/admin/tasks?view=recaps&recap=interval-1&task=task-1",
+      "/work-os/admin/tasks?recap=interval-1",
       "/work-os/admin/tasks?task=1#fragment",
       "/work-os/admin/people/../review?report=1",
       "/work-os/admin/people/%2e%2e/review?report=1",
@@ -65,6 +73,8 @@ describe("admin record links", () => {
       .toEqual({ section: "review", focus: { reportId: "report-1" } });
     expect(parseAdminRecordHref("/work-os/admin/tasks?task=task-1"))
       .toEqual({ section: "tasks", focus: { taskId: "task-1" } });
+    expect(parseAdminRecordHref("/work-os/admin/tasks?view=recaps&recap=interval-1"))
+      .toEqual({ section: "tasks", focus: { taskRecordView: "recaps", recapId: "interval-1" } });
     expect(parseAdminRecordHref("https://example.invalid/tasks?task=1")).toBe(null);
   });
 

@@ -232,7 +232,7 @@ export default function AdminInsightsPage() {
               href="/work-os/admin/tasks"
               className="mt-2 inline-flex items-center gap-1 text-[11.5px] font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)]"
             >
-              Open Tasks <ArrowRight size={12} aria-hidden />
+              Open Tasks &amp; Recaps <ArrowRight size={12} aria-hidden />
             </Link>
             <div className="mt-4">
               <SectionHeading icon={Gauge} title="Time worked" detail="Observed per day, split by teammate." />

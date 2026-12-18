@@ -1,8 +1,10 @@
-# Administration task record
+# Administration tasks and recaps
 
-**Use when:** Changing the organization task list, actions, dates, sort, counts, or task evidence indicator.
+**Use when:** Changing the organization task list, actions, dates, sort, counts,
+the activity-recap ledger, or its evidence detail panel.
 
-**Owns:** Admin task layout and the explicit admin-only effective-due-date rules.
+**Owns:** Admin task layout, the explicit admin-only effective-due-date rules,
+the Tasks & Recaps view switch, and the read-only recap ledger with deep links.
 
 **Requires:** [Shared foundations](../foundations.md); [Administration shell and shared contracts](shell.md) (read each once per task).
 
@@ -12,7 +14,50 @@
 - Changing drawer evidence: [Task drawers and completion evidence](../patterns/task-details.md).
 - Changing filters or menus: [Actions, forms, menus, and keyboard behavior](../patterns/controls.md).
 
-**Implementation starting points:** [TasksPage.tsx](../../../desktop/work-os-companion/src/admin/TasksPage.tsx), [TaskAttachmentIndicator.tsx](../../../desktop/work-os-companion/src/admin/TaskAttachmentIndicator.tsx).
+**Implementation starting points:** [TasksPage.tsx](../../../desktop/work-os-companion/src/admin/TasksPage.tsx), [RecapLedger.tsx](../../../desktop/work-os-companion/src/admin/RecapLedger.tsx), [TaskAttachmentIndicator.tsx](../../../desktop/work-os-companion/src/admin/TaskAttachmentIndicator.tsx), and the web peer [AdminRecaps.tsx](../../../src/modules/work-os/admin/AdminRecaps.tsx).
+
+## Tasks & Recaps views
+
+The administration destination is **Tasks & Recaps**. A quiet two-tab switch
+opens either the organization task record or the activity-recap ledger. The
+switch writes `?view=recaps` (plus `?recap=<id>` when a recap detail is open)
+to the URL; the task view keeps the page's existing search, filters, sorting,
+completion, creation, and detail actions. The Tasks tab stays the default when
+no recap query is present.
+
+## Recap ledger
+
+**Recaps** reads the bounded admin activity-interval record for the selected
+range (last 30 days by default, with last 7 days and today available), person,
+status, and search. It accumulates the 200-row pages so matching recaps in the
+selected range stay reachable. It shows ready recaps of every review state,
+grouped by the
+employee's local report day, newest day and newest work window first. Each row
+names the person, short state, window, headline, one line of detail, and its
+screenshot / GitHub / GoHighLevel counts; raw report ids and model scratch
+fields never appear. Status words stay short in the ledger — Confirmed,
+Corrected, Auto-approved, Approved by admin, Corrected by admin, Awaiting review
+— and the full provenance remains in the detail panel.
+
+Selecting a row opens a read-only detail panel beside the ledger on wide
+screens and as a slide-over on narrower layouts. It leads with the person,
+state, window, headline, detail, observed activity, flow, employee correction,
+and noted gaps, then keeps evidence behind plain disclosures: Screenshots,
+GitHub, GoHighLevel, and Provenance. Screenshot retention and usage are called
+out only when exceptional (`Not used in recap`, `Image expired`), coverage is
+one quiet line, provider activity keeps its Performed / Triggered relation and
+safe external link, and Provenance carries reviewed/generated times, coverage,
+payroll auto-approval, retention, and the context-not-completion note.
+Unnecessary section chrome is omitted. Previous/next and close controls are
+icon-only with accessible names; the panel closes on Escape and returns focus
+to its ledger row.
+
+Recap details are read-only and never add employee review or admin decision
+controls. A direct link resolves its one recap even when it sits outside the
+visible ledger range, so links from Otto always land on the named recap. The
+shared pure model in `packages/work-os-shared/src/admin-recap-ledger.ts` owns
+status words, filtering, evidence tallies, grouping, and day labels for both
+surfaces.
 
 ## Task record
 

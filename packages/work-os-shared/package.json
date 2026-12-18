@@ -19,6 +19,7 @@
     "./memory-review-cache": "./src/memory-review-cache.ts",
     "./calendar": "./src/calendar.ts",
     "./admin-task-model": "./src/admin-task-model.ts",
+    "./admin-recap-ledger": "./src/admin-recap-ledger.ts",
     "./schedule-validation": "./src/schedule-validation.ts",
     "./work-arrangement": "./src/work-arrangement.ts",
     "./payroll/contracts": "./src/payroll/contracts.ts",

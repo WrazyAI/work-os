@@ -90,7 +90,7 @@ const DESTINATIONS: Destination[] = [
 const ADMIN_DESTINATIONS: AdminDestination[] = [
   { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "people", label: "People", icon: Users },
-  { id: "tasks", label: "Tasks", icon: ListChecks },
+  { id: "tasks", label: "Tasks & Recaps", icon: ListChecks },
   { id: "review", label: "EOD Review", shortLabel: "EOD", icon: MessageSquareText },
   { id: "payroll", label: "Payroll", icon: BriefcaseBusiness },
   { id: "insights", label: "Insights", icon: Gauge },

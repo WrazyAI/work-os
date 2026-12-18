@@ -26,7 +26,7 @@ filters sit in one controls row. The drawer is where a mapping or role is set.
 Updates (ready interval recaps recorded today), Outcomes (tasks completed
 today), Evidence (today's evidence), and EOD (the day's report status, or a
 dash when no report exists). Updates opens Admin Otto on its Recaps tab,
-Outcomes opens Tasks filtered to the person in the Completed view, Evidence
+Outcomes opens Tasks & Recaps filtered to the person in the Completed view, Evidence
 opens Evidence filtered to the person, and EOD opens that day's report in EOD
 Review. Recent workdays is one row per day with that day's observed session
 time and recap count. Updates lists that day's recaps with `View all recaps`;

@@ -43,7 +43,12 @@ export function safeAdminRecordHref(value: unknown): string | null {
   }
   if (url.origin !== "https://work-os.invalid") return null;
   if (url.pathname === "/work-os/admin/tasks") {
-    if (!exactKeys(url.searchParams, ["task"]) || !singleParam(url.searchParams, "task")) return null;
+    const task = singleParam(url.searchParams, "task");
+    const taskLink = exactKeys(url.searchParams, ["task"]) && !!task;
+    const recap = singleParam(url.searchParams, "recap");
+    const recapLink = exactKeys(url.searchParams, ["view", "recap"])
+      && url.searchParams.get("view") === "recaps" && !!recap;
+    if (!taskLink && !recapLink) return null;
   } else if (url.pathname === "/work-os/admin/review") {
     if (!exactKeys(url.searchParams, ["report"]) || !singleParam(url.searchParams, "report")) return null;
   } else if (url.pathname.startsWith("/work-os/admin/people/")) {
@@ -67,6 +72,12 @@ export function safeAdminRecordHref(value: unknown): string | null {
   return `${url.pathname}${url.search}`;
 }
 
+/** The Tasks & Recaps ledger destination for one recap. The ledger owns the
+ * exact recap detail and its evidence; it never reuses the people drawer. */
+export function adminRecapLedgerHref(intervalId: string): string {
+  return `/work-os/admin/tasks?view=recaps&recap=${encodeURIComponent(intervalId)}`;
+}
+
 export type AdminRecordTarget = { section: AdminSection; focus: AdminSectionFocus };
 
 /** Split a validated record URL into the real administration destination. A
@@ -77,7 +88,10 @@ export function parseAdminRecordHref(value: unknown): AdminRecordTarget | null {
   if (!safe) return null;
   const url = new URL(safe, "https://work-os.invalid");
   if (url.pathname === "/work-os/admin/tasks") {
-    return { section: "tasks", focus: { taskId: singleParam(url.searchParams, "task") ?? undefined } };
+    const taskId = singleParam(url.searchParams, "task") ?? undefined;
+    if (taskId) return { section: "tasks", focus: { taskId } };
+    const recapId = singleParam(url.searchParams, "recap") ?? undefined;
+    return { section: "tasks", focus: { taskRecordView: "recaps", ...(recapId ? { recapId } : {}) } };
   }
   if (url.pathname === "/work-os/admin/review") {
     return { section: "review", focus: { reportId: singleParam(url.searchParams, "report") ?? undefined } };

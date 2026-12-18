@@ -36,6 +36,14 @@ most recent recap window first. Recaps are ordered by the recap's own work
 window, not by the order the employee approved them; identical windows break
 ties by latest arrival.
 
+**View in App.** Every recap card in the Recaps tab carries one additional
+footer action, `View in App`, with an external-link icon, beside `View recap`
+and `Listen`. It opens the Tasks & Recaps ledger at that exact recap
+(`/work-os/admin/tasks?view=recaps&recap=<id>`), closes the Admin Otto sheet,
+focuses the main window, and shows the recap's evidence panel. The floating
+companion uses the same validated record-navigation path; it never reopens
+Admin Otto's recap reader or a person drawer for this destination.
+
 **Reviewed-recap employee filter.** The Recaps tab places one employee filter
 beside Refresh. Inactive, it opens a detached single-choice menu of the
 employees represented in the loaded inbox, with each row's recap count; the

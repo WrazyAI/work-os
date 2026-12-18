@@ -27,7 +27,7 @@ and Sources.
 **Evidence**. Each is the seven-workday total, a fourteen-workday sparkline
 whose midpoint rule separates the two weeks, the change against the prior seven
 (never a drop against zero), and the per-day mean. Every control opens its
-destination: Outcomes opens Tasks, Updates opens People, Recaps opens Admin Otto
+destination: Outcomes opens Tasks & Recaps, Updates opens People, Recaps opens Admin Otto
 recaps, and Evidence opens Evidence. The values are counts, never a score.
 
 **Daily shape.** One trend with a four-way measure switch (Outcomes, Updates,

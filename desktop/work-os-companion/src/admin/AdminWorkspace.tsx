@@ -29,7 +29,7 @@ import "./admin.css";
 export const ADMIN_SECTIONS: Record<AdminSection, { title: string }> = {
   overview: { title: "Overview" },
   people: { title: "People" },
-  tasks: { title: "Tasks" },
+  tasks: { title: "Tasks & Recaps" },
   review: { title: "EOD Review" },
   payroll: { title: "Payroll" },
   insights: { title: "Insights" },
@@ -115,6 +115,13 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
   const [settingsQuery, setSettingsQuery] = useState("");
+  // A fresh navigation focus remounts Tasks & Recaps even when it repeats the
+  // same recap target, so Otto's View in App cannot inherit a locally
+  // switched tab or another selected recap.
+  const [taskFocusNavigation, setTaskFocusNavigation] = useState({ focus, revision: 0 });
+  if (taskFocusNavigation.focus !== focus) {
+    setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
+  }
   const lastNonSettingsSection = useRef<AdminSection>("overview");
   useEffect(() => {
     if (section !== "settings") lastNonSettingsSection.current = section;
@@ -190,13 +197,15 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
           onOpenRecaps={onOpenRecaps}
         />
       : section === "tasks"
-        ? taskPreview?.page ?? <TasksPage
-            key={`tasks-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}`}
+        ? (taskPreview?.page ?? <TasksPage
+            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
             initialTaskId={focus.taskId}
             initialPersonId={focus.personId}
             initialFilter={focus.taskView}
+            initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
+            initialRecapView={focus.taskRecordView === "recaps"}
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}
-          />
+          />)
         : section === "review"
           ? <ReviewPage
               key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}`}

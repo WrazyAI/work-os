@@ -27,7 +27,7 @@ import { createAdminOttoEntryController, type AdminOttoEntryController, type Adm
 import { AdminRecapView, useReducedMotion, type AdminRecapPlayback } from "./AdminRecapView";
 import { RecapPrompter } from "../RecapPrompter";
 import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
-import { safeAdminRecordHref } from "./recordLinks";
+import { adminRecapLedgerHref, safeAdminRecordHref } from "./recordLinks";
 import { AdminAttentionCard } from "./AdminAttentionCard";
 import type { AdminAttentionItem } from "./attention";
 
@@ -882,6 +882,7 @@ export function AdminOttoChat({
                 scope={scope}
                 onOpenRecap={openRecap}
                 onListen={onListen}
+                onViewInApp={(recap) => onOpenRecord(adminRecapLedgerHref(recap.intervalId))}
                 transport={transport?.inbox}
                 initialPage={initialInbox}
                 previewOnly={previewOnly}

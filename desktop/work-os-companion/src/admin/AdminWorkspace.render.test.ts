@@ -129,7 +129,7 @@ describe("administration rail pending counts", () => {
         },
       },
     });
-    expect(markup).toContain('aria-label="Tasks, 5 tasks overdue"');
+    expect(markup).toContain('aria-label="Tasks &amp; Recaps, 5 tasks overdue"');
     expect(markup).toContain('aria-label="EOD Review, 2 EOD reports awaiting review"');
   });
 });

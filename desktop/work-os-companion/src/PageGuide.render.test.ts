@@ -94,7 +94,7 @@ describe("page guide modal", () => {
         onClose: () => undefined,
         onDisableAutoOpen: () => undefined,
       }));
-      expect(markup).toContain(PAGE_GUIDES[view].title);
+      expect(markup).toContain(PAGE_GUIDES[view].title.replace(/&/g, "&amp;"));
       expect(markup).toContain(`data-guide-view="${view}"`);
       expect(markup).toContain(`src="${guideFilmsFor(view)[0]!.file}"`);
       expect(markup).not.toContain("guide-film is-missing");
@@ -128,7 +128,7 @@ describe("the workspace tour", () => {
     expect(markup).toContain('class="guide-screen"');
     expect((markup.match(/class="guide-tour-rail"/g) ?? []).length).toBe(1);
     // Every stop is named in the rail, in the workspace's own order.
-    for (const title of ["Overview", "People", "Tasks", "EOD Review", "Insights", "Evidence", "Settings"]) {
+    for (const title of ["Overview", "People", "Tasks &amp; Recaps", "EOD Review", "Insights", "Evidence", "Settings"]) {
       expect(markup).toContain(`>${title}</button>`);
     }
     expect(markup).toContain("<video");

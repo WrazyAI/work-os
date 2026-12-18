@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Admins can switch between Tasks and Recaps, review recap evidence, and open Otto recaps in the app.
+
 ## 0.5.69 — 2026-12-16
 
 - Insights shows how many tasks you finished, how many were on time, and how results compare with the previous period. Select a day to see its records.
