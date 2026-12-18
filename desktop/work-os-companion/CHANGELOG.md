@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Admins can switch between Tasks and Recaps, review recap evidence, and open Otto recaps in the app.
+- Admin pages now call finished work Completed tasks, show Check-ins and Recaps clearly, and count every completion on the right local day.
 
 ## 0.5.69 — 2026-12-16
 

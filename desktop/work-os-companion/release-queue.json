@@ -1001,6 +1001,13 @@
       "summary": "Admins can switch between Tasks and Recaps, review recap evidence, and open Otto recaps in the app.",
       "verification": "PR #335: Work OS typecheck and full suite 1,865 tests passed (1,849 passed, 16 skipped, 0 failed); desktop tsc, production build, and full Vitest 281 files / 2,395 tests passed; CI passed; rendered web and desktop wide/narrow checks covered recap detail, deep links, and reopening Otto View in App.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-completed-tasks-checkins-and-recaps",
+      "type": "fix",
+      "summary": "Administration now calls finished work Completed tasks, labels logged updates Check-ins and shows Recaps, and counts completions from every source on the right local day.",
+      "verification": "PRs #337 and #338 merged in 752fd30d; Work OS typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed; desktop tsc and production build passed; desktop Vitest 293 files / 2,449 tests passed; rendered ?preview-admin checks 12/12 at 1440 and 390 across overview triage, people directory, task queue, EOD reader, payroll ledger and insights pulse; migration 0094 applied to production Neon and Agent OS PR #135 merged (46737c26).",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
