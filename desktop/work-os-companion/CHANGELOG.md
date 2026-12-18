@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.71 — 2026-12-18
+
 - Next-step suggestions after a recap are cleaner and easier to scan, with a list icon instead of the sparkle.
 
 ## 0.5.70 — 2026-12-18

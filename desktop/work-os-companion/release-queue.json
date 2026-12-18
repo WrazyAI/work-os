@@ -1033,10 +1033,10 @@
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.70",
-    "updateId": "admin-completed-tasks-checkins-and-recaps",
+    "version": "0.5.71",
+    "updateId": "recap-next-steps-popup-clarity",
     "approvedBy": "operator",
-    "reason": "Operator requested an immediate Nightly build to test the merged admin redesign and completion updates.",
+    "reason": "Operator requested shipping the recap next-steps popup fix as a new release and promoting it to Stable.",
     "approvedAt": "2026-12-18"
   }
 }
