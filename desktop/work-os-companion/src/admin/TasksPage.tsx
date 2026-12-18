@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Activity, Archive, ArrowDown, ArrowUp, CalendarDays, Check, ChevronsUpDown, Clock3, ListChecks, Pencil, Plus, Search, Trash2, UserRound } from "lucide-react";
 import { apiRequestBlob } from "../api";
@@ -40,6 +40,7 @@ import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, CheckField, Drawer, Notice, Pill, Segmented, SelectField, TextField } from "./ui";
 import { TaskDetailSkeleton, TaskListSkeleton } from "../LoadingUi";
 import RecapLedger from "./RecapLedger";
+import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
 
 type TaskFilter = "open" | "completed" | "all";
 
@@ -361,7 +362,9 @@ async function loadTaskEvidenceFile(evidence: TaskEvidenceRecord) {
 export default function TasksPage({ initialTaskId, initialPersonId, initialFilter, initialRecapId, initialRecapView = false, onOpenEvidence }: { initialTaskId?: string; initialPersonId?: string; initialFilter?: TaskFilter; initialRecapId?: string | null; initialRecapView?: boolean; onOpenEvidence?: (personId: string) => void } = {}) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
-  const [view, setView] = useState<"tasks" | "recaps">(initialRecapView || initialRecapId ? "recaps" : "tasks");
+  const recordView = useTaskRecordView(initialRecapView || initialRecapId ? "recaps" : "tasks");
+  const view = recordView.view;
+  const previousView = useRef(view);
   const downloadTaskEvidence = async (evidence: TaskEvidenceRecord) => {
     try {
       const blob = await loadTaskEvidenceFile(evidence);
@@ -390,6 +393,16 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
   const [editForm, setEditForm] = useState<AdminTaskEditForm>({ name: "", description: "", dueDate: "", priority: "", assignee: "" });
   const [assigneeDraft, setAssigneeDraft] = useState<{ taskId: string; ids: string[] } | null>(null);
   const [confirm, setConfirm] = useState<{ task: AdminTaskRow; mode: "archive" | "delete" } | null>(null);
+
+  useEffect(() => {
+    if (previousView.current === view) return;
+    previousView.current = view;
+    setSelectedId(null);
+    setCreateOpen(false);
+    setEditTask(null);
+    setConfirm(null);
+    setMenuTaskId(null);
+  }, [view]);
 
   const people = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, select: normalizePeople, staleTime: ADMIN_STALE_MS });
   const projects = useQuery({ queryKey: adminKeys.projects(), queryFn: fetchProjects, select: normalizeProjects, staleTime: ADMIN_STALE_MS });
@@ -620,31 +633,12 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
     setEditTask(null);
     setConfirm(null);
     setMenuTaskId(null);
-    setView(next);
+    recordView.setView(next);
   };
 
   return (
     <div className="admin-grid">
-      <div className="admin-record-views" role="tablist" aria-label="Tasks and recaps view">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "tasks"}
-          className={view === "tasks" ? "is-active" : undefined}
-          onClick={() => changeView("tasks")}
-        >
-          <ListChecks size={15} aria-hidden /> Tasks
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={view === "recaps"}
-          className={view === "recaps" ? "is-active" : undefined}
-          onClick={() => changeView("recaps")}
-        >
-          <Activity size={15} aria-hidden /> Recaps
-        </button>
-      </div>
+      {recordView.shared ? null : <TaskRecordViewSwitch view={view} onChange={changeView} />}
       {view === "recaps" ? (
         <RecapLedger initialRecapId={initialRecapId} />
       ) : (
@@ -818,7 +812,7 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
       )}
 
       <Drawer
-        open={!!selectedId}
+        open={!!selectedId && view === "tasks"}
         onClose={() => { setSelectedId(null); setAssigneeDraft(null); }}
         title={detail.data?.task ? String(detail.data.task.title ?? detail.data.task.name ?? "Task") : "Task"}
         subtitle={detail.data?.task?.project?.name ? String(detail.data.task.project.name) : undefined}

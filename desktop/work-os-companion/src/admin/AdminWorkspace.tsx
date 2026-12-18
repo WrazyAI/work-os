@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
@@ -21,6 +21,7 @@ import { SettingsSidebar } from "../SettingsSidebar";
 import { filterSettingsPages } from "../settingsNavigation";
 import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
+import { TaskRecordViewProvider, TaskRecordViewSwitch, taskRecordViewFits, type TaskRecordView } from "./TaskRecordView";
 import type { GuideView } from "../guideState";
 import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import "../insight-dashboard.css";
@@ -38,6 +39,10 @@ export const ADMIN_SECTIONS: Record<AdminSection, { title: string }> = {
 };
 
 type Focus = AdminSectionFocus;
+
+function taskRecordViewFromFocus(focus: AdminSectionFocus): TaskRecordView {
+  return focus.taskRecordView === "recaps" || focus.recapId ? "recaps" : "tasks";
+}
 
 /** The masthead bell's data and row actions, owned by the shell exactly as the
  * employee masthead owns them (see `NotificationsBell`): the app wires the
@@ -119,9 +124,15 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
   // same recap target, so Otto's View in App cannot inherit a locally
   // switched tab or another selected recap.
   const [taskFocusNavigation, setTaskFocusNavigation] = useState({ focus, revision: 0 });
+  const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(() => taskRecordViewFromFocus(focus));
   if (taskFocusNavigation.focus !== focus) {
     setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
+    setTaskRecordView(taskRecordViewFromFocus(focus));
   }
+  const mastheadCopyRef = useRef<HTMLDivElement>(null);
+  const mastheadTitleRowRef = useRef<HTMLDivElement>(null);
+  const taskViewProbeRef = useRef<HTMLSpanElement>(null);
+  const [taskViewStacked, setTaskViewStacked] = useState(false);
   const lastNonSettingsSection = useRef<AdminSection>("overview");
   useEffect(() => {
     if (section !== "settings") lastNonSettingsSection.current = section;
@@ -183,6 +194,50 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
    * page refresh (design.md §16.1). */
   const fetching = useIsFetching({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey) });
 
+  useLayoutEffect(() => {
+    if (section !== "tasks" || session.role !== "admin") {
+      setTaskViewStacked(false);
+      return undefined;
+    }
+    let cancelled = false;
+    const measure = () => {
+      if (cancelled) return;
+      const copy = mastheadCopyRef.current;
+      const row = mastheadTitleRowRef.current;
+      const probe = taskViewProbeRef.current?.firstElementChild as HTMLElement | null;
+      if (!copy || !row || !probe) return;
+      const style = window.getComputedStyle(row);
+      const gap = Number.parseFloat(style.columnGap || style.gap) || 10;
+      const core = Array.from(row.children)
+        .filter((child) => !(child as HTMLElement).hasAttribute("data-task-record-switch"));
+      const coreWidth = core.reduce((total, child) => total + child.getBoundingClientRect().width, 0)
+        + Math.max(0, core.length - 1) * gap;
+      const fits = taskRecordViewFits({
+        availableWidth: copy.getBoundingClientRect().width,
+        coreWidth,
+        gap,
+        switchWidth: probe.getBoundingClientRect().width,
+      });
+      setTaskViewStacked((current) => current === !fits ? current : !fits);
+    };
+    measure();
+    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
+    if (observer) {
+      for (const target of [mastheadCopyRef.current, taskViewProbeRef.current]) {
+        if (target) observer.observe(target);
+      }
+    }
+    window.addEventListener("resize", measure);
+    if (typeof document !== "undefined" && "fonts" in document) {
+      void document.fonts.ready.then(measure).catch(() => undefined);
+    }
+    return () => {
+      cancelled = true;
+      observer?.disconnect();
+      window.removeEventListener("resize", measure);
+    };
+  }, [section, session.role, meta.title, guideView]);
+
   const content = section === "overview"
     ? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />
     : section === "people"
@@ -239,7 +294,8 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
                 : <SettingsPage personalSettings={personalSettings} />;
 
   return (
-    <div className="workspace admin-workspace">
+    <TaskRecordViewProvider view={taskRecordView} onChange={setTaskRecordView}>
+      <div className="workspace admin-workspace">
       <a className="skip-link" href="#work-os-main">Skip to content</a>
       {section === "settings" && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
         active={activeSettingsPage}
@@ -268,8 +324,8 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
       />}
       <div className="stage admin-stage">
         <header className="masthead admin-masthead">
-          <div className="admin-masthead-copy">
-            <div className="masthead-title-row">
+          <div className="admin-masthead-copy" ref={mastheadCopyRef}>
+            <div className="masthead-title-row" ref={mastheadTitleRowRef}>
               <h1>{meta.title}</h1>
               {session.role === "admin" && guideView && onOpenGuide ? (
                 <button
@@ -282,7 +338,15 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
                   <CircleHelp size={14} aria-hidden />
                 </button>
               ) : null}
+              {session.role === "admin" && section === "tasks" && !taskViewStacked ? (
+                <TaskRecordViewSwitch view={taskRecordView} onChange={setTaskRecordView} />
+              ) : null}
             </div>
+            {session.role === "admin" && section === "tasks" ? (
+              <span ref={taskViewProbeRef} className="admin-record-view-probe" aria-hidden="true">
+                <TaskRecordViewSwitch view="tasks" onChange={() => undefined} measurement />
+              </span>
+            ) : null}
           </div>
           <div className="mast-actions">
             {section === "people" && concernSummary ? (
@@ -335,6 +399,11 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
         <div id="work-os-main" className="skip-target" tabIndex={-1} />
         <main className="page admin-page">
           {ottoNotice ? <Notice tone="warn">{ottoNotice}</Notice> : null}
+          {session.role === "admin" && section === "tasks" && taskViewStacked ? (
+            <div className="admin-record-views-fallback">
+              <TaskRecordViewSwitch view={taskRecordView} onChange={setTaskRecordView} iconOnly />
+            </div>
+          ) : null}
           {session.role === "admin" ? (
             content
           ) : (
@@ -345,5 +414,6 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
         </main>
       </div>
     </div>
+    </TaskRecordViewProvider>
   );
 }

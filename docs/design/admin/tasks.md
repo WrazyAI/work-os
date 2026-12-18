@@ -19,11 +19,14 @@ the Tasks & Recaps view switch, and the read-only recap ledger with deep links.
 ## Tasks & Recaps views
 
 The administration destination is **Tasks & Recaps**. A quiet two-tab switch
-opens either the organization task record or the activity-recap ledger. The
-switch writes `?view=recaps` (plus `?recap=<id>` when a recap detail is open)
-to the URL; the task view keeps the page's existing search, filters, sorting,
-completion, creation, and detail actions. The Tasks tab stays the default when
-no recap query is present.
+opens either the organization task record or the activity-recap ledger. It
+sits in the masthead title row while there is room for its labels. When the
+title row runs out of horizontal space it returns to the top of the page
+content as an icon-only control; its accessible names and titles stay
+intact. The switch writes `?view=recaps` (plus `?recap=<id>` when a recap
+detail is open) to the URL; the task view keeps the page's existing search,
+filters, sorting, completion, creation, and detail actions. The Tasks tab
+stays the default when no recap query is present.
 
 ## Recap ledger
 

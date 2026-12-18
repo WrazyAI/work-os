@@ -316,6 +316,7 @@ export default function AdminPreview() {
         taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
           key={taskNavigation} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? (taskNavigation ? null : params.get("task"))}
           initialView={focus.taskView ?? (taskNavigation ? null : params.get("view"))} initialPerson={focus.personId}
+          initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
           openEvidence={personId => { setSection("evidence"); setFocus({ personId, evidenceSource: "ghl" }); }}
         /> } : undefined}
         session={PREVIEW_SESSION}

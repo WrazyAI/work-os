@@ -18,9 +18,13 @@ Use self-hosted product type, ink on paper, quiet dividers and the existing erro
 
 Inspect both themes at desktop and phone widths, with loading, sparse, empty and error states. Verify filters, pagination, date semantics, file access and keyboard return. This development-only review leaves the documented production comparison-day gap unchanged.
 
+## Tasks & Recaps
+
+The review path now shares the Tasks / Recaps switch with the production page. It sits beside the **Tasks & Recaps** title while the masthead has room for the labeled control. When the title row runs out of horizontal space, it returns above the page content and becomes icon-only with accessible names. Selecting **Recaps** opens the same read-only recap ledger and evidence panel (`&view=recaps`, optionally `&recap=<id>`); the task queue, panel and preview fixtures above stay intact.
+
 ## Review path
 
-Start `npm --prefix desktop/work-os-companion run dev -- --port 5296 --host 127.0.0.1 --strictPort`. Compare [the existing record](http://127.0.0.1:5296/?preview-admin&section=tasks) and [the prototype](http://127.0.0.1:5296/?preview-admin&section=tasks&queue). Append `&task=t-1` for the example with evidence, `&task=new` for a draft, `&view=overdue` to inspect deadlines or `&theme=dark` to review contrast. The state parameter accepts empty, sparse, loading, error and large. Refresh leaves loading. Retry restores the sample after an error.
+Start `npm --prefix desktop/work-os-companion run dev -- --port 5296 --host 127.0.0.1 --strictPort`. Compare [the existing record](http://127.0.0.1:5296/?preview-admin&section=tasks) and [the prototype](http://127.0.0.1:5296/?preview-admin&section=tasks&queue). Append `&task=t-1` for the example with evidence, `&task=new` for a draft, `&view=overdue` to inspect deadlines or `&theme=dark` to review contrast. Append `&view=recaps` or `&recap=<id>` to inspect the recap ledger and detail from the same masthead. The state parameter accepts empty, sparse, loading, error and large. Refresh leaves loading. Retry restores the sample after an error.
 
 At 390px the ten open tasks now occupy 1,608px. The list uses the whole available width for the title, paired dates and assignee. Desktop keeps all five sortable headers. The preview reorganizes completion into the existing capability-driven menu and the drawer. Subtasks, attachment previews and downloads work with local data. Drafts, assignment changes and lifecycle actions stop before a write. Refresh preserves the active view, sorting, loaded pages and filters. There is no persistence.
 

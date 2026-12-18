@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, X } from "lucide-react";
 import { EllipsisMenu } from "../taskSurfaces";
@@ -13,15 +13,18 @@ import { AdminTaskMenuItems, adminTaskStatusRecord, nextTaskSort, TASK_SORT_COLU
 import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { previewRows, queueRows, views, type TaskView } from "./taskPreviewModel";
 import { TaskPanel, type Panel } from "./TaskPanel";
+import RecapLedger from "./RecapLedger";
+import { useTaskRecordView } from "./TaskRecordView";
 import "./task-preview.css";
 
 type Props = {
   state: string | null; initialId: string | null; initialView: string | null;
-  initialPerson?: string; retry: () => void; openEvidence: (person: string) => void;
+  initialPerson?: string; initialRecapId?: string | null; retry: () => void; openEvidence: (person: string) => void;
 };
 
-export function TaskPreview({ state, initialId, initialView, initialPerson, retry, openEvidence }: Props) {
+export function TaskPreview({ state, initialId, initialView, initialPerson, initialRecapId = null, retry, openEvidence }: Props) {
   const client = useQueryClient();
+  const recordView = useTaskRecordView("tasks");
   const today = todayIso();
   const roster = normalizePeople(client.getQueryData(adminKeys.people())).people;
   const projects = normalizeProjects(client.getQueryData(adminKeys.projects())).projects;
@@ -36,12 +39,16 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, retr
   const [menu, setMenu] = useState<string>();
   const pointer = useRef(false);
   const [panel, setPanel] = useState<(Panel & { pointer?: boolean }) | null>(initialId ? { mode: initialId === "new" ? "Add task" : "Details", id: initialId } : null);
+  useEffect(() => {
+    if (recordView.view === "recaps") setPanel(null);
+  }, [recordView.view]);
   const { groups, rows, more, recorded } = queueRows(tasks, today, { view, person, project, search, limit, sort });
   const defaults = groups.Overdue.length - recorded;
   const filtering = !!(search || person || project);
   function clear() {
     setSearch(""); setPerson(""); setProject(""); setLimit(100);
   }
+  if (recordView.view === "recaps") return <div className="tq tq-recaps"><RecapLedger initialRecapId={initialRecapId} /></div>;
   if (state === "loading") return <TaskListSkeleton />;
   if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
   return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
