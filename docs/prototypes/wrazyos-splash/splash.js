@@ -139,7 +139,6 @@
     scene.style.setProperty("--mx", nx.toFixed(3));
     scene.style.setProperty("--my", ny.toFixed(3));
   }, { passive: true });
-  window.addEventListener("pointerdown", () => { cursorState.tx = cursorState.tx; }, { passive: true });
   document.addEventListener("pointerleave", () => { cursor.style.opacity = "0"; });
   document.addEventListener("pointerenter", () => { cursor.style.opacity = "1"; });
 
@@ -670,11 +669,11 @@
       scene.classList.add("is-exiting");
       splash.classList.add("is-exiting");
       const n = cards.length;
-      let nearest = ((Math.round(deck.pos) % n) + n) % n;
+      let nearest = 0;
       let best = Infinity;
       cards.forEach((card, i) => {
-        const d = Math.abs((((i - deck.pos) % n + n) % n) - (n / 2 > 0 ? 0 : 0));
-        const cyclic = Math.min(((i - deck.pos) % n + n) % n, n - (((i - deck.pos) % n + n) % n));
+        const raw = ((i - deck.pos) % n + n) % n;
+        const cyclic = Math.min(raw, n - raw);
         if (cyclic < best) { best = cyclic; nearest = i; }
       });
       const centerCard = cards[nearest] || cards[0];
@@ -847,9 +846,7 @@
     const canvas = $("#liquid-canvas", scene);
     if (canvas) scene.classList.toggle("no-webgl", false);
 
-    let skip = () => finishScene(target);
-    if (!options.instant) skip = SCENE_STARTERS[target](scene, run) || skip;
-    scene._skip = skip;
+    if (!options.instant) SCENE_STARTERS[target](scene, run);
     if (options.instant) finishScene(target);
     try {
       const url = new URL(window.location.href);
