@@ -216,7 +216,8 @@ export default function AdminWorkspace({ taskPreview, session, notifications, pr
         availableWidth: copy.getBoundingClientRect().width,
         coreWidth,
         gap,
-        switchWidth: probe.getBoundingClientRect().width,
+        switchWidth: probe.getBoundingClientRect().width
+          + (Number.parseFloat(window.getComputedStyle(probe).marginLeft) || 0),
       });
       setTaskViewStacked((current) => current === !fits ? current : !fits);
     };

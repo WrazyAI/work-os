@@ -3,22 +3,30 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
+  height: 34px;
   width: fit-content;
   max-width: 100%;
-  padding: 4px;
+  padding: 2px;
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--paper);
+}
+
+/* Keep the switch off the title; the same spacing is measured in the hidden
+   probe so the fit check stays exact when deciding to fall back. */
+.masthead-title-row > .admin-record-views,
+.admin-record-view-probe > .admin-record-views {
+  margin-left: 10px;
 }
 
 .admin-record-views button {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  height: 36px;
-  padding: 0 13px;
+  gap: 6px;
+  height: 28px;
+  padding: 0 11px;
   border: 0;
-  border-radius: 9px;
+  border-radius: 8px;
   background: transparent;
   color: var(--muted);
   font: 640 12px/1 Manrope, Inter, sans-serif;
@@ -43,7 +51,7 @@
 }
 
 .admin-record-views.is-icon-only button {
-  width: 38px;
+  width: 28px;
   padding: 0;
   justify-content: center;
   gap: 0;
@@ -69,17 +77,6 @@
   display: inline-flex;
   justify-self: start;
   margin-bottom: -6px;
-}
-
-@media (max-width: 760px) {
-  .admin-record-views button {
-    min-height: 40px;
-  }
-
-  .admin-record-views.is-icon-only button {
-    width: 40px;
-    height: 40px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

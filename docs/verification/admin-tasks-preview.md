@@ -20,7 +20,7 @@ Inspect both themes at desktop and phone widths, with loading, sparse, empty and
 
 ## Tasks & Recaps
 
-The review path now shares the Tasks / Recaps switch with the production page. It sits beside the **Tasks & Recaps** title while the masthead has room for the labeled control. When the title row runs out of horizontal space, it returns above the page content and becomes icon-only with accessible names. Selecting **Recaps** opens the same read-only recap ledger and evidence panel (`&view=recaps`, optionally `&recap=<id>`); the task queue, panel and preview fixtures above stay intact.
+The review path now shares the Tasks / Recaps switch with the production page. It sits beside the **Tasks & Recaps** title while the masthead has room for the labeled control, matching the 34px masthead action controls with a clear gap after the title. When the title row runs out of horizontal space, it returns above the page content and becomes icon-only with accessible names. Selecting **Recaps** opens the same read-only recap ledger and evidence panel (`&view=recaps`, optionally `&recap=<id>`); the task queue, panel and preview fixtures above stay intact.
 
 ## Review path
 
