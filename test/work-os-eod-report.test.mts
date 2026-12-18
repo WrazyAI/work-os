@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { buildEodOutcomeLead, buildEodReportMarkdown, rankEodCompleted, type EodReportFacts } from "../src/lib/work-os-eod-report";
+import { buildEodSummary, buildEodOutcomeLead, buildEodReportMarkdown, rankEodCompleted, type EodReportFacts } from "../src/lib/work-os-eod-report";
 import { eodSectionIconKind, parseEodInline, parseEodMarkdown, splitEodNoteRow, splitEodRecapRow, splitEodTaskRow } from "../src/modules/work-os/eod-document";
 import { eodSnippet } from "../src/modules/work-os/admin/eod";
 import { buildEodFactBlock, preservesEodStructure, splitEodBrief } from "../src/lib/aiEod";
@@ -441,4 +441,21 @@ test("deterministic evidence lines keep their neutral summary", () => {
     "- Worktivity screenshot context — A browser window shows the settlement dashboard.",
     "- Completed Nifty task",
   ]);
+});
+
+test("two completed tasks with a shared title count twice but appear once", () => {
+  const summary = buildEodSummary({ ...facts, completed: [
+    { ...completed[2], id: "shared-a" },
+    { ...completed[2], id: "shared-b" },
+  ] });
+  assert.match(summary, /^Completed 2 tasks/);
+  assert.equal(summary.match(/companion approvals and controls/gi)?.length, 1);
+});
+
+test("provider activity with personal completions never claims no tasks were completed", () => {
+  const summary = buildEodSummary({ ...facts, completed: [
+    { ...completed[2], title: "Review the queue", project: "Personal" },
+  ] });
+  assert.match(summary, /On GitHub/);
+  assert.doesNotMatch(summary, /No completed tasks|Review the queue/);
 });

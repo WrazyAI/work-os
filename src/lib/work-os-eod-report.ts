@@ -400,7 +400,7 @@ export function eodOutcomeCounts(facts: EodReportFacts): EodOutcomeCounts {
   const ghl = facts.ghl ? eodGhlOutcomeCounts(facts.ghl) : null;
 
   return {
-    workOutcomes: deliverables.length,
+    workOutcomes: deliverables.reduce((total, item) => total + item.count, 0),
     projects,
     github: hasGithub ? github : null,
     ghl,
@@ -484,7 +484,6 @@ export function buildEodOutcomeLead(counts: EodOutcomeCounts): string | null {
 export function buildEodSummary(facts: EodReportFacts): string {
   const deliverables = rankEodCompleted(facts);
   const completed = facts.completed.length;
-  const workCount = deliverables.length;
   const top = deliverables.slice(0, 3).map((item) => shortTitle(toCompletedOutcome(item.title)));
   const lead = buildEodOutcomeLead(eodOutcomeCounts(facts));
   const progress = eodProgressRecaps(facts, 1)[0];
@@ -496,7 +495,7 @@ export function buildEodSummary(facts: EodReportFacts): string {
     return `No work deliverables were recorded today; the full record lists ${completed} completed task${completed === 1 ? "" : "s"}.`;
   }
   const named = top.length ? `Tasks completed: ${listPhrase(top)}.` : "";
-  const noTask = workCount ? "" : "No completed tasks were recorded.";
+  const noTask = completed ? "" : "No completed tasks were recorded.";
   return [lead, named, noTask, progressLine].filter(Boolean).join(" ");
 }
 

@@ -567,7 +567,7 @@ function installFetchStub() {
       if (view === "day") return respond({ tasks, totalCount: filtered.length, counts, workspace: workspace(params.get("date") || TODAY, "Ship the outstanding EOD flow."), cursor: { next: nextCursor }, nextCursor });
       return respond({ tasks, totalCount: filtered.length, counts, cursor: { next: nextCursor }, nextCursor });
     }
-    if (url.includes("/api/work-os/me/insights/synthesize")) return respond({ synthesis: "The range completed six tasks and carried three items forward.\n\nPlan reliability stayed steady, and the intake queue moved on three of the recorded days.", mode: "ai" });
+    if (url.includes("/api/work-os/me/insights/synthesize")) return respond({ synthesis: `You completed ${insightsFixture.totals.tasksCompleted} tasks and carried ${insightsFixture.totals.carried} items forward.\n\nPlan reliability stayed steady, and the intake queue moved on three of the recorded days.`, mode: "ai" });
     if (url.includes("/api/work-os/me/insights")) return respond(insightsFixture);
     if (url.includes("/api/work-os/attendance/observe")) return respond({ changed: false });
     return respond({});
