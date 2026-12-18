@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
+
 ## 0.5.71 — 2026-12-18
 
 - Next-step suggestions after a recap are cleaner and easier to scan, with a list icon instead of the sparkle.

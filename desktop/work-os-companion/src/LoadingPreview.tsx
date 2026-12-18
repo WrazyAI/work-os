@@ -1,23 +1,23 @@
 import { useEffect, useState } from "react";
 import { ConnectScreen, LoadingScreen } from "./App";
-import { BootOverlay, BOOT_STAGE_COPY, FirstLightSurface, useBootRise } from "./BootHandoff";
+import { BootOverlay, BOOT_STAGE_COPY } from "./BootHandoff";
+import { PaperTrail } from "./PaperTrail";
 import type { BootSurface } from "./bootSurface";
 import { vaultFailureFrom } from "./vaultGate";
 
-/** A repeating loading → content loop so the Morning Rise handoff is watchable
+/** A repeating loading → content loop so the Paper Trail handoff is watchable
  * without a packaged app. The stand-in panel is an obvious wireframe, not the
  * workspace itself. */
 function HandoffPreview() {
   const [mode, setMode] = useState<"loading" | "content">("loading");
   const surface: BootSurface = mode === "loading" ? "data_loading" : "workspace";
-  const rise = useBootRise(surface);
   useEffect(() => {
     const interval = setInterval(() => setMode((current) => current === "loading" ? "content" : "loading"), 2200);
     return () => clearInterval(interval);
   }, []);
   return <BootOverlay surface={surface}>
     <div
-      className={`workspace${rise ? " boot-rise" : ""}`}
+      className="workspace"
       style={{ position: "fixed", inset: 0, display: "grid", gridTemplateColumns: "16% 1fr", background: "#eef1eb", overflow: "hidden" }}
     >
       <aside style={{ background: "#e3e7de", display: "flex", flexDirection: "column", alignItems: "center", paddingTop: "11%", gap: "9%" }} aria-hidden="true">
@@ -92,5 +92,5 @@ export default function LoadingPreview() {
   if (state === "failed") {
     return <LoadingScreen failed retry={() => undefined} onDebug={() => undefined} onOffline={() => undefined} />;
   }
-  return <FirstLightSurface stage={BOOT_STAGE_COPY.data_loading} />;
+  return <PaperTrail stage={BOOT_STAGE_COPY.data_loading} />;
 }

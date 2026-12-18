@@ -174,15 +174,15 @@ assert.match(onboarding, /\[aria-invalid="true"\], \[data-invalid="true"\]/);
 assert.doesNotMatch(onboarding, /Saved · revision/);
 // The panel masthead is a label only; session controls live on the stage once.
 assert.match(onboarding, /<header><span>Workspace setup<\/span><\/header>/);
-assert.match(boot, /agent="working" workday="active"/);
+assert.match(boot, /<PaperTrail/);
 assert.match(app, /agent="blocked" workday="active"/);
 assert.match(boot, /Opening this device’s saved session/);
-assert.match(boot, /Getting your day ready/);
+assert.match(read("src/PaperTrail.tsx"), /WrazyOS/);
 // The boot seam: one persistent overlay over the landing surface, the hold
-// decided by bootSurface, and the handoff rise wired only onto the workspace.
+// decided by bootSurface, and content mounted immediately on readiness.
 assert.match(app, /const landing = bootSurface\(\{/);
 assert.match(app, /<BootOverlay/);
-assert.match(app, /boot-rise/);
+assert.match(boot, /!loading && children/);
 assert.match(app, /dayReady: !!visibleDay/);
 assert.match(app, /dayFailed: !!dayLoadFailed/);
 assert.doesNotMatch(app, /loading-wave-large/);

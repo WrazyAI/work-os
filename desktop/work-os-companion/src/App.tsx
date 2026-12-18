@@ -60,7 +60,7 @@ import { engagementEvent, markNotificationReads, recordEngagementEvents } from "
 import { engagementPromptKey, eodNotificationKey, memoryNotificationKey, overdueNotificationKey, recapNotificationKey } from "@wrazy/work-os-shared/engagement";
 import { fireCompanionToast } from "./scheduler";
 import { submittedEodStatus } from "./EodSubmittedReport";
-import { BootOverlay, useBootRise } from "./BootHandoff";
+import { BootOverlay } from "./BootHandoff";
 import { DashboardSkeleton, FadeArc, InsightsSkeleton, TaskListSkeleton } from "./LoadingUi";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { classifyPlanSaveFailure, type PlanningConfirmResult } from "./planningSave";
@@ -454,7 +454,7 @@ export default function App() {
   const [error, setError] = useState("");
   // The boot hold releases on a DAY failure only — the shared error string also
   // carries unrelated failures (task history, insights, notifications) that must
-  // never end the First Light wait early (bootSurface §4.1).
+  // never end the Paper Trail wait early (bootSurface §4.1).
   const [dayLoadFailed, setDayLoadFailed] = useState(false);
   const [worktivityPending, setWorktivityPending] = useState<PendingWorktivityControl | null>(null);
   const [worktivityControlPhase, setWorktivityControlPhase] = useState<WorktivityControlPhase | null>(null);
@@ -827,7 +827,6 @@ export default function App() {
       ? { ...(adminContextState ?? { status: "loading" as const, personId: null }), active: adminOttoBootstrap.adminShell }
       : undefined,
   });
-  const bootRise = useBootRise(landing);
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const employeeWorkspaceBranch = landing === "workspace";
   /* Windows and macOS both draw the Work OS caption bar; the dev flag keeps
@@ -6209,7 +6208,7 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${bootRise ? " boot-rise" : ""}`}>
+  return <div className="workspace">
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}

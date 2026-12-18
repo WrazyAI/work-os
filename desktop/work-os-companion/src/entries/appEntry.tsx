@@ -2,7 +2,7 @@ import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import App from "../App";
 import ErrorBoundary from "../ErrorBoundary";
-import { FirstLightSurface } from "../BootHandoff";
+import { PaperTrail } from "../PaperTrail";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { startWorkOsQueryPersistence, workOsQueryClient } from "../queryClient";
@@ -83,5 +83,5 @@ export function mountApp(container: HTMLElement): void {
 
   startWorkOsQueryPersistence(workOsQueryClient);
 
-  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary><Suspense fallback={<FirstLightSurface stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
+  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
 }
