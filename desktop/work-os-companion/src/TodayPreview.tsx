@@ -187,20 +187,20 @@ function PreviewMetricPanel({ title, tasks, onClose, onReopen }: {
   </div>;
 }
 
-export default function TodayPreview() {
+export default function TodayPreview({ sampleTasks = initialTasks }: { sampleTasks?: TaskRow[] } = {}) {
   const params = new URLSearchParams(window.location.search);
   const previewState = params.get("preview-state");
   const attendanceControlsSupported = params.get("platform") !== "macos" && !isMacOS();
   const observedOnly = previewState?.startsWith("worktivity-active") === true;
   const conversationPreview = previewState === "conversation";
   const goalPreview = previewState === "goal";
-  const [tasks, setTasks] = useState<TaskRow[]>(() => initialTasks.map((task) => ({ ...task, assignee_person_ids: ["preview-person"] })));
+  const [tasks, setTasks] = useState<TaskRow[]>(() => sampleTasks.map((task) => ({ ...task, assignee_person_ids: ["preview-person"] })));
   const currentDate = previewState?.startsWith("pre-shift") ? "2026-08-26" : "2026-08-25";
   const [pin, setPin] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
   const add = () => setTasks(current => [...current, { id: crypto.randomUUID(), title: "New task for today", due_date: currentDate, completed: false, assignee_person_ids: ["preview-person"] }]);
   const taskRows = tasks.map((task) => ({ ...task, capabilities: taskCapabilities(task, { role: "employee", personId: "preview-person" }, currentDate) }));
-  const picked = [...taskRows, ...previousTasks, ...otherTasks].find((task: TaskRow) => !task.completed && task.id === (pin ?? (!dismissed ? "today-1" : null)));
+  const picked = [...taskRows, ...previousTasks, ...otherTasks].find((task: TaskRow) => !task.completed && task.id === (pin ?? (!dismissed ? sampleTasks[0]?.id : null)));
   const actionProps = {
     upNext: {
       confirmRemoval: () => undefined,
