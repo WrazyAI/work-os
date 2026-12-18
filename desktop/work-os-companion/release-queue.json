@@ -1011,5 +1011,11 @@
     }
   ],
   "emergency": null,
-  "operatorOverride": null
+  "operatorOverride": {
+    "version": "0.5.70",
+    "updateId": "admin-completed-tasks-checkins-and-recaps",
+    "approvedBy": "operator",
+    "reason": "Operator requested an immediate Nightly build to test the merged admin redesign and completion updates.",
+    "approvedAt": "2026-12-18"
+  }
 }
