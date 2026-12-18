@@ -29,6 +29,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - Admins can switch between Tasks and Recaps, review recap evidence, and open Otto recaps in the app.
 - Admin pages now call finished work Completed tasks, show Check-ins and Recaps clearly, and count every completion on the right local day.
+- A teammate's record labels its recap section Recaps, and View all recaps opens their filtered Recaps list.
 
 ## 0.5.69 — 2026-12-16
 
