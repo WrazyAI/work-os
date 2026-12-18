@@ -41,7 +41,7 @@ import type {
  * embeds a live response can omit — so the normalizers and empty states are
  * exercised against the shapes the workspace actually returns. */
 
-const PEOPLE = [
+export const PEOPLE = [
   { id: "p-1", name: "Amara Okafor", role: "Design", email: "amara@example.com" },
   { id: "p-2", name: "Ben Sato", role: "Engineering", email: "ben@example.com" },
   { id: "p-3", name: "Chloe Marin", role: "Engineering", email: "chloe@example.com" },

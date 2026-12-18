@@ -1,3 +1,4 @@
+import { InsightsPreview } from "./InsightsPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -54,6 +55,23 @@ export default function AdminPreview() {
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const requestedState = params.get("state");
+  const pulse = params.has("pulse");
+  const [snapshot, setSnapshot] = useState(() => ({ scenario: requestedState, at: new Date() }));
+  const refreshSnapshot = () => setSnapshot(current => ({
+    scenario: ["loading", "stale", "error"].includes(current.scenario ?? "") ? null : current.scenario,
+    at: new Date(),
+  }));
+  const dark = pulse && params.get("theme") === "dark";
+  useEffect(() => {
+    if (!dark) return;
+    const root = document.documentElement;
+    const previous = root.dataset.theme;
+    root.dataset.theme = "dark";
+    return () => {
+      if (previous === undefined) delete root.dataset.theme;
+      else root.dataset.theme = previous;
+    };
+  }, [dark]);
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
@@ -293,13 +311,18 @@ export default function AdminPreview() {
         }}>Synthetic payroll preview</p>
       ) : null}
       <AdminWorkspace
+        insightsPreview={pulse ? {
+          page: <InsightsPreview key={focus.personId} snapshot={snapshot} retry={refreshSnapshot}
+            initialPerson={focus.personId ?? params.get("person")} initialRange={params.get("range")} initialView={params.get("view")}/>,
+          refresh: refreshSnapshot,
+        } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={(next, nextFocus) => { setSection(next); setFocus(nextFocus ?? {}); }}
-        onSwitchToEmployee={() => undefined}
+        onSwitchToEmployee={pulse && section === "insights" ? undefined : () => undefined}
         onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={() => { setOttoTab("recaps"); setOttoTabRequest((current) => ({ tab: "recaps", token: current.token + 1 })); setOttoOpen(true); }}
