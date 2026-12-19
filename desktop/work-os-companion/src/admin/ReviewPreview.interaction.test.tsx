@@ -8,6 +8,11 @@ import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
 import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
 import { isoDaysAgo, todayIso } from "./data";
 
+// The admin fixtures date their newest reports on the latest working day and
+// resolve it at import time, so "today" only has reports Monday to Friday. Pin
+// a Wednesday before the imports run; only Date is faked, timers stay real.
+vi.hoisted(() => vi.useFakeTimers({ toFake: ["Date"], now: new Date("2026-10-14T12:00:00Z") }));
+
 const noop = () => undefined;
 const links = { retry: noop, openEvidence: noop, openRecaps: noop, openConcerns: noop };
 type Props = Omit<Parameters<typeof ReviewPreview>[0], "drafts">;
