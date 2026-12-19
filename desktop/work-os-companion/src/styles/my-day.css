@@ -247,4 +247,7 @@
   .my-day .up-next .dashboard-task-row { row-gap: 3px; }
   .my-day .up-next .dashboard-task-row-meta { flex-wrap: wrap; }
   .my-day .up-next footer::before { width: 34px; }
+  /* Details line up with the title and focus text they belong to. */
+  .my-day .dashboard-shell .dashboard-task-row-meta,
+  .my-day .day-context .day-focus-source { padding-left: 0; margin-left: 0; }
 }
