@@ -1031,19 +1031,33 @@
       "macosSpecific": false
     },
     {
+      "id": "companion-domain-wrazyhq-migration",
+      "type": "fix",
+      "summary": "The companion signs in and checks for updates through wrazyhq.com instead of wrazyos.com.",
+      "verification": "Work OS PR #342 merged at ea6a97b6; updater/API defaults and release workflow env use app.wrazyhq.com while the old host stays live. Work OS typecheck, focused auth/landing/docs tests, live app.wrazyhq.com sign-in and update metadata probes passed before packaging.",
+      "macosSpecific": false
+    },
+    {
       "id": "paper-trail-desktop-startup",
       "type": "feature",
       "summary": "Paper Trail matches your theme, hides the menu during startup and lifts away when your workspace is ready.",
       "verification": "Ledger d4c69251-88df-4ea8-8fe0-cbfc85c221e8. Companion typecheck, production build, 47 focused tests, static and mascot checks. Isolated Windows Tauri WebView2 test build verified a fresh signed-out launch plus light and dark My Day fixtures. The menu stayed hidden through exit and returned afterward. Cold launch frame gaps remain. TestSprite key rejected.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-my-day",
+      "type": "feature",
+      "summary": "My Day has the Paper Trail look in light and dark: your next task is a printed ticket, with today’s focus and shift progress in matching colors.",
+      "verification": "Ledger 85ae1cbb-b561-4b7f-ad84-099890d2bbc2. PENDING",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
   "operatorOverride": {
-    "version": "0.5.71",
-    "updateId": "recap-next-steps-popup-clarity",
+    "version": "0.5.72",
+    "updateId": "companion-domain-wrazyhq-migration",
     "approvedBy": "operator",
-    "reason": "Operator requested shipping the recap next-steps popup fix as a new release and promoting it to Stable.",
+    "reason": "Operator requested a post-migration companion update so installed 0.5.71 can fetch a signed update through the old host and the updated build uses app.wrazyhq.com before the old domain is retired.",
     "approvedAt": "2026-12-18"
   }
 }
