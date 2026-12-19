@@ -1,0 +1,190 @@
+@font-face {
+  font-family: TrailInter;
+  src: url("../../../../public/fonts/InterVariable.woff2") format("woff2");
+  font-display: swap;
+}
+.trail-screen {
+  --sheet: min(23vh, 24vw, 215px);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  position: fixed;
+  inset: 0;
+  z-index: 14000;
+  will-change: transform;
+  display: grid;
+  place-items: center;
+  background: var(--canvas);
+  color: var(--ink);
+  font-family: TrailInter, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+.trail-stack {
+  position: relative;
+  bottom: calc(var(--sheet) * 0.63);
+}
+.trail-deck,
+.trail-sheet {
+  width: var(--sheet);
+  aspect-ratio: 182/244;
+}
+.trail-sheet {
+  --fan: translate(0, 0);
+  will-change: transform;
+  position: absolute;
+  inset: 0;
+  background: #d2fc64;
+  color: #161915;
+  border-radius: 6% / 4.5%;
+  box-shadow:
+    0 12px 32px #2e201321,
+    0 2px 5px #27170812;
+}
+[data-theme="dark"] .trail-sheet {
+  box-shadow:
+    0 18px 36px #0005,
+    0 2px 4px #0003;
+}
+.trail-sheet:first-child {
+  --fan: translate(-95%, 26%) rotate(-24deg);
+  background: #ff6238;
+}
+.trail-sheet:nth-child(2) {
+  --fan: translate(95%, 26%) rotate(24deg);
+  background: #3654ed;
+  color: white;
+}
+.trail-sheet:last-child {
+  --fan: rotate(2deg);
+}
+.trail-sheet svg {
+  display: block;
+  width: 100%;
+}
+.trail-signature {
+  position: absolute;
+  top: calc(50% + var(--sheet) * 0.98);
+  text-align: center;
+  font-size: clamp(13px, 1.7vh, 17px);
+  color: var(--muted);
+  font-weight: 460;
+}
+.trail-signature h1 {
+  font:
+    710 clamp(32px, min(9vh, 13vw), 82px)/1.08 TrailInter,
+    sans-serif;
+  letter-spacing: -0.065em;
+  color: var(--ink);
+  margin: 0;
+}
+.trail-dots {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin: clamp(10px, 3vh, 32px) 0 10px;
+}
+.trail-dots i {
+  background: var(--ink);
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+}
+.trail-screen[aria-hidden="true"] {
+  pointer-events: none;
+}
+.trail-screen[data-phase="exit"] {
+  animation: trail-lift 460ms cubic-bezier(0.65, 0, 0.18, 1) both;
+}
+.trail-screen[data-phase="exit"] .trail-stack {
+  animation: trail-pack 310ms cubic-bezier(0.55, 0, 0.8, 0.5) both;
+}
+.trail-screen[data-phase="exit"] .trail-signature {
+  animation: trail-away 260ms ease-in both;
+}
+.trail-sheet {
+  transform: var(--fan);
+  animation: trail-open 1050ms 60ms var(--ease) backwards;
+}
+.trail-sheet:nth-child(2) {
+  animation-delay: 110ms;
+}
+.trail-sheet:last-child {
+  animation-delay: 160ms;
+}
+.trail-signature {
+  animation: trail-label 420ms 120ms var(--ease) backwards;
+}
+.trail-dots i {
+  animation: trail-pulse 1200ms ease-in-out infinite;
+}
+.trail-dots i:nth-child(2) {
+  animation-delay: 130ms;
+}
+.trail-dots i:last-child {
+  animation-delay: 260ms;
+}
+.trail-screen[data-phase="exit"] .trail-sheet {
+  transform: translateY(8%) rotate(-3deg) scale(0.9);
+  transition: transform 270ms cubic-bezier(0.6, 0, 0.25, 1);
+  animation-play-state: paused;
+}
+/* The deck waits in its opening pose until the window is on screen. */
+[data-boot-reveal="waiting"] .trail-screen * {
+  animation-play-state: paused;
+}
+@keyframes trail-open {
+  0% {
+    transform: translateY(24%) scale(0.85) rotate(-9deg);
+  }
+  30% {
+    opacity: 1;
+    transform: translateY(10%) scale(0.97) rotate(-4deg);
+  }
+  100% {
+    transform: var(--fan);
+  }
+}
+@keyframes trail-label {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+@keyframes trail-pulse {
+  50% {
+    opacity: 0.25;
+    transform: scale(0.75);
+  }
+}
+@keyframes trail-pack {
+  to {
+    transform: translateY(-8px) scale(0.91);
+    opacity: 0;
+  }
+}
+@keyframes trail-away {
+  to {
+    transform: translateY(-8px);
+    opacity: 0;
+  }
+}
+@keyframes trail-clear {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes trail-lift {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trail-screen * {
+    animation: none !important;
+    transition: none !important;
+  }
+  .trail-screen[data-phase="exit"] .trail-sheet {
+    transform: var(--fan);
+  }
+  .trail-screen[data-phase="exit"] {
+    animation: trail-clear 150ms both;
+  }
+}

@@ -56,8 +56,10 @@ html.window-chrome-active body {
   }
 }
 
-.window-chrome-content .boot-overlay {
-  top: var(--window-chrome-height);
+/* Preserve the caption's layout slot while Paper Trail covers the entire
+   window. Visibility also removes the hidden controls from the tab order. */
+.window-chrome-frame:has(.boot-overlay) > .wc-bar {
+  visibility: hidden;
 }
 
 html.window-chrome-active .notification-flyouts {

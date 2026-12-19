@@ -40,6 +40,14 @@ describe("release-channel app icon", () => {
     expect(rust).toContain("if reveal");
     const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
     expect(app).toContain('invoke("set_update_channel_icon", { channel: settings.updateChannel, reveal: true })');
+    expect(app).toContain("isTauri() && !mainWindowRevealed()");
+  });
+
+  it("applies the icon off the UI thread, in turn, and shows the window once", () => {
+    const rust = readFileSync(resolve(root, "src-tauri/src/lib.rs"), "utf8");
+    expect(rust).toMatch(/#\[tauri::command\(async\)\]\s*fn set_update_channel_icon/);
+    expect(rust).toContain("CHANNEL_ICON_TURN.lock()");
+    expect(rust).toContain("if MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst)");
   });
 
   it("ships a Nightly PNG with the NIGHTLY pill", () => {

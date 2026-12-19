@@ -24,7 +24,7 @@ export function LoadingScreen({ failed, retry, note, stage, onReset, onDebug, on
     const timer = setTimeout(() => setResetArmed(false), 8_000);
     return () => clearTimeout(timer);
   }, [resetArmed]);
-  // The non-failed launch surface lives in BootHandoff.tsx (First Light); this
+  // The non-failed launch surface lives in BootHandoff.tsx (Paper Trail); this
   // component is the local-vault recovery path only.
   const hint = onReset
     ? resetArmed

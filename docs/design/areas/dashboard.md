@@ -37,6 +37,22 @@ one grounded reason for Otto's choice and allow dismissal for the workday.
 Do not convert recommendations into changes to tasks or plans. Use the same
 detail, evidence, completion and failure paths as a normal row.
 
+### Paper Trail treatment
+
+My Day in the companion carries the splash's printed identity on the layout
+above. It is presentation only: every state, action and count keeps its rules.
+All of it lives in `my-day.css` under `.my-day`, which is set only while My Day
+is open. Do not extend it to other pages or to web Today without approval.
+
+- Lime is tasks: the Up next ticket. It stays lime in dark, with its own ink,
+  rules and focus ring.
+- Orange is confirmed working time: the sunburst beside a confirmed shift. Never
+  show it for paused, observed-only, pending or uncertain attendance.
+- Cobalt is focus: the strip holding today's focus. Its text wraps in full.
+- Warnings, errors, pending and unsaved states keep their shared treatments and
+  stay at least 4.5:1 on the stationery.
+- Use the splash's bundled face. Add no font request and no decorative motion.
+
 ## Pre-shift / not clocked in
 
 The clocked-out dashboard uses the same command-surface composition as the

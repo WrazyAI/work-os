@@ -1,3 +1,4 @@
+import { rememberedUpdateChannel, rememberUpdateChannel } from "../../bootReveal";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -46,9 +47,11 @@ export function useUpdaterFlow({
   const updatePaintRef = useRef<number | null>(null);
   const launchUpdateCheckRef = useRef(false);
   const [autoCheckUpdates, setAutoCheckUpdates] = useState(true);
-  const [updateChannel, setUpdateChannelState] = useState<UpdateChannel>("stable");
-  const updateChannelRef = useRef<UpdateChannel>("stable");
-  const savedUpdateChannelRef = useRef<UpdateChannel>("stable");
+  const [updateChannel, setUpdateChannelState] = useState<UpdateChannel>(() => rememberedUpdateChannel() ?? "stable");
+  const updateChannelRef = useRef<UpdateChannel>(updateChannel);
+  const savedUpdateChannelRef = useRef<UpdateChannel>(updateChannel);
+  // The splash reveal already drew a remembered channel's icon.
+  const iconChannelRef = useRef<UpdateChannel | null>(rememberedUpdateChannel());
   const channelEpochRef = useRef(0);
   const channelOpRef = useRef(0);
   const channelSaveInFlightRef = useRef(0);
@@ -58,8 +61,10 @@ export function useUpdaterFlow({
     if (!isTauri()) return;
     // The bundle keeps the stable icon so Stable promotion can reuse the
     // Windows installer verbatim; swap the live window/tray/Dock icon instead.
-    // The main window reveals only after this has run, because Windows caches
-    // the taskbar icon when the window first appears.
+    // Windows caches the taskbar icon when the window first appears, so the
+    // reveal itself (bootReveal.ts) sets the icon before showing the window.
+    if (iconChannelRef.current === updateChannel) return;
+    iconChannelRef.current = updateChannel;
     void invoke("set_update_channel_icon", { channel: updateChannel, reveal: false }).catch(() => undefined);
   }, [updateChannel]);
 
@@ -73,6 +78,7 @@ export function useUpdaterFlow({
 
   const setUpdateChannel = useCallback((channel: UpdateChannel) => {
     savedUpdateChannelRef.current = channel;
+    rememberUpdateChannel(channel);
     applyUpdateChannel(channel);
   }, [applyUpdateChannel]);
   const [installedVersionRaw, setInstalledVersionRaw] = useState<string | null>(null);
@@ -340,6 +346,7 @@ export function useUpdaterFlow({
     try {
       await secureState.saveSettings({ apiBase, updateChannel: channel });
       savedUpdateChannelRef.current = channel;
+      rememberUpdateChannel(channel);
       saved = true;
       if (channelOpRef.current !== opId) return;
       notifications.success(

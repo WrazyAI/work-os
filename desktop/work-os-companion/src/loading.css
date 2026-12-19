@@ -43,37 +43,6 @@
   animation: loading-ui-wave var(--duration, 1s) ease-in-out infinite;
 }
 
-/* First Light bench (pre-app loading): a hairline with one soft light pulse,
-   crossing left → right then resting quiet. Decorative (aria-hidden). */
-.loading-bench {
-  position: relative;
-  width: clamp(220px, 44vw, 300px);
-  height: 1px;
-  margin: 26px 0 4px;
-  background: rgba(237, 244, 238, 0.16);
-}
-
-.loading-bench-pulse {
-  position: absolute;
-  top: -1.5px;
-  left: -24%;
-  width: 22%;
-  height: 4px;
-  border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #a8f15b, transparent);
-  filter: blur(2px);
-  opacity: 0;
-  animation: bench-sweep 3.4s ease-in-out infinite;
-}
-
-@keyframes bench-sweep {
-  0% { left: -24%; opacity: 0; }
-  9% { opacity: 1; }
-  76% { left: 98%; opacity: 1; }
-  82% { left: 100%; opacity: 0; }
-  100% { left: 100%; opacity: 0; }
-}
-
 @keyframes loading-ui-fade-arc-spin {
   to {
     transform: rotate(360deg);
@@ -519,55 +488,6 @@ main.loading::before {
   color: #cfd3c8;
 }
 
-/* Morning Rise: the boot overlay is one persistent surface. While loading it is
-   the whole screen; on the handoff it covers the workspace (already mounted
-   beneath, interactive) and lifts away over 640ms. */
-.boot-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 90;
-  display: grid;
-  background: #171914;
-}
-
-.boot-overlay > .loading {
-  height: 100%;
-}
-
-.boot-overlay.boot-cover {
-  pointer-events: none;
-}
-
-.boot-overlay.boot-exit {
-  animation: boot-exit-night 640ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-  pointer-events: none;
-}
-
-.boot-overlay.boot-exit-reduced {
-  animation: boot-exit-fade 150ms linear both;
-  pointer-events: none;
-}
-
-@keyframes boot-exit-night {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(-8px); }
-}
-
-@keyframes boot-exit-fade {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-
-/* The workspace's one-shot rise plays only through the boot handoff. */
-.workspace.boot-rise {
-  animation: boot-workspace-rise 640ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes boot-workspace-rise {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-
 /* Seamless transition: the app content fades in over the loading surface. */
 .workspace {
   animation: app-enter 300ms cubic-bezier(0.2, 0.75, 0.25, 1) both;
@@ -600,12 +520,10 @@ main.loading::before {
 @media (prefers-reduced-motion: reduce) {
   .loading-wave-bar,
   .loading-arc,
-  .loading-bench-pulse,
   main.loading::before,
   .skeleton,
   .loading-shell,
-  .workspace,
-  .workspace.boot-rise {
+  .workspace {
     animation: none !important;
   }
 

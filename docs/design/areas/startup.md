@@ -2,7 +2,7 @@
 
 **Use when:** Changing launch loading, vault open/failure/retry/reset, or the ready-content handoff.
 
-**Owns:** Truthful boot phases, bounded recovery actions, and First Light motion.
+**Owns:** Truthful boot phases, bounded recovery actions, and Paper Trail motion.
 
 **Requires:** [Shared foundations](../foundations.md) (read each once per task).
 
@@ -11,7 +11,7 @@
 - Changing shared mascot artwork: [Floating companion, Otto, and assets](floating-companion.md).
 - Changing loading or handoff motion: [Motion and reduced motion](../patterns/motion.md).
 
-**Implementation starting points:** [LoadingUi.tsx](../../../desktop/work-os-companion/src/LoadingUi.tsx), [BootHandoff.tsx](../../../desktop/work-os-companion/src/BootHandoff.tsx), [vaultGate.ts](../../../desktop/work-os-companion/src/vaultGate.ts).
+**Implementation starting points:** [LoadingUi.tsx](../../../desktop/work-os-companion/src/LoadingUi.tsx), [BootHandoff.tsx](../../../desktop/work-os-companion/src/BootHandoff.tsx), [bootReveal.ts](../../../desktop/work-os-companion/src/bootReveal.ts), [vaultGate.ts](../../../desktop/work-os-companion/src/vaultGate.ts).
 
 The companion keeps this device's session, queued updates, and cached workday in
 an encrypted local vault, and the vault's key lives in the OS credential store.
@@ -21,13 +21,13 @@ build — so the gate that holds every screen until the vault opens always settl
 
 | Gate state | Surface |
 |---|---|
-| Opening | Loading screen: the companion in his working pose, heading, the real stage line, the bench pulse, no recovery controls |
+| Opening | Loading screen: three printed cards, WrazyOS, the real stage line, three pulsing dots, no recovery controls |
 | Opened | The workspace, or whatever screen the workspace itself requires next |
 | Failed | Failure screen: the bounded reason as its explanation, `Retry`, and `Start fresh on this device` for an unreadable stored key, a confirmed `BadFileKey` decryption failure, or a host-reported lost open |
 
 The opening screen is one persistent overlay across the vault and day-read
 phases — only the stage line changes between them. It exits through the
-Morning Rise choreography below once the next surface holds real content,
+Paper Trail transition below once the next surface holds real content,
 never on a timer.
 
 The gate never offers an action it cannot honor. An offline bypass appears only
@@ -46,14 +46,27 @@ pending. Its explanation names sign-out and loss of unsent queued updates;
 unknown, timed-out, and transient startup errors never gain this reset option
 from their generic messages. No error classification itself replaces data.
 
-## First Light and Morning Rise
+## Paper Trail
 
-The companion's boot overlay (First Light) carries the launch wait: the bench
-pulse crossing every 3.4s with a ~600ms rest, and the glow breathing at low
-amplitude — the surface's two purposeful loops, the loading-wait exception to
-the no-ambient-loops rule. When the next surface holds real content, the
-handoff plays once: the pulse lands within 300ms (skipped under reduced
-motion), then the night lifts 8px and fades over 640ms with the product
-easing while the workspace rises 8px and fades in; reduced motion gets a
-single 150ms opacity fade. The exit starts only when the data is really
-ready — never a fixed delay.
+The Schedule, Focus and Tasks cards open once over the current theme's canvas.
+The app caption is hidden until the overlay leaves. Its reserved height keeps the dashboard in place.
+Only the dots pulse during a long wait. Changing the stage line preserves the deck.
+The moment the next surface is ready, mount it and make the overlay
+non-interactive. Start the 460ms lift once frames arrive on time again, so drawing
+that surface and moving the sheet never compete, and after 400ms regardless. Never
+wait for the entrance to finish, and never add a minimum hold. Reduced motion keeps the cards still and
+uses a 150ms fade. Cleanup timers start the lift and remove a stale overlay if
+the webview misses a frame or the animation event. They never gate the workspace.
+
+### When the window appears
+
+The main window starts hidden because Windows caches its taskbar icon on first
+show. Reveal it once the splash has painted, using the release channel saved
+from the last launch to pick the icon, and hold the cards in their opening pose
+until it is on screen. The vault stays authoritative and corrects the icon. With
+no saved channel, as on a first install, reveal when the vault opens so a Nightly
+never appears under the Stable icon. The host shows the window after two seconds
+if neither happens. Keep icon work off the window's UI thread.
+
+The standalone paper-trail.html preview simulates the two readiness events.
+The installed app gets them only from the existing boot state.

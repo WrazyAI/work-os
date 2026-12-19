@@ -25,6 +25,10 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
+- The opening cards now start moving once the window is on screen, instead of playing before you can see them.
+- My Day has a fresh printed look in light and dark, with your next task as a ticket and today's focus in its own blue card.
+
 ## 0.5.72 — 2026-12-18
 
 - The companion now signs in and checks for updates through wrazyhq.com, so updates keep arriving after the old domain is handed over.

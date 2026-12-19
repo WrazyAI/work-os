@@ -1,0 +1,253 @@
+/* Paper Trail on My Day (docs/design/areas/dashboard.md).
+ *
+ * Every rule sits under `.my-day`, which App sets only while My Day is open,
+ * so no other page changes. The three identity colors keep one meaning each:
+ * lime is tasks, orange is confirmed working time, cobalt is focus. Warning,
+ * danger and quiet states keep their own treatments.
+ *
+ * TrailInter is the face the splash already loaded (entries/paperTrail.css);
+ * declaring Inter again here would restyle every other page. */
+.my-day {
+  --stationery: #f3f1e9;
+  --print: #191b16;
+  --ticket: #d2fc64;
+  --ticket-ink: #171914;
+  --trail-orange: #ff643a;
+  --trail-cobalt: #344fe4;
+  --trail-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  /* The shared danger step is below 4.5:1 on this paper. */
+  --dash-danger: #b23b31;
+}
+:root[data-theme="dark"] .my-day {
+  --stationery: #232422;
+  --print: #f6f4ec;
+  --ticket: #c3ef58;
+  --trail-cobalt: #344fd4;
+  --dash-danger: var(--danger);
+}
+.my-day.workspace,
+.my-day .stage {
+  background: var(--stationery);
+  color: var(--print);
+}
+.my-day .stage { font-family: var(--trail-face); }
+
+/* Header */
+.my-day .stage:has(> .dashboard-shell) .masthead {
+  align-items: center;
+  margin-bottom: 26px;
+}
+.my-day .masthead h1 {
+  font: 720 clamp(32px, 3.2vw, 50px)/1.1 var(--trail-face);
+  letter-spacing: -0.066em;
+  color: var(--print);
+}
+.my-day .masthead .day-add {
+  min-height: 40px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 40px;
+  background: var(--print);
+  color: var(--stationery);
+  font-weight: 570;
+  letter-spacing: -0.02em;
+}
+.my-day .masthead .day-add:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--print) 84%, var(--stationery));
+}
+.my-day .masthead .avatar {
+  border: 0;
+  background: var(--trail-orange);
+  color: #1d190d;
+  font-weight: 640;
+}
+
+/* Composition */
+/* The heading and notices share the dashboard's 1260px axis on wide windows. */
+.my-day .stage:has(> .dashboard-shell) > :is(.masthead, .notice) { width: 100%; max-width: 1260px; }
+.my-day .dashboard-shell:is(.active-dashboard, .off-shift-dashboard) {
+  gap: clamp(18px, 2.3vw, 36px);
+}
+.my-day .dashboard-shell .dashboard-body { gap: 28px; }
+.my-day .day-context { padding-left: 0; border: 0; }
+.my-day .day-context details { margin-top: 2px; }
+
+/* Up next: the printed ticket. It stays lime in both themes, so it carries its
+   own ink, rules and focus ring instead of the dark material's. */
+.my-day .up-next {
+  --dash-ink: var(--ticket-ink);
+  --dash-muted: #424b2e;
+  --dash-signal-deep: #151713;
+  --dash-danger: #962117;
+  --dash-inset: #1517131f;
+  --dash-line: #15171340;
+  --dash-line-strong: #485733;
+  --task-check-edge: #485733;
+  --focus: #151713;
+  position: relative;
+  isolation: isolate;
+  padding: 20px 24px 12px;
+  border-radius: 15px;
+  background: var(--ticket);
+  color: var(--ticket-ink);
+}
+.my-day .up-next::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  right: 22px;
+  bottom: 47px;
+  width: 100px;
+  height: 85px;
+  background: #151713;
+  opacity: 0.08;
+  clip-path: polygon(0 48%, 13% 34%, 40% 61%, 85% 2%, 100% 17%, 42% 95%);
+  pointer-events: none;
+}
+.my-day .up-next header {
+  gap: 8px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--dash-line);
+}
+.my-day .up-next header strong,
+.my-day .day-context .day-focus-kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: inherit;
+  font: 670 13px/1.25 var(--trail-face);
+  letter-spacing: -0.025em;
+}
+.my-day .up-next header strong::before {
+  content: "";
+  width: 17px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(0 46%, 13% 32%, 40% 59%, 85% 0, 100% 15%, 42% 96%);
+}
+.my-day .up-next .dashboard-task-row {
+  gap: 10px;
+  min-height: 94px;
+  padding: 15px 0;
+  background: transparent;
+}
+.my-day .up-next .dashboard-task-row-copy strong {
+  color: var(--ticket-ink);
+  font: 640 clamp(19px, 1.8vw, 27px)/1.2 var(--trail-face);
+  letter-spacing: -0.045em;
+}
+.my-day .up-next .dashboard-task-check:not(.is-complete) {
+  border-color: var(--task-check-edge);
+  background: transparent;
+}
+.my-day .up-next footer {
+  padding: 5px 0 0;
+  border-top: 1px solid var(--dash-line);
+}
+.my-day .up-next footer::before {
+  content: "";
+  flex: none;
+  width: 52px;
+  height: 14px;
+  background: repeating-linear-gradient(90deg, #202315 0 1px, transparent 1px 3px, #202315 3px 6px, transparent 6px 7px, #202315 7px 9px, transparent 9px 12px);
+}
+
+/* Working time. Only a confirmed state earns the sunburst; paused, stale and
+   uncertain attendance keep their plain amber, red or quiet dot. */
+.my-day .workday-band-state .workday-band-label {
+  font: 650 16px/1.3 var(--trail-face);
+  letter-spacing: -0.035em;
+}
+.my-day .day-context .dashboard-status-dot.dashboard-status-signal {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background:
+    radial-gradient(circle, var(--trail-orange) 0 13%, transparent 14%),
+    repeating-conic-gradient(var(--trail-orange) 0 7deg, transparent 7deg 14deg);
+  box-shadow: none;
+}
+.my-day .workday-band-detail.dashboard-status-warning,
+.my-day .dashboard-save-warning { color: var(--warning-ink); }
+.my-day .workday-band-detail.dashboard-status-danger { color: var(--dash-danger); }
+.my-day .day-context .dashboard-pulse-line i { background: var(--trail-orange); }
+.my-day .day-context .band-reading strong {
+  font-size: clamp(17px, 1.6vw, 24px);
+  letter-spacing: -0.055em;
+}
+
+/* Focus */
+.my-day .day-context .day-focus-strip {
+  --dash-ink: #ffffff;
+  --dash-ink-soft: #ffffff;
+  --dash-muted: #f1f4ff;
+  --dash-signal-deep: #ffffff;
+  --dash-inset: #ffffff2e;
+  --focus: #ffffff;
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  justify-content: space-between;
+  gap: 18px;
+  min-height: 174px;
+  padding: 18px 20px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--trail-cobalt);
+  color: #ffffff;
+}
+.my-day .day-focus-strip::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  top: -20px;
+  right: -19px;
+  width: 100px;
+  height: 100px;
+  background: url("../assets/paper-rosette.svg") center / contain no-repeat;
+  pointer-events: none;
+}
+.my-day .day-context .day-focus-copy {
+  max-width: 100%;
+  font-size: clamp(17px, 1.4vw, 21px);
+  font-weight: 550;
+  line-height: 1.28;
+  letter-spacing: -0.035em;
+}
+/* The opening line wraps around the rosette instead of running under it. */
+.my-day .day-focus-copy > span::before {
+  content: "";
+  float: right;
+  width: 50px;
+  height: 32px;
+}
+/* Beside the last line, clear of the rosette. */
+.my-day .day-focus-copy > svg { align-self: flex-end; margin-bottom: 5px; }
+
+/* Queue */
+.my-day .work-queue-tabs button.active { color: var(--print); font-weight: 690; }
+.my-day .dashboard-body .work-queue-tabs button.active::after { background: var(--print); }
+.my-day .work-queue-tabs button.active em {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: var(--ticket);
+  color: #151713;
+}
+.my-day .work-queue-list .dashboard-task-row { min-height: 57px; }
+.my-day .work-queue-list .dashboard-task-row-copy strong {
+  font-weight: 540;
+  letter-spacing: -0.025em;
+}
+
+@media (max-width: 800px) {
+  .my-day .dashboard-shell .dashboard-body { gap: 16px; }
+  .my-day .masthead .day-add { padding: 0 12px; }
+  .my-day .up-next { padding: 15px 16px 10px; }
+  .my-day .up-next .dashboard-task-row { row-gap: 3px; }
+  .my-day .up-next .dashboard-task-row-meta { flex-wrap: wrap; }
+  .my-day .up-next footer::before { width: 34px; }
+  /* Details line up with the title and focus text they belong to. */
+  .my-day .dashboard-shell .dashboard-task-row-meta,
+  .my-day .day-context .day-focus-source { padding-left: 0; margin-left: 0; }
+}

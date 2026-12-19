@@ -1,19 +1,17 @@
-import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { BOOT_STAGE_COPY, BootOverlay } from "./BootHandoff";
 
 describe("boot handoff overlay", () => {
-  // While loading: the overlay IS the First Light surface; children are absent.
-  it("loading renders the First Light surface without children", () => {
+  // While loading: the overlay IS the Paper Trail surface; children are absent.
+  it("loading renders the Paper Trail surface without children", () => {
     const markup = renderToStaticMarkup(createElement(BootOverlay, { surface: "data_loading" }, createElement("div", { id: "content" })));
-    expect(markup).toContain('class="loading"'); // .loading shell reused
-    expect(markup).toContain("Getting your day ready");
+    expect(markup).toContain('class="boot-overlay trail-screen"');
+    expect(markup).toContain("WrazyOS");
     expect(markup).toContain('role="status"'); // stage line announces
     expect(markup).toContain(BOOT_STAGE_COPY.data_loading);
-    expect(markup).toContain("loading-bench"); // Task 1's Bench
+    expect(markup.match(/class="trail-sheet"/g)).toHaveLength(3);
     expect(markup).not.toContain('id="content"');
   });
 
@@ -27,15 +25,6 @@ describe("boot handoff overlay", () => {
   it("content-first renders children with no exit machinery", () => {
     const markup = renderToStaticMarkup(createElement(BootOverlay, { surface: "workspace" }, createElement("div", { id: "content" })));
     expect(markup).toContain('id="content"');
-    expect(markup).not.toContain("boot-exit");
-  });
-
-  // The static render pins the exit CLASS names the client state machine applies;
-  // the machine itself (landing → exiting → done) is reviewed via the preview.
-  it("declares the exit classes and reduced-motion fade in markup source", () => {
-    const source = readFileSync(new URL("./BootHandoff.tsx", import.meta.url), "utf8");
-    expect(source).toContain("boot-exit");
-    expect(source).toContain("boot-exit-reduced");
-    expect(source).toContain("boot-cover");
+    expect(markup).not.toContain("boot-overlay");
   });
 });

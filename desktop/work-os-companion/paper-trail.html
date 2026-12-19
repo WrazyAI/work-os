@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>WrazyOS · Paper Trail</title>
+    <script>
+      // Paint the preview canvas before the module graph loads. applyBootTheme
+      // below owns the resolved preference once the app is available.
+      let initialTheme = new URLSearchParams(location.search).get("theme");
+      if (!initialTheme) {
+        try {
+          initialTheme = localStorage.getItem("work-os.theme");
+        } catch {
+          /* System */
+        }
+      }
+      if (
+        initialTheme === "dark" ||
+        (initialTheme !== "light" &&
+          matchMedia("(prefers-color-scheme: dark)").matches)
+      ) {
+        document.documentElement.dataset.theme = "dark";
+      }
+    </script>
+    <style>
+      html {
+        background: #e9e8e1;
+      }
+      html[data-theme="dark"] {
+        background: #242527;
+      }
+    </style>
+    <script type="module">
+      import { applyBootTheme } from "./src/appearance";
+      const theme = new URLSearchParams(location.search).get("theme");
+      applyBootTheme(
+        theme === "dark" || theme === "light"
+          ? { storage: { getItem: () => theme } }
+          : {},
+      );
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="./src/entries/paperTrail.tsx"></script>
+  </body>
+</html>

@@ -32,7 +32,7 @@ animation while preserving state, labels, and final geometry.
 ## Scoped exceptions and timing owners
 
 The default above allows the specifically approved loading-wait loops in
-[First Light](../areas/startup.md#first-light-and-morning-rise), the bounded
+[Paper Trail](../areas/startup.md#paper-trail), the bounded
 [Otto attention sequence](../areas/floating-companion.md#attention-sequence),
 and the one-shot entrances described in the affected area guide. These do not
 authorize ambient animation elsewhere. Use the owning surface's exact timing
