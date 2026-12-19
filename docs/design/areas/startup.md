@@ -11,7 +11,7 @@
 - Changing shared mascot artwork: [Floating companion, Otto, and assets](floating-companion.md).
 - Changing loading or handoff motion: [Motion and reduced motion](../patterns/motion.md).
 
-**Implementation starting points:** [LoadingUi.tsx](../../../desktop/work-os-companion/src/LoadingUi.tsx), [BootHandoff.tsx](../../../desktop/work-os-companion/src/BootHandoff.tsx), [vaultGate.ts](../../../desktop/work-os-companion/src/vaultGate.ts).
+**Implementation starting points:** [LoadingUi.tsx](../../../desktop/work-os-companion/src/LoadingUi.tsx), [BootHandoff.tsx](../../../desktop/work-os-companion/src/BootHandoff.tsx), [bootReveal.ts](../../../desktop/work-os-companion/src/bootReveal.ts), [vaultGate.ts](../../../desktop/work-os-companion/src/vaultGate.ts).
 
 The companion keeps this device's session, queued updates, and cached workday in
 an encrypted local vault, and the vault's key lives in the OS credential store.
@@ -51,10 +51,22 @@ from their generic messages. No error classification itself replaces data.
 The Schedule, Focus and Tasks cards open once over the current theme's canvas.
 The app caption is hidden until the overlay leaves. Its reserved height keeps the dashboard in place.
 Only the dots pulse during a long wait. Changing the stage line preserves the deck.
-The moment the next surface is ready, mount it and lift the non-interactive
-overlay over 460ms. Never wait for the entrance to finish. Reduced motion keeps
-the cards still and uses a 150ms fade. A cleanup timer removes a stale overlay
-if the webview misses the animation event. It never gates the workspace.
+The moment the next surface is ready, mount it and make the overlay
+non-interactive. Start the 460ms lift once frames arrive on time again, so drawing
+that surface and moving the sheet never compete, and after 400ms regardless. Never
+wait for the entrance to finish, and never add a minimum hold. Reduced motion keeps the cards still and
+uses a 150ms fade. Cleanup timers start the lift and remove a stale overlay if
+the webview misses a frame or the animation event. They never gate the workspace.
+
+### When the window appears
+
+The main window starts hidden because Windows caches its taskbar icon on first
+show. Reveal it once the splash has painted, using the release channel saved
+from the last launch to pick the icon, and hold the cards in their opening pose
+until it is on screen. The vault stays authoritative and corrects the icon. With
+no saved channel, as on a first install, reveal when the vault opens so a Nightly
+never appears under the Stable icon. The host shows the window after two seconds
+if neither happens. Keep icon work off the window's UI thread.
 
 The standalone paper-trail.html preview simulates the two readiness events.
 The installed app gets them only from the existing boot state.

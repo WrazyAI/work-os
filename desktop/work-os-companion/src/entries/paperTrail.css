@@ -87,8 +87,10 @@
   height: 5px;
   border-radius: 50%;
 }
-.trail-screen[data-phase="exit"] {
+.trail-screen[aria-hidden="true"] {
   pointer-events: none;
+}
+.trail-screen[data-phase="exit"] {
   animation: trail-lift 460ms cubic-bezier(0.65, 0, 0.18, 1) both;
 }
 .trail-screen[data-phase="exit"] .trail-stack {
@@ -122,6 +124,10 @@
 .trail-screen[data-phase="exit"] .trail-sheet {
   transform: translateY(8%) rotate(-3deg) scale(0.9);
   transition: transform 270ms cubic-bezier(0.6, 0, 0.25, 1);
+  animation-play-state: paused;
+}
+/* The deck waits in its opening pose until the window is on screen. */
+[data-boot-reveal="waiting"] .trail-screen * {
   animation-play-state: paused;
 }
 @keyframes trail-open {

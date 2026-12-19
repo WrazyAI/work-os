@@ -33,6 +33,9 @@ const NIGHTLY_TRAY_PNG: &[u8] = include_bytes!("../icons/nightly-tray.png");
 /// applied the stored channel's icon; this flag lets the startup fallback yield
 /// to that reveal.
 static MAIN_WINDOW_REVEALED: AtomicBool = AtomicBool::new(false);
+/// Icon requests apply in turn: they share the taskbar icon file, and the last
+/// channel asked for must be the one left showing. The UI thread never takes it.
+static CHANNEL_ICON_TURN: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 fn channel_icon_bytes(channel: &str) -> &'static [u8] {
     if channel == "nightly" {
@@ -241,13 +244,39 @@ fn show_avatar(app: tauri::AppHandle) {
     announce_companion_visibility(&app, shown);
 }
 
-#[tauri::command]
+/// Shows the main window, once per launch. A window the native fallback already
+/// revealed, or that the person has since closed to the tray, is left alone.
+/// Returns after the UI thread has actually shown it, so the splash can start
+/// its entrance on a visible window.
+fn reveal_main_window(app: &tauri::AppHandle) -> Result<(), String> {
+    let Some(window) = app.get_webview_window("main") else {
+        return Ok(());
+    };
+    if MAIN_WINDOW_REVEALED.swap(true, Ordering::SeqCst) {
+        return Ok(());
+    }
+    if let Err(error) = window.show() {
+        MAIN_WINDOW_REVEALED.store(false, Ordering::SeqCst);
+        return Err(error.to_string());
+    }
+    let _ = window.set_focus();
+    let (shown, wait) = std::sync::mpsc::channel();
+    if app.run_on_main_thread(move || { let _ = shown.send(()); }).is_ok() {
+        let _ = wait.recv_timeout(std::time::Duration::from_secs(2));
+    }
+    Ok(())
+}
+
+// Runs off the UI thread: decoding the icons and writing the taskbar file there
+// froze the window just as the workspace was taking over from the splash.
+#[tauri::command(async)]
 fn set_update_channel_icon(
     app: tauri::AppHandle,
     channel: String,
     reveal: bool,
 ) -> Result<(), String> {
     let channel = if channel == "nightly" { "nightly" } else { "stable" };
+    let turn = CHANNEL_ICON_TURN.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     let app_bytes = channel_icon_bytes(channel);
     let app_icon = tauri::image::Image::from_bytes(app_bytes).map_err(|error| error.to_string())?;
     for label in ["main", "avatar"] {
@@ -264,12 +293,9 @@ fn set_update_channel_icon(
     set_windows_taskbar_icon(&app, channel)?;
     #[cfg(target_os = "macos")]
     set_macos_dock_icon(&app, app_bytes)?;
+    drop(turn);
     if reveal {
-        if let Some(window) = app.get_webview_window("main") {
-            window.show().map_err(|error| error.to_string())?;
-            MAIN_WINDOW_REVEALED.store(true, Ordering::SeqCst);
-            let _ = window.set_focus();
-        }
+        reveal_main_window(&app)?;
     }
     Ok(())
 }

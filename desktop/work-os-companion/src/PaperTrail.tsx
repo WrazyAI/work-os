@@ -85,18 +85,21 @@ const Deck = memo(PaperCards);
 
 export function PaperTrail({
   stage,
-  exiting = false,
+  ready = false,
+  exiting = ready,
   onFinish,
 }: {
   stage: string;
+  /** The content is mounted underneath: step aside for input and readers. */
+  ready?: boolean;
   exiting?: boolean;
   onFinish?: () => void;
 }) {
   return (
     <div
       className="boot-overlay trail-screen"
-      data-phase={exiting ? "exit" : "loading"}
-      aria-hidden={exiting || undefined}
+      data-phase={exiting ? "exit" : ready ? "ready" : "loading"}
+      aria-hidden={ready || undefined}
       onAnimationEnd={(event) => {
         if (exiting && event.target === event.currentTarget) onFinish?.();
       }}
