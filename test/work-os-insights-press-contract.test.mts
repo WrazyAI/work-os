@@ -175,3 +175,13 @@ test("the web page reports the same plan figures as the companion and the writte
   const grounding = buildInsightGroundingText(insightSynthesisSource(await getPersonalInsights(access, "7d", TODAY, now), "7d"));
   assert.match(grounding, /Totals: .*1\/2 planned tasks completed/);
 }));
+
+test("every day carries plan figures even when nobody planned anything", () => withFixture(async (f) => {
+  await doneTask(f, 2, "This week");
+  await doneTask(f, 3, "Last week", "2026-10-27");
+  const data = await load();
+  const days = [...data.days, ...data.comparison!.days];
+  assert.equal(days.length, 14);
+  for (const day of days) assert.deepEqual(day.planAdherence, { selected: 0, selectedCompleted: 0, deferred: 0, removalProposed: 0 }, day.date);
+  assert.equal(webInsights.insightRangeSummary(data as unknown as EmployeeInsightsResponse).commitmentRate, null);
+}));
