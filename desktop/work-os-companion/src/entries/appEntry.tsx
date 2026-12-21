@@ -13,8 +13,9 @@ const AvatarPreview = lazy(() => import("../AvatarPreview"));
 const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
-const InsightsPreview = lazy(() => import("../InsightsPreview"));
-const InsightsGallery = lazy(() => import("../InsightsGallery"));
+// Dev-only: the constant condition lets the production build drop both chunks.
+const InsightsPreview = import.meta.env.DEV ? lazy(() => import("../InsightsPreview")) : App;
+const InsightsGallery = import.meta.env.DEV ? lazy(() => import("../InsightsGallery")) : App;
 const AdminPreview = lazy(() => import("../admin/AdminPreview"));
 const EodOutstandingPreview = lazy(() => import("../EodOutstandingPreview"));
 const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"));

@@ -27,6 +27,8 @@ function day(date: string, overrides: Partial<InsightDay> = {}): InsightDay {
     outcomesLate: 0,
     sessionCorrections: 0,
     sessionQuality: { status: "valid", message: null },
+    planAdherence: { selected: overrides.planStatus === "none" ? 0 : overrides.planned ?? 2, selectedCompleted: overrides.planStatus === "none" ? 0 : overrides.plannedCompleted ?? 1, deferred: 0, removalProposed: 0 },
+    completedOutsidePlan: overrides.planStatus === "none" ? null : 0,
     references: [],
     ...overrides,
   };
@@ -93,12 +95,13 @@ it("keeps missing plans, zero numerators, and outside-plan work distinct in a da
   const noPlan = day("2026-09-10", { planStatus: "none", planned: 3, plannedCompleted: 2, tasksCompleted: 2 });
   await act(async () => root.render(<DayRecordPanel day={noPlan} days={[noPlan]} onSelectDate={selectDate} onReference={reference} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />));
   expect(host.textContent).toContain("No plan recorded for this day.");
-  expect(host.querySelectorAll(".ip-record-section")[1]?.textContent).not.toContain("0%");
-  expect(host.querySelectorAll(".ip-record-section")[1]?.textContent).not.toContain("0 of");
-  expect(host.querySelector('button[aria-label="Previous day"]')?.hasAttribute("disabled")).toBe(true);
-  expect(host.querySelector('button[aria-label="Next day"]')?.hasAttribute("disabled")).toBe(true);
+  const focusSection = () => host.querySelector(".ip-record-section")!.textContent;
+  expect(focusSection()).not.toContain("0%");
+  expect(focusSection()).not.toContain("0 of");
+  expect(host.querySelector('button[aria-label="Previous day"]')?.getAttribute("aria-disabled")).toBe("true");
+  expect(host.querySelector('button[aria-label="Next day"]')?.getAttribute("aria-disabled")).toBe("true");
 
-  const zero = day("2026-09-11", { planStatus: "confirmed", planned: 4, plannedCompleted: 0, tasksCompleted: 1, deferred: 2, sessionQuality: { status: "needs_correction", message: "Missing end.", sessionId: null } });
+  const zero = day("2026-09-11", { planStatus: "confirmed", planned: 4, plannedCompleted: 0, tasksCompleted: 1, completedOutsidePlan: 1, deferred: 2, sessionQuality: { status: "needs_correction", message: "Missing end.", sessionId: null } });
   await act(async () => root.render(<DayRecordPanel day={zero} days={[zero]} onSelectDate={selectDate} onReference={reference} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />));
   expect(host.textContent).toContain("Confirmed plan");
   expect(host.textContent).toContain("0 of 4 planned tasks completed (0%)");
@@ -108,12 +111,12 @@ it("keeps missing plans, zero numerators, and outside-plan work distinct in a da
   expect(host.textContent).toContain("Missing end.");
   expect(host.textContent).not.toContain("Correct session");
 
-  const empty = day("2026-09-12", { planStatus: "draft", planned: 0, plannedCompleted: 0, tasksCompleted: 2 });
+  const empty = day("2026-09-12", { planStatus: "draft", planned: 0, plannedCompleted: 0, tasksCompleted: 2, completedOutsidePlan: 2 });
   await act(async () => root.render(<DayRecordPanel day={empty} days={[empty]} onSelectDate={selectDate} onReference={reference} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />));
   expect(host.textContent).toContain("Draft plan");
   expect(host.textContent).toContain("No planned tasks recorded for this plan.");
   expect(host.textContent).toContain("2 additional tasks completed outside the plan.");
-  expect(host.querySelectorAll(".ip-record-section")[1]?.textContent).not.toContain("0%");
+  expect(focusSection()).not.toContain("0%");
 });
 
 it("keeps check-ins and evidence inline while task and plan references stay actionable", async () => {
@@ -130,13 +133,42 @@ it("keeps check-ins and evidence inline while task and plan references stay acti
   await act(async () => root.render(<DayRecordPanel day={current} days={[current]} onSelectDate={vi.fn()} onReference={open} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />));
   expect(host.textContent).toContain("Sent the review note");
   expect(host.textContent).toContain("Handoff notes");
-  expect(host.textContent).toContain("Linked records · 4");
+  expect(host.textContent).toContain("Linked records · 3");
   const actionButtons = Array.from(host.querySelectorAll<HTMLButtonElement>(".record-links button"));
   expect(actionButtons).toHaveLength(2);
   await act(async () => actionButtons[0]!.click());
   expect(open).toHaveBeenCalledWith(current.references[0]);
   await act(async () => actionButtons[1]!.click());
   expect(open).toHaveBeenCalledWith(current.references[1]);
+});
+
+it("leads with the finished tasks by name and moves the counts below them", async () => {
+  const open = vi.fn();
+  const current = day("2026-09-12", {
+    tasksCompleted: 3,
+    references: [
+      { type: "task", id: "done-1", date: "2026-09-12", label: "Fixed the client portal", target: "task", completed: true },
+      { type: "task", id: "done-2", date: "2026-09-12", label: "Verified the dashboard", target: "task", completed: true },
+      { type: "task", id: "open-1", date: "2026-09-12", label: "Still in progress", target: "task", completed: false },
+    ],
+  });
+  await act(async () => root.render(<DayRecordPanel day={current} days={[current]} onSelectDate={vi.fn()} onReference={open} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />));
+  const headings = Array.from(host.querySelectorAll("h3")).map((heading) => heading.textContent);
+  expect(headings.slice(0, 4)).toEqual(["Daily focus", "Tasks completed · 3", "Check-ins · 1", "Session time · 1h 00m"]);
+  const done = Array.from(host.querySelectorAll<HTMLButtonElement>(".ip-done-list button"));
+  expect(done.map((button) => button.textContent)).toEqual(["Fixed the client portal", "Verified the dashboard"]);
+  expect(host.textContent).toContain("1 more completed task is not listed here.");
+  expect(host.textContent).toContain("Linked records · 1");
+  await act(async () => done[1]!.click());
+  expect(open).toHaveBeenCalledWith(current.references[1]);
+});
+
+it("shows days without a Worktivity record as not recorded", async () => {
+  const days = [day("2026-09-10", { activityContext: 0, trackedMinutes: 0, topApps: [] }), day("2026-09-11", { activityContext: 1, trackedMinutes: 0, topApps: [] }), day("2026-09-12", { activityContext: 1 })];
+  await act(async () => root.render(<AppTimePanel data={{ ...dataWith(days), freshness: { niftySyncedAt: null, worktivityObservedAt: "2026-09-12T17:00:00.000Z" } }} />));
+  expect(host.querySelector(".ip-app-day.is-missing")?.textContent).toBe("Sep 10Not recorded");
+  expect(host.querySelector(".ip-app-day.is-zero")?.textContent).toContain("Sep 110h 00m");
+  expect(host.textContent).toContain("Attendance last observed");
 });
 
 it("shows current values without inventing comparisons when no earlier period exists", async () => {

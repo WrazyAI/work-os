@@ -88,3 +88,37 @@ it("supports in-grid arrow, Home and End keyboard navigation and month paging", 
   expect(active()?.dataset.calendarDate).toBe("2026-11-20");
   expect(grid).not.toBeNull();
 });
+
+it("clamps paging past the latest day and keeps focus on the month button at the limit", async () => {
+  await act(async () => root.render(
+    <InsightDatePicker value="2026-11-30" maxDate="2026-12-21" label="Nov 24 – Nov 30, 2026" onSelect={vi.fn()} />,
+  ));
+  await act(async () => host.querySelector<HTMLButtonElement>(".ip-period-label")!.click());
+  await settle();
+  await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "PageDown", bubbles: true })); });
+  await settle();
+  expect((document.activeElement as HTMLElement).dataset.calendarDate).toBe("2026-12-21");
+  const previous = host.querySelector<HTMLButtonElement>('button[aria-label="Previous month"]')!;
+  const next = host.querySelector<HTMLButtonElement>('button[aria-label="Next month"]')!;
+  await act(async () => previous.click());
+  next.focus();
+  await act(async () => next.click());
+  await settle();
+  expect(next.getAttribute("aria-disabled")).toBe("true");
+  expect(document.activeElement).toBe(next);
+  await act(async () => next.click());
+  expect(host.querySelector(".ip-calendar-head strong")?.textContent).toBe("December 2026");
+});
+
+it("closes when focus leaves the calendar and leaves focus where it went", async () => {
+  const after = document.createElement("button");
+  document.body.append(after);
+  await act(async () => root.render(<InsightDatePicker value="2026-12-21" maxDate="2026-12-21" label="Dec 21, 2026" onSelect={vi.fn()} />));
+  await act(async () => host.querySelector<HTMLButtonElement>(".ip-period-label")!.click());
+  await settle();
+  await act(async () => after.focus());
+  await settle();
+  expect(host.querySelector(".ip-calendar")).toBeNull();
+  expect(document.activeElement).toBe(after);
+  after.remove();
+});

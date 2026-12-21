@@ -95,7 +95,7 @@
   color: var(--press-ink);
 }
 
-.press-insights .masthead .icon:hover:not(:disabled),
+.press-insights .masthead .icon:hover:not(:disabled):not([aria-disabled="true"]),
 .press-insights .masthead .admin-switch-ghost:hover {
   background: color-mix(in srgb, var(--press-ink) 7%, transparent);
 }
@@ -187,7 +187,8 @@
   color: inherit;
 }
 
-.press-insights .insights-page button:disabled {
+.press-insights .insights-page button:disabled,
+.press-insights button[aria-disabled="true"] {
   opacity: 0.34;
   cursor: default;
 }
@@ -220,8 +221,8 @@
   transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
 
-.press-insights .ip-icon-button:hover:not(:disabled),
-.press-insights .ip-round-button:hover:not(:disabled) {
+.press-insights .ip-icon-button:hover:not(:disabled):not([aria-disabled="true"]),
+.press-insights .ip-round-button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb, currentColor 8%, transparent);
 }
 
@@ -258,8 +259,8 @@
   color: var(--press-stock);
 }
 
-.press-insights .ip-primary-button:hover:not(:disabled),
-.press-insights .insights-page .ip-primary-button:hover:not(:disabled) {
+.press-insights .ip-primary-button:hover:not(:disabled):not([aria-disabled="true"]),
+.press-insights .insights-page .ip-primary-button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--press-ink) 84%, var(--press-page));
 }
 
@@ -269,7 +270,7 @@
   color: var(--press-ink);
 }
 
-.press-insights .ip-secondary-button:hover:not(:disabled) {
+.press-insights .ip-secondary-button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--press-ink) 6%, transparent);
 }
 
@@ -438,7 +439,7 @@
   color: var(--press-ink);
 }
 
-.press-insights .ip-calendar-nav:hover:not(:disabled) {
+.press-insights .ip-calendar-nav:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--press-ink) 8%, transparent);
 }
 
@@ -479,7 +480,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.press-insights .ip-calendar-day:hover:not(:disabled):not(.is-selected) {
+.press-insights .ip-calendar-day:hover:not(:disabled):not([aria-disabled="true"]):not(.is-selected) {
   background: color-mix(in srgb, var(--press-ink) 8%, transparent);
 }
 
@@ -588,7 +589,7 @@
   letter-spacing: -0.014em;
 }
 
-.press-insights .ip-metrics button:hover:not(:disabled) {
+.press-insights .ip-metrics button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--press-ticket-ink) 9%, transparent);
 }
 
@@ -597,7 +598,7 @@
   color: var(--press-lime);
 }
 
-.press-insights .ip-metrics button[aria-pressed="true"]:hover:not(:disabled) {
+.press-insights .ip-metrics button[aria-pressed="true"]:hover:not(:disabled):not([aria-disabled="true"]) {
   background: #34382d;
 }
 
@@ -730,6 +731,7 @@
 
 .press-insights .ip-plot-many {
   gap: 4px;
+  touch-action: pan-y;
 }
 
 .press-insights .ip-plot-many .ip-day-button {
@@ -950,7 +952,7 @@
   text-align: left;
 }
 
-.press-insights .ip-links > button:hover:not(:disabled) {
+.press-insights .ip-links > button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: var(--press-stock);
 }
 
@@ -1170,6 +1172,8 @@
 }
 
 .press-insights .ip-fold-body {
+  /* Disclosures sit on the page, not on card stock, so scroll fades match it. */
+  --fade-surface: var(--press-page);
   display: grid;
   gap: 20px;
   min-width: 0;
@@ -1397,7 +1401,6 @@
 .press-insights .flow-stage > i.slice-completed { background: var(--press-ink); }
 .press-insights .flow-stage > i.slice-progressed { background: var(--press-cobalt); }
 .press-insights .flow-stage > i.slice-deferred { background: var(--press-warning); }
-.press-insights .flow-stage > i.slice-carried { background: var(--press-orange); }
 .press-insights .flow-stage > i.slice-unplanned { background: var(--press-soft); }
 
 .press-insights .bar-breakdown {
@@ -1618,7 +1621,7 @@
 
 .press-insights .tracked-weekdays li {
   display: grid;
-  grid-template-columns: 7ch minmax(0, 1fr) 8ch;
+  grid-template-columns: 7ch minmax(0, 1fr) 12ch;
   align-items: center;
   gap: 12px;
   min-height: 32px;
@@ -2250,7 +2253,7 @@
   color: var(--press-ink);
 }
 
-.press-insights .ip-record-nav .ip-round-button:hover:not(:disabled) {
+.press-insights .ip-record-nav .ip-round-button:hover:not(:disabled):not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--press-ink) 7%, transparent);
 }
 
@@ -2324,6 +2327,36 @@
 
 .press-insights .ip-record-dl-compact {
   margin-top: 4px;
+}
+
+.press-insights .ip-done-list {
+  margin: 6px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.press-insights .ip-done-list button {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 40px;
+  padding: 9px 0;
+  border: 0;
+  border-bottom: 1px solid var(--press-edge);
+  background: transparent;
+  color: var(--press-ink);
+  font-family: var(--press-face);
+  font-size: 14px;
+  line-height: 1.4;
+  text-align: left;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.press-insights .ip-done-list button:hover {
+  color: var(--press-cobalt);
 }
 
 .press-insights .ip-inline-records {
@@ -2921,7 +2954,16 @@
     margin-bottom: 12px;
   }
   .press-insights .ip-period-nav {
+    position: relative;
     margin-left: -4px;
+  }
+  /* Hang the calendar from the period row, not its date label, so it stays
+     inside a 360px window. */
+  .press-insights .ip-datepicker {
+    position: static;
+  }
+  .press-insights .ip-calendar {
+    left: 4px;
   }
   .press-insights .ip-period-label,
   .press-insights .ip-period-static {
@@ -2974,7 +3016,10 @@
     gap: 6px;
   }
   .press-insights .ip-plot-many {
-    gap: 2px;
+    gap: 0;
+  }
+  .press-insights .ip-plot-many .ip-day-button {
+    padding-inline: 1px;
   }
   .press-insights .ip-day-button {
     gap: 8px;

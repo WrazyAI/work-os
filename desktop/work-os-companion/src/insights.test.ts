@@ -5,7 +5,6 @@ import {
   dailyPlanProgress,
   flowBreakdown,
   formatInsightDayHeading,
-  formatInsightDayShort,
   formatInsightDuration,
   formatInsightMetricComparison,
   formatInsightMetricValue,
@@ -22,7 +21,6 @@ import {
   niceCeil,
   niceTicks,
   onTimeRate,
-  periodDeltas,
   planStatusLabel,
   sharePercent,
   shiftInsightPeriod,
@@ -72,6 +70,7 @@ const day = (overrides: Partial<InsightDay>): InsightDay => ({
   activityContext: 1,
   tasksCompleted: 3,
   tasksOpen: 1,
+  planAdherence: { selected: overrides.planStatus === "none" ? 0 : overrides.planned ?? 4, selectedCompleted: overrides.planStatus === "none" ? 0 : overrides.plannedCompleted ?? 3, deferred: 0, removalProposed: 0 },
   references: [],
   ...overrides,
 });
@@ -105,9 +104,9 @@ describe("insight chart builders", () => {
     expect(niceTicks(240)).toEqual([0, 50, 100, 150, 200, 250]);
   });
 
-  it("breaks the work mix into completed, progress, deferred, carried, and unplanned", () => {
+  it("breaks the work mix into completed, progress, deferred, and unplanned, without re-counting carry-over", () => {
     const slices = flowBreakdown([day({ tasksCompleted: 3, progressed: 2, deferred: 1, carried: 2, unplanned: 1 })]);
-    expect(slices.map((slice) => [slice.key, slice.value])).toEqual([["completed", 3], ["progressed", 2], ["deferred", 1], ["carried", 2], ["unplanned", 1]]);
+    expect(slices.map((slice) => [slice.key, slice.value])).toEqual([["completed", 3], ["progressed", 2], ["deferred", 1], ["unplanned", 1]]);
   });
 
   it("rolls update kinds across the range and marks attention kinds", () => {
@@ -125,19 +124,6 @@ describe("insight chart builders", () => {
   it("reports on-time rates only for outcomes that carried a due date", () => {
     expect(onTimeRate([day({ outcomesOnTime: 3, outcomesLate: 1 })])).toEqual({ onTime: 3, late: 1, total: 4, percent: 75 });
     expect(onTimeRate([day({ outcomesOnTime: 0, outcomesLate: 0 })]).percent).toBeNull();
-  });
-
-  it("compares the equal previous period without implying a score", () => {
-    const deltas = periodDeltas(
-      { tasksCompleted: 12, planned: 20, plannedCompleted: 16, updates: 6, outcomesLate: 2, observedSeconds: 36000, trackedMinutes: 300 },
-      { tasksCompleted: 8, planned: 20, plannedCompleted: 14, updates: 6, outcomesLate: 4, observedSeconds: 32400, trackedMinutes: 420 },
-    );
-    expect(deltas.find((stat) => stat.key === "tasksCompleted")).toMatchObject({ delta: 4, unit: "count", goodDirection: true });
-    expect(deltas.find((stat) => stat.key === "plannedCompleted")).toMatchObject({ current: 80, previous: 70, delta: 10, unit: "percent" });
-    expect(deltas.find((stat) => stat.key === "outcomesLate")).toMatchObject({ delta: -2, goodDirection: false });
-    expect(deltas.find((stat) => stat.key === "observedMinutes")).toMatchObject({ current: 600, previous: 540, delta: 60, goodDirection: null });
-    expect(deltas.find((stat) => stat.key === "trackedMinutes")?.delta).toBe(-120);
-    expect(periodDeltas(null, null)).toEqual([]);
   });
 
   it("lays days out on a Monday-first calendar heatmap", () => {
@@ -212,14 +198,14 @@ describe("insight chart builders", () => {
 
   it("uses closing backlog snapshots and recorded-day averages for the hero", () => {
     const currentDays = [
-      day({ date: "2026-08-17", observedSeconds: 7200, carryOver: 7, carried: 7, overdue: 2 }),
-      day({ date: "2026-08-18", observedSeconds: 0, carryOver: 6, carried: 6, overdue: 1 }),
-      day({ date: "2026-08-19", observedSeconds: 14400, carryOver: 4, carried: 4, overdue: 1 }),
+      day({ date: "2026-08-17", observedSeconds: 7200, carryOver: 7, carried: 7, overdue: 2, planned: 10, plannedCompleted: 8 }),
+      day({ date: "2026-08-18", observedSeconds: 0, carryOver: 6, carried: 6, overdue: 1, planStatus: "none" }),
+      day({ date: "2026-08-19", observedSeconds: 14400, carryOver: 4, carried: 4, overdue: 1, planStatus: "none" }),
     ];
     const previousDays = [
-      day({ date: "2026-08-14", carryOver: 3, carried: 3 }),
-      day({ date: "2026-08-15", carryOver: 5, carried: 5 }),
-      day({ date: "2026-08-16", carryOver: 6, carried: 6 }),
+      day({ date: "2026-08-14", carryOver: 3, carried: 3, planned: 10, plannedCompleted: 7 }),
+      day({ date: "2026-08-15", carryOver: 5, carried: 5, planStatus: "none" }),
+      day({ date: "2026-08-16", carryOver: 6, carried: 6, planStatus: "none" }),
     ];
     const summary = insightRangeSummary({
       range: "7d",
@@ -251,10 +237,11 @@ describe("insight chart builders", () => {
   it("summarises consistency without falling back to a score", () => {
     const chips = consistencyChips(
       { dayCount: 7, daysWithGoal: 5, daysWithUpdate: 4, daysWithCompletion: 6, currentStreak: 3, commitmentRate: 72, bestDay: { date: "2026-08-16", tasksCompleted: 5 } },
-      [day({})],
+      [day({ planned: 25, plannedCompleted: 18 })],
     );
     expect(chips.map((chip) => chip.key)).toEqual(["goal", "update", "completion", "streak", "commitments", "best"]);
     expect(chips.find((chip) => chip.key === "commitments")?.value).toBe("72%");
+    expect(chips.map((chip) => chip.detail).join(" ")).not.toContain("workdays");
     const fallback = consistencyChips(null, [day({ goalSet: true, updates: 0 }), day({ goalSet: false, updates: 2 })]);
     expect(fallback.find((chip) => chip.key === "goal")?.value).toBe("1/2");
     expect(fallback.find((chip) => chip.key === "update")?.value).toBe("1/2");
@@ -325,7 +312,6 @@ describe("Press insights presentation helpers", () => {
     expect(formatInsightPeriod("2025-12-28", "2026-01-03")).toBe("Dec 28, 2025 – Jan 3, 2026");
     expect(formatInsightPeriod("", "2026-09-13")).toBe("—");
     expect(formatInsightDayHeading("2026-09-12")).toBe("Saturday, September 12");
-    expect(formatInsightDayShort("2026-09-12")).toBe("Sat, Sep 12");
   });
 
   it("formats metric totals and comparisons with exact units", () => {
@@ -345,23 +331,16 @@ describe("Press insights presentation helpers", () => {
     expect(formatInsightMetricComparison("tasks", 4, 3, "7d", false)).toBe("No earlier period available to compare");
   });
 
-  it("derives selected-day plan progress only from recorded plans", () => {
-    expect(dailyPlanProgress(day({ planStatus: "none", planned: 3, plannedCompleted: 2, tasksCompleted: 2 }))).toEqual({
-      state: "none", planStatus: "none", planned: 3, completed: 2, percent: null, outsidePlan: null,
-    });
-    expect(dailyPlanProgress(day({ planStatus: "confirmed", planned: 3, plannedCompleted: 3, tasksCompleted: 3 }))).toMatchObject({
-      state: "recorded", planned: 3, completed: 3, percent: 100, outsidePlan: 0,
-    });
-    expect(dailyPlanProgress(day({ planStatus: "confirmed", planned: 3, plannedCompleted: 1, tasksCompleted: 2 }))).toMatchObject({
-      state: "recorded", planned: 3, completed: 1, percent: 33, outsidePlan: 1,
-    });
-    expect(dailyPlanProgress(day({ planStatus: "closed", planned: 4, plannedCompleted: 0, tasksCompleted: 1 }))).toMatchObject({
-      state: "recorded", planned: 4, completed: 0, percent: 0, outsidePlan: 1,
-    });
-    expect(dailyPlanProgress(day({ planStatus: "draft", planned: 0, plannedCompleted: 0, tasksCompleted: 2 }))).toEqual({
-      state: "empty", planStatus: "draft", planned: 0, completed: 0, percent: null, outsidePlan: 2,
-    });
-    expect(dailyPlanProgress(day({ planStatus: "confirmed", planned: 3, plannedCompleted: 2, tasksCompleted: 1 }))).toMatchObject({ outsidePlan: 0 });
+  it("derives selected-day plan progress from plan items, never from the day's task totals", () => {
+    const progress = (planStatus: InsightDay["planStatus"], selected: number, selectedCompleted: number, completedOutsidePlan?: number | null) => dailyPlanProgress(day({
+      planStatus, planned: 9, plannedCompleted: 7, tasksCompleted: 7, completedOutsidePlan,
+      planAdherence: { selected, selectedCompleted, deferred: 0, removalProposed: 0 },
+    }));
+    expect(progress("none", 0, 0, null)).toEqual({ state: "none", planStatus: "none", planned: 0, completed: 0, percent: null, outsidePlan: null });
+    expect(progress("confirmed", 3, 1, 6)).toMatchObject({ state: "recorded", planned: 3, completed: 1, percent: 33, outsidePlan: 6 });
+    expect(progress("closed", 4, 0, 0)).toMatchObject({ state: "recorded", completed: 0, percent: 0, outsidePlan: 0 });
+    expect(progress("draft", 0, 0, 2)).toMatchObject({ state: "empty", percent: null, outsidePlan: 2 });
+    expect(progress("confirmed", 3, 1)).toMatchObject({ outsidePlan: null });
     expect(planStatusLabel("none")).toBe("No plan recorded");
     expect(planStatusLabel("draft")).toBe("Draft plan");
     expect(planStatusLabel("confirmed")).toBe("Confirmed plan");
@@ -402,7 +381,7 @@ describe("Press insights presentation helpers", () => {
     const missing = insightComparisonRows(insightsData({ comparison: undefined }));
     expect(missing.every((row) => !row.comparable && row.previousDisplay === "—" && row.deltaDisplay === null)).toBe(true);
     const zeroPlan = insightComparisonRows(insightsData({
-      comparison: { ...data.comparison!, totals: { ...data.comparison!.totals, planned: 0, plannedCompleted: 0 } },
+      comparison: { ...data.comparison!, days: data.comparison!.days.map((row) => ({ ...row, planAdherence: { selected: 0, selectedCompleted: 0, deferred: 0, removalProposed: 0 } })) },
     }));
     expect(zeroPlan.find((row) => row.key === "planCompletion")?.deltaDisplay).toBeNull();
   });

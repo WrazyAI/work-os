@@ -5,7 +5,7 @@ import { PersonalInsights, type InsightDialogState } from "./InsightsView";
 import SidebarNav from "./SidebarNav";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
 import type { DayData, InsightDay, InsightUpdateKinds, InsightsData } from "./types";
-import type { InsightMetricKey } from "./insights";
+import { insightPlanTotals, type InsightMetricKey } from "./insights";
 
 type Range = InsightsData["range"];
 type PreviewState = "dense" | "empty" | "loading" | "error" | "stale";
@@ -85,6 +85,8 @@ function zeroDay(day: InsightDay): InsightDay {
     goalSet: false,
     references: [],
     planStatus: "none",
+    planAdherence: { selected: 0, selectedCompleted: 0, deferred: 0, removalProposed: 0 },
+    completedOutsidePlan: null,
     sessionQuality: { status: "valid", message: null },
   };
 }
@@ -138,27 +140,27 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
     };
   }
   const sourceDays = base.days.map((item) => ({ ...item }));
+  // `planned` here counts plan items; the day totals are derived from it below.
   const cases: Array<Partial<InsightDay>> = [
     { planStatus: "confirmed", planned: 3, plannedCompleted: 3, tasksCompleted: 3, observedSeconds: 22800, pausedSeconds: 1200, updates: 3, goal: { text: "Ship the checkout review", provenance: "employee" }, goalSet: true, outcomesOnTime: 2, outcomesLate: 1, sessionQuality: { status: "valid", message: null } },
     { planStatus: "confirmed", planned: 3, plannedCompleted: 1, tasksCompleted: 2, observedSeconds: 14400, pausedSeconds: 600, updates: 2, goal: { text: "Finish the checkout revisions", provenance: "employee" }, goalSet: true, outcomesOnTime: 1, outcomesLate: 1, sessionQuality: { status: "valid", message: null } },
     { planStatus: "confirmed", planned: 4, plannedCompleted: 0, tasksCompleted: 1, observedSeconds: 7200, pausedSeconds: 900, updates: 1, goal: { text: "Unblock the client portal", provenance: "ai_draft" }, goalSet: true, outcomesOnTime: 0, outcomesLate: 1, sessionQuality: { status: "needs_correction", message: "Session end was not observed.", sessionId: "preview-session-17", clockedInAt: "2026-09-17T14:00:00.000Z" }, sessionCorrections: 1 },
-    { planStatus: "none", planned: 2, plannedCompleted: 1, tasksCompleted: 2, observedSeconds: 9600, pausedSeconds: 300, updates: 2, goal: { text: null, provenance: null }, goalSet: false, outcomesOnTime: 1, outcomesLate: 0, sessionQuality: { status: "valid", message: null } },
+    { planStatus: "none", planned: 0, plannedCompleted: 0, tasksCompleted: 2, observedSeconds: 9600, pausedSeconds: 300, updates: 2, goal: { text: null, provenance: null }, goalSet: false, outcomesOnTime: 1, outcomesLate: 0, sessionQuality: { status: "valid", message: null } },
     { planStatus: "draft", planned: 0, plannedCompleted: 0, tasksCompleted: 2, observedSeconds: 6000, pausedSeconds: 600, updates: 1, goal: { text: "Draft the release notes", provenance: "suggested" }, goalSet: true, outcomesOnTime: 1, outcomesLate: 0, sessionQuality: { status: "valid", message: null } },
     { planStatus: "closed", planned: 2, plannedCompleted: 2, tasksCompleted: 2, observedSeconds: 18000, pausedSeconds: 1200, updates: 3, goal: { text: "Close the weekly report", provenance: "employee" }, goalSet: true, outcomesOnTime: 2, outcomesLate: 0, sessionQuality: { status: "valid", message: null } },
     { planStatus: "confirmed", planned: 3, plannedCompleted: 1, tasksCompleted: 2, observedSeconds: 12000, pausedSeconds: 900, updates: 4, goal: { text: "Finish the checkout revisions", provenance: "employee" }, goalSet: true, outcomesOnTime: 1, outcomesLate: 1, sessionQuality: { status: "valid", message: null }, sessionCorrections: 0 },
   ];
   const count = sourceDays.length;
   const start = Math.max(0, count - cases.length);
-  for (let offset = 0; offset < count - start; offset += 1) {
-    const index = start + offset;
-    const patch = cases[offset]!;
-    const existing = sourceDays[index]!;
-    const next = { ...existing, ...patch } as InsightDay;
-    if (next.planStatus === "confirmed" || next.planStatus === "closed" || next.planStatus === "draft") {
-      next.planAdherence = { selected: next.planned, selectedCompleted: next.plannedCompleted, deferred: next.planStatus === "closed" ? 1 : 0, removalProposed: 0 };
-    } else {
-      next.planAdherence = undefined;
-    }
+  for (let index = start; index < count; index += 1) {
+    // Anchored to the last case, so a single day matches the same day in 7 days.
+    const offset = cases.length - count + index;
+    const next = { ...sourceDays[index]!, ...cases[offset]! } as InsightDay;
+    const outside = next.tasksCompleted - next.plannedCompleted;
+    next.planAdherence = { selected: next.planned, selectedCompleted: next.plannedCompleted, deferred: next.planStatus === "closed" ? 1 : 0, removalProposed: 0 };
+    next.completedOutsidePlan = next.planStatus === "none" ? null : outside;
+    next.planned += outside;
+    next.plannedCompleted = next.tasksCompleted;
     next.deferred = next.planStatus === "closed" ? 1 : 0;
     next.carried = offset % 3 === 1 ? 2 : 0;
     next.carryOver = next.carried;
@@ -171,11 +173,11 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
       completionClaim: 0,
       blocked: offset === 2 ? 1 : 0,
       priorityChange: offset === 4 ? 1 : 0,
-      unplannedWork: offset === 4 ? 1 : 0,
+      unplannedWork: offset === 5 ? 1 : 0,
     };
     next.outputEvidence = offset % 2 === 0 ? 2 : 1;
     next.activityContext = 1;
-    next.trackedMinutes = 180 - offset * 15;
+    next.trackedMinutes = 180 - offset * 12;
     next.topApps = [
       { name: "Figma", minutes: Math.max(10, 80 - offset * 6) },
       { name: "Chrome", minutes: Math.max(8, 60 - offset * 5) },
@@ -189,7 +191,9 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
         date: next.date,
         label: ["Close the checkout review", "Verify the portal handoff", "Update the reporting notes"][(taskIndex + offset) % 3]!,
         target: `preview-task-${taskIndex}`,
+        completed: true,
       })),
+      ...(next.planAdherence.selected > next.planAdherence.selectedCompleted ? [{ type: "task" as const, id: `preview-open-${next.date}`, date: next.date, label: "Confirm the launch checklist", target: "preview-task-open", completed: false }] : []),
       ...Array.from({ length: Math.min(2, next.updates ?? 0) }, (_, noteIndex) => ({
         type: "check_in" as const,
         id: `preview-checkin-${next.date}-${noteIndex}`,
@@ -206,8 +210,9 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
     last.goal = { text: "Finalize the enterprise client onboarding handoff, reconcile the cross-functional launch checklist, and prepare the accessibility review notes for the design system working group.", provenance: "employee" };
     last.goalSet = true;
     last.planStatus = "confirmed";
-    last.planned = 12;
-    last.plannedCompleted = 11;
+    last.planned = 15;
+    last.plannedCompleted = 14;
+    last.completedOutsidePlan = 3;
     last.planAdherence = { selected: 12, selectedCompleted: 11, deferred: 0, removalProposed: 0 };
     last.tasksCompleted = 14;
     last.observedSeconds = 359999;
@@ -223,13 +228,6 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
   }
   const days = range === "day" ? sourceDays.slice(-1) : sourceDays;
   let fixture = refreshFixture(base, days);
-  if (fixture.comparison) {
-    const comparisonDays = fixture.comparison.days.map((day, index) => ({
-      ...day,
-      tasksCompleted: Math.max(0, day.tasksCompleted - (index % 2 === 0 ? 1 : 0)),
-    }));
-    fixture = { ...fixture, comparison: { ...fixture.comparison, days: comparisonDays, totals: totalsOf(comparisonDays) } };
-  }
   if (options.comparison === "missing") {
     fixture = { ...fixture, comparison: undefined };
   } else if (options.comparison === "zero" && fixture.comparison) {
@@ -239,7 +237,7 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
   if (options.tracking === "missing") {
     fixture = {
       ...fixture,
-      days: fixture.days.map((day) => ({ ...day, trackedMinutes: undefined, topApps: undefined })),
+      days: fixture.days.map((day) => ({ ...day, activityContext: 0, trackedMinutes: 0, topApps: [] })),
       totals: { ...fixture.totals, trackedMinutes: 0 },
     };
   }
@@ -330,13 +328,14 @@ export default function InsightsPreview() {
       };
     }
     const totals = fixture.totals;
+    const plan = insightPlanTotals(fixture.days);
     return {
-      synthesis: `**What went well**\n\n${totals.tasksCompleted} tasks were completed in this range, with ${totals.plannedCompleted} of ${totals.planned} planned tasks completed. Session time held at ${Math.floor(totals.observedSeconds / 3600)}h ${String(Math.round((totals.observedSeconds % 3600) / 60)).padStart(2, "0")}m.\n\n**Needs attention**\n\n${totals.outcomesLate} completed tasks landed after their due dates, and ${totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0} ${(totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0) === 1 ? "blocker was" : "blockers were"} reported through check-ins.\n\n**Next focus**\n\nReview the carried work and set the next action for the remaining plan items.`,
+      synthesis: `**What went well**\n\n${totals.tasksCompleted} tasks were completed in this range, with ${plan.completed} of ${plan.planned} planned tasks completed. Session time held at ${Math.floor(totals.observedSeconds / 3600)}h ${String(Math.round((totals.observedSeconds % 3600) / 60)).padStart(2, "0")}m.\n\n**Needs attention**\n\n${totals.outcomesLate} completed tasks landed after their due dates, and ${totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0} ${(totals.updatesByKind?.blocked ?? fixture.updateKinds?.blocked ?? 0) === 1 ? "blocker was" : "blockers were"} reported through check-ins.\n\n**Next focus**\n\nReview the carried work and set the next action for the remaining plan items.`,
       mode: "ai" as const,
     };
   };
 
-  const previewKey = `${range}:${state}:${metric}:${date ?? ""}:${dialog?.kind ?? ""}:${synthesis}:${initial.long ? "long" : ""}:${initial.comparison}:${initial.tracking}:${initial.sources}`;
+  const previewKey = `${state}:${metric}:${date ?? ""}:${dialog?.kind ?? ""}:${synthesis}:${initial.long ? "long" : ""}:${initial.comparison}:${initial.tracking}:${initial.sources}`;
   const controls = initial.controls;
 
   useEffect(() => {

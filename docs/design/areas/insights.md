@@ -32,14 +32,21 @@ own employee Insights presentation; admin Insights is unchanged.
   end date, and the existing Today / 7 days / 30 days range switch. Period
   navigation only renders when a real `onThrough` handler exists; the server's
   existing `through` parameter supplies the data. The date picker is Monday-
-  first, disables dates after the current workday, closes on Escape/outside
-  press, and restores focus to its trigger.
+  first, disables dates after the current workday, clamps paging to the latest
+  allowed day, closes on Escape, outside press or tabbing out, and restores
+  focus to its trigger on Escape. Below 600px it hangs from the period row so it
+  stays inside a 360px window. **Today** always returns to the current workday;
+  while a single earlier day is open the segment reads **Day** and the period
+  row offers **Go to today**. Changing the range keeps the open metric and
+  keyboard focus, and leaving Insights and returning restores the metric and
+  selected day.
 - **Lime analytical ticket.** A segmented metric switcher exposes Tasks
   completed, Session time and Check-ins. The large range total and comparison
   copy use only the full period totals and stay stable while a day is selected.
   The chart uses diagonal ink bars, a solid ink selected bar, exact value labels
   on seven-day charts, intelligently spaced date labels on thirty-day charts,
-  roving keyboard focus (arrows, Home, End), pointer/touch selection and a
+  roving keyboard focus (arrows, Home, End), pointer/touch selection, touch
+  scrubbing across the narrow thirty-day bars, and a
   screen-reader-only exact-value table. A single day has no trend chart.
   Beneath the graph the selected-day strip shows the exact date, tasks,
   session time and check-ins, previous/next day controls and View day.
@@ -47,8 +54,10 @@ own employee Insights presentation; admin Insights is unchanged.
   stable; only the progress ring and number change. The ring animates once per
   range and transitions smoothly between selected days, with no transition
   under reduced motion. The panel shows the selected date, draft/closed status
-  where applicable, exact planned/completed counts, completed work outside the
-  recorded plan, and a restrained barcode. Missing plans show “No plan
+  where applicable, exact selected/completed plan-item counts, completed work
+  outside the recorded plan, and a restrained barcode. These figures come only
+  from the plan's own items (`planAdherence`), never from the day's all-task
+  `planned`/`plannedCompleted` totals. Missing plans show “No plan
   recorded” with a dash seal — never 0%. A recorded plan with no planned tasks
   shows “No planned tasks recorded” and a dash seal. Period-wide plan
   completion stays visible in Compare periods, the Daily breakdown summary and
@@ -69,11 +78,11 @@ own employee Insights presentation; admin Insights is unchanged.
   Focus is trapped, Escape/backdrop/close dismiss, body scrolling locks and
   restores, and focus returns to the trigger without scrolling the page.
   - **Day record** follows the selected day and supports previous/next date
-    navigation within the range. It shows daily focus/provenance, plan status,
-    plan adherence, completed/outside-plan copy, tasks and deadlines, check-in
-    kinds and inline check-in records, session/break/correction state, app and
-    site time with daily app rows, inline evidence and navigable task/plan
-    records. Corrections close the record before opening the existing
+    navigation within the range. In order: daily focus with provenance, plan
+    progress and outside-plan work; the names of completed tasks, each opening
+    its task; check-ins; session time with any correction and the day's app
+    rows; day details (deadlines, carry-over, breaks, check-in kinds); then the
+    other linked records. Corrections close the record before opening the existing
     missed-clock-out correction flow.
   - **Daily breakdown** lists days newest first. Every row carries its date
     value and opens the exact matching day record; the summary states period
@@ -89,12 +98,15 @@ own employee Insights presentation; admin Insights is unchanged.
     durations and a residual “Other apps/sites” row, plus daily disclosures with
     each day's recorded apps and durations. It states that app/site time is
     separate from clocked session time and never establishes task completion.
+    A day without Worktivity rows reads “Not recorded”, never `0h 00m`. The
+    freshness line names attendance, because that is what the timestamp records.
     Missing timestamps are reported without inferring a disconnected account.
 - **States and accessibility.** Loading uses a Press-shaped ticket/plan skeleton.
   Empty periods, unavailable retry, stale data, offline fixture data and
   synthesis failure/evidence states use honest copy. All controls meet 40px
   touch targets where appropriate, have visible focus, and use sentence-case
-  labels. Press respects the companion text-scale seam, light/Soft ash themes,
+  labels. Step buttons that can reach a limit under the pointer or keyboard use
+  `aria-disabled`, not `disabled`, so focus is never dropped. Press respects the companion text-scale seam, light/Soft ash themes,
   reduced motion and 360–1440px widths without horizontal overflow.
 
 ### Employee Insights capability matrix
@@ -125,11 +137,11 @@ own employee Insights presentation; admin Insights is unchanged.
 | Tasks completed | `tasksCompleted` (completed tasks attributed to the day by server projection) | Selected day or full period | Count | Equal previous period count; no percentage against zero | `0` is a recorded zero | Day record; task references open historical Tasks |
 | Session time | `observedSeconds` from reliable elapsed session time minus breaks | Selected day or full period | Duration | Equal previous period duration | No session records `0h 00m`; corrections show `needs_correction` | Day record session rows + correction |
 | Check-ins | `updates` (substantive `work_check_ins` rows) | Selected day or full period | Count | Equal previous period count | `0` means no substantive check-ins | Day record check-ins and inline check-in references |
-| Plan completion (period) | `plannedCompleted / planned` | Full period | Completed planned tasks / planned tasks | Previous period ratio; percentage-point delta only when both denominators exist | `planned = 0` shows “No planned tasks” | Compare periods, Daily breakdown, Plan reliability |
-| Daily plan progress | `dailyPlanProgress(day)` from `planStatus`, `planned`, `plannedCompleted`, `tasksCompleted` | Selected day | Completed planned / planned; outside plan = max(0, tasksCompleted − plannedCompleted) only when a plan exists | None; day-specific | `planStatus = none` → “No plan recorded”; planned 0 → “No planned tasks recorded”; seal dash | Day record plan section |
+| Plan completion (period) | `insightPlanTotals(days)`: sums of `planAdherence.selectedCompleted / selected` | Full period | Completed plan items / plan items | Previous period ratio; percentage-point delta only when both denominators exist | No plan items shows “No planned tasks” | Compare periods, Daily breakdown, Plan reliability |
+| Daily plan progress | `dailyPlanProgress(day)` from `planStatus`, `planAdherence`, `completedOutsidePlan` | Selected day | Completed plan items / plan items; outside plan = the server's `completedOutsidePlan` (completed tasks with no live plan item, deferred items included as planned), only when a plan exists | None; day-specific | `planStatus = none` → “No plan recorded”; no plan items → “No planned tasks recorded”; seal dash; older server without the field → outside-plan line hidden | Day record plan section |
 | On-time completion | `outcomesOnTime / (outcomesOnTime + outcomesLate)` | Period and day | On-time dated completions / dated completions | Previous period percentage points only with both denominators | No dated completions → explicit copy; undated work unclassified | Day record tasks/deadlines; Plan reliability |
 | Evidence records | `outputEvidence` (evidence rows excluding Worktivity) | Period and day | Count | Equal previous period count | `0` evidence records, provider status shown separately | Day record inline evidence; Evidence & sources |
-| App & site time | `trackedMinutes`, `topApps` from Worktivity daily summaries | Period and day | Minutes; shares of tracked total; residual “Other apps/sites” | Previous period duration only when both windows have tracked days; otherwise “No app data” with no delta | Missing `trackedMinutes` is “not recorded”/“No app data”, never zero activity; missing timestamp is not a disconnected account | App time dialog; Day record app section; Evidence & sources |
+| App & site time | `trackedMinutes`, `topApps` from Worktivity daily summaries | Period and day | Minutes; shares of tracked total; residual “Other apps/sites” | Previous period duration only when both windows have tracked days; otherwise “No app data” with no delta | `activityContext = 0` means no Worktivity rows: “Not recorded”/“No app data”, never zero activity; missing timestamp is not a disconnected account | App time dialog; Day record app section; Evidence & sources |
 | Carry-over at close | Latest day `carried ?? carryOver` | Closing snapshot | Count | Previous period closing snapshot; never summed | `0` is quiet | Closing attention; Day record |
 | Overdue at close | Latest day `overdue` | Closing snapshot | Count | Previous period closing snapshot | `0` is quiet | Closing attention; Day record |
 | Blockers reported | Sum of `updatesByKind.blocked` | Period and day | Count | Equal previous period count | `0` reports; not confirmed unresolved blockers | Day record check-ins; Compare periods; Closing attention |
@@ -138,9 +150,13 @@ own employee Insights presentation; admin Insights is unchanged.
 | Deferred plan items | Sum of `day.deferred` | Period and day | Count | Not compared as a score | `0` quiet | Day record plan section; Closing attention |
 | Created without a due date | `day.unplanned` (backend `creation_observed` without `due_date`) | Period and day | Count | Not compared as a score | `0` quiet; explicitly narrower than all work outside a plan | Closing attention; Day record |
 | Plan adherence | `day.planAdherence` (`selected`, `selectedCompleted`, `deferred`, `removalProposed`) | Day | Counts | None | Hidden when not present | Day record plan section |
-| Record mix | `flowBreakdown(days)` | Period | Counts and shares on one 0–100% scale | Not a conversion funnel | All zero → quiet empty note | Record mix disclosure |
+| Record mix | `flowBreakdown(days)`: completed, progress, deferred, created without a due date | Period | Counts and shares on one 0–100% scale | Not a conversion funnel; carry-over is a daily snapshot and is not summed here | All zero → quiet empty note | Record mix disclosure |
 | Work rhythm | `consistency`, weekday series, heatmap, pause share | Period | Counts/percentages/durations on separate scales | Not scored | Empty note when no signals | Work rhythm disclosure |
 | AI synthesis | `POST /api/work-os/me/insights/synthesize` grounded in deterministic facts | Selected range/through | Prose or evidence fallback | Not a score; validated against facts | Failure/unavailable copy preserves deterministic record | Synthesis card |
+
+A previous-period comparison is absent only when the employee has no plan,
+session, check-in or completed work in that window and nothing recorded before
+it. A quiet earlier window with older history still compares, as zero.
 
 ### Scope limitations to preserve
 

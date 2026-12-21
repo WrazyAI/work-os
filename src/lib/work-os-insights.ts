@@ -101,6 +101,19 @@ export function planAdherenceRollup(items: Json[]) {
   };
 }
 
+/** Completed work that no live plan item covers. Subtasks count through their
+ * parent row, and a deferred item that got finished was still on the plan.
+ * Null when the day has no plan to be outside of. */
+export function completedOutsidePlan(tasks: Json[], plan: Json | null): number | null {
+  if (!plan) return null;
+  const planned = new Set((Array.isArray(plan.items) ? plan.items as Json[] : [])
+    .filter((item) => item.task_id && item.disposition !== "removed")
+    .map((item) => String(item.task_id)));
+  const onPlan = (task: Json) => planned.has(String(task.id)) || planned.has(String(task.provider_task_id));
+  return tasks.filter((task) => task.completed === true && !onPlan(task)
+    && !(Array.isArray(task.subtasks) && (task.subtasks as Json[]).some(onPlan))).length;
+}
+
 export type InsightConsistency = ReturnType<typeof insightConsistency>;
 
 export function insightConsistency(days: Json[], totals: Json) {
@@ -324,6 +337,17 @@ export async function getPersonalInsightSummary(access: WorkOsAccess, throughVal
       daysWithCompletion: days.filter((day) => day.tasksCompleted > 0).length } };
 }
 
+/** Whether the person has any plan, session or check-in before a date. */
+async function hasRecordBefore(access: WorkOsAccess, date: string) {
+  const results = await Promise.all(["work_daily_plans", "work_sessions", "work_check_ins"].map((table) =>
+    db().from(table).select("id").eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
+      .lt("shift_date", date).limit(1)));
+  for (const result of results) {
+    if (result.error) throw new Error(`load Work OS insight history: ${result.error.message}`);
+  }
+  return results.some((result) => (result.data ?? []).length > 0);
+}
+
 export async function getPersonalInsights(access: WorkOsAccess, range: InsightRange, throughValue?: string | null, now = new Date()) {
   const { through, from } = insightDateWindow(range, throughValue, now);
   const previous = previousInsightWindow(range, throughValue, now);
@@ -384,7 +408,10 @@ export async function getPersonalInsights(access: WorkOsAccess, range: InsightRa
     const breakStates = daySessions.map((item) => effectiveBreakObservation(item, now, authoritativeBreaks).freshness);
     const references = [
       ...(plan ? [{ type: "plan", id: plan.id, date, label: `Goal for ${date}`, target: `/work-os?view=tasks&date=${date}` }] : []),
-      ...projected.tasks.slice(0, 30).map((item) => ({ type: "task", id: item.id, date, label: item.title, target: `/work-os?view=tasks&date=${date}&task=${item.provider_task_id}` })),
+      // Completed work first, so the bounded list never drops a finished task
+      // in favour of an open one.
+      ...[...projected.tasks].sort((left, right) => Number(right.completed === true) - Number(left.completed === true))
+        .slice(0, 30).map((item) => ({ type: "task", id: item.id, date, label: item.title, completed: item.completed === true, target: `/work-os?view=tasks&date=${date}&task=${item.provider_task_id}` })),
       ...dayCheckIns.slice(0, 20).map((item) => ({ type: "check_in", id: item.id, date, label: String(item.input_text ?? "Employee update").slice(0, 100), target: `/work-os?view=insights&date=${date}&update=${item.id}` })),
       ...dayEvidence.slice(0, 20).map((item) => ({ type: "evidence", id: item.id, date, label: item.title, target: `/work-os?view=evidence&date=${date}&evidence=${item.id}` })),
     ];
@@ -421,6 +448,7 @@ export async function getPersonalInsights(access: WorkOsAccess, range: InsightRa
       outcomesOnTime: timing.onTime,
       outcomesLate: timing.late,
       planAdherence: adherence,
+      completedOutsidePlan: completedOutsidePlan(projected.tasks, plan),
       goalSet: String(projected.goal.text ?? "").trim().length > 0,
       references,
     };
@@ -436,7 +464,14 @@ export async function getPersonalInsights(access: WorkOsAccess, range: InsightRa
   const numericKeys = ["observedSeconds", "pausedSeconds", "planned", "plannedCompleted", "completed", "progressed", "deferred", "carried", "unplanned", "carryOver", "overdue", "updates", "outputEvidence", "activityContext", "trackedMinutes", "tasksCompleted", "tasksOpen", "outcomesOnTime", "outcomesLate", "sessionCorrections"] as const;
   const totals = Object.fromEntries(numericKeys.map((key) => [key, currentDays.reduce((sum, day) => sum + Number(day[key] ?? 0), 0)]));
   const previousTotals = Object.fromEntries(numericKeys.map((key) => [key, previousDays.reduce((sum, day) => sum + Number(day[key] ?? 0), 0)]));
-  const comparison = { range, from: previous.from, through: previous.through, days: previousDays, totals: previousTotals };
+  // A quiet earlier period is a real zero; a period before the person's first
+  // record is not, so it is left out instead of reading as a rise from zero.
+  const recordedEarlier = previousDays.some((day) => day.tasksCompleted > 0)
+    || [...plans.keys(), ...sessions.keys(), ...checkIns.keys(), ...evidence.keys()].some((date) => date < from)
+    || await hasRecordBefore(access, windowFrom);
+  const comparison = recordedEarlier
+    ? { range, from: previous.from, through: previous.through, days: previousDays, totals: previousTotals }
+    : undefined;
   const consistency = insightConsistency(currentDays, totals);
   const observed = (sessionsResult.data ?? []).map((item: any) => item.attendance_observed_at).filter(Boolean).sort().at(-1) ?? null;
   const niftySyncedAt = (taskFreshnessResult.data as { updated_at?: string } | null)?.updated_at ?? null;
@@ -460,7 +495,7 @@ export async function getPersonalInsights(access: WorkOsAccess, range: InsightRa
     through,
     days: currentDays,
     totals,
-    updateKinds: updateKindRollup((checkInsResult.data ?? []).filter((item: any) => String(dateOnly(item.shift_date) ?? "") >= from)),
+    updateKinds: updateKindRollup((checkInsResult.data ?? []).filter((item: any) => item.substantive === true && String(dateOnly(item.shift_date) ?? "") >= from)),
     consistency,
     comparison,
     evidenceSources,

@@ -40,3 +40,18 @@ describe("offline Insights fixture period anchoring", () => {
     expect(fixture.comparison?.through).toBe("2026-09-13");
   });
 });
+
+it("only produces days the server could send", () => {
+  for (const range of ["day", "7d", "30d"] as const) {
+    const day = applyDayScenario(null, { ...DEFAULT_DEBUG_SCENARIO, enabled: true, dayState: "clocked_in" }) as DayData;
+    const data = insightsFixture(day, range);
+    for (const row of [...data.days, ...data.comparison!.days]) {
+      expect(row.planAdherence.selectedCompleted).toBeLessThanOrEqual(row.planAdherence.selected);
+      expect(row.planAdherence.selectedCompleted + (row.completedOutsidePlan ?? 0)).toBeLessThanOrEqual(row.tasksCompleted);
+      expect(row.plannedCompleted).toBeLessThanOrEqual(row.planned);
+      expect(row.completedOutsidePlan === null).toBe(row.planStatus === "none");
+      expect((row.topApps ?? []).reduce((sum, app) => sum + app.minutes, 0)).toBeLessThanOrEqual(row.trackedMinutes ?? 0);
+      expect(row.activityContext > 0).toBe((row.trackedMinutes ?? 0) > 0);
+    }
+  }
+});

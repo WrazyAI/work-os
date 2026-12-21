@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, ArrowUpRight, Check } from "lucide-react";
 import { formatWorkOsDateTime } from "./dateFormat";
 import { RecordLinks } from "./InsightRecords";
 import {
@@ -10,6 +10,8 @@ import {
   formatInsightPeriod,
   insightAppTime,
   insightComparisonRows,
+  insightPlanTotals,
+  insightTrackedMinutes,
   planStatusLabel,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
@@ -111,20 +113,22 @@ export function DayRecordPanel({
   const plan = dailyPlanProgress(day);
   const refs = day.references ?? [];
   const checkInRefs = refs.filter((reference) => reference.type === "check_in");
-  const otherRefs = refs.filter((reference) => reference.type !== "check_in");
+  const doneRefs = refs.filter((reference) => reference.type === "task" && reference.completed === true);
+  const unlistedDone = day.tasksCompleted - doneRefs.length;
+  const otherRefs = refs.filter((reference) => !checkInRefs.includes(reference) && !doneRefs.includes(reference));
   const quality = day.sessionQuality;
   const needsCorrection = quality?.status === "needs_correction";
   const provenance = provenanceLabel(day.goal?.provenance);
-  const appShareTotal = Math.max(Number(day.trackedMinutes ?? 0), 0);
+  const trackedMinutes = insightTrackedMinutes(day);
 
   return (
     <div className="ip-record-panel">
       <div className="ip-record-nav">
-        <button type="button" className="ip-round-button" aria-label="Previous day" disabled={!previous} onClick={() => previous && onSelectDate(previous.date)}>
+        <button type="button" className="ip-round-button" aria-label="Previous day" aria-disabled={!previous || undefined} onClick={() => previous && onSelectDate(previous.date)}>
           <ArrowLeft size={18} aria-hidden="true" />
         </button>
         <strong className="ip-record-date">{formatRecordDate(day.date)}</strong>
-        <button type="button" className="ip-round-button" aria-label="Next day" disabled={!next} onClick={() => next && onSelectDate(next.date)}>
+        <button type="button" className="ip-round-button" aria-label="Next day" aria-disabled={!next || undefined} onClick={() => next && onSelectDate(next.date)}>
           <ArrowRight size={18} aria-hidden="true" />
         </button>
       </div>
@@ -133,78 +137,50 @@ export function DayRecordPanel({
         <h3>Daily focus</h3>
         {day.goal?.text ? <p className="ip-record-focus">{day.goal.text}</p> : <p>No focus recorded for this day.</p>}
         {provenance ? <p className="ip-record-meta">{provenance}</p> : null}
-      </section>
-
-      <section className="ip-record-section">
-        <h3>Plan progress</h3>
-        {day.planStatus !== "none" ? <p className="ip-record-plan-status">{planStatusLabel(day.planStatus)}</p> : null}
         {plan.state === "recorded" ? (
           <p><b>{plan.completed} of {plan.planned}</b> planned tasks completed ({plan.percent}%)</p>
         ) : plan.state === "empty" ? (
           <p>No planned tasks recorded for this plan.</p>
         ) : (
-          <p>No plan recorded for this day.{day.tasksCompleted > 0 ? ` ${tasksWord(day.tasksCompleted)} completed.` : ""}</p>
+          <p>No plan recorded for this day.</p>
         )}
         {plan.outsidePlan ? (
           <p className="ip-record-outside">{plan.outsidePlan} additional {plan.outsidePlan === 1 ? "task" : "tasks"} completed outside the plan.</p>
         ) : null}
         {Number(day.deferred ?? 0) > 0 ? <p>{day.deferred} plan {day.deferred === 1 ? "item" : "items"} deferred.</p> : null}
-        {day.planAdherence ? (
-          <dl className="ip-record-dl ip-record-dl-compact">
-            <div><dt>Selected plan items</dt><dd>{day.planAdherence.selected}</dd></div>
-            <div><dt>Selected completed</dt><dd>{day.planAdherence.selectedCompleted}</dd></div>
-            <div><dt>Deferred</dt><dd>{day.planAdherence.deferred}</dd></div>
-            <div><dt>Removal proposed</dt><dd>{day.planAdherence.removalProposed}</dd></div>
-          </dl>
-        ) : null}
+        {day.planAdherence.removalProposed > 0 ? <p>{day.planAdherence.removalProposed} plan {day.planAdherence.removalProposed === 1 ? "item" : "items"} proposed for removal.</p> : null}
+        {day.planStatus !== "none" ? <p className="ip-record-plan-status">{planStatusLabel(day.planStatus)}</p> : null}
       </section>
 
       <section className="ip-record-section">
         <h3>Tasks completed · {day.tasksCompleted}</h3>
-        <dl className="ip-record-dl">
-          <div><dt>On time</dt><dd>{day.outcomesOnTime == null ? "—" : day.outcomesOnTime}</dd></div>
-          <div><dt>Late</dt><dd>{day.outcomesLate == null ? "—" : day.outcomesLate}</dd></div>
-          <div><dt>Overdue at close</dt><dd>{day.overdue}</dd></div>
-          <div><dt>Carried over</dt><dd>{day.carried ?? day.carryOver}</dd></div>
-          <div><dt>Deferred</dt><dd>{day.deferred ?? 0}</dd></div>
-          <div><dt>Created without a due date</dt><dd>{day.unplanned ?? 0}</dd></div>
-        </dl>
-        <p className="ip-note">Only completed tasks with a due date count as on time or late; undated work is not classified.</p>
+        {doneRefs.length ? (
+          <ul className="ip-done-list">
+            {doneRefs.map((reference) => (
+              <li key={reference.id}>
+                <button type="button" onClick={() => onReference(reference)}><Check size={16} aria-hidden="true" />{reference.label}</button>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        {day.tasksCompleted <= 0 ? <p>No tasks completed.</p>
+          : !doneRefs.length ? <p>Task names are in the linked records below.</p>
+          : unlistedDone > 0 ? <p>{unlistedDone} more completed {unlistedDone === 1 ? "task is" : "tasks are"} not listed here.</p> : null}
       </section>
 
       <section className="ip-record-section">
         <h3>Check-ins · {day.updates}</h3>
-        {day.updatesByKind ? (
-          <dl className="ip-record-dl ip-record-dl-compact">
-            <div><dt>Progress</dt><dd>{day.updatesByKind.progress}</dd></div>
-            <div><dt>Starts</dt><dd>{day.updatesByKind.starting}</dd></div>
-            <div><dt>Completion claims</dt><dd>{day.updatesByKind.completionClaim}</dd></div>
-            <div><dt>Blockers</dt><dd>{day.updatesByKind.blocked}</dd></div>
-            <div><dt>Priority changes</dt><dd>{day.updatesByKind.priorityChange}</dd></div>
-            <div><dt>Unplanned work reports</dt><dd>{day.updatesByKind.unplannedWork}</dd></div>
-          </dl>
-        ) : null}
         {checkInRefs.length ? (
           <ul className="ip-inline-records">
             {checkInRefs.map((reference) => <li key={reference.id}>{reference.label}</li>)}
           </ul>
         ) : day.updates > 0 ? (
-          <p>Check-in details are not included in this day's linked records.</p>
+          <p>Check-in details are not included in this day&apos;s linked records.</p>
         ) : <p>No check-ins recorded.</p>}
-        <p className="ip-note">Blocker reports are recorded check-ins, not confirmed unresolved blockers.</p>
       </section>
 
       <section className="ip-record-section">
         <h3>Session time · {formatInsightDuration(day.observedSeconds)}</h3>
-        <dl className="ip-record-dl">
-          <div><dt>Observed</dt><dd>{formatInsightDuration(day.observedSeconds)}</dd></div>
-          <div><dt>Paused</dt><dd>{formatInsightDuration(day.pausedSeconds)}</dd></div>
-          <div><dt>Break source</dt><dd>{breakSourceLabel(day.breakFreshness)}</dd></div>
-          <div><dt>Session</dt><dd>{sessionStatusLabel(quality?.status)}</dd></div>
-          <div><dt>Corrections</dt><dd>{day.sessionCorrections ?? 0}</dd></div>
-          <div><dt>App &amp; site time</dt><dd>{day.trackedMinutes == null ? "Not recorded" : formatInsightDuration(day.trackedMinutes * 60)}</dd></div>
-        </dl>
-        <p className="ip-note">Recorded app time is separate from clocked sessions.</p>
         {needsCorrection && quality ? (
           <div className="ip-correction" role="status">
             <strong>Needs correction</strong>
@@ -212,38 +188,59 @@ export function DayRecordPanel({
             {quality.sessionId ? <button type="button" className="ip-primary-button" onClick={() => onCorrect(quality, day.date)}>Correct session</button> : null}
           </div>
         ) : null}
-      </section>
-
-      <section className="ip-record-section">
-        <h3>App &amp; site time</h3>
-        {day.trackedMinutes == null ? (
-          <p>Not recorded for this day.</p>
-        ) : appShareTotal <= 0 ? (
-          <p>No tracked app or site time recorded for this day.</p>
+        <p>Recorded app time is separate from clocked sessions.</p>
+        {trackedMinutes === null ? (
+          <p>App and site time was not recorded for this day.</p>
+        ) : trackedMinutes <= 0 ? (
+          <p>No tracked app or site time for this day.</p>
         ) : (
           <>
-            <p><b>{formatInsightDuration(appShareTotal * 60)}</b> recorded by Worktivity</p>
+            <p><b>{formatInsightDuration(trackedMinutes * 60)}</b> of app and site time recorded by Worktivity</p>
             {day.topApps?.length ? (
-              <AppRows apps={day.topApps} total={appShareTotal} />
+              <AppRows apps={day.topApps} total={trackedMinutes} />
             ) : (
-              <p>App names were not included in this day's Worktivity summary.</p>
+              <p>App names were not included in this day&apos;s Worktivity summary.</p>
             )}
           </>
         )}
-        <p className="ip-note">App and site time is observed context, not a productivity measure, and does not confirm task completion.</p>
         <button type="button" className="ip-link-button" onClick={onOpenAppTime}>Open app time <ArrowUpRight size={15} aria-hidden="true" /></button>
       </section>
 
       <section className="ip-record-section">
-        <h3>Linked records · {refs.length}</h3>
-        {refs.length ? (
+        <h3>Day details</h3>
+        <dl className="ip-record-dl">
+          <div><dt>On time</dt><dd>{day.outcomesOnTime ?? "—"}</dd></div>
+          <div><dt>Late</dt><dd>{day.outcomesLate ?? "—"}</dd></div>
+          <div><dt>Overdue at close</dt><dd>{day.overdue}</dd></div>
+          <div><dt>Carried over</dt><dd>{day.carried ?? day.carryOver}</dd></div>
+          <div><dt>Created without a due date</dt><dd>{day.unplanned ?? 0}</dd></div>
+          <div><dt>Paused</dt><dd>{formatInsightDuration(day.pausedSeconds)}</dd></div>
+          <div><dt>Break source</dt><dd>{breakSourceLabel(day.breakFreshness)}</dd></div>
+          <div><dt>Session</dt><dd>{sessionStatusLabel(quality?.status)}</dd></div>
+        </dl>
+        <p className="ip-note">Only completed tasks with a due date count as on time or late; undated work is not classified.</p>
+        {day.updatesByKind && day.updates > 0 ? (
           <>
-            <p className="ip-note">Task and plan links open their historical record. Evidence stays inline.</p>
-            {otherRefs.length ? <RecordLinks refs={otherRefs} onReference={onReference} /> : <p>Check-ins appear above.</p>}
+            <dl className="ip-record-dl">
+              <div><dt>Progress</dt><dd>{day.updatesByKind.progress}</dd></div>
+              <div><dt>Starts</dt><dd>{day.updatesByKind.starting}</dd></div>
+              <div><dt>Completion claims</dt><dd>{day.updatesByKind.completionClaim}</dd></div>
+              <div><dt>Blockers</dt><dd>{day.updatesByKind.blocked}</dd></div>
+              <div><dt>Priority changes</dt><dd>{day.updatesByKind.priorityChange}</dd></div>
+              <div><dt>Unplanned work reports</dt><dd>{day.updatesByKind.unplannedWork}</dd></div>
+            </dl>
+            <p className="ip-note">Blocker reports are recorded check-ins, not confirmed unresolved blockers.</p>
           </>
-        ) : <p>No linked records for this day.</p>}
-        <button type="button" className="ip-more" onClick={onOpenDailyBreakdown}>All days <ArrowRight size={16} aria-hidden="true" /></button>
+        ) : null}
       </section>
+
+      {otherRefs.length ? (
+        <section className="ip-record-section">
+          <h3>Linked records · {otherRefs.length}</h3>
+          <RecordLinks refs={otherRefs} onReference={onReference} />
+        </section>
+      ) : null}
+      <button type="button" className="ip-more" onClick={onOpenDailyBreakdown}>All days <ArrowRight size={16} aria-hidden="true" /></button>
     </div>
   );
 }
@@ -257,9 +254,7 @@ export function DailyBreakdownPanel({
   selectedDate: string;
   onSelectDay: (date: string) => void;
 }) {
-  const planned = Number(data.totals.planned ?? 0);
-  const plannedCompleted = Number(data.totals.plannedCompleted ?? 0);
-  const percent = planned > 0 ? Math.round((plannedCompleted / planned) * 100) : null;
+  const { planned, completed: plannedCompleted, percent } = insightPlanTotals(data.days);
   const rows = [...data.days].reverse();
   return (
     <div className="ip-daily-panel">
@@ -365,8 +360,8 @@ export function AppTimePanel({ data }: { data: InsightsData }) {
       <p className="ip-dialog-intro"><b>{formatInsightPeriod(data.from, data.through)}</b> · Worktivity app and site time</p>
       <p className="ip-dialog-sub">
         {data.freshness.worktivityObservedAt
-          ? `Last observed ${formatWorkOsDateTime(data.freshness.worktivityObservedAt)}.`
-          : "No Worktivity observation timestamp recorded."}
+          ? `Attendance last observed ${formatWorkOsDateTime(data.freshness.worktivityObservedAt)}.`
+          : "No Worktivity attendance timestamp recorded."}
         {" "}Recorded app time is separate from clocked sessions (session time: {observedLabel}) and does not establish task completion.
       </p>
       {summary.trackedMinutes <= 0 ? (
@@ -386,8 +381,8 @@ export function AppTimePanel({ data }: { data: InsightsData }) {
             <h3>By day</h3>
             <div className="ip-app-days">
               {days.map((day) => {
-                const minutes = day.trackedMinutes;
-                if (minutes == null) {
+                const minutes = insightTrackedMinutes(day);
+                if (minutes === null) {
                   return <div key={day.date} className="ip-app-day is-missing"><span>{formatInsightMonthDay(day.date)}</span><span>Not recorded</span></div>;
                 }
                 if (minutes <= 0) {

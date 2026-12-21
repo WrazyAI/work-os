@@ -19,6 +19,7 @@ const day = (overrides: Partial<InsightDay>): InsightDay => ({
   activityContext: 1,
   tasksCompleted: 3,
   tasksOpen: 1,
+  planAdherence: { selected: overrides.planStatus === "none" ? 0 : overrides.planned ?? 4, selectedCompleted: overrides.planStatus === "none" ? 0 : overrides.plannedCompleted ?? 3, deferred: 0, removalProposed: 0 },
   references: [],
   ...overrides,
 });
@@ -120,6 +121,27 @@ describe("insight chart rendering", () => {
     expect((markup.match(/trend-dot/g) ?? []).length).toBe(2);
     expect((markup.match(/class="trend-line"/g) ?? []).length).toBe(0);
     expect((markup.match(/trend-bar empty/g) ?? []).length).toBe(1);
+  });
+
+  it("keeps a weekday without a Worktivity record apart from a recorded zero", () => {
+    const points = insightSeries([
+      day({ date: "2026-09-09", activityContext: 0, trackedMinutes: 0 }),
+      day({ date: "2026-09-10", activityContext: 1, trackedMinutes: 0 }),
+      day({ date: "2026-09-11", activityContext: 1, trackedMinutes: 45 }),
+    ]);
+    const markup = renderToStaticMarkup(createElement(TrackedBars, { points, rangeLabel: "these days" }));
+    expect([...markup.matchAll(/<strong>([^<]*)<\/strong>/g)].map((match) => match[1])).toEqual(["Not recorded", "0 min", "45 min"]);
+  });
+
+  it("labels each trend day once and never crowds the last label", () => {
+    const points = insightSeries(Array.from({ length: 30 }, (_, index) => day({ date: new Date(Date.UTC(2026, 10, 22 + index, 12)).toISOString().slice(0, 10) })));
+    const markup = renderToStaticMarkup(createElement(TrendChart, { points, rangeLabel: "these 30 days" }));
+    const labels = [...markup.matchAll(/<span class="trend-day-label"[^>]*>([^<]*)<\/span>/g)].map((match) => match[1]);
+    expect(labels).toHaveLength(points.length);
+    const shown = labels.flatMap((label, index) => label ? [index] : []);
+    expect(shown.at(-1)).toBe(points.length - 1);
+    expect(shown.length).toBeLessThanOrEqual(7);
+    expect(Math.min(...shown.slice(1).map((value, index) => value - shown[index]!))).toBeGreaterThanOrEqual(4);
   });
 
   it("draws one contiguous line segment for consecutive recorded days", () => {

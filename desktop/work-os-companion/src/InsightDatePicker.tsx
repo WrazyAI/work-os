@@ -44,7 +44,8 @@ function formatMonthYear(date: Date): string {
 
 /** Clean Press calendar popover for choosing the period end date. Keyboard
  * arrows move by day/week, Home/End by week, PageUp/PageDown by month; Escape
- * returns to the trigger; future dates past maxDate stay disabled. */
+ * returns to the trigger; future dates past maxDate stay disabled, and paging
+ * past it lands on it. Tabbing out closes the calendar. */
 export function InsightDatePicker({
   value,
   maxDate,
@@ -160,8 +161,13 @@ export function InsightDatePicker({
     }
     event.preventDefault();
     if (!next) return;
-    const iso = toIsoDate(next);
-    if (maxIso && iso > maxIso) return;
+    let iso = toIsoDate(next);
+    if (maxIso && iso > maxIso) {
+      const latest = parseDateOnly(maxIso);
+      if (event.key !== "PageDown" || !latest || target.dataset.calendarDate === maxIso) return;
+      next = latest;
+      iso = maxIso;
+    }
     const nextMonthKey = `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, "0")}`;
     if (nextMonthKey !== monthKey) {
       pendingFocusRef.current = iso;
@@ -172,7 +178,14 @@ export function InsightDatePicker({
   };
 
   return (
-    <div className="ip-datepicker" ref={wrapperRef}>
+    <div
+      className="ip-datepicker"
+      ref={wrapperRef}
+      onBlur={(event) => {
+        // No related target means the window lost focus or a dead area was pressed.
+        if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) close(false);
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -192,7 +205,7 @@ export function InsightDatePicker({
               <ChevronLeft size={17} aria-hidden="true" />
             </button>
             <strong id={headingId}>{formatMonthYear(month)}</strong>
-            <button type="button" className="ip-calendar-nav" aria-label="Next month" disabled={nextMonthDisabled} onClick={() => setMonth(shiftMonths(month, 1))}>
+            <button type="button" className="ip-calendar-nav" aria-label="Next month" aria-disabled={nextMonthDisabled || undefined} onClick={() => { if (!nextMonthDisabled) setMonth(shiftMonths(month, 1)); }}>
               <ChevronRight size={17} aria-hidden="true" />
             </button>
           </div>

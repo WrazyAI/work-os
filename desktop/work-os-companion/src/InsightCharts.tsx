@@ -180,7 +180,11 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
   const summary = trendSummary(points);
   const hasCompletion = segments.length > 0;
   const slots = Math.max(1, points.length);
-  const labelStride = points.length <= 12 ? 1 : Math.ceil(points.length / 10);
+  // About six labels fit a phone-width chart; the last day always keeps its
+  // label, so an earlier one too close to it gives way.
+  const last = points.length - 1;
+  const labelStride = points.length <= 7 ? 1 : Math.ceil(points.length / 6);
+  const showLabel = (index: number) => index === last || (index % labelStride === 0 && last - index >= labelStride);
   const position = (index: number) => ((index + 0.5) / slots) * 100;
   const activePoint = active === null ? null : points[active];
   return (
@@ -210,7 +214,6 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
             <div className="trend-days" role="group" aria-label={`Observed work time and planned task completion by day for ${rangeLabel}`}>
               {points.map((point, index) => {
                 const label = `${formatWorkOsDate(point.date)}: ${minutesLabel(point.observedMinutes)} observed, ${point.completionPercent === null ? "no planned tasks" : `${point.completionPercent}% of planned tasks completed`}, ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}, ${point.updates} check-in${point.updates === 1 ? "" : "s"}${point.blocked ? `, ${point.blocked} blocker${point.blocked === 1 ? "" : "s"}` : ""}`;
-                const showLabel = index % labelStride === 0 || index === points.length - 1;
                 return (
                   <div className="trend-day" key={point.date}>
                     <button
@@ -226,7 +229,6 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
                         style={point.observedMinutes > 0 ? { height: `${Math.min(100, (point.observedMinutes / axis.max) * 100)}%` } : undefined}
                       />
                     </button>
-                    <span className={`trend-day-label${showLabel ? "" : " sparse"}`}>{showLabel ? point.label : ""}</span>
                   </div>
                 );
               })}
@@ -250,7 +252,7 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
           </div>
           <div className="trend-labels">
             {points.map((point, index) => (
-              <span className="trend-day-label" key={point.date} aria-hidden="true">{index % labelStride === 0 || index === points.length - 1 ? point.label : ""}</span>
+              <span className="trend-day-label" key={point.date} aria-hidden="true">{showLabel(index) ? point.label : ""}</span>
             ))}
           </div>
         </div>
@@ -296,7 +298,6 @@ const FLOW_TONE: Record<FlowKey, string> = {
   completed: "slice-completed",
   progressed: "slice-progressed",
   deferred: "slice-deferred",
-  carried: "slice-carried",
   unplanned: "slice-unplanned",
 };
 
@@ -621,15 +622,15 @@ export function ConsistencyChips({ chips }: { chips: Array<{ key: string; label:
 }
 
 export function TrackedBars({ points, rangeLabel }: { points: InsightSeriesPoint[]; rangeLabel: string }) {
-  const max = Math.max(1, ...points.map((point) => point.trackedMinutes));
+  const max = Math.max(1, ...points.map((point) => point.trackedMinutes ?? 0));
   return (
     <ul className="tracked-weekdays" aria-label={`Tracked activity minutes per day for ${rangeLabel}`}>
       {points.map(point => <li key={point.date}>
         <time dateTime={point.date}>{point.label}</time>
         <span aria-hidden="true">
-          {point.trackedMinutes > 0 && <i className="tracked-bar" style={{ width: `${point.trackedMinutes / max * 100}%` }} />}
+          {point.trackedMinutes ? <i className="tracked-bar" style={{ width: `${point.trackedMinutes / max * 100}%` }} /> : null}
         </span>
-        <strong>{point.trackedMinutes} min</strong>
+        <strong>{point.trackedMinutes === null ? "Not recorded" : `${point.trackedMinutes} min`}</strong>
       </li>)}
     </ul>
   );

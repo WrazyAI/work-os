@@ -1,5 +1,6 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { useUpNext } from "./useUpNext";
+import type { InsightMetricKey } from "./insights";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
@@ -449,6 +450,10 @@ export default function App() {
   const [carryOverOpen, setCarryOverOpen] = useState(false);
   const [insightRange, setInsightRange] = useState<"day" | "7d" | "30d">("7d");
   const [insightThrough, setInsightThrough] = useState("");
+  // A ref, not state: restoring the open metric and day on return to Insights
+  // must not re-render the whole shell on every day step.
+  const insightView = useRef<{ metric: InsightMetricKey; date: string }>({ metric: "tasks", date: "" });
+  const rememberInsightView = useCallback((next: { metric: InsightMetricKey; date: string }) => { insightView.current = next; }, []);
   const [insights, setInsights] = useState<InsightsData | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [report, setReport] = useState("");
@@ -6525,7 +6530,7 @@ export default function App() {
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}
-      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights key={insightRange} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} through={insightThroughValue} currentDate={visibleDay?.shiftDate ?? ""} onThrough={(date) => setInsightThrough(date === (visibleDay?.shiftDate ?? "") ? "" : date)} onRetry={() => void insightsQuery.refetch()} refreshing={insightsQuery.isFetching && !!activeInsights} /></Suspense>}
+      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights initialMetric={insightView.current.metric} initialDate={insightView.current.date} onViewChange={rememberInsightView} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} through={insightThroughValue} currentDate={visibleDay?.shiftDate ?? ""} onThrough={(date) => setInsightThrough(date === (visibleDay?.shiftDate ?? "") ? "" : date)} onRetry={() => void insightsQuery.refetch()} refreshing={insightsQuery.isFetching && !!activeInsights} /></Suspense>}
       {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView visibleDay={visibleDay} /></Suspense>}
        {view === "settings" && (
         <main className="page settings-page settings-workspace-page">

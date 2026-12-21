@@ -1,4 +1,4 @@
-import { memo, useRef, type CSSProperties } from "react";
+import { memo, useRef, type CSSProperties, type PointerEvent } from "react";
 import { dailyPlanProgress, formatInsightDayHeading, formatInsightDuration, formatInsightMetricValue, insightMetricValue, INSIGHT_METRICS, type InsightMetricKey } from "./insights";
 import type { InsightDay } from "./types";
 
@@ -114,12 +114,27 @@ export function MetricDayChart({
     groupRef.current?.querySelectorAll<HTMLButtonElement>("button[data-day-index]")[clamped]?.focus();
   };
 
+  // Thirty bars are too narrow to tap one by one, so a finger can slide across
+  // them and the nearest day follows. Mouse and seven-day charts keep plain clicks.
+  const scrub = (event: PointerEvent<HTMLDivElement>) => {
+    if (!dense || event.pointerType === "mouse" || !event.buttons) return;
+    const buttons = groupRef.current?.querySelectorAll<HTMLButtonElement>("button[data-day-index]");
+    if (!buttons?.length) return;
+    const left = buttons[0]!.getBoundingClientRect().left;
+    const width = buttons[buttons.length - 1]!.getBoundingClientRect().right - left;
+    if (width <= 0) return;
+    const index = Math.max(0, Math.min(days.length - 1, Math.floor(((event.clientX - left) / width) * days.length)));
+    if (days[index]!.date !== selectedDate) onSelect(days[index]!.date);
+  };
+
   return (
     <div
       ref={groupRef}
       className={`ip-plot${dense ? " ip-plot-many" : ""}`}
       role="group"
       aria-label={`${metricLabel} by day. Use arrow keys, Home and End to choose a day.`}
+      onPointerDown={scrub}
+      onPointerMove={scrub}
       onKeyDown={(event) => {
         if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"].includes(event.key)) return;
         event.preventDefault();

@@ -26,7 +26,6 @@ export function InsightDialog({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
-  const closeRef = useRef<HTMLButtonElement>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
   useModalScrollLock(open);
@@ -48,8 +47,12 @@ export function InsightDialog({
       }
       if (event.key !== "Tab") return;
       const focusable = Array.from(dialog.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
-      )).filter((node) => !node.hidden && node.getAttribute("aria-hidden") !== "true");
+        'a[href], button:not([disabled]), input:not([disabled]), textarea:not([disabled]), select:not([disabled]), summary, [tabindex]:not([tabindex="-1"])',
+      )).filter((node) => {
+        // A closed disclosure hides everything but its own summary row.
+        const closed = node.closest("details:not([open])");
+        return !node.hidden && node.getAttribute("aria-hidden") !== "true" && (!closed || (node.tagName === "SUMMARY" && node.parentElement === closed));
+      });
       if (!focusable.length) {
         event.preventDefault();
         dialog.focus();
@@ -106,7 +109,6 @@ export function InsightDialog({
             <h2 id={titleId}>{title}</h2>
           </div>
           <button
-            ref={closeRef}
             type="button"
             className="ip-icon-button ip-modal-close"
             aria-label="Close"

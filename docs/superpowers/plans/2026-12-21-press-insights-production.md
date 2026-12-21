@@ -17,7 +17,7 @@
 - Preserve Today/day, 7d, and 30d ranges; add period navigation only through the existing `through` query parameter.
 - Keep main range total stable while selecting days.
 - Daily plan progress responds to the selected day; missing plans say "No plan recorded", never 0%.
-- "Completed outside the plan" is derived only when production data supports it (`tasksCompleted - plannedCompleted` on a recorded plan).
+- "Completed outside the plan" is derived only when production data supports it (the server's `completedOutsidePlan` on a recorded plan; plan counts come from `planAdherence`).
 - All Insights dialogs use fixed headers, inset symmetrical scrollbars, focus trap, Escape close, focus restoration, and scroll lock.
 - Respect `prefers-reduced-motion`, `--text-scale`, light/dark themes, 360px–1440px widths, and keyboard/touch access.
 - No prototype design selector in production; no Orbit/Studio in production.
