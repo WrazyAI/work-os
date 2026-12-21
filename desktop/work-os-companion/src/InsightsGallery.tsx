@@ -76,13 +76,6 @@ const groups: Group[] = [
       { label: "Loading · dark", href: `${base}&state=loading&theme=dark` },
     ],
   },
-  {
-    title: "Comparison gallery",
-    description: "Static before/after captures live beside the approved prototype visual references.",
-    links: [
-      { label: "Local comparison gallery folder", href: "?preview-insights-gallery", detail: "~/.codex/visualizations/2026/12/21/paper-insights/gallery/index.html — before, approved prototype and final production captures" },
-    ],
-  },
 ];
 
 export default function InsightsGallery() {
@@ -107,6 +100,6 @@ export default function InsightsGallery() {
         </div>
       </section>)}
     </div>
-    <footer className="insights-gallery-foot">Preview fixtures are deterministic and development-only. Production uses the authenticated employee Insights payload.</footer>
+    <footer className="insights-gallery-foot">Static comparison gallery: ~/.codex/visualizations/2026/12/21/paper-insights/gallery/index.html — original Insights, approved Press prototype and final production captures. Preview fixtures are deterministic and development-only; production uses the authenticated employee Insights payload.</footer>
   </div>;
 }
