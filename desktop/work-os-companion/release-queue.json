@@ -1064,6 +1064,13 @@
       "summary": "Insights has a printed Press look in light and dark, with a daily plan seal that follows the day you select and clean inset panels for records, comparisons and supporting analytics.",
       "verification": "Ledger a774bdde-0aa2-4bba-96c6-28d89f15e73e. Companion tsc and production build passed; full companion Vitest 300 files / 2,489 tests passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Chromium verified the production preview and offline App shell at 1440, 1250, 1150, 1024, 981, 768, 390 and 360px in light and dark, with keyboard chart/date navigation, reduced motion, medium text scale, all 7d/30d daily selections, plan states, dialogs with inset scrollbars, source links, session correction, comparison missing/zero states, missing app/provider data, loading/empty/error/stale states and no horizontal overflow or console errors. CodeRabbit review completed with 7 minor findings, all fixed and covered by tests. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-eod-desk",
+      "type": "feature",
+      "summary": "Write your EOD one clear step at a time on the Paper Trail sheet, review the finished summary before sending, and browse past reports in your archive.",
+      "verification": "Ledger 363be785-8896-49e8-bbaa-11f231437699. Companion tsc and production build passed; full companion Vitest 305 files / 2,521 tests passed; root work-os:typecheck and full work-os:test passed (1,876 tests, 1,860 passed, 16 opt-in skipped, 0 failed) plus 2 added focused contract tests passed (22/22, suite now 1,878); Chromium browser checks 14/14 guided interactions and 80/80 viewport, theme, text-scale and reduced-motion checks passed with no page errors, overflow or clipped dialogs; gallery docs/verification/paper-eod/index.html. CodeRabbit review findings (2) addressed. An independent review then found autosave could drop new lines plus summary, conflict-recovery and narrow-layout faults; these were fixed with 7 autosave and recovery tests that failed first, 3 report tests, and a repeat Chromium pass over typing, recovery and 360-1440px layouts. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

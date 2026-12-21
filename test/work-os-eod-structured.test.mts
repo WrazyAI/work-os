@@ -266,6 +266,29 @@ test("the maximum permitted composition keeps a matching summary signature", () 
   assert.equal(eodSummaryIsCurrent({ ...composition, summary: "Summary", summarySignature: merged.summarySignature }), true);
 });
 
+test("a manual summary without generated metadata stays current for save and submit", () => {
+  const composition = { completed: ["One"], inProgress: ["Two"], next: ["Three"] };
+  const signature = eodCompositionSignature(composition);
+  const base = normalizeEodStructuredReport({ summaryLead: "Delivered 3 work outcomes." });
+  const merged = mergeEodComposition(base, {
+    ...composition,
+    summary: "My own summary of the day.",
+    summaryGeneratedAt: null,
+    summarySource: null,
+    summarySignature: signature,
+  });
+  assert.equal(merged.summary, "My own summary of the day.");
+  assert.equal(merged.summarySource, null);
+  assert.equal(merged.summaryGeneratedAt, null);
+  assert.equal(merged.summarySignature, signature);
+  assert.equal(eodSummaryIsCurrent(merged), true);
+  assert.equal(eodCompositionIsComplete(merged), true);
+  const brief = applyStructuredBrief("# Report\n\n## Summary\nOld summary.\n\n## Full record\n\n- Kept.", merged);
+  assert.match(brief, /## Summary\nMy own summary of the day\./);
+  assert.match(brief, /## Completed today\n- One\n/);
+  assert.match(brief, /## Full record[\s\S]*Kept\./);
+});
+
 test("escaped composition text keeps a stable bounded signature", () => {
   const escapedLine = (prefix: string, index: number) => `${prefix}-${String(index).padStart(2, "0")}-${"\\".repeat(230)}`;
   const composition = {

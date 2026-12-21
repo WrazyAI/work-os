@@ -31,6 +31,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 - My Day has a fresh printed look in light and dark, with your next task as a ticket and today's focus in its own blue card.
 - Insights now follows your light or dark theme as a printed Press report, and its plan seal updates with the day you select.
 - Daily records, comparisons, app time and supporting analytics open in clean inset panels with exact values and linked records.
+- Write your EOD one clear step at a time on the Paper Trail sheet, review it before sending, and browse past reports in your archive.
+- Finished EODs read as a clear day report with your goal, completed work by project, and what is in progress, blocked or next.
 
 ## 0.5.72 — 2026-12-18
 

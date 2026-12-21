@@ -35,7 +35,9 @@ describe("Paper Trail My Day", () => {
     expect(appSource).toContain('`workspace${view === "day" ? " my-day" : ""}');
     expect(appSource).toContain('view === "insights" ? " press-insights" : ""');
     expect(appSource).toContain('view === "tasks" ? " paper-tasks" : ""');
+    expect(appSource).toContain('view === "review" ? " paper-eod" : ""');
     expect(read("entries/appEntry.tsx")).toContain('import "../styles/my-day.css"');
+    expect(read("entries/appEntry.tsx")).toContain('import "../styles/eod-letter.css"');
   });
 
   it("keeps printed text readable on paper, ticket and focus in both themes", () => {
