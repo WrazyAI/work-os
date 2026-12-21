@@ -359,17 +359,26 @@ export function EvidenceSelectionPreview({ file }: { file: File | null }) {
     setUrl(null);
     setFailed(false);
     if (!file || kind !== "image") return;
-    const objectUrl = URL.createObjectURL(file);
-    setUrl(objectUrl);
-    return () => { URL.revokeObjectURL(objectUrl); };
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    // Read the chosen file into a fresh local Blob before making its preview
+    // URL; the <img> never receives a URL derived from the file input itself.
+    void file.arrayBuffer().then((bytes) => {
+      if (cancelled) return;
+      const previewBlob = new Blob([bytes], { type: file.type || "application/octet-stream" });
+      objectUrl = URL.createObjectURL(previewBlob);
+      setUrl(objectUrl);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [file, kind]);
 
   if (!file) return null;
-  // Only object URLs created for this selected file may reach the image source.
-  const previewUrl = url && /^blob:/.test(url) ? url : null;
   return <div className="completion-evidence-selection" aria-label={`Selected file: ${file.name}`}>
-    {kind === "image" && previewUrl && !failed
-      ? <span className="evidence-thumb is-selection"><img src={previewUrl} alt="" onError={() => { URL.revokeObjectURL(previewUrl); setUrl(null); setFailed(true); }} /></span>
+    {kind === "image" && url && !failed
+      ? <span className="evidence-thumb is-selection"><img src={url} alt="" onError={() => { URL.revokeObjectURL(url); setUrl(null); setFailed(true); }} /></span>
       : kind === "image" && failed
         ? <EvidenceTypeTile kind={kind} contentType={contentType} fileName={file.name} unavailable />
         : <EvidenceTypeTile kind={kind} contentType={contentType} fileName={file.name} />}
