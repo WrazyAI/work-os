@@ -121,7 +121,8 @@ study remains available only in development fixtures at
   tests missed this because their save did not hand the stored report back;
   the preview and `EodStructuredComposer.autosave.test.tsx` now do.
 - Conflict recovery stays available until restored or dismissed, and reports
-  success only after the saved report has loaded.
+  success only after the saved report has loaded. The sheet is read-only while
+  it loads, so typing early cannot save the older copy over the newer one.
 - The summary can be written by hand after Otto fails or is cancelled, and an
   own summary can be kept when entries change.
 - Full record rows keep a readable title at 360px (215px, previously crushed),

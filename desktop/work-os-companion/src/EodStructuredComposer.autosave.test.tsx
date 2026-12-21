@@ -174,3 +174,30 @@ it("says the reload failed and still offers the kept text", async () => {
   await press("Restore my text");
   expect(line(1)?.value).toBe("My unsaved words");
 });
+
+it("never lets an edit made during a reload overwrite the newer saved report", async () => {
+  let finishReload!: () => void;
+  const save = vi.fn(async (_input: EodCompositionInput) => "saved" as const);
+  save.mockRejectedValueOnce(Object.assign(new Error("The report changed."), { status: 409 }));
+  function Reloading() {
+    const [report, setReport] = useState(structured);
+    return <EodStructuredComposer reportId="r-1" structured={report} onSave={save}
+      onWriteSummary={async () => ({ source: "otto" })} onSubmit={async () => "saved"} onRedraft={() => undefined}
+      onReload={() => new Promise<void>((resolve) => {
+        finishReload = () => { setReport({ ...structured, completed: ["Newer words from my other device"] }); resolve(); };
+      })} />;
+  }
+  await act(async () => root.render(<Reloading />));
+  await type(line(1), "My unsaved words");
+  await settle();
+  await press("Reload report");
+  expect(line(1)?.readOnly).toBe(true);
+  await type(line(1), "Typed too early");
+  await act(async () => finishReload());
+  await settle();
+  expect(line(1)?.value).toBe("Newer words from my other device");
+  expect(line(1)?.readOnly).toBe(false);
+  expect(save).toHaveBeenCalledTimes(1);
+  await press("Restore my text");
+  expect(line(1)?.value).toBe("My unsaved words");
+});
