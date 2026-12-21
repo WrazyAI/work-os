@@ -29,6 +29,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
 - The opening cards now start moving once the window is on screen, instead of playing before you can see them.
 - My Day has a fresh printed look in light and dark, with your next task as a ticket and today's focus in its own blue card.
+- Insights now follows your light or dark theme as a printed Press report, and its plan seal updates with the day you select.
+- Daily records, comparisons, app time and supporting analytics open in clean inset panels with exact values and linked records.
 
 ## 0.5.72 — 2026-12-18
 

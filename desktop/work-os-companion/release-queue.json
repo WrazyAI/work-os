@@ -1057,6 +1057,13 @@
       "summary": "Tasks now has the Paper Trail look: a printed task ledger, an Up next queue ticket, a daily focus card, and matching search and task panels.",
       "verification": "Ledger 2cf930ff-e80a-489a-ad64-d70a2cec6555. Companion tsc + production build passed (TrailInter bundled). Companion Vitest 303 files / 2,487 tests passed; focused suites 7 files / 53 tests passed. work-os:typecheck passed; companion/desktop contracts 9 files / 45 tests passed. Full work-os:test final: 1,876 tests / 1,860 passed / 16 skipped / 0 failed. Headless Chromium verified 1440/1250/1024/981/768/390/360px light+dark, 1.15 text scaling, reduced motion, keyboard calendar/menu/focus, create/edit/assignee search, subtasks, evidence upload, finder search/status/preset/custom dates, carryover, history, loading/empty/error states with no overflow or console errors. Production shell verified via ?offline (navigation, scoping, creation, queue completion advancement; no live records); offline seed tasks lack capabilities so edit/lifecycle used preview fixtures + tests. CodeRabbit: finder calendar-in-dialog verified working (refuted); valid findings (touch targets, dirty-close guard, notification contrast, Escape defaultPrevented, reduced-motion overrides) fixed and tested. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-press-insights",
+      "type": "feature",
+      "summary": "Insights has a printed Press look in light and dark, with a daily plan seal that follows the day you select and clean inset panels for records, comparisons and supporting analytics.",
+      "verification": "Ledger a774bdde-0aa2-4bba-96c6-28d89f15e73e. Companion tsc and production build passed; full companion Vitest 300 files / 2,489 tests passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Chromium verified the production preview and offline App shell at 1440, 1250, 1150, 1024, 981, 768, 390 and 360px in light and dark, with keyboard chart/date navigation, reduced motion, medium text scale, all 7d/30d daily selections, plan states, dialogs with inset scrollbars, source links, session correction, comparison missing/zero states, missing app/provider data, loading/empty/error/stale states and no horizontal overflow or console errors. CodeRabbit review completed with 7 minor findings, all fixed and covered by tests. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

@@ -43,6 +43,7 @@ function previewWeek(through: string): InsightsData {
       planStatus: "confirmed" as const,
       planned: 7,
       plannedCompleted: tasksCompleted,
+      planAdherence: { selected: 7, selectedCompleted: tasksCompleted, deferred: 0, removalProposed: 0 },
       carryOver: 1,
       overdue: 0,
       updates: 3,

@@ -42,9 +42,11 @@ detail, evidence, completion and failure paths as a normal row.
 My Day in the companion carries the splash's printed identity on the layout
 above. It is presentation only: every state, action and count keeps its rules.
 All of it lives in `my-day.css` under `.my-day`, which is set only while My Day
-is open. Do not extend it to other pages or to web Today without approval;
+is open. Do not extend it to other pages or to web Today without approval.
 Tasks has its own independently scoped Paper Trail treatment in
-[Tasks](tasks.md#paper-trail-treatment).
+[Tasks](tasks.md#paper-trail-treatment), and employee Insights has its own
+approved Press treatment scoped under `.press-insights` in
+[Insights](insights.md).
 
 - Lime is tasks: the Up next ticket. It stays lime in dark, with its own ink,
   rules and focus ring.
