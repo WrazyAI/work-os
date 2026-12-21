@@ -51,7 +51,11 @@ function press(host: HTMLElement, label: string) {
 }
 
 const openReview = (host: HTMLElement) => press(host, "Review");
-const submitReport = (host: HTMLElement) => press(host, "Submit for review");
+const summaryValue = (host: HTMLElement) => host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Summary"]')?.value ?? "";
+const submitReport = async (host: HTMLElement) => {
+  await press(host, "Submit for review");
+  await press(host, "Send report");
+};
 
 it("opens the optional Loom editor directly from the draft rail", async () => {
   const onWriteSummary = vi.fn(async () => ({ source: "assembled" as const }));
@@ -71,6 +75,33 @@ it("opens the optional Loom editor directly from the draft rail", async () => {
     expect(drawer?.querySelector('input[type="url"]')).toBe(document.activeElement);
     await act(async () => drawer?.close());
     expect(document.activeElement?.textContent).toBe("Attach Loom");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("moves focus to an existing next line without deferring it to the next render", async () => {
+  const { host, root } = render(vi.fn(async () => ({ source: "otto" as const })), vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" structured={{ ...structured, completed: ["First line", "Second line"] }}
+        onSave={async () => "saved"} onWriteSummary={async () => ({ source: "otto" })} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    const first = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Completed line 1"]');
+    const second = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Completed line 2"]');
+    await act(async () => {
+      first?.focus();
+      first?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+    });
+    expect(document.activeElement).toBe(second);
+    await act(async () => {
+      first?.focus();
+      const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+      setter?.call(first, "First line edited");
+      first?.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    expect(document.activeElement).toBe(first);
   } finally {
     await act(async () => root.unmount());
     host.remove();
@@ -139,8 +170,11 @@ it("starts the summary on Review and waits for an explicit submission", async ()
     await openReview(host);
     expect(onWriteSummary).toHaveBeenCalledTimes(1);
     expect(onSubmit).not.toHaveBeenCalled();
-    expect(host.textContent).toContain("A finished day.");
-    await submitReport(host);
+    expect(summaryValue(host)).toBe("A finished day.");
+    await press(host, "Submit for review");
+    expect(host.querySelector<HTMLDialogElement>("dialog.eod-guided-dialog")?.open).toBe(true);
+    expect(onSubmit).not.toHaveBeenCalled();
+    await press(host, "Send report");
     expect(onSubmit).toHaveBeenCalledTimes(1);
     const submitted = onSubmit.mock.calls[0][0];
     expect(submitted.summary).toBe("A finished day.");
@@ -179,7 +213,7 @@ it("refreshes a stale summary before submitting", async () => {
       );
     });
     await openReview(host);
-    expect(host.textContent).not.toContain("An older day.");
+    expect(summaryValue(host)).not.toContain("An older day.");
     await press(host, "Back to draft");
     await openReview(host);
     expect(onWriteSummary).toHaveBeenCalledTimes(1);
@@ -264,7 +298,7 @@ it("keeps the generated summary after a queued submission", async () => {
     await submitReport(host);
 
     expect(onSubmit).toHaveBeenCalledTimes(1);
-    expect(host.querySelector(".eod-desk-summary-text")?.textContent).toContain("Queued summary.");
+    expect(summaryValue(host)).toBe("Queued summary.");
     expect(host.querySelector(".eod-desk-placeholder")).toBeNull();
   } finally {
     await act(async () => root.unmount());
@@ -360,6 +394,147 @@ it("keeps the report unsubmitted after a summary failure and retries on request"
     expect(host.textContent).toContain("Recovered summary.");
     expect(host.textContent).toContain("Assembled from your entries");
     expect(onSubmit).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("cancels submission confirmation without sending and restores focus", async () => {
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("A finished day.");
+    return { source: "otto" as const };
+  });
+  const onSubmit = vi.fn(async () => "saved" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" authorName="Preview Employee" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    await press(host, "Submit for review");
+    expect(host.querySelector<HTMLDialogElement>("dialog.eod-guided-dialog")?.open).toBe(true);
+    await press(host, "Cancel");
+    expect(host.querySelector<HTMLDialogElement>("dialog.eod-guided-dialog")?.open).toBe(false);
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.activeElement?.textContent?.replace(/\s+/g, " ").trim()).toBe("Submit for review");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("keeps the confirmation open after a submission failure and retries with the same idempotency key", async () => {
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("A finished day.");
+    return { source: "otto" as const };
+  });
+  const onSubmit = vi.fn(async (_input: EodCompositionInput, _key: string) => "saved" as const).mockRejectedValueOnce(new Error("The server could not be reached."));
+  const { host, root } = render(onWriteSummary, onSubmit);
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" authorName="Preview Employee" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    await press(host, "Submit for review");
+    await press(host, "Send report");
+    expect(host.querySelector<HTMLDialogElement>("dialog.eod-guided-dialog")?.open).toBe(true);
+    expect(host.textContent).toContain("The server could not be reached.");
+    await press(host, "Send report");
+    expect(onSubmit).toHaveBeenCalledTimes(2);
+    expect(onSubmit.mock.calls[0][1]).toBe(onSubmit.mock.calls[1][1]);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+function typeSummary(host: HTMLElement, value: string) {
+  const field = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Summary"]');
+  expect(field, "summary textarea").not.toBeNull();
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  setter?.call(field, value);
+  field?.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+it("lets the employee edit the summary and remembers their own authorship", async () => {
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Generated summary.");
+    return { source: "otto" as const };
+  });
+  const { host, root } = render(onWriteSummary, vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" authorName="Preview Employee" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    expect(host.textContent).toContain("Otto · written from your entries");
+    await act(async () => typeSummary(host, "My own recap of the day."));
+    expect(summaryValue(host)).toBe("My own recap of the day.");
+    expect(host.textContent).toContain("Written by you");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("keeps a manually corrected stale summary and asks before replacing it", async () => {
+  const stale: EodStructuredReport = {
+    ...structured,
+    summary: "An older summary.",
+    summarySource: null,
+    summarySignature: "stale-signature",
+  };
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Fresh generated summary.");
+    return { source: "otto" as const };
+  });
+  const onSubmit = vi.fn(async (_input: EodCompositionInput, _key: string) => "saved" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" authorName="Preview Employee" structured={stale}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    expect(onWriteSummary).not.toHaveBeenCalled();
+    expect(summaryValue(host)).toBe("An older summary.");
+    expect(host.textContent).toContain("Entries changed since you edited this summary.");
+    await act(async () => typeSummary(host, "My corrected summary."));
+    expect(host.querySelector<HTMLButtonElement>(".eod-guided-submit")?.disabled).toBe(false);
+    expect(host.textContent).toContain("Written by you");
+    await press(host, "Regenerate");
+    expect(host.textContent).toContain("Replace your edited summary with a new one?");
+    expect(onWriteSummary).not.toHaveBeenCalled();
+    await press(host, "Replace");
+    expect(onWriteSummary).toHaveBeenCalledTimes(1);
+    expect(summaryValue(host)).toBe("Fresh generated summary.");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("adds a line with Enter and keeps Shift+Enter for a newline", async () => {
+  const { host, root } = render(vi.fn(async () => ({ source: "otto" as const })), vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodStructuredComposer reportId="r-1" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={async () => ({ source: "otto" })} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    const first = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Completed line 1"]');
+    await act(async () => {
+      first?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" }));
+    });
+    expect(host.querySelector('textarea[aria-label="Completed line 2"]')).not.toBeNull();
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Completed line 2");
+    await act(async () => {
+      first?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter", shiftKey: true }));
+    });
+    expect(host.querySelectorAll('textarea[aria-label^="Completed line"]').length).toBe(2);
   } finally {
     await act(async () => root.unmount());
     host.remove();

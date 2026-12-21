@@ -4,7 +4,7 @@ import { EodLetterArchive } from "../../EodLetterArchive";
 import { EodSubmittedReport, submittedEodStatus } from "../../EodSubmittedReport";
 import { Empty } from "../../SharedUi";
 import { EodComposer, EodLoadingState } from "../../taskSurfaces";
-import { EodLetterComposer } from "../../EodLetterComposer";
+import { EodStructuredComposer } from "../../EodStructuredComposer";
 import { EodSubmitReceipt } from "../../EodSubmitReceipt";
 import { EodScreenshotPanel } from "../../ScreenshotGallery";
 import { eodStructuredFromReport, type EodCompositionInput } from "../../eodStructured";
@@ -222,7 +222,7 @@ export function EodReviewView({
                   onDraftAnyway={onDraftAnyway}
                 />
                   : reviewDay?.report && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} />
-                    : reviewDay?.report && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ?  <EodLetterComposer
+                    : reviewDay?.report && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ? <EodStructuredComposer
                       key={String(reviewDay.report.id)}
                       reportId={String(reviewDay.report.id)}
                       reportDate={reviewDay.shiftDate ?? eodDate ?? null}

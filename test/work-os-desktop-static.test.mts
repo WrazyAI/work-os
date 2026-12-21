@@ -327,7 +327,7 @@ assert.match(app, /useReportDayQuery/);
 assert.match(app, /eod-day-context/);
 assert.match(app, /Back to today/);
 const eodReviewView = read("src/app/views/EodReviewView.tsx");
-assert.match(eodReviewView, /EodLetterComposer/, "the Review view renders the Letter composer in production");
+assert.match(eodReviewView, /EodStructuredComposer/, "the Review view renders the Paper Trail desk composer in production");
 assert.match(eodReviewView, /EodLetterArchive/, "the Review landing is the Letter correspondence archive");
 assert.match(eodReviewView, /eodStructuredFromReport/, "the structured composer is selected by payload, not build");
 assert.match(eodReviewView, /onSave=\{onStructuredSave\}/, "the structured composer is wired to the App handlers");
@@ -349,16 +349,18 @@ for (const [name, source] of [["original", structuredComposerSource], ["Letter",
   assert.match(source, /Restore my text/, `${name} composer keeps a recoverable copy`);
   assert.match(source, /maxLength=\{EOD_MAX_LINE_CHARS\}/, `${name} composer enforces the shared line bound`);
 }
-assert.match(letterComposerSource, /Send this report\?/, "the Letter composer has the final confirmation step");
-assert.match(letterComposerSource, /summaryGeneratedAt/, "the Letter composer preserves summary provenance");
+for (const [name, source] of [["original", structuredComposerSource], ["Letter", letterComposerSource]]) {
+  assert.match(source, /Send this report\?/, `${name} composer has the final confirmation step`);
+  assert.match(source, /summaryGeneratedAt/, `${name} composer preserves summary provenance`);
+}
 assert.match(letterComposerSource, /eodDayRecordRows/, "the Letter day record is derived from the real evidence snapshot");
 assert.match(read("src/eodStructuredApi.ts"), /readBodyChunk/, "the summary body keeps a live deadline and cancellation");
 const archiveSource = read("src/EodLetterArchive.tsx");
 assert.match(archiveSource, /EodDateJump/, "the archive uses the Letter date control");
 assert.match(archiveSource, /onSelectOutstandingDay/, "earlier days stay reachable from the archive");
 const eodPreview = read("src/EodPreview.tsx");
-assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture still renders the original structured study");
-assert.match(eodPreview, /EodLetterPreview/, "the dev fixture exposes the production Letter states");
+assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the production desk composer");
+assert.match(eodPreview, /EodLetterPreview/, "the dev fixture keeps the Letter study states");
 const adminReviewPage = read("src/admin/ReviewPage.tsx");
 assert.match(adminReviewPage, /EodStructuredReadingView/, "the admin review renders the structured brief");
 assert.match(read("src/admin/data.ts"), /structured_report/, "the admin row keeps the structured payload");

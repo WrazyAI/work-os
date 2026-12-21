@@ -14,7 +14,7 @@
 - Changing administration EOD review: [Administration EOD review](../admin/eod-review.md).
 - Changing the manager Team review console: [Manager role routing](web-workspace.md#manager-team-review).
 
-**Implementation starting points:** [EmployeeEodComposer.tsx](../../../src/modules/work-os/employee/EmployeeEodComposer.tsx), [eod-structured-view.tsx](../../../src/modules/work-os/eod-structured-view.tsx), [work-os-eod-structured.ts](../../../src/lib/work-os-eod-structured.ts), [work-os-eod-schedule.ts](../../../src/lib/work-os-eod-schedule.ts), [EodLetterComposer.tsx](../../../desktop/work-os-companion/src/EodLetterComposer.tsx), [EodLetterArchive.tsx](../../../desktop/work-os-companion/src/EodLetterArchive.tsx), [EodLetterReadingView.tsx](../../../desktop/work-os-companion/src/EodLetterReadingView.tsx), [EodReviewView.tsx](../../../desktop/work-os-companion/src/app/views/EodReviewView.tsx), [EodReportDocument.tsx](../../../desktop/work-os-companion/src/EodReportDocument.tsx), [eod-letter.css](../../../desktop/work-os-companion/src/styles/eod-letter.css), [EmployeeReview.tsx](../../../src/modules/work-os/employee/EmployeeReview.tsx), [work-os-eod-shift-gate.ts](../../../src/lib/work-os-eod-shift-gate.ts).
+**Implementation starting points:** [EmployeeEodComposer.tsx](../../../src/modules/work-os/employee/EmployeeEodComposer.tsx), [eod-structured-view.tsx](../../../src/modules/work-os/eod-structured-view.tsx), [work-os-eod-structured.ts](../../../src/lib/work-os-eod-structured.ts), [work-os-eod-schedule.ts](../../../src/lib/work-os-eod-schedule.ts), [EodStructuredComposer.tsx](../../../desktop/work-os-companion/src/EodStructuredComposer.tsx), [EodLetterArchive.tsx](../../../desktop/work-os-companion/src/EodLetterArchive.tsx), [EodLetterReadingView.tsx](../../../desktop/work-os-companion/src/EodLetterReadingView.tsx), [EodReviewView.tsx](../../../desktop/work-os-companion/src/app/views/EodReviewView.tsx), [EodReportDocument.tsx](../../../desktop/work-os-companion/src/EodReportDocument.tsx), [eod-guided.css](../../../desktop/work-os-companion/src/styles/eod-guided.css), [eod-letter.css](../../../desktop/work-os-companion/src/styles/eod-letter.css), [EmployeeReview.tsx](../../../src/modules/work-os/employee/EmployeeReview.tsx), [work-os-eod-shift-gate.ts](../../../src/lib/work-os-eod-shift-gate.ts).
 
 ## The structured web composer
 
@@ -70,66 +70,54 @@ three short sections the employee signs their name to.
   that markdown; the structured payload is the source for the web composer and
   the admin brief.
 
-## The companion Letter wrap-up
+## The companion Paper Trail EOD desk
 
-The desktop companion renders the employee's EOD as the Letter stationery in
-`EodLetterComposer`, scoped under `.paper-eod` and `eod-letter.css`. It is the
-same structured report contract and API as the web composer, with a distinct
-document personality within Paper Trail.
+The desktop companion renders the employee's structured EOD as a calm Paper
+Trail desk in `EodStructuredComposer`, scoped under `.paper-eod` and
+`eod-guided.css`. It keeps the one-question-at-a-time guided flow and the same
+structured report contract and API as the web composer.
 
-- **One report sheet.** Completed, In progress and Next are numbered 01–03 on
-  one warm-paper sheet with the airmail stripe, a custom vector postage stamp,
-  the employee's actual workday date, the authenticated author and the manager
-  recipient. Lines are refined auto-growing fields; Enter adds the next line,
-  Shift+Enter keeps a newline, and removing a line returns focus to its
-  neighbour. The earlier guided study remains available only in development
-  fixtures (`?preview-eod=structured`) as the before reference.
-- **Suggestions stay optional.** Each section opens a lightweight document
-  panel from its Suggestions control, showing only the server-owned source
-  label and reviewable lines. Added suggestions are consumed, duplicate lines
-  are rejected, and accepting one adds an ordinary editable line. An empty
-  source disables the control with an explanatory label.
-- **Report status and the day record.** The lime ticket carries the three-part
-  completion indicator, `n of 3 sections filled`, stale-summary feedback, and
-  the single forward action. The day record beside it is derived from the real
-  evidence snapshot: merged sources, exact record counts and honest labels
-  (`Tasks completed` only when every task item is a completion, `Recaps` only
-  for recap items). Every row opens the read-only Evidence drawer on that
-  source; Loom is offered only when the workspace enables it and is not counted
-  as recorded evidence. Rebuild, delete (through the shared confirmation
-  dialog) and All EODs live beneath the record.
-- **Evidence and Loom.** The right-hand drawer keeps provider marks,
-  keyboard-switchable tabs, recorded-item links, screenshot samples and the
-  lightbox. The optional Loom form validates `loom.com/share` links, persists
-  the attachment, and stays separate from recorded evidence. The evidence
-  snapshot remains read-only and bounded by the server.
-- **Finished review, then delivery.** `Review report` validates all three
-  sections, focuses the missing field when incomplete, and moves the same
-  sheet into a finished, read-only review document. Missing or stale summaries
-  start the existing streaming summary; the employee may cancel it, edit the
-  result (which becomes `Written by you`), regenerate with confirmation before
-  replacing an edit, or retry a failure. Nothing is sent until the Letter
-  confirmation dialog's `Send report`; a failed attempt keeps the dialog open
-  and retries with the same idempotency key, and the submitted state appears
-  only after the server responds. Queued submissions keep their honest
-  on-device receipt.
-- **Correspondence archive and filed reading.** `EodLetterArchive` is the
-  landing/All EODs view: today's ticket, a clean `EodDateJump` calendar for any
-  past workday, paged report history from the self-scoped
-  `GET /api/work-os/me/eod/reports` projection, and earlier outstanding days.
-  Drafts and returned reports open the editor; submitted and approved reports
-  open `EodLetterReadingView` as a finished Letter document with the summary,
-  numbered work update, Loom attachment, collapsed source-grouped evidence,
-  the full recorded day disclosure and manager notes/review dates. Returned
-  reports surface manager feedback above the editable letter and resubmit
-  through the same flow. Legacy markdown reports keep their raw/preview,
-  annotation, refinement, Loom-analysis and full-record paths, restyled inside
-  the Letter sheet.
-- **Scoped and responsive.** All styles live under `.paper-eod` so admin EOD
-  review keeps the shared `EodStructuredReadingView`. The sheet stacks below
-  the document at narrow widths, honors light/dark materials and text scale,
-  keeps the status ticket reachable on long reports without covering fields,
-  and removes nonessential motion under reduced motion.
+- **One report sheet.** The stage holds a quiet step rail and one warm-paper
+  sheet. Completed, In progress and Next are three focused steps with editable
+  lines, Enter for the next line, Shift+Enter for a newline, and focus-managed
+  add/remove. The heading asks the question; there are no prompts, step
+  counters, subtitles or eyebrow labels. The lime ticket colour is reserved for
+  the primary action, completed marks and progress. Rebuild, delete (through
+  the shared confirmation dialog), All EODs and the save state stay out of the
+  writing field.
+- **Suggestions stay optional.** Each section opens a lightweight source panel
+  from its Suggestions control (`From today's record`, `From your recap`,
+  `From your plan`). Added suggestions become ordinary editable lines; used
+  lines are marked Added and disabled.
+- **Evidence and Loom.** Evidence and optional Loom sit at the foot of the rail
+  and open the right-hand read-only drawer with provider marks, keyboard-switchable
+  source tabs, record links, screenshot samples and the lightbox. Loom is
+  optional, employee-provided and not counted as recorded evidence. The
+  evidence snapshot cannot be edited here.
+- **Finished review and safe delivery.** Review uses the same sheet with an
+  editable summary and numbered readback of the three sections. A missing or
+  stale summary auto-writes once; the employee can cancel streaming, edit their
+  own summary (`Written by you`), regenerate with confirmation before replacing
+  an edit, retry a failure, or correct a stale summary manually. Submission opens
+  an explicit `Send this report?` confirmation with a stable idempotency key;
+  failure keeps the dialog open and retries the same key, and queued submissions
+  keep their honest on-device receipt.
+- **Returned and historical states.** Manager feedback appears above the draft
+  with the reviewed time. Historical drafts open with the same composer and
+  date context; the archive, date jump, finished reading view, submitted and
+  approved states, manager feedback and legacy markdown workflow share the
+  same Paper Trail material without eyebrow labels in production. The archive
+  reads a self-scoped paged `GET /api/work-os/me/eod/reports` projection.
+- **Scoped and responsive.** Paper Trail styles stay under `.paper-eod` so admin EOD
+  review keeps the shared `EodStructuredReadingView`. The desk stacks at narrow
+  widths, honours light/dark materials and text scale, keeps touch targets
+  usable, removes nonessential motion under reduced motion, and leaves the
+  original guided `before.png` layout as a read-only reference capture.
+
+The earlier Letter study (`EodLetterComposer`, the one-sheet three-section
+document with airmail stripe and postage stamp) remains available only in
+development fixtures at `?preview-eod=letter` as a design study. Production
+employee EOD uses the desk in `EodStructuredComposer`.
 
 ## EOD drafts before clock-out, and deleting a draft
 

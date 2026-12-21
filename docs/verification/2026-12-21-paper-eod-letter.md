@@ -1,3 +1,5 @@
+> **Superseded for production:** The employee EOD page now ships the refined guided Paper Trail desk in `EodStructuredComposer`; the Letter work below remains a development-only study at `?preview-eod=letter`. See [`2026-12-21-paper-eod-page.md`](2026-12-21-paper-eod-page.md).
+
 # Paper Trail EOD — Letter production implementation
 
 Date: 2026-12-21

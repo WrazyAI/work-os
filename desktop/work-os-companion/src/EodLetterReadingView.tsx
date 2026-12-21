@@ -105,7 +105,6 @@ export function EodLetterReadingView({
     <section className="eod-letter-reading-evidence" aria-labelledby={`${id}-evidence`}>
       <header>
         <div>
-          <p className="eod-letter-eyebrow">Recorded</p>
           <h3 id={`${id}-evidence`}>Recorded evidence</h3>
         </div>
         <span><Lock size={12} aria-hidden /> Read-only</span>

@@ -123,7 +123,6 @@ export function EodLetterArchive({
       <article className="eod-letter-sheet eod-letter-archive-sheet">
         <header className="eod-letter-head">
           <div className="eod-letter-titleblock">
-            <p className="eod-letter-eyebrow">Workday correspondence / Archive</p>
             <h2 className="eod-letter-date" id="eod-letter-archive-title">Your EODs</h2>
             <p className="eod-letter-byline">
               {authorName ? <><span>{authorName}</span><span aria-hidden>→</span><span>Manager</span></> : <span>Reports to your manager</span>}

@@ -11,7 +11,6 @@ export function EodSubmitReceipt({ queued, date, onAllEods }: { queued: boolean;
     <article className="eod-letter-sheet eod-letter-receipt-sheet">
       <header className="eod-letter-head">
         <div className="eod-letter-titleblock">
-          <p className="eod-letter-eyebrow">{queued ? "Daily report / Queued on this device" : "Daily report / Sent"}</p>
           <h2 className="eod-letter-date">{date ? formatWorkOsLetterDate(date) : "Report receipt"}</h2>
           <p className="eod-letter-byline"><span>{queued ? "Waiting to send" : "With your manager"}</span></p>
         </div>

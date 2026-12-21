@@ -1,11 +1,12 @@
 import EodStudies from "./EodStudies";
 import EodLetterPreview, { isEodLetterPreview } from "./EodLetterPreview";
-import { useRef, useState } from "react";
-import { ArrowLeft, FileCheck2 } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ArrowLeft, Bell, FileCheck2, RefreshCw } from "lucide-react";
 import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "./taskSurfaces";
 import { EodStructuredComposer } from "./EodStructuredComposer";
 import { eodCompositionSignature, normalizeEodStructuredReport, type EodStructuredReport } from "./eodStructured";
 import { CheckedMoment } from "./CheckedMoment";
+import SidebarNav from "./SidebarNav";
 import { EodSubmittedReport } from "./EodSubmittedReport";
 import { EodScreenshotPanel } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
@@ -263,16 +264,80 @@ const structuredPreviewMarkdown = [
   "- 2:00–3:30 PM — Confirmed: Settlement reconciliation and handoff",
 ].join("\n");
 
-function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: { initialSubmitted: boolean; fresh: boolean; blank: boolean; failSummary: boolean }) {
+function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, theme, returned, guide, saveConflict, submitError, shiftOpen }: {
+  initialSubmitted: boolean; fresh: boolean; blank: boolean; failSummary: boolean;
+  theme: string | null; returned: boolean; guide: string | null; saveConflict: boolean; submitError: boolean; shiftOpen: boolean;
+}) {
   const [submitted, setSubmitted] = useState<EodStructuredReport | null>(initialSubmitted ? structuredPreviewReport : null);
   const failOnce = useRef(failSummary);
+  const failSaveOnce = useRef(saveConflict);
+  const failSubmitOnce = useRef(submitError);
+  const previewRoot = useRef<HTMLDivElement>(null);
   const [report] = useState<EodStructuredReport>(() => fresh ? {
     ...structuredPreviewReport,
     ...(blank ? { completed: [], inProgress: [], next: [] } : {}),
     loomUrl: null,
     summary: "", summaryGeneratedAt: null, summarySource: null, summarySignature: null,
   } : structuredPreviewReport);
-  return <div className="workspace preview-workspace"><section className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div></header><main className="page">
+
+  useEffect(() => {
+    if (theme !== "dark" && theme !== "light") return;
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.dataset.themePreference = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    if (!guide) return;
+    const timers: number[] = [];
+    const intervals: number[] = [];
+    const click = (selector: string) => previewRoot.current?.querySelector<HTMLButtonElement>(selector)?.click();
+    if (guide === "suggestions") timers.push(window.setTimeout(() => click(".eod-desk-suggest-toggle"), 80));
+    if (guide === "evidence") timers.push(window.setTimeout(() => click(".eod-evidence-launcher"), 80));
+    if (guide === "loom") timers.push(window.setTimeout(() => click(".eod-loom-launcher"), 80));
+    if (guide === "save-error") {
+      timers.push(window.setTimeout(() => {
+        const field = previewRoot.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Completed line 1"]');
+        if (!field) return;
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+        setter?.call(field, `${field.value} — revised`.trim());
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      }, 120));
+    }
+    if (guide === "review" || guide === "confirm") {
+      timers.push(window.setTimeout(() => click(".eod-guided-steps li:last-child button"), 80));
+      if (guide === "confirm") {
+        let clicked = false;
+        intervals.push(window.setInterval(() => {
+          if (clicked) return;
+          const submit = previewRoot.current?.querySelector<HTMLButtonElement>(".eod-guided-submit");
+          if (!submit || submit.disabled) return;
+          clicked = true;
+          submit.click();
+          window.clearInterval(intervals[intervals.length - 1]);
+        }, 100));
+      }
+    }
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      intervals.forEach((timer) => window.clearInterval(timer));
+    };
+  }, [guide]);
+
+  return <div ref={previewRoot} className="workspace paper-eod preview-workspace">
+    <SidebarNav
+      activeView="review"
+      initiallyCollapsed
+      onNewChat={() => undefined}
+      counts={{ tasks: { count: 0, label: "No pending tasks" }, review: { count: 0, label: "No outstanding EODs" } }}
+      onNavigate={(next) => {
+        if (next === "review") window.location.search = "?preview-eod=structured";
+        else if (next === "day") window.location.search = "?preview-today";
+        else if (next === "tasks") window.location.search = "?preview-tasks";
+        else if (next === "insights") window.location.search = "?preview-insights";
+        else if (next === "settings") window.location.search = "?preview-settings-workspace";
+      }}
+    />
+    <div className="stage"><header className="masthead"><div><p>September 14</p><h1>EOD review</h1></div><div className="mast-actions"><button className="icon" type="button" aria-label="Notifications"><Bell size={17} aria-hidden /></button><button className="icon" type="button" aria-label="Refresh this page"><RefreshCw size={17} aria-hidden /></button><button className="avatar" type="button" aria-label="Profile for Preview Employee">PE</button></div></header><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
       date="2026-09-14"
@@ -284,13 +349,25 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: {
     /> : <EodStructuredComposer
       reportId="preview-structured-eod"
       structured={report}
+      reportDate="2026-09-14"
       dayLabel="today"
+      authorName="Preview Employee"
+      returnedFeedback={returned ? { managerNotes: "Add the staging plan before resubmitting.", reviewedAt: "2026-09-10T09:10:00.000Z" } : null}
       loomEnabled
+      shiftOpen={shiftOpen}
+      onOpenDashboard={() => undefined}
       screenshots={(portalTarget) => <details className="eod-screenshot-context">
         <summary>{SCREENSHOT_GALLERY.processed} screenshot samples</summary>
         <div className="eod-screenshot-body"><p>Sampled activity context only.</p><EodScreenshotPanel context={SCREENSHOT_CONTEXT} gallery={SCREENSHOT_GALLERY} resolveSrc={RESOLVE_SRC} portalTarget={portalTarget} /></div>
       </details>}
-      onSave={async () => "saved"}
+      onSave={async () => {
+        await new Promise((resolve) => window.setTimeout(resolve, 220));
+        if (failSaveOnce.current) {
+          failSaveOnce.current = false;
+          throw Object.assign(new Error("The report changed while it was being saved. Reload it before editing again."), { status: 409 });
+        }
+        return "saved";
+      }}
       onWriteSummary={async (input, onChunk, signal) => {
         await new Promise((resolve) => window.setTimeout(resolve, 500));
         if (failOnce.current) {
@@ -305,11 +382,21 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: {
         }
         return { source: "assembled" as const };
       }}
-      onSubmit={async (input) => { setSubmitted(normalizeEodStructuredReport({ ...report, ...input })); return "saved"; }}
+      onSubmit={async (input) => {
+        await new Promise((resolve) => window.setTimeout(resolve, 260));
+        if (failSubmitOnce.current) {
+          failSubmitOnce.current = false;
+          throw new Error("The report could not be submitted. Check your connection and try again.");
+        }
+        setSubmitted(normalizeEodStructuredReport({ ...report, ...input }));
+        return "saved";
+      }}
       onRedraft={() => undefined}
       onDelete={() => undefined}
+      onReload={() => undefined}
+      onShowAllEods={() => undefined}
     />}
-  </main></section></div>;
+  </main></div></div>;
 }
 
 export default function EodPreview() {
@@ -323,7 +410,7 @@ export default function EodPreview() {
   />;
   const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted" || params.get("preview-eod") === "structured-fresh";
   const structuredFresh = params.get("preview-eod") === "structured-fresh";
-  if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh || params.has("blank") || params.has("summary-error")} blank={params.has("blank")} failSummary={params.has("summary-error")} />;
+  if (structuredPreview) return <StructuredEodPreview key={`${params.get("preview-eod")}:${params.get("guide") ?? ""}:${params.get("theme") ?? ""}:${params.has("returned") ? "returned" : ""}`} initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh || params.has("blank") || params.has("summary-error")} blank={params.has("blank")} failSummary={params.has("summary-error")} theme={params.get("theme")} returned={params.has("returned")} guide={params.get("guide")} saveConflict={params.has("save-conflict")} submitError={params.has("submit-error")} shiftOpen={params.has("shift-open")} />;
   return <LegacyEodPreview params={params} />;
 }
 

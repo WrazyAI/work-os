@@ -77,12 +77,21 @@
   padding: 18px 0 16px;
   border-bottom: 1px solid var(--pe-rule);
 }
-.paper-eod .masthead p {
-  color: var(--pe-soft);
-  font: 640 calc(12px * var(--text-scale, 1))/1.3 var(--pe-face);
-  letter-spacing: -.01em;
-  margin: 0 0 4px;
+.paper-eod .masthead > div:first-child {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  min-width: 0;
 }
+.paper-eod .masthead > div:first-child > p {
+  order: 2;
+  color: var(--pe-soft);
+  font: 560 calc(13px * var(--text-scale, 1))/1.3 var(--pe-face);
+  letter-spacing: -.015em;
+  margin: 0;
+}
+.paper-eod .masthead-title-row { order: 1; }
 .paper-eod .masthead h1 {
   color: var(--pe-ink);
   font: 725 calc(clamp(32px, 3.4vw, 48px) * var(--text-scale, 1))/1.08 var(--pe-face);

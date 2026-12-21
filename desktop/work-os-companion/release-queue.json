@@ -1057,6 +1057,13 @@
       "summary": "Write your EOD on one report sheet, review the finished document before sending, and browse past reports in your archive.",
       "verification": "Ledger 3feb54e4-af9a-4a6c-8cef-57b932bf18fa. Companion tsc and production build passed; full companion Vitest 305 files / 2,514 tests passed; root work-os:typecheck and full work-os:test 1,876 tests (1,860 passed, 16 opt-in skipped, 0 failed) passed; browser checks 47/47 interaction and 140/140 viewport, theme, text-scale and reduced-motion checks passed with no page errors or overflow; gallery docs/verification/paper-eod/index.html. CodeRabbit review findings addressed. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-eod-desk",
+      "type": "feature",
+      "summary": "Write your EOD one clear step at a time on the Paper Trail sheet, review the finished summary before sending, and browse past reports in your archive.",
+      "verification": "Ledger 363be785-8896-49e8-bbaa-11f231437699. Companion tsc and production build passed; full companion Vitest 305 files / 2,521 tests passed; root work-os:typecheck and full work-os:test passed (1,876 tests, 1,860 passed, 16 opt-in skipped, 0 failed) plus 2 added focused contract tests passed (22/22, suite now 1,878); Chromium browser checks 14/14 guided interactions and 80/80 viewport, theme, text-scale and reduced-motion checks passed with no page errors, overflow or clipped dialogs; gallery docs/verification/paper-eod/index.html. CodeRabbit review findings (2) addressed. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

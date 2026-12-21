@@ -57,7 +57,6 @@ export function EodSubmittedReport({
     <article className="eod-letter-sheet eod-letter-reading-sheet">
       <header className="eod-letter-head">
         <div className="eod-letter-titleblock">
-          <p className="eod-letter-eyebrow">{status === "approved" ? "Daily report / Approved" : "Daily report / Submitted"}</p>
           <h2 className="eod-letter-date"><time dateTime={date}>{formatWorkOsLetterDate(date)}</time></h2>
           <p className="eod-letter-byline">
             {authorName ? <><span>{authorName}</span><span aria-hidden>→</span></> : null}

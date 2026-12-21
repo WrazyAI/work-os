@@ -938,7 +938,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
   };
   return <section className="panel eod-composer" aria-label="End-of-day report">
     <header className="eod-composer-header">
-      <div className="eod-title-with-pet"><Otto pose="focus" className="otto-eod" /><div><span className="eod-letter-eyebrow">Daily report / Legacy draft</span><h2>End-of-day report</h2>
+      <div className="eod-title-with-pet"><Otto pose="focus" className="otto-eod" /><div><h2>End-of-day report</h2>
       <small>{dayLabel === "today" ? "Today" : dayLabel} · built from the recorded day.</small>
       {clockedOut && <small className="eod-clocked-out-note">Your shift was clocked out automatically when this draft was created.</small>}</div></div>
       <div className="eod-composer-actions">{!shiftOpen ? <button disabled={reportLocked} onClick={onRedraft}>{redrafting ? <><FadeArc size={14} /> Rebuilding…</> : "Rebuild from record"}</button> : null}{onDelete ? <button className="eod-delete-draft" disabled={reportLocked} onClick={onDelete}><Trash2 size={13} /> Delete draft</button> : null}</div>
