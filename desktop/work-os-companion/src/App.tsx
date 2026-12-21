@@ -50,7 +50,7 @@ import { secureState, abandonVaultOpen, resetLocalVault, type WorkOsConversation
 import { sessionNotice } from "./sessionState";
 import { runVaultGate, type VaultGateSettled, type VaultGateState, type VaultAttempt } from "./vaultGate";
 import { clearWorkOsAccountCache, resetSessionScopedReads, restoreWorkOsQueryCache, TASK_OPTIONS_STALE_MS, workOsKeys } from "./queryClient";
-import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, usePendingTaskCountQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
+import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodReportsQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, usePendingTaskCountQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
 import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
@@ -1603,6 +1603,7 @@ export default function App() {
   /** Refresh outstanding EOD state after actions that may change review readiness. */
   const invalidateOutstandingEods = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: workOsKeys.outstandingEods() });
+    void queryClient.invalidateQueries({ queryKey: workOsKeys.eodReports() });
   }, [queryClient]);
 
   /** The employee's current day, used to recompute the overdue lock when a cache
@@ -2616,6 +2617,7 @@ export default function App() {
     },
   } : undefined;
   const reportDayQuery = useReportDayQuery({ enabled: employeePageEnabled && view === "review", date: eodDate, currentDate: day?.shiftDate ?? "" });
+  const eodReportsQuery = useEodReportsQuery({ enabled: employeePageEnabled && view === "review" });
   const screenshotGalleryQuery = useEodScreenshotsQuery({
     enabled: employeePageEnabled && view === "review" && !eodLanding,
     date: eodDate ?? day?.shiftDate ?? null,
@@ -2818,6 +2820,7 @@ export default function App() {
           await Promise.allSettled([
             refresh({ dayOnly: true, details: true }),
             outstandingQuery.refetch(),
+            eodReportsQuery.refetch(),
             eodDate ? reportDayQuery.refetch() : Promise.resolve(),
           ]);
           return;
@@ -2838,7 +2841,7 @@ export default function App() {
     } finally {
       setRefreshing(false);
     }
-  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, historicalQuery, historyQuery, insightRange, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
+  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, eodReportsQuery, historicalQuery, historyQuery, insightRange, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
 
   // Boot: open this device's vault, apply what it holds, then keep listening
   // for desktop sign-in.
@@ -6207,7 +6210,7 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${view === "day" ? " my-day" : ""}`}>
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "review" ? " paper-eod" : ""}`}>
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
@@ -6499,6 +6502,21 @@ export default function App() {
         eodScreenshotNotice={eodScreenshotNotice}
         reviewShiftOpen={reviewShiftOpen}
         outstandingDays={outstandingDays}
+        outstandingLoading={outstandingQuery.isFetching && !outstandingQuery.data}
+        outstandingError={Boolean(outstandingQuery.error)}
+        eodReports={eodReportsQuery.data ? {
+          reports: eodReportsQuery.data.pages.flatMap((page) => page.reports ?? []),
+          hasMore: Boolean(eodReportsQuery.hasNextPage),
+          nextOffset: eodReportsQuery.data.pages.at(-1)?.nextOffset ?? null,
+        } : null}
+        eodReportsLoading={eodReportsQuery.isFetching && !eodReportsQuery.data}
+        eodReportsMoreLoading={eodReportsQuery.isFetchingNextPage}
+        eodReportsHasMore={Boolean(eodReportsQuery.hasNextPage)}
+        eodReportsError={Boolean(eodReportsQuery.error)}
+        authorName={visibleDay?.access?.displayName ?? onboarding?.profile.displayName ?? null}
+        onRetryOutstanding={() => void outstandingQuery.refetch()}
+        onRetryEodReports={() => void eodReportsQuery.refetch()}
+        onLoadMoreEodReports={() => void eodReportsQuery.fetchNextPage()}
         busy={busy}
         onClearEodDate={() => setEodDate(null)}
         onRetryReportDay={() => void reportDayQuery.refetch()}

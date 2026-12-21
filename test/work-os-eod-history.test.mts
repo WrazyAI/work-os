@@ -94,6 +94,20 @@ test("employee EOD history tolerates sparse and malformed rows without inventing
   assert.equal(summary.structured, false);
 });
 
+test("legacy submitted status values stay readable in the archive", () => {
+  const submitted = summarizeEmployeeEodHistoryRow({
+    id: "report-4",
+    report_date: "2026-08-04",
+    status: "submitted",
+    submitted_at: "2026-08-04T17:00:00.000Z",
+    markdown: "## Summary\nFiled earlier.",
+  });
+  assert.equal(submitted.status, "pending_review");
+  assert.equal(submitted.submittedAt, "2026-08-04T17:00:00.000Z");
+  const returned = summarizeEmployeeEodHistoryRow({ id: "report-5", report_date: "2026-08-05", status: "changes_requested" });
+  assert.equal(returned.status, "rejected");
+});
+
 test("the employee report-history route is self-scoped and requires an authenticated person", async () => {
   const route = await source("src/app/api/work-os/me/eod/reports/route.ts");
   assert.match(route, /requireWorkOsAccess/);
@@ -101,10 +115,12 @@ test("the employee report-history route is self-scoped and requires an authentic
   assert.match(route, /feature: "employee_companion"/);
   assert.match(route, /listEmployeeEodReports/);
   assert.match(route, /limit/);
+  assert.match(route, /offset/);
   const service = await source("src/lib/work-os-eod.ts");
   assert.match(service, /export async function listEmployeeEodReports/);
   assert.match(service, /\.eq\("person_id", personId\)/);
   assert.match(service, /\.eq\("kind", "eod"\)/);
   assert.match(service, /\.eq\("organization_id", access\.organizationId\)/);
   assert.match(service, /order\("report_date", \{ ascending: false \}\)/);
+  assert.match(service, /\.range\(offset, offset \+ limit - 1\)/);
 });

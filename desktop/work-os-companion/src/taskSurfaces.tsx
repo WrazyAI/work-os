@@ -1,14 +1,14 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FadeArc, Skeleton, TaskDetailSkeleton } from "./LoadingUi";
 import { createPortal } from "react-dom";
-import { Archive, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { Archive, AlertCircle, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { computeMenuPlacement } from "./menuPlacement";
 import { renderViewportSurface } from "./viewportSurface";
 import { stripPlaceholderBottleneck } from "./interpretation";
 import EodReportDocument from "./EodReportDocument";
 import { TaskEvidenceList } from "./CompletionEvidence";
 import type { EvidenceLoader } from "./EvidencePreview";
-import { formatWorkOsDate } from "./dateFormat";
+import { formatWorkOsDate, formatWorkOsDateTime } from "./dateFormat";
 import { safeTaskText, taskKind, type TaskRow } from "./taskWorkspace";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { ProgressRing } from "./ProgressRing";
@@ -636,7 +636,7 @@ export function TaskRemovalConfirmation({ mode, scope, title, subtaskCount, busy
   const source = "Work OS";
   const dialogRef = useRef<HTMLElement | null>(null);
   useDialogFocus(dialogRef);
-  return renderViewportSurface(<div className="task-modal-backdrop confirmation-backdrop"><section ref={dialogRef} className={`delete-confirmation ${permanent ? "" : "reversible"}`} role="alertdialog" aria-modal="true" aria-labelledby="delete-confirmation-title" aria-describedby="delete-confirmation-description">
+  return renderViewportSurface(<div className={`task-modal-backdrop confirmation-backdrop${draft ? " paper-eod eod-draft-backdrop" : ""}`}><section ref={dialogRef} className={`delete-confirmation${permanent ? "" : " reversible"}${draft ? " is-draft" : ""}`} role="alertdialog" aria-modal="true" aria-labelledby="delete-confirmation-title" aria-describedby="delete-confirmation-description">
     <span className={permanent ? "danger-icon" : "reversible-icon"}>{permanent ? <Trash2 size={18} /> : <Archive size={18} />}</span>
     <h2 id="delete-confirmation-title">{permanent ? "Permanently delete" : "Archive"} this {scope}?</h2>
     <p id="delete-confirmation-description">{permanent ? <>“{title}” will be permanently removed from {source} and cannot be restored.</> : <>“{title}” will be hidden from active work but retained in Work OS history.</>}{scope === "task" && subtaskCount > 0 ? ` Its ${subtaskCount} remaining subtask${subtaskCount === 1 ? "" : "s"} will also be ${permanent ? "permanently deleted" : "archived"}.` : ""}</p>
@@ -793,8 +793,8 @@ export function EodShiftOpenNotice({ prefix, suffix, onClockOut }: { prefix: str
   </p>;
 }
 
-export function EodComposer({ initialMarkdown, source, dayLabel = "today", redrafting, clockedOut = false, screenshotContext = null, screenshotGallery = null, screenshotResolveSrc, screenshotSyncUnavailable = false, screenshotNotice = null, preparing = null, onDraftAnyway, loomEnabled = false, loomAttached = null, onLoomPreview, onLoomDraft, busy, onRedraft, onDelete, shiftOpen = false, onOpenDashboard, onRefine, onSubmit }: {
-  initialMarkdown: string; source: "ai" | "deterministic" | "simulated" | null; dayLabel?: string; redrafting: boolean; clockedOut?: boolean; screenshotContext?: { processed: number; excluded: number; failed: number; pending: number; hours: EodScreenshotHour[] } | null; screenshotGallery?: EodScreenshotGallery | null; screenshotResolveSrc?: PreviewResolver; screenshotSyncUnavailable?: boolean; screenshotNotice?: string | null; preparing?: { analyzed: number; total: number; pending: number | null } | null; onDraftAnyway?: () => void; loomEnabled?: boolean; loomAttached?: LoomAttached | null; onLoomPreview?: (url: string) => Promise<LoomReadback | null>; onLoomDraft?: (loom: { url: string; transcript?: string }) => Promise<{ ok: boolean; message?: string }>; busy: boolean; onRedraft: () => void; onDelete?: () => void; shiftOpen?: boolean; onOpenDashboard?: () => void; onRefine: (markdown: string, feedback: string, annotations: Array<{ quote: string; comment: string }>) => Promise<boolean>; onSubmit: (markdown: string, idempotencyKey: string) => void;
+export function EodComposer({ initialMarkdown, source, dayLabel = "today", returnedFeedback = null, redrafting, clockedOut = false, screenshotContext = null, screenshotGallery = null, screenshotResolveSrc, screenshotSyncUnavailable = false, screenshotNotice = null, preparing = null, onDraftAnyway, loomEnabled = false, loomAttached = null, onLoomPreview, onLoomDraft, busy, onRedraft, onDelete, onShowAllEods, shiftOpen = false, onOpenDashboard, onRefine, onSubmit }: {
+  initialMarkdown: string; source: "ai" | "deterministic" | "simulated" | null; dayLabel?: string; returnedFeedback?: { managerNotes: string | null; reviewedAt: string | null } | null; redrafting: boolean; clockedOut?: boolean; screenshotContext?: { processed: number; excluded: number; failed: number; pending: number; hours: EodScreenshotHour[] } | null; screenshotGallery?: EodScreenshotGallery | null; screenshotResolveSrc?: PreviewResolver; screenshotSyncUnavailable?: boolean; screenshotNotice?: string | null; preparing?: { analyzed: number; total: number; pending: number | null } | null; onDraftAnyway?: () => void; loomEnabled?: boolean; loomAttached?: LoomAttached | null; onLoomPreview?: (url: string) => Promise<LoomReadback | null>; onLoomDraft?: (loom: { url: string; transcript?: string }) => Promise<{ ok: boolean; message?: string }>; busy: boolean; onRedraft: () => void; onDelete?: () => void; onShowAllEods?: () => void; shiftOpen?: boolean; onOpenDashboard?: () => void; onRefine: (markdown: string, feedback: string, annotations: Array<{ quote: string; comment: string }>) => Promise<boolean>; onSubmit: (markdown: string, idempotencyKey: string) => void;
 }) {
   const dayReference = dayLabel === "today" ? "today's" : `${dayLabel}'s`;
   const hasGalleryFrames = (screenshotGallery?.viewable.length ?? 0) > 0 || (screenshotGallery?.processed ?? 0) > 0;
@@ -938,11 +938,19 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", redra
   };
   return <section className="panel eod-composer" aria-label="End-of-day report">
     <header className="eod-composer-header">
-      <div className="eod-title-with-pet"><Otto pose="focus" className="otto-eod" /><div><h2>End-of-day report</h2>
+      <div className="eod-title-with-pet"><Otto pose="focus" className="otto-eod" /><div><span className="eod-letter-eyebrow">Daily report / Legacy draft</span><h2>End-of-day report</h2>
       <small>{dayLabel === "today" ? "Today" : dayLabel} · built from the recorded day.</small>
       {clockedOut && <small className="eod-clocked-out-note">Your shift was clocked out automatically when this draft was created.</small>}</div></div>
-      <div className="eod-composer-actions">{!shiftOpen ? <button disabled={reportLocked} onClick={onRedraft}>{redrafting ? <><FadeArc size={14} /> Rebuilding…</> : "Rebuild from record"}</button> : null}{onDelete ? <button className="eod-delete-draft" disabled={reportLocked} onClick={onDelete}><Trash2 size={13} /> Delete draft</button> : null}</div>
+      <div className="eod-composer-actions">{onShowAllEods ? <button onClick={onShowAllEods}>All EODs</button> : null}{!shiftOpen ? <button disabled={reportLocked} onClick={onRedraft}>{redrafting ? <><FadeArc size={14} /> Rebuilding…</> : "Rebuild from record"}</button> : null}{onDelete ? <button className="eod-delete-draft" disabled={reportLocked} onClick={onDelete}><Trash2 size={13} /> Delete draft</button> : null}</div>
     </header>
+    {returnedFeedback ? <aside className="eod-letter-feedback" aria-label="Manager feedback">
+      <AlertCircle size={17} aria-hidden />
+      <div>
+        <strong>Changes requested</strong>
+        {returnedFeedback.managerNotes ? <p>{returnedFeedback.managerNotes}</p> : <p>Update the report and resubmit it for review.</p>}
+        {returnedFeedback.reviewedAt ? <small>Reviewed {formatWorkOsDateTime(returnedFeedback.reviewedAt)}</small> : null}
+      </div>
+    </aside> : null}
     {shiftOpen && onOpenDashboard ? <EodShiftOpenNotice prefix={EOD_SHIFT_OPEN_REBUILD_PREFIX} suffix={EOD_SHIFT_OPEN_SUFFIX.companionRebuild} onClockOut={onOpenDashboard} /> : null}
     {preparing && <div className="eod-screenshot-preparing" role="status">
       <FadeArc size={14} />

@@ -378,14 +378,16 @@ export function useOutstandingEodsQuery(options: { enabled: boolean }) {
   });
 }
 
-/** The signed-in employee's own report archive. It is a list projection only;
- * opening a row still loads the authoritative day payload by date. */
+/** The signed-in employee's own report archive. Pages stay lightweight list
+ * projections; opening a row still loads the authoritative day payload. */
 export function useEodReportsQuery(options: { enabled: boolean }) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: workOsKeys.eodReports(),
     enabled: options.enabled,
     staleTime: DAY_DETAILS_STALE_MS,
-    queryFn: () => apiRequest<EodReportsData>("/api/work-os/me/eod/reports?limit=90"),
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${pageParam}`, { signal }),
+    getNextPageParam: (lastPage) => lastPage.hasMore && typeof lastPage.nextOffset === "number" ? lastPage.nextOffset : undefined,
   });
 }
 

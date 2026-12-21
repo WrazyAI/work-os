@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime, shiftWorkOsDate } from "./dateFormat";
+import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsLetterDate, formatWorkOsTime, shiftWorkOsDate } from "./dateFormat";
 
 describe("Work OS date formatting", () => {
   const referenceDate = new Date("2026-06-15T12:00:00Z");
@@ -60,5 +60,18 @@ describe("formatWorkOsFullDate", () => {
     expect(formatWorkOsFullDate("not-a-date")).toBe("—");
     expect(formatWorkOsFullDate("2026-02-31")).toBe("—");
     expect(formatWorkOsFullDate("", "Not recorded")).toBe("Not recorded");
+  });
+});
+
+describe("formatWorkOsLetterDate", () => {
+  it("renders the editorial weekday, month, and day without a timezone shift", () => {
+    expect(formatWorkOsLetterDate("2026-09-14")).toBe("Monday, September 14");
+    expect(formatWorkOsLetterDate("2026-09-14T00:00:00.000Z")).toBe("Monday, September 14");
+    expect(formatWorkOsLetterDate("2025-12-31")).toBe("Wednesday, December 31, 2025");
+  });
+
+  it("falls back cleanly for missing or malformed dates", () => {
+    expect(formatWorkOsLetterDate(null)).toBe("—");
+    expect(formatWorkOsLetterDate("not-a-date")).toBe("—");
   });
 });

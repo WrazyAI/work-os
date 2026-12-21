@@ -1,4 +1,5 @@
 import EodStudies from "./EodStudies";
+import EodLetterPreview, { isEodLetterPreview } from "./EodLetterPreview";
 import { useRef, useState } from "react";
 import { ArrowLeft, FileCheck2 } from "lucide-react";
 import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "./taskSurfaces";
@@ -314,6 +315,12 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary }: {
 export default function EodPreview() {
   const params = new URLSearchParams(window.location.search);
   if (params.has("paper")) return <EodStudies />;
+  if (isEodLetterPreview(params.get("preview-eod"))) return <EodLetterPreview
+    key={`${params.get("preview-eod")}:${params.get("guide") ?? ""}:${params.get("theme") ?? ""}`}
+    state={params.get("preview-eod") ?? "letter"}
+    guide={params.get("guide")}
+    theme={params.get("theme")}
+  />;
   const structuredPreview = params.get("preview-eod") === "structured" || params.get("preview-eod") === "structured-submitted" || params.get("preview-eod") === "structured-fresh";
   const structuredFresh = params.get("preview-eod") === "structured-fresh";
   if (structuredPreview) return <StructuredEodPreview initialSubmitted={params.get("preview-eod") === "structured-submitted"} fresh={structuredFresh || params.has("blank") || params.has("summary-error")} blank={params.has("blank")} failSummary={params.has("summary-error")} />;

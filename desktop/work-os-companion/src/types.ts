@@ -387,6 +387,8 @@ export interface EodReportHistoryRow {
 
 export interface EodReportsData {
   reports: EodReportHistoryRow[];
+  hasMore?: boolean;
+  nextOffset?: number | null;
 }
 
 export interface NotificationRead {
