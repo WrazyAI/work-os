@@ -2885,11 +2885,6 @@ body.paper-tasks-open .task-finder-heading h2 {
   font: 700 calc(26px * var(--text-scale, 1))/1.12 var(--pt-face);
   letter-spacing: -.05em;
 }
-body.paper-tasks-open .task-finder-heading p {
-  margin: 3px 0 0;
-  color: var(--pt-muted);
-  font-size: calc(12.5px * var(--text-scale, 1));
-}
 body.paper-tasks-open .task-finder-close {
   display: inline-grid;
   place-items: center;
@@ -3033,7 +3028,7 @@ body.paper-tasks-open .finder-clear-all {
 body.paper-tasks-open .finder-clear-all:hover { color: var(--pt-ink); text-decoration: underline; text-underline-offset: 3px; }
 body.paper-tasks-open .task-finder-dates {
   margin-top: 4px;
-  padding: 13px 0 2px;
+  padding: 13px 0 4px;
   border: 0;
   border-top: 1px solid var(--pt-rule);
   border-radius: 0;
@@ -3142,15 +3137,6 @@ body.paper-tasks-open .task-finder-date-dash > i::after {
   border-right: 1px solid var(--pt-rule-strong);
   transform: rotate(45deg);
 }
-body.paper-tasks-open .task-finder-dates > .task-finder-date-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-  margin: 11px 0 0;
-  color: var(--pt-muted);
-  font: 450 calc(11px * var(--text-scale, 1))/1.5 var(--pt-face);
-}
-body.paper-tasks-open .task-finder-date-note > svg { flex: none; margin-top: 2px; opacity: .7; }
 body.paper-tasks-open .task-finder-dates > .task-finder-date-error { margin: 8px 0 0; color: var(--pt-danger-text); font-size: calc(11.5px * var(--text-scale, 1)); font-weight: 580; line-height: 1.45; }
 body.paper-tasks-open .task-finder-count.is-error { color: var(--pt-ink); font-weight: 620; }
 body.paper-tasks-open .task-finder-count {

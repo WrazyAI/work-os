@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ArrowDown, ArrowUp, CalendarDays, Check, ChevronDown, Info, Search, X } from "lucide-react";
+import { ArrowDown, ArrowUp, CalendarDays, Check, ChevronDown, Search, X } from "lucide-react";
 import { TASK_FINDER_STATUSES, type TaskFinderFilters } from "@wrazy/work-os-shared/task-finder";
 import { formatWorkOsFullDate } from "./dateFormat";
 import { useModalScrollLock } from "./modalScrollLock";
@@ -84,7 +84,7 @@ export function TaskFinder({ entry, currentDate, scope, source, onClose, onOpenT
     onClick={event => { if (event.target === event.currentTarget) dismiss(); }}
     onKeyDown={event => { if (event.key === "Escape" && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); dismiss(); } }}>
     <section className="task-finder-panel">
-      <header className="task-finder-heading"><div><h2 id={`${id}-title`}>Find a task</h2><p>Across all your tasks</p></div><button type="button" className="task-finder-close" aria-label="Close task search" title="Close task search" onClick={dismiss}><X size={18} /></button></header>
+      <header className="task-finder-heading"><div><h2 id={`${id}-title`}>Find a task</h2></div><button type="button" className="task-finder-close" aria-label="Close task search" title="Close task search" onClick={dismiss}><X size={18} /></button></header>
       <div className="task-finder-controls">
         <label className="task-finder-search"><Search size={21} aria-hidden="true" /><span className="sr-only">Search all your tasks</span><input ref={inputRef} value={filters.search} maxLength={200} placeholder="What are you looking for?" autoComplete="off" onChange={event => setFilters(value => ({ ...value, search: event.target.value }))} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} onKeyDown={searchKeys} />{filters.search && <button type="button" aria-label="Clear search" title="Clear search" onClick={() => { setFilters(value => ({ ...value, search: "" })); inputRef.current?.focus(); }}><X size={16} /></button>}</label>
         <div className="task-finder-statuses" role="group" aria-label="Task status">{TASK_FINDER_STATUSES.map(item => <button type="button" key={item.value} aria-pressed={filters.status === item.value} onClick={() => setFilters(value => ({ ...value, status: item.value }))}>{filters.status === item.value && <Check size={12} aria-hidden="true" />}{item.label}</button>)}</div>
@@ -117,15 +117,14 @@ export function TaskFinder({ entry, currentDate, scope, source, onClose, onOpenT
           <div className="task-finder-date-fields">
             <div className="task-finder-date-field">
               <span className="task-finder-field-label" aria-hidden="true">From</span>
-              <PaperDatePicker ref={dateRef} value={filters.from} onChange={from => setFilters(value => ({ ...value, from }))} label="From" placeholder="Any start" today={currentDate} clearable clearLabel="Clear start" showIcon triggerClassName={`task-finder-date-trigger${filters.from ? " has-value" : ""}`} aria-invalid={!!dateError} aria-describedby={dateError ? `${id}-date-error` : `${id}-date-note`} />
+              <PaperDatePicker ref={dateRef} value={filters.from} onChange={from => setFilters(value => ({ ...value, from }))} label="From" placeholder="Any start" today={currentDate} clearable clearLabel="Clear start" showIcon triggerClassName={`task-finder-date-trigger${filters.from ? " has-value" : ""}`} aria-invalid={!!dateError} aria-describedby={dateError ? `${id}-date-error` : undefined} />
             </div>
             <span className="task-finder-date-dash" aria-hidden="true"><i /></span>
             <div className="task-finder-date-field">
               <span className="task-finder-field-label" aria-hidden="true">To</span>
-              <PaperDatePicker value={filters.to} onChange={to => setFilters(value => ({ ...value, to }))} label="To" placeholder="Any end" today={currentDate} clearable clearLabel="Clear end" showIcon triggerClassName={`task-finder-date-trigger${filters.to ? " has-value" : ""}`} aria-invalid={!!dateError} aria-describedby={dateError ? `${id}-date-error` : `${id}-date-note`} />
+              <PaperDatePicker value={filters.to} onChange={to => setFilters(value => ({ ...value, to }))} label="To" placeholder="Any end" today={currentDate} clearable clearLabel="Clear end" showIcon triggerClassName={`task-finder-date-trigger${filters.to ? " has-value" : ""}`} aria-invalid={!!dateError} aria-describedby={dateError ? `${id}-date-error` : undefined} />
             </div>
           </div>
-          <p id={`${id}-date-note`} className="task-finder-date-note"><Info size={12} aria-hidden="true" />Uses the task’s attributed workday: its due date, recorded completion or creation date.</p>
           {dateError && <p id={`${id}-date-error`} className="task-finder-date-error" role="alert">{dateError}</p>}
         </div>
       </div>

@@ -124,8 +124,9 @@ the material without changing My Day, Settings, Insights, or Administration.
 - **Finder.** The search surface keeps its unified all-tasks scope, status
   pills, attributed-workday date range, presets, result paging and keyboard
   navigation. Its date panel is a flat editorial section (presets as
-  typographic toggles, two range plates with an arrow axis, and a short
-  provenance note) instead of a nested filter card.
+  typographic toggles and two range plates with an arrow axis) instead of a
+  nested filter card; the finder heading states the page purpose without a
+  subtitle.
 - **Material and type.** Warm stationery (`#f3f1e9`, Soft ash `#232422` in
   dark), near-black ink, lime task identity (`#d2fc64` / `#c3ef58`), cobalt
   focus (`#344fe4` / `#344fd4`) and restrained orange for the avatar; the
