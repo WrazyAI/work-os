@@ -1,3 +1,4 @@
+import InsightStudies from "./InsightStudies";
 import { useMemo, useState } from "react";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
 import { PersonalInsights } from "./InsightsView";
@@ -53,6 +54,11 @@ function zeroTotals(totals: InsightsData["totals"]): InsightsData["totals"] {
  * and dense/empty switches. `?preview-insights&range=30d&state=empty`
  * deep-links a state for screenshots and automated checks. */
 export default function InsightsPreview() {
+  if (new URLSearchParams(location.search).has("paper")) return <InsightStudies />;
+  return <OriginalInsights />;
+}
+
+function OriginalInsights() {
   const params = new URLSearchParams(window.location.search);
   const [stale] = useState(() => params.has("stale"));
   const initialRange = RANGES.find((value) => value === params.get("range")) ?? "7d";
