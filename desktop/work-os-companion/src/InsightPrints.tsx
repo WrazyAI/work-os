@@ -1,12 +1,12 @@
 import type { CSSProperties } from "react";
 import { fmt, short, value, type Sample } from "./insightPrintData";
 
-export function Seal({percent}:{percent:number}) {
+export function Seal({percent}:{percent:number|null}) {
   return <div className="ip-seal"><svg viewBox="-105 -105 210 210" aria-hidden="true">
     {Array.from({length:72},(_,i)=><ellipse key={i} transform={`rotate(${5*i})`} cx="26" cy="0" rx="71" ry="40" fill="none" stroke="currentColor" strokeWidth="1.05"/>)}
     <circle r="62" fill="var(--stock)" stroke="currentColor" strokeWidth="1.5"/>
-    <circle r="56" fill="none" stroke="currentColor" pathLength="100" strokeDasharray={percent+" 100"} strokeWidth="4" transform="rotate(-90)"/>
-  </svg><b>{percent}<sup>%</sup></b></div>;
+    <circle r="56" fill="none" stroke="currentColor" pathLength="100" strokeDasharray={(percent??0)+" 100"} strokeWidth="4" transform="rotate(-90)"/>
+  </svg><b>{percent===null?"—":<>{percent}<sup>%</sup></>}</b></div>;
 }
 
 type PlotProps = {days:Sample[]; metric:number; selected:number; select:(i:number)=>void; edition:number};

@@ -112,11 +112,34 @@
 .ip-tracks small {font-size:11px}
 .ip-tracks b {margin-left:auto}
 .ip-tracks button[aria-pressed=true] {color:var(--lime)}
-.ip-dialog {border:0;border-radius:18px;background:var(--stock);color:var(--type);font:inherit;width:min(545px,95vw);margin:auto;max-height:86dvh;padding:0;overscroll-behavior:contain}
+.ip-dialog {--inset:24px;overflow:hidden;border:0;border-radius:18px;background:var(--stock);color:var(--type);font:inherit;width:min(545px,95vw);margin:auto;max-height:86dvh;padding:0;overscroll-behavior:contain}
 .ip-dialog::backdrop {background:#14161575;backdrop-filter:blur(4px)}
-.ip-dialog article {padding:0 24px 26px}
+.ip-dialog article {display:grid;grid-template-rows:auto minmax(0,1fr);max-height:86dvh;padding-bottom:10px}
+.ip-dialog .ip-scroll {
+  margin:5px 6px 0;
+  padding:0 calc(var(--inset) - 6px) 10px;
+  overflow:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:color-mix(in srgb,var(--type) 32%,transparent) transparent;
+}
+.ip-dialog .ip-scroll:focus-visible {outline:2px solid var(--accent);outline-offset:-2px;border-radius:8px}
+@supports selector(::-webkit-scrollbar) {
+  .ip-dialog .ip-scroll {scrollbar-width:auto;scrollbar-color:auto;scrollbar-gutter:stable both-edges;padding-inline:calc(var(--inset) - 12px)}
+  .ip-scroll::-webkit-scrollbar {width:6px}
+  .ip-scroll::-webkit-scrollbar-track {background:transparent}
+  .ip-scroll::-webkit-scrollbar-thumb {border-radius:10px;background:color-mix(in srgb,var(--type) 28%,transparent)}
+  .ip-scroll::-webkit-scrollbar-thumb:hover {background:var(--soft)}
+}
+.ip-plan .ip-title {justify-content:space-between}
+.ip-scroll .ip-picker + h3 {margin-top:6px}
+.ip-scroll .ip-row {padding-block:9px}
+.ip-plan small {display:block;margin-top:5px;color:var(--soft);font-size:13px}
+@media(prefers-reduced-motion:no-preference) {
+  .ip-plan circle[pathLength] {transition:stroke-dasharray 180ms ease-out}
+}
 .ip-dialog header,.ip-picker {justify-content:space-between;gap:6px;padding:14px 0}
-.ip-dialog header {position:sticky;top:0;background:var(--stock);border-bottom:1px solid var(--edge)}
+.ip-dialog header {margin-inline:var(--inset);background:var(--stock);border-bottom:1px solid var(--edge)}
 .ip-dialog h2 {font-size:26px}
 .ip-dialog h3 {margin:24px 0 12px;letter-spacing:-.036em}
 .ip-dialog p {margin:14px 0;color:var(--soft)}
@@ -126,7 +149,7 @@
 .ip-row span {min-width:19%}
 .ip-row i {height:10px;border-radius:12px;background:var(--accent)}
 .ip-row:last-child i {opacity:.52}
-.ip-dialog .ip-more {margin-top:20px}
+.ip-dialog .ip-more {margin-top:14px}
 .ip-hit {cursor:pointer}
 .ip-arm {transform-origin:90px -87px;pointer-events:none}
 .ip-main .ip-tracks button:hover:not(:disabled) {color:var(--lime)}
@@ -237,7 +260,7 @@
  .ip-mix {gap:10px;padding:14px}
  .ip-tracks button {gap:4px;font-size:12px}
  .ip-tracks small {display:none}
- .ip-dialog article {padding-inline:12px}
+ .ip-dialog {--inset:16px}
  .ip-dialog .ip-dayrow {font-size:11px;gap:3px}
  .ip-picker {font-size:13px}
  .ip-core strong {font-size:42px}

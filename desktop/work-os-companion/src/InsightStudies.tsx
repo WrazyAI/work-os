@@ -16,6 +16,7 @@ export default function InsightStudies(){
   const [panel,setPanel]=useState("");
   const [dark,setDark]=useState(document.documentElement.dataset.theme==="dark");
   const dialog=useRef<HTMLDialogElement>(null);
+  const scrollBody=useRef<HTMLDivElement>(null);
   const period=(p:number)=>Array.from({length},(_,i)=>sample((p+1)*length-i-1));
   const days=period(page), prior=period(page+1);
   const totals=metrics.map((_,i)=>sum(days,d=>d.numbers[i]));
@@ -30,7 +31,7 @@ export default function InsightStudies(){
   function show(title:string){
     setPanel(title);
     dialog.current?.showModal();
-    if(dialog.current) dialog.current.scrollTop=0;
+    if(scrollBody.current) scrollBody.current.scrollTop=0;
   }
   function choose(i:number){
     setEdition(i);
@@ -52,8 +53,16 @@ export default function InsightStudies(){
     <button aria-label="Next day" disabled={day===length-1} onClick={()=>setDay(day+1)}><ChevronRight/></button>
     <button className="ip-open" onClick={()=>show("Day record")}>View day<ArrowUpRight/></button>
   </div>;
-  const planBlock=<div className="ip-plan"><div className="ip-title"><h2>Plan progress</h2><button aria-label="See daily plans" onClick={()=>show("Daily breakdown")}><ArrowUpRight/></button></div>
-    <Seal percent={percent}/><p><b>{finished} of {plan}</b> planned tasks completed</p></div>;
+  const planBlock=<div className="ip-plan" aria-live="polite" aria-atomic="true">
+    <div className="ip-title">
+      <div><h2>Plan progress</h2><small>{fmt(current.date,{weekday:"long",month:"short",day:"numeric"})}</small></div>
+      <button aria-label="View selected day record" onClick={()=>show("Day record")}><ArrowUpRight/></button>
+    </div>
+    <Seal percent={current.planned ? Math.round(current.finished/current.planned*100) : null}/>
+    <p>{current.planned ? <><b>{current.finished} of {current.planned}</b> planned tasks completed</> : "No plan recorded"}
+      {current.tasks.length>current.finished && <small>{current.tasks.length-current.finished} completed outside the plan</small>}
+    </p>
+  </div>;
   const vinyl=<div className="ip-mix"><div className="ip-title"><Disc3/><h2>App time</h2><button aria-label="App time breakdown" onClick={()=>show("App time")}><ArrowUpRight/></button></div>
     <Vinyl active={track} choose={setTrack}/>
     <div className="ip-tracks">{tools.map((t,i)=><button key={t} aria-pressed={track===i} onClick={()=>{setTrack(i);show(t)}}><small>0{i+1}</small>{t}<b>{value(apps[i],1)}</b></button>)}</div>
@@ -100,6 +109,7 @@ export default function InsightStudies(){
       </div>
       <dialog className="ip-dialog" aria-labelledby="ip-heading" ref={dialog} onClick={e=>{if(e.target===dialog.current)dialog.current.close()}}>
         <article><header><h2 id="ip-heading">{panel}</h2><button aria-label="Close" onClick={()=>dialog.current?.close()}><X/></button></header>
+          <div className="ip-scroll" ref={scrollBody} tabIndex={0} role="region" aria-labelledby="ip-heading">
           {panel==="Prototype"&&<p>This study covers personal Insights only.</p>}
           {panel==="Day record"&&<><div className="ip-picker"><button aria-label="Previous date" disabled={!day} onClick={()=>setDay(day-1)}><ArrowLeft/></button>
             <b>{fmt(current.date,{weekday:"long",month:"long",day:"numeric"})}</b><button aria-label="Next date" disabled={day===length-1} onClick={()=>setDay(day+1)}><ArrowRight/></button></div>
@@ -109,7 +119,7 @@ export default function InsightStudies(){
               <h3>Session time · {value(current.numbers[1],1)}</h3><p>Recorded app time is separate from clocked sessions.</p>
               {tools.map((t,i)=><div className="ip-row" key={t}>{t}<b>{value(current.apps[i],1)}</b></div>)}</>:<p>No work recorded.</p>}
             <button className="ip-more" onClick={()=>show("Daily breakdown")}>All days <ArrowRight/></button></>}
-          {panel==="Daily breakdown"&&<><p>{dates}</p><div className="ip-dayrow"><span>Date</span><span>Tasks done</span><span>Plan</span><span>Session</span></div>
+          {panel==="Daily breakdown"&&<><p>{dates} · {finished} of {plan} planned tasks completed ({percent}%)</p><div className="ip-dayrow"><span>Date</span><span>Tasks done</span><span>Plan</span><span>Session</span></div>
             {days.map((d,i)=><button className="ip-dayrow" key={i} onClick={()=>{setDay(i);show("Day record")}}><span>{short(d.date)}</span><span>{d.tasks.length}</span><span>{d.planned?d.finished+" / "+d.planned:"—"}</span><span>{value(d.numbers[1],1)}</span><ArrowUpRight/></button>).reverse()}</>}
           {panel==="Compare periods"&&<><p>{dates} compared with {short(prior[0].date)} – {short(prior[length-1].date)}</p>
             {metrics.map((m,i)=><section key={m}><h3>{m}</h3>{[totals[i],totals[i]-deltas[i]].map((n,k)=><div className="ip-row" key={k}><span>{k?"Previous":"Current"}</span><i style={{width:n/Math.max(totals[i],totals[i]-deltas[i],1)*48+"%"}}/><b>{value(n,i)}</b></div>)}</section>)}</>}
@@ -117,6 +127,7 @@ export default function InsightStudies(){
           {panel==="App time"&&<><p>{dates}</p><h3>{value(apps.reduce((a,b)=>a+b,0),1)} recorded by Worktivity</h3>
             {tools.map((t,i)=><div className="ip-row" key={i}><span>{t}</span><i style={{width:apps[i]/Math.max(...apps,1)*48+"%"}}/><b>{value(apps[i],1)}</b></div>)}
             <p>App time is measured separately from clocked sessions. It doesn’t establish task completion.</p></>}
+          </div>
         </article>
       </dialog>
     </main></div>
