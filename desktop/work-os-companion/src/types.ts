@@ -365,6 +365,30 @@ export interface OutstandingEodsData {
   days: OutstandingEodDay[];
 }
 
+export type EodHistoryStatus = "draft" | "pending_review" | "approved" | "rejected";
+
+/** One row in the employee's own EOD correspondence archive. */
+export interface EodReportHistoryRow {
+  id: string;
+  date: string;
+  status: EodHistoryStatus;
+  title: string;
+  summary: string;
+  summarySource: "otto" | "assembled" | null;
+  completed: number;
+  inProgress: number;
+  next: number;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  managerNotes: string | null;
+  structured: boolean;
+  hasLoom: boolean;
+}
+
+export interface EodReportsData {
+  reports: EodReportHistoryRow[];
+}
+
 export interface NotificationRead {
   key: string;
   seenAt: string;
