@@ -1,50 +1,165 @@
-import { useEffect, useMemo, useState } from "react";
-import { CalendarDays, ChevronRight, Fingerprint, Gauge, Layers, MessageSquareText, Target } from "lucide-react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowUpRight,
+  ChartNoAxesColumn,
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Clock3,
+  Disc3,
+  FileText,
+  Layers,
+  List,
+  MessageSquareText,
+  MessagesSquare,
+  RefreshCw,
+} from "lucide-react";
 import { apiRequest } from "./api";
-import { formatWorkOsDate, formatWorkOsDateTime } from "./dateFormat";
+import { formatWorkOsDateTime, shiftWorkOsDate } from "./dateFormat";
 import { useNotifications } from "./NotificationFlyouts";
-import { Empty } from "./SharedUi";
-import { OutcomeReview, comparablePeriod } from "./OutcomeReview";
 import { InsightSynthesisCard, type InsightSynthesisState } from "./InsightSynthesis";
-import { consistencyChips, durationLabel, flowBreakdown, heatmapCells, insightRangeSummary, insightSeries, onTimeRate, periodDeltas, updateKindBreakdown } from "./insights";
-import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapGrid, KpiCard, PlanReliability, TrackedBars, TrendChart, UpdateKindChart, type ReliabilityRow } from "./InsightCharts";
-import { DailyRecords, EvidenceSources } from "./InsightRecords";
+import { InsightDatePicker } from "./InsightDatePicker";
+import { InsightDialog } from "./InsightDialog";
+import { AppTimePanel, ComparePeriodsPanel, DailyBreakdownPanel, DayRecordPanel } from "./InsightPressDialogs";
+import { Barcode, MetricDayChart, Seal } from "./InsightPressCharts";
+import { ActivityDonut, ConsistencyChips, DailyRhythmStrip, FlowStages, HeatmapGrid, PlanReliability, TrackedBars, TrendChart, UpdateKindChart, type ReliabilityRow } from "./InsightCharts";
+import { EvidenceSources } from "./InsightRecords";
 import { ScrollFadeRegion } from "./ScrollFadeRegion";
-import { InsightsSkeleton } from "./LoadingUi";
+import {
+  comparablePeriod,
+  consistencyChips,
+  dailyPlanProgress,
+  flowBreakdown,
+  formatInsightDuration,
+  formatInsightMetricComparison,
+  formatInsightMetricValue,
+  formatInsightPeriod,
+  heatmapCells,
+  insightAppTime,
+  insightMetricValue,
+  insightPreviousPeriodLabel,
+  insightRangeLabel,
+  insightRangeLength,
+  insightRangeSummary,
+  insightSeries,
+  INSIGHT_METRICS,
+  onTimeRate,
+  planStatusLabel,
+  shiftInsightPeriod,
+  updateKindBreakdown,
+  type InsightMetricKey,
+} from "./insights";
 import type { InsightDay, InsightsData } from "./types";
 import "./insight-dashboard.css";
+import "./insight-press.css";
 
-/** The employee Insights page (design §4.3): outcomes, plan reliability,
- * updates, evidence, and Worktivity context stay separate — the record is not
- * a score. Extracted from App so the view can be previewed and rendered-
- * tested on its own while App keeps the data wiring. */
+export type InsightDialogState =
+  | { kind: "day"; date?: string }
+  | { kind: "daily" }
+  | { kind: "compare" }
+  | { kind: "appTime" }
+  | null;
 
+type InsightDialogKind = "day" | "daily" | "compare" | "appTime";
 
-export function PersonalInsights({ data, loading, range, onRange, onOpenToday, onReference, onCorrect }: { data: InsightsData | null; loading: boolean; range: "day" | "7d" | "30d"; onRange: (value: "day" | "7d" | "30d") => void; onOpenToday: () => void; onReference: (reference: InsightDay["references"][number]) => void; onCorrect: (quality: NonNullable<InsightDay["sessionQuality"]>, date: string) => void }) {
+type SynthesisRequest = (args: { range: InsightsData["range"]; through: string }) => Promise<{ synthesis: string; mode?: "ai" | "evidence" }>;
+
+const defaultSynthesizeRequest: SynthesisRequest = ({ range, through }) =>
+  apiRequest<{ synthesis: string; mode?: "ai" | "evidence" }>("/api/work-os/me/insights/synthesize", {
+    method: "POST",
+    body: JSON.stringify({ range, through }),
+  });
+
+const METRIC_ICONS = { tasks: Check, session: Clock3, checkins: MessagesSquare } as const;
+
+function PressInsightsSkeleton() {
+  return <section className="ip-loading ip-skeleton" aria-busy="true" aria-label="Loading Insights">
+    <div className="ip-skeleton-ticket">
+      <div className="ip-skeleton-graph">
+        <div className="ip-skeleton-metrics"><i /><i /><i /></div>
+        <div className="ip-skeleton-total"><i /><div><i /><i /></div></div>
+        <div className="ip-skeleton-bars">{Array.from({ length: 7 }, (_, index) => <i key={index} style={{ height: `${34 + ((index * 19) % 54)}%` }} />)}</div>
+        <div className="ip-skeleton-foot"><i /><i /></div>
+      </div>
+      <div className="ip-skeleton-plan">
+        <i className="ip-skeleton-line short" />
+        <i className="ip-skeleton-line tiny" />
+        <i className="ip-skeleton-seal" />
+        <i className="ip-skeleton-line" />
+        <i className="ip-skeleton-line tiny" />
+      </div>
+    </div>
+    <div className="ip-skeleton-links">{Array.from({ length: 3 }, (_, index) => <i key={index} />)}</div>
+  </section>;
+}
+
+function formatWeekdayShortMonth(date: string): string {
+  const parsed = new Date(`${date}T12:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return date;
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
+}
+
+/** The employee Insights page, rebuilt as the Press printed record. The
+ * authoritative InsightsData payload stays the single source of truth; the
+ * presentation only shapes it for the ticket, daily plan seal, supporting
+ * record and source dialogs. */
+export function PersonalInsights({
+  data,
+  loading,
+  range,
+  onRange,
+  onOpenToday,
+  onReference,
+  onCorrect,
+  through,
+  currentDate,
+  onThrough,
+  onRetry,
+  refreshing = false,
+  synthesizeRequest,
+  initialDate,
+  initialMetric,
+  initialDialog,
+}: {
+  data: InsightsData | null;
+  loading: boolean;
+  range: InsightsData["range"];
+  onRange: (value: InsightsData["range"]) => void;
+  onOpenToday: () => void;
+  onReference: (reference: InsightDay["references"][number]) => void;
+  onCorrect: (quality: NonNullable<InsightDay["sessionQuality"]>, date: string) => void;
+  through?: string;
+  currentDate?: string;
+  onThrough?: (through: string) => void;
+  onRetry?: () => void;
+  refreshing?: boolean;
+  synthesizeRequest?: SynthesisRequest;
+  initialDate?: string;
+  initialMetric?: InsightMetricKey;
+  initialDialog?: InsightDialogState;
+}) {
   const notifications = useNotifications();
+  const [metric, setMetric] = useState<InsightMetricKey>(initialMetric ?? "tasks");
+  const [selectedDate, setSelectedDate] = useState<string>(() => initialDate ?? (initialDialog?.kind === "day" ? initialDialog.date : undefined) ?? data?.days.at(-1)?.date ?? "");
+  const [dialogKind, setDialogKind] = useState<InsightDialogKind | null>(initialDialog?.kind ?? null);
   const [synthesis, setSynthesis] = useState<InsightSynthesisState | null>(null);
-  const synthesize = () => {
-    if (!data || synthesis?.status === "loading") return;
-    setSynthesis({ status: "loading" });
-    apiRequest<{ synthesis: string; mode?: "ai" | "evidence" }>("/api/work-os/me/insights/synthesize", {
-      method: "POST", body: JSON.stringify({ range, through: data.through }),
-    }).then((result) => setSynthesis(result.synthesis ? { status: "ready", text: String(result.synthesis), mode: result.mode } : { status: "failed" }))
-      .catch(() => {
-        setSynthesis({ status: "failed" });
-        notifications.info("The assistant is unavailable — the deterministic brief below stands as-is.", "Synthesis unavailable");
-      });
-  };
-  const latest = data?.days.at(-1);
-  const activityTotals = (() => {
-    const byApp = new Map<string, number>();
-    let trackedMinutes = 0;
-    for (const day of data?.days ?? []) {
-      trackedMinutes += day.trackedMinutes ?? 0;
-      for (const app of day.topApps ?? []) byApp.set(app.name, (byApp.get(app.name) ?? 0) + app.minutes);
-    }
-    return { trackedMinutes, topApps: [...byApp.entries()].map(([name, minutes]) => ({ name, minutes })).sort((left, right) => right.minutes - left.minutes).slice(0, 5) };
-  })();
+  const synthesisScopeRef = useRef("");
+
+  const scope = `${range}:${data?.through ?? through ?? ""}`;
+  useLayoutEffect(() => {
+    synthesisScopeRef.current = scope;
+  }, [scope]);
+  useEffect(() => {
+    setSynthesis(null);
+  }, [range, data?.through]);
+
+  useEffect(() => {
+    if (!data?.days.length) return;
+    if (!data.days.some((day) => day.date === selectedDate)) setSelectedDate(data.days.at(-1)!.date);
+  }, [data, selectedDate]);
+
   const staleAt = data?.freshness.staleAt ?? null;
+  const latest = data?.days.at(-1);
   const correctionMessage = latest?.sessionQuality?.status === "needs_correction"
     ? latest.sessionQuality.message || "This session needs correction before duration can be reported."
     : null;
@@ -57,7 +172,6 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
     notifications.persistent("insights-session-correction", correctionMessage, "Session needs correction", "error");
   }, [correctionMessage, notifications]);
 
-  const rangeLabel = range === "day" ? "this day" : range === "7d" ? "these 7 days" : "these 30 days";
   const series = useMemo(() => (data ? insightSeries(data.days) : []), [data]);
   const rangeSummary = useMemo(() => (data ? insightRangeSummary(data) : null), [data]);
   const updateSlices = useMemo(() => (data ? updateKindBreakdown(data.updateKinds ?? data.days) : []), [data]);
@@ -65,11 +179,44 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
   const heatmap = useMemo(() => (data ? heatmapCells(data.days) : []), [data]);
   const chips = useMemo(() => (data ? consistencyChips(data.consistency, data.days) : []), [data]);
   const flow = useMemo(() => (data ? flowBreakdown(data.days) : []), [data]);
-  const deltas = useMemo(() => (data ? periodDeltas(data.totals, data.comparison?.totals) : []), [data]);
-  // Comparison pills only render when the response actually carries an equal
-  // earlier period; a missing comparison must never read as a drop against zero.
-  const comparisonAvailable = Boolean(data && comparablePeriod(data));
-  const pillFor = (key: string) => (comparisonAvailable ? deltas.find((stat) => stat.key === key) ?? null : null);
+  const activity = useMemo(() => (data ? insightAppTime(data.days) : { trackedMinutes: 0, apps: [], daysTracked: 0 }), [data]);
+
+  const selectedDay = data?.days.find((day) => day.date === selectedDate) ?? data?.days.at(-1) ?? null;
+  const selectedIndex = selectedDay && data ? Math.max(0, data.days.findIndex((day) => day.date === selectedDay.date)) : 0;
+
+  const synthesize = useCallback(() => {
+    if (!data || synthesis?.status === "loading") return;
+    const requestScope = `${range}:${data.through}`;
+    const request = synthesizeRequest ?? defaultSynthesizeRequest;
+    setSynthesis({ status: "loading" });
+    request({ range, through: data.through })
+      .then((result) => {
+        if (synthesisScopeRef.current !== requestScope) return;
+        setSynthesis(result.synthesis ? { status: "ready", text: String(result.synthesis), mode: result.mode } : { status: "failed" });
+      })
+      .catch(() => {
+        if (synthesisScopeRef.current !== requestScope) return;
+        setSynthesis({ status: "failed" });
+        notifications.info("The assistant is unavailable — the deterministic brief below stands as-is.", "Synthesis unavailable");
+      });
+  }, [data, notifications, range, synthesizeRequest, synthesis?.status]);
+
+  const closeDialog = useCallback(() => setDialogKind(null), []);
+  const openDialog = useCallback((kind: InsightDialogKind) => setDialogKind(kind), []);
+  const openDay = useCallback((date?: string) => {
+    if (date) setSelectedDate(date);
+    setDialogKind("day");
+  }, []);
+  const selectDay = useCallback((date: string) => setSelectedDate(date), []);
+  const handleReference = useCallback((reference: InsightDay["references"][number]) => {
+    setDialogKind(null);
+    onReference(reference);
+  }, [onReference]);
+  const handleCorrect = useCallback((quality: NonNullable<InsightDay["sessionQuality"]>, date: string) => {
+    setDialogKind(null);
+    onCorrect(quality, date);
+  }, [onCorrect]);
+
   const hasRecord = !!data?.days.some((day) =>
     day.observedSeconds > 0 ||
     day.tasksCompleted > 0 ||
@@ -78,17 +225,32 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
     (day.trackedMinutes ?? 0) > 0 ||
     (day.planned ?? 0) > 0 ||
     Boolean(day.goal?.text) ||
-    // Open work and a session that needs correction are actionable records,
-    // not an empty range: keep their facts and controls visible.
     Number(day.carried ?? day.carryOver ?? 0) > 0 ||
     Number(day.overdue ?? 0) > 0 ||
     day.sessionQuality?.status === "needs_correction",
   );
+
+  const comparison = data ? comparablePeriod(data) : null;
+  const previousPeriodLabel = insightPreviousPeriodLabel(range);
+  const rangeLabel = insightRangeLabel(range);
+  const throughValue = data?.through ?? through ?? "";
+  const maxDate = currentDate || data?.through || through || "";
+  const fallbackFrom = throughValue ? shiftWorkOsDate(throughValue, -(insightRangeLength(range) - 1)) : "";
+  const periodLabel = data ? formatInsightPeriod(data.from, data.through) : throughValue ? formatInsightPeriod(fallbackFrom, throughValue) : "Your progress";
+  const periodNavigation = Boolean(onThrough && throughValue);
+  const previousThrough = periodNavigation ? shiftInsightPeriod(range, throughValue, -1) : null;
+  const nextThrough = periodNavigation ? shiftInsightPeriod(range, throughValue, 1, maxDate) : null;
+  const selectedPlan = selectedDay ? dailyPlanProgress(selectedDay) : null;
+  const metricDefinition = INSIGHT_METRICS.find((item) => item.key === metric) ?? INSIGHT_METRICS[0]!;
+  const currentTotal = data ? insightMetricValue(data.totals, metric) : 0;
+  const previousTotal = comparison ? insightMetricValue(comparison.totals, metric) : 0;
+  const comparisonCopy = data ? formatInsightMetricComparison(metric, currentTotal, previousTotal, range, Boolean(comparison)) : "";
   const blockedTotal = updateSlices.find((slice) => slice.key === "blocked")?.value ?? 0;
   const pausedTotal = data ? data.totals.pausedSeconds : 0;
   const observedTotal = data ? data.totals.observedSeconds : 0;
   const pauseShare = observedTotal + pausedTotal > 0 ? Math.round((pausedTotal / (observedTotal + pausedTotal)) * 100) : null;
   const carryOverCount = rangeSummary?.closingCarryOver ?? 0;
+  const closingOverdue = rangeSummary?.closingOverdue ?? 0;
   const dayCount = data?.days.length ?? 0;
   const recordedDays = rangeSummary?.recordedDays ?? 0;
   const daysWithUpdate = data?.consistency?.daysWithUpdate ?? (data ? data.days.filter((day) => Number(day.updates ?? 0) > 0).length : 0);
@@ -100,119 +262,423 @@ export function PersonalInsights({ data, loading, range, onRange, onOpenToday, o
       percent: timing?.percent ?? null,
       detail: timing && timing.total > 0 ? `${timing.onTime} on time · ${timing.late} late` : "No completed tasks with a due date in this range",
     },
-    { key: "update-coverage", label: "Days with an update", percent: ratio(daysWithUpdate, dayCount), detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a substantive update` },
+    {
+      key: "update-coverage",
+      label: "Days with a check-in",
+      percent: ratio(daysWithUpdate, dayCount),
+      detail: `${daysWithUpdate} of ${dayCount} day${dayCount === 1 ? "" : "s"} with a substantive check-in`,
+    },
     {
       key: "recorded-days",
       label: "Days recorded",
       percent: ratio(recordedDays, dayCount),
-      detail: `${recordedDays} of ${dayCount} day${dayCount === 1 ? "" : "s"} with observed time${recordedDays > 0 && rangeSummary ? ` · ${durationLabel(rangeSummary.averageObservedSeconds)} average` : ""}`,
+      detail: `${recordedDays} of ${dayCount} day${dayCount === 1 ? "" : "s"} with observed time${recordedDays > 0 && rangeSummary ? ` · ${formatInsightDuration(rangeSummary.averageObservedSeconds)} average` : ""}`,
     },
   ];
-  const carryOverDelta = comparisonAvailable && rangeSummary
-    ? { key: "carried", label: "Carry-over", current: carryOverCount, previous: carryOverCount - rangeSummary.carryOverDelta, delta: rangeSummary.carryOverDelta, unit: "count" as const, goodDirection: false }
-    : null;
-  // The rate's own delta in percentage points; the raw completed count can
-  // rise while the rate falls, so the pill must never use the count.
-  const commitmentPill = comparisonAvailable && rangeSummary?.commitmentRate != null && rangeSummary.commitmentRateDelta != null
-    ? { key: "commitment-rate", label: "Commitment rate", current: rangeSummary.commitmentRate, previous: rangeSummary.commitmentRate - rangeSummary.commitmentRateDelta, delta: rangeSummary.commitmentRateDelta, unit: "percent" as const, goodDirection: true }
-    : null;
   const hasUpdateChart = updateSlices.some((slice) => slice.value > 0);
+  const dialogTitle = dialogKind === "day" ? "Day record" : dialogKind === "daily" ? "Daily breakdown" : dialogKind === "compare" ? "Compare periods" : dialogKind === "appTime" ? "App time" : "";
+  const dialogResetKey = dialogKind === "day" ? `${dialogKind}:${selectedDay?.date ?? ""}` : dialogKind ?? "";
+  const flowEntries = flow.reduce((sum, slice) => sum + slice.value, 0);
 
-  return <main className="page insights-page">
-    <div className="insights-heading">
-      <h2>{data ? data.from === data.through ? formatWorkOsDate(data.through) : `${formatWorkOsDate(data.from)} – ${formatWorkOsDate(data.through)}` : "Your progress"}</h2>
-      <div className="range-switch" role="group" aria-label="Insight range">{(["day", "7d", "30d"] as const).map((value) => <button type="button" className={range === value ? "active" : ""} key={value} aria-pressed={range === value} onClick={() => onRange(value)}>{value === "day" ? "Today" : value === "7d" ? "7 days" : "30 days"}</button>)}</div>
+  return <main className="page insights-page press-insights ip-page">
+    <div className="ip-controls">
+      <div className="ip-period-nav" role="group" aria-label="Period">
+        {periodNavigation ? (
+          <button
+            type="button"
+            className="ip-round-button"
+            aria-label={range === "day" ? "Previous day" : "Previous period"}
+            disabled={!previousThrough}
+            onClick={() => previousThrough && onThrough?.(previousThrough)}
+          >
+            <ChevronLeft size={17} aria-hidden="true" />
+          </button>
+        ) : null}
+        {periodNavigation && onThrough ? (
+          <InsightDatePicker
+            value={throughValue}
+            maxDate={maxDate}
+            onSelect={onThrough}
+            label={periodLabel}
+          />
+        ) : (
+          <b className="ip-period-static">{periodLabel}</b>
+        )}
+        {periodNavigation ? (
+          <button
+            type="button"
+            className="ip-round-button"
+            aria-label={range === "day" ? "Next day" : "Next period"}
+            disabled={!nextThrough}
+            onClick={() => nextThrough && onThrough?.(nextThrough)}
+          >
+            <ChevronRight size={17} aria-hidden="true" />
+          </button>
+        ) : null}
+        {refreshing ? <span className="ip-refreshing" role="status"><RefreshCw size={13} aria-hidden="true" /> Refreshing…</span> : null}
+      </div>
+      <nav className="ip-range" aria-label="Insight range">
+        {(["day", "7d", "30d"] as const).map((value) => (
+          <button key={value} type="button" aria-pressed={range === value} onClick={() => onRange(value)}>
+            {value === "day" ? "Today" : value === "7d" ? "7 days" : "30 days"}
+          </button>
+        ))}
+      </nav>
     </div>
 
-    {loading && !data ? <section className="panel"><InsightsSkeleton /></section> : data ? <>
-      {data.freshness.stale && <p className="outcome-stale" role="status">Task sync delayed{staleAt ? " · " + formatWorkOsDateTime(staleAt) : ""}</p>}
+    {loading && !data ? (
+      <PressInsightsSkeleton />
+    ) : data ? (
+      <>
+        {data.freshness.stale ? (
+          <p className="ip-notice" role="status">Task sync delayed{staleAt ? ` · ${formatWorkOsDateTime(staleAt)}` : ""}</p>
+        ) : null}
 
-      {!hasRecord ? <section className="panel insight-empty-state" aria-labelledby="insights-empty-title">
+        {!hasRecord ? (
+          <section className="ip-state-card" aria-labelledby="insights-empty-title">
+            <div>
+              <h2 id="insights-empty-title">No work recorded in this range</h2>
+              <p>Goals, check-ins, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
+            </div>
+            <button type="button" className="ip-primary-button" onClick={onOpenToday}>Open today</button>
+          </section>
+        ) : (
+          <>
+            <section className="ip-ticket" aria-label="Period summary">
+              <div className="ip-graph">
+                <nav className="ip-metrics" aria-label="Chart metric">
+                  {INSIGHT_METRICS.map((item) => {
+                    const Icon = METRIC_ICONS[item.key];
+                    return (
+                      <button key={item.key} type="button" aria-pressed={metric === item.key} onClick={() => setMetric(item.key)}>
+                        <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </nav>
+                <div className="ip-total" aria-live="polite" data-metric={metric}>
+                  <strong>{formatInsightMetricValue(currentTotal, metric)}</strong>
+                  <div>
+                    <h2>{metricDefinition.label}</h2>
+                    <p>{comparisonCopy}</p>
+                  </div>
+                </div>
+                <MetricDayChart
+                  key={`${data.from}:${data.through}`}
+                  days={data.days}
+                  metric={metric}
+                  selectedDate={selectedDay?.date ?? ""}
+                  onSelect={selectDay}
+                />
+                {selectedDay ? (
+                  <div className="ip-pick">
+                    <div aria-live="polite" aria-atomic="true">
+                      <b>{formatWeekdayShortMonth(selectedDay.date)}</b>
+                      <p>
+                        {selectedDay.tasksCompleted} {selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed · {formatInsightDuration(selectedDay.observedSeconds)} in sessions · {selectedDay.updates} {selectedDay.updates === 1 ? "check-in" : "check-ins"}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      className="ip-round-button ip-day-step"
+                      aria-label="Previous day"
+                      disabled={selectedIndex <= 0}
+                      onClick={() => data.days[selectedIndex - 1] && selectDay(data.days[selectedIndex - 1]!.date)}
+                    >
+                      <ChevronLeft size={17} aria-hidden="true" />
+                    </button>
+                    <button
+                      type="button"
+                      className="ip-round-button ip-day-step"
+                      aria-label="Next day"
+                      disabled={selectedIndex >= data.days.length - 1}
+                      onClick={() => data.days[selectedIndex + 1] && selectDay(data.days[selectedIndex + 1]!.date)}
+                    >
+                      <ChevronRight size={17} aria-hidden="true" />
+                    </button>
+                    <button type="button" className="ip-open" onClick={() => openDay()}>
+                      View day <ArrowUpRight size={16} aria-hidden="true" />
+                    </button>
+                  </div>
+                ) : null}
+              </div>
+
+              <aside className="ip-plan" aria-label="Selected day plan progress">
+                <div className="ip-plan-head">
+                  <div>
+                    <h2>Plan progress</h2>
+                    <p className="ip-plan-date">
+                      {selectedDay ? formatWeekdayShortMonth(selectedDay.date) : "—"}
+                      {selectedPlan && selectedPlan.planStatus !== "none" && selectedPlan.planStatus !== "confirmed" ? ` · ${planStatusLabel(selectedPlan.planStatus)}` : ""}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    className="ip-icon-button ip-plan-open"
+                    aria-label={selectedDay ? `Open day record for ${formatWeekdayShortMonth(selectedDay.date)}` : "Open day record"}
+                    onClick={() => openDay()}
+                  >
+                    <ArrowUpRight size={17} aria-hidden="true" />
+                  </button>
+                </div>
+                {selectedDay && selectedPlan ? (
+                  <>
+                    <Seal
+                      key={`${data.from}:${data.through}`}
+                      percent={selectedPlan.percent}
+                      label={selectedPlan.state === "none" ? "No plan recorded" : selectedPlan.state === "empty" ? "No planned tasks recorded" : `${selectedPlan.percent}% plan progress`}
+                    />
+                    <div className="ip-plan-copy" aria-live="polite" aria-atomic="true">
+                      {selectedPlan.state === "recorded" ? (
+                        <>
+                          <p><b>{selectedPlan.completed} of {selectedPlan.planned}</b> planned tasks completed</p>
+                          {selectedPlan.outsidePlan ? (
+                            <small>{selectedPlan.outsidePlan} additional {selectedPlan.outsidePlan === 1 ? "task" : "tasks"} completed outside the plan</small>
+                          ) : null}
+                        </>
+                      ) : selectedPlan.state === "empty" ? (
+                        <>
+                          <p><b>No planned tasks recorded</b></p>
+                          {selectedPlan.outsidePlan ? (
+                            <small>{selectedPlan.outsidePlan} additional {selectedPlan.outsidePlan === 1 ? "task" : "tasks"} completed outside the plan</small>
+                          ) : null}
+                        </>
+                      ) : (
+                        <>
+                          <p><b>No plan recorded</b></p>
+                          <small>{selectedDay.tasksCompleted > 0 ? `${selectedDay.tasksCompleted} ${selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed` : "No tasks completed"}</small>
+                        </>
+                      )}
+                    </div>
+                    <Barcode />
+                  </>
+                ) : null}
+              </aside>
+            </section>
+
+            <div className="ip-links">
+              <button type="button" onClick={() => openDialog("compare")}>
+                <ChartNoAxesColumn size={30} strokeWidth={1.65} aria-hidden="true" />
+                <span>Compare periods<small>{comparison ? `Against ${previousPeriodLabel}` : "No earlier period available"}</small></span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => openDialog("appTime")}>
+                <Disc3 size={30} strokeWidth={1.65} aria-hidden="true" />
+                <span>App time<small>{activity.trackedMinutes > 0 ? `${formatInsightDuration(activity.trackedMinutes * 60)} recorded` : "Worktivity app & site time"}</small></span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </button>
+              <button type="button" onClick={() => openDialog("daily")}>
+                <List size={30} strokeWidth={1.65} aria-hidden="true" />
+                <span>Daily breakdown<small>All {dayCount} {dayCount === 1 ? "day" : "days"} · newest first</small></span>
+                <ArrowUpRight size={17} aria-hidden="true" />
+              </button>
+            </div>
+
+            {data.brief.nextFocus[0] ? (
+              <div className="ip-next-focus">
+                <div>
+                  <span>Next focus</span>
+                  <p>{data.brief.nextFocus[0]}</p>
+                </div>
+                <button type="button" className="ip-secondary-button" onClick={onOpenToday}>
+                  Open My Day <ChevronRight size={16} aria-hidden="true" />
+                </button>
+              </div>
+            ) : null}
+
+            <InsightSynthesisCard state={synthesis} onSynthesize={synthesize} />
+
+            <section className="ip-record" aria-labelledby="ip-record-title">
+              <header className="ip-record-head">
+                <div>
+                  <h2 id="ip-record-title">Supporting record</h2>
+                  <p>Plan reliability, rhythm, mix, closing attention and sources for {formatInsightPeriod(data.from, data.through)}.</p>
+                </div>
+              </header>
+
+              <details className="ip-fold">
+                <summary>
+                  <span>Plan reliability</span>
+                  <small>{rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}% of planned tasks` : "No planned tasks"}{timing?.percent != null ? ` · ${timing.percent}% on time` : " · no dated completions"}</small>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </summary>
+                <div className="ip-fold-body">
+                  <div className="ip-period-plan">
+                    <div>
+                      <small>Period plan completion</small>
+                      <strong>{rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"}</strong>
+                    </div>
+                    <p>
+                      {Number(data.totals.planned ?? 0) > 0
+                        ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned tasks completed across this period.`
+                        : "No planned tasks were recorded in this period."}
+                      {" "}The daily seal follows the selected day; this total covers the full range.
+                    </p>
+                  </div>
+                  <PlanReliability rows={reliabilityRows} />
+                  <p className="ip-note">Undated work is never classified either way.</p>
+                </div>
+              </details>
+
+              <details className="ip-fold">
+                <summary>
+                  <span>Work rhythm</span>
+                  <small>{pauseShare === null ? "Goals, check-ins, completed tasks, closing streak" : `Paused share ${pauseShare}% of observed + paused time`}</small>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </summary>
+                <div className="ip-fold-body">
+                  {range === "7d" ? (
+                    <div className="ip-chart-block">
+                      <p className="ip-chart-title">Tasks completed and plan completion · weekdays only</p>
+                      <DailyRhythmStrip points={series} rangeLabel={rangeLabel} />
+                    </div>
+                  ) : range === "30d" ? (
+                    <>
+                      <div className="ip-chart-block">
+                        <p className="ip-chart-title">Observed session time and plan completion · weekdays only, separate scales</p>
+                        <TrendChart points={series} rangeLabel={rangeLabel} />
+                      </div>
+                      <div className="ip-chart-block">
+                        <p className="ip-chart-title">Tasks completed per day</p>
+                        <HeatmapGrid cells={heatmap} rangeLabel={rangeLabel} />
+                      </div>
+                    </>
+                  ) : (
+                    <p className="ip-empty-note">A single day has no trend chart. Its exact values are in the ticket and day record.</p>
+                  )}
+                  {chips.length ? <ConsistencyChips chips={chips} /> : <p className="ip-empty-note">No rhythm signals were recorded in this range yet.</p>}
+                </div>
+              </details>
+
+              <details className="ip-fold">
+                <summary>
+                  <span>Record mix &amp; check-in types</span>
+                  <small>{flowEntries} entries · {hasUpdateChart ? `${blockedTotal} blocker report${blockedTotal === 1 ? "" : "s"}` : "No check-ins"}</small>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </summary>
+                <div className="ip-fold-body">
+                  <div className="ip-subsection">
+                    <h3><Layers size={16} aria-hidden="true" /> Record mix</h3>
+                    <FlowStages slices={flow} ariaLabel={`Record mix for ${rangeLabel}: ${flow.map((slice) => `${slice.label} ${slice.value}`).join(", ")}`} />
+                    <p className="ip-note">Shares of the range&apos;s recorded items on one 0–100% scale; a composition, not a conversion funnel.</p>
+                  </div>
+                  <div className="ip-subsection">
+                    <h3><MessageSquareText size={16} aria-hidden="true" /> Check-in types</h3>
+                    {hasUpdateChart ? <UpdateKindChart slices={updateSlices} /> : <p className="ip-empty-note">No check-ins recorded in this range.</p>}
+                    <p className="ip-note">Check-in types come from the employee&apos;s own recorded check-ins. Blockers and priority changes remain separate; blocker reports are not confirmed unresolved blockers.</p>
+                  </div>
+                </div>
+              </details>
+
+              <details className="ip-fold">
+                <summary>
+                  <span>Closing attention</span>
+                  <small>{carryOverCount} carried over · {closingOverdue} overdue · {blockedTotal} blocker report{blockedTotal === 1 ? "" : "s"}</small>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </summary>
+                <div className="ip-fold-body">
+                  <dl className="ip-attention-grid">
+                    <div>
+                      <dt>Carry-over at close</dt>
+                      <dd>{carryOverCount}</dd>
+                      <p>Still open at the close of the period; not summed across days.</p>
+                    </div>
+                    <div>
+                      <dt>Overdue at close</dt>
+                      <dd>{closingOverdue}</dd>
+                      <p>Open tasks past their due date at the end of the period.</p>
+                    </div>
+                    <div>
+                      <dt>Blockers reported</dt>
+                      <dd>{blockedTotal}</dd>
+                      <p>Reports in check-ins, not confirmed unresolved blockers.</p>
+                    </div>
+                    <div>
+                      <dt>Deferred plan items</dt>
+                      <dd>{data.totals.deferred ?? 0}</dd>
+                      <p>Explicitly deferred across the period.</p>
+                    </div>
+                  </dl>
+                  <p className="ip-note">Recorded on the day without a due date: {data.totals.unplanned ?? 0}. That count is narrower than all work outside a plan.</p>
+                </div>
+              </details>
+
+              <details className="ip-fold">
+                <summary>
+                  <span>Evidence &amp; sources</span>
+                  <small>{data.totals.outputEvidence} evidence record{data.totals.outputEvidence === 1 ? "" : "s"} · {activity.trackedMinutes > 0 ? `${formatInsightDuration(activity.trackedMinutes * 60)} app time` : "No app time"}</small>
+                  <ChevronRight size={17} aria-hidden="true" />
+                </summary>
+                <div className="ip-fold-body">
+                  <div className="ip-subsection">
+                    <h3><FileText size={16} aria-hidden="true" /> Evidence &amp; context</h3>
+                    <EvidenceSources data={data} />
+                  </div>
+                  {activity.trackedMinutes > 0 ? (
+                    <div className="ip-evidence-activity">
+                      <div>
+                        <p className="ip-chart-title">App &amp; site distribution</p>
+                        <ActivityDonut
+                          ariaLabel={`Tracked app and site distribution for ${rangeLabel}`}
+                          items={activity.apps}
+                          total={activity.trackedMinutes}
+                        />
+                        <p className="ip-note">App and site time gives context. It doesn&apos;t measure productivity or confirm task completion.</p>
+                      </div>
+                      {series.some((point) => point.trackedMinutes > 0) ? (
+                        <div>
+                          <p className="ip-chart-title">Tracked minutes · weekdays</p>
+                          <ScrollFadeRegion label="Tracked time by weekday" maxHeight={240}>
+                            <TrackedBars points={series} rangeLabel={rangeLabel} />
+                          </ScrollFadeRegion>
+                        </div>
+                      ) : null}
+                    </div>
+                  ) : null}
+                </div>
+              </details>
+            </section>
+
+            <InsightDialog
+              open={dialogKind !== null}
+              onClose={closeDialog}
+              title={dialogTitle}
+              size={dialogKind === "compare" || dialogKind === "appTime" ? "wide" : "medium"}
+              resetKey={dialogResetKey}
+            >
+              {dialogKind === "day" && selectedDay ? (
+                <DayRecordPanel
+                  day={selectedDay}
+                  days={data.days}
+                  onSelectDate={selectDay}
+                  onReference={handleReference}
+                  onCorrect={handleCorrect}
+                  onOpenDailyBreakdown={() => openDialog("daily")}
+                  onOpenAppTime={() => openDialog("appTime")}
+                />
+              ) : null}
+              {dialogKind === "daily" ? (
+                <DailyBreakdownPanel
+                  data={data}
+                  selectedDate={selectedDay?.date ?? ""}
+                  onSelectDay={(date) => openDay(date)}
+                />
+              ) : null}
+              {dialogKind === "compare" ? <ComparePeriodsPanel data={data} /> : null}
+              {dialogKind === "appTime" ? <AppTimePanel data={data} /> : null}
+            </InsightDialog>
+          </>
+        )}
+      </>
+    ) : (
+      <section className="ip-state-card" aria-labelledby="insights-unavailable-title">
         <div>
-          <h2 id="insights-empty-title">No work recorded in this range</h2>
-          <p>Goals, updates, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
+          <h2 id="insights-unavailable-title">Insights unavailable</h2>
+          <p>Refresh to retry the personal insights record.</p>
         </div>
-        <button type="button" className="primary" onClick={onOpenToday}>Open today</button>
-      </section> : <>
-      <OutcomeReview key={`${data.from}:${data.through}`} data={data} onReference={onReference} />
-      {data.brief.nextFocus[0] && <div className="outcome-next"><div><strong>Next focus</strong><p>{data.brief.nextFocus[0]}</p></div><button type="button" onClick={onOpenToday}>Open My Day <ChevronRight size={16}/></button></div>}
-      <details className="outcome-section">
-      <summary>Compare results <small>Plan, deadlines and updates</small><ChevronRight size={17}/></summary>
-      <div className="insight-kpi-strip" aria-label={`Key measurements for ${rangeLabel}`}>
-        <KpiCard label="Tasks completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} spark={series.map((point) => point.outcomes)} sparkLabel={`Tasks completed per day for ${rangeLabel}`} />
-        <KpiCard label="Commitment rate" value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"} delta={commitmentPill} detail={rangeSummary?.commitmentRate != null ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned` : "No planned commitments in this range"} />
-        <KpiCard label="Updates recorded" value={String(data.totals.updates)} delta={pillFor("updates")} spark={series.map((point) => point.updates)} sparkLabel={`Recorded updates per day for ${rangeLabel}`} />
-        <KpiCard label="Observed context" value={durationLabel(data.totals.observedSeconds)} delta={pillFor("observedMinutes")} spark={series.map((point) => point.observedMinutes)} sparkLabel={`Observed minutes per day for ${rangeLabel}`} />
-        <KpiCard label="Closing carry-over" value={String(carryOverCount)} delta={carryOverDelta} attention={carryOverCount > 0} detail={carryOverCount > 0 ? "Still open at the close" : "Nothing carried at the close"} />
-      </div>
-      {series.length >= 2 && <section className="panel insight-primary-chart">
-        <div className="card-title"><span><Gauge size={17} /> {range === "7d" ? "Weekly rhythm" : "Workday trend"}</span><small>{range === "7d" ? "Weekdays only" : "Observed time and planned commitments · separate scales"}</small></div>
-        {range === "7d"
-          ? <DailyRhythmStrip points={series} rangeLabel={rangeLabel} />
-          : <TrendChart points={series} rangeLabel={rangeLabel} />}
-      </section>}
-
-      <div className="insight-band">
-        <section className="panel insight-reliability">
-          <div className="card-title"><span><Target size={17} /> Plan reliability</span></div>
-          <PlanReliability rows={reliabilityRows} />
-          <p className="insight-reliability-note">Undated work is never classified either way.</p>
-        </section>
-        <section className="panel insight-mix">
-          <div className="card-title"><span><Layers size={17} /> Record mix</span><small>{flow.reduce((sum, item) => sum + item.value, 0)} entries</small></div>
-          <FlowStages slices={flow} ariaLabel={`Record mix for ${rangeLabel}: ${flow.map((slice) => `${slice.label} ${slice.value}`).join(", ")}`} />
-        </section>
-      </div>
-
-      </details>
-      <details className="outcome-section">
-      <summary>Work rhythm &amp; evidence <small>{data.totals.updates} updates · {durationLabel(observedTotal)} observed</small><ChevronRight size={17}/></summary>
-        <section className="panel insight-rhythm">
-          <div className="card-title"><span><CalendarDays size={17} /> Work rhythm</span><small>{pauseShare === null ? "Goals, updates, completed tasks, and closing streak" : "Paused share " + pauseShare + "% of observed+paused time"}</small></div>
-          <div className="insight-rhythm-layout">
-            {range === "30d" ? <div className="split-chart"><HeatmapGrid cells={heatmap} rangeLabel={rangeLabel} /></div> : null}
-            <div className="split-data">
-              {chips.length ? <ConsistencyChips chips={chips} /> : <p className="insight-empty-note">No rhythm signals were recorded in this range yet.</p>}
-            </div>
-          </div>
-        </section>
-      <div className={`insight-band insight-band-evidence${hasUpdateChart ? "" : " insight-band-single"}`}>
-        <section className="panel insight-evidence-context">
-          <div className="card-title"><span><Fingerprint size={17} /> Evidence &amp; context</span></div>
-          <EvidenceSources data={data} />
-          {activityTotals.trackedMinutes > 0 ? <div className="insight-activity-inline">
-            <div className="activity-distribution">
-              <p className="split-chart-title">App &amp; site distribution</p>
-              <ActivityDonut
-                ariaLabel={"Tracked app and site distribution for " + rangeLabel}
-                items={activityTotals.topApps}
-                total={activityTotals.trackedMinutes}
-              />
-              <p className="activity-provenance">App and site time gives context. It doesn’t measure productivity or confirm task completion.</p>
-            </div>
-            {series.some(point => point.trackedMinutes > 0) && <div className="split-chart">
-              <p className="split-chart-title">Tracked minutes · weekdays</p>
-              <ScrollFadeRegion label="Tracked time by weekday" maxHeight={240}>
-                <TrackedBars points={series} rangeLabel={rangeLabel} />
-              </ScrollFadeRegion>
-            </div>}
-          </div> : null}
-        </section>
-        {hasUpdateChart ? <section className="panel insight-updates">
-          <div className="card-title"><span><MessageSquareText size={17} /> Recorded updates</span><small>{blockedTotal > 0 ? blockedTotal + " blocker" + (blockedTotal === 1 ? "" : "s") + " raised" : "No blockers raised"}</small></div>
-          <UpdateKindChart slices={updateSlices} />
-          <p className="activity-provenance">Update kinds come from the employee&apos;s own recorded updates. Blockers and priority changes remain separate.</p>
-        </section> : null}
-      </div>
-
-      </details>
-      <details className="panel insight-detail-disclosure">
-        <summary><span>View daily breakdown</span><small>Tasks, session times and linked records</small><ChevronRight size={16} /></summary>
-        <DailyRecords days={data.days} onReference={onReference} onCorrect={onCorrect} />
-      </details>
-
-      <InsightSynthesisCard state={synthesis} onSynthesize={synthesize} />
-      </>}
-    </> : <section className="panel"><Empty title="Insights unavailable" body="Refresh to retry the personal insights record." /></section>}
+        {onRetry ? <button type="button" className="ip-primary-button" onClick={onRetry}>Try again</button> : null}
+      </section>
+    )}
   </main>;
 }

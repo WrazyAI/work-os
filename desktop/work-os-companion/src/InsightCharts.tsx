@@ -207,9 +207,9 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
                 ) : null)}
               </svg>
             ) : null}
-            <div className="trend-days" role="group" aria-label={`Observed work time and planned-commitment completion by day for ${rangeLabel}`}>
+            <div className="trend-days" role="group" aria-label={`Observed work time and planned task completion by day for ${rangeLabel}`}>
               {points.map((point, index) => {
-                const label = `${formatWorkOsDate(point.date)}: ${minutesLabel(point.observedMinutes)} observed, ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}, ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}, ${point.updates} update${point.updates === 1 ? "" : "s"}${point.blocked ? `, ${point.blocked} blocker${point.blocked === 1 ? "" : "s"}` : ""}`;
+                const label = `${formatWorkOsDate(point.date)}: ${minutesLabel(point.observedMinutes)} observed, ${point.completionPercent === null ? "no planned tasks" : `${point.completionPercent}% of planned tasks completed`}, ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}, ${point.updates} check-in${point.updates === 1 ? "" : "s"}${point.blocked ? `, ${point.blocked} blocker${point.blocked === 1 ? "" : "s"}` : ""}`;
                 const showLabel = index % labelStride === 0 || index === points.length - 1;
                 return (
                   <div className="trend-day" key={point.date}>
@@ -238,8 +238,8 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
               <div className={`chart-tooltip${active !== null && active <= 1 ? " edge-start" : active !== null && active >= points.length - 2 ? " edge-end" : ""}`} style={{ left: `${position(active!)}%` }} aria-hidden="true">
                 <strong>{formatWorkOsDate(activePoint.date)}</strong>
                 <span><i className="swatch observed" /> {minutesLabel(activePoint.observedMinutes)} observed</span>
-                <span><i className="swatch completion" /> {activePoint.completionPercent === null ? "No planned commitments" : `${activePoint.completionPercent}% of commitments completed`}</span>
-                <span>{activePoint.outcomes} completed task{activePoint.outcomes === 1 ? "" : "s"} · {activePoint.updates} update{activePoint.updates === 1 ? "" : "s"}{activePoint.blocked ? ` · ${activePoint.blocked} blocker` : ""}</span>
+                <span><i className="swatch completion" /> {activePoint.completionPercent === null ? "No planned tasks" : `${activePoint.completionPercent}% of planned tasks completed`}</span>
+                <span>{activePoint.outcomes} completed task{activePoint.outcomes === 1 ? "" : "s"} · {activePoint.updates} check-in{activePoint.updates === 1 ? "" : "s"}{activePoint.blocked ? ` · ${activePoint.blocked} blocker` : ""}</span>
               </div>
             ) : null}
           </div>
@@ -260,17 +260,17 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
             <div><dt>Peak day</dt><dd>{summary.peak ? `${summary.peak.label} · ${minutesLabel(summary.peak.observedMinutes)}` : "—"}</dd></div>
             <div><dt>Avg recorded day</dt><dd>{minutesLabel(summary.averageMinutes)}</dd></div>
             <div><dt>Days recorded</dt><dd>{summary.recordedDays} of {points.length}</dd></div>
-            <div><dt>Commitment rate</dt><dd>{summary.averageCompletionPercent === null ? "—" : `${summary.averageCompletionPercent}%`}</dd></div>
+            <div><dt>Planned tasks completed</dt><dd>{summary.averageCompletionPercent === null ? "—" : `${summary.averageCompletionPercent}%`}</dd></div>
           </dl>
           <div className="trend-legend">
             <span><i aria-hidden="true" /><span className="trend-legend-copy">Observed session time<small>minutes on the left scale</small></span></span>
-            <span><b aria-hidden="true" /><span className="trend-legend-copy">Planned commitments completed<small>0–100% on the right scale</small></span></span>
+            <span><b aria-hidden="true" /><span className="trend-legend-copy">Planned tasks completed<small>0–100% on the right scale</small></span></span>
           </div>
         </aside>
       </div>
       <table className="trend-chart-table">
-        <caption>Observed time and planned-commitment completion by day</caption>
-        <thead><tr><th scope="col">Day</th><th scope="col">Observed</th><th scope="col">Commitments</th><th scope="col">Tasks completed</th><th scope="col">Updates</th></tr></thead>
+        <caption>Observed time and planned task completion by day</caption>
+        <thead><tr><th scope="col">Day</th><th scope="col">Observed</th><th scope="col">Planned tasks</th><th scope="col">Tasks completed</th><th scope="col">Check-ins</th></tr></thead>
         <tbody>
           {points.map((point) => (
             <tr key={point.date}>
@@ -510,15 +510,15 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
         )))}
         </div>
         <div className="week-caption">Plan completed</div>
-        <div className="daily-rhythm-days" role="list" aria-label={`Daily task completions and commitment completion for ${rangeLabel}`}>
+        <div className="daily-rhythm-days" role="list" aria-label={`Daily task completions and planned task completion for ${rangeLabel}`}>
           {points.map((point, index) => {
-            const label = `${formatWorkOsDate(point.date)}: ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}; ${point.completionPercent === null ? "no planned commitments" : `${point.completionPercent}% of planned commitments completed`}; ${minutesLabel(point.observedMinutes)} observed.`;
+            const label = `${formatWorkOsDate(point.date)}: ${point.outcomes} completed task${point.outcomes === 1 ? "" : "s"}; ${point.completionPercent === null ? "no planned tasks" : `${point.completionPercent}% of planned tasks completed`}; ${minutesLabel(point.observedMinutes)} observed.`;
             return (
               <div className="daily-rhythm-day" role="listitem" key={point.date}>
                 <button
                   type="button"
                   className={`daily-rhythm-hit${active === index ? " active" : ""}`}
-                  aria-label={`${label} ${plan(point)}. ${point.updates} updates.`}
+                  aria-label={`${label} ${plan(point)}. ${point.updates} check-ins.`}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => setActive(index)}
                   onFocus={() => setActive(index)}
@@ -539,7 +539,7 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
           <div className="week-detail" aria-hidden="true">
             <strong>{formatWorkOsDate(activePoint.date)}</strong>
             <span>{plan(activePoint)}</span>
-            <span>{minutesLabel(activePoint.observedMinutes)} observed · {activePoint.updates} {activePoint.updates === 1 ? "update" : "updates"}</span>
+            <span>{minutesLabel(activePoint.observedMinutes)} observed · {activePoint.updates} {activePoint.updates === 1 ? "check-in" : "check-ins"}</span>
           </div>
       )}
     </div>
@@ -599,9 +599,9 @@ export function HeatmapGrid({ cells, rangeLabel }: { cells: HeatmapCell[]; range
 export function UpdateKindChart({ slices }: { slices: UpdateKindSlice[] }) {
   return (
     <BarBreakdown
-      ariaLabel="Progress updates by kind, including blockers and priority changes"
+      ariaLabel="Check-in types, including blockers and priority changes"
       rows={slices.map((slice) => ({ key: slice.key, label: slice.label, value: slice.value, attention: slice.attention }))}
-      emptyNote="No updates recorded in this range."
+      emptyNote="No check-ins recorded in this range."
     />
   );
 }

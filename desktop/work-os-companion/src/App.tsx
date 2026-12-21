@@ -448,6 +448,7 @@ export default function App() {
   }, [taskSearch]);
   const [carryOverOpen, setCarryOverOpen] = useState(false);
   const [insightRange, setInsightRange] = useState<"day" | "7d" | "30d">("7d");
+  const [insightThrough, setInsightThrough] = useState("");
   const [insights, setInsights] = useState<InsightsData | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [report, setReport] = useState("");
@@ -2437,7 +2438,8 @@ export default function App() {
     enabled: personalNotificationReadsEnabled && !employeePageEnabled,
     date: sharedStatusQuery.data?.shiftDate ?? dayMonitor.sharedDay?.shiftDate,
   });
-  const insightsQuery = useInsightsQuery({ enabled: employeePageEnabled && !debugScenario.enabled && view === "insights", range: insightRange, through: day?.shiftDate ?? "" });
+  const insightThroughValue = insightThrough || day?.shiftDate || "";
+  const insightsQuery = useInsightsQuery({ enabled: employeePageEnabled && !debugScenario.enabled && view === "insights", range: insightRange, through: insightThroughValue });
   // The dashboard's margin rail reads the same seven-day record the web Today
   // page uses. It is a secondary instrument: a failed read leaves the command
   // center intact and the rail simply reports that the record is unavailable.
@@ -2826,7 +2828,7 @@ export default function App() {
           return;
         case "insights":
           if (debugScenario.enabled) {
-            if (visibleDay) setInsights(insightsFixture(visibleDay, insightRange));
+            if (visibleDay) setInsights(insightsFixture(visibleDay, insightRange, insightThroughValue));
           } else {
             await Promise.allSettled([insightsQuery.refetch()]);
           }
@@ -2838,7 +2840,7 @@ export default function App() {
     } finally {
       setRefreshing(false);
     }
-  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, historicalQuery, historyQuery, insightRange, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
+  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, historicalQuery, historyQuery, insightRange, insightThroughValue, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
 
   // Boot: open this device's vault, apply what it holds, then keep listening
   // for desktop sign-in.
@@ -3992,9 +3994,9 @@ export default function App() {
   // tabs shows the skeleton instead of the previous range's data.
   const activeInsights = useMemo(() => {
     if (!insights) return null;
-    const through = visibleDay?.shiftDate ?? "";
+    const through = insightThroughValue;
     return insights.range === insightRange && (!through || insights.through === through) ? insights : null;
-  }, [insights, insightRange, visibleDay?.shiftDate]);
+  }, [insights, insightRange, insightThroughValue]);
   const activeInsightsLoading = insightsLoading || (insightsQuery.isFetching && !activeInsights);
 
   // The workspace shows skeletons until the data for the active view exists;
@@ -4009,10 +4011,10 @@ export default function App() {
     // Scenario/offline insights are computed on-device; live insights come
     // from the cached query above.
     if ((syncBypassRef.current || debugRef.current.enabled) && view === "insights" && visibleDay) {
-      setInsights(insightsFixture(visibleDay, insightRange));
+      setInsights(insightsFixture(visibleDay, insightRange, insightThroughValue));
       setInsightsLoading(false);
     }
-  }, [view, insightRange, visibleDay]);
+  }, [view, insightRange, insightThroughValue, visibleDay]);
 
   useEffect(() => {
     if (!visibleDay || syncBypassRef.current || queuedInterpretationId) return;
@@ -6207,7 +6209,7 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${view === "day" ? " my-day" : ""}`}>
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "insights" ? " press-insights" : ""}`}>
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
@@ -6522,7 +6524,7 @@ export default function App() {
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}
-      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights key={`${insightRange}:${visibleDay?.shiftDate ?? ""}`} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} /></Suspense>}
+      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights key={insightRange} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} through={insightThroughValue} currentDate={visibleDay?.shiftDate ?? ""} onThrough={(date) => setInsightThrough(date === (visibleDay?.shiftDate ?? "") ? "" : date)} onRetry={() => void insightsQuery.refetch()} refreshing={insightsQuery.isFetching && !!activeInsights} /></Suspense>}
       {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView visibleDay={visibleDay} /></Suspense>}
        {view === "settings" && (
         <main className="page settings-page settings-workspace-page">

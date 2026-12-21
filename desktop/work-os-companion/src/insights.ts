@@ -219,10 +219,10 @@ export interface FlowSlice {
 
 const FLOW_LABELS: Record<FlowKey, string> = {
   completed: "Tasks completed",
-  progressed: "Progress updates",
-  deferred: "Deferred",
+  progressed: "Progress check-ins",
+  deferred: "Deferred plan items",
   carried: "Carried over",
-  unplanned: "Unplanned",
+  unplanned: "Added without a due date",
 };
 
 export function flowBreakdown(days: InsightDay[]): FlowSlice[] {
@@ -300,9 +300,9 @@ export function periodDeltas(totals: Partial<InsightDay> | null | undefined, pre
   const raw: Array<{ key: string; label: string; read: (row: Partial<InsightDay>) => number; unit: DeltaStat["unit"]; goodDirection: boolean | null }> = [
     { key: "tasksCompleted", label: "Tasks completed", read: (row) => Number(row.tasksCompleted ?? 0), unit: "count", goodDirection: true },
     { key: "plannedCompleted", label: "Commitment rate", read: (row) => Number(row.planned ?? 0) > 0 ? Math.round((Number(row.plannedCompleted ?? 0) / Number(row.planned)) * 100) : 0, unit: "percent", goodDirection: true },
-    { key: "updates", label: "Updates", read: (row) => Number(row.updates ?? 0), unit: "count", goodDirection: true },
+    { key: "updates", label: "Check-ins", read: (row) => Number(row.updates ?? 0), unit: "count", goodDirection: true },
     { key: "outcomesLate", label: "Tasks completed late", read: (row) => Number(row.outcomesLate ?? 0), unit: "count", goodDirection: false },
-    { key: "outputEvidence", label: "Output evidence", read: (row) => Number(row.outputEvidence ?? 0), unit: "count", goodDirection: true },
+    { key: "outputEvidence", label: "Evidence records", read: (row) => Number(row.outputEvidence ?? 0), unit: "count", goodDirection: true },
     { key: "observedMinutes", label: "Observed time", read: (row) => Math.round(Number(row.observedSeconds ?? 0) / 60), unit: "minutes", goodDirection: null },
     { key: "trackedMinutes", label: "Tracked context", read: (row) => Number(row.trackedMinutes ?? 0), unit: "minutes", goodDirection: null },
   ];
@@ -407,9 +407,9 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
     });
     chips.push({
       key: "update",
-      label: "Updates recorded",
+      label: "Check-ins recorded",
       value: `${consistency.daysWithUpdate}/${consistency.dayCount}`,
-      detail: "workdays with a substantive update",
+      detail: "workdays with a substantive check-in",
     });
     chips.push({
       key: "completion",
@@ -428,9 +428,9 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
     if (consistency.commitmentRate !== null) {
       chips.push({
         key: "commitments",
-        label: "Commitments completed",
+        label: "Planned tasks completed",
         value: `${consistency.commitmentRate}%`,
-        detail: "planned commitments completed in this range",
+        detail: "planned tasks completed in this range",
       });
     }
     if (consistency.bestDay) {
@@ -445,7 +445,7 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
   }
   if (days.length) {
     chips.push({ key: "goal", label: "Goals written", value: `${fallbackGoals}/${days.length}`, detail: "days with a written goal" });
-    chips.push({ key: "update", label: "Updates recorded", value: `${fallbackUpdates}/${days.length}`, detail: "days with a substantive update" });
+    chips.push({ key: "update", label: "Check-ins recorded", value: `${fallbackUpdates}/${days.length}`, detail: "days with a substantive check-in" });
   }
   return chips;
 }

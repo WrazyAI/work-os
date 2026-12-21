@@ -298,7 +298,7 @@ function insightsData(overrides: Partial<InsightsData> = {}): InsightsData {
     through: current.at(-1)!.date,
     days: current,
     totals: totalsOf(current) as InsightsData["totals"],
-    comparison: { range: "7d", from: previous[0]!.date, through: previous.at(-1)!.date, days: previous, totals: totalsOf(previous) as InsightsData["comparison"]["totals"] },
+    comparison: { range: "7d", from: previous[0]!.date, through: previous.at(-1)!.date, days: previous, totals: totalsOf(previous) as NonNullable<InsightsData["comparison"]>["totals"] },
     brief: { generated: false, summary: "", wins: [], attention: [], nextFocus: [], referenceIds: [] },
     freshness: { niftySyncedAt: null, worktivityObservedAt: null },
     ...overrides,

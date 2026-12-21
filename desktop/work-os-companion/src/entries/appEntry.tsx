@@ -14,6 +14,7 @@ const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
 const InsightsPreview = lazy(() => import("../InsightsPreview"));
+const InsightsGallery = lazy(() => import("../InsightsGallery"));
 const AdminPreview = lazy(() => import("../admin/AdminPreview"));
 const EodOutstandingPreview = lazy(() => import("../EodOutstandingPreview"));
 const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"));
@@ -76,6 +77,7 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-plan") ? PlanningPreview
     : import.meta.env.DEV && params.has("preview-eod") ? EodPreview
     : import.meta.env.DEV && params.has("preview-admin") ? AdminPreview
+    : import.meta.env.DEV && params.has("preview-insights-gallery") ? InsightsGallery
     : import.meta.env.DEV && params.has("preview-insights") ? InsightsPreview
     : import.meta.env.DEV && params.has("preview-insights-synthesis") ? InsightsSynthesisPreview
     : import.meta.env.DEV && params.has("preview-outstanding") ? EodOutstandingPreview

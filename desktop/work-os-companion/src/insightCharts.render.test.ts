@@ -38,7 +38,7 @@ describe("insight chart rendering", () => {
 
   it("renders a quiet empty state instead of zeroed rows", () => {
     const empty = renderToStaticMarkup(createElement(UpdateKindChart, { slices: updateKindBreakdown(null) }));
-    expect(empty).toContain("No updates recorded in this range.");
+    expect(empty).toContain("No check-ins recorded in this range.");
     expect(empty).not.toContain("bar-track");
     const filled = renderToStaticMarkup(createElement(UpdateKindChart, {
       slices: updateKindBreakdown({ progress: 3, starting: 0, completionClaim: 0, blocked: 1, priorityChange: 0, unplannedWork: 0 }),
@@ -85,7 +85,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("daily-rhythm-strip");
     expect(markup).toContain("daily-rhythm-plot");
     expect(markup).toContain("daily-rhythm-hit");
-    expect(markup).toContain("75% of planned commitments completed");
+    expect(markup).toContain("75% of planned tasks completed");
     expect(markup).toContain("3 of 4 planned tasks finished");
     expect(markup).toContain("No plan");
     expect(markup).toContain("August 17: 2 completed tasks");

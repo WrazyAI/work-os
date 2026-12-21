@@ -273,8 +273,9 @@ export function applyDayScenario(data: DayData | null, scenario: DebugScenario):
  * brief is explicitly labeled as an on-device fallback — the server's
  * deterministic brief replaces it the moment a real fetch succeeds.
  */
-export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): import("./types").InsightsData {
-  const shiftDate = day.shiftDate;
+export function insightsFixture(day: DayData, range: "day" | "7d" | "30d", through?: string): import("./types").InsightsData {
+  const shiftDate = through && /^\d{4}-\d{2}-\d{2}$/.test(through) ? through : day.shiftDate;
+  const liveAnchor = shiftDate === day.shiftDate;
   const session = day.session;
   const clockedIn = session?.clocked_in_at ? Date.parse(session.clocked_in_at) : Number.NaN;
   const clockedOut = session?.clocked_out_at ? Date.parse(session.clocked_out_at) : Number.NaN;
@@ -293,7 +294,7 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
   };
   const buildDay = (offset: number, scale: number): import("./types").InsightDay => {
     const date = shiftDateIso(offset);
-    const isToday = offset === 0;
+    const isToday = offset === 0 && liveAnchor;
     const seed = (offset * 7 + 3) % 11;
     const dayObserved = isToday ? observedSeconds : Math.round(21600 * scale * (0.55 + ((offset * 13) % 45) / 100));
     const dayPlanned = isToday ? planned : 3 + (seed % 4);

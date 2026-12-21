@@ -13,7 +13,7 @@ export function RecordLinks({ refs, onReference }: { refs: InsightDay["reference
   return <div className="record-links">{refs.map(ref => {
     const key = `${ref.type}:${ref.id}`;
     if (ref.type === "check_in" || ref.type === "evidence") {
-      return <div key={key} className="outcome-note"><span>{ref.type === "check_in" ? "Update" : "Evidence"}</span>{ref.label}</div>;
+      return <div key={key} className="outcome-note"><span>{ref.type === "check_in" ? "Check-in" : "Evidence"}</span>{ref.label}</div>;
     }
     return <button type="button" key={key} onClick={() => onReference(ref)}>
       <span>{ref.type === "task" ? "Task" : "Plan"}</span>{ref.label}<ChevronRight size={15}/>
@@ -34,7 +34,7 @@ export function DailyRecords({ days, onReference, onCorrect }: {
   const refs = day.references ?? [];
   return <div className="insight-detail-body daily-records">
     <div className="record-index">
-      <div className="record-columns"><span>Date</span><span>Done</span><span>Plan</span><span>Updates</span></div>
+      <div className="record-columns"><span>Date</span><span>Done</span><span>Plan</span><span>Check-ins</span></div>
       <ScrollFadeRegion label="Select a day for exact values" maxHeight={360}>
         {[...days].reverse().map(item => <button type="button" className="record-columns" key={item.date}
           aria-pressed={day.date === item.date} onClick={() => select(item.date)}
@@ -55,9 +55,9 @@ export function DailyRecords({ days, onReference, onCorrect }: {
         <div><dt>On time / late</dt><dd>{day.outcomesOnTime ?? "—"} / {day.outcomesLate ?? "—"}</dd></div>
         <div><dt>Carried over</dt><dd>{day.carried ?? day.carryOver}</dd></div>
         <div><dt>Overdue</dt><dd>{day.overdue}</dd></div>
-        <div><dt>Updates</dt><dd>{day.updates}</dd></div>
+        <div><dt>Check-ins</dt><dd>{day.updates}</dd></div>
         <div><dt>Blocker reports</dt><dd>{day.updatesByKind?.blocked ?? "—"}</dd></div>
-        <div><dt>Output evidence</dt><dd>{day.outputEvidence}</dd></div>
+        <div><dt>Evidence records</dt><dd>{day.outputEvidence}</dd></div>
       </dl>
       <h4>Session &amp; activity</h4>
       <dl>
@@ -84,9 +84,9 @@ export function EvidenceSources({ data }: { data: InsightsData }) {
   const tracked = days.filter(day => (day.trackedMinutes ?? 0) > 0);
   const trackedMinutes = tracked.reduce((sum, day) => sum + (day.trackedMinutes ?? 0), 0);
   return <div className="source-report">
-    <p><strong>{totals.outputEvidence}</strong> output {totals.outputEvidence === 1 ? "record" : "records"}{days.length > 1 && ` across ${outputDays.length} of ${days.length} days`}</p>
+    <p><strong>{totals.outputEvidence}</strong> evidence {totals.outputEvidence === 1 ? "record" : "records"}{days.length > 1 && ` across ${outputDays.length} of ${days.length} days`}</p>
     <dl>
-      <div><dt>Tasks</dt><dd>{totals.tasksCompleted} completed
+      <div><dt>Tasks completed</dt><dd>{totals.tasksCompleted}
         <small>{freshness.stale ? "Sync delayed" : "Task history"}{freshness.niftySyncedAt && ` · Updated ${formatWorkOsDateTime(freshness.niftySyncedAt)}`}</small>
       </dd></div>
       {evidenceSources?.length ? evidenceSources.map(source => {
@@ -98,9 +98,10 @@ export function EvidenceSources({ data }: { data: InsightsData }) {
           <dd>{showCount ? <>{records(source.evidenceCount)}<small>{status}</small></> : status}</dd>
         </div>;
       }) : <div><dt>Integrations</dt><dd>Source status unavailable</dd></div>}
-      <div><dt>Worktivity</dt><dd>{tracked.length ? `${minutesLabel(trackedMinutes)} tracked · ${tracked.length} ${tracked.length === 1 ? "day" : "days"}` : "No tracked app time"}
+      <div><dt>Worktivity app &amp; site time</dt><dd>{tracked.length ? `${minutesLabel(trackedMinutes)} tracked · ${tracked.length} ${tracked.length === 1 ? "day" : "days"}` : "No tracked app time"}
         <small>{freshness.worktivityObservedAt ? `Last observed ${formatWorkOsDateTime(freshness.worktivityObservedAt)}` : "No observation timestamp"}</small>
       </dd></div>
     </dl>
+    <p className="ip-note">Evidence records come from connected sources and uploads; they exclude app and site time. App and site time is observed context, never task completion.</p>
   </div>;
 }
