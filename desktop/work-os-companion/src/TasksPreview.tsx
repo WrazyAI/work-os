@@ -1,4 +1,8 @@
-import { useState } from "react";
+import { Columns2, Rows2 } from "lucide-react";
+import { PaperTaskTicket } from "./PaperTaskTicket";
+import "./styles/paper-tasks.css";
+import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
+import { useCallback, useState } from "react";
 import { filterFinderTasks } from "./taskFinderFilters";
 import type { TaskFinderSource } from "./workOsQueries";
 import SidebarNav from "./SidebarNav";
@@ -184,6 +188,10 @@ const historicalPlan: DailyPlan = {
 /** Development preview for the Tasks workspace, including sorting and lifecycle scenarios. */
 export default function TasksPreview() {
   const params = new URLSearchParams(window.location.search);
+  const paper = params.has("paper");
+  const [side, setSide] = useState(params.get("paper") === "side");
+  const [picked, pick] = useState<string>();
+  const [pinned, pin] = useState<string>();
   const history = params.has("history");
   const scenario = params.get("scenario");
   const finderMode = params.get("finder") ?? "normal";
@@ -215,7 +223,7 @@ export default function TasksPreview() {
     project: { name: index % 2 === 0 ? "Work OS" : "LaunchLoom" },
   })) : [];
   const [previewRows, setPreviewRows] = useState<TaskRow[]>(() => [
-    ...tasks, ...(many ? manyTasks : []),
+    ...tasks.map(task => paper && task.id === "task-later" ? { ...task, description: "Outline the launch milestones and remaining decisions." } : task), ...(many ? manyTasks : []),
     { id: "brief", title: "Consolidate client feedback", description: "Group the notes from last week’s walkthrough.", provider_created_at: "2026-08-17T11:00:00Z", workflow_status: "in_progress", completed: false, provider: "local", assigned_by_person_id: "person-1", assignee_person_ids: ["person-1"] },
     ...(finderMode === "dense" ? Array.from({ length: 73 }, (_, i) => ({
       id: `finder-${i}`, finderOnly: true,
@@ -265,6 +273,7 @@ export default function TasksPreview() {
   };
   const [previewDate, setPreviewDate] = useState(history ? "2026-08-20" : CURRENT_DATE);
   const previewHistorical = previewDate !== CURRENT_DATE;
+  const hasSnapshot = previewHistorical && (!paper || previewDate === "2026-08-20");
   const [subtaskMenuId, setSubtaskMenuId] = useState<string | null>(scenario === "move-menu" ? "sub-2" : null);
   const [moveMenuId, setMoveMenuId] = useState<string | null>(scenario === "move-menu" ? "sub-2" : null);
   const [previewEditTask, setPreviewEditTask] = useState<TaskRow | null>(scenario === "edit" ? tasks[0] : null);
@@ -324,6 +333,13 @@ export default function TasksPreview() {
       })),
     ].filter(item => !deferred.includes(String(item.task_id))),
   };
+  // In the preview there is no server refresh to reconcile today's plan.
+  if (paper && plan === currentPlan) {
+    focusFixture.items = focusFixture.items.map(item => ({
+      ...item,
+      completion_state: baseTasks.some(row => row.id === item.task_id && row.completed) ? "completed" : "open",
+    }));
+  }
   const createTask = (title: string, context = "", ids = ["person-1"]) => {
     if (!title.trim()) return;
     const task = { id: crypto.randomUUID(), provider: "local", title: title.trim(), description: context, due_date: CURRENT_DATE,
@@ -332,7 +348,7 @@ export default function TasksPreview() {
     setAdded(rows => [...rows, task]);
     setTaskView("today");
   };
-  const [goal, setGoal] = useState(focusFixture.freeform_intent ?? "");
+  const [goal, setGoal] = useState(paper && plan === currentPlan ? "Finish the Tasks workspace and verify the release." : focusFixture.freeform_intent ?? "");
   const [input, setInput] = useState("");
   const [composerOpen, setComposerOpen] = useState(params.has("agenda") || params.has("focus"));
   const [composerPanel, setComposerPanel] = useState<"update" | "goal">(params.has("focus") ? "goal" : "update");
@@ -388,6 +404,7 @@ export default function TasksPreview() {
     setPreviewRemoval(null);
   };
   const previewDetailCompleted = (completed: boolean) => {
+    if (completed && pinned === previewDetailTask.id) pin(undefined);
     patchPreviewDetail({ completed });
     setPreviewRows((current) => current.map((task) => String(task.provider_task_id || task.id) === String(previewDetailTask.provider_task_id || previewDetailTask.id) ? { ...task, completed } : task));
   };
@@ -424,7 +441,8 @@ export default function TasksPreview() {
     subtaskCompleted: children[task.id]?.filter(child => child.completed).length ?? 0,
   }));
   const emptyHistoryFixture = scenario === "history-empty" || scenario === "history-loading" || (previewHistoryError && !params.has("stale"));
-  const previewTaskHistory = emptyHistoryFixture ? [] : degraded;
+  const snapshotRows = paper ? tasks.filter(row => historicalPlan.items.some(item => item.task_id === row.id)) : baseTasks;
+  const previewTaskHistory = emptyHistoryFixture ? [] : paper && previewHistorical ? (hasSnapshot ? snapshotRows : []) : degraded;
   // The preview resolves fixture data URLs directly; a missing or corrupt
   // scenario exercises the fallback states without a live workspace.
   const loadPreviewEvidence = async (record: TaskEvidenceRecord) => {
@@ -451,11 +469,58 @@ export default function TasksPreview() {
     : scenario === "completion-failed" ? "failed"
       : scenario === "completion-saved" ? "evidence_saved"
         : scenario === "completion-done" ? "done" : "idle";
-  return <div className="workspace preview-workspace">
-    <SidebarNav activeView="tasks" onNavigate={() => undefined} onNewChat={() => undefined} initiallyCollapsed={new URLSearchParams(window.location.search).get("sidebar") !== "expanded"} />
-    <div className={`stage${previewHistorical ? "" : " has-dock"}`}><header className="masthead"><div><h1>Tasks</h1></div><div className="mast-actions">{taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}<button className="avatar">DZ</button></div></header>
-      <TasksWorkspace finderScope={`preview:${finderMode}`} finderSource={finderSource} currentDate={CURRENT_DATE} historyDate={previewDate} backlog={backlog}
-        currentPlan={focusFixture} historicalPlan={previewHistorical ? historicalPlan : null} historicalTasks={previewHistorical ? baseTasks : []}
+  const dismissPanel = useCallback(() => {
+    if (previewRemoval) setPreviewRemoval(null);
+    else if (previewEditTask) setPreviewEditTask(null);
+    else if (createOpen) setCreateOpen(false);
+    else if (detailsOpen) setDetailsOpen(false);
+    else setCarryOpen(false);
+  }, [previewRemoval, previewEditTask, createOpen, detailsOpen]);
+  useModalFocusTrap({
+    modalOpen: paper && !attach && !!(carryOpen || detailsOpen || createOpen || previewEditTask || previewRemoval),
+    taskFinderOpen: false,
+    dismissTopLayer: dismissPanel,
+  });
+  function switchLayout(beside: boolean) {
+    setSide(beside);
+    const url = new URL(window.location.href);
+    url.searchParams.set("paper", beside ? "side" : "top");
+    window.history.replaceState(window.history.state, "", url);
+  }
+  const planned = focusFixture.items.flatMap(item => {
+    if (!paper || item.disposition !== "selected") return [];
+    const task = baseTasks.find(row => row.id === item.task_id && !row.completed);
+    return task ? [task] : [];
+  });
+  const pinnedTask = baseTasks.find(task => task.id === pinned && !task.completed && !deferred.includes(task.id));
+  const queue = pinnedTask && !planned.includes(pinnedTask) ? [pinnedTask, ...planned] : planned;
+  const current = queue.find(task => task.id === picked) ?? pinnedTask ?? queue[0];
+  const choose = (task: TaskRow) => pick(task.id);
+  const pinTask = (task: TaskRow) => { pin(task.id); choose(task); };
+  const togglePin = () => { if (current === pinnedTask) pin(undefined); else if (current) pinTask(current); };
+  const complete = (task: TaskRow, completed: boolean) => {
+    if (completed && pinned === task.id) pin(undefined);
+    setPreviewRows(rows => rows.map(row => row.id === task.id ? { ...row, completed } : row));
+  };
+  return <div className={`workspace preview-workspace${paper ? " paper-tasks" : ""}`} data-layout={side ? "side" : "top"}>
+    <SidebarNav activeView="tasks" onNavigate={view => {
+      if (paper && view === "day") location.search = "?preview-today";
+      if (paper && view === "insights") location.search = "?preview-insights";
+    }} onNewChat={() => undefined} initiallyCollapsed={params.get("sidebar") !== "expanded"} />
+    <div className={`stage${previewHistorical ? "" : " has-dock"}`}><header className="masthead">
+      <div><h1>Tasks</h1></div><div className="mast-actions">
+      {paper && !previewHistorical && <div className="paper-switch" role="group" aria-label="Layout">
+        <button aria-label="Tickets above" title="Tickets above" aria-pressed={!side} onClick={() => switchLayout(false)}><Rows2 size={17}/></button>
+        <button aria-label="Tickets beside" title="Tickets beside" aria-pressed={side} onClick={() => switchLayout(true)}><Columns2 size={17}/></button>
+      </div>}
+      {taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}
+      {paper ? <span className="avatar">DZ</span> : <button className="avatar">DZ</button>}</div></header>
+      <TasksWorkspace
+        taskTicket={paper && !previewHistorical && <PaperTaskTicket queue={queue} current={current} pinned={!!pinnedTask && pinnedTask === current}
+          today={CURRENT_DATE} select={choose} togglePin={togglePin} open={openDetail} complete={task => complete(task, true)} add={() => setCreateOpen(true)}/>}
+        upNext={paper ? { task: pinnedTask ?? null, source: pinnedTask ? "pin" : null, canPin: task => !task.completed && !deferred.includes(task.id), pin: pinTask, unpin: () => pin(undefined) } : undefined}
+        finderScope={`preview:${finderMode}`} finderSource={finderSource} currentDate={CURRENT_DATE} historyDate={previewDate} backlog={backlog}
+        currentPlan={focusFixture} historicalPlan={hasSnapshot ? historicalPlan : null} historicalTasks={hasSnapshot ? snapshotRows : []}
         goal={goal} goalProvenance="accepted_suggestion" suggestion={suggestion} saveState="saved" taskView={taskView} taskSort={taskSort}
         overdueHistory={previewOverdue} overdueCount={previewOverdue.length} taskSearch={previewSearch} onTaskSearch={setPreviewSearch}
         todayTasks={[...pendingRows, ...degraded.filter(task => task.due_date === CURRENT_DATE && !deferred.includes(task.id))]} focusTasks={baseTasks}
@@ -467,6 +532,7 @@ export default function TasksPreview() {
         onEditFocus={() => { setComposerPanel("goal"); setComposerOpen(true); }} onAddTask={() => setCreateOpen(true)} onOpenTask={openDetail}
         onEditTask={openPreviewEdit} onArchiveTask={(task) => setPreviewRemoval({ task, mode: "archive", scope: "task" })} onDeleteTask={(task) => setPreviewRemoval({ task, mode: "delete", scope: "task" })}
         onSurfaceTask={(task, disposition) => {
+          if (disposition === "deferred" && pinned === task.id) pin(undefined);
           setDeferred(ids => disposition === "deferred"
             ? [...new Set([...ids, task.id])] : ids.filter(id => id !== task.id));
           if (disposition !== "deferred" && !plan.items.some(item => item.task_id === task.id)) {
@@ -475,7 +541,7 @@ export default function TasksPreview() {
         }} onCarryOverOpen={setCarryOpen} onLoadMore={() => undefined}
         onStatusTask={(task, workflow_status) => setPreviewRows((current) => current.map((row) => row.id === task.id ? { ...row, workflow_status } : row))}
         onAssignTask={openDetail}
-        onTaskCompletion={(task, completed) => setPreviewRows((current) => current.map((row) => row.id === task.id ? { ...row, completed } : row))}
+        onTaskCompletion={complete}
       />
       {!previewHistorical && <ProgressComposer mode="agenda" input={input} open={composerOpen} panel={composerPanel} pending={pending} receipt={receipt} busy={false} required={false} goal={goal} goalProvenance="accepted_suggestion" goalSuggestion={suggestion} saveState="saved"
         onInput={setInput} onOpen={() => { setComposerPanel("update"); setComposerOpen(true); }} onOpenGoal={() => { setComposerPanel("goal"); setComposerOpen(true); }}

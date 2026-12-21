@@ -65,6 +65,8 @@ export default defineConfig({
   css: { postcss: { plugins: [textScalePlugin()] } },
   clearScreen: false,
   server: {
+    // Paper Trail uses the bundled variable font shared with the web app.
+    fs: { allow: [__dirname, resolve(__dirname, "../../public/fonts/InterVariable.woff2")] },
     port: 1420,
     strictPort: true,
     // Dev-fixture only (mirrors the ?preview-* bootstrap): when the browser

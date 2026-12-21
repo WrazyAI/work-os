@@ -23,8 +23,9 @@ import { PendingTaskControls } from "./ActiveDayWorkspace";
 import "../../task-studio.css";
 
 /** Render the employee Tasks workspace with shared day history and sorted paginated views. */
-export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpenChange, currentDate, historyDate, backlog = null, backlogLoading = false, backlogError = false, currentPlan, historicalPlan, historicalTasks, goal, goalProvenance, suggestion, saveState, taskView, focusViewRequest = 0, taskSort, todayTasks, focusTasks, taskHistory, workspaceHistory = taskHistory, completedHistory = null, unfinishedHistory = null, overdueHistory = null, overdueCount = 0, pageCounts = null, pageTotal = null, taskSearch = "", filterFrom = "", filterTo = "", historyOrder = "local", historyError = false, historyHasData = false, carryOver, carryOverOpen, loadingMore, loadMoreError = false, hasMore, busy, initialTaskMenuId = null, initialFiltersOpen = false, loading = false, onTaskView, onTaskSort, onDate, onEditFocus, onAddTask, onOpenTask, onEditTask, onArchiveTask, onDeleteTask = () => undefined, onSurfaceTask, onTaskCompletion, onCarryOverOpen, onLoadMore, onRetryHistory, onRetryPendingTask, onDismissPendingTask, onRetryGoalSave, taskFlight, onStatusTask, onAssignTask }: {
-  upNext?: import("../../useUpNext").UpNextController;
+export function TasksWorkspace({ taskTicket, upNext, finderScope, finderSource, onFinderOpenChange, currentDate, historyDate, backlog = null, backlogLoading = false, backlogError = false, currentPlan, historicalPlan, historicalTasks, goal, goalProvenance, suggestion, saveState, taskView, focusViewRequest = 0, taskSort, todayTasks, focusTasks, taskHistory, workspaceHistory = taskHistory, completedHistory = null, unfinishedHistory = null, overdueHistory = null, overdueCount = 0, pageCounts = null, pageTotal = null, taskSearch = "", filterFrom = "", filterTo = "", historyOrder = "local", historyError = false, historyHasData = false, carryOver, carryOverOpen, loadingMore, loadMoreError = false, hasMore, busy, initialTaskMenuId = null, initialFiltersOpen = false, loading = false, onTaskView, onTaskSort, onDate, onEditFocus, onAddTask, onOpenTask, onEditTask, onArchiveTask, onDeleteTask = () => undefined, onSurfaceTask, onTaskCompletion, onCarryOverOpen, onLoadMore, onRetryHistory, onRetryPendingTask, onDismissPendingTask, onRetryGoalSave, taskFlight, onStatusTask, onAssignTask }: {
+  taskTicket?: React.ReactNode;
+  upNext?: Pick<import("../../useUpNext").UpNextController, "task" | "source" | "canPin" | "pin" | "unpin">;
   finderScope?: string; finderSource?: TaskFinderSource; onFinderOpenChange?: (open: boolean) => void;
   onStatusTask?: (task: TaskRow, status: "pending" | "in_progress") => void;
   onAssignTask?: (task: TaskRow) => void;
@@ -249,6 +250,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
   };
 
   return <main className="page tasks-workspace">
+    {taskTicket}
     <TaskFocusDetails text={agendaText} provenance={provenance} date={formatWorkOsDate(selectedDate)} historical={historical} plan={shownPlan ?? null} tasks={planTasks} onEdit={onEditFocus}>
       <div className="agenda-strip-focus">
         <span className="agenda-strip-label">{historical ? "Workday focus" : "Today’s focus"}</span>
@@ -258,7 +260,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
           {saveNote && <span className={`agenda-strip-save${saveState === "saving" ? "" : " is-problem"}`} role="status">{saveNote}{saveState === "saving" ? <FadeArc size={11} /> : <button type="button" className="goal-retry" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} aria-label="Retry saving the goal" onClick={() => onRetryGoalSave?.()}><RefreshCw size={11} /></button>}</span>}
         </div>}
       </div>
-      {!historical && carryOver.length > 0 && <button type="button" className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}>{carryOver.length} unfinished from earlier days<ChevronRight size={14} aria-hidden="true" /></button>}
+      {!historical && carryOver.length > 0 && <button type="button" className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}>{taskTicket ? <>{carryOver.length} unfinished</> : <>{carryOver.length} unfinished from earlier days</>}<ChevronRight size={14} aria-hidden="true" /></button>}
     </TaskFocusDetails>
     <section className="panel task-list-panel" aria-label="Task list"><h2 className="sr-only">{historical ? `Tasks from ${formatWorkOsDate(selectedDate)}` : viewLabel}</h2>
       <header className="task-list-header">
