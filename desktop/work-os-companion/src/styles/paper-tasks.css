@@ -1442,7 +1442,7 @@ body.paper-tasks-open .docket-label {
 }
 body.paper-tasks-open .docket-label em {
   margin-left: 4px;
-  color: var(--pt-faint);
+  color: var(--pt-muted);
   font-style: normal;
   font-weight: 500;
   letter-spacing: .01em;
@@ -1474,154 +1474,299 @@ body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field 
   padding: 12px 13px;
   border: 1px solid var(--pt-rule);
   border-radius: 12px;
-  background: color-mix(in srgb, var(--pt-ink) 3.2%, transparent);
+  background: var(--pt-raised);
   box-shadow: none;
   color: var(--pt-ink);
   font: 470 calc(13.5px * var(--text-scale, 1))/1.6 var(--pt-face);
-  resize: vertical;
+  resize: none;
   transition: border-color 140ms ease-out, background-color 140ms ease-out, box-shadow 140ms ease-out;
 }
-body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field textarea::placeholder { color: var(--pt-muted); opacity: .85; }
+body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field textarea::placeholder { color: var(--pt-muted); opacity: 1; }
 body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field textarea:focus {
   outline: none;
   border-color: var(--pt-rule-strong);
   background: var(--pt-raised);
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-ink) 11%, transparent);
 }
-body.paper-tasks-open .docket-side fieldset {
+
+/* New task: one full-width docket. The outcome is written straight onto a
+   lime ticket; notes sit below; assignees become a two-column routing
+   register instead of a cramped directory sidebar. */
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal { width: min(660px, 100%); }
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal > .task-modal-body.docket-body {
+  grid-template-columns: minmax(0, 1fr);
+}
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main { gap: 17px; padding: 20px 24px 18px; }
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-side {
+  padding: 16px 24px 22px;
+  border-left: 0;
+  border-top: 1px solid var(--pt-rule);
+  background: transparent;
+}
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field {
+  display: grid;
+  gap: 0;
+  padding: 12px 16px 13px;
+  border-radius: 14px;
+  background: var(--pt-ticket);
+  color: var(--pt-ticket-ink);
+  cursor: text;
+  transition: box-shadow 140ms ease-out;
+}
+:root[data-theme="dark"] body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field { background: var(--pt-ticket); color: var(--pt-ticket-ink); }
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field .docket-label {
+  margin-bottom: 7px;
+  color: var(--pt-ticket-muted);
+}
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input {
+  padding: 0 0 9px;
+  border-bottom: 1px solid var(--pt-ticket-rule) !important;
+  color: var(--pt-ticket-ink);
+  font: 680 calc(24px * var(--text-scale, 1))/1.22 var(--pt-face);
+  letter-spacing: -.038em;
+  caret-color: var(--pt-ticket-ink);
+}
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input::placeholder {
+  color: var(--pt-ticket-muted);
+  opacity: 1;
+  font-weight: 550;
+  letter-spacing: -.02em;
+}
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input:focus {
+  border-bottom-color: var(--pt-ticket-ink) !important;
+  box-shadow: 0 1px 0 0 var(--pt-ticket-ink);
+}
+body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-notes-field textarea { min-height: 126px; }
+
+body.paper-tasks-open .docket-routing fieldset {
   display: flex;
   flex-direction: column;
   min-height: 0;
   margin: 0;
   padding: 0;
   border: 0;
-  gap: 0;
 }
-body.paper-tasks-open .docket-side legend {
+body.paper-tasks-open .docket-sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+body.paper-tasks-open .docket-routing-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-bottom: 10px;
+}
+body.paper-tasks-open .docket-routing-title {
   display: flex;
   align-items: center;
-  gap: 7px;
-  width: 100%;
-  margin: 0;
-  padding: 0 0 10px;
-  border-bottom: 1px solid var(--pt-rule);
+  gap: 8px;
+  min-width: 0;
   color: var(--pt-ink);
 }
-body.paper-tasks-open .docket-side legend > svg { flex: none; color: var(--pt-muted); }
-body.paper-tasks-open .docket-side legend .docket-label { color: var(--pt-ink); }
-body.paper-tasks-open .docket-side legend em {
-  margin-left: auto;
+body.paper-tasks-open .docket-routing-title > svg { flex: none; color: var(--pt-muted); }
+body.paper-tasks-open .docket-routing-title .docket-label { color: var(--pt-ink); }
+body.paper-tasks-open .docket-routing-title em {
+  margin-left: 4px;
   color: var(--pt-muted);
-  font: 500 calc(11px * var(--text-scale, 1))/1.2 var(--pt-face);
+  font: 500 calc(11.5px * var(--text-scale, 1))/1.2 var(--pt-face);
   font-style: normal;
-  letter-spacing: 0;
-  text-transform: none;
   white-space: nowrap;
 }
-body.paper-tasks-open .task-modal.docket-modal .docket-side .task-person-search {
-  width: 100%;
-  min-height: 38px;
-  margin: 8px 0 0;
-  padding: 7px 0;
+body.paper-tasks-open .docket-person-search {
+  position: relative;
+  display: flex;
+  flex: 0 1 242px;
+  align-items: center;
+  min-width: 0;
+  height: 36px;
+  padding: 0 8px 0 10px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 9px;
+  background: var(--pt-raised);
+  color: var(--pt-muted);
+  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+}
+body.paper-tasks-open .docket-person-search:focus-within {
+  border-color: var(--pt-ink);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-ink) 12%, transparent);
+}
+body.paper-tasks-open .docket-person-search > svg { flex: none; }
+body.paper-tasks-open .task-modal.docket-modal .docket-person-search .task-person-search {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  margin: 0;
+  padding: 0 6px 0 7px;
   border: 0;
-  border-bottom: 1px solid var(--pt-rule);
   border-radius: 0;
   background: transparent;
   color: var(--pt-ink);
   font: 480 calc(12.5px * var(--text-scale, 1))/1.4 var(--pt-face);
   box-shadow: none;
 }
-body.paper-tasks-open .task-modal.docket-modal .docket-side .task-person-search::placeholder { color: var(--pt-muted); }
-body.paper-tasks-open .task-modal.docket-modal .docket-side .task-person-search:focus {
-  outline: none;
-  border-bottom-color: var(--pt-ink);
-  box-shadow: 0 1px 0 0 var(--pt-ink);
+body.paper-tasks-open .task-modal.docket-modal .docket-person-search .task-person-search:focus { outline: none; border: 0; box-shadow: none; }
+body.paper-tasks-open .task-modal.docket-modal .docket-person-search .task-person-search::placeholder { color: var(--pt-muted); opacity: 1; }
+body.paper-tasks-open .docket-person-search .task-person-search::-webkit-search-cancel-button { display: none; }
+body.paper-tasks-open .docket-person-search > button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  margin: 0 -2px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pt-muted);
+  cursor: pointer;
 }
-body.paper-tasks-open .docket-side .assignee-grid {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
+body.paper-tasks-open .docket-person-search > button:hover { background: color-mix(in srgb, var(--pt-ink) 8%, transparent); color: var(--pt-ink); }
+body.paper-tasks-open .docket-person-search > button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
+
+body.paper-tasks-open .docket-routing .assignee-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
   max-height: none;
-  margin: 2px -8px 0;
-  padding: 0 8px;
+  margin: 0 -8px;
+  padding: 0;
   overflow: visible;
 }
-body.paper-tasks-open .docket-side .assignee-grid > label {
-  display: flex;
+body.paper-tasks-open .docket-routing .assignee-option {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) 22px;
   align-items: center;
   gap: 10px;
-  min-height: 49px;
+  min-height: 50px;
   margin: 0;
-  padding: 8px 0;
-  border: 0;
-  border-bottom: 1px solid var(--pt-rule);
-  border-radius: 0;
+  padding: 8px 10px;
+  border: 1px solid transparent;
+  border-radius: 11px;
   background: transparent;
   color: var(--pt-ink);
   cursor: pointer;
-  transition: background-color 120ms ease-out;
+  transition: background-color 130ms ease-out, border-color 130ms ease-out;
 }
-body.paper-tasks-open .docket-side .assignee-grid > label:last-child { border-bottom-color: transparent; }
-body.paper-tasks-open .docket-side .assignee-grid > label:hover { background: color-mix(in srgb, var(--pt-ink) 4%, transparent); }
-body.paper-tasks-open .docket-side .assignee-grid > label.selected { background: color-mix(in srgb, var(--pt-ticket) 24%, transparent); }
-body.paper-tasks-open .docket-side .assignee-grid input[type="checkbox"] {
+body.paper-tasks-open .docket-routing .assignee-option:hover { background: color-mix(in srgb, var(--pt-ink) 4.5%, transparent); }
+body.paper-tasks-open .docket-routing .assignee-option.selected {
+  border-color: var(--pt-ticket-ink);
+  background: color-mix(in srgb, var(--pt-ticket) 34%, var(--pt-sheet));
+  color: var(--pt-ticket-ink);
+}
+:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option.selected {
+  border-color: color-mix(in srgb, var(--pt-ticket) 55%, var(--pt-sheet));
+  background: color-mix(in srgb, var(--pt-ticket) 18%, var(--pt-sheet));
+  color: var(--pt-ink);
+}
+body.paper-tasks-open .docket-routing .assignee-avatar {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--pt-ink-soft);
+  font: 640 calc(10.5px * var(--text-scale, 1))/1 var(--pt-face);
+  letter-spacing: .02em;
+}
+body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-avatar {
+  border-color: var(--pt-ticket-ink);
+  background: var(--pt-ticket-ink);
+  color: var(--pt-ticket);
+}
+:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-avatar {
+  border-color: var(--pt-ticket);
+  background: var(--pt-ticket);
+  color: var(--pt-ticket-ink);
+}
+body.paper-tasks-open .docket-routing .assignee-copy { display: grid; gap: 1px; min-width: 0; }
+body.paper-tasks-open .docket-routing .assignee-copy strong {
+  overflow: hidden;
+  color: inherit;
+  font: 600 calc(13px * var(--text-scale, 1))/1.3 var(--pt-face);
+  letter-spacing: -.012em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-copy strong { font-weight: 670; }
+body.paper-tasks-open .docket-routing .assignee-copy small {
+  overflow: hidden;
+  color: var(--pt-muted);
+  font: 450 calc(11.5px * var(--text-scale, 1))/1.35 var(--pt-face);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-copy small { color: var(--pt-muted); }
+body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"] {
   position: relative;
   flex: none;
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
   margin: 0;
-  border: 1.5px solid var(--pt-rule-strong);
-  border-radius: 5px;
+  border: 1.5px solid var(--pt-muted);
+  border-radius: 6px;
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
   cursor: pointer;
   transition: background-color 130ms ease-out, border-color 130ms ease-out;
 }
-body.paper-tasks-open .docket-side .assignee-grid > label:hover input[type="checkbox"] { border-color: var(--pt-ink); }
-body.paper-tasks-open .docket-side .assignee-grid input[type="checkbox"]:checked {
+body.paper-tasks-open .docket-routing .assignee-option:hover input[type="checkbox"] { border-color: var(--pt-ink); }
+body.paper-tasks-open .docket-routing .assignee-option.selected input[type="checkbox"] {
   border-color: var(--pt-ticket-ink);
+  background: var(--pt-ticket-ink);
+}
+:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option.selected input[type="checkbox"] {
+  border-color: var(--pt-ticket);
   background: var(--pt-ticket);
 }
-body.paper-tasks-open .docket-side .assignee-grid input[type="checkbox"]:checked::after {
+body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"]:checked::after {
   content: "";
   position: absolute;
-  top: 1px;
-  left: 5px;
-  width: 5px;
-  height: 9px;
-  border: solid var(--pt-ticket-ink);
+  top: 4px;
+  left: 8px;
+  width: 4px;
+  height: 8px;
+  border: solid var(--pt-ticket);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-body.paper-tasks-open .docket-side .assignee-grid input[type="checkbox"]:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
-body.paper-tasks-open .docket-side .assignee-grid label > span { display: grid; gap: 1px; min-width: 0; flex: 1; }
-body.paper-tasks-open .docket-side .assignee-grid strong {
-  overflow: hidden;
-  color: var(--pt-ink);
-  font: 590 calc(13px * var(--text-scale, 1))/1.3 var(--pt-face);
-  letter-spacing: -.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body.paper-tasks-open .docket-side .assignee-grid label.selected strong { font-weight: 660; }
-body.paper-tasks-open .docket-side .assignee-grid small {
-  overflow: hidden;
-  color: var(--pt-muted);
-  font: 450 calc(11px * var(--text-scale, 1))/1.35 var(--pt-face);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body.paper-tasks-open .docket-side .assignee-grid > label > svg { display: none; }
+:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"]:checked::after { border-color: var(--pt-ticket-ink); }
+body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"]:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
 body.paper-tasks-open .task-modal fieldset > p,
 body.paper-tasks-open .assignee-grid p,
 body.paper-tasks-open .docket-empty {
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   color: var(--pt-muted);
   font: 460 calc(12px * var(--text-scale, 1))/1.5 var(--pt-face);
 }
-body.paper-tasks-open .assignee-skeleton { display: grid; gap: 0; margin-top: 2px; }
-body.paper-tasks-open .skeleton-assignee { height: 49px; border-radius: 0; border-bottom: 1px solid var(--pt-rule); }
+body.paper-tasks-open .docket-routing .assignee-grid .assignee-empty {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 14px 10px;
+  color: var(--pt-muted);
+  font: 460 calc(12.5px * var(--text-scale, 1))/1.5 var(--pt-face);
+}
+body.paper-tasks-open .docket-routing .assignee-skeleton {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 8px;
+  margin: 0 -8px;
+  padding: 0;
+}
+body.paper-tasks-open .docket-routing .skeleton-assignee { height: 50px; border-radius: 11px; }
 body.paper-tasks-open .docket-modal .skeleton { background: color-mix(in srgb, var(--pt-ink) 9%, transparent); }
 
 /* Edit task: a tear-off due-date leaf on the schedule side. */
@@ -3797,6 +3942,15 @@ body.paper-tasks-open .notification-flyout > i { height: 2px; background: color-
   body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-title-field input { font-size: calc(20px * var(--text-scale, 1)); }
   body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field textarea { min-height: 132px; }
   body.paper-tasks-open .docket-side { padding: 16px 16px 18px; border-left: 0; border-top: 1px solid var(--pt-rule); }
+  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main { padding: 16px 16px 14px; gap: 15px; }
+  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-side { padding: 14px 16px 18px; }
+  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field { padding: 11px 13px 12px; }
+  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input { font-size: calc(21px * var(--text-scale, 1)); }
+  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-notes-field textarea { min-height: 112px; }
+  body.paper-tasks-open .docket-routing-head { flex-direction: column; align-items: stretch; gap: 9px; }
+  body.paper-tasks-open .docket-person-search { flex: 0 0 auto; width: 100%; }
+  body.paper-tasks-open .docket-routing .assignee-grid { grid-template-columns: minmax(0, 1fr); max-height: none; margin: 0 -8px; }
+  body.paper-tasks-open .docket-routing .assignee-skeleton { grid-template-columns: minmax(0, 1fr); }
     body.paper-tasks-open .task-modal-body { padding: 16px; }
   body.paper-tasks-open .task-modal.docket-modal > .task-modal-body.docket-body { padding: 0; }
   body.paper-tasks-open .completion-evidence-body { padding: 16px; }

@@ -5,7 +5,7 @@ Visual comparison gallery: [index.html](index.html)
 ## What changed
 
 - Approved Paper Trail prototype B is the real employee Tasks experience in the companion: a printed ledger of task rows with tick tallies, a live Up next ticket backed by the shared `useUpNext` controller, a cobalt Today's focus card, and independently scoped materials (`body.paper-tasks-open`) that leave My Day, Settings, Insights and Administration untouched.
-- Every Tasks-owned surface carries the same language: task details drawer, the new task / edit task / completion evidence dockets, the task finder and its editorial date controls, the shared accessible calendar picker, focus details, unfinished work, status and assignment menus, attachment previews, confirmations and the task composer dock.
+- Every Tasks-owned surface carries the same language: task details drawer, the new task / edit task / completion evidence dockets, the task finder and its editorial date controls, the shared accessible calendar picker, focus details, unfinished work, status and assignment menus, attachment previews, confirmations and the task composer dock. The New task docket is a single full-width sheet — the outcome is written onto a lime ticket, then notes, then a full-width assignee routing register with initialed monograms, inline search, and softly lime-washed selected slips — so there is no cramped directory sidebar.
 - Date picking is one accessible calendar popover (keyboard day/month movement, bounded dates, selected/current-day states, Escape and focus return, mobile bottom sheet) used by the masthead navigator, edit due date and finder range.
 - Focus restoration is fixed for modal layers: the invoking control is captured before an `autoFocus` field moves focus, and restored once the layer closes; the task sheet opens focused on itself so its header actions never start with a focus ring, and the drawer now uses a slim printed folio rail (barcode + project/task label, inline outlined menu/close controls) with a true bottom sheet on narrow viewports.
 - Fine-tuned copy per operator review: the finder subtitle and attributed-workday footnote and the completion dialog provenance footnote are removed.
@@ -22,7 +22,7 @@ All existing queries, mutations, permissions, capability gates, pending/retry st
 | Before / approved / final | `prototype-before-original.png`, `prototype-b-*.png`, `final-tasks-desktop-light.jpg` |
 | Workspace | `final-tasks-desktop-dark.jpg`, `final-tasks-981-light.jpg`, `final-tasks-981-dark.jpg`, `final-production-shell-offline.jpg`, `final-history.jpg` |
 | Details & evidence | `final-task-drawer-light.jpg`, `final-task-drawer-dark.jpg`, `final-subtask-move-menu.jpg`, `final-completion-evidence.jpg`, `final-completion-saved.jpg`, `final-evidence-preview.jpg`, `final-carryover.jpg`, `final-delete-confirmation.jpg` |
-| Creation & dates | `final-new-task-docket.jpg`, `final-edit-task-due-leaf.jpg`, `final-edit-task-due-picker.jpg`, `final-date-picker.jpg` |
+| Creation & dates | `final-new-task-docket.jpg`, `final-new-task-filled.jpg`, `final-edit-task-due-leaf.jpg`, `final-edit-task-due-picker.jpg`, `final-date-picker.jpg` |
 | Search & focus | `final-finder-and-filters.jpg`, `final-finder-preset.jpg`, `final-finder-error.jpg`, `final-daily-focus-dialog.jpg` |
 | Narrow layouts | `final-tasks-mobile-light.jpg`, `final-tasks-mobile-dark.jpg`, `final-mobile-drawer.jpg`, `final-mobile-create.jpg`, `final-mobile-finder.jpg` |
 | States | `final-loading-state.jpg`, `final-error-state.jpg`, `final-empty-filtered.jpg` |

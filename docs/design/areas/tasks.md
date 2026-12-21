@@ -108,12 +108,18 @@ the material without changing My Day, Settings, Insights, or Administration.
   are hidden so the title, completion control and menu keep their width.
 - **Task docket and evidence dialogs.** New task, Edit task and Complete task /
   Attach evidence use the printed docket: a lime stamp beside the title, a
-  barcode and close action, an editorial outcome field and notes block, and a
-  side column for assignees or a tear-off due-date leaf. The dialog still owns
-  the same fields, validation, capability gating, dirty-draft discard guard,
-  Enter submission where supported, file validation, persisted completion
-  phases, and error recovery. Completed evidence is a printed slip, not a
-  native file input.
+  barcode and close action. New task is one full-width sheet: the outcome is
+  written directly onto a lime ticket (the same artifact it becomes in the
+  ledger and detail drawer), followed by the notes block and a full-width
+  assignee routing register. The register carries its search field in the head,
+  initialed monogram entries in two columns (one on narrow screens), emails
+  only when the person has one, and selected people as softly lime-washed slips
+  with ink check stamps; search clear keeps focus in the field. Edit task keeps
+  the editorial outcome field and the tear-off due-date leaf as its side
+  column. The dialog still owns the same fields, validation, capability gating,
+  dirty-draft discard guard, Enter submission where supported, file validation,
+  persisted completion phases, and error recovery. Completed evidence is a
+  printed slip, not a native file input.
 - **Date picking.** The date navigator, finder From/To range and task due date
   use one accessible calendar popover: Monday-first month grid, month and year
   selectors, bounded previous/next month, selected and current-day treatments,

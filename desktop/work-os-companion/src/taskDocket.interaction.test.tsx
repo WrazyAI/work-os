@@ -97,6 +97,65 @@ describe("task docket modals", () => {
     }
   });
 
+  it("opens the composer as one routing sheet with initialed people and no filler role copy", () => {
+    act(() => root.render(<ComposerHarness onClose={() => undefined} />));
+    const options = [...document.querySelectorAll<HTMLElement>(".assignee-option")];
+    expect(options).toHaveLength(2);
+    expect(options[0]!.textContent).toContain("DW");
+    expect(options[0]!.textContent).toContain("dana@example.com");
+    expect(options[1]!.textContent).toContain("AR");
+    expect(options[1]!.textContent).not.toContain("Organization member");
+    act(() => options[0]!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(options[0]!.className).toContain("selected");
+    expect(options[0]!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+  });
+
+  it("filters people by name or email, keeps the selection count, and clears without dropping focus", () => {
+    const onSubmit = vi.fn();
+    const people = [
+      { id: "p-1", displayName: "Dana Whitfield", email: "dana@example.com" },
+      { id: "p-2", displayName: "Alex Rivera", email: "alex@example.com" },
+      { id: "p-3", displayName: "Priya Raman", email: null },
+      { id: "p-4", displayName: "Sofia Diaz", email: null },
+      { id: "p-5", displayName: "Owen Hill", email: null },
+      { id: "p-6", displayName: "Eli Martin", email: null },
+    ];
+    act(() => root.render(<TaskComposerModal
+      busy={false} title="Draft launch brief" description="" assignees={["p-1"]}
+      options={people} optionsLoading={false}
+      onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
+      onClose={() => undefined} onSubmit={onSubmit}
+    />));
+    const search = document.querySelector<HTMLInputElement>("input.task-person-search")!;
+    act(() => setInputValue(search, "priya"));
+    expect([...document.querySelectorAll(".assignee-option")].map((option) => option.textContent)).toEqual(["PRPriya Raman"]);
+    expect(document.querySelector(".docket-routing-title em")?.textContent).toBe("1 selected");
+    act(() => { search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(onSubmit).not.toHaveBeenCalled();
+    act(() => document.querySelector<HTMLButtonElement>('.docket-person-search button[aria-label="Clear assignee search"]')!.click());
+    expect(document.querySelectorAll(".assignee-option")).toHaveLength(6);
+    expect(search.value).toBe("");
+    expect(document.activeElement).toBe(search);
+    act(() => setInputValue(search, "zzz"));
+    expect(document.querySelector(".assignee-empty")?.textContent).toBe("No matching people.");
+  });
+
+  it("shows loading and empty-people states inside the routing register", () => {
+    act(() => root.render(<TaskComposerModal
+      busy={false} title="" description="" assignees={[]} options={[]} optionsLoading
+      onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
+      onClose={() => undefined} onSubmit={() => undefined}
+    />));
+    expect(document.querySelectorAll(".skeleton-assignee")).toHaveLength(4);
+    expect(document.querySelector(".task-person-search")).toBeNull();
+    act(() => root.render(<TaskComposerModal
+      busy={false} title="" description="" assignees={[]} options={[]} optionsLoading={false}
+      onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
+      onClose={() => undefined} onSubmit={() => undefined}
+    />));
+    expect(document.querySelector(".docket-empty")?.textContent).toContain("No active organization members were found.");
+  });
+
   it("renders the edit docket as a single column for subtasks and a schedule leaf for tasks", () => {
     act(() => root.render(<TaskEditModal kind="subtask" title="Trim copy" description="" busy={false} onTitle={() => undefined} onDescription={() => undefined} onClose={() => undefined} onSubmit={() => undefined} />));
     expect(document.querySelector(".task-edit-modal")?.className).toContain("is-single");

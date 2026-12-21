@@ -82,6 +82,9 @@ describe("Paper Trail Tasks", () => {
     const surfaces = read("taskSurfaces.tsx");
     const completion = read("CompletionEvidence.tsx");
     expect(surfaces).toContain("docket-head");
+    expect(surfaces).toContain("docket-outcome-ticket");
+    expect(surfaces).toContain("docket-routing");
+    expect(surfaces).toContain("assignee-avatar");
     expect(surfaces).toContain("due-leaf");
     expect(surfaces).toContain("Discard this task draft?");
     expect(completion).toContain("evidence-drop");

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FadeArc, Skeleton, TaskDetailSkeleton } from "./LoadingUi";
 import { createPortal } from "react-dom";
-import { Archive, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { Archive, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Search, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { computeMenuPlacement } from "./menuPlacement";
 import { PaperDatePicker } from "./PaperDatePicker";
 import { renderViewportSurface } from "./viewportSurface";
@@ -246,6 +246,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   onClose: () => void; onSubmit: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const initial = useRef({ title, description, assignees: assignees.join("\u0000") });
   const dirty = title !== initial.current.title || description !== initial.current.description || assignees.join("\u0000") !== initial.current.assignees;
@@ -290,16 +291,39 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
       </header>
       <div className="task-modal-body docket-body">
         <div className="docket-main">
-          <label className="docket-field docket-title-field"><span className="docket-label">Outcome</span><input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="What needs to get done?" /></label>
+          <label className="docket-field docket-title-field docket-outcome-ticket">
+            <span className="docket-label">Outcome</span>
+            <input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="What needs to get done?" />
+          </label>
           <label className="docket-field docket-notes-field"><span className="docket-label">Notes <em>optional</em></span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} placeholder="Add context, links, or what done looks like…" /></label>
         </div>
-        <aside className="docket-side" aria-label="Assignees">
-          <fieldset><legend><UserRound size={14} aria-hidden="true" /> <span className="docket-label">Assignees</span><em>{assignees.length ? `${assignees.length} selected` : "Unassigned"}</em></legend>
-            {searchPeople && !optionsLoading && <input className="task-person-search" type="search" aria-label="Find an assignee" placeholder="Find by name or email" value={query} onChange={event => setQuery(event.target.value)} />}
-            {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">{!matches.length && <p role="status">No matching people.</p>}{matches.map((person) => {
-              const selected = assignees.includes(person.id);
-               return <label className={selected ? "selected" : ""} key={person.id}><input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} /><span><strong>{person.displayName}</strong><small>{person.email || "Organization member"}</small></span><Check size={14} aria-hidden="true" /></label>;
-            })}</div> : <p className="docket-empty">No active organization members were found. You can still create this task unassigned.</p>}
+        <aside className="docket-side docket-routing" aria-label="Assignees">
+          <fieldset>
+            <legend className="docket-sr-only">Assignees</legend>
+            <div className="docket-routing-head">
+              <div className="docket-routing-title">
+                <UserRound size={14} aria-hidden="true" />
+                <span className="docket-label">Assignees</span>
+                <em>{assignees.length ? `${assignees.length} selected` : "Unassigned"}</em>
+              </div>
+              {searchPeople && !optionsLoading && <div className="docket-person-search">
+                <Search size={14} aria-hidden="true" />
+                <input ref={searchRef} className="task-person-search" type="search" aria-label="Find an assignee" placeholder="Find by name or email" value={query} onChange={event => setQuery(event.target.value)} />
+                {query && <button type="button" aria-label="Clear assignee search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>}
+              </div>}
+            </div>
+            {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2, 3].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">
+              {!matches.length && <p role="status" className="assignee-empty">No matching people.</p>}
+              {matches.map((person) => {
+                const selected = assignees.includes(person.id);
+                const initials = person.displayName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+                return <label className={`assignee-option${selected ? " selected" : ""}`} key={person.id}>
+                  <span className="assignee-avatar" aria-hidden="true">{initials}</span>
+                  <span className="assignee-copy"><strong>{person.displayName}</strong>{person.email ? <small>{person.email}</small> : null}</span>
+                  <input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} />
+                </label>;
+              })}
+            </div> : <p className="docket-empty">No active organization members were found. You can still create this task unassigned.</p>}
           </fieldset>
         </aside>
       </div>
