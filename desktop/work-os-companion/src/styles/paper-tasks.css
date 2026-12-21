@@ -14,7 +14,7 @@ body:has(.paper-tasks) {
 .paper-tasks .stage { container: task-stage / inline-size; padding-top: 28px; }
 .paper-tasks .stage > :is(.masthead,.tasks-workspace) { width: 100%; max-width: 1260px; }
 .paper-tasks .stage .masthead { border: none; padding: 0; margin-bottom: 26px; }
-.paper-tasks .masthead h1 { font: 720 clamp(34px,3.2vw,50px)/1.1 var(--pt-face); letter-spacing: -.066em; }
+.paper-tasks .masthead h1 { font: 720 calc(clamp(34px,3.2vw,50px) * var(--text-scale, 1))/1.1 var(--pt-face); letter-spacing: -.066em; }
 .paper-tasks .avatar { display: grid; place-items: center; background: #ff643a; color: #181912; border: none; font-weight: 670; }
 .paper-tasks .mast-actions { gap: 14px; }
 .paper-switch,.paper-tasks .masthead .date-navigator { display: flex; padding: 3px; border: 1px solid var(--pt-rule); border-radius: 40px; gap: 0; }
@@ -45,7 +45,7 @@ body:has(.paper-tasks) {
 .paper-tick::before { content:""; position:absolute; inset:-9px; }
 .paper-tick svg { opacity:0; }
 .paper-tick:hover:not(:disabled) svg { opacity:1; }
-.paper-ticket .paper-title { text-align:left; font:660 clamp(21px,2.15cqw,30px)/1.18 var(--pt-face); letter-spacing:-.045em; overflow-wrap:anywhere; }
+.paper-ticket .paper-title { text-align:left; font:660 calc(clamp(21px,2.15cqw,30px) * var(--text-scale, 1))/1.18 var(--pt-face); letter-spacing:-.045em; overflow-wrap:anywhere; }
 .paper-title svg { flex:none; }
 .paper-title:hover { text-decoration:underline; text-decoration-thickness:1px; text-underline-offset:4px; }
 .paper-ticket footer { min-height:42px; border-top:1px solid #17191440; padding-top:5px; font-size:13px; font-weight:520; }
@@ -63,7 +63,7 @@ body:has(.paper-tasks) {
 .paper-tasks .task-agenda-strip .agenda-strip-label { font:650 14px var(--pt-face); color:white; }
 .paper-tasks .agenda-strip-label::before { content:""; display:inline-block; background:url("../assets/paper-rosette.svg") center/cover; width:15px;height:15px;vertical-align:-2px;margin-right:8px; }
 .paper-tasks .task-agenda-strip .agenda-strip-focus-scroll { padding-right:66px; overflow:visible; mask:none; white-space:normal; }
-.paper-tasks .task-agenda-strip .agenda-strip-text { display:block; width:auto; max-width:100%; white-space:normal; transform:none!important; overflow-wrap:anywhere; color:white; font:625 clamp(19px,1.7cqw,25px)/1.22 var(--pt-face); letter-spacing:-.036em; }
+.paper-tasks .task-agenda-strip .agenda-strip-text { display:block; width:auto; max-width:100%; white-space:normal; transform:none!important; overflow-wrap:anywhere; color:white; font:625 calc(clamp(19px,1.7cqw,25px) * var(--text-scale, 1))/1.22 var(--pt-face); letter-spacing:-.036em; }
 .paper-tasks .tasks-workspace .agenda-strip-meta { color:white; font-size:13px; margin:0; }
 .paper-tasks .task-agenda-strip :is(.task-focus-details-trigger,.agenda-strip-carry) {
   padding:0; color:white; font:540 12px var(--pt-face); background:none; border:none; align-self:end;
@@ -185,3 +185,5 @@ body:has(.paper-tasks) :is(.task-modal,.task-finder-panel) :is(input,textarea,.t
   .paper-tasks .workspace-task .workspace-task-menu { grid-column:3; }
   .paper-tasks .workspace-task .task-row-ring { display:none; }
 }
+
+.paper-tasks .task-agenda-strip .task-focus-details-label { display:inline; }
