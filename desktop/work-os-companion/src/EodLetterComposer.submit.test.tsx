@@ -636,3 +636,136 @@ it("moves focus to a new line and to the neighbouring line after removal", async
     host.remove();
   }
 });
+
+function typeSummary(host: HTMLElement, value: string) {
+  const field = host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Summary"]');
+  expect(field, "summary textarea").not.toBeNull();
+  const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+  setter?.call(field, value);
+  field?.dispatchEvent(new Event("input", { bubbles: true }));
+}
+
+it("keeps the summary editor mounted after the employee clears it", async () => {
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Generated summary.");
+    return { source: "otto" as const };
+  });
+  const { host, root } = render(onWriteSummary, vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodLetterComposer reportId="r-1" reportDate="2026-09-14" authorName="Amara Okafor" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    await act(async () => typeSummary(host, ""));
+    expect(host.querySelector('textarea[aria-label="Summary"]')).not.toBeNull();
+    expect(host.textContent).toContain("Write a summary before sending.");
+    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    await act(async () => typeSummary(host, "Replacement written by me."));
+    expect(summaryValue(host)).toBe("Replacement written by me.");
+    expect(host.textContent).toContain("Written by you");
+    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(false);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("keeps an edited stale summary until its replacement is confirmed", async () => {
+  const staleEdited: EodStructuredReport = {
+    ...structured,
+    summary: "My own edited summary.",
+    summaryGeneratedAt: null,
+    summarySource: null,
+    summarySignature: "stale-signature",
+  };
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Fresh generated summary.");
+    return { source: "otto" as const };
+  });
+  const { host, root } = render(onWriteSummary, vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodLetterComposer reportId="r-1" reportDate="2026-09-14" authorName="Amara Okafor" structured={staleEdited}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    expect(onWriteSummary).not.toHaveBeenCalled();
+    expect(summaryValue(host)).toBe("My own edited summary.");
+    expect(host.textContent).toContain("Entries changed since you edited this summary.");
+    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    await press(host, "Rewrite summary");
+    expect(onWriteSummary).not.toHaveBeenCalled();
+    await press(host, "Replace");
+    expect(onWriteSummary).toHaveBeenCalledTimes(1);
+    expect(summaryValue(host)).toBe("Fresh generated summary.");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("retains a current summary and shows the error when regeneration fails", async () => {
+  const signature = eodCompositionSignature(composition);
+  const withSummary: EodStructuredReport = {
+    ...structured,
+    summary: "Existing summary.",
+    summarySource: "otto",
+    summaryGeneratedAt: "2026-09-14T17:00:00.000Z",
+    summarySignature: signature,
+  };
+  const onWriteSummary = vi.fn(async (_input: unknown, onChunk: (text: string) => void) => {
+    onChunk("Fresh summary.");
+    return { source: "otto" as const };
+  }).mockRejectedValueOnce(new Error("Otto could not rewrite the summary."));
+  const { host, root } = render(onWriteSummary, vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodLetterComposer reportId="r-1" reportDate="2026-09-14" authorName="Amara Okafor" structured={withSummary}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    expect(summaryValue(host)).toBe("Existing summary.");
+    await press(host, "Regenerate");
+    expect(host.textContent).toContain("Otto could not rewrite the summary.");
+    expect(summaryValue(host)).toBe("Existing summary.");
+    await press(host, "Retry summary");
+    expect(summaryValue(host)).toBe("Fresh summary.");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("lets an employee manually correct a stale summary and send it as their own", async () => {
+  const staleEdited: EodStructuredReport = {
+    ...structured,
+    summary: "Outdated summary.",
+    summaryGeneratedAt: null,
+    summarySource: null,
+    summarySignature: "stale-signature",
+  };
+  const onWriteSummary = vi.fn(async () => ({ source: "otto" as const }));
+  const onSubmit = vi.fn(async (_input: EodCompositionInput, _key: string) => "saved" as const);
+  const { host, root } = render(onWriteSummary, onSubmit);
+  try {
+    await act(async () => root.render(
+      <EodLetterComposer reportId="r-1" reportDate="2026-09-14" authorName="Amara Okafor" structured={staleEdited}
+        onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
+    ));
+    await openReview(host);
+    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    await act(async () => typeSummary(host, "A corrected summary written by me."));
+    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(false);
+    expect(host.textContent).toContain("Written by you");
+    await submitReport(host);
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+    expect(onSubmit.mock.calls[0][0].summary).toBe("A corrected summary written by me.");
+    expect(onSubmit.mock.calls[0][0].summarySource).toBeNull();
+    expect(onSubmit.mock.calls[0][0].summarySignature).toBe(eodCompositionSignature(composition));
+    expect(onWriteSummary).not.toHaveBeenCalled();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

@@ -142,59 +142,65 @@ export function EodLetterArchive({
           />
         </div>
 
-        {historyError ? <div className="eod-letter-notice" role="status">
+        {historyError && !history ? <div className="eod-letter-notice" role="status">
           <span>Your reports could not be loaded. Check your connection and try again.</span>
           <button type="button" onClick={onRetryHistory}><RefreshCw size={13} aria-hidden /> Try again</button>
-        </div> : historyLoading && !history ? <div className="eod-letter-archive-loading" role="status">
-          <p>Loading your reports…</p>
-          <div aria-hidden><i /><i /><i /></div>
-        </div> : reports.length === 0 ? <div className="eod-letter-archive-empty">
-          <FileCheck2 size={22} aria-hidden />
-          <strong>No EOD reports yet.</strong>
-          <p>Your prepared drafts and submitted reports will collect here, newest workday first.</p>
-        </div> : <div className="eod-letter-archive-months">
-          {groups.map(([key, rows]) => <section key={key} className="eod-letter-archive-month" aria-label={monthLabel(key)}>
-            <h3>{monthLabel(key)}</h3>
-            <ul className="eod-letter-archive-list">
-              {rows.map((row) => {
-                const isToday = row.date === todayDate;
-                const selected = selectedDate === row.date;
-                const summary = row.summary.trim();
-                const counts = countSummary(row);
-                return <li key={row.id}>
-                  <button
-                    type="button"
-                    className={`eod-letter-archive-row${selected ? " is-selected" : ""}`}
-                    aria-current={selected ? "date" : undefined}
-                    onClick={() => onSelectReport(row)}
-                  >
-                    <span className="eod-letter-archive-row-main">
-                      <span className="eod-letter-archive-row-date">
-                        <strong>{formatWorkOsLetterDate(row.date, row.title || "Report")}</strong>
-                        {isToday ? <em>Today</em> : null}
+        </div> : <>
+          {historyError ? <div className="eod-letter-notice eod-letter-archive-inline" role="status">
+            <span>Your reports could not be refreshed. Showing the last loaded list.</span>
+            <button type="button" onClick={onRetryHistory}><RefreshCw size={13} aria-hidden /> Try again</button>
+          </div> : null}
+          {historyLoading && !history ? <div className="eod-letter-archive-loading" role="status">
+            <p>Loading your reports…</p>
+            <div aria-hidden><i /><i /><i /></div>
+          </div> : reports.length === 0 ? <div className="eod-letter-archive-empty">
+            <FileCheck2 size={22} aria-hidden />
+            <strong>No EOD reports yet.</strong>
+            <p>Your prepared drafts and submitted reports will collect here, newest workday first.</p>
+          </div> : <div className="eod-letter-archive-months">
+            {groups.map(([key, rows]) => <section key={key} className="eod-letter-archive-month" aria-label={monthLabel(key)}>
+              <h3>{monthLabel(key)}</h3>
+              <ul className="eod-letter-archive-list">
+                {rows.map((row) => {
+                  const isToday = row.date === todayDate;
+                  const selected = selectedDate === row.date;
+                  const summary = row.summary.trim();
+                  const counts = countSummary(row);
+                  return <li key={row.id}>
+                    <button
+                      type="button"
+                      className={`eod-letter-archive-row${selected ? " is-selected" : ""}`}
+                      aria-current={selected ? "date" : undefined}
+                      onClick={() => onSelectReport(row)}
+                    >
+                      <span className="eod-letter-archive-row-main">
+                        <span className="eod-letter-archive-row-date">
+                          <strong>{formatWorkOsLetterDate(row.date, row.title || "Report")}</strong>
+                          {isToday ? <em>Today</em> : null}
+                        </span>
+                        {summary ? <span className="eod-letter-archive-row-summary">{summary}</span> : null}
+                        {row.status === "rejected" && row.managerNotes ? <span className="eod-letter-archive-row-feedback">
+                          <AlertCircle size={13} aria-hidden /> Manager: {row.managerNotes}
+                        </span> : null}
+                        <span className="eod-letter-archive-row-meta">
+                          {counts ? <span>{counts}</span> : null}
+                          {row.hasLoom ? <span>Loom attached</span> : null}
+                        </span>
                       </span>
-                      {summary ? <span className="eod-letter-archive-row-summary">{summary}</span> : null}
-                      {row.status === "rejected" && row.managerNotes ? <span className="eod-letter-archive-row-feedback">
-                        <AlertCircle size={13} aria-hidden /> Manager: {row.managerNotes}
-                      </span> : null}
-                      <span className="eod-letter-archive-row-meta">
-                        {counts ? <span>{counts}</span> : null}
-                        {row.hasLoom ? <span>Loom attached</span> : null}
+                      <span className="eod-letter-archive-row-side">
+                        <span className="eod-letter-status" data-status={row.status}>{STATUS_LABEL[row.status]}</span>
+                        <span className="eod-letter-archive-row-action">{STATUS_ACTION[row.status]} <ChevronRight size={14} aria-hidden /></span>
                       </span>
-                    </span>
-                    <span className="eod-letter-archive-row-side">
-                      <span className="eod-letter-status" data-status={row.status}>{STATUS_LABEL[row.status]}</span>
-                      <span className="eod-letter-archive-row-action">{STATUS_ACTION[row.status]} <ChevronRight size={14} aria-hidden /></span>
-                    </span>
-                  </button>
-                </li>;
-              })}
-            </ul>
-          </section>)}
-          {historyHasMore ? <button type="button" className="eod-letter-archive-more" disabled={historyMoreLoading} onClick={onLoadMoreHistory}>
-            {historyMoreLoading ? "Loading older reports…" : "Load older reports"} <ChevronRight size={14} aria-hidden />
-          </button> : null}
-        </div>}
+                    </button>
+                  </li>;
+                })}
+              </ul>
+            </section>)}
+            {historyHasMore ? <button type="button" className="eod-letter-archive-more" disabled={historyMoreLoading} onClick={onLoadMoreHistory}>
+              {historyMoreLoading ? "Loading older reports…" : "Load older reports"} <ChevronRight size={14} aria-hidden />
+            </button> : null}
+          </div>}
+        </>}
       </article>
 
       <aside className="eod-letter-aside eod-letter-archive-aside" aria-label="Today and earlier days">
@@ -234,30 +240,36 @@ export function EodLetterArchive({
 
         <section className="eod-letter-record eod-letter-archive-outstanding" aria-labelledby="eod-letter-archive-earlier">
           <h3 id="eod-letter-archive-earlier">Earlier days</h3>
-          {outstandingError ? <div className="eod-letter-archive-side-state" role="status">
+          {outstandingError && outstandingDays.length === 0 ? <div className="eod-letter-archive-side-state" role="status">
             <span>Earlier days could not be loaded.</span>
             <button type="button" onClick={onRetryOutstanding}><RefreshCw size={13} aria-hidden /> Try again</button>
-          </div> : outstandingLoading ? <p className="eod-letter-record-empty" role="status">Loading earlier days…</p> : outstandingDays.length === 0 ? <p className="eod-letter-record-empty">Nothing is outstanding from earlier days.</p> : <>
-            <p className="eod-letter-archive-outstanding-count">{outstandingDays.length} {outstandingDays.length === 1 ? "day still needs" : "days still need"} an EOD</p>
-            <ul className="eod-letter-record-list">
-              {outstandingDays.slice(0, 5).map((day) => {
-                const status = OUTSTANDING_STATUS_META[day.status];
-                return <li key={day.date}>
-                  <button type="button" className="eod-letter-record-row eod-letter-outstanding-row" onClick={() => onSelectOutstandingDay(day.date)}>
-                    <CalendarClock aria-hidden />
-                    <span className="eod-letter-outstanding-main">
-                      <strong>{formatWorkOsDate(day.date, day.date)}</strong>
-                      <small>{outstandingRowMeta(day) || "Recorded workday"}</small>
-                    </span>
-                    <span className={`eod-letter-status is-outstanding ${status.className}`}>{status.label}</span>
-                    <ChevronRight aria-hidden />
-                  </button>
-                </li>;
-              })}
-            </ul>
-            {outstandingDays.length > 5 ? <button type="button" className="eod-letter-archive-more" onClick={onOpenNotifications}>
-              Show all {outstandingDays.length} days <ArrowRight size={13} aria-hidden />
-            </button> : null}
+          </div> : <>
+            {outstandingError ? <div className="eod-letter-archive-side-state" role="status">
+              <span>Earlier days could not be refreshed. Showing the last loaded list.</span>
+              <button type="button" onClick={onRetryOutstanding}><RefreshCw size={13} aria-hidden /> Try again</button>
+            </div> : null}
+            {outstandingLoading && outstandingDays.length === 0 ? <p className="eod-letter-record-empty" role="status">Loading earlier days…</p> : outstandingDays.length === 0 ? <p className="eod-letter-record-empty">Nothing is outstanding from earlier days.</p> : <>
+              <p className="eod-letter-archive-outstanding-count">{outstandingDays.length} {outstandingDays.length === 1 ? "day still needs" : "days still need"} an EOD</p>
+              <ul className="eod-letter-record-list">
+                {outstandingDays.slice(0, 5).map((day) => {
+                  const status = OUTSTANDING_STATUS_META[day.status];
+                  return <li key={day.date}>
+                    <button type="button" className="eod-letter-record-row eod-letter-outstanding-row" onClick={() => onSelectOutstandingDay(day.date)}>
+                      <CalendarClock aria-hidden />
+                      <span className="eod-letter-outstanding-main">
+                        <strong>{formatWorkOsDate(day.date, day.date)}</strong>
+                        <small>{outstandingRowMeta(day) || "Recorded workday"}</small>
+                      </span>
+                      <span className={`eod-letter-status is-outstanding ${status.className}`}>{status.label}</span>
+                      <ChevronRight aria-hidden />
+                    </button>
+                  </li>;
+                })}
+              </ul>
+              {outstandingDays.length > 5 ? <button type="button" className="eod-letter-archive-more" onClick={onOpenNotifications}>
+                Show all {outstandingDays.length} days <ArrowRight size={13} aria-hidden />
+              </button> : null}
+            </>}
           </>}
         </section>
       </aside>

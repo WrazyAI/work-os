@@ -337,6 +337,7 @@ assert.match(app, /submitStructuredEod/, "structured submit uses the submit rout
 assert.match(app, /streamEodSummary/, "the summary streams through the API helper");
 assert.match(app, /reviewDetailsReady/, "the review waits for the details payload before opening an editor");
 assert.match(eodReviewView, /EodSubmitReceipt/, "a queued submit has an honest receipt");
+assert.match(eodReviewView, /key=\{String\(reviewDay\.report\.id\)\}/, "report identity remounts the composer so dirty state never crosses reports");
 assert.match(app, /shouldPrepareStructuredEod/, "only today's draft is silently prepared");
 const structuredComposerSource = read("src/EodStructuredComposer.tsx");
 const letterComposerSource = read("src/EodLetterComposer.tsx");

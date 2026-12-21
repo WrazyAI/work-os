@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EodLetterArchive } from "./EodLetterArchive";
+import { formatWorkOsLetterDate } from "./dateFormat";
 import type { EodReportHistoryRow, OutstandingEodDay } from "./types";
 
 const today = "2026-09-15";
@@ -79,7 +80,7 @@ describe("EodLetterArchive", () => {
     expect(html).toContain("Changes requested");
     expect(html).toContain("Needs draft");
     expect(html).toContain("eod-date-jump-trigger");
-    expect(html).toContain("Tuesday, September 15");
+    expect(html).toContain(formatWorkOsLetterDate("2026-09-15"));
   });
 
   it("shows today's filed state without inventing a draft action", () => {
@@ -109,6 +110,16 @@ describe("EodLetterArchive", () => {
     const empty = renderToStaticMarkup(createElement(EodLetterArchive, { ...base, history: { reports: [] }, outstandingDays: [] }));
     expect(empty).toContain("No EOD reports yet.");
     expect(empty).toContain("Nothing is outstanding from earlier days.");
+  });
+
+  it("keeps loaded reports and earlier days visible when a refresh fails", () => {
+    const html = renderToStaticMarkup(createElement(EodLetterArchive, { ...base, historyError: true, outstandingError: true }));
+    expect(html).toContain("Your reports could not be refreshed. Showing the last loaded list.");
+    expect(html).toContain("Closed the settlement handoff");
+    expect(html).toContain("Earlier days could not be refreshed. Showing the last loaded list.");
+    expect(html).toContain("September 10");
+    expect(html).not.toContain("Your reports could not be loaded.");
+    expect(html).not.toContain("Earlier days could not be loaded.");
   });
 
   it("offers to load older reports when the archive has another page", () => {

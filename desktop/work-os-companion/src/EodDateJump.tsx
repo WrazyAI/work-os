@@ -96,9 +96,12 @@ export function EodDateJump({
     return cells;
   }, [view]);
 
-  const monthHasAllowed = useMemo(() => monthGrid.some((cell) => cell && allowed(cell.iso)), [allowed, monthGrid]);
-  const prevDisabled = !monthHasAllowed || toIso(view.year, view.month, 1) <= min;
+  const prevDisabled = toIso(view.year, view.month, 1) <= min;
   const nextDisabled = toIso(view.year, view.month + 1, 1) > maxDate;
+  const isInVisibleMonth = (iso: string) => {
+    const parts = parseIso(iso);
+    return Boolean(parts && parts.year === view.year && parts.month === view.month);
+  };
 
   const computePosition = useCallback(() => {
     const trigger = triggerRef.current;
@@ -187,10 +190,18 @@ export function EodDateJump({
   };
 
   const focusableDate = () => {
-    if (focusDate && allowed(focusDate)) return focusDate;
-    if (value && allowed(value)) return value;
-    if (allowed(today)) return today;
+    const preferred = [focusDate, value, today].find((iso) => Boolean(iso) && allowed(iso) && isInVisibleMonth(iso));
+    if (preferred) return preferred;
     return monthGrid.find((cell) => cell && allowed(cell.iso))?.iso ?? "";
+  };
+  const tabStop = focusableDate();
+
+  const changeMonth = (delta: number) => {
+    setView((current) => {
+      const next = shiftMonth({ ...current, day: 1 }, delta);
+      return { year: next.year, month: next.month };
+    });
+    setFocusDate("");
   };
 
   const onPanelKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -255,12 +266,12 @@ export function EodDateJump({
     >
       <header className="eod-date-jump-head">
         <button type="button" className="eod-date-jump-nav" aria-label="Previous month" disabled={prevDisabled}
-          onClick={() => setView((current) => { const next = shiftMonth({ ...current, day: 1 }, -1); return { year: next.year, month: next.month }; })}>
+          onClick={() => changeMonth(-1)}>
           <ChevronLeft size={16} aria-hidden />
         </button>
         <strong className="eod-date-jump-title" aria-live="polite">{MONTHS[view.month]} {view.year}</strong>
         <button type="button" className="eod-date-jump-nav" aria-label="Next month" disabled={nextDisabled}
-          onClick={() => setView((current) => { const next = shiftMonth({ ...current, day: 1 }, 1); return { year: next.year, month: next.month }; })}>
+          onClick={() => changeMonth(1)}>
           <ChevronRight size={16} aria-hidden />
         </button>
       </header>
@@ -280,7 +291,7 @@ export function EodDateJump({
             aria-pressed={isSelected}
             aria-current={isToday ? "date" : undefined}
             aria-label={fullLabel(cell.iso)}
-            tabIndex={cell.iso === focusableDate() ? 0 : -1}
+            tabIndex={cell.iso === tabStop ? 0 : -1}
             onClick={() => pick(cell.iso)}
           >
             {cell.day}

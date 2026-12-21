@@ -145,10 +145,11 @@ function linesFor(value: string[]): string[] {
   return value.length ? value : [""];
 }
 
-function draftFingerprint({ completed, inProgress, next, summary, summarySignature, loomUrl }: EodCompositionInput) {
+function draftFingerprint({ completed, inProgress, next, summary, summarySource, summarySignature, loomUrl }: EodCompositionInput) {
   return JSON.stringify([
     eodCompositionSignature({ completed, inProgress, next }),
     cleanEodText(summary, EOD_MAX_SUMMARY_CHARS),
+    summarySource ?? null,
     summarySignature ?? null,
     normalizeLoomShareUrl(loomUrl),
   ]);
@@ -196,6 +197,7 @@ export function EodLetterComposer({
   const [writing, setWriting] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState("");
+  const [summaryEditing, setSummaryEditing] = useState(false);
   const [summaryConfirmRegenerate, setSummaryConfirmRegenerate] = useState(false);
   const [loomUrl, setLoomUrl] = useState(structured.loomUrl ?? "");
   const [loomDraft, setLoomDraft] = useState("");
@@ -306,6 +308,7 @@ export function EodLetterComposer({
     setSummaryGeneratedAt(structured.summaryGeneratedAt);
     setSummarySource(structured.summarySource);
     setSummarySignature(structured.summarySignature);
+    setSummaryEditing(false);
     setLoomUrl(structured.loomUrl ?? "");
     dirty.current = false;
     queuedSnapshot.current = null;
@@ -457,6 +460,7 @@ export function EodLetterComposer({
       setSummaryGeneratedAt(at);
       setSummarySource(result.source);
       setSummarySignature(eodCompositionSignature(snapshot));
+      setSummaryEditing(false);
       markDirty();
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -493,7 +497,8 @@ export function EodLetterComposer({
     setNotice(null);
     setSuggestOpen(null);
     setView("review");
-    if (!current) void writeSummary();
+    const editedStaleSummary = Boolean(summary.trim()) && summarySource === null;
+    if (!current && !editedStaleSummary) void writeSummary();
   };
 
   const backToDraft = () => {
@@ -513,6 +518,10 @@ export function EodLetterComposer({
       return;
     }
     if (!current) {
+      if (summary.trim() && summarySource === null) {
+        setSummaryConfirmRegenerate(false);
+        return;
+      }
       if (!summaryPending) void writeSummary();
       setNotice({ tone: "info", text: "A fresh summary is being written from your current entries. Review it before sending." });
       return;
@@ -601,6 +610,7 @@ export function EodLetterComposer({
     setSummaryGeneratedAt(typeof saved.summaryGeneratedAt === "string" ? saved.summaryGeneratedAt : null);
     setSummarySource(saved.summarySource === "otto" || saved.summarySource === "assembled" ? saved.summarySource : null);
     setSummarySignature(typeof saved.summarySignature === "string" ? saved.summarySignature : null);
+    setSummaryEditing(Boolean(typeof saved.summary === "string" && saved.summary.trim()));
     setLoomUrl(normalizeLoomShareUrl(saved.loomUrl) ?? "");
     dirty.current = true;
     submissionKey.current = null;
@@ -611,10 +621,14 @@ export function EodLetterComposer({
   const editSummary = (value: string) => {
     if (locked) return;
     setSummary(value.slice(0, EOD_MAX_SUMMARY_CHARS));
+    setSummaryEditing(true);
     // Manual edits are the employee's own words; provenance stays truthful
-    // instead of claiming Otto wrote text the employee rewrote.
+    // instead of claiming Otto wrote text the employee rewrote. The current
+    // composition signature makes the employee's replacement eligible to send.
     setSummarySource(null);
     setSummaryGeneratedAt(null);
+    setSummarySignature(eodCompositionSignature(composition));
+    setSummaryError(null);
     markDirty();
   };
 
@@ -635,6 +649,8 @@ export function EodLetterComposer({
         ? "Not saved — your text is still here"
         : "Draft saved";
   const summaryOwner = summarySourceLabel(summarySource, Boolean(structured.summaryLead), Boolean(summary.trim()));
+  const editedSummary = Boolean(summary.trim()) && summarySource === null;
+  const showSummaryEditor = !summaryPending && (summaryEditing || (current && Boolean(summary.trim())) || editedSummary);
   const filledCount = FIELDS.filter((field) => composition[field].length > 0).length;
   const dateLabel = reportDate ? formatWorkOsLetterDate(reportDate) : dayLabel === "today" ? "Today’s report" : dayLabel;
   const evidenceRows = eodDayRecordRows(structured.evidence);
@@ -837,7 +853,7 @@ export function EodLetterComposer({
                     {summaryStreamingDisplay}<span className="eod-letter-summary-caret" aria-hidden />
                   </p>
                   <p className="eod-letter-summary-status" role="status">Otto is writing your summary…</p>
-                </> : current && summary.trim() ? <>
+                </> : showSummaryEditor ? <>
                   <div className="eod-letter-summary-entry" data-draft-summary={summary}>
                     <textarea
                       rows={1}
@@ -849,9 +865,24 @@ export function EodLetterComposer({
                       placeholder="Sum up the day…"
                     />
                   </div>
+                  {!summary.trim() ? <p className="eod-letter-summary-status">Write a summary before sending.</p> : null}
+                  {summaryError ? <p className="eod-letter-summary-status is-error" role="status">{summaryError}</p> : null}
+                  {!current && summary.trim() && !summaryConfirmRegenerate ? <div className="eod-letter-summary-confirm" role="status">
+                    <span>{editedSummary
+                      ? "Entries changed since you edited this summary. Rewriting will replace your text."
+                      : complete
+                        ? "Entries changed since this summary. Write a fresh summary before sending."
+                        : "Complete all three sections to rewrite the summary."}</span>
+                    <button type="button" onClick={() => editedSummary ? setSummaryConfirmRegenerate(true) : void writeSummary()} disabled={locked || !complete}>
+                      {editedSummary ? "Rewrite summary" : summaryError ? "Retry summary" : "Write summary"}
+                    </button>
+                  </div> : null}
+                  {current && summary.trim() && summaryError ? <button type="button" className="eod-letter-summary-retry" onClick={requestRegenerate} disabled={locked}>
+                    Retry summary
+                  </button> : null}
                   {summaryConfirmRegenerate ? <div className="eod-letter-summary-confirm" role="status">
                     <span>Replace your edited summary with a new one?</span>
-                    <button type="button" onClick={() => void writeSummary()} disabled={locked}>Replace</button>
+                    <button type="button" onClick={() => void writeSummary()} disabled={locked || !complete}>Replace</button>
                     <button type="button" onClick={() => setSummaryConfirmRegenerate(false)} disabled={locked}>Cancel</button>
                   </div> : null}
                 </> : <>
@@ -1007,7 +1038,7 @@ export function EodLetterComposer({
               <div><dt>Completed</dt><dd>{composition.completed.length} {composition.completed.length === 1 ? "line" : "lines"}</dd></div>
               <div><dt>In progress</dt><dd>{composition.inProgress.length} {composition.inProgress.length === 1 ? "line" : "lines"}</dd></div>
               <div><dt>Next</dt><dd>{composition.next.length} {composition.next.length === 1 ? "line" : "lines"}</dd></div>
-              {structuredEvidenceCount(structured.evidence) > 0 ? <div><dt>Day record</dt><dd>{structuredEvidenceCount(structured.evidence)} recorded {structuredEvidenceCount(structured.evidence) === 1 ? "source" : "sources"}</dd></div> : null}
+              {structuredEvidenceCount(structured.evidence) > 0 ? <div><dt>Day record</dt><dd>{structuredEvidenceCount(structured.evidence)} recorded {structuredEvidenceCount(structured.evidence) === 1 ? "record" : "records"}</dd></div> : null}
               {loomUrl ? <div><dt>Loom</dt><dd>Attached</dd></div> : null}
             </dl>
             {summary.trim() && current ? <p className="eod-letter-confirm-draft">{summary}</p> : null}

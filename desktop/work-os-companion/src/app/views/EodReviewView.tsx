@@ -38,6 +38,11 @@ export interface EodSubmission {
   report: DayData["report"];
 }
 
+function localCalendarDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
 function todayStatus(report: DayData["report"] | null | undefined, submitted: "submitted" | "approved" | null): EodHistoryStatus | null {
   const status = String(report?.status ?? "");
   if (status === "approved") return "approved";
@@ -164,7 +169,7 @@ export function EodReviewView({
   const filedStatus = submission
     ? submission.queued ? null : submittedEodStatus(filedReport)
     : detailsReady && !eodLanding ? reviewSubmittedStatus : null;
-  const todayDate = visibleDay?.shiftDate ?? "";
+  const todayDate = visibleDay?.shiftDate || localCalendarDate();
   const todayReportStatus = todayStatus(visibleDay?.report, submittedEodStatus(visibleDay?.report));
   const selectedHistorical = Boolean(eodDate && eodDate !== todayDate);
   const reportStatus = String(reviewDay?.report?.status ?? "");
@@ -264,14 +269,13 @@ export function EodReviewView({
                       busy={busy}
                       onRedraft={onRedraft}
                       onDelete={["draft", "rejected"].includes(String(reviewDay.report.status)) && !reviewDay.report.submitted_at ? onDeleteDraft : undefined}
-                      onShowAllEods={onShowAllEods}
                       shiftOpen={reviewShiftOpen}
                       onOpenDashboard={() => onOpenView("day")}
                       onRefine={onRefine}
                       onSubmit={onSubmit}
                     />)
                       : <EodLetterArchive
-                        todayDate={todayDate || new Date().toISOString().slice(0, 10)}
+                        todayDate={todayDate}
                         selectedDate={eodDate}
                         todayReportStatus={todayReportStatus}
                         history={eodReports}

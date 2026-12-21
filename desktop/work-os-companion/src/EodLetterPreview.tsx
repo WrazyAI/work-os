@@ -435,6 +435,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
           setSelectedReport(row);
           setViewState(row.status === "approved" ? "approved" : "submitted");
         } else {
+          setSelectedReport(row);
           setViewState("letter");
         }
       }}
@@ -464,11 +465,13 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
   }
 
   const showReturned = viewState === "returned" || selectedReport?.status === "rejected";
+  const editorStructured = selectedStructured ?? structured;
+  const editorDate = selectedReport?.date ?? date;
   return <>{shell(<EodLetterComposer
     reportId="preview-letter-eod"
-    reportDate={date}
-    structured={structured}
-    dayLabel="today"
+    reportDate={editorDate}
+    structured={editorStructured}
+    dayLabel={selectedReport ? formatWorkOsDate(selectedReport.date, selectedReport.date) : "today"}
     authorName="Preview Employee"
     returnedFeedback={showReturned ? {
       managerNotes: selectedReport?.managerNotes ?? "Add the staging plan before resubmitting.",

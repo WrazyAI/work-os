@@ -1050,6 +1050,13 @@
       "summary": "My Day has the Paper Trail look in light and dark: your next task is a printed ticket, with today’s focus and shift progress in matching colors.",
       "verification": "Ledger 85ae1cbb-b561-4b7f-ad84-099890d2bbc2. Companion tsc, production build and Windows host build passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Companion Vitest 2,459 of 2,463 passed; the four admin review preview failures also fail on unmodified main and depend on the date. Headless Chromium rendered My Day at 390, 765, 1000 and 1440px in light and dark across on shift, paused, observed-only, scheduled, clocked out, empty, pending, failed, macOS, menu, focus and larger-text states with no overflow or page errors. Native My Day was not reviewed by eye in an installed build. CodeRabbit found no code issues. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-eod-letter",
+      "type": "feature",
+      "summary": "Write your EOD on one report sheet, review the finished document before sending, and browse past reports in your archive.",
+      "verification": "Ledger 3feb54e4-af9a-4a6c-8cef-57b932bf18fa. Companion tsc and production build passed; full companion Vitest 305 files / 2,514 tests passed; root work-os:typecheck and full work-os:test 1,876 tests (1,860 passed, 16 opt-in skipped, 0 failed) passed; browser checks 47/47 interaction and 140/140 viewport, theme, text-scale and reduced-motion checks passed with no page errors or overflow; gallery docs/verification/paper-eod/index.html. CodeRabbit review findings addressed. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

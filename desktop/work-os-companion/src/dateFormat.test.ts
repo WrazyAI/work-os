@@ -64,14 +64,16 @@ describe("formatWorkOsFullDate", () => {
 });
 
 describe("formatWorkOsLetterDate", () => {
+  const referenceDate = new Date("2026-06-15T12:00:00Z");
+
   it("renders the editorial weekday, month, and day without a timezone shift", () => {
-    expect(formatWorkOsLetterDate("2026-09-14")).toBe("Monday, September 14");
-    expect(formatWorkOsLetterDate("2026-09-14T00:00:00.000Z")).toBe("Monday, September 14");
-    expect(formatWorkOsLetterDate("2025-12-31")).toBe("Wednesday, December 31, 2025");
+    expect(formatWorkOsLetterDate("2026-09-14", "—", referenceDate)).toBe("Monday, September 14");
+    expect(formatWorkOsLetterDate("2026-09-14T00:00:00.000Z", "—", referenceDate)).toBe("Monday, September 14");
+    expect(formatWorkOsLetterDate("2025-12-31", "—", referenceDate)).toBe("Wednesday, December 31, 2025");
   });
 
   it("falls back cleanly for missing or malformed dates", () => {
-    expect(formatWorkOsLetterDate(null)).toBe("—");
-    expect(formatWorkOsLetterDate("not-a-date")).toBe("—");
+    expect(formatWorkOsLetterDate(null, "—", referenceDate)).toBe("—");
+    expect(formatWorkOsLetterDate("not-a-date", "—", referenceDate)).toBe("—");
   });
 });

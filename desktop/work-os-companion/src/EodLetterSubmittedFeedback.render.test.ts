@@ -2,6 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { EodSubmittedReport } from "./EodSubmittedReport";
+import { formatWorkOsDateTime } from "./dateFormat";
 
 const structured = {
   version: 1 as const,
@@ -38,7 +39,7 @@ describe("EodSubmittedReport Letter feedback", () => {
     expect(html).toContain("Manager notes");
     expect(html).toContain("Clear and complete — thank you.");
     expect(html).toContain("eod-letter-feedback is-approved");
-    expect(html).toContain("Reviewed September 15, 9:10 AM");
+    expect(html).toContain(`Reviewed ${formatWorkOsDateTime("2026-09-15T09:10:00.000Z")}`);
     expect(html).toContain("Loom recording attached");
   });
 

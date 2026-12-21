@@ -3,6 +3,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import { EodDateJump } from "./EodDateJump";
+import { formatWorkOsLetterDate } from "./dateFormat";
 
 it("lets the employee pick a past workday with the keyboard and disables future dates", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
@@ -14,7 +15,7 @@ it("lets the employee pick a past workday with the keyboard and disables future 
     await act(async () => root.render(<EodDateJump value="2026-09-14" today="2026-09-16" onChange={onChange} />));
     const trigger = host.querySelector<HTMLButtonElement>(".eod-date-jump-trigger");
     expect(trigger?.getAttribute("aria-expanded")).toBe("false");
-    expect(trigger?.textContent).toContain("Monday, September 14");
+    expect(trigger?.textContent).toContain(formatWorkOsLetterDate("2026-09-14"));
     await act(async () => trigger?.click());
     expect(trigger?.getAttribute("aria-expanded")).toBe("true");
     const panel = host.querySelector<HTMLElement>(".eod-date-jump-panel");
@@ -60,6 +61,41 @@ it("closes on Escape and returns focus to its trigger", async () => {
     });
     expect(host.querySelector(".eod-date-jump-panel")).toBeNull();
     expect(document.activeElement).toBe(trigger);
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});
+
+it("keeps one tab stop and remains navigable after maxDate", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  try {
+    await act(async () => root.render(<EodDateJump value="2026-09-14" today="2026-09-16" onChange={() => undefined} />));
+    await act(async () => host.querySelector<HTMLButtonElement>(".eod-date-jump-trigger")?.click());
+    const prev = host.querySelector<HTMLButtonElement>('.eod-date-jump-nav[aria-label="Previous month"]');
+    await act(async () => prev?.click());
+    expect(host.querySelector(".eod-date-jump-title")?.textContent).toBe("August 2026");
+    const stops = [...host.querySelectorAll<HTMLButtonElement>(".eod-date-jump-day")].filter((day) => day.tabIndex === 0);
+    expect(stops).toHaveLength(1);
+    expect(stops[0]?.disabled).toBe(false);
+    await act(async () => root.unmount());
+    const secondHost = document.createElement("div");
+    document.body.append(secondHost);
+    const secondRoot = createRoot(secondHost);
+    await act(async () => secondRoot.render(<EodDateJump value="2026-10-05" today="2026-09-16" onChange={() => undefined} />));
+    await act(async () => secondHost.querySelector<HTMLButtonElement>(".eod-date-jump-trigger")?.click());
+    const prevAfterMax = secondHost.querySelector<HTMLButtonElement>('.eod-date-jump-nav[aria-label="Previous month"]');
+    expect(prevAfterMax?.disabled).toBe(false);
+    expect(secondHost.querySelector<HTMLButtonElement>('.eod-date-jump-nav[aria-label="Next month"]')?.disabled).toBe(true);
+    await act(async () => prevAfterMax?.click());
+    expect(secondHost.querySelector(".eod-date-jump-title")?.textContent).toBe("September 2026");
+    await act(async () => secondRoot.unmount());
+    secondHost.remove();
+    host.remove();
+    return;
   } finally {
     await act(async () => root.unmount());
     host.remove();

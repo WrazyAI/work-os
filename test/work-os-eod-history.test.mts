@@ -117,10 +117,22 @@ test("the employee report-history route is self-scoped and requires an authentic
   assert.match(route, /limit/);
   assert.match(route, /offset/);
   const service = await source("src/lib/work-os-eod.ts");
-  assert.match(service, /export async function listEmployeeEodReports/);
-  assert.match(service, /\.eq\("person_id", personId\)/);
-  assert.match(service, /\.eq\("kind", "eod"\)/);
-  assert.match(service, /\.eq\("organization_id", access\.organizationId\)/);
-  assert.match(service, /order\("report_date", \{ ascending: false \}\)/);
-  assert.match(service, /\.range\(offset, offset \+ limit - 1\)/);
+  const start = service.indexOf("export async function listEmployeeEodReports");
+  assert.ok(start >= 0, "the history reader exists");
+  const historyReader = service.slice(start);
+  assert.match(historyReader, /\.eq\("person_id", personId\)/);
+  assert.match(historyReader, /\.eq\("kind", "eod"\)/);
+  assert.match(historyReader, /\.eq\("organization_id", access\.organizationId\)/);
+  assert.match(historyReader, /order\("report_date", \{ ascending: false \}\)/);
+  assert.match(historyReader, /\.range\(offset, offset \+ limit - 1\)/);
+});
+
+test("a submitted report refuses a late draft save", async () => {
+  const service = await source("src/lib/work-os-eod.ts");
+  const start = service.indexOf("export async function saveWorkOsEodComposition");
+  const end = service.indexOf("export async function deleteWorkOsEodDraft");
+  assert.ok(start >= 0 && end > start);
+  const saver = service.slice(start, end);
+  assert.match(saver, /\.in\("status", \["draft", "rejected"\]\)/);
+  assert.match(saver, /A submitted EOD is with your manager and cannot be edited here/);
 });
