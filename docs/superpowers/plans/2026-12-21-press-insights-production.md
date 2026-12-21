@@ -1,6 +1,6 @@
 # Press Insights Production Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [x]`) syntax for tracking.
 
 **Goal:** Make the approved Press paper-trail design the real employee Insights experience in the Work OS desktop companion while preserving every existing metric, capability, data contract, source link, and correction path.
 
@@ -59,11 +59,11 @@
   - `insightComparisonRows(data: InsightsData): InsightComparisonRow[]`
   - `insightAppTime(days: InsightDay[]): { trackedMinutes: number; apps: Array<{ name: string; minutes: number }>; daysTracked: number }`
 
-- [ ] Write failing tests for range navigation, plan progress states (full, partial, zero numerator, zero denominator, missing plan, outside-plan work), metric formatting, comparison availability/zero handling, and app-time aggregation.
-- [ ] Run focused Vitest and confirm RED.
-- [ ] Implement helpers minimally; keep existing exports and behavior.
-- [ ] Run focused Vitest and confirm GREEN.
-- [ ] Commit checkpoint.
+- [x] Write failing tests for range navigation, plan progress states (full, partial, zero numerator, zero denominator, missing plan, outside-plan work), metric formatting, comparison availability/zero handling, and app-time aggregation.
+- [x] Run focused Vitest and confirm RED.
+- [x] Implement helpers minimally; keep existing exports and behavior.
+- [x] Run focused Vitest and confirm GREEN.
+- [x] Commit checkpoint.
 
 ### Task 2: Press overview composition
 
@@ -79,11 +79,11 @@
 - Consumes Task 1 helpers and existing `InsightCharts`/`InsightRecords`/`InsightSynthesis` components.
 - Produces Press ticket (metric switcher, range total + comparison, diagonal day chart with solid selected bar, selected-day summary, prev/next, View day), plan progress panel (guilloche seal with stable memoized engraving, ring, exact copy, no-plan states, barcode), period navigation + date picker + range switch, supporting navigation cards, supporting disclosures (plan reliability, work rhythm, record mix/check-in types, closing attention, evidence/sources), next focus, synthesis, loading/empty/stale/error states.
 
-- [ ] Write render/interaction tests for stable total during day selection, metric switching, plan panel following selected date, keyboard Home/End/arrows, missing plan copy, comparison missing/zero copy, source links, and single-day no-trend composition.
-- [ ] Run tests and confirm RED.
-- [ ] Implement components and scoped CSS (light/dark, 1440–360 responsive, reduced motion, text scale).
-- [ ] Run focused tests and typecheck; confirm GREEN.
-- [ ] Commit checkpoint.
+- [x] Write render/interaction tests for stable total during day selection, metric switching, plan panel following selected date, keyboard Home/End/arrows, missing plan copy, comparison missing/zero copy, source links, and single-day no-trend composition.
+- [x] Run tests and confirm RED.
+- [x] Implement components and scoped CSS (light/dark, 1440–360 responsive, reduced motion, text scale).
+- [x] Run focused tests and typecheck; confirm GREEN.
+- [x] Commit checkpoint.
 
 ### Task 3: Press dialogs and daily records
 
@@ -99,11 +99,11 @@
 - `ComparePeriodsDialog` (current vs previous exact values, raw totals distinct from percentages, missing/zero states).
 - `AppTimeDialog` (period total, per-app shares, daily breakdown, Worktivity status/freshness, separate from session time).
 
-- [ ] Write failing interaction tests for date-index mapping across first/middle/last and all 7d/30d days, plan states, scrollable region semantics, Escape/focus restore, correction callback scope, comparison rows, and app-time data.
-- [ ] Run tests and confirm RED.
-- [ ] Implement dialogs and CSS; keep `RecordLinks`/`EvidenceSources` inline/navigation contracts.
-- [ ] Run tests and confirm GREEN.
-- [ ] Commit checkpoint.
+- [x] Write failing interaction tests for date-index mapping across first/middle/last and all 7d/30d days, plan states, scrollable region semantics, Escape/focus restore, correction callback scope, comparison rows, and app-time data.
+- [x] Run tests and confirm RED.
+- [x] Implement dialogs and CSS; keep `RecordLinks`/`EvidenceSources` inline/navigation contracts.
+- [x] Run tests and confirm GREEN.
+- [x] Commit checkpoint.
 
 ### Task 4: Production wiring, previews, and prototype removal
 
@@ -119,10 +119,10 @@
 - `insightsFixture(day, range, through?)` supports offline period navigation while preserving default behavior.
 - Dev preview supports ranges, states, dialogs, day/plan states, theme, text scale, and a gallery of links; no production selector.
 
-- [ ] Add/extend tests for `insightsFixture` through anchoring and App wiring/static contracts.
-- [ ] Implement wiring, preview fixture/gallery, delete prototype files, update outdated static tests.
-- [ ] Run focused tests/typecheck and confirm GREEN.
-- [ ] Commit checkpoint.
+- [x] Add/extend tests for `insightsFixture` through anchoring and App wiring/static contracts.
+- [x] Implement wiring, preview fixture/gallery, delete prototype files, update outdated static tests.
+- [x] Run focused tests/typecheck and confirm GREEN.
+- [x] Commit checkpoint.
 
 ### Task 5: Documentation, gallery, full verification, review, and PR
 
@@ -132,10 +132,10 @@
 - Modify: `desktop/work-os-companion/release-queue.json` (append one outcome record)
 - Create: local visual comparison gallery (dev preview entry + captured screenshots under `docs/design/` or approved visualizations folder) and plan/verification notes.
 
-- [ ] Update docs/changelog/release queue per policy (no version bump).
-- [ ] Run companion typecheck, focused Insights tests, full companion Vitest, root `work-os:typecheck`, `work-os:test`, companion production build, packaging/asset checks.
-- [ ] Browser-verify journeys 1–8 at required widths/themes/keyboard/reduced motion; capture before/after gallery; fix issues and rerun.
-- [ ] Run CodeRabbit, evaluate/fix valid findings, rerun affected checks.
-- [ ] Check TestSprite auth; report limitation without setup/rotation if unavailable.
-- [ ] Push branch, update draft PR #351 with evidence/limitations, resolve CI failures introduced.
-- [ ] Complete ledger task `a774bdde-0aa2-4bba-96c6-28d89f15e73e`; leave worktree clean and preview server running.
+- [x] Update docs/changelog/release queue per policy (no version bump).
+- [x] Run companion typecheck, focused Insights tests, full companion Vitest, root `work-os:typecheck`, `work-os:test`, companion production build, packaging/asset checks.
+- [x] Browser-verify journeys 1–8 at required widths/themes/keyboard/reduced motion; capture before/after gallery; fix issues and rerun.
+- [x] Run CodeRabbit, evaluate/fix valid findings, rerun affected checks.
+- [x] Check TestSprite auth; report limitation without setup/rotation if unavailable.
+- [x] Push branch, update draft PR #351 with evidence/limitations, resolve CI failures introduced.
+- [x] Complete ledger task `a774bdde-0aa2-4bba-96c6-28d89f15e73e`; leave worktree clean and preview server running.
