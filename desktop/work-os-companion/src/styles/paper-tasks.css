@@ -4050,7 +4050,7 @@ body.paper-tasks-open .notification-flyout > i { height: 2px; background: color-
   body.paper-tasks-open .paper-tasks .task-load-more { min-height: 40px; }
   body.paper-tasks-open .paper-tasks .workspace-task-menu .ellipsis-button { min-width: 40px; min-height: 40px; }
   body.paper-tasks-open .task-detail-modal .task-detail-property-trigger { min-height: 40px; }
-  body.paper-tasks-open .task-detail-modal .task-sub-filter { min-height: 40px; }
+  body.paper-tasks-open .task-detail-modal .task-detail-subtasks > header .task-sub-filter { min-height: 40px; }
   body.paper-tasks-open .task-detail-modal .inline-subtask-actions > button { min-height: 40px; }
   body.paper-tasks-open .task-detail-evidence-download { min-height: 40px; }
   body.paper-tasks-open .carry-over-layer .carry-row-actions > button { min-height: 40px; }

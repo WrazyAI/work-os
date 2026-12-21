@@ -101,3 +101,25 @@ it("keeps one tab stop and remains navigable after maxDate", async () => {
     host.remove();
   }
 });
+
+it("leaves Enter on the month buttons to those buttons", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const host = document.createElement("div");
+  document.body.append(host);
+  const root = createRoot(host);
+  const onChange = vi.fn();
+  try {
+    await act(async () => root.render(<EodDateJump value="2026-09-14" today="2026-09-16" onChange={onChange} />));
+    await act(async () => host.querySelector<HTMLButtonElement>(".eod-date-jump-trigger")?.click());
+    const previous = host.querySelector<HTMLButtonElement>('[aria-label="Previous month"]');
+    const event = new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "Enter" });
+    await act(async () => { previous?.dispatchEvent(event); });
+    expect(event.defaultPrevented).toBe(false);
+    expect(onChange).not.toHaveBeenCalled();
+    expect(host.querySelector(".eod-date-jump-panel")).not.toBeNull();
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+    vi.unstubAllGlobals();
+  }
+});

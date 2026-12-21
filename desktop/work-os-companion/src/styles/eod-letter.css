@@ -1713,6 +1713,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .paper-eod .eod-evidence-drawer[open]::backdrop { animation: none; }
   .eod-letter *,
   .eod-letter *::before,
   .eod-letter *::after,
