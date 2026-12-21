@@ -1050,6 +1050,13 @@
       "summary": "My Day has the Paper Trail look in light and dark: your next task is a printed ticket, with today’s focus and shift progress in matching colors.",
       "verification": "Ledger 85ae1cbb-b561-4b7f-ad84-099890d2bbc2. Companion tsc, production build and Windows host build passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Companion Vitest 2,459 of 2,463 passed; the four admin review preview failures also fail on unmodified main and depend on the date. Headless Chromium rendered My Day at 390, 765, 1000 and 1440px in light and dark across on shift, paused, observed-only, scheduled, clocked out, empty, pending, failed, macOS, menu, focus and larger-text states with no overflow or page errors. Native My Day was not reviewed by eye in an installed build. CodeRabbit found no code issues. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-tasks-production",
+      "type": "feature",
+      "summary": "Tasks now has the Paper Trail look: a printed task ledger, an Up next queue ticket, a daily focus card, and matching search and task panels.",
+      "verification": "Ledger 2cf930ff-e80a-489a-ad64-d70a2cec6555. Companion tsc + production build passed (TrailInter bundled). Companion Vitest 303 files / 2,487 tests passed; focused suites 7 files / 53 tests passed. work-os:typecheck passed; companion/desktop contracts 9 files / 45 tests passed. Full work-os:test final: 1,876 tests / 1,860 passed / 16 skipped / 0 failed. Headless Chromium verified 1440/1250/1024/981/768/390/360px light+dark, 1.15 text scaling, reduced motion, keyboard calendar/menu/focus, create/edit/assignee search, subtasks, evidence upload, finder search/status/preset/custom dates, carryover, history, loading/empty/error states with no overflow or console errors. Production shell verified via ?offline (navigation, scoping, creation, queue completion advancement; no live records); offline seed tasks lack capabilities so edit/lifecycle used preview fixtures + tests. CodeRabbit: finder calendar-in-dialog verified working (refuted); valid findings (touch targets, dirty-close guard, notification contrast, Escape defaultPrevented, reduced-motion overrides) fixed and tested. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

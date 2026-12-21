@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FadeArc, Skeleton, TaskDetailSkeleton } from "./LoadingUi";
 import { createPortal } from "react-dom";
-import { Archive, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Target, Trash2, UserRound, Video, X } from "lucide-react";
+import { Archive, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Search, Target, Trash2, UserRound, Video, X } from "lucide-react";
 import { computeMenuPlacement } from "./menuPlacement";
+import { PaperDatePicker } from "./PaperDatePicker";
 import { renderViewportSurface } from "./viewportSurface";
 import { stripPlaceholderBottleneck } from "./interpretation";
 import EodReportDocument from "./EodReportDocument";
@@ -245,24 +246,95 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   onClose: () => void; onSubmit: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const searchRef = useRef<HTMLInputElement | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const initial = useRef({ title, description, assignees: assignees.join("\u0000") });
+  const dirty = title !== initial.current.title || description !== initial.current.description || assignees.join("\u0000") !== initial.current.assignees;
+  const requestClose = useCallback(() => {
+    if (busy) return;
+    if (dirty) { setConfirmDiscard(true); return; }
+    onClose();
+  }, [busy, dirty, onClose]);
+  useEffect(() => {
+    if (!dirty) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector(".paper-datepicker")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (confirmDiscard) setConfirmDiscard(false);
+      else requestClose();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [confirmDiscard, dirty, requestClose]);
   const searchPeople = options.length > 5;
   const matches = searchPeople ? options.filter(person =>
     `${person.displayName} ${person.email ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())) : options;
-  return <div className={`task-modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.currentTarget === event.target && !busy) onClose(); }}>
-    <section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title">
-      <header><h2 id="task-modal-title">New task</h2><button aria-label="Close task composer" disabled={busy} onClick={onClose}><X size={18} /></button></header>
-      <div className="task-modal-body">
-        <label><span>Task title</span><input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="Give the task a clear outcome" /></label>
-        <label><span>Description <em>optional</em></span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} placeholder="Add context, expectations, links, or a definition of done…" /></label>
-        <fieldset><legend><UserRound size={14} /> Assignees <em>{assignees.length ? `${assignees.length} selected` : "optional"}</em></legend>
-          {searchPeople && !optionsLoading && <input className="task-person-search" type="search" aria-label="Find an assignee" placeholder="Find by name or email" value={query} onChange={event => setQuery(event.target.value)} />}
-          {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">{!matches.length && <p role="status">No matching people.</p>}{matches.map((person) => {
-            const selected = assignees.includes(person.id);
-             return <label className={selected ? "selected" : ""} key={person.id}><input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} /><span><strong>{person.displayName}</strong><small>{person.email || "Organization member"}</small></span><Check size={14} /></label>;
-          })}</div> : <p>No active organization members were found. You can still create this task unassigned.</p>}
-        </fieldset>
+  return <div className={`task-modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.currentTarget === event.target) requestClose(); }}>
+    <section className="task-modal task-composer-modal docket-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" onKeyDown={(event) => {
+      if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+      const target = event.target as HTMLElement;
+      if (target.tagName !== "INPUT" || target.classList.contains("task-person-search") || target.getAttribute("type") === "checkbox") return;
+      if (busy || !title.trim()) return;
+      event.preventDefault();
+      onSubmit();
+    }}>
+      <header className="docket-head">
+        <div className="docket-title">
+          <span className="docket-stamp" aria-hidden="true"><Plus size={20} strokeWidth={2.4} /></span>
+          <h2 id="task-modal-title">New task</h2>
+        </div>
+        <div className="docket-head-actions">
+          <span className="docket-barcode" aria-hidden="true" />
+          <button type="button" aria-label="Close task composer" disabled={busy} onClick={requestClose}><X size={18} /></button>
+        </div>
+      </header>
+      <div className="task-modal-body docket-body">
+        <div className="docket-main">
+          <label className="docket-field docket-title-field docket-outcome-ticket">
+            <span className="docket-label">Outcome</span>
+            <input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="What needs to get done?" />
+          </label>
+          <label className="docket-field docket-notes-field"><span className="docket-label">Notes <em>optional</em></span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} placeholder="Add context, links, or what done looks like…" /></label>
+        </div>
+        <aside className="docket-side docket-routing" aria-label="Assignees">
+          <fieldset>
+            <legend className="docket-sr-only">Assignees</legend>
+            <div className="docket-routing-head">
+              <div className="docket-routing-title">
+                <UserRound size={14} aria-hidden="true" />
+                <span className="docket-label">Assignees</span>
+                <em>{assignees.length ? `${assignees.length} selected` : "Unassigned"}</em>
+              </div>
+              {searchPeople && !optionsLoading && <div className="docket-person-search">
+                <Search size={14} aria-hidden="true" />
+                <input ref={searchRef} className="task-person-search" type="search" aria-label="Find an assignee" placeholder="Find by name or email" value={query} onChange={event => setQuery(event.target.value)} />
+                {query && <button type="button" aria-label="Clear assignee search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>}
+              </div>}
+            </div>
+            {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2, 3].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">
+              {!matches.length && <p role="status" className="assignee-empty">No matching people.</p>}
+              {matches.map((person) => {
+                const selected = assignees.includes(person.id);
+                const initials = person.displayName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+                return <label className={`assignee-option${selected ? " selected" : ""}`} key={person.id}>
+                  <span className="assignee-avatar" aria-hidden="true">{initials}</span>
+                  <span className="assignee-copy"><strong>{person.displayName}</strong>{person.email ? <small>{person.email}</small> : null}</span>
+                  <input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} />
+                </label>;
+              })}
+            </div> : <p className="docket-empty">No active organization members were found. You can still create this task unassigned.</p>}
+          </fieldset>
+        </aside>
       </div>
-      <footer><button disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !title.trim()} onClick={onSubmit}>{busy ? <><FadeArc size={14} /> Creating…</> : "Create task"}</button></footer>
+      <footer>{confirmDiscard ? <>
+        <span className="task-discard-note" role="status">Discard this task draft?</span>
+        <button type="button" disabled={busy} onClick={() => setConfirmDiscard(false)}>Keep editing</button>
+        <button type="button" className="primary is-discard" disabled={busy} onClick={onClose}>Discard draft</button>
+      </> : <>
+        <button type="button" disabled={busy} onClick={requestClose}>Cancel</button>
+        <button type="button" className="primary" disabled={busy || !title.trim()} onClick={onSubmit}>{busy ? <><FadeArc size={14} /> Creating…</> : "Create task"}</button>
+      </>}</footer>
     </section>
   </div>;
 }
@@ -282,31 +354,47 @@ function SubtaskActions({ subtask, busy, menuOpen, moveOpen, onMenuToggle, onMov
   const canDelete = capabilities.canDelete === true;
   const canToggle = subtask.completed === true ? capabilities.canReopen === true : capabilities.canComplete === true;
   const canManage = canEdit || canMove || canArchive || canDelete;
-  const { triggerRef, menuRef, style } = useAnchoredMenu(menuOpen);
-  const { triggerRef: moveTriggerRef, menuRef: moveMenuRef, style: moveStyle } = useAnchoredMenu(moveOpen);
-  const triggerRefs = useMemo(() => [triggerRef, moveTriggerRef], [moveTriggerRef, triggerRef]);
-  const menuRefs = useMemo(() => [menuRef, moveMenuRef], [menuRef, moveMenuRef]);
-  usePortalMenuInteraction({ open: menuOpen || moveOpen, triggerRefs, menuRefs, focusMenuRef: moveOpen ? moveMenuRef : menuRef, onClose });
+  const { triggerRef, menuRef, style } = useAnchoredMenu(menuOpen || moveOpen);
+  const triggerRefs = useMemo(() => [triggerRef], [triggerRef]);
+  const menuRefs = useMemo(() => [menuRef], [menuRef]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+  const stableClose = useCallback(() => onCloseRef.current(), []);
+  usePortalMenuInteraction({ open: menuOpen || moveOpen, triggerRefs, menuRefs, focusMenuRef: menuRef, onClose: stableClose });
+  // Switching between the action list and the move-target step keeps focus
+  // inside the same menu; the first enabled item of the new step receives it.
+  const previousView = useRef({ menuOpen, moveOpen });
+  useEffect(() => {
+    const previous = previousView.current;
+    previousView.current = { menuOpen, moveOpen };
+    if (!menuOpen && !moveOpen) return;
+    if (previous.menuOpen === menuOpen && previous.moveOpen === moveOpen) return;
+    const frame = window.requestAnimationFrame(() => {
+      menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]:not([disabled])')?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [menuOpen, moveOpen, menuRef]);
   return <div className="subtask-actions">
     {canManage && <button
       className="ellipsis-button"
       aria-label={`Actions for ${safeTaskText(subtask.title, "subtask")}`}
       aria-haspopup="menu"
-      aria-expanded={menuOpen}
+      aria-expanded={menuOpen || moveOpen}
       disabled={busy}
       ref={(node) => { triggerRef.current = node; }}
       onClick={onMenuToggle}
     ><MoreHorizontal size={17} /></button>}
-    {canManage && menuOpen && renderViewportSurface(<div className="subtask-menu task-detail-menu anchored-menu" role="menu" style={style} ref={menuRef}>
-      {canToggle && <button role="menuitem" onClick={onToggle}>{subtask.completed ? <RotateCcw size={14} /> : <Check size={14} />} {subtask.completed ? "Reopen subtask" : "Mark subtask done"}</button>}
-      {canEdit && <button role="menuitem" onClick={onEdit}><Pencil size={14} /> Edit</button>}
-      {canMove && <button role="menuitem" aria-haspopup="menu" aria-expanded={moveOpen} ref={(node) => { moveTriggerRef.current = node; }} onClick={onMoveToggle}><MoveRight size={14} /> Move to <ChevronRight size={13} /></button>}
-      {canArchive && <button role="menuitem" onClick={onArchive}><Archive size={14} /> Archive <small>reversible</small></button>}
-      {canDelete && <button className="danger" role="menuitem" onClick={onDelete}><Trash2 size={14} /> Delete permanently</button>}
-    </div>)}
-    {canMove && moveOpen && renderViewportSurface(<div className="move-target-menu task-detail-move-menu anchored-menu" role="menu" aria-label="Move subtask to" style={moveStyle} ref={moveMenuRef}>
+    {canManage && moveOpen && canMove && renderViewportSurface(<div className="subtask-menu task-detail-menu task-detail-move-menu move-target-menu anchored-menu" role="menu" aria-label="Move subtask to" style={style} ref={menuRef}>
+      <button role="menuitem" className="move-target-back" onClick={onMoveToggle}><ChevronLeft size={14} /> Back to actions</button>
       <span>Move to task</span>
       {(moveTargets || []).length ? moveTargets.map((target) => <button role="menuitem" key={target.id} onClick={() => onMove(target)}>{safeTaskText(target.title, "Untitled task")}</button>) : <p>No other open tasks available.</p>}
+    </div>)}
+    {canManage && menuOpen && !moveOpen && renderViewportSurface(<div className="subtask-menu task-detail-menu anchored-menu" role="menu" style={style} ref={menuRef}>
+      {canToggle && <button role="menuitem" onClick={onToggle}>{subtask.completed ? <RotateCcw size={14} /> : <Check size={14} />} {subtask.completed ? "Reopen subtask" : "Mark subtask done"}</button>}
+      {canEdit && <button role="menuitem" onClick={onEdit}><Pencil size={14} /> Edit</button>}
+      {canMove && <button role="menuitem" aria-haspopup="menu" aria-expanded={moveOpen} onClick={onMoveToggle}><MoveRight size={14} /> Move to <ChevronRight size={13} /></button>}
+      {canArchive && <button role="menuitem" onClick={onArchive}><Archive size={14} /> Archive <small>reversible</small></button>}
+      {canDelete && <button className="danger" role="menuitem" onClick={onDelete}><Trash2 size={14} /> Delete permanently</button>}
     </div>)}
   </div>;
 }
@@ -570,12 +658,26 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   const description = safeTaskText(task.description, "");
   const completedSubtasks = subtasks.filter((subtask) => subtask.completed === true).length;
   const visibleSubtasks = hideCompleted ? subtasks.filter(item => !item.completed) : subtasks;
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    // Open on the sheet itself so assistive tech announces the task title and
+    // the header menu never starts with a focus ring before keyboard use.
+    const active = document.activeElement;
+    if (!dialogRef.current || (active instanceof Node && dialogRef.current.contains(active))) return;
+    dialogRef.current.focus({ preventScroll: true });
+  }, []);
   return <AppWideSidePanel className="task-detail-layer" closeLabel="Close task details" onClose={onClose} busy={busy}>
-    <section className="task-modal task-detail-modal work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
-      <header><p className="task-detail-location">{location}</p><div className="task-detail-header-actions">
-        {!readOnly && !loading && <TaskDetailLifecycleMenu task={task} currentDate={currentDate} busy={busy} initialOpen={initialMenu === "actions"} onArchive={() => onArchive?.()} onDelete={() => onDelete?.()} />}
-        <button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button>
-      </div></header>
+    <section ref={dialogRef} tabIndex={-1} className="task-modal task-detail-modal work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
+      <header>
+        <div className="task-detail-masthead">
+          <span className="task-detail-barcode" aria-hidden="true" />
+          <p className="task-detail-location">{location || "Task"}</p>
+        </div>
+        <div className="task-detail-header-actions">
+          {!readOnly && !loading && <TaskDetailLifecycleMenu task={task} currentDate={currentDate} busy={busy} initialOpen={initialMenu === "actions"} onArchive={() => onArchive?.()} onDelete={() => onDelete?.()} />}
+          <button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button>
+        </div>
+      </header>
       <div className="task-modal-body">
         {loading ? <><h2 className="task-detail-title" id="task-detail-title">{title}</h2><TaskDetailSkeleton /></> : <>
           {readOnly && <div className="task-readonly-banner" role="note"><strong>Historical view</strong><span>Read-only record. Make changes from the current day in Tasks.</span></div>}
@@ -590,7 +692,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
                 {hideCompleted ? "Show completed" : "Hide completed"}
               </button>}
             </header>
-            {subtasks.length > 0 && <progress aria-label="Subtasks completed" value={completedSubtasks} max={subtasks.length} />}
+            {subtasks.length > 0 && <div className="paper-subtask-progress" style={{ "--subtask-count": subtasks.length } as CSSProperties}><progress aria-label="Subtasks completed" value={completedSubtasks} max={subtasks.length} /><i aria-hidden="true" /></div>}
             {subtasks.length > 0 && !visibleSubtasks.length && <p role="status" className="empty-subtasks">All subtasks are done.</p>}
             {sync?.error && String(task.provider ?? "") !== "local" && <p className="subtask-sync-warning" role="status">Couldn’t refresh subtasks. Showing the last records.</p>}
             {subtasks.length ? <div className="subtask-list">{visibleSubtasks.map((subtask) => {
@@ -646,16 +748,50 @@ export function TaskRemovalConfirmation({ mode, scope, title, subtaskCount, busy
 
 /** The editor body, kept separate from the dialog chrome so the exact
  *  input-to-callback wiring the modal renders can be exercised without a DOM. */
+const DUE_MONTHS_SHORT = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+function DateLeaf({ value }: { value: string }) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (match) {
+    const year = Number(match[1]);
+    const month = Number(match[2]) - 1;
+    const day = Number(match[3]);
+    const date = new Date(Date.UTC(year, month, day, 12));
+    if (date.getUTCFullYear() === year && date.getUTCMonth() === month && date.getUTCDate() === day) {
+      const weekday = new Intl.DateTimeFormat("en-US", { timeZone: "UTC", weekday: "long" }).format(date);
+      return <span className="due-leaf">
+        <span className="due-leaf-band"><span>{DUE_MONTHS_SHORT[month]} {year}</span><span>{weekday}</span></span>
+        <span className="due-leaf-body"><span className="due-leaf-day">{day}</span><span className="due-leaf-hint">Change date</span></span>
+      </span>;
+    }
+  }
+  return <span className="due-leaf is-empty">
+    <span className="due-leaf-empty-icon" aria-hidden="true"><CalendarDays size={22} /></span>
+    <span className="due-leaf-empty-copy"><b>No due date</b><em>Optional · choose a day</em></span>
+  </span>;
+}
+
 export function TaskEditModalForm({ title, description, dueDate = "", busy, onTitle, onDescription, onDueDate }: {
   kind: "task" | "subtask"; title: string; description: string; dueDate?: string; busy: boolean;
   onTitle: (value: string) => void; onDescription: (value: string) => void; onDueDate?: (value: string) => void;
 }) {
   return <>
-    <label><span>Title</span><input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} /></label>
-    <label><span>Description</span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} /></label>
+    <div className="docket-main">
+      <label className="docket-field docket-title-field"><span className="docket-label">Outcome</span><input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} /></label>
+      <label className="docket-field docket-notes-field"><span className="docket-label">Notes</span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} /></label>
+    </div>
     {/* An emptied field means "no due date"; the caller turns "" into an explicit
         null instead of guessing a replacement. */}
-    {onDueDate && <label className="task-edit-due"><span>Due</span><input type="date" value={dueDate} disabled={busy} onChange={(event) => onDueDate(event.target.value)} /></label>}
+    {onDueDate && <aside className="docket-side" aria-label="Schedule">
+      <div className="task-edit-due docket-schedule">
+        <div className="docket-schedule-head">
+          <span className="docket-label">Due date</span>
+          {dueDate ? <button type="button" className="due-clear" disabled={busy} onClick={() => onDueDate("")}>Clear</button> : null}
+        </div>
+        <PaperDatePicker value={dueDate} onChange={onDueDate} label="Due date" placeholder="No due date" clearable clearLabel="Clear due date" disabled={busy} triggerClassName="task-edit-date-trigger" triggerContent={<DateLeaf value={dueDate} />} />
+        <small className="docket-note">Open work reads as overdue after this date.</small>
+      </div>
+    </aside>}
   </>;
 }
 
@@ -665,13 +801,56 @@ export function TaskEditModal({ kind, title, description, dueDate = "", busy, on
   onClose: () => void; onSubmit: () => void;
 }) {
   const dialogRef = useRef<HTMLElement | null>(null);
+  const [confirmDiscard, setConfirmDiscard] = useState(false);
+  const initial = useRef({ title, description, dueDate });
+  const dirty = title !== initial.current.title || description !== initial.current.description || dueDate !== initial.current.dueDate;
+  const requestClose = useCallback(() => {
+    if (busy) return;
+    if (dirty) { setConfirmDiscard(true); return; }
+    onClose();
+  }, [busy, dirty, onClose]);
+  useEffect(() => {
+    if (!dirty) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || document.querySelector(".paper-datepicker")) return;
+      event.preventDefault();
+      event.stopPropagation();
+      if (confirmDiscard) setConfirmDiscard(false);
+      else requestClose();
+    };
+    document.addEventListener("keydown", onKey, true);
+    return () => document.removeEventListener("keydown", onKey, true);
+  }, [confirmDiscard, dirty, requestClose]);
   useDialogFocus(dialogRef);
-  return renderViewportSurface(<div className="task-modal-backdrop"><section ref={dialogRef} className="task-modal" role="dialog" aria-modal="true" aria-labelledby="edit-task-title">
-    <header><h2 id="edit-task-title">Edit {kind}</h2><button aria-label="Close editor" disabled={busy} onClick={onClose}><X size={18} /></button></header>
-    <div className="task-modal-body">
+  return renderViewportSurface(<div className="task-modal-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) requestClose(); }}><section ref={dialogRef} className={`task-modal task-edit-modal docket-modal${kind === "subtask" || !onDueDate ? " is-single" : ""}`} role="dialog" aria-modal="true" aria-labelledby="edit-task-title" onKeyDown={(event) => {
+    if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
+    const target = event.target as HTMLElement;
+    if (target.tagName !== "INPUT") return;
+    if (busy || !title.trim()) return;
+    event.preventDefault();
+    onSubmit();
+  }}>
+    <header className="docket-head">
+      <div className="docket-title">
+        <span className="docket-stamp" aria-hidden="true"><Pencil size={18} strokeWidth={2.2} /></span>
+        <h2 id="edit-task-title">Edit {kind}</h2>
+      </div>
+      <div className="docket-head-actions">
+        <span className="docket-barcode" aria-hidden="true" />
+        <button type="button" aria-label="Close editor" disabled={busy} onClick={requestClose}><X size={18} /></button>
+      </div>
+    </header>
+    <div className="task-modal-body docket-body">
       <TaskEditModalForm kind={kind} title={title} description={description} dueDate={dueDate} busy={busy} onTitle={onTitle} onDescription={onDescription} onDueDate={onDueDate} />
     </div>
-    <footer><button disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy || !title.trim()} onClick={onSubmit}>Save changes</button></footer>
+    <footer>{confirmDiscard ? <>
+      <span className="task-discard-note" role="status">Discard unsaved changes?</span>
+      <button type="button" disabled={busy} onClick={() => setConfirmDiscard(false)}>Keep editing</button>
+      <button type="button" className="primary is-discard" disabled={busy} onClick={onClose}>Discard changes</button>
+    </> : <>
+      <button type="button" disabled={busy} onClick={requestClose}>Cancel</button>
+      <button type="button" className="primary" disabled={busy || !title.trim()} onClick={onSubmit}>Save changes</button>
+    </>}</footer>
   </section></div>);
 }
 
