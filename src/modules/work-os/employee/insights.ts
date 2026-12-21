@@ -219,7 +219,7 @@ export function heatmapColumns(cells: HeatmapCell[]): HeatmapColumn[] {
   });
 }
 
-export type FlowKey = "completed" | "progressed" | "deferred" | "carried" | "unplanned";
+export type FlowKey = "completed" | "progressed" | "deferred" | "unplanned";
 
 export interface FlowSlice {
   key: FlowKey;
@@ -231,10 +231,11 @@ const FLOW_LABELS: Record<FlowKey, string> = {
   completed: "Tasks completed",
   progressed: "Progress updates",
   deferred: "Deferred",
-  carried: "Carried over",
   unplanned: "Unplanned",
 };
 
+/** Range totals only. Carry-over is a closing snapshot, so summing it by day
+ * would count one open task again every day it stayed open. */
 export function flowBreakdown(days: InsightDay[]): FlowSlice[] {
   const pick = (key: FlowKey, read: (day: InsightDay) => number) => ({
     key,
@@ -245,7 +246,6 @@ export function flowBreakdown(days: InsightDay[]): FlowSlice[] {
     pick("completed", (day) => Number(day.tasksCompleted ?? 0)),
     pick("progressed", (day) => Number(day.progressed ?? 0)),
     pick("deferred", (day) => Number(day.deferred ?? 0)),
-    pick("carried", (day) => Number(day.carried ?? day.carryOver ?? 0)),
     pick("unplanned", (day) => Number(day.unplanned ?? 0)),
   ];
 }

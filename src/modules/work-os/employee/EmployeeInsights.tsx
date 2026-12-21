@@ -33,13 +33,11 @@ const RANGES: Array<{ id: Range; label: string }> = [
 ];
 
 /* Calm composition colors: completed stays the deepest signal, context keeps
- * the cool observation tone, and nothing here is danger red. The carried hue
- * comes from the theme-aware chart family so it reads on both grounds. */
+ * the cool observation tone, and nothing here is danger red. */
 const FLOW_COLORS: Record<string, string> = {
   completed: "var(--accent-deep)",
   progressed: "var(--status-observed)",
   deferred: "var(--status-warn)",
-  carried: "var(--chart-5)",
   unplanned: "var(--text-tertiary)",
 };
 
@@ -313,7 +311,7 @@ export default function EmployeeInsights() {
               <header className={styles.sectionHead}>
                 <div>
                   <h2 id="insights-mix-title">Record mix</h2>
-                  <p className={styles.sectionMeta}>How this range&apos;s recorded items split — a composition, not a sequence.</p>
+                  <p className={styles.sectionMeta}>How this range&apos;s recorded items split — a composition, not a sequence. Carry-over is listed under Needs attention.</p>
                 </div>
               </header>
               <div className={styles.mix}>

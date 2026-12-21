@@ -169,7 +169,8 @@ test("insight series and flow breakdown stay exact", () => {
   assert.equal(series[0].observedMinutes, 240);
   assert.equal(series[0].completionPercent, 50);
   const flow = flowBreakdown(days);
-  assert.deepEqual(flow.map((slice) => slice.value), [6, 3, 1, 3, 1]);
+  // Carry-over is a snapshot of each day's close, so adding days would count one task repeatedly.
+  assert.deepEqual(flow.map((slice) => [slice.key, slice.value]), [["completed", 6], ["progressed", 3], ["deferred", 1], ["unplanned", 1]]);
 });
 
 test("insight series leaves weekend calendar days out of the chart", () => {

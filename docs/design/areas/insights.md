@@ -24,7 +24,8 @@ only on the Insights workspace, the dev preview shell and the Insights portal
 layer. Do not leak these rules into other pages. The web workspace keeps its
 own employee Insights presentation, but its plan figures use the same
 `insightPlanTotals(days)` rule as the companion, so the page, the companion and
-the shared written summary report one number. Admin Insights is unchanged.
+the shared written summary report one number. Its Record mix leaves out
+carry-over for the same reason as the companion's. Admin Insights is unchanged.
 
 ### Composition
 
