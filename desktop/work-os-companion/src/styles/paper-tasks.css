@@ -1837,7 +1837,6 @@ body.paper-tasks-open .completion-evidence-field textarea {
 }
 body.paper-tasks-open .completion-evidence-field textarea::placeholder { color: var(--pt-muted); }
 body.paper-tasks-open .completion-evidence-field textarea:focus { outline: none; border-color: var(--pt-rule-strong); background: var(--pt-raised); box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-ink) 11%, transparent); }
-body.paper-tasks-open .completion-evidence-provenance { margin: 0; padding-top: 11px; border-top: 1px solid var(--pt-rule); color: var(--pt-muted); font: 450 calc(11.5px * var(--text-scale, 1))/1.5 var(--pt-face); }
 body.paper-tasks-open .completion-evidence-saved {
   display: grid;
   grid-template-columns: 38px minmax(0, 1fr);

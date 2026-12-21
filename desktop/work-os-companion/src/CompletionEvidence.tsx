@@ -243,7 +243,6 @@ export function TaskEvidenceDialog({
             <textarea id={`${titleId}-note`} rows={3} maxLength={COMPLETION_EVIDENCE_MAX_NOTE} value={note} disabled={saving} placeholder="What does this file show?" onChange={(event) => { setNote(event.target.value); if (error && phase === "failed") { setError(null); setPhase("idle"); } }} />
             <small>{note.length}/{COMPLETION_EVIDENCE_MAX_NOTE}</small>
           </div>
-          <p className="completion-evidence-provenance">Saved as employee-attached evidence. It is not a provider confirmation, and it never proves more than the file you chose.</p>
         </> : null}
 
         {error || phase === "evidence_saved" ? <p className="completion-evidence-error" role="alert">{phase === "evidence_saved" ? completionFailureReason(error) : error}</p> : null}
