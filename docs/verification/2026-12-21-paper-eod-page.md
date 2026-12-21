@@ -129,3 +129,24 @@ study remains available only in development fixtures at
   repeated report sections show every line, and feedback from before a
   resubmission is labelled as earlier.
 - Desk, review, submitted, approved and legacy captures were retaken.
+
+## Polish pass
+
+- The report states its date once, and Full recorded day no longer repeats the
+  whole report. One-off work across many projects reads as one list.
+- A summary with no recorded source is credited to its author, not to Otto.
+- The archive reloads when opened after an autosave
+  (`eodReportsFreshness.test.ts`); saving alone does not refetch it.
+- Capitalised 9–11px labels are now sentence case at 11px or larger. Every
+  control measured in the desk, archive, submitted, approved and legacy views is
+  at least 40px high and text meets 4.5:1 contrast in light and dark, and a disabled `Refine draft` is readable.
+- At 390px the title and header buttons share a row, so the sheet starts at
+  176px and the report at 409px (previously 198px and 468px).
+- Unused rules were removed from `eod-letter.css`, and rules used only by the
+  development Letter study moved to `eod-letter-study.css`. Computed styles
+  matched before and after the split in all 36 screen, width and theme
+  combinations checked.
+- Companion Vitest: 2,540 of 2,541 passed; the other, an admin task-list test
+  this branch does not touch, timed out at 5 s on a busy machine and passed
+  alone. Root EOD tests 130/130, both typechecks and the companion build passed.
+- Captures were retaken wherever the screen changed.
