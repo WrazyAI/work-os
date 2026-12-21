@@ -32,13 +32,14 @@ All existing queries, mutations, permissions, capability gates, pending/retry st
 - The production shell was exercised through the built-in offline playground (`?offline`, local fixtures, no backend calls): navigation from My Day to Tasks, scoped styling, live focus/queue counts, creating a task and completing from the queue with automatic advancement. Live employee records were not mutated.
 - The offline fixture lacks server capability payloads for its seed tasks; edit/lifecycle controls there correctly render only through the capability seam, so those flows were verified in capability-bearing preview fixtures and render/interaction tests.
 - TestSprite authentication was checked separately and is blocked by an invalid or revoked API key; no setup/reset was attempted.
+- CodeQL's pre-existing selected-file preview alert was resolved on this branch by reading the chosen image into a fresh local Blob before creating its object URL, and CodeQL no longer fails the PR.
 - CodeRabbit reviewed the completed batch. Its finder-in-dialog calendar and Escape dirty-dialog questions were verified working in Chromium and tests (both calendars render inside the native dialog and select non-preset dates; Escape keeps the dialog open and shows discard confirmation; `defaultPrevented` is respected); the valid findings were fixed and covered: 40px touch targets, repeated dirty-close confirmation, dark notification-action contrast, Escape `defaultPrevented` coordination, and complete reduced-motion overrides (closing backdrop, focus plan disclosures, pressed-control transforms).
 
 ## Automated verification
 
 - Companion `tsc --noEmit` and production build passed; `dist/assets` contains the bundled `InterVariable` woff2 referenced by `TrailInter`.
-- Companion Vitest: 303 files / 2,487 tests passed (focused production suites: 7 files / 53 tests).
+- Companion Vitest: 303 files / 2,487 tests passed (focused production suites: 7 files / 53 tests; final full run hit the known time-sensitive `adminTaskPagination` timeout once, which passed alone in 3.1s, and an earlier full run passed all 2,487).
 - Root `npm run work-os:typecheck` passed.
 - Companion/desktop contract files: 9 files / 45 tests passed.
-- Full `npm run work-os:test`: 1,870 tests, 1,854 passed, 16 opt-in PostgreSQL skipped, 0 failed.
+- Full `npm run work-os:test` final run: 1,876 tests, 1,860 passed, 16 opt-in PostgreSQL skipped, 0 failed.
 
