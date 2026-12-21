@@ -1074,11 +1074,5 @@
     }
   ],
   "emergency": null,
-  "operatorOverride": {
-    "version": "0.5.72",
-    "updateId": "companion-domain-wrazyhq-migration",
-    "approvedBy": "operator",
-    "reason": "Operator requested a post-migration companion update so installed 0.5.71 can fetch a signed update through the old host and the updated build uses app.wrazyhq.com before the old domain is retired.",
-    "approvedAt": "2026-12-18"
-  }
+  "operatorOverride": null
 }

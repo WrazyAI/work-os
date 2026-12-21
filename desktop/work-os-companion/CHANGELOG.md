@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.73 — 2026-12-21
+
 - Tasks now has the Paper Trail look: a printed task ledger, an Up next queue ticket, a daily focus card, and matching search and task panels.
 - Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
 - The opening cards now start moving once the window is on screen, instead of playing before you can see them.
