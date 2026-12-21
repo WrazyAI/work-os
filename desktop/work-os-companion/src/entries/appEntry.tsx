@@ -20,6 +20,7 @@ const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"))
 const TasksPreview = lazy(() => import("../TasksPreview"));
 const TaskDesignGallery = lazy(() => import("../TaskDesignGallery"));
 const TodayPreview = lazy(() => import("../TodayPreview"));
+const RailPreview = lazy(() => import("../RailPreview"));
 const PlanningPreview = lazy(() => import("../PlanningPreview"));
 const LoadingPreview = lazy(() => import("../LoadingPreview"));
 const SkeletonsPreview = lazy(() => import("../SkeletonsPreview"));
@@ -59,7 +60,8 @@ import "../styles/my-day.css";
  * separate entry avoids loading it. */
 export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
-  const Root = import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
+  const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
+    : import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
     : import.meta.env.DEV && params.has("preview-onboarding") ? OnboardingPreview
     : import.meta.env.DEV && params.has("preview-avatar") ? AvatarPreview
     : import.meta.env.DEV && params.has("preview-chat") ? ChatPreview
