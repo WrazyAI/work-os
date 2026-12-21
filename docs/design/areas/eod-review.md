@@ -106,6 +106,8 @@ structured report contract and API as the web composer.
   failure keeps the dialog open and retries the same key, and queued submissions
   keep their honest on-device receipt. After a save conflict, Reload report
   keeps the employee's text in its own notice until they restore or dismiss it.
+  The sheet is read-only until that reload finishes, so an early edit cannot
+  save over the newer report.
 - **Returned and historical states.** Manager feedback appears above the draft
   with the reviewed time, and the sheet reads `Returned` until it is resubmitted,
   even after a rebuild. A note from before a resubmission reads `Earlier
