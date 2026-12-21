@@ -182,7 +182,7 @@ const structuredMarkdown = [
   "- Choose a walking route — Personal task",
 ].join("\n");
 
-const stateList = new Set(["letter", "blank", "returned", "summary-error", "submitted", "approved", "legacy", "submitted-legacy", "archive", "archive-empty", "archive-loading", "archive-error", "archive-waiting", "loading", "waiting", "gate", "shift-open", "queued"]);
+const stateList = new Set(["letter", "blank", "returned", "summary-error", "save-conflict", "submit-error", "submitted", "approved", "legacy", "submitted-legacy", "archive", "archive-empty", "archive-loading", "archive-error", "archive-waiting", "loading", "waiting", "gate", "shift-open", "queued"]);
 
 export function isEodLetterPreview(value: string | null) {
   return value !== null && stateList.has(value);
@@ -197,6 +197,8 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
   const [selectedReport, setSelectedReport] = useState<EodReportHistoryRow | null>(null);
   const [showDelete, setShowDelete] = useState(false);
   const failSummary = useRef(state === "summary-error");
+  const failSaveOnce = useRef(state === "save-conflict");
+  const failSubmitOnce = useRef(state === "submit-error");
   const previewRoot = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -210,20 +212,52 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
   useEffect(() => {
     if (!guide) return;
     const timers: number[] = [];
+    const intervals: number[] = [];
     const click = (selector: string) => previewRoot.current?.querySelector<HTMLButtonElement>(selector)?.click();
     if (guide === "suggestions") timers.push(window.setTimeout(() => click(".eod-letter-suggest-toggle"), 80));
     if (guide === "evidence") timers.push(window.setTimeout(() => click(".eod-letter-record-row"), 80));
     if (guide === "loom") timers.push(window.setTimeout(() => click(".eod-letter-record-row.is-loom"), 80));
     if (guide === "delete") timers.push(window.setTimeout(() => click(".eod-letter-delete"), 80));
-    if (guide === "review") {
-      timers.push(window.setTimeout(() => click(".eod-letter-cta"), 80));
-      timers.push(window.setTimeout(() => click(".eod-letter-summary-actions button"), 180));
+    if (guide === "review") timers.push(window.setTimeout(() => click(".eod-letter-cta"), 80));
+    if (guide === "save-error") {
+      timers.push(window.setTimeout(() => {
+        const field = previewRoot.current?.querySelector<HTMLTextAreaElement>('textarea[aria-label="Completed line 1"]');
+        if (!field) return;
+        const setter = Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set;
+        setter?.call(field, `${field.value} — revised`.trim());
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      }, 120));
     }
-    if (guide === "confirm") {
+    const openConfirmWhenReady = (submitAfter: boolean) => {
       timers.push(window.setTimeout(() => click(".eod-letter-cta"), 80));
-      timers.push(window.setTimeout(() => click(".eod-letter-cta"), 500));
-    }
-    return () => timers.forEach((timer) => window.clearTimeout(timer));
+      let clicked = false;
+      const poll = window.setInterval(() => {
+        if (clicked) return;
+        const root = previewRoot.current;
+        if (root?.querySelector(".eod-letter")?.getAttribute("data-view") !== "review") return;
+        const cta = root.querySelector<HTMLButtonElement>(".eod-letter-cta");
+        if (!cta || cta.disabled) return;
+        clicked = true;
+        cta.click();
+        window.clearInterval(poll);
+        if (submitAfter) {
+          const sendPoll = window.setInterval(() => {
+            const send = [...(root?.querySelectorAll<HTMLButtonElement>(".eod-letter-dialog button") ?? [])].find((button) => button.textContent?.includes("Send report"));
+            if (!send || send.disabled) return;
+            window.clearInterval(sendPoll);
+            send.click();
+          }, 60);
+          intervals.push(sendPoll);
+        }
+      }, 80);
+      intervals.push(poll);
+    };
+    if (guide === "confirm") openConfirmWhenReady(false);
+    if (guide === "submit-error") openConfirmWhenReady(true);
+    return () => {
+      timers.forEach((timer) => window.clearTimeout(timer));
+      intervals.forEach((timer) => window.clearInterval(timer));
+    };
   }, [guide]);
 
   const date = TODAY;
@@ -380,7 +414,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
     return shell(<EodLetterArchive
       todayDate={date}
       selectedDate={archiveSelectedDate}
-      todayReportStatus="pending_review"
+      todayReportStatus={viewState === "archive-waiting" ? null : "pending_review"}
       history={history}
       historyLoading={viewState === "archive-loading"}
       historyError={viewState === "archive-error"}
@@ -452,6 +486,10 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
     </details>}
     onSave={async () => {
       await new Promise((resolve) => window.setTimeout(resolve, 240));
+      if (failSaveOnce.current) {
+        failSaveOnce.current = false;
+        throw Object.assign(new Error("The report changed while it was being saved. Reload it before editing again."), { status: 409 });
+      }
       return "saved";
     }}
     onWriteSummary={async (input: EodCompositionInput, onChunk, signal) => {
@@ -473,6 +511,10 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
     }}
     onSubmit={async (input) => {
       await new Promise((resolve) => window.setTimeout(resolve, 420));
+      if (failSubmitOnce.current) {
+        failSubmitOnce.current = false;
+        throw new Error("The report could not be submitted. Check your connection and try again.");
+      }
       const nextStructured = normalizeEodStructuredReport({ ...structured, ...input });
       setSubmittedStructured(nextStructured);
       setSelectedReport(null);

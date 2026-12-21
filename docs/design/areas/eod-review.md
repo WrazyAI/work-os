@@ -14,7 +14,7 @@
 - Changing administration EOD review: [Administration EOD review](../admin/eod-review.md).
 - Changing the manager Team review console: [Manager role routing](web-workspace.md#manager-team-review).
 
-**Implementation starting points:** [EmployeeEodComposer.tsx](../../../src/modules/work-os/employee/EmployeeEodComposer.tsx), [eod-structured-view.tsx](../../../src/modules/work-os/eod-structured-view.tsx), [work-os-eod-structured.ts](../../../src/lib/work-os-eod-structured.ts), [work-os-eod-schedule.ts](../../../src/lib/work-os-eod-schedule.ts), [EodReportDocument.tsx](../../../desktop/work-os-companion/src/EodReportDocument.tsx), [EmployeeReview.tsx](../../../src/modules/work-os/employee/EmployeeReview.tsx), [work-os-eod-shift-gate.ts](../../../src/lib/work-os-eod-shift-gate.ts).
+**Implementation starting points:** [EmployeeEodComposer.tsx](../../../src/modules/work-os/employee/EmployeeEodComposer.tsx), [eod-structured-view.tsx](../../../src/modules/work-os/eod-structured-view.tsx), [work-os-eod-structured.ts](../../../src/lib/work-os-eod-structured.ts), [work-os-eod-schedule.ts](../../../src/lib/work-os-eod-schedule.ts), [EodLetterComposer.tsx](../../../desktop/work-os-companion/src/EodLetterComposer.tsx), [EodLetterArchive.tsx](../../../desktop/work-os-companion/src/EodLetterArchive.tsx), [EodLetterReadingView.tsx](../../../desktop/work-os-companion/src/EodLetterReadingView.tsx), [EodReviewView.tsx](../../../desktop/work-os-companion/src/app/views/EodReviewView.tsx), [EodReportDocument.tsx](../../../desktop/work-os-companion/src/EodReportDocument.tsx), [eod-letter.css](../../../desktop/work-os-companion/src/styles/eod-letter.css), [EmployeeReview.tsx](../../../src/modules/work-os/employee/EmployeeReview.tsx), [work-os-eod-shift-gate.ts](../../../src/lib/work-os-eod-shift-gate.ts).
 
 ## The structured web composer
 
@@ -70,34 +70,66 @@ three short sections the employee signs their name to.
   that markdown; the structured payload is the source for the web composer and
   the admin brief.
 
-## The companion guided wrap-up
+## The companion Letter wrap-up
 
-- **One question at a time.** A compact rail shows which of Completed, In progress,
-  and Next contain an entry. Employees can move between sections and go straight
-  to Review when all three have a line. Suggestions are collapsed by default;
-  opening them shows readable, wrapping entries from the section's source.
-- **Review writes the summary.** Entering Review starts the existing summary
-  stream if the summary is missing or out of date. Current summaries are reused.
-  The employee can read their entries and browse evidence while Otto writes.
-  A failure keeps the draft and offers a retry. Only `Submit for review` sends
-  the report, once the summary matches the current entries.
-- **Evidence opens from the right.** The launcher sits at the bottom of the
-  desktop rail and names the recorded sources it holds; the optional Loom
-  editor never inflates that count. The drawer is anchored to the viewport and
-  uses keyboard-switchable source pills with provider marks. Recorded items and
-  screenshot access remain read-only and unchanged; the Loom link stays
-  distinct from recorded evidence. Escape closes the topmost preview or the
-  drawer and restores focus.
-- **Loom has a direct entry from the draft.** When Loom is enabled,
-  `Attach Loom` (or `Manage Loom`) opens the same drawer directly on Loom.
-  Focus lands on the link field or the existing attachment and returns to the
-  same launcher when the drawer closes.
-- **The footer holds the decision.** Save state and the single forward action
-  stay sticky in the report card. At the small class the footer clears the
-  bottom navigation bar.
-- **Editing pauses during generation and submission.** Lines, rebuild, delete
-  and Loom changes wait for the in-flight action. Draft autosave, failure
-  recovery, and the queued and submitted outcomes keep their existing meaning.
+The desktop companion renders the employee's EOD as the Letter stationery in
+`EodLetterComposer`, scoped under `.paper-eod` and `eod-letter.css`. It is the
+same structured report contract and API as the web composer, with a distinct
+document personality within Paper Trail.
+
+- **One report sheet.** Completed, In progress and Next are numbered 01–03 on
+  one warm-paper sheet with the airmail stripe, a custom vector postage stamp,
+  the employee's actual workday date, the authenticated author and the manager
+  recipient. Lines are refined auto-growing fields; Enter adds the next line,
+  Shift+Enter keeps a newline, and removing a line returns focus to its
+  neighbour. The earlier guided study remains available only in development
+  fixtures (`?preview-eod=structured`) as the before reference.
+- **Suggestions stay optional.** Each section opens a lightweight document
+  panel from its Suggestions control, showing only the server-owned source
+  label and reviewable lines. Added suggestions are consumed, duplicate lines
+  are rejected, and accepting one adds an ordinary editable line. An empty
+  source disables the control with an explanatory label.
+- **Report status and the day record.** The lime ticket carries the three-part
+  completion indicator, `n of 3 sections filled`, stale-summary feedback, and
+  the single forward action. The day record beside it is derived from the real
+  evidence snapshot: merged sources, exact record counts and honest labels
+  (`Tasks completed` only when every task item is a completion, `Recaps` only
+  for recap items). Every row opens the read-only Evidence drawer on that
+  source; Loom is offered only when the workspace enables it and is not counted
+  as recorded evidence. Rebuild, delete (through the shared confirmation
+  dialog) and All EODs live beneath the record.
+- **Evidence and Loom.** The right-hand drawer keeps provider marks,
+  keyboard-switchable tabs, recorded-item links, screenshot samples and the
+  lightbox. The optional Loom form validates `loom.com/share` links, persists
+  the attachment, and stays separate from recorded evidence. The evidence
+  snapshot remains read-only and bounded by the server.
+- **Finished review, then delivery.** `Review report` validates all three
+  sections, focuses the missing field when incomplete, and moves the same
+  sheet into a finished, read-only review document. Missing or stale summaries
+  start the existing streaming summary; the employee may cancel it, edit the
+  result (which becomes `Written by you`), regenerate with confirmation before
+  replacing an edit, or retry a failure. Nothing is sent until the Letter
+  confirmation dialog's `Send report`; a failed attempt keeps the dialog open
+  and retries with the same idempotency key, and the submitted state appears
+  only after the server responds. Queued submissions keep their honest
+  on-device receipt.
+- **Correspondence archive and filed reading.** `EodLetterArchive` is the
+  landing/All EODs view: today's ticket, a clean `EodDateJump` calendar for any
+  past workday, paged report history from the self-scoped
+  `GET /api/work-os/me/eod/reports` projection, and earlier outstanding days.
+  Drafts and returned reports open the editor; submitted and approved reports
+  open `EodLetterReadingView` as a finished Letter document with the summary,
+  numbered work update, Loom attachment, collapsed source-grouped evidence,
+  the full recorded day disclosure and manager notes/review dates. Returned
+  reports surface manager feedback above the editable letter and resubmit
+  through the same flow. Legacy markdown reports keep their raw/preview,
+  annotation, refinement, Loom-analysis and full-record paths, restyled inside
+  the Letter sheet.
+- **Scoped and responsive.** All styles live under `.paper-eod` so admin EOD
+  review keeps the shared `EodStructuredReadingView`. The sheet stacks below
+  the document at narrow widths, honors light/dark materials and text scale,
+  keeps the status ticket reachable on long reports without covering fields,
+  and removes nonessential motion under reduced motion.
 
 ## EOD drafts before clock-out, and deleting a draft
 

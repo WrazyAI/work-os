@@ -615,3 +615,24 @@ it("asks before replacing a summary the employee edited", async () => {
     host.remove();
   }
 });
+
+it("moves focus to a new line and to the neighbouring line after removal", async () => {
+  const { host, root } = render(vi.fn(async () => ({ source: "otto" as const })), vi.fn(async () => "saved" as const));
+  try {
+    await act(async () => root.render(
+      <EodLetterComposer reportId="r-1" reportDate="2026-09-14" authorName="Amara Okafor" structured={structured}
+        onSave={async () => "saved"} onWriteSummary={async () => ({ source: "otto" })} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
+    ));
+    const add = [...host.querySelectorAll<HTMLButtonElement>(".eod-letter-add")][0];
+    await act(async () => add?.click());
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Completed line 2");
+    await act(async () => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })); });
+    await act(async () => { (document.activeElement as HTMLTextAreaElement).value = "A new line"; document.activeElement?.dispatchEvent(new Event("input", { bubbles: true })); });
+    const remove = host.querySelector<HTMLButtonElement>('button[aria-label="Delete Completed line 2"]');
+    await act(async () => remove?.click());
+    expect(document.activeElement?.getAttribute("aria-label")).toBe("Completed line 1");
+  } finally {
+    await act(async () => root.unmount());
+    host.remove();
+  }
+});

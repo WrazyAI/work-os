@@ -265,7 +265,7 @@ export function EodDateJump({
         </button>
       </header>
       <div className="eod-date-jump-weekdays" aria-hidden>{WEEKDAYS.map((day) => <span key={day}>{day}</span>)}</div>
-      <div className="eod-date-jump-grid" role="grid">
+      <div className="eod-date-jump-grid" role="group">
         {monthGrid.map((cell, index) => {
           if (!cell) return <span key={`blank-${index}`} className="eod-date-jump-blank" aria-hidden />;
           const enabled = allowed(cell.iso);

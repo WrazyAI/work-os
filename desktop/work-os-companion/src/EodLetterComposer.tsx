@@ -255,6 +255,7 @@ export function EodLetterComposer({
   const busy = useRef(false);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const sheetHeading = useRef<HTMLHeadingElement>(null);
+  const summaryHeading = useRef<HTMLElement>(null);
   const entryFields = useRef<Record<FieldKey, Array<HTMLTextAreaElement | null>>>({ completed: [], inProgress: [], next: [] });
   const nextFocus = useRef<{ field: FieldKey; index: number } | null>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
@@ -475,6 +476,7 @@ export function EodLetterComposer({
     setStreamingText("");
     setSummaryError(null);
     setNotice({ tone: "info", text: "Summary generation stopped. Your draft is still here." });
+    window.requestAnimationFrame(() => summaryHeading.current?.focus({ preventScroll: true }));
   };
 
   const enterReview = () => {
@@ -821,7 +823,7 @@ export function EodLetterComposer({
 
               <section className="eod-letter-summary" aria-labelledby="eod-letter-summary-title">
                 <header className="eod-letter-summary-head">
-                  <strong id="eod-letter-summary-title">Summary</strong>
+                  <strong id="eod-letter-summary-title" ref={summaryHeading} tabIndex={-1}>Summary</strong>
                   {summary.trim() && !summaryPending ? <small>{summaryOwner}</small> : null}
                   <div className="eod-letter-summary-actions">
                     {summaryPending ? <button type="button" onClick={cancelSummary}>Cancel</button> : null}
@@ -900,6 +902,13 @@ export function EodLetterComposer({
                 </div>
                 {loomError ? <p id={loomErrorId} className="eod-guided-error" role="status">Use a loom.com share link.</p> : null}
               </form>}
+            </section>
+          ) : loomUrl ? (
+            <section className="eod-evidence-loom" aria-label="Attached Loom recording">
+              <p className="eod-evidence-note">Added by you · Read-only on this workspace</p>
+              <div className="eod-evidence-loom-row">
+                <a href={loomUrl} target="_blank" rel="noreferrer">Open attached Loom <ExternalLink size={14} aria-hidden /></a>
+              </div>
             </section>
           ) : null}
           renderTriggers={(openEvidence) => <aside className="eod-letter-aside" aria-label="Report status and day record">

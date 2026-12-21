@@ -3169,14 +3169,17 @@
   opacity: 1;
 }
 .paper-eod .eod-doc-section {
-  grid-template-columns: 150px minmax(0, 1fr);
+  grid-template-columns: 168px minmax(0, 1fr);
 }
 .paper-eod .eod-doc-label {
   padding-right: 18px;
 }
 .paper-eod .eod-doc-label h3 {
-  letter-spacing: .045em;
-  white-space: normal;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+.paper-eod .eod-doc-label > span {
+  flex: none;
 }
 
 .eod-letter-outstanding-row {
@@ -3319,5 +3322,53 @@
 @media (prefers-reduced-motion: reduce) {
   .paper-eod .delete-confirmation.is-draft {
     animation: none;
+  }
+}
+
+/* Keep the decision rail reachable on long documents without covering the
+   employee's writing. The footer flows below the summary. */
+.eod-letter-sheet-foot {
+  position: static;
+  margin-top: 8px;
+  padding: 14px 0 4px;
+  border-radius: 0;
+  background: transparent;
+}
+.eod-letter-ticket {
+  position: sticky;
+  top: 18px;
+}
+.eod-letter[data-view="review"] .eod-letter-record-foot .eod-letter-save {
+  display: none;
+}
+@media (max-width: 800px) {
+  .eod-letter-ticket {
+    position: static;
+  }
+}
+
+@media (max-width: 560px) {
+  .eod-letter-suggest-toggle,
+  .eod-letter-suggest-chip,
+  .eod-letter-sheet-foot button,
+  .eod-letter-summary-actions button,
+  .eod-letter-summary-retry,
+  .eod-letter-summary-confirm button {
+    min-height: 40px !important;
+  }
+  .eod-date-jump-nav {
+    width: 40px;
+    height: 40px;
+  }
+  .eod-date-jump-today {
+    min-height: 40px;
+    padding-inline: 12px;
+  }
+  .eod-letter-reading-source > summary,
+  .eod-letter-reading-fullrecord > summary {
+    min-height: 46px;
+  }
+  .eod-letter-summary-head > strong:focus {
+    outline: none;
   }
 }

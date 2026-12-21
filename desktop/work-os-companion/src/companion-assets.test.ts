@@ -293,7 +293,7 @@ describe("floating companion integration", () => {
   });
 
   it("names the EOD drafting action for what it does", () => {
-    const app = readMainAppSource();
+    const app = `${readMainAppSource()}\n${readFileSync(resolve(root, "src/EodLetterArchive.tsx"), "utf8")}`;
     expect(app).toContain('"Draft today’s EOD"');
     expect(app).not.toContain('"Drafts today’s EOD"');
     expect(app).not.toContain('"Create EOD draft"');
