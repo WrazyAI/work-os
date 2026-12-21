@@ -163,6 +163,14 @@ it("leads with the finished tasks by name and moves the counts below them", asyn
   expect(open).toHaveBeenCalledWith(current.references[1]);
 });
 
+it("does not point to linked records that are not there", async () => {
+  const panel = (current: InsightDay) => <DayRecordPanel day={current} days={[current]} onSelectDate={vi.fn()} onReference={vi.fn()} onCorrect={vi.fn()} onOpenDailyBreakdown={vi.fn()} onOpenAppTime={vi.fn()} />;
+  await act(async () => root.render(panel(day("2026-09-12", { tasksCompleted: 2, references: [] }))));
+  expect(host.textContent).toContain("Completed task names are not included in this day's record.");
+  await act(async () => root.render(panel(day("2026-09-12", { tasksCompleted: 1, references: [{ type: "task", id: "t", date: "2026-09-12", label: "Older server row", target: "task" }] }))));
+  expect(host.textContent).toContain("Task names are in the linked records below.");
+});
+
 it("shows days without a Worktivity record as not recorded", async () => {
   const days = [day("2026-09-10", { activityContext: 0, trackedMinutes: 0, topApps: [] }), day("2026-09-11", { activityContext: 1, trackedMinutes: 0, topApps: [] }), day("2026-09-12", { activityContext: 1 })];
   await act(async () => root.render(<AppTimePanel data={{ ...dataWith(days), freshness: { niftySyncedAt: null, worktivityObservedAt: "2026-09-12T17:00:00.000Z" } }} />));

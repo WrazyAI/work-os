@@ -2,6 +2,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { workOsOrganizationOwnerId, type WorkOsAccess } from "@/lib/work-os-api";
 import { addDaysIso as addDays } from "@/lib/work-os-dates";
 import { dateOnly } from "@/lib/work-os-internal";
+import { isTaskAssignedToPerson } from "@/lib/work-os-tasks";
 import { employeeContext, projectWorkspaceDay } from "@/lib/work-os-daily-workspace";
 import { employeeWorkspaceTasksForDay, loadEmployeeWorkspaceEvents, loadEmployeeWorkspaceTasks } from "@/lib/work-os-employee-task-selection";
 
@@ -337,11 +338,14 @@ export async function getPersonalInsightSummary(access: WorkOsAccess, throughVal
       daysWithCompletion: days.filter((day) => day.tasksCompleted > 0).length } };
 }
 
-/** Whether the person has any plan, session or check-in before a date. */
+/** Whether the person has any plan, session, check-in or recorded completion
+ * before a date. */
 async function hasRecordBefore(access: WorkOsAccess, date: string) {
-  const results = await Promise.all(["work_daily_plans", "work_sessions", "work_check_ins"].map((table) =>
-    db().from(table).select("id").eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
-      .lt("shift_date", date).limit(1)));
+  const rows = (table: string) => db().from(table).select("id").eq("organization_id", access.organizationId).eq("person_id", access.personId as string);
+  const results = await Promise.all([
+    ...["work_daily_plans", "work_sessions", "work_check_ins"].map((table) => rows(table).lt("shift_date", date).limit(1)),
+    rows("work_task_day_events").eq("event_type", "completed").lt("local_date", date).limit(1),
+  ]);
   for (const result of results) {
     if (result.error) throw new Error(`load Work OS insight history: ${result.error.message}`);
   }
@@ -468,6 +472,10 @@ export async function getPersonalInsights(access: WorkOsAccess, range: InsightRa
   // record is not, so it is left out instead of reading as a rise from zero.
   const recordedEarlier = previousDays.some((day) => day.tasksCompleted > 0)
     || [...plans.keys(), ...sessions.keys(), ...checkIns.keys(), ...evidence.keys()].some((date) => date < from)
+    // The person's own tasks load without a date limit, so a finished one that
+    // predates day events is already here.
+    || allTasks.some((task) => task.completed === true && task.completed_at && new Date(task.completed_at).toISOString().slice(0, 10) < windowFrom
+      && isTaskAssignedToPerson(task, personId, context.niftyMemberId))
     || await hasRecordBefore(access, windowFrom);
   const comparison = recordedEarlier
     ? { range, from: previous.from, through: previous.through, days: previousDays, totals: previousTotals }

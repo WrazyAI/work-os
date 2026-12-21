@@ -7,7 +7,7 @@ import { getPersonalInsights } from "../src/lib/work-os-insights";
 import { DayRecordPanel } from "../desktop/work-os-companion/src/InsightPressDialogs";
 import { comparablePeriod, dailyPlanProgress, insightComparisonRows, insightRangeSummary, insightTrackedMinutes, updateKindBreakdown } from "../desktop/work-os-companion/src/insights";
 import type { InsightsData } from "../desktop/work-os-companion/src/types";
-import { access, fixture, id, now, org, owner, person } from "./helpers/work-os-employee-insights-fixture.mts";
+import { access, fixture, id, now, org, other, owner, person } from "./helpers/work-os-employee-insights-fixture.mts";
 
 /* These tests push real server output through the companion's own helpers, so
  * hand-written UI fixtures cannot hide a disagreement between the two. */
@@ -123,6 +123,25 @@ test("a quiet earlier period still compares when older history exists", () => wi
   const data = await load();
   assert.equal(comparablePeriod(data)?.totals.tasksCompleted, 0);
   assert.equal(insightComparisonRows(data).find((row) => row.key === "tasksCompleted")?.deltaDisplay, "Up from 0");
+}));
+
+test("an older finished task counts as history on its own", async () => {
+  for (const source of ["recorded event", "completion time only"]) {
+    await withFixture(async (f) => {
+      await doneTask(f, 2, "This week");
+      await doneTask(f, 3, "Weeks ago", "2026-10-05");
+      if (source === "completion time only") await f.database.query("delete from work_task_day_events where task_id = $1", [id(3)]);
+      assert.equal(comparablePeriod(await load())?.totals.tasksCompleted, 0, source);
+    });
+  }
+});
+
+test("a colleague's older finished task is not this person's history", () => withFixture(async (f) => {
+  await doneTask(f, 2, "This week");
+  await doneTask(f, 3, "Theirs", "2026-10-05");
+  await f.database.query("update work_tasks set assignee_person_ids = array[$2::uuid] where id = $1", [id(3), other]);
+  await f.database.query("update work_task_day_events set person_id = $2 where task_id = $1", [id(3), other]);
+  assert.equal((await load()).comparison, undefined);
 }));
 
 test("work finished in the earlier period is enough to compare against", () => withFixture(async (f) => {

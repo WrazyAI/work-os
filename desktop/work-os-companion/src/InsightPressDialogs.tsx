@@ -164,7 +164,7 @@ export function DayRecordPanel({
           </ul>
         ) : null}
         {day.tasksCompleted <= 0 ? <p>No tasks completed.</p>
-          : !doneRefs.length ? <p>Task names are in the linked records below.</p>
+          : !doneRefs.length ? <p>{otherRefs.some((reference) => reference.type === "task") ? "Task names are in the linked records below." : "Completed task names are not included in this day's record."}</p>
           : unlistedDone > 0 ? <p>{unlistedDone} more completed {unlistedDone === 1 ? "task is" : "tasks are"} not listed here.</p> : null}
       </section>
 
