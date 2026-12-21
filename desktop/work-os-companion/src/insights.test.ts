@@ -1,6 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { consistencyChips, flowBreakdown, heatmapCells, heatmapColumns, insightChartData, insightRangeSummary, insightSeries, niceCeil, niceTicks, onTimeRate, periodDeltas, sharePercent, trendAxis, trendLineSegments, trendSummary, updateKindBreakdown } from "./insights";
-import type { DayData, InsightDay } from "./types";
+import {
+  comparablePeriod,
+  consistencyChips,
+  dailyPlanProgress,
+  flowBreakdown,
+  formatInsightDayHeading,
+  formatInsightDayShort,
+  formatInsightDuration,
+  formatInsightMetricComparison,
+  formatInsightMetricValue,
+  formatInsightPeriod,
+  heatmapCells,
+  heatmapColumns,
+  insightAppTime,
+  insightChartData,
+  insightComparisonRows,
+  insightMetricValue,
+  insightRangeLength,
+  insightRangeSummary,
+  insightSeries,
+  niceCeil,
+  niceTicks,
+  onTimeRate,
+  periodDeltas,
+  planStatusLabel,
+  sharePercent,
+  shiftInsightPeriod,
+  trendAxis,
+  trendLineSegments,
+  trendSummary,
+  updateKindBreakdown,
+} from "./insights";
+import type { DayData, InsightDay, InsightsData } from "./types";
 
 const baseDay: DayData = {
   at: "2026-08-18T19:30:00.000Z",
@@ -227,5 +258,168 @@ describe("insight chart builders", () => {
     const fallback = consistencyChips(null, [day({ goalSet: true, updates: 0 }), day({ goalSet: false, updates: 2 })]);
     expect(fallback.find((chip) => chip.key === "goal")?.value).toBe("1/2");
     expect(fallback.find((chip) => chip.key === "update")?.value).toBe("1/2");
+  });
+});
+
+function insightsData(overrides: Partial<InsightsData> = {}): InsightsData {
+  const current = [
+    day({ date: "2026-09-04", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 0, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-05", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 0, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-06", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 0, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-07", tasksCompleted: 5, observedSeconds: 24000, planned: 4, plannedCompleted: 4, updates: 3, carried: 1, overdue: 0, outputEvidence: 2, trackedMinutes: 180, updatesByKind: { progress: 2, starting: 0, completionClaim: 0, blocked: 1, priorityChange: 0, unplannedWork: 0 } }),
+    day({ date: "2026-09-08", tasksCompleted: 3, observedSeconds: 12000, planned: 4, plannedCompleted: 2, updates: 1, carried: 2, overdue: 1, outputEvidence: 1, trackedMinutes: 60, updatesByKind: { progress: 1, starting: 0, completionClaim: 0, blocked: 0, priorityChange: 0, unplannedWork: 0 } }),
+    day({ date: "2026-09-09", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 2, overdue: 1, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-10", tasksCompleted: 2, observedSeconds: 7200, planned: 3, plannedCompleted: 1, updates: 2, carried: 1, overdue: 0, outputEvidence: 0, trackedMinutes: 90, updatesByKind: { progress: 1, starting: 1, completionClaim: 0, blocked: 0, priorityChange: 0, unplannedWork: 0 } }),
+  ];
+  const previous = [
+    day({ date: "2026-08-31", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 0, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-01", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 0, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-02", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 0, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-03", tasksCompleted: 2, observedSeconds: 14400, planned: 3, plannedCompleted: 2, updates: 1, carried: 0, overdue: 0, outputEvidence: 1, trackedMinutes: 120 }),
+    day({ date: "2026-09-04", tasksCompleted: 1, observedSeconds: 3600, planned: 2, plannedCompleted: 1, updates: 1, carried: 1, overdue: 0, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-05", tasksCompleted: 0, observedSeconds: 0, planned: 0, plannedCompleted: 0, updates: 0, carried: 1, overdue: 1, outputEvidence: 0, trackedMinutes: 0 }),
+    day({ date: "2026-09-06", tasksCompleted: 0, observedSeconds: 0, planned: 1, plannedCompleted: 0, updates: 0, carried: 1, overdue: 1, outputEvidence: 0, trackedMinutes: 0 }),
+  ];
+  const sum = (rows: InsightDay[], key: keyof InsightDay) => rows.reduce((total, row) => total + Number(row[key] ?? 0), 0);
+  const totalsOf = (rows: InsightDay[]) => ({
+    observedSeconds: sum(rows, "observedSeconds"), pausedSeconds: sum(rows, "pausedSeconds"),
+    planned: sum(rows, "planned"), plannedCompleted: sum(rows, "plannedCompleted"),
+    carryOver: sum(rows, "carryOver"), overdue: sum(rows, "overdue"), updates: sum(rows, "updates"),
+    outputEvidence: sum(rows, "outputEvidence"), activityContext: sum(rows, "activityContext"),
+    trackedMinutes: sum(rows, "trackedMinutes"), tasksCompleted: sum(rows, "tasksCompleted"),
+    tasksOpen: sum(rows, "tasksOpen"), completed: sum(rows, "completed"), progressed: sum(rows, "progressed"),
+    deferred: sum(rows, "deferred"), carried: sum(rows, "carried"), unplanned: sum(rows, "unplanned"),
+    outcomesOnTime: sum(rows, "outcomesOnTime"), outcomesLate: sum(rows, "outcomesLate"),
+    sessionCorrections: sum(rows, "sessionCorrections"),
+  });
+  return {
+    range: "7d",
+    from: current[0]!.date,
+    through: current.at(-1)!.date,
+    days: current,
+    totals: totalsOf(current) as InsightsData["totals"],
+    comparison: { range: "7d", from: previous[0]!.date, through: previous.at(-1)!.date, days: previous, totals: totalsOf(previous) as InsightsData["comparison"]["totals"] },
+    brief: { generated: false, summary: "", wins: [], attention: [], nextFocus: [], referenceIds: [] },
+    freshness: { niftySyncedAt: null, worktivityObservedAt: null },
+    ...overrides,
+  };
+}
+
+describe("Press insights presentation helpers", () => {
+  it("knows range lengths, period labels and truthful period steps", () => {
+    expect(insightRangeLength("day")).toBe(1);
+    expect(insightRangeLength("7d")).toBe(7);
+    expect(insightRangeLength("30d")).toBe(30);
+    expect(shiftInsightPeriod("7d", "2026-09-14", -1)).toBe("2026-09-07");
+    expect(shiftInsightPeriod("30d", "2026-09-14", -1)).toBe("2026-08-15");
+    expect(shiftInsightPeriod("day", "2026-09-14", -1)).toBe("2026-09-13");
+    expect(shiftInsightPeriod("7d", "2026-09-14", 1, "2026-09-21")).toBe("2026-09-21");
+    expect(shiftInsightPeriod("7d", "2026-09-14", 1, "2026-09-20")).toBeNull();
+    expect(shiftInsightPeriod("7d", "2026-09-21", 1, "2026-09-21")).toBeNull();
+    expect(shiftInsightPeriod("7d", "not-a-date", -1)).toBeNull();
+  });
+
+  it("formats period ranges in letter months and handles single/cross-year ranges", () => {
+    expect(formatInsightPeriod("2026-09-07", "2026-09-13")).toBe("Sep 7 – Sep 13, 2026");
+    expect(formatInsightPeriod("2026-09-12", "2026-09-12")).toBe("Sep 12, 2026");
+    expect(formatInsightPeriod("2025-12-28", "2026-01-03")).toBe("Dec 28, 2025 – Jan 3, 2026");
+    expect(formatInsightPeriod("", "2026-09-13")).toBe("—");
+    expect(formatInsightDayHeading("2026-09-12")).toBe("Saturday, September 12");
+    expect(formatInsightDayShort("2026-09-12")).toBe("Sat, Sep 12");
+  });
+
+  it("formats metric totals and comparisons with exact units", () => {
+    expect(insightMetricValue({ tasksCompleted: 3, observedSeconds: 7200, updates: 2 }, "tasks")).toBe(3);
+    expect(insightMetricValue({ tasksCompleted: 3, observedSeconds: 7200, updates: 2 }, "session")).toBe(7200);
+    expect(insightMetricValue({ tasksCompleted: 3, observedSeconds: 7200, updates: 2 }, "checkins")).toBe(2);
+    expect(formatInsightMetricValue(7200, "session")).toBe("2h 00m");
+    expect(formatInsightMetricValue(0, "session")).toBe("0h 00m");
+    expect(formatInsightMetricValue(48 * 60, "session")).toBe("0h 48m");
+    expect(formatInsightDuration(0)).toBe("0h 00m");
+    expect(formatInsightMetricValue(12, "tasks")).toBe("12");
+    expect(formatInsightMetricComparison("tasks", 30, 24, "7d", true)).toBe("6 more than the previous 7 days");
+    expect(formatInsightMetricComparison("tasks", 24, 30, "7d", true)).toBe("6 fewer than the previous 7 days");
+    expect(formatInsightMetricComparison("tasks", 30, 30, "7d", true)).toBe("Same as the previous 7 days");
+    expect(formatInsightMetricComparison("session", 30 * 3600, 24 * 3600, "30d", true)).toBe("6h 00m more than the previous 30 days");
+    expect(formatInsightMetricComparison("tasks", 4, 0, "7d", true)).toBe("Up from 0 compared with the previous 7 days");
+    expect(formatInsightMetricComparison("tasks", 4, 3, "7d", false)).toBe("No earlier period available to compare");
+  });
+
+  it("derives selected-day plan progress only from recorded plans", () => {
+    expect(dailyPlanProgress(day({ planStatus: "none", planned: 3, plannedCompleted: 2, tasksCompleted: 2 }))).toEqual({
+      state: "none", planStatus: "none", planned: 3, completed: 2, percent: null, outsidePlan: null,
+    });
+    expect(dailyPlanProgress(day({ planStatus: "confirmed", planned: 3, plannedCompleted: 3, tasksCompleted: 3 }))).toMatchObject({
+      state: "recorded", planned: 3, completed: 3, percent: 100, outsidePlan: 0,
+    });
+    expect(dailyPlanProgress(day({ planStatus: "confirmed", planned: 3, plannedCompleted: 1, tasksCompleted: 2 }))).toMatchObject({
+      state: "recorded", planned: 3, completed: 1, percent: 33, outsidePlan: 1,
+    });
+    expect(dailyPlanProgress(day({ planStatus: "closed", planned: 4, plannedCompleted: 0, tasksCompleted: 1 }))).toMatchObject({
+      state: "recorded", planned: 4, completed: 0, percent: 0, outsidePlan: 1,
+    });
+    expect(dailyPlanProgress(day({ planStatus: "draft", planned: 0, plannedCompleted: 0, tasksCompleted: 2 }))).toEqual({
+      state: "empty", planStatus: "draft", planned: 0, completed: 0, percent: null, outsidePlan: 2,
+    });
+    expect(dailyPlanProgress(day({ planStatus: "confirmed", planned: 3, plannedCompleted: 2, tasksCompleted: 1 }))).toMatchObject({ outsidePlan: 0 });
+    expect(planStatusLabel("none")).toBe("No plan recorded");
+    expect(planStatusLabel("draft")).toBe("Draft plan");
+    expect(planStatusLabel("confirmed")).toBe("Confirmed plan");
+    expect(planStatusLabel("closed")).toBe("Closed plan");
+  });
+
+  it("only treats a complete matching comparison window as comparable", () => {
+    const data = insightsData();
+    expect(comparablePeriod(data)).toBe(data.comparison);
+    expect(comparablePeriod(insightsData({ comparison: undefined }))).toBeNull();
+    expect(comparablePeriod(insightsData({ comparison: { ...data.comparison!, days: data.comparison!.days.slice(0, 3) } }))).toBeNull();
+    expect(comparablePeriod(insightsData({ comparison: { ...data.comparison!, range: "30d" } }))).toBeNull();
+  });
+
+  it("builds truthful comparison rows with raw values, ratios and zero handling", () => {
+    const data = insightsData();
+    const rows = insightComparisonRows(data);
+    const tasks = rows.find((row) => row.key === "tasksCompleted")!;
+    expect(tasks).toMatchObject({
+      label: "Tasks completed", currentDisplay: "10", previousDisplay: "3", deltaDisplay: "7 more", comparable: true,
+    });
+    const session = rows.find((row) => row.key === "observedSeconds")!;
+    expect(session.currentDisplay).toBe("12h 00m");
+    expect(session.previousDisplay).toBe("5h 00m");
+    expect(session.deltaDisplay).toBe("7h 00m more");
+    const plan = rows.find((row) => row.key === "planCompletion")!;
+    expect(plan.currentDisplay).toBe("7 of 11 (64%)");
+    expect(plan.previousDisplay).toBe("3 of 6 (50%)");
+    expect(plan.deltaDisplay).toBe("14 percentage points higher");
+    expect(plan.currentDetail).toContain("7 of 11");
+    const onTime = rows.find((row) => row.key === "onTime")!;
+    expect(onTime.currentDisplay).toBe("No dated completions");
+    expect(onTime.comparable).toBe(true);
+    expect(rows.find((row) => row.key === "closingCarryOver")).toMatchObject({ currentDisplay: "1", previousDisplay: "1", deltaDisplay: "No change" });
+    expect(rows.find((row) => row.key === "blockersReported")).toMatchObject({ currentDisplay: "1", previousDisplay: "0", deltaDisplay: "Up from 0" });
+    expect(rows.find((row) => row.key === "trackedMinutes")).toMatchObject({ currentDisplay: "5h 30m", previousDisplay: "2h 00m" });
+
+    const missing = insightComparisonRows(insightsData({ comparison: undefined }));
+    expect(missing.every((row) => !row.comparable && row.previousDisplay === "—" && row.deltaDisplay === null)).toBe(true);
+    const zeroPlan = insightComparisonRows(insightsData({
+      comparison: { ...data.comparison!, totals: { ...data.comparison!.totals, planned: 0, plannedCompleted: 0 } },
+    }));
+    expect(zeroPlan.find((row) => row.key === "planCompletion")?.deltaDisplay).toBeNull();
+  });
+
+  it("aggregates Worktivity app time without converting missing data to zero activity", () => {
+    const result = insightAppTime([
+      day({ date: "2026-09-07", trackedMinutes: 90, topApps: [{ name: "Figma", minutes: 50 }, { name: "Chrome", minutes: 40 }] }),
+      day({ date: "2026-09-08", trackedMinutes: 30, topApps: [{ name: "Figma", minutes: 20 }, { name: "Slack", minutes: 10 }] }),
+      day({ date: "2026-09-09", trackedMinutes: undefined, topApps: undefined }),
+    ]);
+    expect(result.trackedMinutes).toBe(120);
+    expect(result.daysTracked).toBe(2);
+    expect(result.apps).toEqual([
+      { name: "Figma", minutes: 70 },
+      { name: "Chrome", minutes: 40 },
+      { name: "Slack", minutes: 10 },
+    ]);
+    expect(insightAppTime([day({ trackedMinutes: 0, topApps: [] })])).toEqual({ trackedMinutes: 0, apps: [], daysTracked: 0 });
   });
 });
