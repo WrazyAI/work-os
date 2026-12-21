@@ -345,6 +345,42 @@ describe("Press Insights production experience", () => {
     expect(dialog.textContent).not.toContain("Not connected");
   });
 
+
+  it("ignores a superseded synthesis failure after switching periods and returning", async () => {
+    const dataA = pressFixture();
+    const dataB = { ...dataA, through: "2026-09-20" };
+    const pending: Array<{ through: string; resolve: (value: { synthesis: string; mode: "ai" }) => void; reject: (error: Error) => void }> = [];
+    const synthesizeRequest = vi.fn((args: { range: "day" | "7d" | "30d"; through: string }) => new Promise<{ synthesis: string; mode: "ai" }>((resolve, reject) => {
+      pending.push({ through: args.through, resolve, reject });
+    }));
+    const render = (data: InsightsData) => act(() => root.render(
+      <NotificationProvider>
+        <PersonalInsights
+          data={data}
+          loading={false}
+          range="7d"
+          onRange={vi.fn()}
+          onOpenToday={vi.fn()}
+          onReference={vi.fn()}
+          onCorrect={vi.fn()}
+          synthesizeRequest={synthesizeRequest}
+        />
+      </NotificationProvider>,
+    ));
+    await render(dataA);
+    await act(async () => buttonByText(host, "Synthesize with AI").click());
+    expect(pending).toHaveLength(1);
+    await render(dataB);
+    await render(dataA);
+    await act(async () => buttonByText(host, "Synthesize with AI").click());
+    expect(pending).toHaveLength(2);
+    await act(async () => pending[1]!.resolve({ synthesis: "**What went well**\n\nFresh grounded reading.", mode: "ai" }));
+    expect(host.textContent).toContain("Fresh grounded reading.");
+    await act(async () => pending[0]!.reject(new Error("late failure")));
+    expect(host.textContent).toContain("Fresh grounded reading.");
+    expect(host.textContent).not.toContain("The assistant is unavailable");
+  });
+
   it("navigates periods through the real through-date callback and date picker", async () => {
     const through = vi.fn();
     await renderInsights(pressFixture(), { through: "2026-09-13", currentDate: "2026-09-13", onThrough: through });

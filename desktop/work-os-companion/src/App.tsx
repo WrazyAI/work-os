@@ -3993,10 +3993,11 @@ export default function App() {
   // Only the record for the selected range and shift day may render: switching
   // tabs shows the skeleton instead of the previous range's data.
   const activeInsights = useMemo(() => {
+    if ((syncBypass || debugScenario.enabled) && visibleDay) return insightsFixture(visibleDay, insightRange, insightThroughValue);
     if (!insights) return null;
     const through = insightThroughValue;
     return insights.range === insightRange && (!through || insights.through === through) ? insights : null;
-  }, [insights, insightRange, insightThroughValue]);
+  }, [debugScenario.enabled, insightRange, insightThroughValue, insights, syncBypass, visibleDay]);
   const activeInsightsLoading = insightsLoading || (insightsQuery.isFetching && !activeInsights);
 
   // The workspace shows skeletons until the data for the active view exists;

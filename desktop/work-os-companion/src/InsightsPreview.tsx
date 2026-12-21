@@ -120,7 +120,7 @@ function refreshFixture(fixture: InsightsData, days: InsightDay[]): InsightsData
 /** Deterministic preview fixture covering every daily plan state, unplanned
  * completion, a correction, app time and a comparison period. It is dev-only;
  * production always renders the authenticated InsightsData payload. */
-function pressPreviewFixture(day: DayData, range: Range, through: string, state: PreviewState, long = false): InsightsData {
+function pressPreviewFixture(day: DayData, range: Range, through: string, state: PreviewState, long = false, options: { comparison?: string; tracking?: string; sources?: string } = {}): InsightsData {
   const base = insightsFixture(day, range, through);
   if (state === "empty") {
     const days = base.days.map(zeroDay);
@@ -208,6 +208,7 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
     last.planStatus = "confirmed";
     last.planned = 12;
     last.plannedCompleted = 11;
+    last.planAdherence = { selected: 12, selectedCompleted: 11, deferred: 0, removalProposed: 0 };
     last.tasksCompleted = 14;
     last.observedSeconds = 359999;
     last.trackedMinutes = 540;
@@ -228,6 +229,22 @@ function pressPreviewFixture(day: DayData, range: Range, through: string, state:
       tasksCompleted: Math.max(0, day.tasksCompleted - (index % 2 === 0 ? 1 : 0)),
     }));
     fixture = { ...fixture, comparison: { ...fixture.comparison, days: comparisonDays, totals: totalsOf(comparisonDays) } };
+  }
+  if (options.comparison === "missing") {
+    fixture = { ...fixture, comparison: undefined };
+  } else if (options.comparison === "zero" && fixture.comparison) {
+    const zeroDays = fixture.comparison.days.map(zeroDay);
+    fixture = { ...fixture, comparison: { ...fixture.comparison, days: zeroDays, totals: totalsOf(zeroDays) } };
+  }
+  if (options.tracking === "missing") {
+    fixture = {
+      ...fixture,
+      days: fixture.days.map((day) => ({ ...day, trackedMinutes: undefined, topApps: undefined })),
+      totals: { ...fixture.totals, trackedMinutes: 0 },
+    };
+  }
+  if (options.sources === "missing") {
+    fixture = { ...fixture, evidenceSources: undefined };
   }
   fixture = {
     ...fixture,
@@ -257,6 +274,9 @@ function parseInitial(params: URLSearchParams) {
     controls: params.has("controls"),
     folds: params.get("folds") ?? "",
     long: params.get("long") === "1",
+    comparison: params.get("comparison") ?? "",
+    tracking: params.get("tracking") ?? "",
+    sources: params.get("sources") ?? "",
   } as const;
 }
 
@@ -291,8 +311,12 @@ export default function InsightsPreview() {
   const currentDate = day.shiftDate;
   const effectiveThrough = through || currentDate;
   const fixture = useMemo(
-    () => pressPreviewFixture(day, range, effectiveThrough, state === "loading" || state === "error" ? "dense" : state, initial.long),
-    [day, range, effectiveThrough, state, initial.long],
+    () => pressPreviewFixture(day, range, effectiveThrough, state === "loading" || state === "error" ? "dense" : state, initial.long, {
+      comparison: initial.comparison,
+      tracking: initial.tracking,
+      sources: initial.sources,
+    }),
+    [day, range, effectiveThrough, state, initial.long, initial.comparison, initial.tracking, initial.sources],
   );
   const data = state === "loading" || state === "error" ? null : fixture;
 
@@ -312,7 +336,7 @@ export default function InsightsPreview() {
     };
   };
 
-  const previewKey = `${range}:${state}:${metric}:${date ?? ""}:${dialog?.kind ?? ""}:${synthesis}:${initial.long ? "long" : ""}`;
+  const previewKey = `${range}:${state}:${metric}:${date ?? ""}:${dialog?.kind ?? ""}:${synthesis}:${initial.long ? "long" : ""}:${initial.comparison}:${initial.tracking}:${initial.sources}`;
   const controls = initial.controls;
 
   useEffect(() => {

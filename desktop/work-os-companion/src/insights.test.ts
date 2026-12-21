@@ -407,6 +407,37 @@ describe("Press insights presentation helpers", () => {
     expect(zeroPlan.find((row) => row.key === "planCompletion")?.deltaDisplay).toBeNull();
   });
 
+
+  it("keeps missing Worktivity data out of the comparison delta", () => {
+    const base = insightsData();
+    const missingCurrent = {
+      ...base,
+      days: base.days.map((row) => ({ ...row, trackedMinutes: undefined, topApps: undefined })),
+    };
+    const currentRow = insightComparisonRows(missingCurrent).find((row) => row.key === "trackedMinutes")!;
+    expect(currentRow).toMatchObject({
+      currentDisplay: "No app data",
+      previousDisplay: "2h 00m",
+      deltaDisplay: null,
+      barCurrent: null,
+    });
+    expect(currentRow.barPrevious).toBe(120 * 60);
+    const missingPrevious = {
+      ...base,
+      comparison: {
+        ...base.comparison!,
+        days: base.comparison!.days.map((row) => ({ ...row, trackedMinutes: undefined, topApps: undefined })),
+      },
+    };
+    const previousRow = insightComparisonRows(missingPrevious).find((row) => row.key === "trackedMinutes")!;
+    expect(previousRow).toMatchObject({
+      currentDisplay: "5h 30m",
+      previousDisplay: "No app data",
+      deltaDisplay: null,
+      barPrevious: null,
+    });
+  });
+
   it("aggregates Worktivity app time without converting missing data to zero activity", () => {
     const result = insightAppTime([
       day({ date: "2026-09-07", trackedMinutes: 90, topApps: [{ name: "Figma", minutes: 50 }, { name: "Chrome", minutes: 40 }] }),

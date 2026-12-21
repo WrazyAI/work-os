@@ -270,7 +270,7 @@ export function TrendChart({ points, rangeLabel }: { points: InsightSeriesPoint[
       </div>
       <table className="trend-chart-table">
         <caption>Observed time and planned task completion by day</caption>
-        <thead><tr><th scope="col">Day</th><th scope="col">Observed</th><th scope="col">Planned tasks</th><th scope="col">Tasks completed</th><th scope="col">Check-ins</th></tr></thead>
+        <thead><tr><th scope="col">Day</th><th scope="col">Observed</th><th scope="col">Planned tasks completed</th><th scope="col">Tasks completed</th><th scope="col">Check-ins</th></tr></thead>
         <tbody>
           {points.map((point) => (
             <tr key={point.date}>
@@ -518,7 +518,7 @@ export function DailyRhythmStrip({ points, rangeLabel }: { points: InsightSeries
                 <button
                   type="button"
                   className={`daily-rhythm-hit${active === index ? " active" : ""}`}
-                  aria-label={`${label} ${plan(point)}. ${point.updates} check-ins.`}
+                  aria-label={`${label} ${plan(point)}. ${point.updates} ${point.updates === 1 ? "check-in" : "check-ins"}.`}
                   onMouseEnter={() => setActive(index)}
                   onClick={() => setActive(index)}
                   onFocus={() => setActive(index)}

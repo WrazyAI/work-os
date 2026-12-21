@@ -508,7 +508,7 @@
 
 .press-insights .ip-calendar-latest {
   flex: 0 0 auto;
-  min-height: 36px;
+  min-height: 40px;
   padding: 0 11px;
   border: 1px solid var(--press-edge);
   border-radius: 30px;
@@ -849,9 +849,10 @@
 }
 
 .press-insights .ip-plan-open {
-  width: 38px;
-  height: 38px;
-  min-height: 38px;
+  position: relative;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
   border-color: var(--press-edge);
   color: var(--press-ink);
 }
@@ -1777,28 +1778,33 @@
 
 /* Scrollbars for non-modal scrollable analytical regions. */
 .press-insights .scroll-fade-region,
-.press-insights .heatmap-scroll {
+.press-insights .heatmap-scroll,
+.press-insights .trend-chart-table {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--press-ink) 30%, transparent) transparent;
 }
 
 @supports selector(::-webkit-scrollbar) {
   .press-insights .scroll-fade-region::-webkit-scrollbar,
-  .press-insights .heatmap-scroll::-webkit-scrollbar {
+  .press-insights .heatmap-scroll::-webkit-scrollbar,
+  .press-insights .trend-chart-table::-webkit-scrollbar {
     width: 6px;
     height: 6px;
   }
   .press-insights .scroll-fade-region::-webkit-scrollbar-track,
-  .press-insights .heatmap-scroll::-webkit-scrollbar-track {
+  .press-insights .heatmap-scroll::-webkit-scrollbar-track,
+  .press-insights .trend-chart-table::-webkit-scrollbar-track {
     background: transparent;
   }
   .press-insights .scroll-fade-region::-webkit-scrollbar-thumb,
-  .press-insights .heatmap-scroll::-webkit-scrollbar-thumb {
+  .press-insights .heatmap-scroll::-webkit-scrollbar-thumb,
+  .press-insights .trend-chart-table::-webkit-scrollbar-thumb {
     border-radius: 10px;
     background: color-mix(in srgb, var(--press-ink) 28%, transparent);
   }
   .press-insights .scroll-fade-region::-webkit-scrollbar-thumb:hover,
-  .press-insights .heatmap-scroll::-webkit-scrollbar-thumb:hover {
+  .press-insights .heatmap-scroll::-webkit-scrollbar-thumb:hover,
+  .press-insights .trend-chart-table::-webkit-scrollbar-thumb:hover {
     background: var(--press-soft);
   }
 }
@@ -2147,9 +2153,9 @@
 }
 
 .press-insights .ip-modal-close {
-  width: 38px;
-  height: 38px;
-  min-height: 38px;
+  width: 40px;
+  height: 40px;
+  min-height: 40px;
   border-color: transparent;
   color: var(--press-ink);
 }
@@ -2923,13 +2929,13 @@
     font-size: 14px;
   }
   .press-insights .ip-round-button {
-    width: 36px;
-    height: 36px;
-    min-height: 36px;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
   }
   .press-insights .ip-range button {
-    min-height: 32px;
-    padding-inline: 9px;
+    min-height: 40px;
+    padding-inline: 10px;
     font-size: 12px;
   }
   .press-insights .ip-graph {
@@ -2943,7 +2949,7 @@
     display: none;
   }
   .press-insights .ip-metrics button {
-    min-height: 36px;
+    min-height: 40px;
     padding-inline: 7px;
     font-size: 12px;
   }
@@ -2990,6 +2996,11 @@
   .press-insights .ip-pick > div {
     grid-column: 1 / -1;
   }
+  .press-insights .ip-pick .ip-round-button {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
   .press-insights .ip-pick p {
     font-size: 11px;
   }
@@ -3009,10 +3020,16 @@
     font-size: 12px;
   }
   .press-insights .ip-plan-open {
-    width: 28px;
-    height: 28px;
-    min-height: 28px;
+    width: 32px;
+    height: 32px;
+    min-height: 32px;
     border: 0;
+  }
+  .press-insights .ip-plan-open::after {
+    content: "";
+    position: absolute;
+    inset: -4px;
+    border-radius: 50%;
   }
   .press-insights .ip-plan-copy p {
     font-size: 12px;

@@ -689,6 +689,10 @@ export function insightComparisonRows(data: InsightsData): InsightComparisonRow[
   const previousBlockers = previousDays?.reduce((sum, day) => sum + Number(day.updatesByKind?.blocked ?? 0), 0) ?? 0;
   const currentTrackedSeconds = Number(data.totals.trackedMinutes ?? 0) * 60;
   const previousTrackedSeconds = Number(previousTotals?.trackedMinutes ?? 0) * 60;
+  const currentAppTime = insightAppTime(data.days);
+  const previousAppTime = previousDays ? insightAppTime(previousDays) : null;
+  const currentHasAppTime = currentAppTime.daysTracked > 0;
+  const previousHasAppTime = Boolean(previousAppTime && previousAppTime.daysTracked > 0);
 
   const countRow = (key: string, label: string, current: number, previous: number | null, note?: string): InsightComparisonRow => ({
     key,
@@ -759,13 +763,15 @@ export function insightComparisonRows(data: InsightsData): InsightComparisonRow[
       key: "trackedMinutes",
       label: "App & site time",
       kind: "duration",
-      currentDisplay: formatInsightDuration(currentTrackedSeconds),
-      previousDisplay: comparable ? formatInsightDuration(previousTrackedSeconds) : "—",
-      deltaDisplay: comparable ? comparisonDurationDelta(currentTrackedSeconds, previousTrackedSeconds) : null,
+      currentDisplay: currentHasAppTime ? formatInsightDuration(currentTrackedSeconds) : "No app data",
+      previousDisplay: !comparable ? "—" : previousHasAppTime ? formatInsightDuration(previousTrackedSeconds) : "No app data",
+      deltaDisplay: comparable && currentHasAppTime && previousHasAppTime
+        ? comparisonDurationDelta(currentTrackedSeconds, previousTrackedSeconds)
+        : null,
       comparable,
-      barCurrent: currentTrackedSeconds,
-      barPrevious: comparable ? previousTrackedSeconds : null,
-      note: "Worktivity app and site time; context only, never session time or completion.",
+      barCurrent: currentHasAppTime ? currentTrackedSeconds : null,
+      barPrevious: comparable && previousHasAppTime ? previousTrackedSeconds : null,
+      note: "Worktivity app and site time; context only, never session time or completion. Missing app data is not treated as zero activity.",
     },
     countRow("blockersReported", "Blockers reported", currentBlockers, comparable ? previousBlockers : null, "Reports in check-ins, not confirmed unresolved blockers."),
   ];

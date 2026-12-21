@@ -144,10 +144,13 @@ export function PersonalInsights({
   const [dialogKind, setDialogKind] = useState<InsightDialogKind | null>(initialDialog?.kind ?? null);
   const [synthesis, setSynthesis] = useState<InsightSynthesisState | null>(null);
   const synthesisScopeRef = useRef("");
+  const synthesisGenerationRef = useRef(0);
 
   const scope = `${range}:${data?.through ?? through ?? ""}`;
   useLayoutEffect(() => {
+    if (synthesisScopeRef.current === scope) return;
     synthesisScopeRef.current = scope;
+    synthesisGenerationRef.current += 1;
   }, [scope]);
   useEffect(() => {
     setSynthesis(null);
@@ -186,16 +189,16 @@ export function PersonalInsights({
 
   const synthesize = useCallback(() => {
     if (!data || synthesis?.status === "loading") return;
-    const requestScope = `${range}:${data.through}`;
+    const generation = ++synthesisGenerationRef.current;
     const request = synthesizeRequest ?? defaultSynthesizeRequest;
     setSynthesis({ status: "loading" });
     request({ range, through: data.through })
       .then((result) => {
-        if (synthesisScopeRef.current !== requestScope) return;
+        if (synthesisGenerationRef.current !== generation) return;
         setSynthesis(result.synthesis ? { status: "ready", text: String(result.synthesis), mode: result.mode } : { status: "failed" });
       })
       .catch(() => {
-        if (synthesisScopeRef.current !== requestScope) return;
+        if (synthesisGenerationRef.current !== generation) return;
         setSynthesis({ status: "failed" });
         notifications.info("The assistant is unavailable — the deterministic brief below stands as-is.", "Synthesis unavailable");
       });

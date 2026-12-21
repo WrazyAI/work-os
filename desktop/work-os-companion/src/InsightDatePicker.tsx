@@ -65,6 +65,7 @@ export function InsightDatePicker({
   const triggerRef = useRef<HTMLButtonElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
   const pendingFocusRef = useRef<string | null>(null);
+  const focusOnOpenRef = useRef(false);
   const headingId = useId();
   const maxIso = parseDateOnly(maxDate) ? maxDate! : null;
 
@@ -114,8 +115,10 @@ export function InsightDatePicker({
 
   useEffect(() => {
     if (!open) return;
+    if (!focusOnOpenRef.current && !pendingFocusRef.current) return;
     const target = pendingFocusRef.current ?? (selectedInMonth ? value : firstEnabled ? toIsoDate(firstEnabled) : null);
     pendingFocusRef.current = null;
+    focusOnOpenRef.current = false;
     if (!target) return;
     const frame = window.requestAnimationFrame(() => {
       const button = gridRef.current?.querySelector<HTMLButtonElement>(`button[data-calendar-date="${target}"]`);
@@ -126,6 +129,7 @@ export function InsightDatePicker({
 
   const openCalendar = () => {
     if (disabled) return;
+    focusOnOpenRef.current = true;
     setMonth(startOfMonth(parsedValue ?? new Date()));
     setOpen(true);
   };
@@ -173,7 +177,7 @@ export function InsightDatePicker({
         ref={triggerRef}
         type="button"
         className="ip-period-label"
-        aria-label="Choose period end date"
+        aria-label={`Choose period end date: ${label}`}
         aria-haspopup="dialog"
         aria-expanded={open}
         disabled={disabled}
