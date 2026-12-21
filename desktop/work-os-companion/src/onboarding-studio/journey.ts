@@ -212,6 +212,8 @@ export const clock = (value: number) => {
   const wrapped = ((Math.round(value) % 1440) + 1440) % 1440;
   return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
 };
+/** The same clock style the native time fields use. */
+export const clockText = (value: number) => new Date(2000, 0, 1, 0, Math.round(value)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 /** Length of the shift in minutes; a shift may cross midnight. */
 export const shiftLength = (form: Pick<Form, "start" | "end">) => {
   const start = minutes(form.start), end = minutes(form.end);
@@ -232,6 +234,8 @@ export function daysText(days: number[]) {
   if (names.length > 2 && positions.every((pos, i) => i === 0 || pos === positions[i - 1]! + 1)) return `${names[0]} to ${names[names.length - 1]}`;
   return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
+
+export const listText = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 interface Snapshot { step: StepId; form: Form; done: SetupStep[]; scenario: Scenario }
 

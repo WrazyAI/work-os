@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Check, ChevronDown, CircleAlert, Copy } from "lucide-react";
 import { supportedTimezones, timezoneLabel } from "@wrazy/work-os-shared/timezones";
 import type { Journey } from "./journey";
@@ -13,7 +13,7 @@ export function useReduced() {
 export function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width: number; height: number }] {
   const ref = useRef<T>(null);
   const [size, setSize] = useState({ width: 1000, height: 934 });
-  useEffect(() => {
+  useLayoutEffect(() => {
     const node = ref.current;
     if (!node) return;
     const measure = () => setSize((now) => (now.width === node.clientWidth && now.height === node.clientHeight ? now : { width: node.clientWidth, height: node.clientHeight }));
@@ -41,6 +41,31 @@ export function useStepFocus(j: Journey, root: RefObject<HTMLElement | null>) {
     control?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center", behavior: "instant" });
   }, [j.problem, root]);
+}
+
+/** Keeps the screen being left on stage, with its own state, while it exits. */
+export function useDeparting(step: string, node: ReactNode, ms: number) {
+  const last = useRef({ step, node });
+  const [old, setOld] = useState<{ step: string; node: ReactNode } | null>(null);
+  useLayoutEffect(() => {
+    if (last.current.step !== step) setOld(last.current);
+    last.current = { step, node };
+  });
+  useEffect(() => {
+    if (!old) return;
+    const id = setTimeout(() => setOld(null), document.documentElement.dataset.motion === "reduced" ? 0 : ms);
+    return () => clearTimeout(id);
+  }, [old, ms]);
+  return old && old.step !== step ? old : null;
+}
+
+/** Arrow keys move focus inside a radio group made of buttons. */
+export function rove(event: KeyboardEvent<HTMLElement>) {
+  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+  if (!step) return;
+  const options = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
+  const next = options[(options.indexOf(document.activeElement as HTMLElement) + step + options.length) % options.length];
+  if (next) { event.preventDefault(); next.focus(); }
 }
 
 export function Problem({ j, field }: { j: Journey; field: string }) {

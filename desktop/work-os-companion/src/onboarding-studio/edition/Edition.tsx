@@ -1,10 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, LogOut, Plus } from "lucide-react";
 import type { ProfileItemKind, WorkProfileItem } from "@wrazy/work-os-shared/onboarding";
 import "./edition.css";
 import { fitText } from "../art";
-import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, Slip, SomethingWrong, Switch, TimezonePicker, invalid, useSize, useStepFocus } from "../fields";
-import { ARCHETYPES, COLLECTED, DAY_NAMES, FAILURE_COPY, KIND_LABEL, POLICY, SETUP_STEPS, firstName, hoursText, minutes, shiftLength, type Journey, type SetupStep, type StepId } from "../journey";
+import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, Slip, SomethingWrong, Switch, TimezonePicker, invalid, rove, useDeparting, useSize, useStepFocus } from "../fields";
+import { ARCHETYPES, COLLECTED, DAY_NAMES, FAILURE_COPY, KIND_LABEL, POLICY, SETUP_STEPS, firstName, hoursText, listText, minutes, shiftLength, type Journey, type SetupStep } from "../journey";
 import { Otto } from "../otto";
 import { Cover, standingPoint, type Ink } from "./Cover";
 
@@ -25,7 +25,7 @@ export default function Edition({ j }: { j: Journey }) {
   useStepFocus(j, root);
   const page = j.step === "myday" ? "ready" : j.step;
   const node = page === "connect" ? <FrontCover j={j} /> : page === "you" ? <You j={j} /> : page === "work" ? <Work j={j} /> : page === "week" ? <Week j={j} /> : page === "privacy" ? <Privacy j={j} /> : <Printed j={j} />;
-  const leaf = useLeaf(page, node, j.direction);
+  const leaf = useDeparting(page, node, 720);
   const setup = SETUP_STEPS.includes(page as SetupStep);
   return <div className="ed" ref={root} data-page={page} data-open={j.step === "myday" || undefined}>
     <div className="ed-leaves" data-turn={leaf ? j.direction : undefined}>
@@ -34,22 +34,6 @@ export default function Edition({ j }: { j: Journey }) {
     </div>
     {setup && <ControlStrip j={j} />}
   </div>;
-}
-
-/** Keeps the page being turned on screen, with its own state, until it lands. */
-function useLeaf(step: StepId, node: ReactNode, direction: string) {
-  const last = useRef({ step, node });
-  const [leaf, setLeaf] = useState<{ step: StepId; node: ReactNode } | null>(null);
-  useLayoutEffect(() => {
-    if (last.current.step !== step) setLeaf(last.current);
-    last.current = { step, node };
-  });
-  useEffect(() => {
-    if (!leaf) return;
-    const id = setTimeout(() => setLeaf(null), document.documentElement.dataset.motion === "reduced" ? 0 : 720);
-    return () => clearTimeout(id);
-  }, [leaf, direction]);
-  return leaf && leaf.step !== step ? leaf : null;
 }
 
 function FrontCover({ j }: { j: Journey }) {
@@ -146,7 +130,7 @@ function Work({ j }: { j: Journey }) {
     <h1 className="ed-lead" data-step-heading tabIndex={-1}>Then, your line of work.</h1>
     <div className="ed-sentence" data-long={(archetype?.name.length ?? 0) + picked.reduce((sum, entry) => sum + entry.name.length, 0) > 38 || undefined}>
       I work in {choices}
-      {archetype?.id === "custom" ? <>: <input className="ed-inline" data-field="customRole" aria-label="Describe your work" placeholder="describe it here" size={Math.max(14, form.customRole.length)} value={form.customRole} {...invalid(j, "customRole")} onChange={(event) => j.patch({ customRole: event.target.value })} /></> : archetype ? <>, mostly <Slip label={picked.length ? `Specialties: ${picked.map((entry) => entry.name).join(", ")}. Change` : "Choose your specialties"} trigger={picked.length ? join(picked.map((entry) => entry.name)) : "choose at least one"} className={picked.length ? "" : "is-blank"} data-field="specialty" {...invalid(j, "specialty")}>
+      {archetype?.id === "custom" ? <>: <input className="ed-inline" data-field="customRole" aria-label="Describe your work" placeholder="describe it here" size={Math.max(14, form.customRole.length)} value={form.customRole} {...invalid(j, "customRole")} onChange={(event) => j.patch({ customRole: event.target.value })} /></> : archetype ? <>, mostly <Slip label={picked.length ? `Specialties: ${picked.map((entry) => entry.name).join(", ")}. Change` : "Choose your specialties"} trigger={picked.length ? listText(picked.map((entry) => entry.name)) : "choose at least one"} className={picked.length ? "" : "is-blank"} data-field="specialty" {...invalid(j, "specialty")}>
         {(close) => <div className="ed-specialties"><div role="group" aria-label="Specialties">{archetype.specialties.map((entry) => { const on = form.specialtyIds.includes(entry.id); return <button key={entry.id} type="button" aria-pressed={on} onClick={() => j.toggle("specialtyIds", entry.id)}>{on ? <Check size={15} strokeWidth={3} aria-hidden="true" /> : <Plus size={15} aria-hidden="true" />}{entry.name}</button>; })}</div><button type="button" className="b-main" onClick={close}>Done</button></div>}
       </Slip></> : null}.
     </div>
@@ -224,15 +208,4 @@ function Printed({ j }: { j: Journey }) {
     </section>
     <Otto className="ed-printed-otto" pose={j.entering ? "think" : "celebrate"} />
   </main>;
-}
-
-const join = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
-
-/** Arrow keys move and focus inside a radio group of buttons. */
-export function rove(event: React.KeyboardEvent<HTMLElement>) {
-  const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-  if (!step) return;
-  const options = [...event.currentTarget.querySelectorAll<HTMLElement>('[role="radio"]')];
-  const next = options[(options.indexOf(document.activeElement as HTMLElement) + step + options.length) % options.length];
-  if (next) { event.preventDefault(); next.focus(); }
 }
