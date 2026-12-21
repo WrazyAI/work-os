@@ -829,6 +829,14 @@ export default function App() {
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const employeeWorkspaceBranch = landing === "workspace";
+  // Paper Trail Tasks applies only while the employee Tasks workspace is on
+  // screen, so portalled task dialogs, menus and date pickers inherit it while
+  // every other page and the administration shell stay untouched.
+  useEffect(() => {
+    const active = employeeWorkspaceBranch && view === "tasks";
+    document.body.classList.toggle("paper-tasks-open", active);
+    return () => { document.body.classList.remove("paper-tasks-open"); };
+  }, [employeeWorkspaceBranch, view]);
   /* Windows and macOS both draw the Work OS caption bar; the dev flag keeps
      the real shell reviewable in a browser without giving the web app a fake
      title bar. */
@@ -6207,7 +6215,7 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${view === "day" ? " my-day" : ""}`}>
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}`}>
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}

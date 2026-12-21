@@ -31,7 +31,7 @@ describe("Paper Trail My Day", () => {
       for (const part of selector.split(/,(?![^(]*\))/)) expect(part.trim(), selector).toMatch(/^(:root\[data-theme="dark"\] )?\.my-day\b/);
     }
     expect(css).not.toContain("@font-face");
-    expect(read("App.tsx")).toContain('`workspace${view === "day" ? " my-day" : ""}`');
+    expect(read("App.tsx")).toContain('`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}`');
     expect(read("entries/appEntry.tsx")).toContain('import "../styles/my-day.css"');
   });
 

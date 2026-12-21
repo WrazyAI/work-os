@@ -1,8 +1,7 @@
 import { Columns2, Rows2 } from "lucide-react";
-import { PaperTaskTicket } from "./PaperTaskTicket";
 import "./styles/paper-tasks.css";
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { filterFinderTasks } from "./taskFinderFilters";
 import type { TaskFinderSource } from "./workOsQueries";
 import SidebarNav from "./SidebarNav";
@@ -190,8 +189,12 @@ export default function TasksPreview() {
   const params = new URLSearchParams(window.location.search);
   const paper = params.has("paper");
   const [side, setSide] = useState(params.get("paper") === "side");
-  const [picked, pick] = useState<string>();
   const [pinned, pin] = useState<string>();
+  useEffect(() => {
+    if (!paper) return;
+    document.body.classList.add("paper-tasks-open");
+    return () => { document.body.classList.remove("paper-tasks-open"); };
+  }, [paper]);
   const history = params.has("history");
   const scenario = params.get("scenario");
   const finderMode = params.get("finder") ?? "normal";
@@ -487,17 +490,8 @@ export default function TasksPreview() {
     url.searchParams.set("paper", beside ? "side" : "top");
     window.history.replaceState(window.history.state, "", url);
   }
-  const planned = focusFixture.items.flatMap(item => {
-    if (!paper || item.disposition !== "selected") return [];
-    const task = baseTasks.find(row => row.id === item.task_id && !row.completed);
-    return task ? [task] : [];
-  });
   const pinnedTask = baseTasks.find(task => task.id === pinned && !task.completed && !deferred.includes(task.id));
-  const queue = pinnedTask && !planned.includes(pinnedTask) ? [pinnedTask, ...planned] : planned;
-  const current = queue.find(task => task.id === picked) ?? pinnedTask ?? queue[0];
-  const choose = (task: TaskRow) => pick(task.id);
-  const pinTask = (task: TaskRow) => { pin(task.id); choose(task); };
-  const togglePin = () => { if (current === pinnedTask) pin(undefined); else if (current) pinTask(current); };
+  const pinTask = (task: TaskRow) => { pin(task.id); };
   const complete = (task: TaskRow, completed: boolean) => {
     if (completed && pinned === task.id) pin(undefined);
     setPreviewRows(rows => rows.map(row => row.id === task.id ? { ...row, completed } : row));
@@ -516,9 +510,18 @@ export default function TasksPreview() {
       {taskView !== "overdue" && <TaskDateNavigator currentDate={CURRENT_DATE} selectedDate={previewDate} onDate={setPreviewDate} />}
       {paper ? <span className="avatar">DZ</span> : <button className="avatar">DZ</button>}</div></header>
       <TasksWorkspace
-        taskTicket={paper && !previewHistorical && <PaperTaskTicket queue={queue} current={current} pinned={!!pinnedTask && pinnedTask === current}
-          today={CURRENT_DATE} select={choose} togglePin={togglePin} open={openDetail} complete={task => complete(task, true)} add={() => setCreateOpen(true)}/>}
-        upNext={paper ? { task: pinnedTask ?? null, source: pinnedTask ? "pin" : null, canPin: task => !task.completed && !deferred.includes(task.id), pin: pinTask, unpin: () => pin(undefined) } : undefined}
+        upNext={paper ? {
+          task: pinnedTask ?? null,
+          source: pinnedTask ? "pin" : null,
+          reason: undefined,
+          status: "ready",
+          canPin: task => !task.completed && !deferred.includes(task.id),
+          pin: pinTask,
+          unpin: () => pin(undefined),
+          dismiss: () => pin(undefined),
+          confirmRemoval: (task) => { if (task.id === pinned) pin(undefined); },
+          retry: () => undefined,
+        } : undefined}
         finderScope={`preview:${finderMode}`} finderSource={finderSource} currentDate={CURRENT_DATE} historyDate={previewDate} backlog={backlog}
         currentPlan={focusFixture} historicalPlan={hasSnapshot ? historicalPlan : null} historicalTasks={hasSnapshot ? snapshotRows : []}
         goal={goal} goalProvenance="accepted_suggestion" suggestion={suggestion} saveState="saved" taskView={taskView} taskSort={taskSort}
