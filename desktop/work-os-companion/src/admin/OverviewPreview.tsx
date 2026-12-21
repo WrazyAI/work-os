@@ -1,3 +1,4 @@
+import PaperAdmin from "./PaperAdmin";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, ChevronRight, ClipboardList, FileClock, Files, ShieldAlert } from "lucide-react";
 import { scenarioData } from "./overviewPreviewData";
@@ -82,7 +83,8 @@ function DecisionDesk({ data, navigate, initial, status }: {
 
 export function useOverviewPreview(params: URLSearchParams, openRecaps: () => void) {
   const dark = params.get("theme") === "dark";
-  const enabled = params.has("triage");
+  const paper = params.get("paper");
+  const enabled = params.has("triage") || paper !== null;
   const [state, setState] = useState(params.get("state") ?? "dense");
   const [refreshing, setRefreshing] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -121,11 +123,11 @@ export function useOverviewPreview(params: URLSearchParams, openRecaps: () => vo
           {refreshing ? "Refreshing preview…" : state === "stale" ? "Refresh failed. Showing the last snapshot, 2 hours old." : "Worktivity unavailable. Attendance shows the last known state."}
           <button disabled={refreshing} onClick={refresh}>Retry</button>
         </div> : null}
-        <OverviewSignal data={snapshot} attention={snapshot.attention} readiness={{ pending: false, error: false, onRetry: refresh }}
+        {paper !== null ? <PaperAdmin initial={paper} data={snapshot} navigate={navigate} queues={queues} openRecaps={openRecaps} /> : <OverviewSignal data={snapshot} attention={snapshot.attention} readiness={{ pending: false, error: false, onRetry: refresh }}
           header={<DecisionDesk data={snapshot} navigate={navigate} status={status} initial={params.get("issue")} />}
           secondary={<Activity data={snapshot} navigate={navigate} />}
           onOpenPerson={personId => navigate("people", { personId })} onOpenRecaps={openRecaps}
-          onOpenSection={next => navigate(next, next === "tasks" ? { taskView: "completed" } : undefined)} />
+          onOpenSection={next => navigate(next, next === "tasks" ? { taskView: "completed" } : undefined)} />}
       </>}
   </div>;
   return { render, refresh, busy: refreshing, loading: state === "loading" || refreshing, snapshot, error };
