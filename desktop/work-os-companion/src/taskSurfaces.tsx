@@ -634,12 +634,26 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
   const description = safeTaskText(task.description, "");
   const completedSubtasks = subtasks.filter((subtask) => subtask.completed === true).length;
   const visibleSubtasks = hideCompleted ? subtasks.filter(item => !item.completed) : subtasks;
+  const dialogRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    // Open on the sheet itself so assistive tech announces the task title and
+    // the header menu never starts with a focus ring before keyboard use.
+    const active = document.activeElement;
+    if (!dialogRef.current || (active instanceof Node && dialogRef.current.contains(active))) return;
+    dialogRef.current.focus({ preventScroll: true });
+  }, []);
   return <AppWideSidePanel className="task-detail-layer" closeLabel="Close task details" onClose={onClose} busy={busy}>
-    <section className="task-modal task-detail-modal work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
-      <header><p className="task-detail-location">{location}</p><div className="task-detail-header-actions">
-        {!readOnly && !loading && <TaskDetailLifecycleMenu task={task} currentDate={currentDate} busy={busy} initialOpen={initialMenu === "actions"} onArchive={() => onArchive?.()} onDelete={() => onDelete?.()} />}
-        <button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button>
-      </div></header>
+    <section ref={dialogRef} tabIndex={-1} className="task-modal task-detail-modal work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="task-detail-title">
+      <header>
+        <div className="task-detail-masthead">
+          <span className="task-detail-barcode" aria-hidden="true" />
+          <p className="task-detail-location">{location || "Task"}</p>
+        </div>
+        <div className="task-detail-header-actions">
+          {!readOnly && !loading && <TaskDetailLifecycleMenu task={task} currentDate={currentDate} busy={busy} initialOpen={initialMenu === "actions"} onArchive={() => onArchive?.()} onDelete={() => onDelete?.()} />}
+          <button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button>
+        </div>
+      </header>
       <div className="task-modal-body">
         {loading ? <><h2 className="task-detail-title" id="task-detail-title">{title}</h2><TaskDetailSkeleton /></> : <>
           {readOnly && <div className="task-readonly-banner" role="note"><strong>Historical view</strong><span>Read-only record. Make changes from the current day in Tasks.</span></div>}

@@ -76,6 +76,19 @@ describe("TaskDetailsModal subtask actions", () => {
     expect(markup).toContain("Wire the editor");
   });
 
+  it("frames the drawer header as a printed folio with an inline action pair", () => {
+    const bare = renderToStaticMarkup(createElement(TaskDetailsModal, base));
+    expect(bare).toContain('class="task-detail-masthead"');
+    expect(bare).toContain('class="task-detail-barcode"');
+    expect(bare).toContain('<p class="task-detail-location">Task</p>');
+    expect(bare).toContain('class="task-detail-header-actions"');
+    const located = renderToStaticMarkup(createElement(TaskDetailsModal, {
+      ...base,
+      details: { ...details, task: { ...details.task, project: { name: "August release" } } },
+    }));
+    expect(located).toContain('<p class="task-detail-location">August release</p>');
+  });
+
   it("renders the open subtask menu with edit and delete actions", () => {
     const markup = renderToStaticMarkup(createElement(TaskDetailsModal, { ...base, subtaskMenuId: "sub-1" }));
     expect(markup).toContain("Edit");

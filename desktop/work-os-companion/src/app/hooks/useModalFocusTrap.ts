@@ -51,6 +51,13 @@ export function useModalFocusTrap({
       if (!focusable.length) { event.preventDefault(); dialog.focus(); return; }
       const first = focusable[0]!;
       const last = focusable[focusable.length - 1]!;
+      if (document.activeElement === dialog) {
+        // A dialog focused on open (the task sheet announces its heading this
+        // way) keeps Tab and Shift+Tab inside the panel too.
+        event.preventDefault();
+        (event.shiftKey ? last : first).focus();
+        return;
+      }
       if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
       else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
     };

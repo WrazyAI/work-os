@@ -127,6 +127,13 @@ the material without changing My Day, Settings, Insights, or Administration.
   typographic toggles and two range plates with an arrow axis) instead of a
   nested filter card; the finder heading states the page purpose without a
   subtitle.
+- **Task sheet.** The detail drawer opens with a slim printed folio rail
+  (barcode, project/milestone or `Task` fallback, hairline underside) and its
+  more/close actions as an inline row of outlined circles that never wrap.
+  The sheet itself receives initial focus so the header does not open with a
+  focus ring, while Tab and Shift+Tab stay inside the panel; the task finder
+  and the docket/evidence modals open from the same sheet language. On narrow
+  viewports the drawer is a bottom sheet with the same rail.
 - **Material and type.** Warm stationery (`#f3f1e9`, Soft ash `#232422` in
   dark), near-black ink, lime task identity (`#d2fc64` / `#c3ef58`), cobalt
   focus (`#344fe4` / `#344fd4`) and restrained orange for the avatar; the

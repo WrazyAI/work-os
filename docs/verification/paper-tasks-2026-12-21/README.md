@@ -7,7 +7,8 @@ Visual comparison gallery: [index.html](index.html)
 - Approved Paper Trail prototype B is the real employee Tasks experience in the companion: a printed ledger of task rows with tick tallies, a live Up next ticket backed by the shared `useUpNext` controller, a cobalt Today's focus card, and independently scoped materials (`body.paper-tasks-open`) that leave My Day, Settings, Insights and Administration untouched.
 - Every Tasks-owned surface carries the same language: task details drawer, the new task / edit task / completion evidence dockets, the task finder and its editorial date controls, the shared accessible calendar picker, focus details, unfinished work, status and assignment menus, attachment previews, confirmations and the task composer dock.
 - Date picking is one accessible calendar popover (keyboard day/month movement, bounded dates, selected/current-day states, Escape and focus return, mobile bottom sheet) used by the masthead navigator, edit due date and finder range.
-- Focus restoration is fixed for modal layers: the invoking control is captured before an `autoFocus` field moves focus, and restored once the layer closes.
+- Focus restoration is fixed for modal layers: the invoking control is captured before an `autoFocus` field moves focus, and restored once the layer closes; the task sheet opens focused on itself so its header actions never start with a focus ring, and the drawer now uses a slim printed folio rail (barcode + project/task label, inline outlined menu/close controls) with a true bottom sheet on narrow viewports.
+- Fine-tuned copy per operator review: the finder subtitle and attributed-workday footnote and the completion dialog provenance footnote are removed.
 - Shared task dialogs opened outside Tasks (for example from My Day) fall back to the existing material while still using the docket structure and every existing action.
 
 ## Functionality preservation
@@ -38,7 +39,7 @@ All existing queries, mutations, permissions, capability gates, pending/retry st
 ## Automated verification
 
 - Companion `tsc --noEmit` and production build passed; `dist/assets` contains the bundled `InterVariable` woff2 referenced by `TrailInter`.
-- Companion Vitest: 303 files / 2,487 tests passed (focused production suites: 7 files / 53 tests; final full run hit the known time-sensitive `adminTaskPagination` timeout once, which passed alone in 3.1s, and an earlier full run passed all 2,487).
+- Companion Vitest: 303 files / 2,487 tests passed (focused production suites, plus follow-up drawer/header and focus-trap tests: 36 tests in `TaskDetailsModal.render`, `paperTasks` and `modalFocusTrap.interaction`; final full run hit the known time-sensitive `adminTaskPagination` timeout once, which passed alone in 3.1s, and an earlier full run passed all 2,487).
 - Root `npm run work-os:typecheck` passed.
 - Companion/desktop contract files: 9 files / 45 tests passed.
 - Full `npm run work-os:test` final run: 1,876 tests, 1,860 passed, 16 opt-in PostgreSQL skipped, 0 failed.

@@ -68,6 +68,16 @@ describe("Paper Trail Tasks", () => {
     expect(dark).toContain("--pt-ink: #f6f4ec");
   });
 
+  it("keeps the task sheet header inline and the mobile sheet layer-scoped", () => {
+    const actions = block("body.paper-tasks-open .task-detail-header-actions");
+    expect(actions).toContain("flex-direction: row");
+    expect(actions).toContain("flex-wrap: nowrap");
+    expect(css).toContain("body.paper-tasks-open .task-detail-layer > .task-detail-modal");
+    expect(css).toContain("align-self: flex-end");
+    expect(read("taskSurfaces.tsx")).toContain('className="task-detail-masthead"');
+    expect(read("taskSurfaces.tsx")).toContain('className="task-detail-barcode"');
+  });
+
   it("ships the docket, date picker and Up next production seams", () => {
     const surfaces = read("taskSurfaces.tsx");
     const completion = read("CompletionEvidence.tsx");
