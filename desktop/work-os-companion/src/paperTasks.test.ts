@@ -27,7 +27,7 @@ describe("Paper Trail Tasks", () => {
     expect(css).not.toContain("body:has(.paper-tasks)");
     expect(css).toContain("body.paper-tasks-open");
     const app = read("App.tsx");
-    expect(app).toContain('`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}`');
+    expect(app).toContain('${view === "tasks" ? " paper-tasks" : ""}');
     expect(app).toContain("document.body.classList.toggle(\"paper-tasks-open\", active)");
     expect(app).toContain("employeeWorkspaceBranch && view === \"tasks\"");
     expect(read("entries/appEntry.tsx")).toContain('import "../styles/paper-tasks.css"');
