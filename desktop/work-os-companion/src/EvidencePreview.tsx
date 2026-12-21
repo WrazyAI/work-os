@@ -365,9 +365,11 @@ export function EvidenceSelectionPreview({ file }: { file: File | null }) {
   }, [file, kind]);
 
   if (!file) return null;
+  // Only object URLs created for this selected file may reach the image source.
+  const previewUrl = url && /^blob:/.test(url) ? url : null;
   return <div className="completion-evidence-selection" aria-label={`Selected file: ${file.name}`}>
-    {kind === "image" && url && !failed
-      ? <span className="evidence-thumb is-selection"><img src={url} alt="" onError={() => { URL.revokeObjectURL(url); setUrl(null); setFailed(true); }} /></span>
+    {kind === "image" && previewUrl && !failed
+      ? <span className="evidence-thumb is-selection"><img src={previewUrl} alt="" onError={() => { URL.revokeObjectURL(previewUrl); setUrl(null); setFailed(true); }} /></span>
       : kind === "image" && failed
         ? <EvidenceTypeTile kind={kind} contentType={contentType} fileName={file.name} unavailable />
         : <EvidenceTypeTile kind={kind} contentType={contentType} fileName={file.name} />}
