@@ -25,18 +25,21 @@ export function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width:
   return [ref, size];
 }
 
+/** The screen being left stays in the page for a moment; never focus that one. */
+const live = (root: HTMLElement | null, selector: string) => [...(root?.querySelectorAll<HTMLElement>(selector) ?? [])].find((node) => !node.closest("[inert]"));
+
 /** Moves the reading position when the step changes, and to a field that needs
  *  an answer. Never on first paint, which would steal the window's focus. */
 export function useStepFocus(j: Journey, root: RefObject<HTMLElement | null>) {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
-    const frame = requestAnimationFrame(() => root.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true }));
+    const frame = requestAnimationFrame(() => live(root.current, "[data-step-heading]")?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [j.step, root]);
   useEffect(() => {
     if (!j.problem) return;
-    const target = root.current?.querySelector<HTMLElement>(`[data-field="${j.problem.field}"]`);
+    const target = live(root.current, `[data-field="${j.problem.field}"]`);
     const control = target?.matches("input, button, textarea, [role='button']") ? target : target?.querySelector<HTMLElement>("input, button, textarea") ?? target;
     control?.focus({ preventScroll: true });
     target?.scrollIntoView({ block: "center", behavior: "instant" });

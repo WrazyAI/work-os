@@ -4,7 +4,7 @@
 .ar {
   --travel: 1250ms;
   --text: #f6f4ec; --near: #141b57; --glow: #ff8a5f; --bone: #f6f4ec; --hull: #f6f4ec; --name: #191b16;
-  position: absolute; inset: 0; overflow: hidden; container-type: size; color: var(--text); background: var(--sky); transition: background-color var(--travel) var(--inout), color 500ms 300ms;
+  position: absolute; inset: 0; overflow: clip; container-type: size; color: var(--text); background: var(--sky); transition: background-color var(--travel) var(--inout), color 500ms 300ms;
 }
 /* Light, scene by scene. r5 is the outer halo, r1 the inner. */
 .ar[data-scene="connect"] { --sky: #1d2c94; --r5: #2136a8; --r4: #263ebd; --r3: #2c46d0; --r2: #344fe4; --r1: #4a63ee; --disc: #ff643a; --sea: #111a55; --dash: #3f58e6; --far-ink: #131c5c; }
@@ -183,7 +183,7 @@
 .ar:not([data-scene="week"]):not([data-scene="privacy"]):not([data-scene="ready"]) .ar-bar :focus-visible { outline-color: #d2fc64; }
 
 /* Quay */
-.ar-quay { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 528px); gap: 30px; padding: 84px 32px 26px; }
+.ar-quay { display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(0, 528px); gap: 30px; padding: 84px 32px 26px; }
 .ar-quay .ar-slip { align-self: center; max-height: 100%; }
 .ar-field { display: block; color: var(--ink-2); font-size: 14px; font-weight: 540; }
 .ar-name { width: 100%; margin: 2px 0 0; padding: 4px 0 8px; border: 0; border-bottom: 3px solid var(--ink); border-radius: 0; background: none; font-size: clamp(28px, 3.9cqw, 42px); font-weight: 760; line-height: 1.1; letter-spacing: -0.055em; text-overflow: ellipsis; }

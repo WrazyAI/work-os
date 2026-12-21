@@ -50,8 +50,8 @@ export function Otto({ pose = "idle", gesture = "still", prop, className = "", s
 /** Drawn at the resting right hand (123, 152); the group turns with the arm. */
 const PROPS: Record<string, ReactNode> = {
   loupe: <g transform="translate(123 152) rotate(-94)">
-    <path d="M0 -4V22" stroke="#191b16" strokeWidth="7" strokeLinecap="round" />
-    <circle cx="0" cy="42" r="21" fill="#f3f1e9" fillOpacity=".35" stroke="#191b16" strokeWidth="6" />
+    <path d="M0 -4V22" stroke="var(--prop, #191b16)" strokeWidth="7" strokeLinecap="round" />
+    <circle cx="0" cy="42" r="21" fill="#f3f1e9" fillOpacity=".35" stroke="var(--prop, #191b16)" strokeWidth="6" />
     <path d="M-10 34a13 13 0 0 1 9-6" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
   </g>,
   lantern: <g transform="translate(123 152) rotate(64)">
