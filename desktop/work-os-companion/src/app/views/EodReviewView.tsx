@@ -1,16 +1,14 @@
-import { ArrowLeft, ChevronRight, FileCheck2 } from "lucide-react";
-import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
-import { CheckedMoment } from "../../CheckedMoment";
+import { ArrowLeft, FileCheck2 } from "lucide-react";
 import { formatWorkOsDate } from "../../dateFormat";
+import { EodLetterArchive } from "../../EodLetterArchive";
 import { EodSubmittedReport, submittedEodStatus } from "../../EodSubmittedReport";
-import { OUTSTANDING_STATUS_META, outstandingRowMeta } from "../../NotificationsBell";
 import { Empty } from "../../SharedUi";
-import { EodComposer, EodLoadingState, EodShiftOpenNotice } from "../../taskSurfaces";
+import { EodComposer, EodLoadingState } from "../../taskSurfaces";
 import { EodStructuredComposer } from "../../EodStructuredComposer";
 import { EodSubmitReceipt } from "../../EodSubmitReceipt";
 import { EodScreenshotPanel } from "../../ScreenshotGallery";
 import { eodStructuredFromReport, type EodCompositionInput } from "../../eodStructured";
-import type { DayData, EodScreenshotGallery, OutstandingEodDay } from "../../types";
+import type { DayData, EodHistoryStatus, EodReportsData, EodScreenshotGallery, OutstandingEodDay } from "../../types";
 import type { EodScreenshotContext, View } from "../types";
 
 export interface EodDraftState {
@@ -40,6 +38,20 @@ export interface EodSubmission {
   report: DayData["report"];
 }
 
+function localCalendarDate(): string {
+  const now = new Date();
+  return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+}
+
+function todayStatus(report: DayData["report"] | null | undefined, submitted: "submitted" | "approved" | null): EodHistoryStatus | null {
+  const status = String(report?.status ?? "");
+  if (status === "approved") return "approved";
+  if (status === "rejected") return "rejected";
+  if (status === "draft") return "draft";
+  if (status === "pending_review" || submitted) return "pending_review";
+  return null;
+}
+
 export function EodReviewView({
   eodDate,
   submission,
@@ -58,6 +70,14 @@ export function EodReviewView({
   eodScreenshotNotice,
   reviewShiftOpen,
   outstandingDays,
+  outstandingLoading = false,
+  outstandingError = false,
+  eodReports = null,
+  eodReportsLoading = false,
+  eodReportsError = false,
+  eodReportsHasMore = false,
+  eodReportsMoreLoading = false,
+  authorName = null,
   busy,
   onClearEodDate,
   onRetryReportDay,
@@ -65,6 +85,9 @@ export function EodReviewView({
   onOpenView,
   onOpenNotifications,
   onSelectOutstandingDay,
+  onRetryOutstanding = () => undefined,
+  onRetryEodReports = () => undefined,
+  onLoadMoreEodReports = () => undefined,
   onRetryEodGate,
   onDraftAnyway,
   onLoomPreview,
@@ -99,6 +122,14 @@ export function EodReviewView({
   eodScreenshotNotice: string | null;
   reviewShiftOpen: boolean;
   outstandingDays: OutstandingEodDay[];
+  outstandingLoading?: boolean;
+  outstandingError?: boolean;
+  eodReports?: EodReportsData | null;
+  eodReportsLoading?: boolean;
+  eodReportsError?: boolean;
+  eodReportsHasMore?: boolean;
+  eodReportsMoreLoading?: boolean;
+  authorName?: string | null;
   busy: boolean;
   onClearEodDate: () => void;
   onRetryReportDay: () => void;
@@ -106,6 +137,9 @@ export function EodReviewView({
   onOpenView: (view: View) => void;
   onOpenNotifications: () => void;
   onSelectOutstandingDay: (date: string) => void;
+  onRetryOutstanding?: () => void;
+  onRetryEodReports?: () => void;
+  onLoadMoreEodReports?: () => void;
   onRetryEodGate: () => void;
   onDraftAnyway: () => void;
   onLoomPreview: (url: string, targetDate?: string) => Promise<{
@@ -124,7 +158,7 @@ export function EodReviewView({
   onStructuredSave: (input: EodCompositionInput) => Promise<"saved" | "queued">;
   onStructuredSummary: (input: EodCompositionInput, onChunk: (text: string) => void, signal: AbortSignal) => Promise<{ source: "otto" | "assembled" }>;
   onStructuredSubmit: (input: EodCompositionInput, idempotencyKey: string) => Promise<"saved" | "queued">;
-  onReloadStructured: () => void;
+  onReloadStructured: () => void | Promise<unknown>;
   detailsReady: boolean;
   onResetSubmitted: () => void;
   onHideLanding: () => void;
@@ -135,114 +169,140 @@ export function EodReviewView({
   const filedStatus = submission
     ? submission.queued ? null : submittedEodStatus(filedReport)
     : detailsReady && !eodLanding ? reviewSubmittedStatus : null;
+  const todayDate = visibleDay?.shiftDate || localCalendarDate();
+  const todayReportStatus = todayStatus(visibleDay?.report, submittedEodStatus(visibleDay?.report));
+  const selectedHistorical = Boolean(eodDate && eodDate !== todayDate);
+  const reportStatus = String(reviewDay?.report?.status ?? "");
+  // Rebuilding a returned report files it as a draft again but keeps the review
+  // on record until it is resubmitted, so the manager's request stays visible.
+  const returnedReport = reportStatus === "rejected" || (reportStatus === "draft" && Boolean(reviewDay?.report?.reviewed_at));
+  const returnedFeedback = returnedReport
+    ? {
+      managerNotes: typeof reviewDay?.report?.manager_notes === "string" ? reviewDay.report.manager_notes : null,
+      reviewedAt: typeof reviewDay?.report?.reviewed_at === "string" ? reviewDay.report.reviewed_at : null,
+    }
+    : null;
+
+  const openDate = (date: string) => {
+    if (!date) return;
+    if (date === todayDate) {
+      onClearEodDate();
+      onHideLanding();
+      return;
+    }
+    onSelectOutstandingDay(date);
+  };
+
   return <main className="page">
-    {eodDate && !submission && !reviewSubmittedStatus && <div className="eod-day-context"><button type="button" onClick={onClearEodDate}><ArrowLeft size={14} /> Back to today</button><span>EOD for {formatWorkOsDate(eodDate)}.</span></div>}
+    {eodDate && !submission && !reviewSubmittedStatus && !eodLanding && <div className="eod-day-context">
+      <button type="button" onClick={onClearEodDate}><ArrowLeft size={14} /> Back to today</button>
+      <span>EOD for {formatWorkOsDate(eodDate)}.</span>
+    </div>}
     {filedStatus ? <EodSubmittedReport
-             status={filedStatus}
-             markdown={filedReport?.submitted_markdown ?? filedReport?.markdown}
-             report={filedReport}
-             date={submission?.date ?? reviewDay?.shiftDate ?? ""}
-             focusReceipt={Boolean(submission)}
-             onAllEods={submission ? onResetSubmitted : onShowAllEods}
-             onToday={() => { if (submission) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
-           />
-         : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
-         : eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} />
-         : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body="The day's recorded work is unavailable right now. Check your connection and try again." /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
-         : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
-         : eodGate ? <section className="panel"><Empty
-            title={eodGate.gate === "no_tasks" ? "No tasks submitted for this day" : "No work activity recorded"}
-            body={eodGate.detail}
-          /><div className="today-actions"><button onClick={() => onOpenView("tasks")}>Open Tasks <ChevronRight size={14} /></button><button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</button></div></section>
-          : eodPreparing && !eodDraft ? <EodLoadingState
-            title="Preparing Worktivity analysis…"
-            detail={`Checking ${eodDate ? "that day’s" : "today’s"} screenshots.`}
-            progress={eodPreparing.pending == null
-              ? null
-              : `${eodPreparing.analyzed} of ${eodPreparing.total} frames analyzed${eodPreparing.pending > 0 ? ` — ${eodPreparing.pending} still analyzing` : ""}.`}
-            onDraftAnyway={onDraftAnyway}
-          />
-             : reviewDay?.report && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} />
-             : reviewDay?.report && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ? <EodStructuredComposer
-                key={String(reviewDay.report.id)}
-                reportId={String(reviewDay.report.id)}
-                structured={structuredReview}
-                dayLabel={eodDate ? formatWorkOsDate(eodDate) : "today"}
-                clockedOut={eodClockedOut}
-                shiftOpen={reviewShiftOpen}
-                loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true}
-                onOpenDashboard={() => onOpenView("day")}
-                onSave={onStructuredSave}
-                onWriteSummary={onStructuredSummary}
-                onSubmit={onStructuredSubmit}
-                onReload={onReloadStructured}
-                onRedraft={onRedraft}
-                onDelete={["draft", "rejected"].includes(String(reviewDay.report.status)) && !reviewDay.report.submitted_at ? onDeleteDraft : undefined}
-                screenshots={screenshotGallery && ((screenshotGallery.processed ?? 0) > 0 || (screenshotGallery.pending ?? 0) > 0 || (screenshotGallery.viewable?.length ?? 0) > 0) ? (portalTarget) => <>
-                  {eodScreenshotNotice ? <p className="eod-screenshot-unavailable" role="status">Screenshot context: {eodScreenshotNotice}</p> : null}
-                  {eodDraft?.screenshotSyncUnavailable ? <p className="eod-screenshot-unavailable" role="status">Screenshot context was unavailable for this draft. It uses the recorded work only.</p> : null}
-                  <details className="eod-screenshot-context" open={false}>
-                    <summary>{(screenshotGallery.processed ?? 0)} screenshot sample{(screenshotGallery.processed ?? 0) === 1 ? "" : "s"} analyzed for this day{(screenshotGallery.pending ?? 0) > 0 ? ` · ${screenshotGallery.pending} still analyzing` : ""}</summary>
-                    <div className="eod-screenshot-body"><p>Sampled activity context only. It does not prove task completion, effort, or output quality.</p><EodScreenshotPanel context={eodDraft?.screenshots ?? null} gallery={screenshotGallery} portalTarget={portalTarget} /></div>
-                  </details>
-                </> : null}
-              /> : <EodComposer
-                initialMarkdown={eodDraft?.markdown ?? String(reviewDay.report.markdown ?? "")}
-                source={eodDraft?.source ?? "deterministic"}
-                dayLabel={eodDate ? formatWorkOsDate(eodDate) : "today"}
-                redrafting={eodRedrafting}
-                clockedOut={eodClockedOut}
-                screenshotContext={eodDraft?.screenshots ?? null}
-                screenshotGallery={screenshotGallery}
-                screenshotSyncUnavailable={eodDraft?.screenshotSyncUnavailable === true}
-                screenshotNotice={eodScreenshotNotice}
-                preparing={eodPreparing}
-                onDraftAnyway={onDraftAnyway}
-                loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true}
-                loomAttached={eodDraft?.loom ?? null}
-                onLoomPreview={(url) => onLoomPreview(url, reviewDay?.shiftDate)}
-                onLoomDraft={onLoomDraft}
-                busy={busy}
-                onRedraft={onRedraft}
-                onDelete={["draft", "rejected"].includes(String(reviewDay.report.status)) && !reviewDay.report.submitted_at ? onDeleteDraft : undefined}
-                shiftOpen={reviewShiftOpen}
-                onOpenDashboard={() => onOpenView("day")}
-                onRefine={onRefine}
-                onSubmit={onSubmit}
-              />)
-               : eodLanding || !reviewDay?.report ? <section className="panel eod-start">
-                    <header className="eod-start-head">
-                      <FileCheck2 size={20} />
-                      <div>
-                        <h2>{reviewSubmittedStatus ? "Your EODs" : eodDate ? `Draft the EOD for ${formatWorkOsDate(eodDate)}` : "Prepare today’s EOD"}</h2>
-                        <p>{reviewSubmittedStatus ? "Read your submitted report or finish an earlier day’s EOD." : eodDate ? "Build the report from that day’s recorded work, review every line, then submit it. Drafting does not submit anything." : "Build the report from today’s recorded work, review every line, then submit it. Drafting does not submit anything."}</p>
-                      </div>
-                    </header>
-                    {reviewSubmittedStatus ? <div className="eod-start-earlier"><ul><li><button type="button" onClick={onHideLanding}>
-                      <span className="eod-start-earlier-main"><strong>{formatWorkOsDate(reviewDay?.shiftDate)}</strong><small>Read submitted report</small></span>
-                      <span className={`eod-pill ${reviewSubmittedStatus}`}>{reviewSubmittedStatus === "approved" ? "Approved" : "Submitted"}</span><ChevronRight size={14} aria-hidden="true" />
-                    </button></li></ul></div> : null}
-                    {!eodDate && outstandingDays.length > 0 ? <section className="eod-start-earlier" aria-label="Earlier days without a submitted EOD">
-                      <header><strong>Earlier days</strong><small>{outstandingDays.length} still need an EOD</small></header>
-                      <ul>{outstandingDays.slice(0, 5).map((day) => {
-                        const status = OUTSTANDING_STATUS_META[day.status];
-                        return <li key={day.date}><button type="button" onClick={() => onSelectOutstandingDay(day.date)}>
-                          <span className="eod-start-earlier-main"><strong>{formatWorkOsDate(day.date)}</strong><small>{outstandingRowMeta(day) || "Recorded workday"}</small></span>
-                          <span className={`eod-pill ${status.className}`}>{status.label}</span>
-                          <ChevronRight size={14} />
-                        </button></li>;
-                      })}</ul>
-                      {outstandingDays.length > 5 ? <button type="button" className="eod-start-more" onClick={onOpenNotifications}>Show all {outstandingDays.length} days</button> : null}
-                    </section> : null}
-                    {reviewShiftOpen && !reviewSubmittedStatus ? <EodShiftOpenNotice prefix={EOD_SHIFT_OPEN_PREFIX} suffix={EOD_SHIFT_OPEN_SUFFIX.companion} onClockOut={() => onOpenView("day")} /> : null}
-                    <div className="eod-start-actions">
-                      {!eodDate && <button type="button" className="quiet-action" onClick={() => onOpenView("day")}>Return to today <ChevronRight size={14} /></button>}
-                      {reviewShiftOpen || reviewSubmittedStatus ? null
-                        : reviewDay?.report && !["draft", "rejected"].includes(String(reviewDay.report.status))
-                          ? <small className="eod-start-status" role="status">{String(reviewDay.report.status) === "approved" ? "This day’s report is approved." : "This day’s report is already with your manager."}</small>
-                          : <button className="primary" disabled={busy || eodRedrafting} onClick={onCreateDraft}>{eodRedrafting ? "Preparing…" : eodDate ? "Create draft for this day" : "Draft today’s EOD"}</button>}
-                    </div>
-                  </section>
-                  : null}
+      status={filedStatus}
+      markdown={filedReport?.submitted_markdown ?? filedReport?.markdown}
+      report={filedReport}
+      date={submission?.date ?? reviewDay?.shiftDate ?? ""}
+      authorName={authorName}
+      focusReceipt={Boolean(submission)}
+      onAllEods={submission ? onResetSubmitted : onShowAllEods}
+      onToday={() => { if (submission) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
+    />
+      : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
+        : eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} />
+          : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body="The day's recorded work is unavailable right now. Check your connection and try again." /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
+            : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
+              : eodGate ? <section className="panel eod-letter-state"><div className="eod-letter-state-mark"><FileCheck2 size={20} aria-hidden /></div><Empty
+                title={eodGate.gate === "no_tasks" ? "No tasks submitted for this day" : "No work activity recorded"}
+                body={eodGate.detail}
+              /><div className="today-actions"><button onClick={() => onOpenView("tasks")}>Open Tasks</button><button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</button></div></section>
+                : eodPreparing && !eodDraft ? <EodLoadingState
+                  title="Preparing Worktivity analysis…"
+                  detail={`Checking ${eodDate ? "that day’s" : "today’s"} screenshots.`}
+                  progress={eodPreparing.pending == null
+                    ? null
+                    : `${eodPreparing.analyzed} of ${eodPreparing.total} frames analyzed${eodPreparing.pending > 0 ? ` — ${eodPreparing.pending} still analyzing` : ""}.`}
+                  onDraftAnyway={onDraftAnyway}
+                />
+                  : reviewDay?.report && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} />
+                    : reviewDay?.report && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ? <EodStructuredComposer
+                      key={String(reviewDay.report.id)}
+                      reportId={String(reviewDay.report.id)}
+                      reportDate={reviewDay.shiftDate ?? eodDate ?? null}
+                      structured={structuredReview}
+                      dayLabel={eodDate ? formatWorkOsDate(eodDate) : "today"}
+                      authorName={authorName}
+                      returnedFeedback={returnedFeedback}
+                      clockedOut={eodClockedOut}
+                      shiftOpen={reviewShiftOpen}
+                      loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true}
+                      onOpenDashboard={() => onOpenView("day")}
+                      onSave={onStructuredSave}
+                      onWriteSummary={onStructuredSummary}
+                      onSubmit={onStructuredSubmit}
+                      onReload={onReloadStructured}
+                      onRedraft={onRedraft}
+                      onDelete={["draft", "rejected"].includes(String(reviewDay.report.status)) && !reviewDay.report.submitted_at ? onDeleteDraft : undefined}
+                      onShowAllEods={onShowAllEods}
+                      screenshots={screenshotGallery && ((screenshotGallery.processed ?? 0) > 0 || (screenshotGallery.pending ?? 0) > 0 || (screenshotGallery.viewable?.length ?? 0) > 0) ? (portalTarget) => <>
+                        {eodScreenshotNotice ? <p className="eod-screenshot-unavailable" role="status">Screenshot context: {eodScreenshotNotice}</p> : null}
+                        {eodDraft?.screenshotSyncUnavailable ? <p className="eod-screenshot-unavailable" role="status">Screenshot context was unavailable for this draft. It uses the recorded work only.</p> : null}
+                        <details className="eod-screenshot-context" open={false}>
+                          <summary>{(screenshotGallery.processed ?? 0)} screenshot sample{(screenshotGallery.processed ?? 0) === 1 ? "" : "s"} analyzed for this day{(screenshotGallery.pending ?? 0) > 0 ? ` · ${screenshotGallery.pending} still analyzing` : ""}</summary>
+                          <div className="eod-screenshot-body"><p>Sampled activity context only. It does not prove task completion, effort, or output quality.</p><EodScreenshotPanel context={eodDraft?.screenshots ?? null} gallery={screenshotGallery} portalTarget={portalTarget} /></div>
+                        </details>
+                      </> : null}
+                    /> : <EodComposer
+                      initialMarkdown={eodDraft?.markdown ?? String(reviewDay.report.markdown ?? "")}
+                      source={eodDraft?.source ?? "deterministic"}
+                      dayLabel={eodDate ? formatWorkOsDate(eodDate) : "today"}
+                      returnedFeedback={returnedFeedback}
+                      redrafting={eodRedrafting}
+                      clockedOut={eodClockedOut}
+                      screenshotContext={eodDraft?.screenshots ?? null}
+                      screenshotGallery={screenshotGallery}
+                      screenshotSyncUnavailable={eodDraft?.screenshotSyncUnavailable === true}
+                      screenshotNotice={eodScreenshotNotice}
+                      preparing={eodPreparing}
+                      onDraftAnyway={onDraftAnyway}
+                      loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true}
+                      loomAttached={eodDraft?.loom ?? null}
+                      onLoomPreview={(url) => onLoomPreview(url, reviewDay?.shiftDate)}
+                      onLoomDraft={onLoomDraft}
+                      busy={busy}
+                      onRedraft={onRedraft}
+                      onDelete={["draft", "rejected"].includes(String(reviewDay.report.status)) && !reviewDay.report.submitted_at ? onDeleteDraft : undefined}
+                      shiftOpen={reviewShiftOpen}
+                      onOpenDashboard={() => onOpenView("day")}
+                      onRefine={onRefine}
+                      onSubmit={onSubmit}
+                    />)
+                      : <EodLetterArchive
+                        todayDate={todayDate}
+                        selectedDate={eodDate}
+                        todayReportStatus={todayReportStatus}
+                        history={eodReports}
+                        historyLoading={eodReportsLoading}
+                        historyError={eodReportsError}
+                        historyHasMore={eodReportsHasMore}
+                        historyMoreLoading={eodReportsMoreLoading}
+                        onLoadMoreHistory={onLoadMoreEodReports}
+                        outstandingDays={outstandingDays}
+                        outstandingLoading={outstandingLoading}
+                        outstandingError={outstandingError}
+                        shiftOpen={reviewShiftOpen}
+                        busy={busy}
+                        redrafting={eodRedrafting}
+                        authorName={authorName}
+                        onRetryHistory={onRetryEodReports}
+                        onRetryOutstanding={onRetryOutstanding}
+                        onSelectReport={(row) => openDate(row.date)}
+                        onSelectOutstandingDay={onSelectOutstandingDay}
+                        onSelectDate={openDate}
+                        onCreateDraft={onCreateDraft}
+                        onOpenToday={() => openDate(todayDate)}
+                        onOpenView={onOpenView}
+                        onOpenNotifications={onOpenNotifications}
+                      />}
   </main>;
 }

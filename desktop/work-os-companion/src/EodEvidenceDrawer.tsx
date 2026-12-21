@@ -30,17 +30,20 @@ function RecordedItems({ group }: { group: EodEvidenceGroup }) {
   </>;
 }
 
-export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttached, dayLabel }: {
+export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttached, dayLabel, renderTriggers }: {
   groups: readonly EodEvidenceGroup[];
   screenshots?: EodScreenshotContent | null;
   loomEditor?: ReactNode;
   loomAttached?: boolean;
   dayLabel: string;
+  /** Letter surfaces render their own day-record triggers through this hook. */
+  renderTriggers?: (open: (trigger: HTMLButtonElement, preferredSource?: string) => void) => ReactNode;
 }) {
   const id = useId();
   const drawer = useRef<HTMLDialogElement>(null);
   const loomLauncher = useRef<HTMLButtonElement>(null);
   const opener = useRef<HTMLButtonElement | null>(null);
+  const focusLoom = useRef(false);
   const [openDrawer, setOpenDrawer] = useState<HTMLDialogElement | null>(null);
   const [source, setSource] = useState("");
   useModalScrollLock(openDrawer !== null);
@@ -57,8 +60,9 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttache
   const selected = tabs.has(source) ? source : sources[0]?.source;
 
   useLayoutEffect(() => {
-    if (openDrawer && opener.current === loomLauncher.current) {
+    if (openDrawer && focusLoom.current) {
       openDrawer.querySelector<HTMLElement>('.eod-evidence-loom input, .eod-evidence-loom a')?.focus();
+      focusLoom.current = false;
     }
   }, [openDrawer]);
 
@@ -66,6 +70,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttache
     const dialog = drawer.current;
     if (!dialog) return;
     opener.current = trigger;
+    focusLoom.current = preferredSource === "loom";
     if (preferredSource) setSource(preferredSource);
     dialog.showModal();
     setOpenDrawer(dialog);
@@ -84,7 +89,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttache
   };
 
   return <>
-    <div className="eod-evidence-actions">
+    {renderTriggers ? renderTriggers(open) : <div className="eod-evidence-actions">
       {loomEditor ? <button type="button" ref={loomLauncher} aria-haspopup="dialog" aria-controls={id} className="eod-loom-launcher"
         onClick={(event) => open(event.currentTarget, "loom")}>
         <img src={SOURCE_MARKS.get("loom")} width={16} height={16} alt="" />
@@ -95,7 +100,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttache
         <span><strong>Evidence</strong><small>{recordedSourceCount ? `${recordedSourceCount} recorded ${recordedSourceCount === 1 ? "source" : "sources"}` : "No recorded sources"}</small></span>
         <ChevronRight size={16} aria-hidden />
       </button>
-    </div>
+    </div>}
     <dialog id={id} ref={drawer} className="eod-evidence-drawer" aria-labelledby={`${id}-title`}
       onClose={() => { setOpenDrawer(null); opener.current?.focus({ preventScroll: true }); }}
       onClick={(event) => {

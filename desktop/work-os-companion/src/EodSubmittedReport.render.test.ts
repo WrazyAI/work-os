@@ -207,4 +207,12 @@ describe("submitted EOD review", () => {
     expect(html).not.toContain('aria-label="End-of-day report"');
     expect(html).not.toContain("Nothing to preview");
   });
+
+  it("marks a note left before a resubmission as earlier feedback", () => {
+    const page = (report: Record<string, unknown>) => renderToStaticMarkup(createElement(EodSubmittedReport, { ...props, markdown: "Notes.", report }));
+    const waiting = page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: null });
+    expect(waiting).toContain("Earlier feedback");
+    expect(waiting).toContain("From before you resubmitted");
+    expect(page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: "2026-11-05T09:00:00Z" })).toContain("Manager feedback");
+  });
 });

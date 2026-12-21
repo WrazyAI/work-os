@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it } from "vitest";
 import { FlowStages, KpiCard, PlanReliability } from "./InsightCharts";
-import { flowBreakdown, periodDeltas } from "./insights";
+import { flowBreakdown } from "./insights";
 import type { InsightDay } from "./types";
 
 const day = (overrides: Partial<InsightDay>): InsightDay => ({
@@ -19,13 +19,14 @@ const day = (overrides: Partial<InsightDay>): InsightDay => ({
   activityContext: 1,
   tasksCompleted: 3,
   tasksOpen: 1,
+  planAdherence: { selected: overrides.planStatus === "none" ? 0 : overrides.planned ?? 4, selectedCompleted: overrides.planStatus === "none" ? 0 : overrides.plannedCompleted ?? 3, deferred: 0, removalProposed: 0 },
   references: [],
   ...overrides,
 });
 
 describe("insights dashboard primitives", () => {
   it("renders a KPI tile with its value, comparison pill, and sparkline", () => {
-    const stat = periodDeltas({ tasksCompleted: 9 }, { tasksCompleted: 6 }).find((entry) => entry.key === "tasksCompleted")!;
+    const stat = { key: "tasksCompleted", label: "Tasks completed", current: 9, previous: 6, delta: 3, unit: "count" as const, goodDirection: true };
     const markup = renderToStaticMarkup(createElement(KpiCard, {
       label: "Tasks completed",
       value: "9",

@@ -66,6 +66,28 @@ export function formatWorkOsFullDate(value?: string | null, fallback = "—") {
   }
 }
 
+/** Editorial full date for the Letter EOD stationery: "Monday, September 14",
+ * with the year only when it differs from the reader's current year. Date-only
+ * and serialized SQL dates keep their recorded calendar day. */
+export function formatWorkOsLetterDate(value?: string | null, fallback = "—", referenceDate = new Date()) {
+  if (!value) return fallback;
+  const dateOnly = dateOnlyValue(value);
+  if (DATE_ONLY_PATTERN.test(value) && !dateOnly) return fallback;
+  const date = dateOnly ?? new Date(value);
+  if (Number.isNaN(date.getTime()) || Number.isNaN(referenceDate.getTime())) return fallback;
+  try {
+    const zone = dateOnly ? "UTC" : undefined;
+    const weekday = new Intl.DateTimeFormat("en-US", { timeZone: zone, weekday: "long" }).format(date);
+    const monthDay = new Intl.DateTimeFormat("en-US", { timeZone: zone, month: "long", day: "numeric" }).format(date);
+    const year = yearInTimezone(date, zone);
+    const referenceYear = yearInTimezone(referenceDate, undefined);
+    const yearSuffix = year !== null && referenceYear !== null && year !== referenceYear ? `, ${year}` : "";
+    return `${weekday}, ${monthDay}${yearSuffix}`;
+  } catch {
+    return fallback;
+  }
+}
+
 /** Formats a timestamp with the shared Work OS date and the employee-local time. */
 export function formatWorkOsDateTime(value?: string | null, timezone?: string, fallback = "—", referenceDate = new Date()) {
   if (!value) return fallback;

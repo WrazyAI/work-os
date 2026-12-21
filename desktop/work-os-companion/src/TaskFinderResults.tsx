@@ -26,7 +26,7 @@ export function TaskFinderResults(props: TaskFinderResultProps) {
     buttons[next]?.focus();
   }
   return <>
-    <div className="task-finder-count" role="status" aria-live="polite">
+    <div className={`task-finder-count${props.error && !tasks.length ? " is-error" : ""}`} role="status" aria-live="polite">
       {props.loading ? "Finding your tasks…" : props.error && !tasks.length ? "Search unavailable" : `Showing ${tasks.length.toLocaleString()} of ${total.toLocaleString()} task${total === 1 ? "" : "s"}`}
     </div>
     <div className="task-finder-results">

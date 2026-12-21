@@ -154,61 +154,13 @@ body:has(.insights-page) { min-width: 0; }
 .outcome-section > :not(summary) { margin-bottom: 16px; }
 .insights-page .insight-synthesis { margin-top: 20px; }
 .tracked-weekdays { padding: 0; margin: 12px 0 0; list-style: none; font-size: 13px; font-variant-numeric: tabular-nums; }
-.tracked-weekdays li { display: grid; grid-template-columns: 7ch 1fr 8ch; gap: 12px; align-items: center; min-height: 32px; }
+.tracked-weekdays li { display: grid; grid-template-columns: 7ch 1fr 12ch; gap: 12px; align-items: center; min-height: 32px; }
 .tracked-weekdays strong { text-align: right; font-weight: 600; }
 .tracked-weekdays span { background: var(--line); border-radius: 4px; height: 7px; }
 .tracked-weekdays .tracked-bar { height: 100%; border-radius: inherit; background: var(--observed); }
 .insights-page .insight-activity-inline .activity-provenance { font-size: 13px; line-height: 1.5; color: var(--muted); }
 .insights-page .insight-activity-inline .split-chart-title { font-size: 14px; font-weight: 600; text-transform: none; letter-spacing: normal; color: var(--ink); }
-.insights-page .daily-records {
-  grid-template-columns: minmax(310px, 2fr) minmax(0, 3fr);
-  align-items: start;
-  padding: 20px 0 32px;
-  gap: 28px;
-  font-size: 14px;
-  font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
-}
-.record-index, .record-sheet { min-width: 0; }
-.record-columns {
-  display: grid;
-  grid-template-columns: minmax(0,1fr) 15% 18% 21%;
-  align-items: center;
-  text-align: right;
-  padding: 10px 12px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.record-columns > :first-child { text-align: left; }
-button.record-columns {
-  width: 100%;
-  min-height: 46px;
-  border: 0;
-  border-radius: 8px;
-  color: var(--ink);
-  background: transparent;
-  font-size: 14px;
-  cursor: pointer;
-}
-.record-columns small { display: block; color: var(--warning-ink); font-size: 12px; }
-.record-columns:hover:is(button) { background: var(--inset); }
-.record-columns[aria-pressed=true] {
-  background: color-mix(in srgb, var(--chart-1) 14%, transparent);
-  box-shadow: inset 3px 0 var(--signal-deep);
-  font-weight: 650;
-}
-.daily-records button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
-.record-sheet { border-left: 1px solid var(--line); padding-left: 28px; }
-.record-sheet h3 { margin: 0; font-size: 20px; letter-spacing: -.025em; }
-.record-sheet h4 { margin: 22px 0 10px; font-size: 15px; }
-.record-sheet p { margin: 6px 0 0; line-height: 1.5; color: var(--muted); }
-.record-sheet dl {
-  display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 0 24px;
-  margin: 12px 0 0;
-}
-.record-sheet dl > div, .source-report dl > div {
+.source-report dl > div {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
@@ -216,10 +168,7 @@ button.record-columns {
   border-top: 1px solid var(--line);
   padding: 10px 0;
 }
-.record-sheet dt { font-size: 13px; color: var(--muted); }
-.record-sheet dd, .source-report dd { text-align: right; margin: 0; font-weight: 600; }
-.record-correction { color: var(--warning-ink); display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.record-correction button { background: var(--warning-soft); color: inherit; padding: 8px 12px; min-height: 40px; border: 0; border-radius: 8px; cursor: pointer; }
+.source-report dd { text-align: right; margin: 0; font-weight: 600; }
 .source-report { font-size: 14px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .source-report p { margin: 0 0 16px; }
 .source-report strong { font-size: 32px; margin-right: 4px; letter-spacing: -.03em; }
@@ -230,13 +179,9 @@ button.record-columns {
 .insight-evidence-context { container-type: inline-size; }
 .insights-page .insight-activity-inline > * { min-width: 0; }
 @container (max-width: 760px) {
-  .insights-page .daily-records { grid-template-columns: minmax(0,1fr); gap: 20px; }
-  .record-sheet { padding: 0; border-left: 0; }
   .insights-page .insight-activity-inline { grid-template-columns: minmax(0,1fr); }
 }
 @container (max-width: 460px) {
-  .record-sheet dl { grid-template-columns: minmax(0,1fr); }
-  .record-columns, button.record-columns { padding-inline: 8px; font-size: 12px; }
   .source-report dl > div { display: grid; gap: 4px; }
   .source-report dd { text-align: left; font-weight: 400; }
 }
@@ -592,7 +537,6 @@ button.record-columns {
 .flow-stage > i.slice-completed { background: var(--chart-ink); }
 .flow-stage > i.slice-progressed { background: var(--chart-1); }
 .flow-stage > i.slice-deferred { background: var(--chart-3); }
-.flow-stage > i.slice-carried { background: var(--chart-2); }
 .flow-stage > i.slice-unplanned { background: var(--faint); }
 
 /* Two aligned scales keep counts and percentages from crossing each other. */

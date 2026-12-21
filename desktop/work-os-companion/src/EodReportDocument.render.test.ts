@@ -24,6 +24,9 @@ const markdown = [
   "## Blocked",
   "- Awaiting the ops lead's sign-off.",
   "",
+  "## Next",
+  "- Follow up on the handoff [Work OS]",
+  "",
   "## Plan check",
   "- Ship the handoff — completed in the task record; the plan still shows it open.",
   "",
@@ -72,5 +75,49 @@ describe("EodReportDocument", () => {
     expect(markup).toContain("Choose a walking route");
     expect(markup).toContain("Personal task");
     expect(markup).toContain("Other tasks");
+  });
+
+  it("composes the brief as a goal card, lead, completed board and status lanes", () => {
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown }));
+    expect(markup).toContain("eod-report-goal");
+    expect(markup).toContain("Engineer");
+    expect(markup).toContain("9:00 AM – 5:30 PM");
+    expect(markup).toContain("Ship the handoff");
+    expect(markup).toContain("Employee goal");
+    expect(markup).toContain("eod-report-lead");
+    expect(markup).toContain("eod-report-block eod-report-completed");
+    expect(markup).toContain("eod-report-groups is-single");
+    expect(markup).toContain("eod-report-group-label");
+    expect(markup).toContain("eod-report-lanes");
+    expect(markup).toContain("eod-report-lane is-progress");
+    expect(markup).toContain("eod-report-lane is-blocked");
+    expect(markup).toContain("eod-report-lane is-next");
+    expect(markup).toContain("eod-report-extra is-plan");
+    expect(markup).not.toContain("eod-doc-dateline");
+  });
+
+  it("omits the focus card when the report has no goal", () => {
+    const noGoal = markdown.replace("Goal: Ship the handoff\n", "");
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown: noGoal }));
+    expect(markup).not.toContain("eod-report-goal");
+    expect(markup).toContain("Completed 2 work tasks today");
+    expect(markup).toContain("Engineer");
+  });
+
+  it("shows every line when a hand-edited report repeats a section", () => {
+    const repeated = [
+      "## Completed today", "- First outcome", "## Work completed", "- Second outcome",
+      "## Evidence", "- First source", "## Evidence", "- Second source",
+    ].join("\n");
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown: repeated }));
+    for (const text of ["First outcome", "Second outcome", "First source", "Second source"]) expect(markup).toContain(text);
+    expect(markup).toContain('<span class="eod-report-count">2</span>');
+  });
+
+  it("does not raise an alert for a blocked section that only says nothing is blocked", () => {
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown: "## Blocked\nNo blockers recorded.\n\n## Next\n- Send the note" }));
+    expect(markup).toContain("eod-report-lane is-blocked is-clear");
+    expect(markup).toContain('<span class="eod-report-lane-count">1</span>');
+    expect(markup).not.toContain('<span class="eod-report-lane-count">0</span>');
   });
 });

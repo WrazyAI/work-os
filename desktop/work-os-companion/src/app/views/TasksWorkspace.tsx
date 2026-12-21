@@ -6,8 +6,8 @@ import { useListShift } from "../../listShift";
 import { FadeArc, TaskListSkeleton } from "../../LoadingUi";
 import { MASCOT } from "../../mascot";
 import { OverflowPanText } from "../../OverflowPan";
-import { ProgressRing } from "../../ProgressRing";
-import { Empty } from "../../SharedUi";
+import { PaperSubtaskTally } from "../../PaperTaskTally";
+import { PaperTaskTicket, type PaperTicketSource } from "../../PaperTaskTicket";
 import { SortHeaderRow } from "../../SortHeaderRow";
 import { displayTaskState, hasTaskMenu, taskCheckboxA11y, taskCheckboxEnabled, taskStatusLabel } from "../../taskActions";
 import { TaskFinder } from "../../TaskFinder";
@@ -46,6 +46,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
   onTaskSearch?: (value: string) => void; onFilterFrom?: (value: string) => void; onFilterTo?: (value: string) => void;
 }) {
   const [taskMenuId, setTaskMenuId] = useState<string | null>(initialTaskMenuId);
+  const [ticketPick, setTicketPick] = useState<{ id: string; index: number } | null>(null);
   const [finderEntry, setFinderEntry] = useState<"search" | "date" | null>(initialFiltersOpen ? "date" : null);
   useEffect(() => { onFinderOpenChange?.(finderEntry !== null); }, [finderEntry, onFinderOpenChange]);
   useEffect(() => () => onFinderOpenChange?.(false), [onFinderOpenChange]);
@@ -69,6 +70,60 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
   // hero (design §27.3), so both surfaces count the identical set.
   const myDayTasks = dayScopedTasks(todayTasks, currentPlan?.items ?? [], currentDate, [...taskHistory, ...historicalTasks]);
   const myDayIds = new Set(myDayTasks.map(rowId));
+  // Up next reads the same pin/Otto selection the My Day dashboard uses. The
+  // queue opens with that selected task when there is one, then follows the
+  // rank order of today's focus plan and finally the rest of the open day in
+  // its urgency order, so completing a task advances to the next useful one.
+  const canonicalTicketTask = upNext?.task && upNext.task.completed !== true ? upNext.task : null;
+  const canonicalTicketId = canonicalTicketTask ? rowId(canonicalTicketTask) : "";
+  useEffect(() => { setTicketPick(null); }, [canonicalTicketId, currentDate]);
+  const openMyDayTasks = myDayTasks.filter((task) => task.completed !== true);
+  const openMyDayById = new Map<string, TaskRow>();
+  for (const task of openMyDayTasks) {
+    openMyDayById.set(rowId(task), task);
+    if (task.id) openMyDayById.set(String(task.id), task);
+    if (task.provider_task_id) openMyDayById.set(String(task.provider_task_id), task);
+  }
+  const plannedTicketTasks: TaskRow[] = [];
+  for (const item of currentPlan?.items ?? []) {
+    if (!item.task_id || item.disposition !== "selected" || item.completion_state === "completed" || item.blocker) continue;
+    const row = openMyDayById.get(String(item.task_id));
+    if (row && !plannedTicketTasks.some((task) => rowId(task) === rowId(row))) plannedTicketTasks.push(row);
+  }
+  const urgencyQueued = dayTaskGroups(openMyDayTasks, currentDate, DEFAULT_TASK_SORT).flatMap((group) => group.tasks);
+  const baseTicketQueue = uniqueTasks([...plannedTicketTasks, ...urgencyQueued]);
+  const ticketQueue = canonicalTicketTask ? uniqueTasks([canonicalTicketTask, ...baseTicketQueue]) : baseTicketQueue;
+  let ticketCurrent: TaskRow | undefined;
+  if (ticketQueue.length) {
+    if (ticketPick) {
+      const pickedIndex = ticketQueue.findIndex((task) => rowId(task) === ticketPick.id);
+      ticketCurrent = pickedIndex >= 0 ? ticketQueue[pickedIndex] : ticketQueue[Math.min(ticketPick.index, ticketQueue.length - 1)];
+    }
+    ticketCurrent ??= ticketQueue[0];
+  }
+  const ticketCurrentId = ticketCurrent ? rowId(ticketCurrent) : "";
+  const ticketPinned = Boolean(upNext?.source === "pin" && canonicalTicketTask && rowId(canonicalTicketTask) === ticketCurrentId);
+  const ticketSource: PaperTicketSource = ticketPinned
+    ? "pin"
+    : upNext?.source === "otto" && canonicalTicketTask && rowId(canonicalTicketTask) === ticketCurrentId ? "otto" : "plan";
+  const ticketCanPin = Boolean(ticketCurrent && (ticketPinned || upNext?.canPin(ticketCurrent)));
+  const ticketFlight = ticketCurrent ? taskFlight?.get(ticketCurrentId) ?? null : null;
+  const showTicket = !historical && Boolean(upNext);
+  const ticketStatus = (ticketQueue.length ? "ready" : upNext?.status ?? "ready") as "ready" | "loading" | "error";
+  const pickTicket = (task: TaskRow) => {
+    const index = ticketQueue.findIndex((row) => rowId(row) === rowId(task));
+    setTicketPick({ id: rowId(task), index: index < 0 ? 0 : index });
+  };
+  const toggleTicketPin = () => {
+    if (!upNext || !ticketCurrent) return;
+    if (ticketPinned) { upNext.unpin(); setTicketPick(null); }
+    else if (upNext.canPin(ticketCurrent)) upNext.pin(ticketCurrent);
+  };
+  const dismissTicket = () => {
+    if (!upNext || ticketSource !== "otto") return;
+    upNext.dismiss();
+    setTicketPick(null);
+  };
   // Live Unfinished pages are server-filtered and cursor-paged. Until a page
   // exists, the complete backlog minus today's workspace is the exact
   // exclude-today set the Unfinished view renders.
@@ -238,7 +293,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
       // Surface / defer / open-original-day are not capability-gated, so the
       // trigger stays for open rows and for completed rows with a real action.
       const hasMenu = hasTaskMenu(task, currentDate) || !task.completed || Boolean(attribution.date && attribution.date < currentDate);
-      return <article className={`task-record workspace-task ${task.completed ? "is-completed" : ""}${flight === "leaving" ? " is-leaving" : ""}`} data-pan-row="true" key={taskId} data-list-key={taskId}><button className={`task-check${flight === "completing" ? " is-completing" : ""}`} {...taskCheckboxA11y(task, flight === "completing", title)} aria-busy={flight === "completing"} disabled={historical || pendingStatus !== null || !taskCheckboxEnabled(task)} onClick={() => { if (!pendingStatus && !flight) onTaskCompletion(task, !task.completed); }}>{flight === "completing" ? <FadeArc size={13} /> : (task.completed || flight === "leaving") ? <Check size={14} /> : null}</button><div className="task-row-body" onClick={(event) => { if (event.target instanceof Element && event.target.closest("button, a, input")) return; if (!pendingStatus && !flight) onOpenTask(task, historical); }}><div className="task-row-line primary-line"><h3><button type="button" className="task-open" aria-label={`Open task: ${title}`} onClick={() => { if (!pendingStatus && !flight) onOpenTask(task, historical); }}><OverflowPanText>{title}</OverflowPanText></button></h3></div>{(showProject || milestoneName || highPriority || showTodayPlan || hasAssignees || syncPending) && <div className="task-row-line secondary-line"><AssigneeTags task={task} />{showProject ? <small className="task-meta-project">{projectName}</small> : null}{milestoneName ? <small>{milestoneName}</small> : null}{highPriority ? <small>High priority</small> : null}{showTodayPlan ? <small className="surfaced-tag">On today’s plan</small> : null}{syncPending && <small className="sync-warn">sync pending</small>}</div>}{!pendingStatus ? <div className="task-row-narrow"><span className={`task-state ${displayState}`}>{stateLabel}</span>{dueInline ? <small className="task-meta-due">{dueInline}</small> : null}</div> : null}{description && !descriptionEchoesTitle ? <p className="task-row-desc"><OverflowPanText pan={false}>{description}</OverflowPanText></p> : null}</div>{!pendingStatus && progress.total > 0 && <span className="task-row-ring"><ProgressRing completed={progress.completed} total={progress.total} label="subtasks" /></span>}{!pendingStatus && dueDate && <span className={`task-due ${state === "overdue" ? "danger" : ""}`}>{formatWorkOsDate(dueDate)}</span>}{pendingStatus ? <PendingTaskControls status={pendingStatus} error={task.pending_error} onRetry={() => onRetryPendingTask?.(task)} onDismiss={() => onDismissPendingTask?.(task)} /> : <span className={`task-state ${displayState}`}>{stateLabel}</span>}{!historical && !pendingStatus && hasMenu && <div className={`workspace-task-menu ${menuOpen ? "open" : ""}`} onClick={(event) => event.stopPropagation()}><EllipsisMenu open={menuOpen} label={`Actions for ${title}`} disabled={busy} onToggle={() => setTaskMenuId(menuOpen ? null : taskId)} onClose={() => setTaskMenuId(null)}>
+      return <article className={`task-record workspace-task ${task.completed ? "is-completed" : ""}${flight === "leaving" ? " is-leaving" : ""}${flight === "completing" ? " is-completing" : ""}`} data-pan-row="true" key={taskId} data-list-key={taskId}><button className={`task-check${flight === "completing" ? " is-completing" : ""}`} {...taskCheckboxA11y(task, flight === "completing", title)} aria-busy={flight === "completing"} disabled={historical || pendingStatus !== null || !taskCheckboxEnabled(task)} onClick={() => { if (!pendingStatus && !flight) onTaskCompletion(task, !task.completed); }}>{flight === "completing" ? <FadeArc size={13} /> : <Check size={14} className={task.completed || flight === "leaving" ? undefined : "task-check-hint"} />}</button><div className="task-row-body" onClick={(event) => { if (event.target instanceof Element && event.target.closest("button, a, input")) return; if (!pendingStatus && !flight) onOpenTask(task, historical); }}><div className="task-row-line primary-line"><h3><button type="button" className="task-open" aria-label={`Open task: ${title}`} onClick={() => { if (!pendingStatus && !flight) onOpenTask(task, historical); }}><OverflowPanText>{title}</OverflowPanText></button></h3></div>{(showProject || milestoneName || highPriority || showTodayPlan || hasAssignees || syncPending) && <div className="task-row-line secondary-line"><AssigneeTags task={task} />{showProject ? <small className="task-meta-project">{projectName}</small> : null}{milestoneName ? <small>{milestoneName}</small> : null}{highPriority ? <small>High priority</small> : null}{showTodayPlan ? <small className="surfaced-tag">On today’s plan</small> : null}{syncPending && <small className="sync-warn">sync pending</small>}</div>}{!pendingStatus ? <div className="task-row-narrow"><span className={`task-state ${displayState}`}>{stateLabel}</span>{dueInline ? <small className="task-meta-due">{dueInline}</small> : null}</div> : null}{description && !descriptionEchoesTitle ? <p className="task-row-desc"><OverflowPanText pan={false}>{description}</OverflowPanText></p> : null}</div>{!pendingStatus && progress.total > 0 && <span className="task-row-ring"><PaperSubtaskTally completed={progress.completed} total={progress.total} /></span>}{!pendingStatus && dueDate && <span className={`task-due ${state === "overdue" ? "danger" : ""}`}>{formatWorkOsDate(dueDate)}</span>}{pendingStatus ? <PendingTaskControls status={pendingStatus} error={task.pending_error} onRetry={() => onRetryPendingTask?.(task)} onDismiss={() => onDismissPendingTask?.(task)} /> : <span className={`task-state ${displayState}`}>{stateLabel}</span>}{!historical && !pendingStatus && hasMenu && <div className={`workspace-task-menu ${menuOpen ? "open" : ""}`} onClick={(event) => event.stopPropagation()}><EllipsisMenu open={menuOpen} label={`Actions for ${title}`} disabled={busy} onToggle={() => setTaskMenuId(menuOpen ? null : taskId)} onClose={() => setTaskMenuId(null)}>
         <TaskActionMenuItems task={task} currentDate={currentDate} busy={busy} onStatus={(status) => onStatusTask?.(task, status)} onComplete={(completed) => onTaskCompletion(task, completed)} onEdit={() => onEditTask(task)} onAssign={onAssignTask ? () => onAssignTask(task) : undefined} onArchive={() => onArchiveTask(task)} onDelete={() => onDeleteTask(task)} onClose={() => setTaskMenuId(null)}>
           {upNext?.canPin(task) && <button role="menuitem" disabled={!!flight} onClick={() => {
             setTaskMenuId(null);
@@ -248,17 +303,36 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
         {!task.completed && !onTodayPlan && <button role="menuitem" onClick={() => { setTaskMenuId(null); onSurfaceTask(task); }}><Plus size={14} /> Add to today</button>}{!task.completed && <button role="menuitem" onClick={() => { setTaskMenuId(null); onSurfaceTask(task, "deferred"); }}><CirclePause size={14} /> Defer</button>}{attribution.date && attribution.date < currentDate && <button role="menuitem" onClick={() => { setTaskMenuId(null); void onDate(attribution.date!); }}><ChevronLeft size={14} /> Open original day</button>}</TaskActionMenuItems></EllipsisMenu></div>}</article>;
   };
 
-  return <main className="page tasks-workspace">
+  return <main className={`page tasks-workspace${showTicket ? " has-ticket" : ""}`}>
+    {showTicket && upNext && <PaperTaskTicket
+      queue={ticketQueue}
+      current={ticketCurrent}
+      pinned={ticketPinned}
+      source={ticketSource}
+      reason={ticketSource === "otto" ? upNext.reason : undefined}
+      status={ticketStatus}
+      flight={ticketFlight}
+      busy={busy}
+      canPin={ticketCanPin}
+      select={pickTicket}
+      togglePin={toggleTicketPin}
+      open={(task) => onOpenTask(task, false)}
+      complete={(task) => onTaskCompletion(task, true)}
+      add={onAddTask}
+      onDismiss={ticketSource === "otto" ? dismissTicket : undefined}
+      onRetry={() => upNext.retry()}
+      today={currentDate}
+    />}
     <TaskFocusDetails text={agendaText} provenance={provenance} date={formatWorkOsDate(selectedDate)} historical={historical} plan={shownPlan ?? null} tasks={planTasks} onEdit={onEditFocus}>
       <div className="agenda-strip-focus">
         <span className="agenda-strip-label">{historical ? "Workday focus" : "Today’s focus"}</span>
         <OverflowPanText className="agenda-strip-focus-scroll" lineClassName="agenda-strip-text">{agendaText}</OverflowPanText>
         {(focusPlan.total > 0 || saveNote) && <div className="agenda-strip-meta">
-          {focusPlan.total > 0 && <span>{focusPlan.completed} of {focusPlan.total} planned task{focusPlan.total === 1 ? "" : "s"} done</span>}
+          {focusPlan.total > 0 && <span className="paper-focus-progress"><span>{focusPlan.completed} of {focusPlan.total} planned task{focusPlan.total === 1 ? "" : "s"} done</span><i aria-hidden="true">{Array.from({ length: Math.min(focusPlan.total, 8) }, (_, index) => <b key={index} className={index < Math.round((focusPlan.completed / focusPlan.total) * Math.min(focusPlan.total, 8)) ? "is-on" : ""} />)}</i></span>}
           {saveNote && <span className={`agenda-strip-save${saveState === "saving" ? "" : " is-problem"}`} role="status">{saveNote}{saveState === "saving" ? <FadeArc size={11} /> : <button type="button" className="goal-retry" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} aria-label="Retry saving the goal" onClick={() => onRetryGoalSave?.()}><RefreshCw size={11} /></button>}</span>}
         </div>}
       </div>
-      {!historical && carryOver.length > 0 && <button type="button" className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}>{carryOver.length} unfinished from earlier days<ChevronRight size={14} aria-hidden="true" /></button>}
+      {!historical && carryOver.length > 0 && <button type="button" className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}><span className="carry-long">{carryOver.length} unfinished from earlier days</span><span className="carry-short" aria-hidden="true">{carryOver.length} unfinished</span><ChevronRight size={14} aria-hidden="true" /></button>}
     </TaskFocusDetails>
     <section className="panel task-list-panel" aria-label="Task list"><h2 className="sr-only">{historical ? `Tasks from ${formatWorkOsDate(selectedDate)}` : viewLabel}</h2>
       <header className="task-list-header">
@@ -272,7 +346,7 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
       {(hasFilters || overflowNote) && <p className="task-filter-summary" role="status">{overflowNote ?? `${displayedTasks.length} result${displayedTasks.length === 1 ? "" : "s"}`}</p>}
       <div className="evidence-list task-records" id="task-list-panel" ref={listRef} role={historical ? undefined : "tabpanel"} aria-labelledby={historical ? undefined : `task-list-tab-${taskView}`}>{historyError && <div className="task-history-error" role="alert"><span>{historyHasData ? "Task history could not be refreshed. Showing saved results." : "Task history could not be loaded."}</span>{onRetryHistory && <button type="button" onClick={onRetryHistory}>Try again</button>}</div>}<SortHeaderRow hideDefault={taskView === "today" && !historical} columns={TASKS_WORKSPACE_SORT_COLUMNS} sort={taskSort} fallback={DEFAULT_TASK_SORT} onChange={onTaskSort} label={historical ? "Sort recorded tasks" : `Sort ${viewLabel.toLowerCase()} tasks`} className="tasks-column-sort" />{loading && !displayed.length ? <TaskListSkeleton rows={6} /> : displayedTasks.length ? <>{taskView === "today" && !historical
         ? dayGroupsForDisplay.flatMap((group) => group.tasks).map(renderTaskRow)
-        : displayedTasks.map(renderTaskRow)}</> : historyError && !historyHasData ? null : <div className="task-empty"><Empty title={emptyCopy.title} body={emptyCopy.body} />{taskView === "today" && !hasFilters && carryOver.length > 0 && <button className="task-empty-action" onClick={() => onCarryOverOpen(true)}><AlertTriangle size={14} aria-hidden="true" /> Review unfinished work</button>}</div>}</div>{loadingMore && <TaskListSkeleton rows={2} />}{hasMore && <button className="task-load-more" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? <><FadeArc size={13} /> Loading tasks…</> : loadMoreError ? "Retry load more" : "Load more"}</button>}</section>
+        : displayedTasks.map(renderTaskRow)}</> : historyError && !historyHasData ? null : <div className="task-empty"><div className="paper-empty"><span className="paper-empty-mark" aria-hidden="true">{hasFilters ? <Search size={18} /> : taskView === "overdue" ? <AlertTriangle size={18} /> : <Check size={18} />}</span><strong>{emptyCopy.title}</strong><p>{emptyCopy.body}</p></div>{taskView === "today" && !hasFilters && carryOver.length > 0 && <button className="task-empty-action" onClick={() => onCarryOverOpen(true)}><AlertTriangle size={14} aria-hidden="true" /> Review unfinished work</button>}</div>}</div>{loadingMore && <TaskListSkeleton rows={2} />}{hasMore && <button className="task-load-more" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? <><FadeArc size={13} /> Loading tasks…</> : loadMoreError ? "Retry load more" : "Load more"}</button>}</section>
     {finderEntry && <TaskFinder entry={finderEntry} currentDate={currentDate} scope={finderScope} source={finderSource} onClose={() => setFinderEntry(null)} onOpenTask={task => onOpenTask(task, false)} />}
     {carryOverOpen && <TaskCarryOverFlyout groups={carryGroups} busy={busy} onClose={() => onCarryOverOpen(false)} onSurfaceTask={onSurfaceTask} onTaskCompletion={onTaskCompletion} taskFlight={taskFlight} onOpenDay={(date) => { onCarryOverOpen(false); void onDate(date); }} />}
   </main>;

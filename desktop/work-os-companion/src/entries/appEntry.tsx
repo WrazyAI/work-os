@@ -13,7 +13,9 @@ const AvatarPreview = lazy(() => import("../AvatarPreview"));
 const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
-const InsightsPreview = lazy(() => import("../InsightsPreview"));
+// Dev-only: the constant condition lets the production build drop both chunks.
+const InsightsPreview = import.meta.env.DEV ? lazy(() => import("../InsightsPreview")) : App;
+const InsightsGallery = import.meta.env.DEV ? lazy(() => import("../InsightsGallery")) : App;
 const AdminPreview = lazy(() => import("../admin/AdminPreview"));
 const EodOutstandingPreview = lazy(() => import("../EodOutstandingPreview"));
 const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"));
@@ -53,6 +55,8 @@ import "../window-chrome.css";
 import "../theme.css";
 import "../theme-prompt.css";
 import "../styles/my-day.css";
+import "../styles/paper-tasks.css";
+import "../styles/eod-letter.css";
 
 /** The main window: the employee/admin workspace stays eager inside this entry
  * (docs/performance-implementation.md §G), and only the floating companion's
@@ -76,6 +80,7 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-plan") ? PlanningPreview
     : import.meta.env.DEV && params.has("preview-eod") ? EodPreview
     : import.meta.env.DEV && params.has("preview-admin") ? AdminPreview
+    : import.meta.env.DEV && params.has("preview-insights-gallery") ? InsightsGallery
     : import.meta.env.DEV && params.has("preview-insights") ? InsightsPreview
     : import.meta.env.DEV && params.has("preview-insights-synthesis") ? InsightsSynthesisPreview
     : import.meta.env.DEV && params.has("preview-outstanding") ? EodOutstandingPreview

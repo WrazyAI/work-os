@@ -27,6 +27,7 @@ export const workOsKeys = {
   historicalDay: (date: string) => ["work-os", "historical", date] as const,
   reportDay: (date: string) => ["work-os", "report-day", date] as const,
   outstandingEods: () => ["work-os", "eod-outstanding"] as const,
+  eodReports: () => ["work-os", "eod-reports"] as const,
   notificationReads: () => ["work-os", "notification-reads"] as const,
   notificationKeys: (date?: string) => ["work-os", "notification-keys", date ?? "current"] as const,
   eodScreenshots: (date: string) => ["work-os", "eod-screenshots", date] as const,

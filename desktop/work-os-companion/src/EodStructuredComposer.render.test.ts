@@ -54,6 +54,8 @@ describe("EodStructuredComposer", () => {
     const markup = renderToStaticMarkup(createElement(EodStructuredComposer, base));
     expect(markup).toContain("0 of 3 sections filled");
     expect(markup).toContain("What did you finish today?");
+    expect(markup).not.toContain("Step 1 of 3");
+    expect(markup).not.toContain("Name the work you finished.");
     expect(markup).toContain('aria-label="Completed line 1"');
     expect(markup).not.toContain('aria-label="In progress line 1"');
     expect(markup).toContain('maxLength="240"');
@@ -68,5 +70,18 @@ describe("EodStructuredComposer", () => {
     expect(markup).toContain("3 of 3 sections filled");
     expect(markup).not.toContain("Old draft summary");
     expect(markup).not.toContain("Submit for review");
+  });
+
+  it("surfaces manager feedback on a returned report", () => {
+    const markup = renderToStaticMarkup(createElement(EodStructuredComposer, {
+      ...base,
+      returnedFeedback: {
+        managerNotes: "Add the staging plan before resubmitting.",
+        reviewedAt: "2026-09-15T09:10:00.000Z",
+      },
+    }));
+    expect(markup).toContain("Changes requested");
+    expect(markup).toContain("Add the staging plan before resubmitting.");
+    expect(markup).toContain("eod-guided-feedback");
   });
 });
