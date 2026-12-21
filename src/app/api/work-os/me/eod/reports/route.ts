@@ -16,8 +16,14 @@ export async function GET(req: Request) {
       feature: "employee_companion",
     });
     if (auth.response) return auth.response;
-    const requested = Number(new URL(req.url).searchParams.get("limit") ?? 60);
-    const result = await listEmployeeEodReports(auth.access, Number.isFinite(requested) ? requested : 60);
+    const params = new URL(req.url).searchParams;
+    const requestedLimit = Number(params.get("limit") ?? 60);
+    const requestedOffset = Number(params.get("offset") ?? 0);
+    const result = await listEmployeeEodReports(
+      auth.access,
+      Number.isFinite(requestedLimit) ? requestedLimit : 60,
+      Number.isFinite(requestedOffset) ? requestedOffset : 0,
+    );
     return NextResponse.json(result);
   } catch (error) {
     return jsonError(error);
