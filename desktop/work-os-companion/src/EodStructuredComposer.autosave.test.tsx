@@ -161,3 +161,16 @@ it("keeps an own summary after an entry changes without rewriting it", async () 
   expect(host.querySelector<HTMLTextAreaElement>('textarea[aria-label="Summary"]')?.value).toBe("My own words.");
   expect(write).not.toHaveBeenCalled();
 });
+
+it("says the reload failed and still offers the kept text", async () => {
+  await act(async () => root.render(<Parent initial={structured}
+    onSave={async () => { throw Object.assign(new Error("The report changed."), { status: 409 }); }}
+    onReload={async () => { throw new Error("offline"); }} />));
+  await type(line(1), "My unsaved words");
+  await settle();
+  await press("Reload report");
+  expect(host.textContent).toContain("could not be loaded again");
+  expect(host.textContent).not.toContain("The saved report is loaded");
+  await press("Restore my text");
+  expect(line(1)?.value).toBe("My unsaved words");
+});

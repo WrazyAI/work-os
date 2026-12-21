@@ -3663,7 +3663,11 @@ export default function App() {
   }
 
   async function reloadStructuredReport() {
-    if (!eodDate) return refresh();
+    if (!eodDate) {
+      // A failed day refresh reports itself and resolves empty rather than throwing.
+      if (!await refresh()) throw new Error("The report could not be loaded again.");
+      return;
+    }
     const result = await reportDayQuery.refetch();
     if (result.error) throw result.error;
   }
