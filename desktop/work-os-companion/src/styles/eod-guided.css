@@ -38,7 +38,8 @@
   box-sizing: border-box;
 }
 
-.eod-guided :is(h1, h2, h3, p, small, em, ul, ol, dl, dt, dd) {
+/* Kept at one class so every component rule below can set its own rhythm. */
+.eod-guided :where(h1, h2, h3, p, small, em, ul, ol, dl, dt, dd) {
   margin: 0;
   color: inherit;
   line-height: 1.15;

@@ -113,3 +113,18 @@ study remains available only in development fixtures at
 - TestSprite remains unavailable because the configured API key is invalid or
   revoked; no setup or credential rotation was attempted.
 - No merge, deployment, release publication or app version bump was done.
+
+## Follow-up fixes after independent review
+
+- Autosave no longer replaces on-screen text with the cleaned saved copy, so
+  new blank lines, trailing spaces and focus survive. The composer's earlier
+  tests missed this because their save did not hand the stored report back;
+  the preview and `EodStructuredComposer.autosave.test.tsx` now do.
+- Conflict recovery stays available until restored or dismissed, and reports
+  success only after the saved report has loaded.
+- The summary can be written by hand after Otto fails or is cancelled, and an
+  own summary can be kept when entries change.
+- Full record rows keep a readable title at 360px (215px, previously crushed),
+  repeated report sections show every line, and feedback from before a
+  resubmission is labelled as earlier.
+- Desk, review, submitted, approved and legacy captures were retaken.

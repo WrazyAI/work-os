@@ -47,6 +47,9 @@ export function EodSubmittedReport({
     || document.sections.some((section) => section.lines.some((line) => line.kind === "bullet")));
   const managerNotes = typeof report?.manager_notes === "string" ? report.manager_notes.trim() : "";
   const reviewedAt = typeof report?.reviewed_at === "string" && Number.isFinite(Date.parse(report.reviewed_at)) ? report.reviewed_at : null;
+  // Resubmitting clears the review but keeps its note, so an undated note on a
+  // waiting report belongs to the version the manager returned.
+  const earlierFeedback = status === "submitted" && !reviewedAt;
   const reviewedLabel = reviewedAt ? formatWorkOsDateTime(reviewedAt) : null;
 
   return <section className="eod-letter eod-letter-reading-page" aria-label="Submitted EOD">
@@ -78,9 +81,9 @@ export function EodSubmittedReport({
       {managerNotes ? <aside className={`eod-letter-feedback${status === "approved" ? " is-approved" : ""}`} aria-label="Manager feedback">
         {status === "approved" ? <MessageSquareText aria-hidden /> : <AlertCircle aria-hidden />}
         <div>
-          <strong>{status === "approved" ? "Manager notes" : "Manager feedback"}</strong>
+          <strong>{status === "approved" ? "Manager notes" : earlierFeedback ? "Earlier feedback" : "Manager feedback"}</strong>
           <p>{managerNotes}</p>
-          {reviewedLabel ? <small>Reviewed {reviewedLabel}</small> : null}
+          {reviewedLabel ? <small>Reviewed {reviewedLabel}</small> : earlierFeedback ? <small>From before you resubmitted</small> : null}
         </div>
       </aside> : reviewedLabel ? <p className="eod-letter-reading-reviewed">Reviewed {reviewedLabel}</p> : null}
 
@@ -90,13 +93,13 @@ export function EodSubmittedReport({
           report={structuredReport}
           variant="employee"
           fullRecord={content ? <details className="eod-letter-reading-fullrecord">
-            <summary><Archive size={16} aria-hidden /> Full recorded day <ChevronDown size={14} aria-hidden /></summary>
+            <summary><Archive size={16} aria-hidden /> Full recorded day <ChevronDown size={14} className="eod-letter-reading-chevron" aria-hidden /></summary>
             <div><EodReportDocument markdown={content} /></div>
           </details> : null}
         /> : content ? hasParsedDocument ? <>
           <EodReportDocument markdown={content} collapseEvidence />
           <details className="eod-letter-reading-fullrecord">
-            <summary><FileText size={16} aria-hidden /> Report text <ChevronDown size={14} aria-hidden /></summary>
+            <summary><FileText size={16} aria-hidden /> Report text <ChevronDown size={14} className="eod-letter-reading-chevron" aria-hidden /></summary>
             <div className="eod-letter-reading-text">{content}</div>
           </details>
         </> : <article className="eod-letter-reading-text" aria-label="End-of-day report">{content}</article> : <p className="eod-letter-reading-unavailable">The submitted report’s text is not available in this view.</p>}

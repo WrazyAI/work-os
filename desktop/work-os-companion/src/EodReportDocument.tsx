@@ -39,6 +39,13 @@ function bulletCount(section: EodSection): number {
   return section.lines.filter((line) => line.kind === "bullet").length;
 }
 
+/** Legacy documents can carry the same part twice, such as "Completed today"
+ * and "Work completed". Show every line under the first heading. */
+function mergedSection(sections: EodSection[], key: EodSection["key"]): EodSection | undefined {
+  const matching = sections.filter((section) => section.key === key && section.lines.length);
+  return matching.length ? { ...matching[0]!, lines: matching.flatMap((section) => section.lines) } : undefined;
+}
+
 function CompletedRow({ line }: { line: EodSectionLine }) {
   const parts = splitEodTaskRow(line.text);
   return <li className="eod-doc-row eod-report-task">
@@ -140,11 +147,11 @@ function LaneRows({ section }: { section: EodSection }) {
 function Lane({ section }: { section: EodSection }) {
   const count = bulletCount(section);
   const Icon = section.key === "progress" ? CircleDashed : section.key === "blocked" ? AlertTriangle : CornerDownRight;
-  return <section className={`eod-report-lane is-${section.key}`} aria-label={section.heading}>
+  return <section className={`eod-report-lane is-${section.key}${count ? "" : " is-clear"}`} aria-label={section.heading}>
     <header className="eod-report-lane-head">
       <span className="eod-report-lane-mark" aria-hidden><Icon size={15} /></span>
       <h3>{cleanHeading(section.heading)}</h3>
-      <span className="eod-report-lane-count">{count}</span>
+      {count ? <span className="eod-report-lane-count">{count}</span> : null}
     </header>
     <LaneRows section={section} />
   </section>;
@@ -218,9 +225,9 @@ export default function EodReportDocument({ markdown, collapseEvidence = false }
   const goal = goalValue && !/^no goal was recorded\.?$/i.test(goalValue) ? goalValue : "";
   const session = metaValue(document, "session");
   const source = goalSourceLabel(metaValue(document, "goal source"));
-  const completed = sections.find((section) => section.key === "completed");
-  const lanes = sections.filter((section) => ["progress", "blocked", "next"].includes(section.key) && section.lines.length);
-  const evidence = sections.find((section) => section.key === "evidence");
+  const completed = mergedSection(sections, "completed");
+  const lanes = (["progress", "blocked", "next"] as const).flatMap((key) => mergedSection(sections, key) ?? []);
+  const evidence = mergedSection(sections, "evidence");
   const extras = sections.filter((section) => !["completed", "progress", "blocked", "next", "evidence"].includes(section.key));
 
   if (!summary && !sections.length) return <p className="eod-doc-empty eod-report-empty">Nothing to preview yet.</p>;
@@ -255,10 +262,10 @@ export default function EodReportDocument({ markdown, collapseEvidence = false }
     </section> : null}
 
     {lanes.length ? <div className="eod-report-lanes">
-      {lanes.map((section) => <Lane key={`${section.level}:${section.heading}`} section={section} />)}
+      {lanes.map((section) => <Lane key={section.key} section={section} />)}
     </div> : null}
 
-    {extras.map((section) => <ExtraSection key={`${section.level}:${section.heading}`} section={section} />)}
+    {extras.map((section, index) => <ExtraSection key={`${index}:${section.heading}`} section={section} />)}
 
     {evidence && evidence.lines.length ? (collapseEvidence
       ? <details className="eod-submitted-source eod-report-index eod-report-evidence-index">
@@ -278,11 +285,11 @@ export default function EodReportDocument({ markdown, collapseEvidence = false }
       <summary>
         <span className="eod-report-index-mark" aria-hidden><FileText size={15} /></span>
         <span className="eod-report-index-title">Full record</span>
-        <span className="eod-report-index-count">{appendixCount} entries</span>
+        <span className="eod-report-index-count">{appendixCount} {appendixCount === 1 ? "entry" : "entries"}</span>
         <ChevronDown size={15} className="eod-report-chevron" aria-hidden />
       </summary>
       <div className="eod-doc-appendix-body eod-report-appendix-body">
-        {document.appendix.map((section) => <ReferenceSection key={`${section.level}:${section.heading}`} section={section} />)}
+        {document.appendix.map((section, index) => <ReferenceSection key={`${index}:${section.heading}`} section={section} />)}
       </div>
     </details> : null}
   </article>;

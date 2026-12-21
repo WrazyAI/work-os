@@ -79,8 +79,10 @@ structured report contract and API as the web composer.
 
 - **One report sheet.** The stage holds a quiet step rail and one warm-paper
   sheet. Completed, In progress and Next are three focused steps with editable
-  lines, Enter for the next line, Shift+Enter for a newline, and focus-managed
-  add/remove. The heading asks the question; there are no prompts, step
+  lines, Enter for the next line and focus-managed add/remove. Shift+Enter
+  wraps a line while writing; the saved report joins it into one line. An
+  autosave never rewrites what is on screen: blank lines, trailing spaces and
+  the caret stay until the saved report really differs. The heading asks the question; there are no prompts, step
   counters, subtitles or eyebrow labels. The lime ticket colour is reserved for
   the primary action, completed marks and progress. Rebuild, delete (through
   the shared confirmation dialog), All EODs and the save state stay out of the
@@ -96,14 +98,18 @@ structured report contract and API as the web composer.
   evidence snapshot cannot be edited here.
 - **Finished review and safe delivery.** Review uses the same sheet with an
   editable summary and numbered readback of the three sections. A missing or
-  stale summary auto-writes once; the employee can cancel streaming, edit their
-  own summary (`Written by you`), regenerate with confirmation before replacing
-  an edit, retry a failure, or correct a stale summary manually. Submission opens
+  stale summary auto-writes once. The summary field is always there to write in
+  once Otto stops, including after a failure or cancel. An edited summary is
+  `Written by you`; when entries change after it, the employee chooses `Keep my
+  summary` or `Rewrite with Otto`, which confirms before replacing their words. Submission opens
   an explicit `Send this report?` confirmation with a stable idempotency key;
   failure keeps the dialog open and retries the same key, and queued submissions
-  keep their honest on-device receipt.
+  keep their honest on-device receipt. After a save conflict, Reload report
+  keeps the employee's text in its own notice until they restore or dismiss it.
 - **Returned and historical states.** Manager feedback appears above the draft
-  with the reviewed time. Historical drafts open with the same composer and
+  with the reviewed time, and the sheet reads `Returned` until it is resubmitted,
+  even after a rebuild. A note from before a resubmission reads `Earlier
+  feedback`. Historical drafts open with the same composer and
   date context; the archive, date jump, finished reading view, submitted and
   approved states, manager feedback and legacy markdown workflow share the
   same Paper Trail material without eyebrow labels in production. The archive
@@ -114,7 +120,7 @@ structured report contract and API as the web composer.
   `EodReportDocument` (legacy reports), the day's goal becomes a cobalt focus
   card carrying role, session and goal source; Completed today is a
   project-grouped board with lime checks and times; In progress, Blocked and
-  Next are quiet status lanes (Blocked carries a soft danger tint); Plan check
+  Next are quiet status lanes (Blocked carries a soft danger tint only when it lists something); Plan check
   is a soft warning note. `EodLetterReadingView` shares the display summary
   lead with provenance, lime-checked completed board, quiet lanes and source
   styling, while retaining its structured-report fields: a flat completed list,

@@ -103,4 +103,21 @@ describe("EodReportDocument", () => {
     expect(markup).toContain("Completed 2 work tasks today");
     expect(markup).toContain("Engineer");
   });
+
+  it("shows every line when a hand-edited report repeats a section", () => {
+    const repeated = [
+      "## Completed today", "- First outcome", "## Work completed", "- Second outcome",
+      "## Evidence", "- First source", "## Evidence", "- Second source",
+    ].join("\n");
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown: repeated }));
+    for (const text of ["First outcome", "Second outcome", "First source", "Second source"]) expect(markup).toContain(text);
+    expect(markup).toContain('<span class="eod-report-count">2</span>');
+  });
+
+  it("does not raise an alert for a blocked section that only says nothing is blocked", () => {
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown: "## Blocked\nNo blockers recorded.\n\n## Next\n- Send the note" }));
+    expect(markup).toContain("eod-report-lane is-blocked is-clear");
+    expect(markup).toContain('<span class="eod-report-lane-count">1</span>');
+    expect(markup).not.toContain('<span class="eod-report-lane-count">0</span>');
+  });
 });

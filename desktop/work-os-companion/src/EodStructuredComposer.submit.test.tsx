@@ -502,7 +502,7 @@ it("keeps a manually corrected stale summary and asks before replacing it", asyn
     await openReview(host);
     expect(onWriteSummary).not.toHaveBeenCalled();
     expect(summaryValue(host)).toBe("An older summary.");
-    expect(host.textContent).toContain("Entries changed since you edited this summary.");
+    expect(host.textContent).toContain("Your entries changed after you wrote this summary.");
     await act(async () => typeSummary(host, "My corrected summary."));
     expect(host.querySelector<HTMLButtonElement>(".eod-guided-submit")?.disabled).toBe(false);
     expect(host.textContent).toContain("Written by you");

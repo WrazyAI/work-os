@@ -3647,9 +3647,10 @@ export default function App() {
     return queued ? "queued" as const : "saved" as const;
   }
 
-  function reloadStructuredReport() {
-    if (eodDate) void reportDayQuery.refetch();
-    else void refresh();
+  async function reloadStructuredReport() {
+    if (!eodDate) return refresh();
+    const result = await reportDayQuery.refetch();
+    if (result.error) throw result.error;
   }
 
   function bypassAct(label: string, mutator?: (day: DayData) => DayData) {

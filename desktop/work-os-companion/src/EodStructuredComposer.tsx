@@ -62,7 +62,8 @@ export type EodStructuredComposerProps = {
   onSubmit: (input: EodCompositionInput, idempotencyKey: string) => Promise<EodStructuredSaveResult>;
   onRedraft: () => void;
   onDelete?: () => void;
-  onReload?: () => void;
+  /** Fetches the saved report again; settles when that read finishes. */
+  onReload?: () => void | Promise<unknown>;
   onShowAllEods?: () => void;
 };
 
@@ -96,6 +97,13 @@ const SAVE_DEBOUNCE_MS = 700;
 
 function linesFor(value: string[]): string[] {
   return value.length ? value : [""];
+}
+
+/** A saved report comes back cleaned: blank lines dropped, whitespace trimmed.
+ * When that is the only difference, the employee's own fields stay as typed so
+ * a new line, a trailing space and the caret all survive an autosave. */
+function adoptLines(local: string[], saved: string[]): string[] {
+  return JSON.stringify(cleanEodLines(local)) === JSON.stringify(cleanEodLines(saved)) ? local : linesFor(saved);
 }
 
 function draftFingerprint({ completed, inProgress, next, summary, summarySource, summarySignature, loomUrl }: EodCompositionInput) {
@@ -151,7 +159,6 @@ export function EodStructuredComposer({
   const [writing, setWriting] = useState(false);
   const [summaryError, setSummaryError] = useState<string | null>(null);
   const [streamingText, setStreamingText] = useState("");
-  const [summaryEditing, setSummaryEditing] = useState(false);
   const [summaryConfirmRegenerate, setSummaryConfirmRegenerate] = useState(false);
   const [loomUrl, setLoomUrl] = useState(structured.loomUrl ?? "");
   const [loomDraft, setLoomDraft] = useState("");
@@ -166,8 +173,8 @@ export function EodStructuredComposer({
   const [confirmError, setConfirmError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submissionSent, setSubmissionSent] = useState(false);
-  const [recoveryAvailable, setRecoveryAvailable] = useState(false);
-  const [reloadPending, setReloadPending] = useState(false);
+  const [recoveryState, setRecoveryState] = useState<"loading" | "ready" | "failed" | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const loomInputId = useId();
   const loomErrorId = useId();
   const confirmTitleId = useId();
@@ -191,6 +198,7 @@ export function EodStructuredComposer({
   const complete = eodCompositionIsComplete(composition);
   const current = eodSummaryIsCurrent({ ...composition, summary, summarySignature });
   const summaryPending = writing || summaryStreaming;
+  const editedSummary = Boolean(summary.trim()) && summarySource === null;
   const locked = summaryPending || submitting || submissionSent;
   const input: EodCompositionInput = {
     ...composition,
@@ -218,7 +226,27 @@ export function EodStructuredComposer({
   const confirmOpener = useRef<HTMLElement | null>(null);
   const ctaRef = useRef<HTMLButtonElement>(null);
   const submissionKey = useRef<string | null>(null);
+  const actionsMenu = useRef<HTMLDetailsElement>(null);
 
+  useEffect(() => {
+    if (!menuOpen) return;
+    const close = () => { if (actionsMenu.current) actionsMenu.current.open = false; };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!actionsMenu.current?.contains(event.target as Node)) close();
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      event.preventDefault();
+      close();
+      actionsMenu.current?.querySelector("summary")?.focus();
+    };
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+    };
+  }, [menuOpen]);
   useEffect(() => { latest.current = input; }, [input]);
   useEffect(() => { busy.current = locked; }, [locked]);
   useEffect(() => { saveRef.current = onSave; }, [onSave]);
@@ -244,31 +272,29 @@ export function EodStructuredComposer({
   }, [confirmOpen]);
 
   const adoptStructured = useCallback(() => {
-    setCompleted(linesFor(structured.completed));
-    setInProgress(linesFor(structured.inProgress));
-    setNext(linesFor(structured.next));
-    setSummary(structured.summary);
+    setCompleted((local) => adoptLines(local, structured.completed));
+    setInProgress((local) => adoptLines(local, structured.inProgress));
+    setNext((local) => adoptLines(local, structured.next));
+    setSummary((local) => cleanEodText(local, EOD_MAX_SUMMARY_CHARS) === cleanEodText(structured.summary, EOD_MAX_SUMMARY_CHARS)
+      ? local : structured.summary);
     setSummaryGeneratedAt(structured.summaryGeneratedAt);
     setSummarySource(structured.summarySource);
     setSummarySignature(structured.summarySignature);
-    setSummaryEditing(false);
     setLoomUrl(structured.loomUrl ?? "");
     dirty.current = false;
     queuedSnapshot.current = null;
   }, [structured]);
 
   useEffect(() => {
-    if (busy.current) return;
-    if (dirty.current && !reloadPending) return;
-    if (queuedSnapshot.current && !reloadPending) {
+    if (busy.current || dirty.current) return;
+    if (queuedSnapshot.current) {
       // A local queue acknowledgement does not mean a parent refresh has the
       // new draft. Keep it visible until the server returns the same content.
       if (queuedSnapshot.current !== draftFingerprint(structured)) return;
       setSaveState("saved");
     }
     adoptStructured();
-    setReloadPending(false);
-  }, [structured, reloadPending, adoptStructured]);
+  }, [structured, adoptStructured]);
 
   const markDirty = useCallback(() => {
     dirty.current = true;
@@ -346,9 +372,9 @@ export function EodStructuredComposer({
     }
     if (lines.length >= MAX_LINES) return;
     nextFocus.current = { field, index: lines.length };
+    // A blank line is not report content yet, so there is nothing to save.
     setLines(field, [...lines, ""]);
     setFieldNotice(null);
-    markDirty();
   };
 
   const handleLineKeyDown = (event: KeyboardEvent<HTMLTextAreaElement>, field: FieldKey, index: number) => {
@@ -399,7 +425,6 @@ export function EodStructuredComposer({
       setSummaryGeneratedAt(at);
       setSummarySource(result.source);
       setSummarySignature(eodCompositionSignature(snapshot));
-      setSummaryEditing(false);
       markDirty();
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -425,7 +450,6 @@ export function EodStructuredComposer({
   const editSummary = (value: string) => {
     if (locked) return;
     setSummary(value.slice(0, EOD_MAX_SUMMARY_CHARS));
-    setSummaryEditing(true);
     // Manual edits are the employee's own words; provenance stays truthful
     // instead of claiming Otto wrote text the employee rewrote. The current
     // composition signature makes the employee's replacement eligible to send.
@@ -434,6 +458,16 @@ export function EodStructuredComposer({
     setSummarySignature(eodCompositionSignature(composition));
     setSummaryError(null);
     markDirty();
+  };
+
+  /** The employee vouches that their own summary still fits the changed entries. */
+  const keepSummary = () => {
+    if (locked || !complete || !editedSummary) return;
+    setSummarySignature(eodCompositionSignature(composition));
+    setSummaryConfirmRegenerate(false);
+    setSummaryError(null);
+    markDirty();
+    window.requestAnimationFrame(() => ctaRef.current?.focus({ preventScroll: true }));
   };
 
   const requestRegenerate = () => {
@@ -463,8 +497,7 @@ export function EodStructuredComposer({
       nextFocus.current = "heading";
       setAnimateStep(animate);
       setStep("review");
-      const editedStaleSummary = Boolean(summary.trim()) && summarySource === null;
-      if (!current && !editedStaleSummary) void writeSummary();
+      if (!current && !editedSummary) void writeSummary();
       return;
     }
     nextFocus.current = "heading";
@@ -552,14 +585,25 @@ export function EodStructuredComposer({
     }
   };
 
-  const reloadReport = () => {
+  const reloadReport = async () => {
     recovery.current = latest.current;
-    setRecoveryAvailable(true);
-    setReloadPending(true);
-    setNotice({ tone: "info", text: "The saved report is loaded. Your earlier text is kept; restore it if it is still yours." });
+    setRecoveryState("loading");
+    setNotice(null);
+    setSaveState("saved");
     adoptStructured();
-    setReloadPending(false);
-    onReload?.();
+    // A restore or dismissal while the report loads already settled this.
+    const settle = (state: "ready" | "failed") => setRecoveryState((current) => current === "loading" ? state : current);
+    try {
+      await onReload?.();
+      settle("ready");
+    } catch {
+      settle("failed");
+    }
+  };
+
+  const dismissRecovery = () => {
+    recovery.current = null;
+    setRecoveryState(null);
   };
 
   const restoreRecovery = () => {
@@ -572,11 +616,10 @@ export function EodStructuredComposer({
     setSummaryGeneratedAt(typeof saved.summaryGeneratedAt === "string" ? saved.summaryGeneratedAt : null);
     setSummarySource(saved.summarySource === "otto" || saved.summarySource === "assembled" ? saved.summarySource : null);
     setSummarySignature(typeof saved.summarySignature === "string" ? saved.summarySignature : null);
-    setSummaryEditing(Boolean(typeof saved.summary === "string" && saved.summary.trim()));
     setLoomUrl(normalizeLoomShareUrl(saved.loomUrl) ?? "");
     dirty.current = true;
     submissionKey.current = null;
-    setRecoveryAvailable(false);
+    dismissRecovery();
     setNotice(null);
   };
 
@@ -588,8 +631,6 @@ export function EodStructuredComposer({
         ? "Not saved — your text is still here"
         : "Draft saved";
   const summaryOwner = summarySourceLabel(summarySource, Boolean(summary.trim()));
-  const editedSummary = Boolean(summary.trim()) && summarySource === null;
-  const showSummaryEditor = !summaryPending && (summaryEditing || (current && Boolean(summary.trim())) || editedSummary);
   const summaryStreamingDisplay = streamingText || "Otto is reading your day…";
   const filledCount = FIELDS.filter((field) => composition[field].length > 0).length;
   const fieldIndex = step === "review" ? -1 : FIELDS.indexOf(step);
@@ -605,14 +646,14 @@ export function EodStructuredComposer({
       <header className="eod-desk-bar">
         <div className="eod-desk-day">
           <strong>{dayLabel === "today" ? "Today" : dayLabel}</strong>
-          <span>Draft</span>
+          <span>{returnedFeedback ? "Returned" : "Draft"}</span>
         </div>
         <div className="eod-structured-actions">
           {onShowAllEods ? <button type="button" className="eod-desk-all" onClick={onShowAllEods}>All EODs</button> : null}
           <button type="button" className="eod-desk-rebuild" onClick={onRedraft} disabled={saveState === "saving" || locked}>
             <RotateCw size={13} aria-hidden /> Rebuild from record
           </button>
-          {onDelete ? <details className="eod-desk-menu">
+          {onDelete ? <details className="eod-desk-menu" ref={actionsMenu} onToggle={(event) => setMenuOpen(event.currentTarget.open)}>
             <summary aria-label="More report actions" title="More report actions">···</summary>
             <button type="button" className="eod-delete-draft" onClick={onDelete} disabled={saveState === "saving" || locked}>
               <Trash2 size={13} aria-hidden /> Delete draft
@@ -700,13 +741,13 @@ export function EodStructuredComposer({
                     </button> : null}
                   </div>
                 </header>
-                <div aria-live="polite" aria-busy={summaryPending}>
+                <div aria-busy={summaryPending}>
                   {summaryPending ? <>
-                    <p className="eod-desk-summary-text" aria-busy="true">
+                    <p className="eod-desk-summary-text">
                       {summaryStreamingDisplay}<span className="eod-guided-caret" aria-hidden />
                     </p>
                     <p className="eod-guided-note" role="status">Otto is writing your summary…</p>
-                  </> : showSummaryEditor ? <>
+                  </> : <>
                     <div className="eod-guided-summary-entry" data-draft-summary={summary}>
                       <textarea
                         rows={1}
@@ -718,19 +759,19 @@ export function EodStructuredComposer({
                         placeholder="Sum up the day…"
                       />
                     </div>
-                    {!summary.trim() ? <p className="eod-guided-note">Write a summary before sending.</p> : null}
                     {summaryError ? <p className="eod-guided-error" role="status">{summaryError}</p> : null}
-                    {!current && summary.trim() && !summaryConfirmRegenerate ? <div className="eod-guided-summary-confirm" role="status">
-                      <span>{editedSummary
-                        ? "Entries changed since you edited this summary. Rewriting will replace your text."
-                        : complete
-                          ? "Entries changed since this summary. Write a fresh summary before sending."
-                          : "Complete all three sections to rewrite the summary."}</span>
-                      <button type="button" onClick={() => editedSummary ? setSummaryConfirmRegenerate(true) : void writeSummary()} disabled={locked || !complete}>
-                        {editedSummary ? "Rewrite summary" : summaryError ? "Retry summary" : "Write summary"}
+                    {!current && !summaryConfirmRegenerate ? <div className="eod-guided-summary-confirm" role="status">
+                      <span>{!summary.trim()
+                        ? "Write your own summary above, or let Otto write one from your entries."
+                        : editedSummary
+                          ? "Your entries changed after you wrote this summary."
+                          : "Your entries changed after this summary. Write a fresh one, or edit it yourself."}</span>
+                      {editedSummary ? <button type="button" onClick={keepSummary} disabled={locked || !complete}>Keep my summary</button> : null}
+                      <button type="button" onClick={requestRegenerate} disabled={locked || !complete}>
+                        {editedSummary ? "Rewrite with Otto" : summaryError ? "Retry summary" : "Write summary"}
                       </button>
                     </div> : null}
-                    {current && summary.trim() && summaryError ? <button type="button" className="eod-guided-summary-retry" onClick={requestRegenerate} disabled={locked}>
+                    {current && summaryError ? <button type="button" className="eod-guided-summary-retry" onClick={requestRegenerate} disabled={locked}>
                       Retry summary
                     </button> : null}
                     {summaryConfirmRegenerate ? <div className="eod-guided-summary-confirm" role="status">
@@ -738,13 +779,6 @@ export function EodStructuredComposer({
                       <button type="button" onClick={() => void writeSummary()} disabled={locked || !complete}>Replace</button>
                       <button type="button" onClick={() => setSummaryConfirmRegenerate(false)} disabled={locked}>Cancel</button>
                     </div> : null}
-                  </> : <>
-                    <p className={summaryError ? "eod-guided-error" : "eod-guided-note"} role="status">
-                      {summaryError ?? "Write a summary before sending."}
-                    </p>
-                    {complete ? <button type="button" className="eod-guided-summary-retry" onClick={() => void writeSummary()} disabled={locked}>
-                      {summaryError ? "Retry summary" : "Write summary"}
-                    </button> : null}
                   </>}
                 </div>
               </section>
@@ -808,9 +842,15 @@ export function EodStructuredComposer({
 
           {notice ? <p className={`eod-structured-notice is-${notice.tone}`} role="status">
             {notice.text}
-            {notice.conflict && onReload ? <button type="button" className="eod-structured-reload" disabled={locked} onClick={reloadReport}>Reload report</button> : null}
-            {recoveryAvailable ? <button type="button" className="eod-structured-reload" disabled={locked} onClick={restoreRecovery}>Restore my text</button> : null}
+            {notice.conflict && onReload ? <button type="button" className="eod-structured-reload" disabled={locked} onClick={() => void reloadReport()}>Reload report</button> : null}
           </p> : null}
+          {recoveryState ? <div className="eod-structured-notice is-info" role="status">
+            {recoveryState === "loading" ? "Loading the saved report. Your earlier text is kept."
+              : recoveryState === "failed" ? "The saved report could not be loaded again. Your earlier text is kept."
+                : "The saved report is loaded. Your earlier text is kept until you restore or dismiss it."}
+            <button type="button" className="eod-structured-reload" disabled={locked} onClick={restoreRecovery}>Restore my text</button>
+            <button type="button" className="eod-structured-reload" disabled={locked} onClick={dismissRecovery}>Dismiss</button>
+          </div> : null}
 
           <footer className="eod-structured-footer">
             <span className={`eod-structured-save is-${saveState}`} role="status"><i aria-hidden /> {saveLabel}</span>

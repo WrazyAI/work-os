@@ -158,7 +158,7 @@ export function EodReviewView({
   onStructuredSave: (input: EodCompositionInput) => Promise<"saved" | "queued">;
   onStructuredSummary: (input: EodCompositionInput, onChunk: (text: string) => void, signal: AbortSignal) => Promise<{ source: "otto" | "assembled" }>;
   onStructuredSubmit: (input: EodCompositionInput, idempotencyKey: string) => Promise<"saved" | "queued">;
-  onReloadStructured: () => void;
+  onReloadStructured: () => void | Promise<unknown>;
   detailsReady: boolean;
   onResetSubmitted: () => void;
   onHideLanding: () => void;
@@ -173,7 +173,10 @@ export function EodReviewView({
   const todayReportStatus = todayStatus(visibleDay?.report, submittedEodStatus(visibleDay?.report));
   const selectedHistorical = Boolean(eodDate && eodDate !== todayDate);
   const reportStatus = String(reviewDay?.report?.status ?? "");
-  const returnedFeedback = reportStatus === "rejected"
+  // Rebuilding a returned report files it as a draft again but keeps the review
+  // on record until it is resubmitted, so the manager's request stays visible.
+  const returnedReport = reportStatus === "rejected" || (reportStatus === "draft" && Boolean(reviewDay?.report?.reviewed_at));
+  const returnedFeedback = returnedReport
     ? {
       managerNotes: typeof reviewDay?.report?.manager_notes === "string" ? reviewDay.report.manager_notes : null,
       reviewedAt: typeof reviewDay?.report?.reviewed_at === "string" ? reviewDay.report.reviewed_at : null,

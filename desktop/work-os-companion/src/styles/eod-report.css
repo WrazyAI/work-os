@@ -43,7 +43,7 @@
 .paper-eod .eod-report *,
 .eod-report * { min-width: 0; }
 
-.paper-eod .eod-report :is(h2, h3, h4, p, ul, li, small, strong, time) {
+.paper-eod .eod-report :where(h2, h3, h4, p, ul, li, small, strong, time) {
   margin-top: 0;
 }
 .paper-eod .eod-report a {
@@ -406,7 +406,7 @@
   border-radius: 14px;
   background: color-mix(in srgb, var(--er-paper) 42%, var(--er-sheet));
 }
-.paper-eod .eod-report-lane.is-blocked {
+.paper-eod .eod-report-lane.is-blocked:not(.is-clear) {
   border-color: color-mix(in srgb, var(--er-danger) 24%, var(--er-rule));
   background: color-mix(in srgb, var(--er-danger-soft) 42%, var(--er-sheet));
 }
@@ -430,7 +430,7 @@
   background: color-mix(in srgb, var(--er-cobalt) 12%, transparent);
   color: var(--er-cobalt-text);
 }
-.paper-eod .eod-report-lane.is-blocked .eod-report-lane-mark {
+.paper-eod .eod-report-lane.is-blocked:not(.is-clear) .eod-report-lane-mark {
   background: color-mix(in srgb, var(--er-danger) 13%, transparent);
   color: var(--er-danger);
 }
@@ -958,7 +958,7 @@
   .paper-eod .eod-report-groups { grid-template-columns: minmax(0, 1fr); }
   .paper-eod .eod-report-lanes { grid-template-columns: minmax(0, 1fr); }
   .paper-eod .eod-report-lane { padding-bottom: 4px; }
-  .paper-eod .eod-report .eod-report-appendix-section {
+  .paper-eod .eod-report .eod-doc-section.eod-report-appendix-section {
     grid-template-columns: minmax(0, 1fr);
     gap: 5px;
     padding: 12px 0;

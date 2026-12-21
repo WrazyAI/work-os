@@ -273,7 +273,7 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
   const failSaveOnce = useRef(saveConflict);
   const failSubmitOnce = useRef(submitError);
   const previewRoot = useRef<HTMLDivElement>(null);
-  const [report] = useState<EodStructuredReport>(() => fresh ? {
+  const [report, setReport] = useState<EodStructuredReport>(() => fresh ? {
     ...structuredPreviewReport,
     ...(blank ? { completed: [], inProgress: [], next: [] } : {}),
     loomUrl: null,
@@ -360,12 +360,14 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
         <summary>{SCREENSHOT_GALLERY.processed} screenshot samples</summary>
         <div className="eod-screenshot-body"><p>Sampled activity context only.</p><EodScreenshotPanel context={SCREENSHOT_CONTEXT} gallery={SCREENSHOT_GALLERY} resolveSrc={RESOLVE_SRC} portalTarget={portalTarget} /></div>
       </details>}
-      onSave={async () => {
+      onSave={async (input) => {
         await new Promise((resolve) => window.setTimeout(resolve, 220));
         if (failSaveOnce.current) {
           failSaveOnce.current = false;
           throw Object.assign(new Error("The report changed while it was being saved. Reload it before editing again."), { status: 409 });
         }
+        // Hand the stored copy back, as the production workspace does.
+        setReport((current) => normalizeEodStructuredReport({ ...current, ...input }));
         return "saved";
       }}
       onWriteSummary={async (input, onChunk, signal) => {
@@ -393,7 +395,7 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
       }}
       onRedraft={() => undefined}
       onDelete={() => undefined}
-      onReload={() => undefined}
+      onReload={() => new Promise((resolve) => window.setTimeout(resolve, 400))}
       onShowAllEods={() => undefined}
     />}
   </main></div></div>;
