@@ -1,11 +1,11 @@
 import { useId, type ReactNode } from "react";
-import { ChevronDown, ExternalLink, Lock } from "lucide-react";
+import { Check, ChevronDown, CircleDashed, CornerDownRight, ExternalLink, Lock } from "lucide-react";
 import { EodEvidenceIcon } from "./EodEvidenceIcon";
 import type { EodEvidenceGroup, EodStructuredReport } from "./eodStructured";
-import "./styles/eod-letter.css";
+import "./styles/eod-report.css";
 
 const FIELD_META = [
-  { key: "completed", title: "Completed" },
+  { key: "completed", title: "Completed today" },
   { key: "inProgress", title: "In progress" },
   { key: "next", title: "Next" },
 ] as const;
@@ -28,14 +28,14 @@ function formatAt(value: string | null): string | null {
 
 function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
   const count = group.items.length;
-  return <details className="eod-letter-reading-source">
+  return <details className="eod-report-source">
     <summary>
-      <EodEvidenceIcon source={group.source} />
-      <span className="eod-letter-reading-source-label">{group.label || group.source}</span>
+      <span className="eod-report-source-mark"><EodEvidenceIcon source={group.source} /></span>
+      <span className="eod-report-source-label">{group.label || group.source}</span>
       <small>{count} {count === 1 ? "record" : "records"}</small>
-      <ChevronDown size={14} className="eod-letter-reading-chevron" aria-hidden />
+      <ChevronDown size={15} className="eod-report-chevron" aria-hidden />
     </summary>
-    {count ? <ul className="eod-letter-reading-records">
+    {count ? <ul className="eod-report-records">
       {group.items.map((item, index) => {
         const time = formatAt(item.at);
         return <li key={`${item.id}-${index}`}>
@@ -47,13 +47,27 @@ function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
           {time && item.at ? <time dateTime={item.at}>{time}</time> : null}
         </li>;
       })}
-    </ul> : <p className="eod-letter-reading-empty">No records from this source.</p>}
+    </ul> : <p className="eod-report-empty eod-report-source-empty">No records from this source.</p>}
   </details>;
 }
 
-/** The employee's finished Letter document. It is the same structured report
- * contract used by the shared reader, typeset as the employee's own filed
- * account. Admin review keeps EodStructuredReadingView unchanged. */
+function Lane({ kind, title, lines }: { kind: "progress" | "next"; title: string; lines: string[] }) {
+  const Icon = kind === "progress" ? CircleDashed : CornerDownRight;
+  return <section className={`eod-report-lane is-${kind}`} aria-label={title}>
+    <header className="eod-report-lane-head">
+      <span className="eod-report-lane-mark" aria-hidden><Icon size={15} /></span>
+      <h3>{title}</h3>
+      <span className="eod-report-lane-count">{lines.length}</span>
+    </header>
+    {lines.length
+      ? <ul className="eod-report-lane-list">{lines.map((line, index) => <li key={`${line}-${index}`}>{line}</li>)}</ul>
+      : <p className="eod-report-empty">No entry recorded.</p>}
+  </section>;
+}
+
+/** The employee's finished report. It keeps the same structured contract used
+ * by the shared reader, typeset as the employee's own filed account. Admin
+ * review keeps EodStructuredReadingView unchanged. */
 export function EodLetterReadingView({
   report,
   variant = "employee",
@@ -66,52 +80,59 @@ export function EodLetterReadingView({
   const id = useId().replace(/:/g, "");
   const owner = summaryOwner(report);
   const ownerText = variant === "admin" ? owner.replace("your entries", "the employee's entries").replace("your report", "the employee's report") : owner;
-  return <div className="eod-letter-reading">
-    <section className="eod-letter-reading-summary" aria-labelledby={`${id}-summary`}>
-      <header>
-        <strong id={`${id}-summary`}>Summary</strong>
-        {report.summary ? <small>{ownerText}</small> : null}
-      </header>
-      <p>{report.summary || "No summary was written."}</p>
+  const completed = report.completed;
+  const progress = report.inProgress;
+  const next = report.next;
+  const completedTitle = FIELD_META[0].title;
+
+  return <div className="eod-report eod-letter-reading" data-variant={variant}>
+    <section className="eod-report-lead" aria-label="Summary">
+      <p className="eod-report-lead-text">{report.summary || "No summary was written."}</p>
+      {report.summary ? <p className="eod-report-provenance">{ownerText}</p> : null}
     </section>
 
-    <div className="eod-letter-reading-sections">
-      {FIELD_META.map((meta, index) => {
-        const lines = report[meta.key];
-        return <section key={meta.key} className="eod-letter-section" aria-labelledby={`${id}-${meta.key}`}>
-          <header className="eod-letter-section-head">
-            <span className="eod-letter-section-num" aria-hidden>0{index + 1}</span>
-            <h3 id={`${id}-${meta.key}`}>{meta.title}</h3>
-          </header>
-          {lines.length ? <ul className="eod-letter-review-lines">
-            {lines.map((line, lineIndex) => <li key={`${line}-${lineIndex}`}>
-              <i aria-hidden />
-              <span>{line}</span>
-            </li>)}
-          </ul> : <p className="eod-letter-review-empty">No entry recorded.</p>}
-        </section>;
-      })}
+    <section className="eod-report-block eod-report-completed" aria-labelledby={`${id}-completed`}>
+      <header className="eod-report-block-head">
+        <span className="eod-report-mark is-completed" aria-hidden><Check size={16} strokeWidth={2.7} /></span>
+        <h3 id={`${id}-completed`}>{completedTitle}</h3>
+        <span className="eod-report-count">{completed.length}</span>
+      </header>
+      {completed.length
+        ? <div className="eod-report-groups is-single">
+          <div className="eod-report-group">
+            <ul className="eod-report-task-list">
+              {completed.map((line, index) => <li key={`${line}-${index}`} className="eod-report-task">
+                <span className="eod-report-check" aria-hidden><Check size={12} strokeWidth={3} /></span>
+                <span className="eod-report-task-title">{line}</span>
+              </li>)}
+            </ul>
+          </div>
+        </div>
+        : <p className="eod-report-empty">No entry recorded.</p>}
+    </section>
+
+    <div className="eod-report-lanes">
+      <Lane kind="progress" title={FIELD_META[1].title} lines={progress} />
+      <Lane kind="next" title={FIELD_META[2].title} lines={next} />
     </div>
 
-    {report.loomUrl ? <section className="eod-letter-reading-loom" aria-label="Attached recording">
-      <EodEvidenceIcon source="loom" />
-      <div>
+    {report.loomUrl ? <section className="eod-report-loom" aria-label="Attached recording">
+      <span className="eod-report-loom-mark"><EodEvidenceIcon source="loom" /></span>
+      <div className="eod-report-loom-copy">
         <strong>Loom recording attached</strong>
         <small>{variant === "employee" ? "Added by you" : "Added by the employee"}</small>
       </div>
       <a href={report.loomUrl} target="_blank" rel="noreferrer">Open recording <ExternalLink size={12} aria-hidden /></a>
     </section> : null}
 
-    <section className="eod-letter-reading-evidence" aria-labelledby={`${id}-evidence`}>
-      <header>
-        <div>
-          <h3 id={`${id}-evidence`}>Recorded evidence</h3>
-        </div>
-        <span><Lock size={12} aria-hidden /> Read-only</span>
+    <section className="eod-report-evidence" aria-labelledby={`${id}-evidence`}>
+      <header className="eod-report-index-head">
+        <h3 id={`${id}-evidence`}>Recorded evidence</h3>
+        <span className="eod-report-readonly"><Lock size={12} aria-hidden /> Read-only</span>
       </header>
-      {report.evidence.length ? <div className="eod-letter-reading-sources">
+      {report.evidence.length ? <div className="eod-report-sources">
         {report.evidence.map((group, index) => <EvidenceSource key={`${group.source}-${index}`} group={group} />)}
-      </div> : <p className="eod-letter-reading-empty">No evidence was recorded for this report.</p>}
+      </div> : <p className="eod-report-empty">No evidence was recorded for this report.</p>}
     </section>
 
     {fullRecord}

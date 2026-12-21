@@ -36,13 +36,20 @@ const report = {
 };
 
 describe("EodLetterReadingView", () => {
-  it("sets the finished report as a numbered, read-only document", () => {
+  it("sets the finished report as an editorial day report", () => {
     const html = renderToStaticMarkup(createElement(EodLetterReadingView, { report }));
     expect(html).toContain("eod-letter-reading");
+    expect(html).toContain("eod-report");
+    expect(html).toContain("eod-report-lead");
     expect(html).toContain("A day of finished threads.");
     expect(html).toContain("Otto · written from your entries and recorded activity");
-    expect(html).toContain("01");
-    expect(html).toContain("Completed");
+    expect(html).toContain("eod-report-completed");
+    expect(html).toContain("eod-report-task-list");
+    expect(html).toContain("eod-report-lanes");
+    expect(html).toContain("eod-report-lane is-progress");
+    expect(html).toContain("eod-report-lane is-next");
+    expect(html).not.toContain("eod-letter-reading-summary");
+    expect(html).toContain("Completed today");
     expect(html).toContain("In progress");
     expect(html).toContain("Next");
     expect(html).toContain("Reconcile September settlements");

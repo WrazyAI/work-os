@@ -78,7 +78,7 @@ study remains available only in development fixtures at
     target (the only smaller controls are the existing shell chrome).
 - Visual comparison gallery: [`docs/verification/paper-eod/index.html`](paper-eod/index.html)
   — original `before.png` reference, approved Letter study, and fresh
-  production captures (50 images total: 47 production captures plus 3 read-only reference images).
+  production captures (57 images total: 54 production captures plus 3 read-only reference images).
 - CodeRabbit review against `6300c607`: 2 findings, both resolved. Existing-line
   Enter focus no longer leaves a deferred focus target; a manual summary with
   `summarySource: null` and `summaryGeneratedAt: null` was verified accepted by

@@ -28,7 +28,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
 - The opening cards now start moving once the window is on screen, instead of playing before you can see them.
 - My Day has a fresh printed look in light and dark, with your next task as a ticket and today's focus in its own blue card.
-- Write your EOD one clear step at a time on the Paper Trail sheet, review the finished summary before sending, and browse past reports in your archive.
+- Write your EOD one clear step at a time on the Paper Trail sheet, review it before sending, and browse past reports in your archive.
+- Finished EODs read as a clear day report with your goal, completed work by project, and what is in progress, blocked or next.
 
 ## 0.5.72 — 2026-12-18
 

@@ -108,6 +108,21 @@ structured report contract and API as the web composer.
   approved states, manager feedback and legacy markdown workflow share the
   same Paper Trail material without eyebrow labels in production. The archive
   reads a self-scoped paged `GET /api/work-os/me/eod/reports` projection.
+- **The finished day report.** Submitted structured reports and legacy
+  deterministic documents share one editorial reading system in
+  `EodReportDocument` and `EodLetterReadingView` under `eod-report.css`. In
+  `EodReportDocument` (legacy reports), the day's goal becomes a cobalt focus
+  card carrying role, session and goal source; Completed today is a
+  project-grouped board with lime checks and times; In progress, Blocked and
+  Next are quiet status lanes (Blocked carries a soft danger tint); Plan check
+  is a soft warning note. `EodLetterReadingView` shares the display summary
+  lead with provenance, lime-checked completed board, quiet lanes and source
+  styling, while retaining its structured-report fields: a flat completed list,
+  only In progress and Next lanes, Loom and recorded evidence (no goal card,
+  project groups, times or Blocked lane). Both keep Loom, evidence, Full
+  record and Report text in a tidy source index. Counts, projects, times,
+  links, provenance and every disclosure remain server-owned and read-only;
+  admin review keeps the shared `EodStructuredReadingView`.
 - **Scoped and responsive.** Paper Trail styles stay under `.paper-eod` so admin EOD
   review keeps the shared `EodStructuredReadingView`. The desk stacks at narrow
   widths, honours light/dark materials and text scale, keeps touch targets

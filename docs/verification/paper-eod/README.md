@@ -31,5 +31,5 @@ Captures were taken from the production components rendered by the development
 preview fixture, with no console errors and no horizontal overflow at any
 listed viewport. `original-eod.png` and `approved-letter-prototype*.png` are
 read-only copies of reference captures; the originals in the operator's visual
-reference folder were never modified. The gallery holds 47 fresh production
-captures plus 3 reference PNGs.
+reference folder were never modified. The gallery holds 54 fresh production
+captures plus 3 reference PNGs (57 images total).

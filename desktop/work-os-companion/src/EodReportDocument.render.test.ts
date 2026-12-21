@@ -24,6 +24,9 @@ const markdown = [
   "## Blocked",
   "- Awaiting the ops lead's sign-off.",
   "",
+  "## Next",
+  "- Follow up on the handoff [Work OS]",
+  "",
   "## Plan check",
   "- Ship the handoff — completed in the task record; the plan still shows it open.",
   "",
@@ -72,5 +75,32 @@ describe("EodReportDocument", () => {
     expect(markup).toContain("Choose a walking route");
     expect(markup).toContain("Personal task");
     expect(markup).toContain("Other tasks");
+  });
+
+  it("composes the brief as a goal card, lead, completed board and status lanes", () => {
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown }));
+    expect(markup).toContain("eod-report-goal");
+    expect(markup).toContain("Engineer");
+    expect(markup).toContain("9:00 AM – 5:30 PM");
+    expect(markup).toContain("Ship the handoff");
+    expect(markup).toContain("Employee goal");
+    expect(markup).toContain("eod-report-lead");
+    expect(markup).toContain("eod-report-block eod-report-completed");
+    expect(markup).toContain("eod-report-groups is-single");
+    expect(markup).toContain("eod-report-group-label");
+    expect(markup).toContain("eod-report-lanes");
+    expect(markup).toContain("eod-report-lane is-progress");
+    expect(markup).toContain("eod-report-lane is-blocked");
+    expect(markup).toContain("eod-report-lane is-next");
+    expect(markup).toContain("eod-report-extra is-plan");
+    expect(markup).not.toContain("eod-doc-dateline");
+  });
+
+  it("omits the focus card when the report has no goal", () => {
+    const noGoal = markdown.replace("Goal: Ship the handoff\n", "");
+    const markup = renderToStaticMarkup(createElement(EodReportDocument, { markdown: noGoal }));
+    expect(markup).not.toContain("eod-report-goal");
+    expect(markup).toContain("Completed 2 work tasks today");
+    expect(markup).toContain("Engineer");
   });
 });
