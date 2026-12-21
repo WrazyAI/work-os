@@ -22,7 +22,9 @@ engraved plan seal, an ivory plan panel and a supporting printed record. All
 Press rules live under `.press-insights` in `insight-press.css`, which is set
 only on the Insights workspace, the dev preview shell and the Insights portal
 layer. Do not leak these rules into other pages. The web workspace keeps its
-own employee Insights presentation; admin Insights is unchanged.
+own employee Insights presentation, but its plan figures use the same
+`insightPlanTotals(days)` rule as the companion, so the page, the companion and
+the shared written summary report one number. Admin Insights is unchanged.
 
 ### Composition
 

@@ -9,6 +9,7 @@ import {
   consistencyChips,
   durationLabel,
   flowBreakdown,
+  insightPlanTotals,
   insightRangeSummary,
   insightSeries,
   periodDeltas,
@@ -88,6 +89,7 @@ export default function EmployeeInsights() {
   const error = day.error || insights.error;
   const series = data ? insightSeries(data.days) : [];
   const rangeSummary = data ? insightRangeSummary(data) : null;
+  const plan = insightPlanTotals(days);
   const deltas = data ? periodDeltas(data.totals, data.comparison?.totals) : [];
   const flow = data ? flowBreakdown(data.days) : [];
   const chips = data ? consistencyChips(data.consistency, data.days) : [];
@@ -184,8 +186,8 @@ export default function EmployeeInsights() {
           <div className={styles.rangeLine}>
             <span><strong>{calendarDateLabel(data.from)} → {calendarDateLabel(data.through)}</strong></span>
             <span>
-              {Number(data.totals.planned ?? 0) > 0
-                ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned commitments landed`
+              {plan.planned > 0
+                ? `${plan.completed} of ${plan.planned} planned commitments landed`
                 : "No planned commitments were recorded in this range"}
             </span>
             <span>Worktivity {data.freshness.worktivityObservedAt ? `observed ${formatDateTimeShort(data.freshness.worktivityObservedAt)}` : "not observed"}</span>
@@ -196,8 +198,8 @@ export default function EmployeeInsights() {
             <Kpi label="Tasks completed" value={String(data.totals.tasksCompleted)} delta={pillFor("tasksCompleted")} />
             <Kpi
               label="Commitment rate"
-              value={rangeSummary?.commitmentRate != null ? `${rangeSummary.commitmentRate}%` : "—"}
-              detail={rangeSummary?.commitmentRate != null ? `${data.totals.plannedCompleted} of ${data.totals.planned} planned` : "No planned commitments in this range"}
+              value={plan.percent != null ? `${plan.percent}%` : "—"}
+              detail={plan.percent != null ? `${plan.completed} of ${plan.planned} planned` : "No planned commitments in this range"}
             />
             <Kpi label="Updates recorded" value={String(data.totals.updates)} delta={pillFor("updates")} />
             <Kpi label="Observed context" value={durationLabel(Number(data.totals.observedSeconds ?? 0))} delta={pillFor("observedMinutes")} />
@@ -273,7 +275,7 @@ export default function EmployeeInsights() {
               <div className={styles.chartStats}>
                 <span>Most observed day: {summary.peak ? `${summary.peak.label} · ${summary.peak.observedMinutes} min observed` : "—"}</span>
                 <span>Recorded days: {summary.recordedDays}</span>
-                <span>Average plan completion: {Number(data.totals.planned ?? 0) > 0 && summary.averageCompletionPercent != null ? `${summary.averageCompletionPercent}%` : "—"}</span>
+                <span>Average plan completion: {summary.averageCompletionPercent != null ? `${summary.averageCompletionPercent}%` : "—"}</span>
               </div>
               <p className={styles.chartNote}>Tasks completed per day · values appear above non-zero bars for 14 or fewer days; hover any bar for its exact count.</p>
             </div>

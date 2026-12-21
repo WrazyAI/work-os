@@ -6,6 +6,8 @@ import { buildInsightGroundingText, insightSynthesisSource } from "../src/lib/ai
 import { getPersonalInsights } from "../src/lib/work-os-insights";
 import { DayRecordPanel } from "../desktop/work-os-companion/src/InsightPressDialogs";
 import { comparablePeriod, dailyPlanProgress, insightComparisonRows, insightRangeSummary, insightTrackedMinutes, updateKindBreakdown } from "../desktop/work-os-companion/src/insights";
+import * as webInsights from "../src/modules/work-os/employee/insights";
+import type { EmployeeInsightsResponse } from "../src/modules/work-os/employee/model";
 import type { InsightsData } from "../desktop/work-os-companion/src/types";
 import { access, fixture, id, now, org, other, owner, person } from "./helpers/work-os-employee-insights-fixture.mts";
 
@@ -157,4 +159,19 @@ test("the written summary is grounded in the same plan figures as the page", () 
   const grounding = buildInsightGroundingText(insightSynthesisSource(await getPersonalInsights(access, "7d", TODAY, now), "7d"));
   assert.match(grounding, /Totals: .*0\/1 planned tasks completed/);
   assert.match(grounding, /2026-11-04: .*no app time recorded, 0\/1 planned tasks done, 2 completed tasks/);
+}));
+
+test("the web page reports the same plan figures as the companion and the written summary", () => withFixture(async (f) => {
+  await openTask(f, 1, "Planned and still open");
+  await doneTask(f, 2, "Planned and done");
+  await doneTask(f, 3, "Unplanned");
+  await plan(f, [{ task: 1, state: "open" }, { task: 2, state: "completed" }]);
+  const data = await load();
+  const web = data as unknown as EmployeeInsightsResponse;
+  assert.deepEqual(webInsights.insightPlanTotals(web.days), { planned: 2, completed: 1, percent: 50 });
+  assert.equal(webInsights.insightRangeSummary(web).commitmentRate, insightRangeSummary(data).commitmentRate);
+  assert.equal(webInsights.insightSeries(web.days).at(-1)?.completionPercent, 50);
+  assert.equal(webInsights.consistencyChips(web.consistency, web.days).find((chip) => chip.key === "commitments")?.value, "50%");
+  const grounding = buildInsightGroundingText(insightSynthesisSource(await getPersonalInsights(access, "7d", TODAY, now), "7d"));
+  assert.match(grounding, /Totals: .*1\/2 planned tasks completed/);
 }));
