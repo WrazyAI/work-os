@@ -1137,8 +1137,10 @@ export default function SettingsPaper() {
             e.key === "Enter" &&
             e.target instanceof HTMLInputElement &&
             results.length
-          )
+          ) {
+            e.preventDefault();
             go(results[0].id);
+          }
         }}
       >
         <div className="sp-search">
