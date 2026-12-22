@@ -22,6 +22,7 @@ import {
 import wordmark from "./assets/work-os-mark.png";
 import { ProfileAvatar } from "./ProfileSettings";
 import { useRailTooltip } from "./RailTooltip";
+import { glideRail } from "./sidebarMotion";
 import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
 import { moveMenuFocus } from "./taskSurfaces";
 import { concernTone, type ConcernTone } from "@wrazy/work-os-shared/admin-concerns";
@@ -163,6 +164,7 @@ function SidebarRow({
         type="button"
         data-sidebar-nav-option
         data-rail-hint={hasCount ? `${label} · ${count.label}` : label}
+        data-count={hasCount ? capCount(count.count) : undefined}
         title={collapsed ? undefined : hint ? `${accessibleLabel} (${hint})` : accessibleLabel}
         aria-label={accessibleLabel}
         aria-current={active ? "page" : undefined}
@@ -364,7 +366,13 @@ export default function SidebarNav({
   // The brand, the identity row, and the bottom bar's More all open the one
   // workspace menu; the control that opened it is where focus returns.
   const [menuAnchor, setMenuAnchor] = useState<{ id: "brand" | "identity" | "more"; element: HTMLElement } | null>(null);
-  const [collapsedSurfaceHover, setCollapsedSurfaceHover] = useState(false);
+  // The pointer is on the rail but on none of its controls: a click there
+  // opens or closes the rail, and the brand mark previews which.
+  const [surfaceHover, setSurfaceHover] = useState(false);
+  const menuOpenAtPress = useRef(false);
+  const railRef = useRef<HTMLElement | null>(null);
+  const glide = useRef<Animation[]>([]);
+  const settledCollapsed = useRef(collapsed);
   // Below the small class the rail is a labelled bottom bar, so the workspace
   // control opens its menu instead of expanding a rail that no longer exists.
   const [compactNav, setCompactNav] = useState(() => typeof window !== "undefined" && window.matchMedia(COMPACT_NAV_QUERY).matches);
@@ -382,9 +390,15 @@ export default function SidebarNav({
     else onNavigate(id as SidebarView);
   };
 
+  useLayoutEffect(() => {
+    if (settledCollapsed.current === collapsed) return;
+    settledCollapsed.current = collapsed;
+    if (railRef.current && !compactNav) glide.current = glideRail(railRef.current, collapsed, glide.current);
+  }, [collapsed, compactNav]);
+
   const setCollapsedState = (next: boolean) => {
     setCollapsed(next);
-    setCollapsedSurfaceHover(false);
+    setSurfaceHover(false);
     setMenuAnchor(null);
   };
 
@@ -393,7 +407,7 @@ export default function SidebarNav({
   useEffect(() => {
     const toggle = () => {
       setCollapsed((current) => !current);
-      setCollapsedSurfaceHover(false);
+      setSurfaceHover(false);
       setMenuAnchor(null);
     };
     window.addEventListener(SIDEBAR_TOGGLE_EVENT, toggle);
@@ -436,36 +450,36 @@ export default function SidebarNav({
     />
   );
 
-  const updateCollapsedSurfaceHover = (target: EventTarget | null) => {
-    if (!collapsed || !(target instanceof Element)) {
-      setCollapsedSurfaceHover(false);
-      return;
-    }
-    setCollapsedSurfaceHover(
-      !target.closest("[data-sidebar-nav-option]") && !target.closest("[data-sidebar-workspace-trigger]"),
-    );
-  };
+  // Menus and panels are portaled but still bubble here, so the rail only
+  // answers for what it actually contains.
+  const isSurface = (event: ReactMouseEvent<HTMLElement>) =>
+    !compactNav
+    && event.target instanceof Element
+    && event.currentTarget.contains(event.target)
+    && !event.target.closest("button, a");
 
-  const handleSidebarPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
-    updateCollapsedSurfaceHover(event.target);
-  };
+  const handleSidebarPointerMove = (event: ReactPointerEvent<HTMLElement>) => setSurfaceHover(isSurface(event));
 
   const handleSidebarClick = (event: ReactMouseEvent<HTMLElement>) => {
-    if (compactNav || !collapsed || !(event.target instanceof Element)) return;
-    if (event.target.closest("[data-sidebar-nav-option]") || event.target.closest("[data-sidebar-workspace-trigger]")) return;
-    setCollapsedState(false);
+    // The press that dismisses an open menu does only that.
+    if (!isSurface(event) || menuOpenAtPress.current) return;
+    setCollapsedState(!collapsed);
   };
+
+  const SurfaceIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <aside
+      ref={railRef}
       className="sidebar-nav"
       data-sidebar-mode={mode}
       data-sidebar-collapsed={collapsed ? "true" : "false"}
-      data-sidebar-surface-hover={collapsed && collapsedSurfaceHover ? "true" : "false"}
+      data-sidebar-surface-hover={surfaceHover ? "true" : "false"}
       aria-label="Workspace navigation"
       {...tooltipHandlers}
       onPointerMove={handleSidebarPointerMove}
-      onPointerLeave={() => { setCollapsedSurfaceHover(false); tooltipHandlers.onPointerLeave(); }}
+      onPointerDown={() => { menuOpenAtPress.current = menuAnchor !== null; }}
+      onPointerLeave={() => { setSurfaceHover(false); tooltipHandlers.onPointerLeave(); }}
       onClick={handleSidebarClick}
     >
       <div className="sidebar-shell">
@@ -489,7 +503,7 @@ export default function SidebarNav({
           >
             <span className="sidebar-workspace-mark">
               <img src={wordmark} alt="" />
-              <PanelLeftOpen className="sidebar-workspace-expand-icon" size={18} aria-hidden="true" />
+              <SurfaceIcon className="sidebar-workspace-expand-icon" size={18} aria-hidden="true" />
             </span>
             <span className="sidebar-workspace-copy"><strong>Work OS</strong></span>
             <ChevronDown className="sidebar-workspace-chevron" size={14} aria-hidden="true" />
@@ -559,7 +573,7 @@ export default function SidebarNav({
               <strong>{identity.name}</strong>
               {identity.status ? <small data-tone={identity.status.tone}>{identity.status.label}</small> : null}
             </span>
-            <ChevronDown size={14} aria-hidden="true" />
+            <ChevronDown className="sidebar-identity-chevron" size={14} aria-hidden="true" />
           </button>
         ) : null}
 

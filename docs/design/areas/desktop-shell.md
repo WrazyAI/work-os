@@ -20,7 +20,12 @@ The companion opens with a collapsed 68px icon rail so the task stage gets the
 room it needs. The employee can expand it to the 222px labeled rail (200px at
 800px and below) without leaving the shell; the workspace grid moves with the
 rail instead of letting navigation cover the stage. The page takes its new width
-at once and only the rail animates, so a resize never reflows the page twice. The web shell may use the same 208px labeled
+at once and `sidebarMotion.ts` glides it there with the rail's edge, so nothing
+reflows frame by frame. Opening takes 420ms: labels follow the edge down the
+rail one row after another, and each count rides from its icon's corner to the
+end of its row. Closing takes 300ms and lets go of everything at once. Icons
+never move, a second toggle turns around mid-way, and reduced motion is instant.
+The web shell may use the same 208px labeled
 rail at wide widths, and both surfaces use the same content axis and destination
 order.
 
@@ -93,7 +98,9 @@ The bell remains the unread inbox ([notifications](notifications.md)). The
 administration rail follows the same pill contract for Tasks and EOD Review,
 reading the workspace overview ([administration shell](../admin/shell.md#shell-and-navigation)).
 In the collapsed rail and the 560px bottom bar, the count sits at the
-destination's trailing corner so the icon and name keep their slots.
+destination's trailing corner so the icon and name keep their slots. Counts are
+round in every state, on the rail, in its menus, and on the notification tabs;
+two or more digits stretch the circle into a pill.
 
 The companion sidebar intentionally does not render a persistent Chats section
 or an empty recent-chat placeholder. Chat remains available through New chat and
@@ -114,9 +121,11 @@ rows between them scroll. Evidence remains a routed view but its sidebar destina
 hidden until that surface is ready for daily use.
 
 When the companion sidebar is collapsed, the workspace mark is the expand
-control. Hovering the mark or any non-navigation surface reveals the expand
-affordance, and clicking empty sidebar space expands it; navigation rows remain
-clickable without expanding the rail. The icon column uses one shared slot so
+control. In both states the empty rail is one too: it shows the horizontal resize
+cursor, the mark turns into the open or close icon while the pointer is there,
+and a click opens or closes the rail. Neighbouring rows meet, so the cursor does
+not flicker between them, and rows keep their own action. A press that dismisses
+an open menu does only that. The icon column uses one shared slot so
 the mark, rows, and footer remain aligned in both states.
 
 At the 560px small class the companion rail becomes a fixed bottom bar instead

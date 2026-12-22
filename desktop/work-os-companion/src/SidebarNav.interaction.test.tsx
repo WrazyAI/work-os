@@ -67,6 +67,46 @@ describe("rail size", () => {
     act(() => { window.dispatchEvent(new Event(SIDEBAR_TOGGLE_EVENT)); });
     expect(rail().dataset.sidebarCollapsed).toBe("false");
   });
+
+  it("opens and closes from the empty rail, and the brand mark previews which", () => {
+    mount();
+    const empty = document.querySelector(".sidebar-scroll")!;
+    const point = (element: Element) => act(() => { element.dispatchEvent(new PointerEvent("pointermove", { bubbles: true })); });
+    const icon = () => document.querySelector(".sidebar-workspace-expand-icon")!.getAttribute("class");
+    point(empty);
+    expect(rail().dataset.sidebarSurfaceHover).toBe("true");
+    expect(icon()).toContain("panel-left-open");
+    point(byLabel("Tasks"));
+    expect(rail().dataset.sidebarSurfaceHover).toBe("false");
+    click(empty);
+    expect(rail().dataset.sidebarCollapsed).toBe("false");
+    point(empty);
+    expect(rail().dataset.sidebarSurfaceHover).toBe("true");
+    expect(icon()).toContain("panel-left-close");
+    point(byLabel("Collapse sidebar"));
+    expect(rail().dataset.sidebarSurfaceHover).toBe("false");
+    click(empty);
+    expect(rail().dataset.sidebarCollapsed).toBe("true");
+  });
+
+  it("ignores what a menu bubbles, and lets a press outside the menu only dismiss it", () => {
+    mount({ initiallyCollapsed: false, identity: { name: "Alex Morgan" } });
+    const empty = document.querySelector(".sidebar-scroll")!;
+    click(document.querySelector(".sidebar-identity")!);
+    click(document.querySelector(".sidebar-menu-heading")!);
+    expect(rail().dataset.sidebarCollapsed).toBe("false");
+    act(() => { empty.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true })); });
+    click(empty);
+    expect(document.querySelector("[data-sidebar-workspace-menu]")).toBeNull();
+    expect(rail().dataset.sidebarCollapsed).toBe("false");
+  });
+
+  it("is not a control on the narrow bar", () => {
+    narrow = true;
+    mount();
+    click(document.querySelector(".sidebar-scroll")!);
+    expect(rail().dataset.sidebarCollapsed).toBe("true");
+  });
 });
 
 describe("administration rail", () => {

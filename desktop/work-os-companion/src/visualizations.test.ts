@@ -149,6 +149,8 @@ describe("operational visualizations", () => {
     expect(sidebar).not.toContain("<PanelLeftOpen size={18}");
     expect(sidebarStyles).toContain(".sidebar-workspace-expand-icon");
     expect(sidebarStyles).toContain('[data-sidebar-surface-hover="true"]');
+    expect(sidebarStyles).toMatch(/\.sidebar-nav \{[^}]*cursor: ew-resize;/);
+    expect(sidebarStyles).toMatch(/\.sidebar-row-count,\n\.sidebar-nav \.sidebar-concern-badge \{[^}]*border-radius: 999px;/);
     expect(sidebarStyles).toContain("width: 29px;");
   });
 

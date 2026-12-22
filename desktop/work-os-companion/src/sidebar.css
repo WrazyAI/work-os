@@ -28,6 +28,7 @@
   --sidebar-admin-dot: #6079ff;
   --sidebar-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --sidebar-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --sidebar-spring: cubic-bezier(0.34, 1.45, 0.64, 1);
 }
 
 .workspace {
@@ -38,8 +39,9 @@
   grid-template-columns: var(--sidebar-expanded-width) minmax(0, 1fr);
 }
 
-/* The page column takes its new width at once and only the rail animates over
-   it, so a resize never reflows the page frame by frame. */
+/* The page column takes its new width at once and `sidebarMotion.ts` glides the
+   rail and the page there together, so nothing reflows frame by frame. The
+   empty rail is a control: it opens or closes, and the cursor says so. */
 .sidebar-nav {
   position: sticky;
   top: 0;
@@ -58,10 +60,13 @@
   color: var(--sidebar-ink);
   font: 500 14px/1.35 var(--sidebar-face);
   letter-spacing: -0.014em;
+  cursor: ew-resize;
+  user-select: none;
 }
 
-.sidebar-nav[data-sidebar-collapsed="true"] {
-  cursor: pointer;
+/* A page sliding in from the right must not widen the window. */
+.workspace:has(> .sidebar-nav) {
+  overflow-x: clip;
 }
 
 .sidebar-nav[data-sidebar-collapsed="false"] {
@@ -114,14 +119,16 @@
   border-radius: 10px;
 }
 
+/* Every icon keeps one x in both widths. Folded, the words beside it are only
+   hidden, so they can leave and return instead of blinking. */
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-workspace-trigger {
   width: 100%;
-  justify-content: center;
-  padding: 0;
 }
 
-.sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-workspace-copy, .sidebar-workspace-chevron) {
-  display: none;
+.sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-workspace-copy, .sidebar-workspace-chevron, .sidebar-row-copy, .sidebar-identity-copy, .sidebar-identity-chevron) {
+  opacity: 0;
+  text-overflow: clip;
+  visibility: hidden;
 }
 
 :is(.sidebar-workspace-trigger, .sidebar-collapse-control, .sidebar-identity, .sidebar-row):hover {
@@ -156,14 +163,24 @@
   pointer-events: none;
 }
 
-.sidebar-nav[data-sidebar-collapsed="true"][data-sidebar-surface-hover="true"] .sidebar-workspace-mark img,
+.sidebar-nav[data-sidebar-surface-hover="true"] .sidebar-workspace-mark img,
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-workspace-trigger:is(:hover, :focus-visible) .sidebar-workspace-mark img {
   opacity: 0;
+  transform: scale(0.7);
 }
 
-.sidebar-nav[data-sidebar-collapsed="true"][data-sidebar-surface-hover="true"] .sidebar-workspace-expand-icon,
+.sidebar-workspace-expand-icon {
+  transform: translateX(-7px);
+}
+
+.sidebar-nav[data-sidebar-collapsed="false"] .sidebar-workspace-expand-icon {
+  transform: translateX(7px);
+}
+
+.sidebar-nav[data-sidebar-surface-hover="true"] .sidebar-workspace-expand-icon,
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-workspace-trigger:is(:hover, :focus-visible) .sidebar-workspace-expand-icon {
   opacity: 1;
+  transform: none;
 }
 
 .sidebar-workspace-copy strong {
@@ -230,6 +247,19 @@
   text-align: left;
 }
 
+/* Neighbouring rows meet, so the pointer never falls between two of them. */
+.sidebar-row::before {
+  position: absolute;
+  inset: -2px 0;
+  content: "";
+}
+
+/* The last one stops at the scroller's end, or the rail would scroll by 2px. */
+.nav-settings > .sidebar-row:last-child::before,
+.nav-settings > :last-child .sidebar-row::before {
+  bottom: 0;
+}
+
 .sidebar-row-icon {
   display: grid;
   width: 18px;
@@ -247,9 +277,7 @@
 }
 
 .sidebar-row-copy-short,
-.sidebar-nav .sidebar-mobile-more,
-.sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-row-copy, .sidebar-identity-copy),
-.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-identity > svg {
+.sidebar-nav .sidebar-mobile-more {
   display: none;
 }
 
@@ -294,6 +322,7 @@
 
 .sidebar-nav .nav-group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   width: 100%;
   gap: 4px;
 }
@@ -312,6 +341,7 @@
 
 .sidebar-footer {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   flex: none;
   gap: 4px;
   margin-top: auto;
@@ -322,17 +352,22 @@
   color: var(--sidebar-muted);
 }
 
-/* Counts. A destination's count is part of its one action. People's concern
+/* Counts are round everywhere. Each is pinned to the row's trailing edge in
+   both widths, so it rides that edge between the icon's corner and the end of
+   the row. A destination's count is part of its one action. People's concern
    badge looks like its neighbours but is its own control. */
 .sidebar-row-count,
 .sidebar-nav .sidebar-concern-badge {
+  position: absolute;
+  top: calc(50% - 10.5px);
+  right: 12px;
   display: inline-grid;
   min-width: 21px;
   height: 21px;
-  flex: none;
+  box-sizing: border-box;
   place-items: center;
-  padding: 0 6px;
-  border-radius: 7px;
+  padding: 0 5px;
+  border-radius: 999px;
   background: var(--sidebar-count);
   color: var(--sidebar-count-ink);
   font: 660 12px/1 var(--sidebar-face);
@@ -348,13 +383,6 @@
 .sidebar-nav .notifications-bell-count {
   background: var(--sidebar-hot);
   color: var(--sidebar-hot-ink);
-}
-
-.sidebar-nav .sidebar-concern-badge {
-  position: absolute;
-  top: 50%;
-  right: 12px;
-  transform: translateY(-50%);
 }
 
 .sidebar-nav .sidebar-concern-badge.is-alert {
@@ -377,8 +405,14 @@
   outline-offset: 2px;
 }
 
-.sidebar-row-shell:has(.sidebar-concern-badge) .sidebar-row {
-  padding-right: 46px;
+@media (min-width: 561px) {
+  .sidebar-nav[data-sidebar-collapsed="false"] :is(.sidebar-row:has(.sidebar-row-count), .sidebar-row-shell:has(.sidebar-concern-badge) .sidebar-row) {
+    padding-right: 42px;
+  }
+
+  .sidebar-nav[data-sidebar-collapsed="false"] .sidebar-row[data-count="99+"] {
+    padding-right: 52px;
+  }
 }
 
 /* Identity */
@@ -458,6 +492,7 @@
   color: var(--sidebar-muted);
   font-size: 12px;
   font-weight: 520;
+  white-space: nowrap;
 }
 
 .sidebar-identity-copy small::before {
@@ -472,25 +507,13 @@
 .sidebar-nav [data-tone="admin"] { --tone: var(--sidebar-admin-dot); }
 
 /* Compact rail */
-.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row {
-  justify-content: center;
-  padding: 0;
-}
-
-.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-identity {
-  justify-content: center;
-}
-
 .sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-row-count, .sidebar-concern-badge) {
-  position: absolute;
   top: 0;
   right: 0;
   min-width: 19px;
   height: 19px;
   padding: 0 3px;
-  transform: none;
   border: 2px solid var(--sidebar-surface);
-  border-radius: 20px;
   background: #f6daa7;
   color: #272118;
   font-size: 10px;
@@ -606,9 +629,13 @@
 }
 
 .sidebar-workspace-menu button b {
+  display: grid;
   min-width: 21px;
-  padding: 4px 6px;
-  border-radius: 7px;
+  height: 21px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
   background: var(--sidebar-count);
   color: var(--sidebar-count-ink);
   font: 660 12px/1 var(--sidebar-face);
@@ -744,6 +771,8 @@
   .sidebar-nav .sidebar-row-copy,
   .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row-copy {
     display: block;
+    opacity: 1;
+    visibility: visible;
     max-width: 100%;
     flex: none;
     font-size: 11px;
@@ -760,21 +789,19 @@
     text-overflow: ellipsis;
   }
 
+  .sidebar-row::before,
   .sidebar-nav .sidebar-row.active::after {
     display: none;
   }
 
   .sidebar-nav :is(.sidebar-row-count, .sidebar-concern-badge),
   .sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-row-count, .sidebar-concern-badge) {
-    position: absolute;
     top: 0;
     right: calc(50% - 24px);
     min-width: 19px;
     height: 19px;
     padding: 0 3px;
-    transform: none;
     border: 2px solid var(--sidebar-surface);
-    border-radius: 20px;
     background: #f6daa7;
     color: #272118;
     font-size: 10px;
@@ -827,23 +854,59 @@
   }
 }
 
+/* Opening: the words follow the edge down the rail, one row after another, and
+   the counts settle at the end of their rows. Closing: everything lets go at
+   once. */
 @media (prefers-reduced-motion: no-preference) {
-  .sidebar-nav {
-    transition: width 180ms var(--sidebar-ease);
-  }
-
   :is(.sidebar-nav, .sidebar-workspace-menu) button {
     transition: color 130ms ease-out, background-color 130ms ease-out, box-shadow 130ms ease-out;
   }
 
   .sidebar-workspace-mark :is(img, svg) {
-    transition: opacity 130ms ease-out;
+    transition: opacity 130ms ease-out, transform 220ms var(--sidebar-spring);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) and (min-width: 561px) {
+  .sidebar-nav :is(.sidebar-workspace-copy, .sidebar-workspace-chevron, .sidebar-row-copy, .sidebar-identity-copy, .sidebar-identity-chevron) {
+    transition: opacity 200ms ease-out, transform 380ms var(--sidebar-ease), visibility 0s;
+    transition-delay: calc(50ms + var(--rail-step, 0) * 16ms);
   }
 
-  .sidebar-nav[data-sidebar-collapsed="false"] :is(.sidebar-row-copy, .sidebar-identity-copy, .sidebar-workspace-copy) {
-    animation: sidebar-copy-in 150ms ease-out;
+  .sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-workspace-copy, .sidebar-workspace-chevron, .sidebar-row-copy, .sidebar-identity-copy, .sidebar-identity-chevron) {
+    transform: translateX(-14px);
+    transition: opacity 90ms ease-out, transform 200ms ease-out, visibility 0s 90ms;
   }
 
+  .sidebar-nav .nav-core > :nth-child(1) { --rail-step: 1; }
+  .sidebar-nav .nav-core > :nth-child(2) { --rail-step: 2; }
+  .sidebar-nav .nav-core > :nth-child(3) { --rail-step: 3; }
+  .sidebar-nav .nav-core > :nth-child(4) { --rail-step: 4; }
+  .sidebar-nav .nav-core > :nth-child(5) { --rail-step: 5; }
+  .sidebar-nav .nav-context { --rail-step: 6; }
+  .sidebar-nav .sidebar-footer { --rail-step: 7; }
+  .sidebar-nav .nav-settings { --rail-step: 8; }
+  .sidebar-nav .sidebar-identity { --rail-step: 9; }
+
+  .sidebar-nav :is(.sidebar-row-count, .sidebar-concern-badge) {
+    transition: top 420ms var(--sidebar-spring), right 420ms var(--sidebar-spring), background-color 200ms ease-out, box-shadow 130ms ease-out;
+    transition-delay: calc(var(--rail-step, 0) * 16ms), calc(var(--rail-step, 0) * 16ms), 0s, 0s;
+  }
+
+  .sidebar-nav[data-sidebar-collapsed="true"] :is(.sidebar-row-count, .sidebar-concern-badge) {
+    transition: top 260ms var(--sidebar-ease), right 260ms var(--sidebar-ease), background-color 200ms ease-out, box-shadow 130ms ease-out;
+  }
+
+  .sidebar-collapse-control > svg {
+    animation: sidebar-copy-in 200ms 160ms ease-out backwards;
+  }
+
+  .sidebar-nav .sidebar-row.active::after {
+    animation: sidebar-hatch-in 320ms 180ms var(--sidebar-ease) backwards;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
   .sidebar-workspace-menu {
     animation: sidebar-menu-in 160ms var(--sidebar-ease);
   }
@@ -855,6 +918,10 @@
 
 @keyframes sidebar-copy-in {
   from { opacity: 0; }
+}
+
+@keyframes sidebar-hatch-in {
+  from { clip-path: inset(0 100% 0 0); }
 }
 
 @keyframes sidebar-menu-in {

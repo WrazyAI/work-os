@@ -141,10 +141,13 @@
 }
 
 .notifications-tab-count {
-  min-width: 18px;
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
   box-sizing: border-box;
-  padding: 4px 6px;
-  border-radius: 6px;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
   background: var(--sidebar-line);
   color: var(--sidebar-ink);
   font: 660 11px/1 var(--sidebar-face);
