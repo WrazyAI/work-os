@@ -150,12 +150,15 @@ as a pop-up card.
 - **Later** — folds the strip into a lime `Update ready` button in the title
   bar, which stays until the update installs and reopens the strip. The strip
   returns after 20 hours, so it is back for the next workday. Three days after
-  the update was first ready, `Later` is withdrawn.
+  the person first had something to act on, `Later` is withdrawn.
 - **Trouble** — two failed background downloads retry silently; the third shows
   the strip in the danger tint with the reason and `Try again`. A failed install
   does the same. A ready update stays on offer while a newer build downloads.
 - **Hidden window** — one system notification per version, at most one a day,
-  and none after `Later`.
+  held back while `Later` applies. A notification the system refuses is tried
+  again at the next check.
+- **Unsaved work** — an install asks about unsaved profile changes when it is
+  about to start, and only ever installs the version the person agreed to.
 - **Layout** — the strip takes real space: `UpdateStrip.tsx` publishes its
   height as `--update-strip-height`, and anything pinned under the title bar
   uses `--app-frame-top`. Dialogs and the opening screen still cover it.

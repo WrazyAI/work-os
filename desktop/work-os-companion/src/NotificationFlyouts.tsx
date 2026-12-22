@@ -209,6 +209,7 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
   const [focused, setFocused] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const [clocks] = useState<ReceiptClocks>(() => new Map());
   const maximum = useVisibleMaximum();
   const hiddenCount = Math.max(0, ordered.length - maximum);
   const visible = showAll ? ordered : visibleNotifications(ordered, maximum);
@@ -240,6 +241,7 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
 
   return (
     <section className="notification-flyouts" aria-label="Application notifications" data-paused={paused ? "true" : "false"}>
+      {ordered.map((notification) => <ReceiptTimer key={notification.id} notification={notification} paused={paused} clocks={clocks} onDismiss={handleDismiss} />)}
       {ordered.length > 0 && (
         <div
           ref={listRef}
@@ -252,7 +254,7 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
           }}
         >
           {visible.map((notification) => (
-            <NotificationCard key={notification.id} notification={notification} paused={paused} onDismiss={handleDismiss} />
+            <NotificationCard key={notification.id} notification={notification} clocks={clocks} onDismiss={handleDismiss} />
           ))}
           {(hiddenCount > 0 || (clearable && onClear)) && <div className="notification-list-foot">
             {hiddenCount > 0 && <button type="button" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
@@ -266,9 +268,15 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
   );
 }
 
-function NotificationCard({ notification, paused, onDismiss }: {
+/** How long each receipt has been counting, for the hairline on its card. */
+type ReceiptClocks = Map<string, () => number>;
+
+/** Counts one receipt down whether or not its card is among those shown, so
+ * coming out from behind "Show more" never starts it over. */
+function ReceiptTimer({ notification, paused, clocks, onDismiss }: {
   notification: AppNotification;
   paused: boolean;
+  clocks: ReceiptClocks;
   onDismiss: (id: string) => void;
 }) {
   const duration = notificationAutoDismissMs(notification);
@@ -304,6 +312,24 @@ function NotificationCard({ notification, paused, onDismiss }: {
     };
   }, [duration, notification.id, onDismiss, paused]);
 
+  useEffect(() => {
+    if (duration === null) return;
+    clocks.set(notification.id, () => duration - (remainingRef.current ?? duration)
+      + (startedAtRef.current === null ? 0 : Date.now() - startedAtRef.current));
+    return () => { clocks.delete(notification.id); };
+  }, [clocks, duration, notification.id]);
+
+  return null;
+}
+
+function NotificationCard({ notification, clocks, onDismiss }: {
+  notification: AppNotification;
+  clocks: ReceiptClocks;
+  onDismiss: (id: string) => void;
+}) {
+  const duration = notificationAutoDismissMs(notification);
+  const [elapsed] = useState(() => clocks.get(notification.id)?.() ?? 0);
+
   const Icon = notification.tone === "success" ? Check : notification.tone === "error" || notification.tone === "warning" ? AlertTriangle : Info;
   const configuredActions = notification.actions ?? (notification.action ? [{ ...notification.action, kind: "primary" as const }] : []);
   const dismissInline = notification.dismissAsAction && !notification.locked;
@@ -318,7 +344,7 @@ function NotificationCard({ notification, paused, onDismiss }: {
     role={notificationAriaRole(notification.tone)}
     aria-atomic="true"
     data-notification-id={notification.id}
-    style={duration === null ? undefined : { "--notification-duration": `${duration}ms` } as CSSProperties}
+    style={duration === null ? undefined : { "--notification-duration": `${duration}ms`, "--notification-elapsed": `${-elapsed}ms` } as CSSProperties}
   >
     <span className={`notification-icon${notification.icon === "otto" ? " is-mascot" : ""}`}>{notification.icon === "otto" ? <MascotMark className="notification-mascot" /> : <Icon size={15} />}</span>
     <div>

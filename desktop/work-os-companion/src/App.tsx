@@ -493,6 +493,8 @@ export default function App() {
     onSaved: (value) => { soundFeedbackUiRef.current.notifications.success(value ? "Sound feedback is on." : "Sound feedback is off.", "Sound setting saved"); },
     onFailed: () => { soundFeedbackUiRef.current.showError("Sound feedback could not be saved.", "Sound feedback could not be saved.", "Setting not saved"); },
   }), [soundFeedback]);
+  /** The unsaved-profile guard is built further down, so this reaches it by ref. */
+  const requestInstallRef = useRef<(version: string | undefined) => void>(() => undefined);
   const {
     updateFlow,
     updateRowSummary,
@@ -513,7 +515,10 @@ export default function App() {
     installDownloadedUpdate,
     checkForUpdates,
     toggleAutoCheckUpdates,
-  } = useUpdaterFlow({ session, apiBase, notifications, showError, fixture: UPDATE_FIXTURE });
+  } = useUpdaterFlow({
+    session, apiBase, notifications, showError, fixture: UPDATE_FIXTURE,
+    onDeferredInstall: (version) => requestInstallRef.current(version),
+  });
   const [updateNoticeReopened, setUpdateNoticeReopened] = useState(0);
   const [vaultGate, setVaultGate] = useState<VaultGateState>({ status: "pending" });
   const vaultAttemptRef = useRef<VaultAttempt | null>(null);
@@ -659,7 +664,9 @@ export default function App() {
     profileLeaveTokenRef.current += 1;
     setProfileLeaveRequest({ token: profileLeaveTokenRef.current, run });
   }, [profileDirty]);
-  const installUpdate = () => requestProfileLeave(() => void installDownloadedUpdate());
+  const requestInstall = (version: string | undefined) => requestProfileLeave(() => void installDownloadedUpdate(version));
+  requestInstallRef.current = requestInstall;
+  const installUpdate = () => requestInstall(updateNotice?.version);
   const resolveProfileLeave = useCallback((decision: "stay" | "discard" | "saved") => {
     const pending = profileLeaveRequest;
     setProfileLeaveRequest(null);

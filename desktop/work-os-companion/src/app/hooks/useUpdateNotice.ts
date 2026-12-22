@@ -3,6 +3,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
 import { fireCompanionToast } from "../../scheduler";
 import {
+  awaitsPerson,
   nextNoticeChangeAt,
   readUpdateNoticeRecord,
   resolveUpdateNotice,
@@ -74,7 +75,7 @@ export function useUpdateNotice({ flow, installedVersion, storage = true }: {
   const actionable = installedVersion !== null && record !== null
     ? resolveUpdateNotice(shown, record, now)
     : null;
-  const pending = shown.status === "available" || shown.status === "downloaded" || shown.status === "failed";
+  const pending = awaitsPerson(shown);
   useEffect(() => {
     if (!pending) return;
     const at = Date.now();
@@ -108,16 +109,31 @@ export function useUpdateNotice({ flow, installedVersion, storage = true }: {
     setNow(Date.now());
   }, [save]);
 
+  const alertingRef = useRef(false);
   const alertIfHidden = useCallback(async (version: string) => {
-    if (!await mainWindowHidden()) return;
-    const at = Date.now();
-    const current = track(at);
-    if (!current) return;
-    const notice = resolveUpdateNotice({ status: "downloaded", version }, current, at);
-    if (!shouldAlertHiddenWindow({ notice, record: current, version, now: at, hidden: true })) return;
-    save({ ...current, alertedVersion: version, alertedAt: at });
-    await fireCompanionToast({ ...updateAlertCopy(version), target: "main" });
+    if (alertingRef.current) return;
+    alertingRef.current = true;
+    try {
+      if (!await mainWindowHidden()) return;
+      const at = Date.now();
+      const current = track(at);
+      if (!current) return;
+      const notice = resolveUpdateNotice({ status: "downloaded", version }, current, at);
+      if (!shouldAlertHiddenWindow({ notice, record: current, version, now: at, hidden: true })) return;
+      // A refused notification stays unrecorded, so the next check tries again.
+      if (!await fireCompanionToast({ ...updateAlertCopy(version), target: "main" })) return;
+      save({ ...(recordRef.current ?? current), alertedVersion: version, alertedAt: at });
+    } finally {
+      alertingRef.current = false;
+    }
   }, [save, track]);
+
+  // Covers both ways a ready update comes due: it finished downloading, or
+  // Later ran out.
+  const dueVersion = actionable?.kind === "strip" && actionable.state === "ready" ? actionable.version : null;
+  useEffect(() => {
+    if (dueVersion !== null) void alertIfHidden(dueVersion);
+  }, [alertIfHidden, dueVersion]);
 
   return { notice: actionable, snooze, reopen, alertIfHidden };
 }

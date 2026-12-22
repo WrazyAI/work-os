@@ -35,12 +35,17 @@ export function useUpdaterFlow({
   apiBase,
   notifications,
   showError,
+  onDeferredInstall,
   fixture = null,
 }: {
   session: DesktopSession | null;
   apiBase: string;
   notifications: ReturnType<typeof useNotifications>;
   showError: (error: unknown, fallback: string, title?: string) => void;
+  /** Restart and update was pressed during a background check that has now
+   * settled. The caller asks again about unsaved work, which may be newer than
+   * the press, before installing. */
+  onDeferredInstall: (version: string | undefined) => void;
   /** Dev-only: starts the flow at a pending update with a scripted installer. */
   fixture?: UpdateFixture | null;
 }) {
@@ -53,7 +58,7 @@ export function useUpdaterFlow({
   }, []);
   const activeCheckEpochRef = useRef<number | null>(null);
   const replacingRef = useRef(false);
-  const installWhenSettledRef = useRef(false);
+  const deferredInstallRef = useRef<{ version: string | undefined } | null>(null);
   const updatePaintRef = useRef<number | null>(null);
   const launchUpdateCheckRef = useRef(false);
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
@@ -181,7 +186,6 @@ export function useUpdaterFlow({
     }
     if (channelEpochRef.current !== downloadEpoch) return abandon();
     publishFlow({ status: "downloaded", update });
-    void alertIfHidden(update.version);
   }
 
   /** A newer release never takes away an update that is ready to install: it
@@ -204,7 +208,6 @@ export function useUpdaterFlow({
       }
       publishFlow({ status: "downloaded", update: newer });
       void ready.close().catch(() => undefined);
-      void alertIfHidden(newer.version);
     } catch (value) {
       diagnostics.warn("updater.replace_failed", errorMessage(value, "The newer update did not finish downloading."));
       void newer.close().catch(() => undefined);
@@ -213,12 +216,17 @@ export function useUpdaterFlow({
     }
   }
 
-  async function installDownloadedUpdate() {
+  /** `version` is the release the person agreed to. If a newer one took its
+   * place meanwhile, nothing installs and the strip asks about that one. */
+  async function installDownloadedUpdate(version?: string) {
     const flow = updateFlowRef.current;
     // The strip stays up through a background check, so a press during one
     // waits for it to settle instead of doing nothing.
-    if (flow.status === "checking") installWhenSettledRef.current = true;
+    if (flow.status === "checking") deferredInstallRef.current = { version };
     if (flow.status !== "downloaded") return;
+    if (version !== undefined && version !== flow.update.version) return;
+    // Installing ends any Later, so a failure is shown rather than folded away.
+    reopenUpdateNotice();
     publishFlow({ status: "installing", update: flow.update });
     markCleanExit();
     let watchdogArmed = false;
@@ -241,10 +249,11 @@ export function useUpdaterFlow({
   }
 
   useEffect(() => {
-    if (updateFlow.status === "checking" || !installWhenSettledRef.current) return;
-    installWhenSettledRef.current = false;
-    void installDownloadedUpdate();
-    // Only the flow settling matters; the installer reads the rest by ref.
+    const deferred = deferredInstallRef.current;
+    if (updateFlow.status === "checking" || !deferred) return;
+    deferredInstallRef.current = null;
+    if (updateFlow.status === "downloaded") onDeferredInstall(deferred.version);
+    // Only the flow settling matters; the caller's guard is current either way.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [updateFlow]);
 

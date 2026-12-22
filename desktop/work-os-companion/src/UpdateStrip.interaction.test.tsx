@@ -23,6 +23,7 @@ vi.mock("@tauri-apps/api/window", () => ({ getCurrentWindow: () => ({
 }) }));
 vi.mock("@tauri-apps/plugin-process", () => ({ relaunch: native.relaunch }));
 vi.mock("@tauri-apps/plugin-updater", () => ({ check: native.check }));
+vi.mock("@tauri-apps/plugin-notification", () => ({ isPermissionGranted: async () => false, requestPermission: async () => "denied", sendNotification: vi.fn() }));
 vi.mock("./vault", () => ({ secureState: { session: async () => ({ apiBase: "https://app.wrazyhq.com", token: "t", organizationId: "o" }), saveSettings: async () => undefined } }));
 
 const T0 = Date.UTC(2026, 11, 22, 9);
@@ -34,14 +35,20 @@ function offer(version: string, over: Partial<Pick<Update, "download" | "install
 }
 
 let flow: ReturnType<typeof useUpdaterFlow>;
+/** Stands in for the app's unsaved-profile guard: null lets every install through. */
+let guard: ((run: () => void) => void) | null = null;
+const requestInstall = (version?: string) => {
+  const run = () => void flow.installDownloadedUpdate(version);
+  if (guard) guard(run); else run();
+};
 let host: HTMLDivElement;
 let root: Root;
 function Shell() {
-  flow = useUpdaterFlow({ session, apiBase: "", notifications: notifications as never, showError: vi.fn() });
+  flow = useUpdaterFlow({ session, apiBase: "", notifications: notifications as never, showError: vi.fn(), onDeferredInstall: requestInstall });
   const tab = flow.updateNotice?.kind === "tab" ? { label: flow.updateNotice.label, onOpen: flow.reopenUpdateNotice } : null;
   return <>
     <AppMenuBar pageLabel="My Day" menuGroups={[]} onQuit={() => undefined} variant="windows" updateTab={tab} />
-    <UpdateStrip notice={flow.updateNotice} reopened={0} onInstall={() => void flow.installDownloadedUpdate()} onDownload={() => void flow.beginUpdateDownload()} onLater={flow.snoozeUpdate} />
+    <UpdateStrip notice={flow.updateNotice} reopened={0} onInstall={() => requestInstall(flow.updateNotice?.version)} onDownload={() => void flow.beginUpdateDownload()} onLater={flow.snoozeUpdate} />
   </>;
 }
 const settle = () => act(async () => { await vi.advanceTimersByTimeAsync(50); });
@@ -64,6 +71,7 @@ beforeEach(async () => {
   native.invoke.mockImplementation(async () => undefined);
   native.visible = true;
   native.minimized = false;
+  guard = null;
   host = document.body.appendChild(document.createElement("div"));
   root = createRoot(host);
   await act(async () => root.render(<Shell />));
@@ -134,6 +142,56 @@ describe("update flow", () => {
     expect(native.relaunch).toHaveBeenCalledTimes(1);
   });
 
+  it("checks for unsaved work again before an install that had to wait", async () => {
+    const update = offer("0.5.74");
+    native.check.mockResolvedValueOnce(update);
+    await launchCheck();
+    let answer!: (value: Update) => void;
+    native.check.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await nextCheck();
+    await press("Restart and update");
+    const held: Array<() => void> = [];
+    guard = (run) => { held.push(run); };
+    await act(async () => answer(offer("0.5.74")));
+    await settle();
+    expect(update.install).not.toHaveBeenCalled();
+    expect(held).toHaveLength(1);
+    await act(async () => held[0]!());
+    expect(update.install).toHaveBeenCalledTimes(1);
+  });
+
+  it("asks again when a newer version replaced the one the person agreed to", async () => {
+    native.check.mockResolvedValueOnce(offer("0.5.74"));
+    await launchCheck();
+    const held: Array<() => void> = [];
+    guard = (run) => { held.push(run); };
+    await press("Restart and update");
+    const newer = offer("0.5.75");
+    native.check.mockResolvedValueOnce(newer);
+    await nextCheck();
+    await act(async () => held[0]!());
+    expect(newer.install).not.toHaveBeenCalled();
+    expect(strip()?.textContent).toContain("0.5.75 is ready");
+  });
+
+  it("shows a failed install even if the update had been put off", async () => {
+    native.check.mockResolvedValue(offer("0.5.74", { install: vi.fn(async () => { throw new Error("Blocked"); }) as never }));
+    await launchCheck();
+    await press("Later");
+    await act(async () => { await flow.installDownloadedUpdate(); });
+    expect(strip()?.textContent).toContain("Blocked.");
+  });
+
+  it("starts the three-day clock when there is something to act on, not on hidden failures", async () => {
+    native.check.mockImplementationOnce(async () => offer("0.5.74", { download: vi.fn(async () => { throw new Error("Offline"); }) as never }));
+    await launchCheck();
+    expect(localStorage.getItem(UPDATE_NOTICE_KEY)).toBeNull();
+    vi.setSystemTime(T0 + LATER_DEADLINE_MS);
+    native.check.mockImplementation(async () => offer("0.5.74"));
+    await nextCheck();
+    expect(strip()?.textContent).toContain("Later");
+  });
+
   it("keeps a ready update on offer until its replacement is ready too", async () => {
     const first = offer("0.5.74");
     native.check.mockResolvedValueOnce(first);
@@ -197,6 +255,31 @@ describe("hidden window", () => {
     await nextCheck();
     expect(alerts()).toEqual([["notify_focus", expect.objectContaining({ title: "Work OS update 0.5.74 is ready", target: "main" })]]);
     expect(JSON.parse(localStorage.getItem(UPDATE_NOTICE_KEY)!)).toMatchObject({ alertedVersion: "0.5.74" });
+  });
+
+  it("speaks up when Later runs out, even with automatic checks off", async () => {
+    native.check.mockResolvedValue(offer("0.5.74"));
+    await act(async () => { await flow.toggleAutoCheckUpdates(false); });
+    await act(async () => { await flow.checkForUpdates(); });
+    await settle();
+    await press("Download update");
+    await press("Later");
+    native.visible = false;
+    await act(async () => { await vi.advanceTimersByTimeAsync(LATER_SNOOZE_MS); });
+    expect(alerts()).toHaveLength(1);
+  });
+
+  it("tries again when the system refused the notification", async () => {
+    native.visible = false;
+    native.invoke.mockImplementation(async (command) => { if (command === "notify_focus") throw new Error("unavailable"); });
+    native.check.mockImplementation(async () => offer("0.5.74"));
+    await launchCheck();
+    expect(JSON.parse(localStorage.getItem(UPDATE_NOTICE_KEY)!).alertedVersion).toBeNull();
+    native.invoke.mockImplementation(async () => undefined);
+    await nextCheck();
+    expect(JSON.parse(localStorage.getItem(UPDATE_NOTICE_KEY)!).alertedVersion).toBe("0.5.74");
+    await nextCheck();
+    expect(alerts()).toHaveLength(2);
   });
 
   it("stays quiet while the window is on screen, or after Later", async () => {

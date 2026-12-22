@@ -75,10 +75,20 @@ export function snoozeUpdateNotice(record: UpdateNoticeRecord, now: number): Upd
   return { ...record, snoozedUntil: now + LATER_SNOOZE_MS };
 }
 
+/** A quiet download that failed is still being retried behind the scenes. */
+function isHiddenFailure(flow: UpdateNoticeFlow): boolean {
+  return flow.status === "failed" && flow.quietFailures !== undefined && flow.quietFailures < QUIET_FAILURES_BEFORE_NOTICE;
+}
+
+/** Whether the person has something to act on, or to put off with Later. */
+export function awaitsPerson(flow: UpdateNoticeFlow): boolean {
+  return flow.status === "available" || flow.status === "downloaded" || (flow.status === "failed" && !isHiddenFailure(flow));
+}
+
 export function resolveUpdateNotice(flow: UpdateNoticeFlow, record: UpdateNoticeRecord, now: number): UpdateNotice | null {
   if (flow.status === "idle" || flow.status === "checking") return null;
   if (flow.status === "downloading" && flow.quiet) return null;
-  if (flow.status === "failed" && flow.quietFailures !== undefined && flow.quietFailures < QUIET_FAILURES_BEFORE_NOTICE) return null;
+  if (isHiddenFailure(flow)) return null;
 
   const { version } = flow;
   const display = displayUpdateVersion(version);

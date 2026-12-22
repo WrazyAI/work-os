@@ -227,7 +227,7 @@ body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
   height: 2px;
   background: color-mix(in srgb, var(--nc-ink) 38%, transparent);
   transform-origin: left;
-  animation: notification-life var(--notification-duration) linear both;
+  animation: notification-life var(--notification-duration) linear var(--notification-elapsed, 0ms) both;
 }
 .notification-flyouts[data-paused="true"] .notification-flyout > i { animation-play-state: paused; }
 .notification-list-foot { display: flex; justify-content: flex-end; gap: 6px; }
@@ -252,6 +252,8 @@ body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
     z-index: 5150;
     max-height: calc(100dvh - var(--app-frame-top, 0px));
   }
+  /* The bell's open panel still owns the top layer. */
+  body:has(.progress-dock.open, .admin-otto-surface) .notifications-card { z-index: 5160; }
 }
 @media (max-width: 720px) {
   .update-strip { flex-wrap: wrap; }
