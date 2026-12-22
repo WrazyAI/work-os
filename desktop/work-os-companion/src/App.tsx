@@ -2411,6 +2411,14 @@ export default function App() {
   });
   const evidenceFixture = syncBypass || debugScenario.enabled;
   const evidenceSource = evidenceOnOtherDay ? evidenceDayQuery : detailsDayQuery;
+  // The details snapshot is not keyed by date. After the shift day rolls over,
+  // yesterday's copy must be reread, never shown under today's date.
+  const evidenceOutdated = !evidenceOnOtherDay && !!evidenceToday && !!detailsDayQuery.data && detailsDayQuery.data.shiftDate !== evidenceToday;
+  const evidenceData = evidenceOutdated ? undefined : evidenceSource.data;
+  const rereadDetails = detailsDayQuery.refetch;
+  useEffect(() => {
+    if (view === "evidence" && employeePageEnabled && evidenceOutdated) void rereadDetails();
+  }, [employeePageEnabled, evidenceOutdated, evidenceToday, rereadDetails, view]);
   const workspaceHistoryQuery = useTaskHistoryQuery({
     enabled: employeePageEnabled && view === "tasks" && taskView === "all" && !!visibleDay?.shiftDate,
     workspace: true,
@@ -3997,7 +4005,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false);
+      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -6627,9 +6635,9 @@ export default function App() {
         date={evidenceDay}
         today={evidenceToday}
         timezone={visibleDay?.shift?.timezone ?? visibleDay?.arrangement?.timezone}
-        rows={evidenceFixture ? (evidenceOnOtherDay ? [] : visibleDay?.evidence ?? []) : evidenceSource.data?.evidence ?? null}
-        status={(evidenceFixture && visibleDay) || (evidenceDay && evidenceSource.data) ? "ready" : evidenceSource.isError ? "error" : "loading"}
-        stale={!evidenceFixture && evidenceSource.isError && !!evidenceSource.data}
+        rows={evidenceFixture ? (evidenceOnOtherDay ? [] : visibleDay?.evidence ?? []) : evidenceData?.evidence ?? null}
+        status={(evidenceFixture && visibleDay) || (evidenceDay && evidenceData) ? "ready" : evidenceSource.isError ? "error" : "loading"}
+        stale={!evidenceFixture && evidenceSource.isError && !!evidenceData}
         focusRecordId={evidenceFocusId}
         onDate={(date) => { setEvidenceFocusId(null); setEvidenceDate(date === evidenceToday ? "" : date); }}
         onRetry={() => void evidenceSource.refetch()}
