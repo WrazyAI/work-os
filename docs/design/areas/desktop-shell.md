@@ -71,7 +71,7 @@ and the caption menu run the same actions.
 
 Navigation is a stable noun: My Day, Tasks, EOD Review, Insights, Evidence, Settings.
 Administration mode replaces these with Overview, People, Tasks, EOD Review,
-Payroll, Insights, Evidence, and Settings.
+Payroll, Insights, Evidence, and Settings; its rule falls after Payroll.
 The active destination is a filled row: lime with ink type for the employee,
 blue with white type in Administration. Where the row has no count, a small
 hatched mark holds that slot. Row order is New chat, the primary destinations, a

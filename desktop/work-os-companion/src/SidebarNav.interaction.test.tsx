@@ -81,6 +81,16 @@ describe("administration rail", () => {
   });
 });
 
+describe("administration groups", () => {
+  it("rules off the records after Payroll, and marks what the narrow bar leaves to More", () => {
+    mount({ mode: "admin", adminSection: "overview", initiallyCollapsed: false });
+    const names = (selector: string) => [...document.querySelectorAll(selector)].map((row) => row.getAttribute("aria-label"));
+    expect(names(".nav-core .sidebar-row")).toEqual(["Overview", "People", "Tasks & Recaps", "EOD Review", "Payroll"]);
+    expect(names(".nav-context .sidebar-row")).toEqual(["Insights", "Evidence"]);
+    expect(names(".nav-core .is-overflow .sidebar-row")).toEqual(["EOD Review", "Payroll"]);
+  });
+});
+
 describe("workspace menu", () => {
   const identity = { name: "Alex Morgan", status: { label: "On shift", tone: "on" as const } };
 

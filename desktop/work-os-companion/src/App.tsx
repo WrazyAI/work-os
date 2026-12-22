@@ -649,6 +649,9 @@ export default function App() {
       run();
       return;
     }
+    // The question is the only layer left: a panel still open behind it would
+    // take the Escape meant for the dialog.
+    setNotificationsOpen(false);
     profileLeaveTokenRef.current += 1;
     setProfileLeaveRequest({ token: profileLeaveTokenRef.current, run });
   }, [profileDirty]);

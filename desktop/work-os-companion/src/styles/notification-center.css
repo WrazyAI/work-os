@@ -55,6 +55,10 @@
   box-shadow: 0 16px 50px #171a132b;
 }
 
+.notifications-card:focus {
+  outline: none;
+}
+
 .notifications-card.is-beside-rail {
   top: calc(var(--window-chrome-height, 0px) + 12px);
   left: calc(var(--rail-edge, 68px) + 10px);

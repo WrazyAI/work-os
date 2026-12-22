@@ -293,6 +293,17 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
     };
   }, [menuRef, open, triggerRef]);
 
+  /* A pressed control can leave with its own result: Try again gives way to the
+   * list, Dismiss to the rest of the queue. The browser then drops focus on the
+   * page behind the panel, so the panel takes it back. */
+  const focusedRef = useRef<Element | null>(null);
+  useLayoutEffect(() => {
+    if (!open) { focusedRef.current = null; return; }
+    if (!focusedRef.current || focusedRef.current.isConnected) return;
+    focusedRef.current = null;
+    if (!document.activeElement || document.activeElement === document.body) menuRef.current?.focus({ preventScroll: true });
+  });
+
   const selectTab = (next: "employee" | "admin") => {
     setTab(next);
     onTabViewed?.(next);
@@ -372,7 +383,8 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
       // instead of leaving the page. Escape and Close are the ways out.
       const stops = Array.from(menuRef.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? []);
       const edge = event.shiftKey ? stops[0] : stops.at(-1);
-      if (!stops.length || (document.activeElement !== edge && menuRef.current?.contains(document.activeElement))) return;
+      const leaving = document.activeElement === edge || (event.shiftKey && document.activeElement === menuRef.current);
+      if (!stops.length || (!leaving && menuRef.current?.contains(document.activeElement))) return;
       event.preventDefault();
       (event.shiftKey ? stops.at(-1) : stops[0])?.focus();
       return;
@@ -613,7 +625,9 @@ export function NotificationsBell({ memoryCandidates, recap, overdueTasks, days,
         role="dialog"
         aria-label="Notifications"
         ref={menuRef}
+        tabIndex={-1}
         style={inRail ? undefined : style}
+        onFocus={(event) => { focusedRef.current = event.target; }}
         onKeyDown={moveRowFocus}
       >
         <header className={`notifications-head${showTabs ? " has-tabs" : ""}`}>

@@ -152,6 +152,21 @@ describe("panel focus and dismissal", () => {
     expect(document.activeElement).toBe(bell());
   });
 
+  it("keeps the keyboard in the panel when the pressed control gives way to its result", () => {
+    const empty = { memoryCandidates: 0, recap: null, days: [], memoryKeys: [], recapKey: null, eodKeys: [] };
+    const failed: Partial<Props> = { ...empty, error: "Could not load notifications." };
+    const { rerender } = mount(failed);
+    click(bell());
+    button("Try again").focus();
+    failed.error = null;
+    rerender();
+    expect(panel()!.textContent).toContain("caught up");
+    expect(document.activeElement).toBe(panel());
+    act(() => { panel()!.dispatchEvent(new KeyboardEvent("keydown", { key: "Tab", shiftKey: true, bubbles: true, cancelable: true })); });
+    expect(panel()!.contains(document.activeElement)).toBe(true);
+    expect(document.activeElement).not.toBe(panel());
+  });
+
   it("closes on a press outside", () => {
     mount();
     click(bell());

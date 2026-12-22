@@ -199,6 +199,12 @@
   scrollbar-width: none;
 }
 
+/* The scroller reaches the rail's edge so it does not clip that target. */
+.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-scroll {
+  margin-right: -13px;
+  padding-right: 13px;
+}
+
 .sidebar-scroll::-webkit-scrollbar {
   display: none;
 }
@@ -494,9 +500,10 @@
   background: var(--sidebar-hot);
 }
 
-/* Never past the badge's own left edge: the middle of the row is People. */
+/* The target grows outward, to the rail's edge, and never past the badge's own
+   left edge: the middle of the row is People. */
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-concern-badge::before {
-  inset: 0 0 -6px;
+  inset: -5px -13px -8px -2px;
 }
 
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-identity-avatar[data-tone]::after {
@@ -708,6 +715,7 @@
   .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row.sidebar-new-chat,
   .sidebar-nav .nav-context,
   .sidebar-nav .nav-settings,
+  .sidebar-nav .sidebar-row-shell.is-overflow,
   .sidebar-identity {
     display: none;
   }

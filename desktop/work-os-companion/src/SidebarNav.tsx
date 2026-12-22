@@ -111,8 +111,12 @@ const ADMIN_DESTINATIONS: AdminDestination[] = [
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-const PRIMARY_DESTINATION_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
-const ADMIN_PRIMARY_IDS = new Set<AdminSection>(["overview", "people", "tasks"]);
+/** Above the rail's rule: the work itself. Below it: the records about it. */
+const CORE_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
+const ADMIN_CORE_IDS = new Set<AdminSection>(["overview", "people", "tasks", "review", "payroll"]);
+/** The narrow bottom bar fits three destinations beside Inbox and More. */
+const BAR_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
+const ADMIN_BAR_IDS = new Set<AdminSection>(["overview", "people", "tasks"]);
 
 const menuWidth = 252;
 const COMPACT_NAV_QUERY = "(max-width: 560px)";
@@ -402,13 +406,15 @@ export default function SidebarNav({
   const { handlers: tooltipHandlers, tooltip } = useRailTooltip(compactRail && !menuAnchor);
 
   const all: Array<Destination | AdminDestination> = admin ? ADMIN_DESTINATIONS : DESTINATIONS;
-  const primaryIds: ReadonlySet<string> = admin ? ADMIN_PRIMARY_IDS : PRIMARY_DESTINATION_IDS;
-  const primary = all.filter(({ id }) => primaryIds.has(id));
+  const coreIds: ReadonlySet<string> = admin ? ADMIN_CORE_IDS : CORE_IDS;
+  const barIds: ReadonlySet<string> = admin ? ADMIN_BAR_IDS : BAR_IDS;
+  const core = all.filter(({ id }) => coreIds.has(id));
   const settings = all.filter(({ id }) => id === "settings");
-  const context = all.filter(({ id }) => !primaryIds.has(id) && id !== "settings");
+  const context = all.filter(({ id }) => !coreIds.has(id) && id !== "settings");
+  const overflow = all.filter(({ id }) => !barIds.has(id) && id !== "settings");
   const countFor = (id: string) => admin ? adminCounts?.[id as AdminSection] : counts?.[id as SidebarView];
-  const overflowActive = !primaryIds.has(activeId);
-  const overflowPending = [...context, ...settings].some(({ id }) => (countFor(id)?.count ?? 0) > 0);
+  const overflowActive = !barIds.has(activeId);
+  const overflowPending = [...overflow, ...settings].some(({ id }) => (countFor(id)?.count ?? 0) > 0);
   const renderRow = ({ id, label, shortLabel, icon: Icon }: Destination | AdminDestination) => (
     <SidebarRow
       key={id}
@@ -417,6 +423,7 @@ export default function SidebarNav({
       shortLabel={shortLabel ?? (id === "tasks" ? "Tasks" : undefined)}
       collapsed={compactRail}
       active={activeId === id}
+      className={barIds.has(id) ? "" : "is-overflow"}
       hint={id === "settings" && !admin ? "Ctrl + ," : undefined}
       count={countFor(id)}
       onClick={() => navigate(id)}
@@ -508,7 +515,7 @@ export default function SidebarNav({
           </button>
 
           <nav className="sidebar-navigation" aria-label={admin ? "Work OS administration" : "Work OS"}>
-            <div className="nav-group nav-core">{primary.map(renderRow)}</div>
+            <div className="nav-group nav-core">{core.map(renderRow)}</div>
             <div className="nav-group nav-context">{context.map(renderRow)}</div>
           </nav>
 
@@ -582,7 +589,7 @@ export default function SidebarNav({
           identity={identity}
           destinations={compactNav ? [
             { id: "new-chat", label: "New chat", icon: SquarePen, active: false, onSelect: onNewChat },
-            ...context.map(({ id, label, icon }) => ({ id, label, icon, active: activeId === id, count: countFor(id), onSelect: () => navigate(id) })),
+            ...overflow.map(({ id, label, icon }) => ({ id, label, icon, active: activeId === id, count: countFor(id), onSelect: () => navigate(id) })),
           ] : []}
           settingsCount={compactNav ? countFor("settings") : undefined}
           onClose={closeMenu}
