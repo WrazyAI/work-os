@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - The companion now carries the Wrazy HQ name through sign-in, settings, and update messages.
+- Your EOD now waits for a moment while a newer saved copy loads, so typing can’t save the older copy over it. Restore my text still brings back what you wrote.
 
 ## 0.5.73 — 2026-12-21
 
