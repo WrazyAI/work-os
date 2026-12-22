@@ -1099,6 +1099,13 @@
       "summary": "Finished EOD reports say each thing once, list one-off tasks together, show who wrote the summary, and the EOD archive refreshes after you save.",
       "verification": "Ledger 3391c84b-3153-4210-ad7f-91f79bb571c7. PR 350 merged with main: companion typecheck and production build passed. Full companion Vitest in three shards: 2,651 of 2,652 tests passed; the one 5s timeout, adminTaskPagination, also times out on main on the same busy machine and passes with a longer limit. Chromium checks of the finished report, composer and archive at 1280 and 390px, with the finished report also in dark theme.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-index-sidebar",
+      "type": "feature",
+      "summary": "The sidebar and notification center have the Paper Trail look for employees and administrators, with an animated open and close, one column of round counts, and notifications in a panel beside the sidebar.",
+      "verification": "Ledger 5763dc56-d53c-461c-bf50-e196c81d8b23. PR 352 with current main merged in: companion and root typechecks passed; full companion Vitest 2,681 of 2,681 passed; GitHub CI passed on the merge commit in main. Chromium checks passed 112 of 112 across every destination for both roles, light and dark, the animation, the panel and the phone bar. Earlier suites at 1440 to 360px passed except one phone-size check that measures the panel while it slides in; it settles fully on screen. Not run in an installed Windows or Mac build, and animation smoothness was not reliably measured.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

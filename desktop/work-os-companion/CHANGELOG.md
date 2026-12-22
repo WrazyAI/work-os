@@ -22,15 +22,20 @@ and the GitHub release notes are built from that section. While work is in
 flight, collect entries under `## Unreleased`; when cutting a release, move
 them under the new `## <version> — <ship-date>` heading. Omit refactors,
 chores, and internal tooling unless they change what the employee sees or does.
-- Finished EOD reports are easier to read: each thing is said once, one-off tasks sit in one list, and your archive updates after you save.
 
 ## Unreleased
 
+## 0.5.74 — 2026-12-22
+
+- The sidebar has a fresh look: your pages sit right under New chat, counts line up in one column, and your name and shift status are at the bottom.
+- Notifications open in a redesigned panel beside the sidebar, with Employee and Admin tabs, an Unread filter, and Mark all read.
+- Opening and closing the sidebar is animated again. Click any empty part of it to open or close it.
 - The companion now carries the Wrazy HQ name through sign-in, settings, and update messages.
 - Your EOD now waits for a moment while a newer saved copy loads, so typing can’t save the older copy over it. Restore my text still brings back what you wrote.
 - App updates now show in a bright strip across the top of every page. They download in the background, so you only choose Restart and update.
 - Choose Later and the update waits as an Update ready button in the title bar. The strip returns the next day, and Later goes away after three days.
 - Pop-up messages share one look on every page and stay clear of Otto. Errors and reminders wait until you close them.
+- Finished EOD reports are easier to read: each thing is said once, one-off tasks sit in one list, and your archive updates after you save.
 
 ## 0.5.73 — 2026-12-21
 
