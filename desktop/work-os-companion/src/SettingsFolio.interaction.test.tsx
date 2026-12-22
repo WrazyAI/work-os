@@ -3,7 +3,9 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { act, useState } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { AgentAccessSettings } from "./AgentAccessSettings";
 import { adminSettingsPages, type AdminSettingsPageId } from "./AdminSettingsWorkspace";
 import { SettingsConfirmAction } from "./SettingsConfirmAction";
 import { SETTINGS_BODY_CLASS, SettingsSidebar } from "./SettingsSidebar";
@@ -244,6 +246,29 @@ describe("auditioning a voice", () => {
     await click(play("Deep"));
     expect($(".voice-picker-error")!.textContent).toContain("could not play");
     expect(play("Deep")).not.toBeNull();
+  });
+});
+
+describe("a change made offline", () => {
+  it("says it is waiting instead of looking stuck or saved", async () => {
+    const client = new QueryClient();
+    client.setQueryData(["work-os", "agent-tokens", "admin"], { tokens: [] });
+    onlineManager.setOnline(false);
+    try {
+      await act(async () => root.render(<QueryClientProvider client={client}><AgentAccessSettings surface="admin" apiBase="" /></QueryClientProvider>));
+      const field = $<HTMLInputElement>('[aria-label="Token name"]')!;
+      await act(async () => {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(field, "QA");
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      });
+      await click($(".agent-access-create .primary"));
+      expect($(".agent-access-waiting")!.textContent).toContain("isn’t saved yet");
+      expect($(".agent-access-secret")).toBeNull();
+      expect($<HTMLInputElement>('[aria-label="Token name"]')!.value).toBe("QA");
+    } finally {
+      client.clear();
+      onlineManager.setOnline(true);
+    }
   });
 });
 

@@ -64,6 +64,9 @@ export function selectSettingsCardError(
 
 /** Mutation failures stay separate: a failed Add member must not hide behind
  * an earlier role-change failure that has not been cleared. */
+/** A save made while offline is held by the query client and sent on reconnect. */
+export const WAITING_FOR_CONNECTION = "You’re offline. This change isn’t saved yet; it will be sent when you reconnect.";
+
 export function SettingsErrorNotices({ errors }: { errors: unknown[] }) {
   return <>{errors.filter(Boolean).map((error, index) => (
     <Notice key={index} tone="err">{(error as Error).message}</Notice>
@@ -229,12 +232,16 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
   /* A card with its own page already has that page's title and description
      above it, so its heading names the group instead of repeating them. */
   const own = activeCard !== undefined;
+  /* A change made offline is held, not failed: say so, or its control just
+     looks stuck. */
+  const waitingForConnection = [features, exclusion, membership, action, passwordReset].some((mutation) => mutation.isPaused);
 
   return (
     <div className="admin-grid admin-settings-page" data-active-card={activeCard ?? "all"}>
       {own ? null : <h2 className="sr-only">Workspace settings</h2>}
       {personalSettings ? <div className="admin-personal-settings">{personalSettings}</div> : null}
       {error ? <Notice tone="err">{(error as Error).message}</Notice> : null}
+      {waitingForConnection ? <Notice tone="warn">{WAITING_FOR_CONNECTION}</Notice> : null}
 
       <AdminCard
         className="admin-card-status"

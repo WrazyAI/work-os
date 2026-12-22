@@ -851,7 +851,7 @@ export default function App() {
     dayFailed: !!dayLoadFailed,
     adminOtto: workSessionQuery.data?.role === "admin" && !syncBypass && !ADMIN_SHELL_BOOT
       ? { ...(adminContextState ?? { status: "loading" as const, personId: null }), active: adminOttoBootstrap.adminShell }
-      : undefined,
+      : ADMIN_SHELL_UNMAPPED ? { status: "ready", personId: null, active: true } : undefined,
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const employeeWorkspaceBranch = landing === "workspace";

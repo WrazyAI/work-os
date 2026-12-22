@@ -69,6 +69,7 @@ Shortcut inventory:
 | Shortcut | Action | Scope |
 |---|---|---|
 | `Ctrl + ,` (`Cmd + ,` on macOS) | Open Settings — the administration workspace's own Settings section while that workspace is on screen | Either companion window while it is focused; never system-wide |
+| `Ctrl + K` (`Cmd + K` on macOS) | Find a setting | Companion main window while Settings is open and no dialog is; unassigned elsewhere |
 | `Ctrl + Q` (`Cmd + Q` on macOS) | Quit Work OS completely | Companion main window while focused; the app menu exposes the same action |
 | `Ctrl + B` (`Cmd + B` on macOS) | Toggle the sidebar rail | Companion main window while focused, except text fields |
 | Hold `Ctrl + M` | Hold-to-talk | System-wide in the companion; in the browser while the page has focus ([voice input](../areas/voice.md)) |

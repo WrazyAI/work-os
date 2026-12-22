@@ -281,6 +281,12 @@ body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) b
   background: var(--fs-ink);
   color: var(--fs-raised);
 }
+/* The printed control stays slim; its press area reaches 40px. */
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button,
+body.folio-settings-open .profile-pill button { position: relative; }
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button::after,
+body.folio-settings-open .profile-pill button::after { content: ""; position: absolute; inset: -3px 0; }
+body.folio-settings-open .profile-pill button::after { inset: -6px; }
 body.folio-settings-open .settings-scope {
   display: flex;
   margin-top: 12px;
@@ -741,7 +747,6 @@ body.folio-settings-open .settings-content-body .profile-field input[readonly] {
 body.folio-settings-open .settings-content-body .profile-field small { color: var(--fs-low); font: 480 12px/1.45 var(--fs-face); }
 body.folio-settings-open .settings-content-body :is(.profile-field, .admin-field, .agent-access-field) select {
   padding-right: 36px;
-  appearance: none;
   background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
   background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
   background-repeat: no-repeat;
@@ -749,6 +754,8 @@ body.folio-settings-open .settings-content-body :is(.profile-field, .admin-field
   text-overflow: ellipsis;
   cursor: pointer;
 }
+/* Kept as broad as the printed-menu rule below, which must be able to win. */
+body.folio-settings-open .settings-content-body select { appearance: none; }
 body.folio-settings-open .settings-content-body select option { background: var(--fs-raised); color: var(--fs-ink); }
 
 .time-field { position: relative; display: block; }
@@ -1004,6 +1011,7 @@ body.folio-settings-open :is(.profile-specialties label:has(input:checked), .pro
 body.folio-settings-open .profile-pill { padding-right: 4px; }
 body.folio-settings-open .profile-pill button { width: 28px; height: 28px; color: var(--fs-ink); }
 body.folio-settings-open .profile-pill button:hover { background: var(--fs-line); color: var(--fs-ink); }
+body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom, .profile-pill-custom-add) { min-height: 40px; }
 body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom) { color: var(--fs-low); }
 body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom):hover { background: var(--fs-line); }
 body.folio-settings-open .profile-pill-custom-add:not(:disabled) { border-color: var(--fs-ink); background: var(--fs-ink); color: var(--fs-raised); }
@@ -1258,6 +1266,7 @@ body.folio-settings-open .agent-access-view > * { margin: 0; padding: 24px clamp
 body.folio-settings-open .agent-access-view > * + * { border-top: 1px dashed var(--fs-line-strong); }
 body.folio-settings-open .agent-access-view > :is(.agent-access-disabled, .agent-access-error, .agent-access-secret, .agent-access-inline-error) { font: 480 14px/1.55 var(--fs-face); }
 body.folio-settings-open .agent-access-view > .agent-access-disabled { background: transparent; }
+body.folio-settings-open .agent-access-view > .agent-access-waiting { margin: 0; padding: 16px clamp(20px, 2.5vw, 34px); border-radius: 19px 19px 0 0; background: var(--fs-warning-soft); color: var(--fs-warning); font: 480 14px/1.55 var(--fs-face); }
 body.folio-settings-open .agent-access-view > .agent-access-error { border-radius: 19px 19px 0 0; background: var(--fs-danger-soft); color: var(--fs-danger); }
 body.folio-settings-open .agent-access-view > .agent-access-secret { background: var(--fs-ok-soft); }
 body.folio-settings-open .agent-access-view > .agent-access-secret:first-child { border-radius: 19px 19px 0 0; }
