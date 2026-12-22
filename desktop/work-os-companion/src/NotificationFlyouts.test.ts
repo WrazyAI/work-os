@@ -198,6 +198,7 @@ describe("application notification flyouts", () => {
     const shown = visibleNotifications(orderNotifications([...standing, ...receipts]));
     expect(shown.map((item) => item.id)).toEqual(["z", "d", "c", "b"]);
     expect(shown).toHaveLength(MAX_VISIBLE_NOTIFICATIONS);
+    expect(visibleNotifications(orderNotifications([...standing, ...receipts]), 3).map((item) => item.id)).toEqual(["z", "d", "c"]);
     const markup = renderToStaticMarkup(createElement(NotificationFlyouts, { notifications: [...standing, ...receipts], onDismiss: () => undefined, onClear: () => undefined }));
     expect(markup).toContain("Show 3 more");
     expect(markup).toContain("Clear all");

@@ -68,7 +68,12 @@ html.window-chrome-active body {
   visibility: hidden;
 }
 
+/* Unfocused, the link waits behind the caption; focused, it clears the strip. */
 html.window-chrome-active .skip-link {
+  top: calc(var(--window-chrome-height) + 10px);
+}
+
+html.window-chrome-active .skip-link:focus-visible {
   top: calc(var(--app-frame-top) + 10px);
 }
 

@@ -163,8 +163,8 @@ export function useNotifications() {
 
 export const MAX_VISIBLE_NOTIFICATIONS = 4;
 const CLEAR_ALL_FROM = 3;
-/** Places standing notices keep even while receipts are arriving. */
-const STANDING_PLACES = 3;
+/** Below this height a fourth card would run into the update strip or Otto. */
+const SHORT_WINDOW = "(max-height: 759px)";
 
 /** Reading order, top to bottom: fresh receipts, then what still needs the
  * person, newest first. Standing cards hold the corner, so a receipt coming or
@@ -179,11 +179,24 @@ export function orderNotifications(notifications: AppNotification[]): AppNotific
 
 /** The cards shown before "Show more". A burst of receipts gives way to
  * standing notices, never the other way round. */
-export function visibleNotifications(ordered: AppNotification[]): AppNotification[] {
+export function visibleNotifications(ordered: AppNotification[], maximum = MAX_VISIBLE_NOTIFICATIONS): AppNotification[] {
   const standing = ordered.filter(isStandingNotification);
   const receipts = ordered.filter((notification) => !isStandingNotification(notification));
-  const shownStanding = standing.slice(0, Math.max(STANDING_PLACES, MAX_VISIBLE_NOTIFICATIONS - receipts.length));
-  return [...receipts.slice(0, MAX_VISIBLE_NOTIFICATIONS - shownStanding.length), ...shownStanding];
+  const shownStanding = standing.slice(0, Math.max(maximum - 1, maximum - receipts.length));
+  return [...receipts.slice(0, maximum - shownStanding.length), ...shownStanding];
+}
+
+function useVisibleMaximum(): number {
+  const [short, setShort] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia?.(SHORT_WINDOW);
+    if (!query) return;
+    const sync = () => setShort(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  return short ? MAX_VISIBLE_NOTIFICATIONS - 1 : MAX_VISIBLE_NOTIFICATIONS;
 }
 
 export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
@@ -196,8 +209,9 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
   const [focused, setFocused] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
-  const hiddenCount = Math.max(0, ordered.length - MAX_VISIBLE_NOTIFICATIONS);
-  const visible = showAll ? ordered : visibleNotifications(ordered);
+  const maximum = useVisibleMaximum();
+  const hiddenCount = Math.max(0, ordered.length - maximum);
+  const visible = showAll ? ordered : visibleNotifications(ordered, maximum);
   const clearable = ordered.filter((notification) => !notification.locked).length >= CLEAR_ALL_FROM;
   const paused = hovered || focused;
 

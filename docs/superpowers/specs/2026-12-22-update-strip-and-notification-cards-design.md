@@ -60,7 +60,8 @@ day. Pressing it opens Work OS. A snoozed update stays quiet.
   when it carries an action. Hover or keyboard focus pauses them.
 - Unhandled runtime errors still clear after 10 seconds: nobody can act on them,
   and the 200px floating companion must not be covered indefinitely.
-- At most four cards show. `Show N more` reveals the rest; `Clear all` closes
+- At most four cards show, or three in windows under 760px high, keeping all but
+  one place for standing notices. `Show N more` reveals the rest; `Clear all` closes
   everything that can be closed once three or more cards are up.
 - The provider API used by about 100 callers is unchanged.
 
