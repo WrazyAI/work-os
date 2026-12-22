@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wrazy HQ · Search and content</title>
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#home"
+        ><svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="currentColor" />
+          <path
+            stroke="var(--bg)"
+            stroke-width="2.7"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+            fill="none"
+            d="M7 11 11 22 16 14 21 22 25 11"
+          /></svg
+        >Wrazy HQ.</a
+      >
+      <nav>
+        <a href="#workflow">How it works</a><a href="#data">Google data</a
+        ><a href="mailto:info@wrazyhq.com">Contact ↗</a>
+      </nav>
+      <a class="login" href="https://app.wrazyhq.com/login">Sign in　↗</a>
+    </header>
+    <main id="home">
+      <section id="atlas">
+        <div class="sky">
+          <small>✳　Search & content workspace</small>
+          <h1>Find your next<br /><em>great topic.</em></h1>
+          <p>
+            Turn search data into a writing brief, publish your page<br
+              class="wide"
+            />
+            and see what brings readers back.
+          </p>
+          <form>
+            <svg
+              viewBox="0 0 30 30"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+            >
+              <circle cx="12" cy="12" r="8" />
+              <path d="M18 18L26 26" /></svg
+            ><input
+              aria-label="Sample topic"
+              required
+              maxlength="60"
+              value="Weekend hikes"
+            /><button>Try a brief　→</button>
+          </form>
+          <div class="samples">
+            Try <button>Trail shoes</button><button>Camp coffee</button
+            ><button>Daypacks</button>
+          </div>
+        </div>
+        <div class="land" aria-hidden="true"></div>
+      </section>
+      <section id="signal">
+        <div class="pitch">
+          <small><i></i>　Search performance　/　Demo</small>
+          <h1>Read the<br /><em>signal.</em></h1>
+          <p>
+            See which pages bring people to your site. Use those search trends
+            to plan your next article.
+          </p>
+          <a class="action" href="#workflow">Explore the workflow　↓</a>
+        </div>
+        <div class="console">
+          <div class="line">
+            <small>01 / Organic search</small><small>Sample data</small>
+          </div>
+          <div class="metrics">
+            <button aria-pressed="true">Clicks</button
+            ><button aria-pressed="false">Impressions</button>
+          </div>
+          <div class="stat">
+            <output id="number"></output><span id="date"></span>
+          </div>
+          <div class="plot">
+            <div id="mesh"></div>
+            <input
+              type="range"
+              min="1"
+              max="28"
+              value="19"
+              aria-label="Explore sample days"
+            />
+          </div>
+          <div class="line">
+            <small>01 Jun</small><small>←　Drag to explore　→</small
+            ><small>28 Jun</small>
+          </div>
+        </div>
+      </section>
+      <section id="press">
+        <div class="mast">
+          <h1>Content Press<span>.</span></h1>
+          <p>
+            From a search query to a published story. Open each panel to follow
+            a sample article.
+          </p>
+        </div>
+        <div class="posters"></div>
+      </section>
+      <section id="workflow">
+        <small>01　/　How it works</small>
+        <h2>From query to page.</h2>
+        <div class="steps">
+          <details open>
+            <summary>Research</summary>
+            <p>
+              With permission, Wrazy HQ reads search and traffic data. Look for
+              a page that appears often in search but gets few clicks.
+            </p>
+          </details>
+          <details>
+            <summary>Draft & publish</summary>
+            <p>
+              Use the phrases people search for to shape your brief. Generate a
+              draft, check the details and guide it through your publishing
+              workflow.
+            </p>
+          </details>
+          <details>
+            <summary>Report</summary>
+            <p>
+              Compare clicks and impressions after publication. Use Analytics to
+              see how readers engage with the page and decide what to update.
+            </p>
+          </details>
+        </div>
+      </section>
+      <section id="data">
+        <small>02　/　Google data</small>
+        <h2>Read-only access.</h2>
+        <p>
+          With your permission, Wrazy HQ reads website performance data from
+          Google Search Console and Google Analytics for SEO insights and
+          reports. It can’t change your Google properties or Analytics settings.
+        </p>
+        <p>
+          Disconnect at any time or
+          <a href="https://myaccount.google.com/connections"
+            >revoke access in your Google Account ↗</a
+          >.
+        </p>
+        <a class="action" href="https://app.wrazyhq.com/login"
+          >Sign in to Wrazy HQ　↗</a
+        >
+      </section>
+    </main>
+    <footer>
+      <span>Wrazy HQ is operated by WrazyAI, LLC.</span
+      ><a href="mailto:info@wrazyhq.com">info@wrazyhq.com</a
+      ><a href="https://app.wrazyhq.com/privacy">Privacy Policy</a
+      ><a href="https://app.wrazyhq.com/terms">Terms of Service</a>
+    </footer>
+    <dialog aria-labelledby="brief">
+      <button class="close" aria-label="Close brief">×</button
+      ><small>Sample brief　/　Illustrative data</small>
+      <h2 id="brief"></h2>
+      <p></p>
+      <ol></ol>
+      <button class="action">Try another topic　↺</button>
+    </dialog>
+    <aside aria-label="Prototype picker">
+      <a href="?view=1">01 Atlas</a><a href="?view=2">02 Signal</a
+      ><a href="?view=3">03 Press</a>
+    </aside>
+  </body>
+</html>
