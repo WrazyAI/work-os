@@ -24,12 +24,12 @@
   --size: 16.1px;
 }
 .sp[data-dark="true"] {
-  --canvas: #1a1b18;
-  --ink: #f7f6ef;
-  --low: #bec0b5;
-  --line: #ffffff30;
-  --white: #252720;
-  --soft: #30322b;
+  --canvas: #242527;
+  --ink: #f0f0ef;
+  --low: #bfc0c3;
+  --line: #505256;
+  --white: #303133;
+  --soft: #414246;
   --blue: #adadff;
   color-scheme: dark;
 }
@@ -500,10 +500,10 @@
   padding: 15px;
 }
 .sp [data-theme-card="1"] {
-  background: #1a1c17;
+  background: #242527;
 }
 .sp [data-theme-card="2"] {
-  background: linear-gradient(120deg, #efece1 50%, #1a1c17 50%);
+  background: linear-gradient(120deg, #efece1 50%, #242527 50%);
 }
 .sp-themes i {
   display: block;
@@ -1108,4 +1108,22 @@
   .sp .sp-row:has(.sp-control .sp-pills) .sp-control {
     margin: 0;
   }
+}
+
+/* Mirror theme.css in the isolated preview without changing the host theme. */
+.sp-Dial[data-dark="true"] aside {
+  background: #1d1e20;
+  color: var(--ink);
+  --low: #bfc0c3;
+  --line: #505256;
+}
+.sp[data-dark="true"] dialog,
+.sp[data-dark="true"] .sp-search {
+  background: #393a3d;
+}
+.sp[data-dark="true"] dialog::backdrop {
+  background: #12131580;
+}
+.sp-Folio[data-dark="true"] .sp-switch[aria-checked="true"]:before {
+  background: #1d1e20;
 }
