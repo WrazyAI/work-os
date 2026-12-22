@@ -22,6 +22,7 @@ and the GitHub release notes are built from that section. While work is in
 flight, collect entries under `## Unreleased`; when cutting a release, move
 them under the new `## <version> — <ship-date>` heading. Omit refactors,
 chores, and internal tooling unless they change what the employee sees or does.
+- Finished EOD reports are easier to read: each thing is said once, one-off tasks sit in one list, and your archive updates after you save.
 
 ## Unreleased
 

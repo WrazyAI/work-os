@@ -1092,6 +1092,13 @@
       "summary": "App updates download in the background and show in a bright strip across the top of every page until you restart, and pop-up messages share one look, stay clear of Otto, and keep errors and reminders until you close them.",
       "verification": "Ledger 0a56923b-8296-4eaa-a13e-e1f3f2627891. Companion and root typechecks and the companion production build passed. Full companion Vitest: 319 files / 2,635 tests passed. Full work-os:test in three shards: 1,970 tests, 16 opt-in skipped, one outdated update-card assertion corrected and rerun green. Chromium checks of the strip and cards on My Day, Tasks, EOD, Settings and admin Overview at 1440, 1280, 1000, 720 and 390px, with dark theme, larger text, reduced motion and keyboard focus. CodeRabbit PR review: valid findings fixed with regression tests. The installer itself was exercised with a scripted updater, not a packaged Windows build.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-finished-report-polish",
+      "type": "feature",
+      "summary": "Finished EOD reports say each thing once, list one-off tasks together, show who wrote the summary, and the EOD archive refreshes after you save.",
+      "verification": "Ledger 3391c84b-3153-4210-ad7f-91f79bb571c7. PR 350 merged with main: companion typecheck and production build passed. Full companion Vitest in three shards: 2,651 of 2,652 tests passed; the one 5s timeout, adminTaskPagination, also times out on main on the same busy machine and passes with a longer limit. Chromium checks of the finished report, composer and archive at 1280 and 390px, with the finished report also in dark theme.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
