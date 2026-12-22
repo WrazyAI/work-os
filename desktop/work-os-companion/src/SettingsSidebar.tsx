@@ -138,6 +138,18 @@ export function SettingsSidebar<T extends string>({ active, pages, onSelect, onB
           }}
         >{option.label}</button>)}
       </div> : null}
+      {/* Narrow windows hide the index, so its pages move into this menu. */}
+      <label className="settings-section-picker">
+        <span className="sr-only">Settings section</span>
+        <select value={activePage?.id ?? ""} onChange={(event) => onSelect(event.target.value as T)}>
+          {groups.map((group) => <optgroup key={group} label={group}>
+            {navPages.filter((page) => settingsNavGroup(page) === group).map((page) => {
+              const waiting = counts?.[page.id]?.count ?? 0;
+              return <option key={page.id} value={page.id}>{waiting > 0 ? `${page.label} (${waiting > 99 ? "99+" : waiting})` : page.label}</option>;
+            })}
+          </optgroup>)}
+        </select>
+      </label>
     </div>
 
     <nav className="settings-sidebar-nav" aria-label="Settings sections" ref={navRef}>

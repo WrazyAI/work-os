@@ -86,7 +86,7 @@ for administrators, the grouped destinations, and the signed-in account.
 - The current row is lime and stays lime while hovered. Arrow keys, Home, and
   End move through the rows with roving focus. At narrow widths the index
   becomes a compact top bar with Back, the finder, the scope switch, and a
-  section picker.
+  section picker holding the same grouped pages.
 
 **The finder** (`Ctrl/Cmd + K`) searches titles, descriptions, categories, and
 keywords from the start of a word. An exact title ranks first. Enter opens the

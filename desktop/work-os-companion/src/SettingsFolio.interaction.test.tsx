@@ -250,6 +250,40 @@ describe("auditioning a voice", () => {
   });
 });
 
+describe("moving between pages in a narrow window", () => {
+  const options = () => Array.from(document.querySelectorAll<HTMLOptionElement>(".settings-section-picker option")).map((option) => option.value);
+  const choose = async (value: string) => {
+    const picker = $<HTMLSelectElement>(".settings-section-picker select")!;
+    await act(async () => {
+      Object.getOwnPropertyDescriptor(HTMLSelectElement.prototype, "value")!.set!.call(picker, value);
+      picker.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+  };
+
+  it("offers every employee page, no workspace page, and opens the chosen one", async () => {
+    await act(async () => root.render(<EmployeeSettings />));
+    expect(options()).toHaveLength(11);
+    expect(options()).not.toContain("members");
+    await choose("voice");
+    expect($("#settings-page-title")!.textContent).toBe("Voice");
+  });
+
+  it("follows the administrator's scope", async () => {
+    await act(async () => root.render(<AdminSettings />));
+    expect(options()).toEqual(expect.arrayContaining(["members", "teams"]));
+    expect(options()).not.toContain("profile");
+  });
+
+  it("stays on the page when leaving it is refused", async () => {
+    const gate = vi.fn();
+    await act(async () => root.render(<EmployeeSettings gate={gate} />));
+    const before = $<HTMLSelectElement>(".settings-section-picker select")!.value;
+    await choose("about");
+    expect(gate).toHaveBeenCalledTimes(1);
+    expect($<HTMLSelectElement>(".settings-section-picker select")!.value).toBe(before);
+  });
+});
+
 describe("a person's initials", () => {
   it("keeps whole characters and falls back when there is no name", async () => {
     await act(async () => root.render(<><PersonInk name="𠮷田 太郎" /><PersonInk name="ada okafor lane" /><PersonInk name=" " /></>));
@@ -270,6 +304,8 @@ describe("a change made offline", () => {
         field.dispatchEvent(new Event("input", { bubbles: true }));
       });
       await click($(".agent-access-create .primary"));
+      // The query client reports a held change on a later tick.
+      await act(async () => { await vi.waitFor(() => expect($(".agent-access-waiting")).not.toBeNull()); });
       expect($(".agent-access-waiting")!.textContent).toContain("isn’t saved yet");
       expect($(".agent-access-secret")).toBeNull();
       expect($<HTMLInputElement>('[aria-label="Token name"]')!.value).toBe("QA");
