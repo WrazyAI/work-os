@@ -2,6 +2,7 @@
 
 Date: 2026-12-22
 Branches: `codex/manual-docs` (Work OS), `codex/manual-docs-agent-os` (Agent OS)
+Draft PRs: <https://github.com/WrazyAI/work-os/pull/372> (Work OS), <https://github.com/WrazyAI/agent-os/pull/146> (Agent OS)
 Ledger: `aad61afc-d5c6-43a4-8d70-891535f4dfd8`
 
 This record covers the production Manual documentation experience and the
