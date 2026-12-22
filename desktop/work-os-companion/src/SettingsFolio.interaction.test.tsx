@@ -7,6 +7,7 @@ import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentAccessSettings } from "./AgentAccessSettings";
 import { adminSettingsPages, type AdminSettingsPageId } from "./AdminSettingsWorkspace";
+import { PersonInk } from "./PersonInk";
 import { SettingsConfirmAction } from "./SettingsConfirmAction";
 import { SETTINGS_BODY_CLASS, SettingsSidebar } from "./SettingsSidebar";
 import { SettingsPageHead } from "./SettingsPageHead";
@@ -246,6 +247,13 @@ describe("auditioning a voice", () => {
     await click(play("Deep"));
     expect($(".voice-picker-error")!.textContent).toContain("could not play");
     expect(play("Deep")).not.toBeNull();
+  });
+});
+
+describe("a person's initials", () => {
+  it("keeps whole characters and falls back when there is no name", async () => {
+    await act(async () => root.render(<><PersonInk name="𠮷田 太郎" /><PersonInk name="ada okafor lane" /><PersonInk name=" " /></>));
+    expect(Array.from(host.querySelectorAll(".person-ink")).map((ink) => ink.textContent)).toEqual(["𠮷太", "AO", "?"]);
   });
 });
 

@@ -51,8 +51,8 @@ export function WorkArrangementFields({ value, onChange, disabled = false, autho
       {!authoritativeBreaks && <fieldset disabled={disabled} className="work-arrangement-group">
         <legend>Break windows</legend>
         {breaks.length ? breaks.map((item, index) => <div key={index} style={{ display: "flex", flexWrap: "wrap", alignItems: "end", gap: 8 }}>
-          <label style={group}>Break {index + 1} starts<TimeInput label={`Break ${index + 1} starts`} value={item.start} onChange={(start) => setBreak(index, { start })} /></label>
-          <label style={group}>Break {index + 1} ends<TimeInput label={`Break ${index + 1} ends`} value={item.end} onChange={(end) => setBreak(index, { end })} /></label>
+          <label style={group}>Break {index + 1} starts<TimeInput label={`Break ${index + 1} starts`} disabled={disabled} value={item.start} onChange={(start) => setBreak(index, { start })} /></label>
+          <label style={group}>Break {index + 1} ends<TimeInput label={`Break ${index + 1} ends`} disabled={disabled} value={item.end} onChange={(end) => setBreak(index, { end })} /></label>
           <button type="button" style={action} aria-label={`Remove break ${index + 1}`} onClick={() => patch({ breaks: breaks.filter((_, itemIndex) => itemIndex !== index) })}>Remove</button>
         </div>) : <p style={{ margin: 0 }}>No break windows added.</p>}
         <button type="button" style={{ ...action, justifySelf: "start" }} onClick={() => patch({ breaks: [...breaks, { start: "12:00", end: "12:30" }] })}>Add break</button>

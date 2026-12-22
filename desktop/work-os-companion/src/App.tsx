@@ -652,7 +652,8 @@ export default function App() {
   /* The onboarding record and the session that gates the shell are read early:
    * which workspace branch is on screen decides which overlays mount, and that
    * decision feeds the App-level scroll lock below (design §9). */
-  const visibleOnboarding = useMemo(() => ADMIN_SHELL_UNMAPPED ? null : applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const scenarioOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : scenarioOnboarding;
   const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or

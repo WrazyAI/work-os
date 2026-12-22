@@ -286,7 +286,7 @@ body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) b
 body.folio-settings-open .profile-pill button { position: relative; }
 body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button::after,
 body.folio-settings-open .profile-pill button::after { content: ""; position: absolute; inset: -3px 0; }
-body.folio-settings-open .profile-pill button::after { inset: -6px; }
+body.folio-settings-open .profile-pill button::after { inset: -7px; }
 body.folio-settings-open .settings-scope {
   display: flex;
   margin-top: 12px;
@@ -1011,7 +1011,7 @@ body.folio-settings-open :is(.profile-specialties label:has(input:checked), .pro
 body.folio-settings-open .profile-pill { padding-right: 4px; }
 body.folio-settings-open .profile-pill button { width: 28px; height: 28px; color: var(--fs-ink); }
 body.folio-settings-open .profile-pill button:hover { background: var(--fs-line); color: var(--fs-ink); }
-body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom, .profile-pill-custom-add) { min-height: 40px; }
+body.folio-settings-open .settings-content-body :is(.profile-pill-add, .profile-pill-custom, .profile-pill-custom-add) { min-height: 40px; }
 body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom) { color: var(--fs-low); }
 body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom):hover { background: var(--fs-line); }
 body.folio-settings-open .profile-pill-custom-add:not(:disabled) { border-color: var(--fs-ink); background: var(--fs-ink); color: var(--fs-raised); }
