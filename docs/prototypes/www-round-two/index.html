@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Wrazy HQ — Search, content and reporting</title>
+    <link rel="icon" type="image/svg+xml" sizes="any" href="icon.svg" />
+    <link rel="stylesheet" href="style.css" />
+    <script defer src="site.js"></script>
+  </head>
+  <body>
+    <header>
+      <a class="logo" href="#home"
+        ><img src="icon.svg" alt="" width="36" height="36" />Wrazy HQ.</a
+      >
+      <nav>
+        <a href="#workflow">How it works</a><a href="#data">Google data</a
+        ><a href="mailto:info@wrazyhq.com">Contact ↗</a>
+      </nav>
+      <a class="login" href="https://app.wrazyhq.com/login">Sign in　↗</a>
+    </header>
+    <main id="home">
+      <section id="field">
+        <div>
+          <small>✳　SEO research & publishing</small>
+          <h1>Follow the<br /><em>curiosity.</em></h1>
+          <p>
+            See what people search for. Turn their questions into useful
+            articles, then track which pages bring readers to your site.
+          </p>
+          <a class="action" href="https://app.wrazyhq.com/login"
+            >Open Wrazy HQ　↗</a
+          ><a href="#workflow" class="more">See how　↓</a>
+        </div>
+        <div class="exhibit">
+          <div class="stamp">
+            <div class="ink">
+              <div class="line">
+                <small>Wrazy HQ　/　Field notes</small
+                ><small id="serial"></small>
+              </div>
+              <div id="print"></div>
+              <div class="species" aria-live="polite">
+                <h2></h2>
+                <span></span>
+              </div>
+            </div>
+          </div>
+          <div class="pager">
+            <button aria-label="Previous field note">←</button
+            ><small>Sample campaign</small
+            ><button aria-label="Next field note">→</button>
+          </div>
+        </div>
+      </section>
+      <section id="index">
+        <div class="mast">
+          <h1>Search Index<span>.</span></h1>
+          <p>
+            Choose a search term to see the page opportunity behind the numbers.
+          </p>
+        </div>
+        <div class="board">
+          <div class="queries">
+            <small>Query　/　Sample data</small>
+            <button>Wild swimming <span>↗</span></button>
+            <button>Coastal walks <span>↗</span></button>
+            <button>Tide pools <span>↗</span></button>
+          </div>
+          <div class="chart">
+            <div class="line">
+              <small>Weekly clicks</small><small>Last 8 weeks</small>
+            </div>
+            <div id="graph"></div>
+            <div id="weeks"></div>
+          </div>
+          <div id="readout" aria-live="polite">
+            <small>Latest week</small><output></output><span></span>
+            <p></p>
+          </div>
+        </div>
+        <a class="action" href="https://app.wrazyhq.com/login"
+          >Explore your search data　↗</a
+        >
+      </section>
+      <section id="studio">
+        <small>●　Wrazy HQ　/　Content studio</small>
+        <h1>Search to <em>story.</em></h1>
+        <p>Pick a query. Shape your headline. Preview your article.</p>
+        <div class="editor">
+          <div class="bar">
+            <b>✳　Sample project</b>
+            <div>
+              <button>01 Research</button><button>02 Write</button
+              ><button>03 Preview</button>
+            </div>
+          </div>
+          <div class="canvas">
+            <div id="cover"></div>
+            <div id="compose">
+              <article>
+                <small>Choose a query</small>
+                <h2>What are readers asking?</h2>
+                <button>How do I start a balcony garden?　→</button
+                ><button>Which herbs grow in shade?　→</button>
+              </article>
+              <article hidden>
+                <label for="headline">Edit the sample headline</label
+                ><textarea id="headline" rows="3" maxlength="95"></textarea
+                ><button class="action">Preview article　→</button>
+              </article>
+              <article hidden>
+                <small>Article preview　/　Unpublished</small>
+                <h2 id="story"></h2>
+                <p></p>
+                <button>←　Edit headline</button>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="workflow">
+        <small>01　/　How it works</small>
+        <h2>From idea to impact.</h2>
+        <details open>
+          <summary>Research the question</summary>
+          <p>
+            Use Search Console impressions and clicks to find queries where
+            people see your page but rarely visit it.
+          </p>
+        </details>
+        <details>
+          <summary>Draft and publish</summary>
+          <p>
+            Turn that question into an outline, generate a draft, then check the
+            details before you publish.
+          </p>
+        </details>
+        <details>
+          <summary>Follow the results</summary>
+          <p>
+            Compare search clicks before and after the update. Check reader
+            engagement in Google Analytics to decide what to revise next.
+          </p>
+        </details>
+      </section>
+      <section id="data">
+        <small>02　/　Google data</small>
+        <h2>Read-only access.</h2>
+        <p>
+          With your permission, Wrazy HQ reads website performance data from
+          Google Search Console and Google Analytics for SEO insights and
+          reports. It can’t change your Google properties or Analytics settings.
+        </p>
+        <p>
+          Disconnect at any time or
+          <a href="https://myaccount.google.com/connections"
+            >revoke access in your Google Account ↗</a
+          >.
+        </p>
+        <a class="action" href="https://app.wrazyhq.com/login"
+          >Sign in to Wrazy HQ　↗</a
+        >
+      </section>
+    </main>
+    <footer>
+      <span>Wrazy HQ is operated by WrazyAI, LLC.</span
+      ><a href="mailto:info@wrazyhq.com">info@wrazyhq.com</a
+      ><a href="https://app.wrazyhq.com/privacy">Privacy Policy</a
+      ><a href="https://app.wrazyhq.com/terms">Terms of Service</a>
+    </footer>
+    <aside aria-label="Compare concepts">
+      <a href="?view=1">01 Field Notes</a><a href="?view=2">02 Index</a
+      ><a href="?view=3">03 Studio</a>
+    </aside>
+  </body>
+</html>
