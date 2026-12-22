@@ -250,7 +250,7 @@ export function useUpdaterFlow({
       if (result.status === "managed") {
         updateFlowRef.current = previous;
         setUpdateFlow(previous);
-        if (!silent) notifications.info("Updates are managed by your WrazyOS server.", "Managed update channel");
+        if (!silent) notifications.info("Updates are managed by your Wrazy HQ server.", "Managed update channel");
         return;
       }
       if (result.status === "current") {

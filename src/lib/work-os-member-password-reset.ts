@@ -192,7 +192,7 @@ export async function sendMemberPasswordReset(
     return {
       ok: false,
       status: 409,
-      body: { error: "This member does not have a WrazyOS sign-in email." },
+      body: { error: "This member does not have a Wrazy HQ sign-in email." },
     };
   }
 

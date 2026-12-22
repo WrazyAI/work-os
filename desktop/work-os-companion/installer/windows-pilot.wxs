@@ -5,19 +5,19 @@
     Name="Work OS Companion"
     Language="1033"
     Version="0.2.11"
-    Manufacturer="WrazyOS"
+    Manufacturer="Wrazy HQ"
     UpgradeCode="7E2C1A6D-64A2-4E62-9E20-1A50C5AE2D7A">
     <Package InstallerVersion="500" Compressed="yes" InstallScope="perUser" />
     <Media Id="1" Cabinet="work-os-companion.cab" EmbedCab="yes" />
 
     <Directory Id="TARGETDIR" Name="SourceDir">
       <Directory Id="LocalAppDataFolder">
-        <Directory Id="WrazyOSFolder" Name="WrazyOS">
+        <Directory Id="WrazyOSFolder" Name="Wrazy HQ">
           <Directory Id="INSTALLFOLDER" Name="Work OS Companion" />
         </Directory>
       </Directory>
       <Directory Id="ProgramMenuFolder" Name=".">
-        <Directory Id="WrazyOSPrograms" Name="WrazyOS" />
+        <Directory Id="WrazyOSPrograms" Name="Wrazy HQ" />
       </Directory>
     </Directory>
 
@@ -28,7 +28,7 @@
       </Component>
       <Component Id="ProtocolComponent" Guid="*">
         <RegistryKey Root="HKCU" Key="Software\Classes\wrazy-workos">
-          <RegistryValue Name="" Value="URL:WrazyOS Work OS Companion" Type="string" />
+          <RegistryValue Name="" Value="URL:Wrazy HQ Work OS Companion" Type="string" />
           <RegistryValue Name="URL Protocol" Value="" Type="string" />
         </RegistryKey>
         <RegistryKey Root="HKCU" Key="Software\Classes\wrazy-workos\DefaultIcon">
@@ -43,7 +43,7 @@
         <RegistryKey Root="HKCU" Key="Software\Microsoft\Windows\CurrentVersion\Uninstall\WrazyOSWorkOSCompanion">
           <RegistryValue Name="DisplayName" Value="Work OS Companion" Type="string" />
           <RegistryValue Name="DisplayVersion" Value="0.2.11" Type="string" />
-          <RegistryValue Name="Publisher" Value="WrazyOS" Type="string" />
+          <RegistryValue Name="Publisher" Value="Wrazy HQ" Type="string" />
           <RegistryValue Name="InstallLocation" Value="[INSTALLFOLDER]" Type="string" />
           <RegistryValue Name="DisplayIcon" Value="[INSTALLFOLDER]Work OS Companion.exe" Type="string" />
         </RegistryKey>
@@ -55,7 +55,7 @@
         <Shortcut
           Id="WorkOsCompanionShortcut"
           Name="Work OS Companion"
-          Description="WrazyOS employee companion"
+          Description="Wrazy HQ employee companion"
           Target="[INSTALLFOLDER]Work OS Companion.exe"
           WorkingDirectory="INSTALLFOLDER" />
         <RemoveFolder Id="RemoveWrazyOSPrograms" On="uninstall" />

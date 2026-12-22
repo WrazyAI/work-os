@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
         ) : (
           <form onSubmit={handleSubmit} style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             <p style={{ margin: 0, fontSize: 13, lineHeight: "20px", color: "#9a9da6" }}>
-              Enter the email for your WrazyOS account and we&apos;ll send a reset link.
+              Enter the email for your Wrazy HQ account and we&apos;ll send a reset link.
             </p>
             <label style={{ display: "flex", flexDirection: "column", gap: 6, fontSize: 13 }}>
               Email

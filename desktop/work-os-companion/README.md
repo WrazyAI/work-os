@@ -99,7 +99,7 @@ Compare the full value with the `Work-OS-Companion-Setup-UNSIGNED.exe` entry in 
 
 ### Updater options
 
-The application currently uses the authenticated WrazyOS update endpoint declared in `src-tauri/tauri.conf.json`. Keep that endpoint when the web control plane selects releases or proxies private assets.
+The application currently uses the authenticated Wrazy HQ update endpoint declared in `src-tauri/tauri.conf.json`. Keep that endpoint when the web control plane selects releases or proxies private assets.
 
 If release assets move to a public repository or public object store, Tauri v2 can instead consume the attached internal manifest directly:
 

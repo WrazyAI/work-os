@@ -25,10 +25,12 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- The companion now carries the Wrazy HQ name through sign-in, settings, and update messages.
+
 ## 0.5.73 — 2026-12-21
 
 - Tasks now has the Paper Trail look: a printed task ledger, an Up next queue ticket, a daily focus card, and matching search and task panels.
-- Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
+- Paper Trail follows your light or dark theme as Wrazy HQ opens and lifts away as soon as your workspace is ready.
 - The opening cards now start moving once the window is on screen, instead of playing before you can see them.
 - My Day has a fresh printed look in light and dark, with your next task as a ticket and today's focus in its own blue card.
 - Insights now follows your light or dark theme as a printed Press report, and its plan seal updates with the day you select.

@@ -5226,7 +5226,7 @@ export default function App() {
       notifications.info(
         reused
           ? "Finish approving this device in your browser. I’ll be here when you’re back."
-          : "Sign in to WrazyOS if asked, then authorize this device.",
+          : "Sign in to Wrazy HQ if asked, then authorize this device.",
         "Browser opened",
       );
     } catch (value) {

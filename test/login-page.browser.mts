@@ -48,7 +48,7 @@ test("pending login suppresses duplicates and rejected credentials retain inputs
     await page.getByLabel("Password", { exact: true }).press("Enter");
     assert.equal(requests, 1);
     release!();
-    const error = page.getByRole("form", { name: "Sign in to WrazyOS" }).getByRole("alert");
+    const error = page.getByRole("form", { name: "Sign in to Wrazy HQ" }).getByRole("alert");
     await error.waitFor();
     assert.equal(await error.textContent(), "Invalid email or password.");
     assert.equal(await page.getByLabel("Email", { exact: true }).inputValue(), "invalid@example.test");
@@ -87,7 +87,7 @@ test("login is responsive and handles network failures without clipping", { skip
     await page.getByLabel("Email", { exact: true }).fill("invalid@example.test");
     await page.getByLabel("Password", { exact: true }).fill("not-a-real-password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    const error = page.getByRole("form", { name: "Sign in to WrazyOS" }).getByRole("alert");
+    const error = page.getByRole("form", { name: "Sign in to Wrazy HQ" }).getByRole("alert");
     await error.waitFor();
     assert.match(await error.textContent() ?? "", /Network error/);
     assert.equal(await page.getByLabel("Password", { exact: true }).inputValue(), "not-a-real-password");
@@ -124,7 +124,7 @@ test("long provider errors and forced dark appearance preserve readable form geo
     await page.getByLabel("Email", { exact: true }).fill("invalid@example.test");
     await page.getByLabel("Password", { exact: true }).fill("not-a-real-password");
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    const error = page.getByRole("form", { name: "Sign in to WrazyOS" }).getByRole("alert");
+    const error = page.getByRole("form", { name: "Sign in to Wrazy HQ" }).getByRole("alert");
     await error.waitFor();
     assert.equal(await error.textContent(), message);
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
