@@ -191,7 +191,7 @@ test("former welcome pages redirect to the public subdomain landing, downloads a
     const source = read(relative);
     assert.match(source, /redirect\(/, `${relative} must redirect`);
     assert.match(source, /WORK_OS_PUBLIC_ORIGIN/, `${relative} must use the public origin`);
-    assert.match(source, new RegExp(`\\$\\{WORK_OS_PUBLIC_ORIGIN\\}${destination.replace(/\//g, "\\/")}`), `${relative} must redirect to ${destination}`);
+    assert.ok(source.includes(`\${WORK_OS_PUBLIC_ORIGIN}${destination}`), `${relative} must redirect to ${destination}`);
   }
   const lesson = read("src/app/work-os/welcome/tutorials/[slug]/page.tsx");
   assert.match(lesson, /WORK_OS_PUBLIC_ORIGIN/);
