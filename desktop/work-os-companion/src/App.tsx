@@ -187,6 +187,7 @@ import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
 import { eodStructuredFromReport, shouldPrepareStructuredEod, type EodCompositionInput } from "./eodStructured";
+import { markEodReportsStale, refreshStaleEodReports } from "./eodReportsFreshness";
 import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod, type EodStructuredWriteResult } from "./eodStructuredApi";
 import type { EodSubmission } from "./app/views/EodReviewView";
 import { LoadingScreen } from "./app/views/LoadingScreen";
@@ -2648,6 +2649,12 @@ export default function App() {
   } : undefined;
   const reportDayQuery = useReportDayQuery({ enabled: employeePageEnabled && view === "review", date: eodDate, currentDate: day?.shiftDate ?? "" });
   const eodReportsQuery = useEodReportsQuery({ enabled: employeePageEnabled && view === "review" });
+  const archiveOpen = view === "review" && eodLanding;
+  const archiveOpenRef = useRef(archiveOpen);
+  useEffect(() => {
+    archiveOpenRef.current = archiveOpen;
+    if (archiveOpen) void refreshStaleEodReports(queryClient);
+  }, [archiveOpen, queryClient]);
   const screenshotGalleryQuery = useEodScreenshotsQuery({
     enabled: employeePageEnabled && view === "review" && !eodLanding,
     date: eodDate ?? day?.shiftDate ?? null,
@@ -3660,6 +3667,9 @@ export default function App() {
     const result = await saveStructuredEod(reportId, input);
     if (result.queued) return "queued" as const;
     if (result.report) applyReportToDay(eodDate, result.report as NonNullable<DayData["report"]>);
+    markEodReportsStale(queryClient);
+    // Leaving for the archive flushes the last edit after it has opened.
+    if (archiveOpenRef.current) void refreshStaleEodReports(queryClient);
     return "saved" as const;
   }
 

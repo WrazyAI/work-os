@@ -89,4 +89,12 @@ describe("EodLetterReadingView", () => {
     expect(html).toContain("No evidence was recorded for this report.");
     expect(html).not.toContain("Loom recording attached");
   });
+
+  it("credits the employee only for a summary the report shows they wrote", () => {
+    const page = (summarySignature: string | null) => renderToStaticMarkup(createElement(EodLetterReadingView, { report: { ...report, summarySource: null, summarySignature } }));
+    expect(page("current")).toContain("Written by you");
+    // Imported and older reports carry no signature, so their author is unknown.
+    expect(page(null)).toContain("Summary from your report");
+    expect(page(null)).not.toContain("Written by you");
+  });
 });

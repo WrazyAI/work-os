@@ -23,6 +23,7 @@ import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
 import { EodEvidenceDrawer, type EodScreenshotContent } from "./EodEvidenceDrawer";
 import { EodLetterStamp } from "./EodLetterArt";
 import "./styles/eod-guided.css";
+import "./styles/eod-letter-study.css";
 import {
   EOD_MAX_LINE_CHARS,
   EOD_MAX_LINES,
