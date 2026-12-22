@@ -149,6 +149,8 @@ test("GET /me documents identity without the token secret", async () => {
   const spec = await openapi();
   const operation = spec.paths["/me"].get;
   assert.equal(operation["x-required-scope"], "none");
+  assert.doesNotMatch(operation.description, /without\s+scopes/i, "the API requires at least one scope when minting");
+  assert.match(operation.description, /regardless of which scopes/i);
   const schema = resolveRef(spec, operation.responses["200"].content["application/json"].schema);
   assert.deepEqual(Object.keys(schema.properties).sort(), ["organization_id", "person_id", "role", "token", "user_id"]);
   assert.deepEqual([...schema.required].sort(), ["organization_id", "person_id", "role", "token", "user_id"]);
@@ -161,6 +163,26 @@ test("GET /me documents identity without the token secret", async () => {
   assert.deepEqual(schema.properties.person_id.type, ["string", "null"]);
   assert.equal(schema.properties.person_id.format, "uuid", "the token's person mapping is an optional uuid");
   assert.equal(schema.properties.role.enum.includes("admin"), true);
+});
+
+test("admin OpenAPI matches the runtime activity, evidence, version, and people filter shapes", async () => {
+  const spec = await openapi();
+  const activity = spec.components.schemas.ActivityItem;
+  assert.ok(activity.properties.data);
+  assert.equal(activity.properties.url, undefined);
+  assert.equal(activity.properties.data.type, "object");
+  assert.equal(spec.paths["/tasks/{taskId}/activity"].get.responses["422"], undefined);
+  const evidence = spec.components.schemas.Evidence;
+  assert.equal(evidence.required.includes("taskId"), false, "task detail completionEvidence omits taskId");
+  assert.ok(evidence.properties.taskId);
+  assert.equal(spec.components.schemas.EodVersion.required.includes("createdBy"), true);
+  assert.ok(spec.components.schemas.EodVersion.properties.createdBy);
+  assert.equal(spec.paths["/people"].get.parameters.find((parameter: { name: string }) => parameter.name === "role").description, "Role-profile name (exact match).");
+  assert.equal(spec.paths["/people"].get.responses["422"], undefined, "a malformed people cursor maps to 400 validation_error");
+  const evidenceParams = spec.paths["/tasks/{taskId}/evidence"].post.parameters as Array<Record<string, any>>;
+  assert.equal(evidenceParams.find((parameter) => parameter.name === "Idempotency-Key")?.required, false);
+  assert.match(spec.paths["/records"].get.description, /31 local days/);
+  assert.match(spec.paths["/records"].get.description, /invalid_cursor/);
 });
 
 test("the document uses JSON Schema 2020-12 null unions, not OpenAPI 3.0 nullable", async () => {
@@ -200,7 +222,7 @@ test("every consequential write documents a 202 preview and only confirm execute
   const preview = spec.components.schemas.Preview;
   assert.deepEqual(
     [...preview.required].sort(),
-    ["action", "changes", "expiresAt", "id", "summary", "warnings"],
+    ["action", "changes", "expiresAt", "id", "state", "summary", "warnings"],
   );
 });
 

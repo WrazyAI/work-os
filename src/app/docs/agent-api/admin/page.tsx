@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { ADMIN_AGENT_API_GUIDE_URL } from "@/modules/work-os/agent-api-docs";
-import AdminApiDocs from "@/modules/work-os/admin-agent-docs/AdminApiDocs";
-import GuideSwitch from "@/modules/work-os/admin-agent-docs/GuideSwitch";
+import AdminGuide from "@/modules/work-os/agent-docs/AdminGuide";
+import GuidePageLayout from "@/modules/work-os/agent-docs/GuidePageLayout";
+import { getDocsSignedIn } from "@/modules/work-os/agent-docs/docs-session";
 
 export const metadata: Metadata = {
   title: "Administrator Agent API guide",
@@ -10,11 +11,17 @@ export const metadata: Metadata = {
   alternates: { canonical: ADMIN_AGENT_API_GUIDE_URL },
 };
 
-export default function AdminAgentApiDocsPage() {
+export default async function AdminAgentApiDocsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ operation?: string | string[] }>;
+}) {
+  const params = await searchParams;
+  const operation = Array.isArray(params.operation) ? params.operation[0] : params.operation;
+  const signedIn = await getDocsSignedIn();
   return (
-    <>
-      <GuideSwitch current="admin" />
-      <AdminApiDocs />
-    </>
+    <GuidePageLayout role="admin" signedIn={signedIn}>
+      <AdminGuide initialOperation={operation ?? null} />
+    </GuidePageLayout>
   );
 }

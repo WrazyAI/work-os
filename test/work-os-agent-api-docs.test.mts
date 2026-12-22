@@ -32,16 +32,21 @@ type SpecOperation = {
   "x-required-scope"?: string;
   "x-required-scope-any"?: string[];
   security?: unknown[];
+  description?: string;
+  parameters?: Array<Record<string, any>>;
+  responses?: Record<string, any>;
 };
 
 async function openapi(file = "work-os-agent-v1.yaml") {
   return yaml.load(await read(`docs/openapi/${file}`)) as {
+    info: { description: string };
     servers: { url: string }[];
     paths: Record<string, Record<string, SpecOperation>>;
     components: {
       schemas: {
         Scope: { enum: string[] };
         Error: { properties: { code: { enum: string[] } } };
+        [name: string]: any;
       };
     };
   };
@@ -107,23 +112,28 @@ test("the copyable first-call examples use the documented base and bearer header
 });
 
 test("the rendered guide consumes the contract-backed documentation model", async () => {
-  const component = await read("src/modules/work-os/employee/ApiDocs.tsx");
-  assert.match(component, /AGENT_API_ENDPOINTS\.filter/);
-  assert.match(component, /<EndpointRow/);
-  assert.match(component, /AGENT_API_SCOPES\.map/);
-  assert.match(component, /AGENT_API_ERRORS\.map/);
-  assert.match(component, /AGENT_API_MCP_TOOLS\.map/);
-  assert.match(component, /href="\/work-os\/agent-access"/);
+  const component = await read("src/modules/work-os/agent-docs/EmployeeGuide.tsx");
+  assert.match(component, /prepareAgentReference\("employee"\)/);
+  assert.match(component, /<EndpointReference/);
+  assert.match(component, /<ScopeReference role="employee"/);
+  assert.match(component, /<ErrorReference role="employee"/);
+  assert.match(component, /<McpToolsReference role="employee"/);
+  assert.match(component, /AGENT_API_TOKEN_SETTINGS_PATH/);
   assert.match(component, /id="agent-setup"/);
-  assert.match(component, /Want your agent to set it up for you\?/);
-  assert.match(component, /href=\{AGENT_API_LLMS_URL\}/);
+  assert.match(component, /Set up your agent/);
+  assert.match(component, /CopyPrompt role="employee"/);
+  assert.match(component, /AGENT_API_LLMS_PATH/);
   const route = await read("src/app/docs/agent-api/user/page.tsx");
-  assert.match(route, /<ApiDocs/);
-  assert.match(route, /<GuideSwitch current="user"/);
+  assert.match(route, /<GuidePageLayout role="employee"/);
+  assert.match(route, /<EmployeeGuide/);
   const layout = await read("src/app/docs/agent-api/layout.tsx");
-  assert.match(layout, /data-work-os-workspace/);
-  assert.match(layout, /auth\.api\.getSession/);
-  assert.match(layout, /signedIn \? "Dashboard" : "Sign in"/);
+  assert.match(layout, /data-manual-docs/);
+  assert.match(layout, /DocsFooter/);
+  const session = await read("src/modules/work-os/agent-docs/docs-session.ts");
+  assert.match(session, /auth\.api\.getSession/);
+  const header = await read("src/modules/work-os/agent-docs/DocsHeader.tsx");
+  assert.match(header, /signedIn \? "Dashboard" : "Sign in"/);
+  assert.match(header, /signedIn \? "\/work-os\/workspace" : "\/login"/);
 });
 
 test("Settings and the token panel both lead to the guide", async () => {
@@ -192,14 +202,23 @@ test("the agent instructions carry the full public contract", () => {
   assert.ok(text.includes("evidence_required"));
 });
 
-test("the chooser is indexable and links to both canonical guides", async () => {
+test("the landing page is indexable and both canonical guides are wired", async () => {
   const chooser = await read("src/app/docs/agent-api/page.tsx");
   assert.match(chooser, /robots: \{ index: true, follow: true \}/);
-  assert.match(chooser, /Employee guide/);
-  assert.match(chooser, /Administrator guide/);
-  assert.match(chooser, /href=\{AGENT_API_GUIDE_PATH\}/);
-  assert.match(chooser, /href=\{ADMIN_AGENT_API_GUIDE_PATH\}/);
-  assert.doesNotMatch(chooser, /<ApiDocs/);
+  assert.match(chooser, /alternates: \{ canonical: `\$\{AGENT_API_DOCS_ORIGIN\}\/docs\/agent-api` \}/);
+  assert.match(chooser, /<AgentApiLanding/);
+  assert.match(chooser, /prepareAgentQuickstart\("employee"\)/);
+  assert.match(chooser, /prepareAgentReference\("admin"\)/);
+  assert.doesNotMatch(chooser, /<EmployeeGuide|<AdminGuide/);
+  const roles = await read("src/modules/work-os/agent-api-roles.ts");
+  assert.match(roles, /guidePath: AGENT_API_GUIDE_PATH/);
+  assert.match(roles, /guidePath: ADMIN_AGENT_API_GUIDE_PATH/);
+  const landing = await read("src/modules/work-os/agent-docs/AgentApiLanding.tsx");
+  assert.match(landing, /model\.guidePath/);
+  assert.match(landing, /<RoleSwitch/);
+  assert.match(landing, /<CopyPrompt/);
+  assert.match(landing, /<EndpointReference/);
+  assert.match(landing, /<CodeTabs/);
   assert.equal(AGENT_API_GUIDE_URL, "https://app.wrazyhq.com/docs/agent-api/user");
   assert.equal(AGENT_API_LLMS_URL, "https://app.wrazyhq.com/docs/agent-api/user/llms.txt");
 });
@@ -228,24 +247,32 @@ test("each guide's llms.txt serves its contract as cacheable public text", async
   assert.match(text, /only POST \/previews\/\{previewId\}\/confirm applies it, exactly once/i);
   assert.match(text, /admin_agent_api/);
   assert.match(text, /Employee tokens are rejected with 401/);
-  assert.match(text, /Idempotency-Key.*24 hours.*Idempotent-Replay: true/);
+  assert.match(text, /24-hour response cache.*Idempotent-Replay: true/i);
   assert.match(text, /\/api\/agent\/admin\/mcp/);
   assert.match(text, /`confirm_action`/);
 });
 
-test("the administrator page has a separate guide and an employee route switch", async () => {
+test("the administrator page has a separate guide and role switch", async () => {
   const route = await read("src/app/docs/agent-api/admin/page.tsx");
-  assert.match(route, /<AdminApiDocs/);
-  assert.match(route, /<GuideSwitch current="admin"/);
-  const component = await read("src/modules/work-os/admin-agent-docs/AdminApiDocs.tsx");
-  for (const model of ["ENDPOINTS", "SCOPES", "ERRORS", "MCP_TOOLS", "RULES"]) {
-    assert.match(component, new RegExp(`ADMIN_AGENT_API_${model}[.]`));
-  }
+  assert.match(route, /<GuidePageLayout role="admin"/);
+  assert.match(route, /<AdminGuide/);
+  const component = await read("src/modules/work-os/agent-docs/AdminGuide.tsx");
+  assert.match(component, /prepareAgentReference\("admin"\)/);
+  assert.match(component, /<EndpointReference/);
+  assert.match(component, /<ScopeReference role="admin"/);
+  assert.match(component, /<ErrorReference role="admin"/);
+  assert.match(component, /<McpToolsReference role="admin"/);
   assert.match(component, /Get a token/);
+  assert.match(component, /<CopyPrompt role="admin"/);
   // The settings entry must select the administrator view before redirecting:
-  // a saved "My workspace" preference otherwise sends this link to /work-os/today.
-  assert.match(component, /<WorkOsViewModeForm[\s\S]*?mode="admin"[\s\S]*?next="\/work-os\/admin\/settings"/);
+  // a saved "My workspace" preference otherwise sends this link away from admin settings.
+  assert.match(component, /<WorkOsViewModeForm[\s\S]*?mode="admin"[\s\S]*?next=\{ADMIN_AGENT_API_SETTINGS_PATH\}/);
   assert.doesNotMatch(component, /href="\/work-os\/admin\/settings"/);
+  assert.equal((await import("../src/modules/work-os/agent-api-docs.ts")).ADMIN_AGENT_API_SETTINGS_PATH, "/work-os/admin/settings");
+  const layout = await read("src/modules/work-os/agent-docs/GuidePageLayout.tsx");
+  assert.match(layout, /<GuideNav/);
+  assert.match(layout, /<GuidePager/);
+  assert.match(layout, /aria-current=\{role === "admin" \? "page" : undefined\}/);
 });
 
 test("admin docs match the OpenAPI base, method/path/scope map, and vocabulary", async () => {
@@ -289,4 +316,40 @@ test("employee instructions distinguish task lookup failures from deletion recor
   assert.match(text, /include_archived=true/);
   assert.match(text, /mode=delete.*tombstone/);
   assert.doesNotMatch(text, /permanently delete it|404, never 403/);
+  assert.match(text, /feature_disabled/);
+  assert.match(text, /insufficient_scope/);
+  assert.match(text, /forbidden/);
+  assert.match(text, /archived task/);
+  assert.match(text, /top-level tasks/);
+  assert.match(text, /default to `tasks:read`, `tasks:write`, and `progress:write`/);
+  assert.match(text, /update_task.*complete_task.*do not take an idempotency key/i);
+});
+
+test("employee OpenAPI describes the runtime evidence, progress, activity, and deletion shapes", async () => {
+  const spec = await openapi();
+  const schemas = spec.components.schemas as Record<string, any>;
+  assert.deepEqual(
+    [...schemas.Evidence.required].sort(),
+    ["contentType", "createdAt", "fileName", "id", "note", "sizeBytes", "title", "url"],
+  );
+  assert.deepEqual(
+    [...schemas.ProgressEvidence.required].sort(),
+    ["created_at", "id", "summary", "title"],
+  );
+  assert.equal(schemas.ActivityItem.properties.data.type, "object");
+  assert.equal(schemas.Error.properties.code.enum.includes("evidence_conflict"), true);
+  const remove = (spec.paths["/tasks/{taskId}"].delete as Record<string, any>).responses["200"].content["application/json"].schema;
+  for (const field of ["task", "providerStatus", "archivedSubtasks", "deletedSubtasks"]) {
+    assert.ok(remove.properties[field], `delete response documents ${field}`);
+  }
+  const complete = (spec.paths["/tasks/{taskId}/complete"].post as Record<string, any>).responses["200"].content["application/json"].schema;
+  assert.ok(complete.properties.providerStatus);
+  const evidenceParams = spec.paths["/tasks/{taskId}/evidence"].post.parameters as Array<Record<string, any>>;
+  const idempotency = evidenceParams.find((parameter) => parameter.name === "Idempotency-Key");
+  assert.ok(idempotency);
+  assert.equal(idempotency.required, false, "evidence accepts the idempotency key as a form field too");
+  const evidenceOp = spec.paths["/tasks/{taskId}/evidence"].post as Record<string, any>;
+  assert.equal(evidenceOp.requestBody.content["multipart/form-data"].schema.properties.idempotency_key.maxLength, 160);
+  assert.match(spec.info.description, /include_archived=true/);
+  assert.match(spec.info.description, /scope and feature checks can answer 403 before the\s+lookup/i);
 });
