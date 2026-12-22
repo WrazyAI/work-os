@@ -80,8 +80,16 @@ export const migration = () => readFile(new URL("../../supabase/migrations/0065_
  * writer, so the shared service fixture applies it with 0065. */
 export const provenanceMigration = () => readFile(new URL("../../supabase/migrations/0079_work_payroll_recap_provenance.sql", import.meta.url), "utf8");
 
-export async function fixture() {
+/** PGlite connects as a superuser, which skips every permission check. Pass
+ * `restrictedOwner` to install and run as a role with the deployed owner's
+ * attributes instead: no superuser, but createrole and bypassrls. */
+export async function fixture(options: { restrictedOwner?: boolean } = {}) {
   const db = new PGlite();
+  if (options.restrictedOwner) {
+    await db.exec(`create role work_os_app_owner createrole bypassrls;
+      alter schema public owner to work_os_app_owner;
+      set role work_os_app_owner;`);
+  }
   await db.exec(prerequisites);
   await db.exec(await migration());
   await db.exec(await provenanceMigration());

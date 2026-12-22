@@ -915,7 +915,7 @@ export function EodStructuredComposer({
             <div><dt>Completed</dt><dd>{composition.completed.length} {composition.completed.length === 1 ? "line" : "lines"}</dd></div>
             <div><dt>In progress</dt><dd>{composition.inProgress.length} {composition.inProgress.length === 1 ? "line" : "lines"}</dd></div>
             <div><dt>Next</dt><dd>{composition.next.length} {composition.next.length === 1 ? "line" : "lines"}</dd></div>
-            {evidenceCount > 0 ? <div><dt>Day record</dt><dd>{evidenceCount} recorded {evidenceCount === 1 ? "record" : "records"}</dd></div> : null}
+            {evidenceCount > 0 ? <div><dt>Day record</dt><dd>{evidenceCount} {evidenceCount === 1 ? "item" : "items"}</dd></div> : null}
             {loomUrl ? <div><dt>Loom</dt><dd>Attached</dd></div> : null}
           </dl>
           {summary.trim() && current ? <p className="eod-guided-confirm-summary">{summary}</p> : null}

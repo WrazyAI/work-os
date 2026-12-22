@@ -1,14 +1,43 @@
 // Run against a running Next server: node test/work-os-download-flow.browser.mjs
 // Set WORK_OS_SITE_URL for the same read/download-only checks after deployment.
 import assert from "node:assert/strict";
-import { mkdirSync, readFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { chromium, webkit } from "playwright";
 
-const base = process.env.WORK_OS_SITE_URL || "http://localhost:1451";
+const base = process.env.WORK_OS_SITE_URL || "http://work-os.localhost:1451";
 const evidence = process.env.WORK_OS_DOWNLOAD_EVIDENCE || "/tmp/opencode/download-warning-clarity";
 mkdirSync(evidence, { recursive: true });
 const engine = process.env.WORK_OS_BROWSER === "webkit" ? webkit : chromium;
-const browser = await engine.launch();
+
+function chromiumExecutable() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  const cache = path.join(process.env.HOME || "", ".cache", "ms-playwright");
+  if (!existsSync(cache)) return undefined;
+  const entries = readdirSync(cache);
+  for (const dir of entries.filter((name) => /^chromium-\d+$/.test(name)).sort().reverse()) {
+    const executable = path.join(cache, dir, "chrome-linux64", "chrome");
+    if (existsSync(executable)) return executable;
+  }
+  for (const dir of entries.filter((name) => /^chromium_headless_shell-\d+$/.test(name)).sort().reverse()) {
+    const executable = path.join(cache, dir, "chrome-headless-shell-linux64", "chrome-headless-shell");
+    if (existsSync(executable)) return executable;
+  }
+  return undefined;
+}
+
+async function launchBrowser() {
+  try {
+    return await engine.launch();
+  } catch (error) {
+    if (engine !== chromium) throw error;
+    const executablePath = chromiumExecutable();
+    if (!executablePath) throw error;
+    return await chromium.launch({ executablePath });
+  }
+}
+
+const browser = await launchBrowser();
 try {
   const cases = [
     ["windows", "macOS", "Windows NT 10.0; Win64; x64"],
@@ -24,7 +53,7 @@ try {
     const page = await context.newPage();
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
-    await page.goto(`${base}/work-os/downloads`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(`${base}/downloads`, { waitUntil: "domcontentloaded", timeout: 120000 });
     const logo = page.getByRole("link", { name: /^Work OS/ }).locator("img");
     await logo.waitFor({ timeout: 5000 });
     await logo.evaluate((image) => image.decode());
@@ -57,7 +86,7 @@ try {
     assert.equal(await toggle.getAttribute("aria-expanded"), "false", "outside click dismisses the dropdown");
     await toggle.click();
     const [alternateDownload] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), alternative.click()]);
-    await page.waitForURL(`**/work-os/downloads/thank-you/${platform === "windows" ? "macos" : "windows"}`);
+    await page.waitForURL(`**/downloads/thank-you/${platform === "windows" ? "macos" : "windows"}`);
     assert.match(alternateDownload.suggestedFilename(), platform === "windows" ? /\.dmg$/ : /\.exe$/);
     await page.getByRole("link", { name: "← All downloads", exact: true }).click();
     await primary.waitFor();
@@ -65,7 +94,7 @@ try {
 
     // Real attachment bytes, not a mocked response. The guide must open at start.
     const [download] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), primary.click()]);
-    await page.waitForURL(`**/work-os/downloads/thank-you/${platform}`);
+    await page.waitForURL(`**/downloads/thank-you/${platform}`);
     assert.match(download.suggestedFilename(), platform === "windows" ? /\.exe$/ : /\.dmg$/);
     assert.equal(await download.failure(), null);
     const downloadResponse = await page.request.get(`${base}/downloads/work-os/${platform}`);
@@ -100,7 +129,7 @@ try {
   }
   const fallback = await browser.newContext({ userAgent: "Unknown device" });
   const page = await fallback.newPage();
-  await page.goto(`${base}/work-os/downloads`);
+  await page.goto(`${base}/downloads`);
   await page.getByText("Windows selected. Choose the arrow for macOS.", { exact: false }).waitFor();
   await page.getByRole("link", { name: "Download for Windows", exact: true }).waitFor();
   assert.doesNotMatch(await page.locator("main").innerText(), /Linux|Coming later/i);

@@ -82,7 +82,7 @@ describe("submitted EOD review", () => {
 
   it("keeps the submitted day and snapshot if the workspace rolls into the next day", () => {
     const html = submittedPage({ queued: false, failedRefresh: false, rolledOver: true });
-    expect(html).toContain("Nov 4, 2026");
+    expect(html).toContain("Wednesday, November 4");
     expect(html).toContain("Filed handoff notes.");
     expect(html).not.toContain("Old draft.");
   });
@@ -112,7 +112,7 @@ describe("submitted EOD review", () => {
     }));
     expect(html).toContain("EOD submitted");
     expect(html).toContain("with your manager");
-    expect(html).toContain("Nov 4, 2026");
+    expect(html).toContain("Wednesday, November 4");
     expect(html).toContain("All EODs");
     expect(html).toContain("Return to today");
     expect(html).toContain('aria-label="End-of-day report"');
@@ -215,5 +215,10 @@ describe("submitted EOD review", () => {
     expect(waiting).toContain("From before you resubmitted");
     expect(waiting).toContain('aria-label="Earlier feedback"');
     expect(page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: "2026-11-05T09:00:00Z" })).toContain("Manager feedback");
+  });
+
+  it("states the report date once", () => {
+    const html = renderToStaticMarkup(createElement(EodSubmittedReport, { ...props, markdown: "Notes." }));
+    expect(html.match(/<time/g)).toHaveLength(1);
   });
 });

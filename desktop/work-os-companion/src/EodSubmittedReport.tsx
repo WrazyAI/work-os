@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { AlertCircle, Archive, ArrowLeft, ChevronDown, ChevronRight, FileText, MessageSquareText } from "lucide-react";
-import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsLetterDate } from "./dateFormat";
+import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
 import { CheckedMoment } from "./CheckedMoment";
 import { EodLetterReadingView } from "./EodLetterReadingView";
 import { EodLetterStamp } from "./EodLetterArt";
@@ -76,7 +76,6 @@ export function EodSubmittedReport({
           <h2 id="eod-submitted-heading" ref={heading} tabIndex={-1}>{status === "approved" ? "EOD approved" : "EOD submitted"}</h2>
           <p>{status === "approved" ? "Your report is approved by your manager." : "Your report is with your manager."}</p>
         </div>
-        <p className="eod-letter-reading-date"><time dateTime={date}>{formatWorkOsFullDate(date)}</time></p>
       </section>
 
       {managerNotes ? <aside className={`eod-letter-feedback${status === "approved" ? " is-approved" : ""}`} aria-label={feedbackTitle}>
@@ -94,13 +93,23 @@ export function EodSubmittedReport({
           report={structuredReport}
           variant="employee"
           fullRecord={content ? <details className="eod-letter-reading-fullrecord">
-            <summary><Archive size={16} aria-hidden /> Full recorded day <ChevronDown size={14} className="eod-letter-reading-chevron" aria-hidden /></summary>
-            <div><EodReportDocument markdown={content} /></div>
+            <summary>
+              <span className="eod-report-index-mark" aria-hidden><Archive size={15} /></span>
+              <span className="eod-report-index-title">Full recorded day</span>
+              <ChevronDown size={15} className="eod-report-chevron" aria-hidden />
+            </summary>
+            <div><EodReportDocument markdown={content} alreadyShown={[
+              structuredReport.summary, ...structuredReport.completed, ...structuredReport.inProgress, ...structuredReport.next,
+            ]} /></div>
           </details> : null}
         /> : content ? hasParsedDocument ? <>
           <EodReportDocument markdown={content} collapseEvidence />
           <details className="eod-letter-reading-fullrecord">
-            <summary><FileText size={16} aria-hidden /> Report text <ChevronDown size={14} className="eod-letter-reading-chevron" aria-hidden /></summary>
+            <summary>
+              <span className="eod-report-index-mark" aria-hidden><FileText size={15} /></span>
+              <span className="eod-report-index-title">Report text</span>
+              <ChevronDown size={15} className="eod-report-chevron" aria-hidden />
+            </summary>
             <div className="eod-letter-reading-text">{content}</div>
           </details>
         </> : <article className="eod-letter-reading-text" aria-label="End-of-day report">{content}</article> : <p className="eod-letter-reading-unavailable">The submitted report’s text is not available in this view.</p>}

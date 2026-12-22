@@ -378,7 +378,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage")) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper")) return;
     seedAdminFixtures(queryClient, state, directory);
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });

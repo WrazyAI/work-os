@@ -14,11 +14,13 @@ export function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ platform: string }> }): Promise<Metadata> {
-  const guide = downloadGuide((await params).platform);
+  const platform = (await params).platform;
+  const guide = downloadGuide(platform);
   if (!guide) return { title: "Install guide not found" };
   return {
     title: `Install Work OS for ${guide.label}`,
     description: `Important security warnings and installation steps for the Work OS ${guide.label} companion.`,
+    alternates: { canonical: `/downloads/thank-you/${guide.platform}` },
     robots: { index: false, follow: false },
   };
 }
@@ -29,9 +31,9 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
 
   return (
     <>
-      <SiteHeader current="/work-os/downloads" />
+      <SiteHeader current="/downloads" />
       <main id="main" className={styles.main}>
-        <p className={styles.back}><Link href="/work-os/downloads">← All downloads</Link></p>
+        <p className={styles.back}><Link href="/downloads">← All downloads</Link></p>
         <header className={styles.hero}>
           <h1>Thanks for downloading.</h1>
           <p>Installing on {guide.label}. No file yet? <ChannelDownloadAgainLink platform={guide.platform} defaultHref={downloadHref(guide.platform)} /></p>
@@ -83,7 +85,7 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
             <article key={prompt.title}><h3>{prompt.title}</h3><p>{prompt.body}</p></article>
           ))}</div>
         </details>
-        <p className={styles.after}>Ready to connect? <Link href="/work-os/tutorials/getting-set-up">Watch the setup guide</Link></p>
+        <p className={styles.after}>Ready to connect? <Link href="/tutorials/getting-set-up">Watch the setup guide</Link></p>
       </main>
       <SiteFooter />
     </>

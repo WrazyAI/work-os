@@ -91,8 +91,8 @@ export function downloadGuide(platform: string, channel: DownloadChannel = "stab
 
 export function downloadGuidePath(platform: DownloadGuidePlatform, channel: DownloadChannel = "stable"): string {
   return channel === "nightly"
-    ? `/work-os/downloads/thank-you/${platform}?channel=nightly`
-    : `/work-os/downloads/thank-you/${platform}`;
+    ? `/downloads/thank-you/${platform}?channel=nightly`
+    : `/downloads/thank-you/${platform}`;
 }
 
 export function downloadHref(platform: DownloadGuidePlatform, channel: DownloadChannel = "stable"): string {

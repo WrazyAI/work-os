@@ -17,7 +17,9 @@ function summaryOwner(report: EodStructuredReport): string {
       : "Assembled from your entries";
   }
   if (report.summarySource === "otto") return "Otto · written from your entries and recorded activity";
-  return "Summary from your report";
+  // Clearing the author and re-signing the entries is what an employee's own
+  // edit does. Older and imported summaries carry no signature.
+  return report.summarySignature ? "Written by you" : "Summary from your report";
 }
 
 function formatAt(value: string | null): string | null {
@@ -79,7 +81,7 @@ export function EodLetterReadingView({
 }) {
   const id = useId().replace(/:/g, "");
   const owner = summaryOwner(report);
-  const ownerText = variant === "admin" ? owner.replace("your entries", "the employee's entries").replace("your report", "the employee's report") : owner;
+  const ownerText = variant === "admin" ? owner.replace("your entries", "the employee's entries").replace("your report", "the employee's report").replace("by you", "by the employee") : owner;
   const completed = report.completed;
   const progress = report.inProgress;
   const next = report.next;

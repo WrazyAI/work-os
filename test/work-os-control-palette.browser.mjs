@@ -1,11 +1,39 @@
 import assert from "node:assert/strict";
-import { mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync } from "node:fs";
+import path from "node:path";
 import { chromium } from "playwright";
 
-const base = process.env.WORK_OS_SITE_URL || "http://localhost:1453";
+const base = process.env.WORK_OS_SITE_URL || "http://work-os.localhost:1453";
 const evidence = process.env.WORK_OS_PALETTE_EVIDENCE || "/tmp/opencode/green-controls";
 mkdirSync(evidence, { recursive: true });
-const browser = await chromium.launch();
+
+function chromiumExecutable() {
+  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE;
+  const cache = path.join(process.env.HOME || "", ".cache", "ms-playwright");
+  if (!existsSync(cache)) return undefined;
+  const entries = readdirSync(cache);
+  for (const dir of entries.filter((name) => /^chromium-\d+$/.test(name)).sort().reverse()) {
+    const executable = path.join(cache, dir, "chrome-linux64", "chrome");
+    if (existsSync(executable)) return executable;
+  }
+  for (const dir of entries.filter((name) => /^chromium_headless_shell-\d+$/.test(name)).sort().reverse()) {
+    const executable = path.join(cache, dir, "chrome-headless-shell-linux64", "chrome-headless-shell");
+    if (existsSync(executable)) return executable;
+  }
+  return undefined;
+}
+
+async function launchChromium() {
+  try {
+    return await chromium.launch();
+  } catch (error) {
+    const executablePath = chromiumExecutable();
+    if (!executablePath) throw error;
+    return chromium.launch({ executablePath });
+  }
+}
+
+const browser = await launchChromium();
 async function colors(locator) {
   return locator.evaluate((node) => {
     const style = getComputedStyle(node);
@@ -21,7 +49,7 @@ try {
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     page.setDefaultNavigationTimeout(120000);
-    await page.goto(`${base}/work-os/downloads`, { waitUntil: "domcontentloaded", timeout: 120000 });
+    await page.goto(`${base}/downloads`, { waitUntil: "domcontentloaded", timeout: 120000 });
     const download = page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first();
     await download.waitFor();
     const normal = await colors(download);
@@ -36,8 +64,8 @@ try {
     await download.focus();
     assert.equal(await download.evaluate((node) => getComputedStyle(node).outlineColor), "rgb(74, 125, 34)");
     await page.screenshot({ path: `${evidence}/downloads-${width}.png`, fullPage: true });
-    await page.goto(`${base}/work-os/tutorials`);
-    const plays = page.locator('main a[href^="/work-os/tutorials/"] span[aria-hidden="true"]').filter({ hasText: "▶" });
+    await page.goto(`${base}/tutorials`);
+    const plays = page.locator('main a[href^="/tutorials/"] span[aria-hidden="true"]').filter({ hasText: "▶" });
     assert.equal(await plays.count(), 11, "every published lesson has a play icon");
     for (const play of await plays.all()) {
       const tutorial = await colors(play);
@@ -45,22 +73,21 @@ try {
       assert.equal(tutorial.foreground, "rgb(34, 44, 38)");
       assert.ok(tutorial.contrast >= 4.5);
     }
-    const lesson = page.locator('main a[href="/work-os/tutorials/eod-draft"]');
+    const lesson = page.locator('main a[href="/tutorials/eod-draft"]');
     await lesson.focus();
     assert.equal(await lesson.evaluate((node) => getComputedStyle(node).outlineColor), "rgb(74, 125, 34)");
     assert.equal(await page.locator('nav a[aria-current="page"]').evaluate((node) => getComputedStyle(node).color), "rgb(74, 125, 34)", "selected nav uses readable green rather than purple");
     await page.screenshot({ path: `${evidence}/tutorials-${width}.png`, fullPage: true });
     await lesson.press("Enter");
-    await page.waitForURL("**/work-os/tutorials/eod-draft");
+    await page.waitForURL("**/tutorials/eod-draft");
     assert.equal(await page.locator("video").count(), 1, "green tutorial links still open the existing film player");
     assert.equal(await page.locator("video").getAttribute("autoplay"), null);
-    await page.goto(`${base}/work-os/downloads/thank-you/windows`);
+    await page.goto(`${base}/downloads/thank-you/windows`);
     const warning = page.getByRole("region", { name: "Read this before installing" });
     assert.equal(await warning.evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(255, 241, 239)", "security warnings stay red");
-    await page.goto(`${base}/work-os`);
-    assert.equal(await page.locator("[data-landing]").evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(39, 35, 49)", "the purple landing background is preserved");
-    await page.getByRole("button", { name: "Play companion celebration" }).focus();
-    assert.equal(await page.getByRole("button", { name: "Play companion celebration" }).evaluate((node) => getComputedStyle(node).outlineColor), "rgb(74, 125, 34)", "mascot focus is green rather than purple");
+    await page.goto(`${base}/`);
+    assert.equal(await page.locator("[data-landing]").evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(243, 241, 233)", "the Daylight landing uses warm stationery");
+    assert.equal(await page.locator("#top a[href=\"/downloads\"]").count(), 1, "the landing download action points at the clean downloads route");
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
     await page.close();
   }
