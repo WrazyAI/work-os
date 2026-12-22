@@ -1,14 +1,15 @@
 import { useEffect, useLayoutEffect, useState, type ReactNode } from "react";
-import { PaperTrail } from "./PaperTrail";
+import { PaperTrail, type TrailDeck } from "./PaperTrail";
 import type { BootSurface } from "./bootSurface";
 import { revealSplashWindow } from "./bootReveal";
 import { scheduleStartupFrame } from "./bootTrace";
 
-/** Exact stage copy for the two loading phases; the apostrophe is U+2019
+/** Exact stage copy for the loading phases; the apostrophe is U+2019
  * exactly as the boot screen has always used. */
 export const BOOT_STAGE_COPY = {
   vault_loading: "Opening this device’s saved session",
   data_loading: "Reading your schedule and workday",
+  admin_loading: "Opening your team’s workspace",
 } as const;
 
 type Stage = keyof typeof BOOT_STAGE_COPY;
@@ -26,13 +27,20 @@ export function BootOverlay({
   surface,
   children,
 }: {
-  surface: Exclude<BootSurface, "vault_failed">;
+  /** `admin_loading`: administration is chosen and its code is still arriving. */
+  surface: Exclude<BootSurface, "vault_failed"> | "admin_loading";
   children?: ReactNode;
 }) {
-  const loading = surface === "vault_loading" || surface === "data_loading";
+  const loading = surface === "vault_loading" || surface === "data_loading" || surface === "admin_loading";
   const current = loading ? surface : null;
   const [stage, setStage] = useState<Stage | null>(current);
-  if (current && current !== stage) setStage(current);
+  // A launch into administration keeps the launch cards it opened with; a
+  // switch from the employee workspace deals administration's own.
+  const [deck, setDeck] = useState<TrailDeck>(current === "admin_loading" ? "admin" : "launch");
+  if (current && current !== stage) {
+    if (!stage || current !== "admin_loading") setDeck(current === "admin_loading" ? "admin" : "launch");
+    setStage(current);
+  }
   const ready = !loading && stage !== null;
   const [painted, setPainted] = useState(false);
   if (loading && painted) setPainted(false);
@@ -80,6 +88,7 @@ export function BootOverlay({
       {stage && (
         <PaperTrail
           stage={BOOT_STAGE_COPY[stage]}
+          deck={deck}
           ready={ready}
           exiting={exiting}
           onFinish={() => setStage(null)}

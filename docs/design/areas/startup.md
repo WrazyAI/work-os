@@ -58,6 +58,17 @@ wait for the entrance to finish, and never add a minimum hold. Reduced motion ke
 uses a 150ms fade. Cleanup timers start the lift and remove a stale overlay if
 the webview misses a frame or the animation event. They never gate the workspace.
 
+### Opening administration
+
+Switching from the employee workspace uses the same screen with administration's
+own deck: Payroll, Insights and People, titled Administration. It sits below the
+title bar and under pop-up messages, because the window is already in use. It
+appears only while administration's code is loading, and leaves through the same
+lift. Administrators' code is fetched ahead once their workspace is ready, so
+most switches go straight across. A launch that opens into administration keeps
+the launch cards and changes only the stage line. Never put a Suspense fallback
+here: React holds one on screen after the code has arrived.
+
 ### When the window appears
 
 The main window starts hidden because Windows caches its taskbar icon on first

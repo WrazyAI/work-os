@@ -21,6 +21,17 @@ describe("boot handoff overlay", () => {
     expect(markup).toContain(BOOT_STAGE_COPY.vault_loading);
   });
 
+  // A workspace switch deals administration's own cards and leaves the title bar up.
+  it("opening administration renders its own deck under the title bar", () => {
+    const markup = renderToStaticMarkup(createElement(BootOverlay, { surface: "admin_loading" }, createElement("div", { id: "content" })));
+    expect(markup).toContain('class="trail-screen trail-admin"');
+    expect(markup).not.toContain("boot-overlay");
+    expect(markup).toContain("<h1>Administration</h1>");
+    for (const card of ["People", "Payroll", "Insights"]) expect(markup).toContain(card);
+    expect(markup).toContain(BOOT_STAGE_COPY.admin_loading);
+    expect(markup).not.toContain('id="content"');
+  });
+
   // Content on first render (no prior loading — e.g. the admin fixture): children only.
   it("content-first renders children with no exit machinery", () => {
     const markup = renderToStaticMarkup(createElement(BootOverlay, { surface: "workspace" }, createElement("div", { id: "content" })));

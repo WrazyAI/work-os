@@ -90,7 +90,6 @@ import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppear
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
-const AdminWorkspace = lazy(() => import("./admin/AdminWorkspace"));
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
 const PersonalInsights = lazy(() => import("./InsightsView").then((module) => ({ default: module.PersonalInsights })));
@@ -99,6 +98,7 @@ const EvidenceView = lazy(() => import("./app/views/EvidenceView").then((module)
 import type { AdminNotifications } from "./admin/AdminWorkspace";
 import { emptyAdminNotificationOverview } from "./admin/adminNotificationModel";
 import { bootSurface } from "./bootSurface";
+import { AdminWorkspace, loadAdminWorkspace, useAdminWorkspaceReady } from "./adminWorkspaceCode";
 import { seedAdminFixtures, seedAdminShellNotifications } from "./admin/adminFixtures";
 import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdminOverview, fetchSession, normalizeAdminConcernSummary, normalizeAdminOverview, todayIso } from "./admin/data";
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
@@ -856,6 +856,7 @@ export default function App() {
       : undefined,
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
+  const adminWorkspaceReady = useAdminWorkspaceReady(landing === "admin");
   const employeeWorkspaceBranch = landing === "workspace";
   // Paper Trail Tasks applies only while the employee Tasks workspace, or the
   // Evidence page that opens the same task drawer and file preview, is on
@@ -5839,12 +5840,14 @@ export default function App() {
   // Warm the on-demand views once the workspace is up, so the first switch to
   // Insights, Review, or Evidence does not wait on a chunk load.
   const workspaceReady = bootPhase === "boot:workspace_ready";
+  const canAdminister = workSessionQuery.data?.role === "admin";
   useEffect(() => {
     if (!workspaceReady) return;
     const warm = () => {
       void import("./InsightsView");
       void import("./app/views/EodReviewView");
       void import("./app/views/EvidenceView");
+      if (canAdminister) void loadAdminWorkspace().catch(() => undefined);
     };
     if (typeof window.requestIdleCallback === "function") {
       const handle = window.requestIdleCallback(warm, { timeout: 5_000 });
@@ -5852,7 +5855,7 @@ export default function App() {
     }
     const timer = window.setTimeout(warm, 1_500);
     return () => window.clearTimeout(timer);
-  }, [workspaceReady]);
+  }, [workspaceReady, canAdminister]);
 
   // Prove this window is alive so the host can tell a running instance from a
   // leftover process that died without exiting, which would otherwise swallow
@@ -6177,7 +6180,7 @@ export default function App() {
     // retained server conversation instead of discarding it.
     const resumeAdminOtto = () => openAdminOttoSurface();
     return <>
-      <Suspense fallback={<main className="loading" role="status"><p>Loading administration…</p></main>}><AdminWorkspace
+      <Suspense fallback={null}><AdminWorkspace
         session={workSessionQuery.data}
         notifications={personalNotificationReadsEnabled ? adminNotifications : null}
         concernSummary={workSessionQuery.data?.role === "admin" ? adminConcernSummaryQuery.data ?? null : null}
@@ -6829,7 +6832,7 @@ export default function App() {
     if (isTauri()) helpItems.push({ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() });
     menuGroups.push({ label: "Help", items: helpItems });
   }
-  return frameWindow(<BootOverlay surface={landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
+  return frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
 }
 
 /** Attendance acknowledgements share one decision card: the change being
