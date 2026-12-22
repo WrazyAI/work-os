@@ -61,7 +61,7 @@ async function openLanding(context) {
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(message.text());
   });
-  await page.goto(`${base}/work-os`, { waitUntil: "domcontentloaded", timeout: 120000 });
+  await page.goto(`${base}/`, { waitUntil: "domcontentloaded", timeout: 120000 });
   await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor({ timeout: 20000 });
   if (motion) await page.waitForFunction(() => document.querySelector("[data-landing]")?.getAttribute("data-motion-entered") === "true", null, { timeout: 15000 });
   await page.evaluate(async () => { await document.fonts.ready; });
@@ -307,7 +307,7 @@ try {
   {
     const context = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 1366, height: 768 } });
     const page = await context.newPage();
-    await page.goto(`${base}/work-os`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${base}/`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
     await page.locator("#top a[href='/downloads']").waitFor();
     assert.ok(await page.getByRole("button", { name: "Morning", exact: true }).isVisible());
@@ -321,13 +321,13 @@ try {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 } });
     const page = await context.newPage();
     let blockedMotion = 0;
-    const motionChunk = landingMotionChunk();
+    const motionChunk = process.env.WORK_OS_LANDING_MOTION_CHUNK || landingMotionChunk();
     const motionRoute = motionChunk ? `**/static/chunks/${motionChunk}` : "**/*landing-motion*";
     await page.route(motionRoute, (route) => { blockedMotion += 1; return route.abort(); });
     await page.route("**/studio-otto.svg", (route) => route.request().resourceType() === "fetch"
       ? route.fulfill({ status: 503, body: "unavailable" })
       : route.continue());
-    await page.goto(`${base}/work-os`, { waitUntil: "domcontentloaded" });
+    await page.goto(`${base}/`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("[data-landing]")?.getAttribute("data-motion-entered") === "true");
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
     await page.locator("#top a[href='/downloads']").waitFor();

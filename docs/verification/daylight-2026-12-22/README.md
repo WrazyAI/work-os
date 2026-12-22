@@ -50,17 +50,52 @@ Saved in this folder:
 
 ## Checks run and results
 
-- `node --import tsx --test test/work-os-daylight.test.mts test/work-os-welcome-page.test.mts test/work-os-landing-routes.test.mts test/landing-public-routes.test.mts test/work-os-social-preview.test.mts test/work-os-companion-site.test.mts test/work-os-test-discovery.test.mjs` — **passed** (36/36; helper behavior, punctuation, landing contracts, route boundaries, font/public route test, social preview, companion identity hash).
-- `npm run work-os:test:site` — **74/74 passed** (final commit, including review fixes).
+### Initial Daylight implementation
+
+- Focused contract suite — **36/36 passed** (helper behavior, punctuation, landing contracts, route boundaries, font/public route test, social preview, companion identity hash).
+- `npm run work-os:test:site` — **74/74 passed**.
 - `npm run work-os:typecheck` — **passed** (exit 0).
-- `npx eslint <changed TS/TSX/MJS files>` — **passed** (0 errors, 0 warnings).
-- `./node_modules/.bin/next build --webpack` — **passed** (exit 0; `/work-os` static; 51 static pages generated; final metadata route emits `/work-os/opengraph-image` and returns 200 `image/png`, 75,928 bytes). Note: this worktree uses a symlinked `node_modules` outside the repo root so Next/Turbopack cannot resolve the package tree (`Could not find the Next.js package`); webpack fallback is the known pre-existing worktree limitation documented in the 2026-12-21 Paper Trail verification notes. To complete the webpack fallback's TypeScript pass, the existing broken `node_modules/@anomaly` symlink target `/tmp/opencode/tear-install` was restored with `@anomaly/tear@0.3.0` outside the repository; no project dependency files changed.
-- `WORK_OS_SITE_URL=http://localhost:5370 node test/work-os-daylight.browser.mjs` — **passed** against the production server: 8 viewport classes (320×740 through 1920×1080) with no horizontal overflow or browser errors; 1366×768 and 1366×650 first-viewport fit; one `h1`; self-hosted Instrument Serif loaded; skip-link contrast ≥4.5; Morning/Afternoon/Evening + scrubber keyboard; Otto celebrate, pause/resume, reduced motion, static fallback; task → recap confirm/amend → report summary/preview/Escape focus restore/reset consistency; tour chapter buttons, Arrow keys, enlarge dialog/Escape focus restore; tutorial video no autoplay, `preload="none"`, captions, chapter announcement, lesson switch and destinations; no-JS content; missing motion chunk/fallback art; downloads/tutorials sibling routes remain light with existing playback/download contracts.
-- Full `npm run work-os:test` — **passed** on the implementation commit (1876 passed, 16 skipped, 0 failed; 1892 total, 12m38s). After the CodeRabbit review fixes, the focused 36 tests, 74-test site suite, typecheck, ESLint, production build and full production browser suite were rerun and passed.
+- `./node_modules/.bin/next build --webpack` — **passed** (exit 0). This worktree uses a symlinked `node_modules` outside the repository, so Turbopack cannot resolve the package tree; webpack is the known worktree fallback. The broken `node_modules/@anomaly` symlink target `/tmp/opencode/tear-install` was restored with `@anomaly/tear@0.3.0` outside the repository; no dependency files changed.
+- `WORK_OS_SITE_URL=http://localhost:5370 node test/work-os-daylight.browser.mjs` — **passed**: 8 viewport classes (320×740 through 1920×1080) with no horizontal overflow or browser errors; 1366×768 and 1366×650 first-viewport fit; one `h1`; self-hosted Instrument Serif loaded; skip-link contrast ≥4.5; Morning/Afternoon/Evening + scrubber keyboard; Otto celebrate, pause/resume, reduced motion, static fallback; task → recap confirm/amend → report summary/preview/Escape focus restore/reset consistency; tour chapter buttons, Arrow keys, enlarge dialog/Escape focus restore; tutorial video no autoplay, `preload="none"`, captions, chapter announcement, lesson switch and destinations; no-JS content; missing motion chunk/fallback art; downloads/tutorials sibling routes remain light.
+- Full `npm run work-os:test` — **passed** (1876 passed, 16 skipped, 0 failed; 1892 total).
+
+### Public subdomain move (`3050ff48`)
+
+- Focused route/onboarding/social/doc tests — **48/48 passed** (`work-os-landing-routes`, `landing-public-routes`, `work-os-welcome-routes`, `work-os-social-preview`, `work-os-download-guides`, `work-os-welcome-page`, `work-os-onboarding-web`, `work-os-daylight`, `work-os-companion-site`).
+- `npm run work-os:test:site` — **75/75 passed**.
+- `npm run work-os:typecheck` — **passed** (exit 0).
+- ESLint on changed source/test files — **0 errors**; 2 pre-existing warnings in `TutorialLibrary.tsx` (`no-img-element`, `role-supports-aria-props`) remain from the earlier Daylight commit.
+- `./node_modules/.bin/next build --webpack` — **passed** (exit 0); public host preview returned 200 for `/`, `/downloads`, `/tutorials`, `/tutorials/eod-draft`, `/downloads/thank-you/windows` and `/opengraph-image` (`image/png`); legacy paths on the public host 308 to clean paths; workspace/auth/API paths on the public host 308 to `https://app.wrazyhq.com`; legacy app-host public paths 308 to the public subdomain; app-host `/work-os/workspace` still redirects to `/login`; unknown/adjacent public-host paths 404. Rendered metadata on `/` uses canonical/OG URL `https://work-os.wrazyhq.com` and `/opengraph-image`.
+- Browser checks against the local production server via `http://work-os.localhost:5370`:
+  - `WORK_OS_SITE_URL=http://work-os.localhost:5370 node test/work-os-daylight.browser.mjs` — **passed**, including client-side navigation through the host rewrite from `/` to `/tutorials` and `/downloads`.
+  - `WORK_OS_SITE_URL=http://work-os.localhost:5370 node test/work-os-control-palette.browser.mjs` — **passed** on desktop and mobile (pale-green download/tutorial controls, focus/hover, light sibling routes, red install warning, Daylight landing).
+  - Local installer bytes are not configured in this checkout (`/downloads/work-os/windows` returned 503 locally), so the real download-flow browser check is run against production after deployment.
+- Full `npm run work-os:test` — **passed** on commit `3050ff48` (1876 passed, 16 skipped, 0 failed; 1892 total; 24m29s under heavy concurrent host load).
+- Agent OS convergence (PR #143):
+  - Focused suites — **73/73 passed** across route boundary, welcome, social preview, onboarding, companion site, Agent OS surface, global activity, global SEO activity and Agent API docs checks.
+  - `npm run work-os:typecheck` — **passed**.
+  - Agent OS local production build (`next build --webpack`) — **passed**. The build lists `/work-os/opengraph-image` as a routed metadata endpoint and the host-aware proxy is present.
+  - Agent OS local production preview (port 5371, `BETTER_AUTH_SECRET` dummy env for local boot): public host returned 200 for `/`, `/downloads`, `/tutorials`, `/tutorials/eod-draft`, `/downloads/thank-you/windows` and `/opengraph-image`; app host returned 200 for the Trail landing at `/` and `/login`; legacy app-host public routes returned 308 to `https://work-os.wrazyhq.com`; app-host `/work-os/workspace` returned 307 to `/login`; public-host workspace returned 308 to the app origin; canonical/OG metadata resolved to `https://work-os.wrazyhq.com`.
+  - Browser checks against the Agent OS preview: `WORK_OS_SITE_URL=http://work-os.localhost:5371 node test/work-os-daylight.browser.mjs` — **passed** with no browser console errors; the Agent OS platform shell renders no `data-shell-frame` chrome on public pages; `node test/work-os-control-palette.browser.mjs` — **passed** desktop/mobile.
+  - Integration fix found by the preview: Agent OS root layout wraps the site in `Shell`, `ActivityCenterProvider` and `GlobalTour`; clean public routes were not recognized as public, causing cross-origin `/api/auth/get-session` fetches (CORS console errors) and console chrome on downloads/tutorials. Root layout now detects the public host (`src/lib/work-os-public-host.ts`) and passes `publicSiteHost` to those three components, which skip the auth probe, activity polling, floating controls and tour, and render bare.
+  - Full Agent OS Work OS suite — **passed**: migration 4/4; main suite **1113 passed, 0 failed** (145s). Agent OS CI `verify` also passed (lint, typecheck, shared-package check, vault Rust tests, work-os:test).
+  - Browser test cleanup: the Daylight browser suite now explicitly uses clean `/`, `/downloads`, `/tutorials` routes (no legacy redirect hops) and accepts `WORK_OS_LANDING_MOTION_CHUNK` for deployed-build failure probing.
+
+### Production deployment and verification (2026-12-22)
+
+- **Merge and deploy:** merged Agent OS PR #143 (`2f4969c7b`) into `main`; VPS preflight passed and `npm run redeploy` completed atomically. Web and cloudflared services are active. The production build initially hit stale `.next/types` from the previous build that still referenced the removed `(site)/opengraph-image/route.tsx`; removed the generated `.next/types` and root `tsconfig.tsbuildinfo` (non-runtime type files; live `.next` untouched) and the redeploy succeeded. This is a known follow-up for route deletions on the VPS checkout.
+- **Routing infrastructure:** backed up `/home/dev/.cloudflared/config.yml` (`config.yml.bak-2026-12-22`), added the `work-os.wrazyhq.com` ingress rule to `http://localhost:3000` with explicit `originRequest.httpHostHeader: work-os.wrazyhq.com`, restarted cloudflared, and created the proxied CNAME for `work-os.wrazyhq.com` to tunnel `wrazyos` (`fbe97030-51db-4f15-b8e3-db7b208c3178`) in the `wrazyhq.com` zone. Removed the erroneous `work-os.wrazyhq.com.wrazyos.com` record that cloudflared initially added because its login token is scoped to `wrazyos.com`.
+- **Live HTTPS checks (Cloudflare edge 104.21.49.107 / 172.67.189.192; TLS verified):**
+  - Public clean routes returned 200: `/`, `/downloads`, `/tutorials`, `/tutorials/eod-draft`, `/downloads/thank-you/windows`, `/downloads/thank-you/macos`, `/opengraph-image` (`image/png`, 75,455 bytes), `/downloads/work-os/windows/checksums` (`text/plain`, 958 bytes), `/site/work-os/daylight/my-day.webp`, `/fonts/InstrumentSerif-Italic.woff2`, `/fonts/InterVariable.woff2`.
+  - Public-host legacy/trailing paths (`/work-os`, `/work-os/downloads`, `?channel=nightly`, `/work-os/tutorials/eod-draft`, `/work-os/welcome/downloads`, `/downloads/`, `/tutorials/`) returned 308 to clean public URLs with query preserved.
+  - Public-host protected/platform paths (`/work-os/workspace`, `/work-os/today`, `/login`, `/api/work-os/me/day`, `/privacy`, `/terms`) returned 308 to `https://app.wrazyhq.com`; unknown/adjacent paths (`/unknown-path`, `/tutorials/eod-draft/private`) returned 404.
+  - App-host legacy public paths (`/work-os`, `/work-os/downloads?channel=nightly`, `/work-os/tutorials/eod-draft`, `/work-os/welcome/downloads`, `/work-os/opengraph-image`) returned 308 to the matching public subdomain URLs; the `app.wrazyos.com` alias did too. App-host protected routes still returned 307 to `/login?redirect=...`; app root (Trail landing, title `Wrazy HQ — Give work a trail.`) and `/login` returned 200. Public root title is `Work OS by Wrazy — A day with Otto · Wrazy HQ`.
+  - Public canonical/OG metadata verified: `https://work-os.wrazyhq.com`, `https://work-os.wrazyhq.com/opengraph-image`; downloads canonical/OG verified at `https://work-os.wrazyhq.com/downloads`.
+- **Live browser checks:** Daylight production browser suite passed against `https://work-os.wrazyhq.com` (using the production motion chunk `86127.9d0ca2de37598ccb.js` for the blocked-motion failure probe) and the control-palette browser suite passed desktop/mobile. On the production VPS, the real download-flow script passed the Windows and macOS detected-download, dropdown keyboard, real installer download, checksum match, warning-first guide and responsive cases; its final unknown-device fallback assertion was inapplicable because Chromium exposed `navigator.userAgentData.platform = "Windows"` even with the overridden test user agent (server HTML still carries the unknown-device fallback message, verified via curl).
 
 ## CodeRabbit review
 
-One `coderabbit review --agent --base-commit 3e6b62fb` pass completed with 5 findings, all addressed in the follow-up commit:
+One `coderabbit review --agent --base-commit 3e6b62fb` pass completed on the initial Daylight branch with 5 findings, all addressed in the follow-up commit:
 
 - **Reset celebration:** `DaylightOtto` now celebrates only when `celebrateSignal` increases; a sample-day reset 3→0 returns Otto to idle. Added a browser assertion that both demo Otto instances remain idle after reset (verified RED on the previous build, then GREEN on the fixed build).
 - **Motion toggle semantics:** removed `aria-pressed` from the changing-label button ("Pause motion" / "Resume motion" / disabled "Reduced motion is on") so the accessible name and action are unambiguous; static test updated.
@@ -68,15 +103,19 @@ One `coderabbit review --agent --base-commit 3e6b62fb` pass completed with 5 fin
 - **Summary punctuation:** `buildReportSummary` now adds terminal punctuation to employee context without doubling existing punctuation; added unit coverage.
 - **Film micro-type:** raised the film stamp, chapter number/time and lesson metadata floor to 11px on desktop and mobile; narrow-screen override removed.
 
+A second `coderabbit review --agent --base-commit e04e96eb` pass completed for the public subdomain move with one question-level finding:
+
+- **Root-relative links on each supported host:** verified no change needed. The landing is only served on the public Work OS hosts (`work-os.wrazyhq.com` and local `work-os.localhost`), where `src/proxy.ts` rewrites `/downloads`, `/tutorials` and lesson/download paths to the site route group. The app hosts (`app.wrazyhq.com`, `app.wrazyos.com`) permanently redirect `/work-os` to the public host, so the public landing never renders there with unresolved relative links. Unrecognized hosts such as plain `localhost` are dev-only and documented to use `work-os.localhost` for public-site preview.
+
 ## Service availability
 
-- **CodeRabbit:** review completed on commit `029ea873` (free plan); all valid findings fixed above.
+- **CodeRabbit:** initial Daylight pass completed on commit `029ea873`; public-subdomain pass completed on `e04e96eb` (after retrying through the free-plan rate-limit window). All valid findings addressed.
 - **TestSprite:** unavailable — `testsprite auth status` returns `API key is invalid or revoked` for the configured key (`requestId: cli_ce04a354-7c5a-4097-a270-d6f658d22f4d`); no setup or credential rotation attempted.
 
 ## Limitations / not done by design
 
-- No merge, deployment, release publication, version bump, or production infrastructure change.
-- `/privacy` and `/terms` platform pages are not present as local routes in this Work OS checkout (they are served by the deployed platform shell; live URLs return 200); landing links preserve the exact destinations. `/work-os/workspace` stays behind the authoritative session gate.
+- No release publication, companion version bump, database migration, or desktop change.
+- `/privacy` and `/terms` platform pages are served by the deployed platform shell on `app.wrazyhq.com`; landing links preserve those destinations. `/work-os/workspace` stays behind the authoritative session gate.
 - Root Turbopack build remains blocked by the symlinked worktree package tree; webpack fallback succeeded as documented above.
-- Tutorial videos and download endpoints were exercised in the browser and sibling-page tests; actual installer downloads were not fetched during landing verification.
-- No live employee account, workspace data, or database was modified.
+- The download-flow script's synthetic unknown-device fallback assertion is browser-environment-dependent (Chromium exposes Windows in `userAgentData` despite a custom user agent); production server HTML and curl verification confirm the fallback copy, and the real Windows/macOS download cases passed.
+- No live employee account, workspace data, or database was modified during verification.
