@@ -58,7 +58,7 @@
 .rp[data-design="1"] .rp-rail {--sheet:#1d1f1b;--ink:#faf9ed;--muted-rail:#c7cabf;--rule:#fcfff127;border:0}
 .rp[data-design="1"] .rp-brand img {outline:1px solid #ffffff50}
 .rp[data-design="1"] .rp-rail .rp-chat {background:var(--rp-lime);color:var(--rp-dark)}
-.rp[data-design="1"] .rp-rail .rp-item[aria-current],.rp[data-design="1"] .rp-rail .rp-item[aria-current]:hover:not(:disabled) {background:#41433d;color:var(--rp-lime);box-shadow:inset 3px 0 var(--rp-lime)}
+.rp[data-design="1"] .rp-rail .rp-item[aria-current],.rp[data-design="1"] .rp-rail .rp-item[aria-current]:hover:not(:disabled) {background:#41433d;color:var(--rp-lime)}
 .rp[data-design="1"] .rp-rail .rp-chat:hover {background:#e0ff91}
 .rp[data-icons=true] .rp-rail {padding-inline:12px}
 .rp[data-icons=true] .rp-rail :is(.rp-brand strong,.rp-brand svg,.rp-resize,.rp-identity span,.rp-identity svg),

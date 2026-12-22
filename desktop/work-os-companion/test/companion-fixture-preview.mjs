@@ -250,7 +250,7 @@ const server = createHttpServer(async (request, response) => {
     send(__status ?? 200, payload);
   } catch (error) {
     console.error(request.method, url.pathname, error);
-    send(500, { error: String(error?.message ?? error) });
+    send(500, { error: "The fixture could not answer. See its terminal." });
   }
 });
 server.listen(port, "127.0.0.1", async () => {
