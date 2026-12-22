@@ -158,7 +158,7 @@ export default function ApiDocs() {
                   <small>Tasks, progress, and evidence</small>
                 </div>
               </div>
-              <p className={styles.accessNote}>Other people and workspaces stay outside this boundary. A cross-person or deleted task id returns 404.</p>
+              <p className={styles.accessNote}>The token acts as one employee in one organization. Its scopes limit the actions it can take.</p>
             </div>
           </section>
 
@@ -294,9 +294,9 @@ export default function ApiDocs() {
               </SectionHeading>
               <div className={styles.behaviorList}>
                 <div><h3>Assignment is self-only.</h3><p>A created task defaults to the token&apos;s own person. An explicit assignee list may name only that person; a coworker id returns <code>400 validation_error</code>. An empty list creates unassigned work, which leaves the assignee-scoped list but remains readable by id because the token&apos;s person becomes its assigner. Hand work to a coworker from the employee workspace.</p></div>
-                <div><h3>A hidden task is a 404.</h3><p>Work outside the token&apos;s person, and work that was deleted, answers <code>404 not_found</code>. Work OS does not reveal whether another person owns an id.</p></div>
+                <div><h3>A hidden task is a 404.</h3><p>With the required read scope, a lookup by ID returns <code>404 not_found</code> for a missing, inaccessible, or deleted task. To sync deletion records, use <code>GET /tasks?include_archived=true</code>.</p></div>
                 <div><h3>Completion closes open subtasks.</h3><p>Completing a parent completes its open subtasks first. If a subtask cannot close, the parent stays open. Reopening a task does not reopen its subtasks.</p></div>
-                <div><h3>Content changes need edit control.</h3><p>Name, dates, description, labels, outcomes, estimates, and board group require edit control. The assignee can record or clear a blocker without edit control. A person who neither holds nor manages the task receives <code>403 forbidden</code>.</p></div>
+                <div><h3>Content changes need edit control.</h3><p>Name, dates, description, labels, outcomes, estimates, and board group require edit control. The assignee can record or clear a blocker without edit control. A denied action on a visible task can return <code>403 forbidden</code>.</p></div>
               </div>
             </section>
 
@@ -318,7 +318,7 @@ export default function ApiDocs() {
                   ))}
                 </tbody>
               </table>
-              <p className={styles.notFoundNote}><AlertTriangle size={15} aria-hidden /> Cross-person and removed work is <code>404</code>, never <code>403</code>. A <code>403</code> means the token&apos;s person has a permission or scope boundary on work they can see.</p>
+              <p className={styles.notFoundNote}><AlertTriangle size={15} aria-hidden /> A <code>403</code> can mean a disabled feature, a missing scope, or a denied action. Scope checks can run before the task lookup.</p>
             </section>
 
             <section id="mcp" className={styles.section} aria-labelledby="mcp-title">
