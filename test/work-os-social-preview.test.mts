@@ -10,7 +10,7 @@ const read = (relative: string) => readFileSync(path.join(root, relative), "utf8
 
 test("public Work OS landing has distinct metadata and a public OG image", () => {
   const layout = read("src/app/work-os/(site)/layout.tsx");
-  const image = read("src/app/work-os/(site)/opengraph-image.tsx");
+  const image = read("src/app/work-os/opengraph-image.tsx");
   assert.match(layout, /Work OS by Wrazy/);
   assert.match(layout, /openGraph:\s*\{/);
   assert.match(layout, /twitter:\s*\{/);

@@ -117,7 +117,7 @@ export default function OpenGraphImage() {
                 background: "#171710",
               }}
             />
-            <div style={{ position: "relative", display: "flex", flexDirection: "column", marginTop: "auto", color: "#fffdf2" }}>
+            <div style={{ position: "relative", zIndex: 1, display: "flex", flexDirection: "column", marginTop: "auto", color: "#fffdf2" }}>
               <span style={{ fontSize: 11, fontWeight: 700, letterSpacing: 1.6, color: "#d2fc64" }}>MORNING · SET THE TONE</span>
               <span style={{ marginTop: 5, fontSize: 33, fontWeight: 750, letterSpacing: -1.6 }}>Pick your first task.</span>
             </div>
