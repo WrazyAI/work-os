@@ -76,6 +76,19 @@ describe("TaskDetailsModal subtask actions", () => {
     expect(markup).toContain("Wire the editor");
   });
 
+  it("frames the drawer header as a printed folio with an inline action pair", () => {
+    const bare = renderToStaticMarkup(createElement(TaskDetailsModal, base));
+    expect(bare).toContain('class="task-detail-masthead"');
+    expect(bare).toContain('class="task-detail-barcode"');
+    expect(bare).toContain('<p class="task-detail-location">Task</p>');
+    expect(bare).toContain('class="task-detail-header-actions"');
+    const located = renderToStaticMarkup(createElement(TaskDetailsModal, {
+      ...base,
+      details: { ...details, task: { ...details.task, project: { name: "August release" } } },
+    }));
+    expect(located).toContain('<p class="task-detail-location">August release</p>');
+  });
+
   it("renders the open subtask menu with edit and delete actions", () => {
     const markup = renderToStaticMarkup(createElement(TaskDetailsModal, { ...base, subtaskMenuId: "sub-1" }));
     expect(markup).toContain("Edit");
@@ -381,29 +394,51 @@ describe("TaskDetailsModal lifecycle actions", () => {
 });
 
 describe("TaskEditModal due date", () => {
-  it("renders the due date for an editor and reports its changes", () => {
+  it("renders the calendar leaf for an editor with its accessible date trigger", () => {
     const markup = renderToStaticMarkup(createElement(TaskEditModal, {
       kind: "task", title: "Ship the drawer", description: "Detail copy", busy: false,
       dueDate: "2026-10-30", onTitle: noop, onDescription: noop, onDueDate: noop, onClose: noop, onSubmit: noop,
     }));
-    const input = markup.match(/<input[^>]*type="date"[^>]*>/)?.[0] ?? "";
-    expect(markup).toContain(">Due<");
-    expect(input).toContain('value="2026-10-30"');
-    expect(input).not.toContain("disabled");
+    expect(markup).toContain("Due date");
+    expect(markup).toContain('aria-label="Due date"');
+    expect(markup).toContain('class="due-leaf"');
+    expect(markup).toContain('<span class="due-leaf-day">30</span>');
+    expect(markup).toContain("Oct 2026");
+    expect(markup).toContain("Clear");
+    expect(markup).not.toContain('type="date"');
+    expect(markup).not.toContain('aria-label="Due date" aria-haspopup="dialog" aria-expanded="false" title="Friday, October 30, 2026" disabled');
   });
 
-  it("clears the due date through the editor's own input handler", () => {
-    const onDueDate = vi.fn();
+  it("offers a dashed empty leaf and the clear control only when a date is set", () => {
+    const empty = renderToStaticMarkup(createElement(TaskEditModal, {
+      kind: "task", title: "Ship the drawer", description: "Detail copy", busy: false,
+      dueDate: "", onTitle: noop, onDescription: noop, onDueDate: noop, onClose: noop, onSubmit: noop,
+    }));
+    expect(empty).toContain("due-leaf is-empty");
+    expect(empty).toContain("No due date");
+    expect(empty).not.toContain("due-clear");
+
     const body = TaskEditModalForm({
       kind: "task", title: "Ship the drawer", description: "Detail copy", dueDate: "2026-10-30", busy: false,
-      onTitle: noop, onDescription: noop, onDueDate,
+      onTitle: noop, onDescription: noop, onDueDate: vi.fn(),
     });
-    const dueField = (body.props.children as Array<{ props?: Record<string, any> }>)
-      .find((child) => child?.props?.className === "task-edit-due");
-    const input = (dueField?.props?.children as Array<{ type?: string; props?: Record<string, any> }> | undefined)
-      ?.find((child) => child?.type === "input" && child?.props?.type === "date");
-    expect(input).toBeTruthy();
-    input!.props!.onChange({ target: { value: "" } });
+    const aside = (body.props.children as Array<{ props?: Record<string, any> }>)
+      .find((child) => child?.props?.className === "docket-side");
+    expect(aside).toBeTruthy();
+  });
+
+  it("passes the clear action through the editor's due-date handler", () => {
+    const onDueDate = vi.fn();
+    const tree = TaskEditModalForm({
+      kind: "task", title: "Ship the drawer", description: "Detail copy", dueDate: "2026-10-30", busy: false,
+      onTitle: noop, onDescription: noop, onDueDate,
+    }) as unknown as { props: { children: Array<{ props: Record<string, any> }> } };
+    const aside = tree.props.children.find((child) => child?.props?.className === "docket-side")!;
+    const schedule = aside.props.children as { props: Record<string, any> };
+    const head = (schedule.props.children as Array<{ props: Record<string, any> }>)[0]!;
+    const clear = (head.props.children as Array<{ props: Record<string, any> }>)[1]!;
+    expect(clear.props.className).toBe("due-clear");
+    clear.props.onClick();
     expect(onDueDate).toHaveBeenCalledWith("");
   });
 
@@ -412,6 +447,7 @@ describe("TaskEditModal due date", () => {
       kind: "task", title: "Ship the drawer", description: "Detail copy", busy: false,
       onTitle: noop, onDescription: noop, onClose: noop, onSubmit: noop,
     }));
-    expect(markup).not.toContain('type="date"');
+    expect(markup).not.toContain("task-edit-date-trigger");
+    expect(markup).not.toContain("due-leaf");
   });
 });

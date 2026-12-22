@@ -8,7 +8,7 @@ describe("boot handoff overlay", () => {
   it("loading renders the Paper Trail surface without children", () => {
     const markup = renderToStaticMarkup(createElement(BootOverlay, { surface: "data_loading" }, createElement("div", { id: "content" })));
     expect(markup).toContain('class="boot-overlay trail-screen"');
-    expect(markup).toContain("WrazyOS");
+    expect(markup).toContain("Wrazy HQ");
     expect(markup).toContain('role="status"'); // stage line announces
     expect(markup).toContain(BOOT_STAGE_COPY.data_loading);
     expect(markup.match(/class="trail-sheet"/g)).toHaveLength(3);

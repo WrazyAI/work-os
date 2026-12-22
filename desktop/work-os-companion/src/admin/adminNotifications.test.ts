@@ -42,26 +42,14 @@ describe("administration notifications", () => {
     }
   });
 
-  it("keeps the admin flyout stack on the shared top-center position", () => {
-    const css = readFileSync(new URL("./admin.css", import.meta.url), "utf8");
-    // One position for every surface: the admin stylesheet declares no rule for
-    // the shared stack, so an administration receipt lands at the top center of
-    // the window exactly as it does in the employee view.
-    expect(css).not.toContain("notification-flyouts");
-  });
-
-  it("leaves the employee flyout position untouched", () => {
-    const css = [
-      readFileSync(new URL("../styles/tokens-base.css", import.meta.url), "utf8"),
-      readFileSync(new URL("../styles/legacy-surfaces.css", import.meta.url), "utf8"),
-    ].join("\n");
-    // The base contract the admin workspace now inherits verbatim.
-    expect(css).toContain("top: max(18px, env(safe-area-inset-top))");
-    expect(css).toContain("left: 50%");
-    expect(css).toContain("transform: translateX(-50%)");
-    expect(css).toContain("width: min(340px, calc(100vw - 36px))");
-    expect(css).toContain("max-height: calc(100vh - 36px)");
-    expect(css).toContain(".notification-flyouts { top: 12px; right: 12px; left: 12px; width: auto; transform: none; }");
+  it("shares one card position with the employee view, clear of Otto's corner", () => {
+    const admin = readFileSync(new URL("./admin.css", import.meta.url), "utf8");
+    expect(admin).not.toContain("notification-flyouts");
+    const css = readFileSync(new URL("../styles/notifications.css", import.meta.url), "utf8");
+    // Above the closed launcher, beside either open chat, across from a panel.
+    expect(css).toContain("body:has(.progress-dock) .notification-flyouts { --nc-bottom: 100px; }");
+    expect(css).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts { --nc-right: 516px;");
+    expect(css).toMatch(/body:has\(\.work-os-side-panel, \.admin-drawer\) \.notification-flyouts \{[^}]*left: 0;/);
   });
 
   it("keeps the open notifications panel above the admin receipt stack", () => {
@@ -70,5 +58,10 @@ describe("administration notifications", () => {
     // reached through :has rather than the sibling selector the stack uses.
     expect(css).toContain("body:has(.admin-workspace) .notifications-card");
     expect(css).toContain("z-index: 5100");
+    // The employee view has the same corner, and beside Otto in a narrow window
+    // the cards rise above 5100, so the panel rises with them.
+    const shared = readFileSync(new URL("../styles/notifications.css", import.meta.url), "utf8");
+    expect(shared).toContain("body:has(.notification-flyouts) .notifications-card { z-index: 5100; }");
+    expect(shared).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notifications-card { z-index: 5160; }");
   });
 });

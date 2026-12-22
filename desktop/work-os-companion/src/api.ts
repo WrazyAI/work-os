@@ -111,7 +111,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, scope?
     if (syncBypassActive) throw new SyncBypassError();
     const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
     if (!session || isSessionExpired(session)) {
-      throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+      throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
     }
     if (scope && scope.organizationId !== session.organizationId) {
       throw new ApiRequestError("The workspace changed. Reopen this page in the current workspace.", 409, false);
@@ -184,7 +184,7 @@ export async function apiRequestAudio(
     if (syncBypassActive) throw new SyncBypassError();
     const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
     if (!session || isSessionExpired(session)) {
-      throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+      throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
     }
     let response: Response;
     try {
@@ -283,7 +283,7 @@ export async function apiRequestRaw(
   if (syncBypassActive) throw new SyncBypassError();
   const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
   if (!session || isSessionExpired(session)) {
-    throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+    throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
   }
   if (options.organizationId && options.organizationId !== session.organizationId) {
     throw new ApiRequestError("The workspace changed. Reopen this page in the current workspace.", 409, false);
@@ -320,7 +320,7 @@ export async function apiRequestBlob(path: string, label = "Media"): Promise<Blo
     if (syncBypassActive) throw new SyncBypassError();
     const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
     if (!session || isSessionExpired(session)) {
-      throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+      throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
     }
     let response: Response;
     try {

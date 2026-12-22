@@ -69,6 +69,92 @@ originating toolbar control; closing never filters or navigates the page behind
 it. The native modal owns inert background and focus, the result area scrolls,
 and narrow/short windows retain every control with no horizontal overflow.
 
+### Paper Trail treatment
+
+In the desktop companion the employee Tasks page carries its own printed
+"execution ledger" treatment, separate from My Day's daily briefing. It is
+presentation plus the Up next integration only: every view, count, filter,
+sort, page, permission, history rule, and action below keeps its contract.
+Everything is scoped by `body.paper-tasks-open` (set only while the employee
+Tasks view is mounted) so portalled task dialogs, menus and calendars inherit
+the material without changing My Day, Settings, Insights, or Administration.
+
+- **Composition.** A clean masthead with the date navigator; the task ledger on
+  the left and, at stage widths of 810px and above, a right-hand rail with the
+  Up next ticket above today's focus card. Below 810px the focus card, then the
+  ticket, then the task list stack in that order so the work stays reachable.
+  Historical days have no Up next ticket; their focus record runs full width
+  above the read-only list.
+- **Up next ticket.** Reads the real `useUpNext` controller shared with My Day:
+  pin/unpin, Otto's suggestion, its grounded reason and dismissal, loading,
+  error and retry states all come from that one source so the two pages cannot
+  drift. The queue is the live open work: a pinned or suggested task leads,
+  then today's focus plan in rank order, then the rest of the open day in its
+  urgency order. Picking another ticket in the queue is view-only. Completing
+  the displayed task advances to the next useful one, and tasks that vanish,
+  complete, or change elsewhere leave the queue truthfully.
+- **Focus card.** Cobalt stationery with the rosette, full-wrapping focus
+  statement, provenance/save state, a restrained planned-task tick meter, the
+  unfinished-work action (short count on the card, full wording for assistive
+  technology), and the focus details trigger. It remains a press target for
+  the shared focus details dialog; the dialog, plan disclosures, and goal
+  editor keep their contracts.
+- **Ledger rows.** Checkbox, typeset task body, subtask tally (up to eight
+  printed ticks, or a proportion bar for larger lists, with the tabular
+  fraction), due date, status and menu columns; long titles wrap and the
+  description is limited to a readable measure. The tally replaces the shared
+  progress ring inside Tasks only. Below 720px of list width the due and status
+  columns fold under the title; below 440px the tally drops and descriptions
+  are hidden so the title, completion control and menu keep their width.
+- **Task docket and evidence dialogs.** New task, Edit task and Complete task /
+  Attach evidence use the printed docket: a lime stamp beside the title, a
+  barcode and close action. New task is one full-width sheet: the outcome is
+  written directly onto a lime ticket (the same artifact it becomes in the
+  ledger and detail drawer), followed by the notes block and a full-width
+  assignee routing register. The register carries its search field in the head,
+  initialed monogram entries in two columns (one on narrow screens), emails
+  only when the person has one, and selected people as softly lime-washed slips
+  with ink check stamps; search clear keeps focus in the field. Edit task keeps
+  the editorial outcome field and the tear-off due-date leaf as its side
+  column. The dialog still owns the same fields, validation, capability gating,
+  dirty-draft discard guard, Enter submission where supported, file validation,
+  persisted completion phases, and error recovery. Completed evidence is a
+  printed slip, not a native file input.
+- **Date picking.** The date navigator, finder From/To range and task due date
+  use one accessible calendar popover: Monday-first month grid, month and year
+  selectors, bounded previous/next month, selected and current-day treatments,
+  disabled out-of-range dates with an accessible reason, arrow/Home/End/
+  PageUp/PageDown keyboard navigation, Escape dismissal and focus return, and a
+  bottom-sheet presentation on narrow viewports. The finder keeps its native
+  modal top-layer ownership by mounting the calendar inside that dialog.
+- **Finder.** The search surface keeps its unified all-tasks scope, status
+  pills, attributed-workday date range, presets, result paging and keyboard
+  navigation. Its date panel is a flat editorial section (presets as
+  typographic toggles and two range plates with an arrow axis) instead of a
+  nested filter card; the finder heading states the page purpose without a
+  subtitle.
+- **Task sheet.** The detail drawer opens with a slim printed folio rail
+  (barcode, project/milestone or `Task` fallback, hairline underside) and its
+  more/close actions as an inline row of outlined circles that never wrap.
+  The sheet itself receives initial focus so the header does not open with a
+  focus ring, while Tab and Shift+Tab stay inside the panel; the task finder
+  and the docket/evidence modals open from the same sheet language. On narrow
+  viewports the drawer is a bottom sheet with the same rail.
+- **Material and type.** Warm stationery (`#f3f1e9`, Soft ash `#232422` in
+  dark), near-black ink, lime task identity (`#d2fc64` / `#c3ef58`), cobalt
+  focus (`#344fe4` / `#344fd4`) and restrained orange for the avatar; the
+  bundled TrailInter face supplies all type. Fluid type multiplies the complete
+  fluid expression by `var(--text-scale, 1)` so appearance text scaling remains
+  exact; dark mode keeps the lime ticket with its own ink.
+- **Motion.** Short, interruptible opacity/transform transitions only: ticket
+  swap on selection, checkbox/tally/progress interpolation, docket and drawer
+  entrances, menu and calendar reveals, and the existing row leave cascade.
+  Routine data refreshes do not replay entrances; `prefers-reduced-motion`
+  removes transforms and animation while keeping state.
+
+The prototype layout selector exists only in the development `TasksPreview`
+study and never renders in the production workspace.
+
 ## Views and ordering
 
 My day is strictly day-scoped and leads with its work split into urgency

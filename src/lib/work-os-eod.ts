@@ -36,6 +36,7 @@ import { githubPullRequestLabels, listGithubActivity } from "@/lib/work-os-githu
 import { eodGhlFactsFromActivity, listGhlActivity, resolveGhlScope } from "@/lib/work-os-ghl-activity";
 import { registerGhlContentForPersonDay } from "@/lib/work-os-ghl-retention";
 import { applyStructuredBrief, buildEodEvidenceGroups, buildEodSuggestions, composeStructuredEodMarkdown } from "@/lib/work-os-eod-structured";
+import { parseEodMarkdown } from "@/modules/work-os/eod-document";
 import {
   emptyEodStructuredReport,
   eodCompositionIsComplete,
@@ -1029,4 +1030,101 @@ export async function reviewWorkOsEod(access: WorkOsAccess, reportId: string, bo
     employeeSubmissionPreserved: !!report.submitted_markdown,
   });
   return reviewed;
+}
+
+export type EmployeeEodHistoryStatus = "draft" | "pending_review" | "approved" | "rejected";
+
+export type EmployeeEodReportSummary = {
+  id: string;
+  date: string;
+  status: EmployeeEodHistoryStatus;
+  title: string;
+  summary: string;
+  summarySource: "otto" | "assembled" | null;
+  completed: number;
+  inProgress: number;
+  next: number;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  managerNotes: string | null;
+  structured: boolean;
+  hasLoom: boolean;
+};
+
+function historyRecord(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object" && !Array.isArray(value) ? value as Record<string, unknown> : {};
+}
+
+function historyText(value: unknown): string {
+  return typeof value === "string" ? value.trim() : "";
+}
+
+function historyInstant(value: unknown): string | null {
+  const text = historyText(value);
+  return text && Number.isFinite(Date.parse(text)) ? text : null;
+}
+
+function historyStatus(value: unknown, submittedAt: unknown): EmployeeEodHistoryStatus {
+  if (value === "approved") return "approved";
+  if (value === "rejected" || value === "changes_requested") return "rejected";
+  if (value === "pending_review" || value === "submitted") return "pending_review";
+  if (value === "draft") return "draft";
+  return historyInstant(submittedAt) ? "pending_review" : "draft";
+}
+
+/** One compact, truthful row for the employee's report archive. The full
+ * report is still loaded by date when selected; this projection never invents
+ * counts or text when a legacy or malformed payload omits them. */
+export function summarizeEmployeeEodHistoryRow(row: Record<string, unknown>): EmployeeEodReportSummary {
+  const structuredRaw = historyRecord(row.structured_report);
+  const structured = Number(structuredRaw.version) === 1 ? normalizeEodStructuredReport(structuredRaw) : null;
+  const markdown = historyText(row.submitted_markdown) || historyText(row.markdown);
+  const parsed = markdown ? parseEodMarkdown(markdown) : null;
+  const markdownSummary = parsed?.summary?.lines.map((line) => line.text).filter(Boolean).join(" ").trim() ?? "";
+  const markdownCount = (key: "completed" | "progress" | "next") => parsed?.sections
+    .filter((section) => section.key === key)
+    .reduce((count, section) => count + section.lines.filter((line) => line.kind === "bullet").length, 0) ?? 0;
+  const summary = structured ? structured.summary.trim() : markdownSummary;
+  const loomUrl = structured?.loomUrl ?? historyText(row.loom_url);
+  const submittedAt = historyInstant(row.submitted_at);
+  return {
+    id: historyText(row.id),
+    date: dateOnly(row.report_date) ?? "",
+    status: historyStatus(row.status, submittedAt),
+    title: historyText(row.title),
+    summary,
+    summarySource: structured?.summarySource ?? null,
+    completed: structured ? structured.completed.length : markdownCount("completed"),
+    inProgress: structured ? structured.inProgress.length : markdownCount("progress"),
+    next: structured ? structured.next.length : markdownCount("next"),
+    submittedAt,
+    reviewedAt: historyInstant(row.reviewed_at),
+    managerNotes: historyText(row.manager_notes) || null,
+    structured: !!structured,
+    hasLoom: !!loomUrl,
+  };
+}
+
+export async function listEmployeeEodReports(access: WorkOsAccess, requestedLimit = 60, requestedOffset = 0) {
+  const personId = access.personId;
+  if (!personId) throw new WorkOsConflictError("person_id is required");
+  const limit = Number.isFinite(requestedLimit) ? Math.max(1, Math.min(120, Math.floor(requestedLimit))) : 60;
+  const offset = Number.isFinite(requestedOffset) ? Math.max(0, Math.min(100_000, Math.floor(requestedOffset))) : 0;
+  const { data, error } = await db().from("work_reports")
+    .select("id,report_date,status,title,markdown,submitted_markdown,structured_report,loom_url,submitted_at,reviewed_at,manager_notes")
+    .eq("organization_id", access.organizationId)
+    .eq("person_id", personId)
+    .eq("kind", "eod")
+    .order("report_date", { ascending: false })
+    .order("created_at", { ascending: false })
+    .range(offset, offset + limit - 1);
+  if (error) throw new Error(`list employee EOD reports: ${error.message}`);
+  const rows = (data ?? []) as Array<Record<string, unknown>>;
+  return {
+    reports: rows.map(summarizeEmployeeEodHistoryRow),
+    hasMore: rows.length === limit,
+    nextOffset: rows.length === limit ? offset + rows.length : null,
+    limit,
+    offset,
+  };
 }

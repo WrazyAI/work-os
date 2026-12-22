@@ -18,7 +18,7 @@ import {
   workOsKeys,
 } from "./queryClient";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
-import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
+import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodReportsData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
 import type { TaskSort } from "./taskWorkspace";
 import { validateTaskFinderFilters, type TaskFinderFilters, type TaskFinderStatus } from "@wrazy/work-os-shared/task-finder";
 import { reviewedMemoryPages, reviewedMemorySummary } from "@wrazy/work-os-shared/memory-review-cache";
@@ -375,6 +375,19 @@ export function useOutstandingEodsQuery(options: { enabled: boolean }) {
     enabled: options.enabled,
     staleTime: DAY_DETAILS_STALE_MS,
     queryFn: () => apiRequest<OutstandingEodsData>("/api/work-os/me/eod/outstanding?days=14"),
+  });
+}
+
+/** The signed-in employee's own report archive. Pages stay lightweight list
+ * projections; opening a row still loads the authoritative day payload. */
+export function useEodReportsQuery(options: { enabled: boolean }) {
+  return useInfiniteQuery({
+    queryKey: workOsKeys.eodReports(),
+    enabled: options.enabled,
+    staleTime: DAY_DETAILS_STALE_MS,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${pageParam}`, { signal }),
+    getNextPageParam: (lastPage) => lastPage.hasMore && typeof lastPage.nextOffset === "number" ? lastPage.nextOffset : undefined,
   });
 }
 

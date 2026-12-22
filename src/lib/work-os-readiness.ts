@@ -225,7 +225,7 @@ export function evaluateWorkOsReadiness(input: WorkOsReadinessInput): WorkOsRead
   addIssue("feature.employee_companion_disabled", "blocked", features.employee_companion ? 0 : 1, "Employee Companion is disabled for this organization.");
   addIssue("feature.desktop_companion_disabled", "needs_setup", features.desktop_companion ? 0 : 1, "Desktop Companion is disabled for this organization.");
   addIssue("people.none", "needs_setup", peopleChecks.active ? 0 : 1, "No active Work OS people are configured.");
-  addIssue("people.work_os_account_missing", "needs_setup", peopleChecks.withoutWorkOsAccount, "Active employees need a WrazyOS account mapping and active membership.");
+  addIssue("people.work_os_account_missing", "needs_setup", peopleChecks.withoutWorkOsAccount, "Active employees need a Wrazy HQ account mapping and active membership.");
   addIssue("people.worktivity_mapping_missing", "needs_setup", peopleChecks.withoutWorktivityMapping, "Active employees need a Worktivity employee mapping for activity evidence.");
   addIssue("people.role_profile_missing", "needs_setup", peopleChecks.withoutRoleProfile, "Active employees need a role profile before the pilot can define expected outputs.");
   addIssue("people.team_missing", "needs_setup", peopleChecks.withoutTeam, "Active employees need an active team assignment.");

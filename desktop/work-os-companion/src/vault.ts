@@ -105,7 +105,7 @@ function httpsOrigin(value: string) {
   // Dev-fixture loopback (see browserSession): the dev proxy makes API calls
   // same-origin, so the packaged HTTPS rule does not apply to the dev server.
   const devLoopback = import.meta.env.DEV && (url.hostname === "127.0.0.1" || url.hostname === "localhost");
-  if (url.protocol !== "https:" && !devLoopback) throw new Error("Use the HTTPS WrazyOS URL.");
+  if (url.protocol !== "https:" && !devLoopback) throw new Error("Use the HTTPS Wrazy HQ URL.");
   return url.origin;
 }
 

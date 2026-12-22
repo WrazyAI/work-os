@@ -301,16 +301,11 @@
 }
 
 .trend-day-label {
-  overflow: hidden;
+  overflow: visible;
   color: var(--muted);
   font-size: 10px;
   text-align: center;
-  text-overflow: ellipsis;
   white-space: nowrap;
-}
-
-.trend-day-label.sparse {
-  opacity: 0.75;
 }
 
 .trend-summary {
@@ -513,7 +508,6 @@
 .slice-completed { stroke: var(--chart-ink); }
 .slice-progressed { stroke: var(--chart-1); }
 .slice-deferred { stroke: var(--chart-3); }
-.slice-carried { stroke: var(--chart-2); }
 .slice-unplanned { stroke: var(--faint); }
 
 .donut-center {
@@ -578,7 +572,6 @@
 .donut-legend i.slice-completed { background: var(--chart-ink); }
 .donut-legend i.slice-progressed { background: var(--chart-1); }
 .donut-legend i.slice-deferred { background: var(--chart-3); }
-.donut-legend i.slice-carried { background: var(--chart-2); }
 .donut-legend i.slice-unplanned { background: #a9ada2; }
 
 .donut-legend b {
@@ -1002,13 +995,13 @@
 
 .scroll-fade-strip.top {
   top: 0;
-  background: linear-gradient(180deg, var(--paper) 0, rgba(255, 255, 255, 0.86) 45%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(180deg, var(--fade-surface, var(--paper)) 0, color-mix(in srgb, var(--fade-surface, var(--paper)) 86%, transparent) 45%, transparent 100%);
   backdrop-filter: blur(7px);
 }
 
 .scroll-fade-strip.bottom {
   bottom: 0;
-  background: linear-gradient(0deg, var(--paper) 0, rgba(255, 255, 255, 0.86) 45%, rgba(255, 255, 255, 0) 100%);
+  background: linear-gradient(0deg, var(--fade-surface, var(--paper)) 0, color-mix(in srgb, var(--fade-surface, var(--paper)) 86%, transparent) 45%, transparent 100%);
   backdrop-filter: blur(7px);
 }
 

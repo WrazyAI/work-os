@@ -79,7 +79,7 @@ export async function beginAuthentication(apiBaseOverride?: string) {
     const { apiBase } = await secureState.settings();
     const parsedBase = new URL(apiBase);
     if (parsedBase.protocol !== "https:") {
-      throw new Error("Use the HTTPS WrazyOS URL.");
+      throw new Error("Use the HTTPS Wrazy HQ URL.");
     }
     const verifier = randomValue(64);
     const state = randomValue(24);
@@ -102,7 +102,7 @@ export async function reopenPendingAuthentication() {
   if (!current) return false;
   pending = current;
   const parsedBase = new URL(current.apiBase);
-  if (parsedBase.protocol !== "https:") throw new Error("Use the HTTPS WrazyOS URL.");
+  if (parsedBase.protocol !== "https:") throw new Error("Use the HTTPS Wrazy HQ URL.");
   const url = buildDesktopConnectUrl(current.apiBase, await challenge(current.verifier), current.state);
   await diagnostics.withSpan("ipc.open_work_os_auth", () => openDesktopConnectUrl(url), { host: parsedBase.host }, "ipc");
   return true;

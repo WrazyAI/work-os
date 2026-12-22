@@ -194,10 +194,16 @@ export function TaskEvidenceDialog({
           : "Attach a file if it helps the record. This is optional.";
 
   return <div className="task-modal-backdrop completion-evidence-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target && !saving) onClose(); }}>
-    <section className={`task-modal completion-evidence-modal${phase === "done" ? " is-done" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
-      <header>
-        <h2 id={titleId}>{outcomeCopy ?? (mode === "attach" ? "Attach evidence" : "Complete task")}</h2>
-        <button aria-label="Close completion evidence" disabled={saving} onClick={onClose}><X size={18} /></button>
+    <section className={`task-modal completion-evidence-modal docket-modal${phase === "done" ? " is-done" : ""}`} role="dialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId}>
+      <header className="docket-head">
+        <div className="docket-title">
+          <span className="docket-stamp" aria-hidden="true">{phase === "done" ? <Check size={19} /> : mode === "attach" ? <Paperclip size={18} /> : <Check size={19} />}</span>
+          <h2 id={titleId}>{outcomeCopy ?? (mode === "attach" ? "Attach evidence" : "Complete task")}</h2>
+        </div>
+        <div className="docket-head-actions">
+          <span className="docket-barcode" aria-hidden="true" />
+          <button aria-label="Close completion evidence" disabled={saving} onClick={onClose}><X size={18} /></button>
+        </div>
       </header>
       <div className="task-modal-body completion-evidence-body">
         <p id={descriptionId} className="completion-evidence-task"><strong>{taskTitle}</strong>{contextCopy ? <small>{contextCopy}</small> : null}</p>
@@ -211,25 +217,32 @@ export function TaskEvidenceDialog({
         {!finished ? <>
           <div className="completion-evidence-field">
             <label htmlFor={`${titleId}-file`}>File</label>
-            <input
-              id={`${titleId}-file`}
-              type="file"
-              accept={COMPLETION_EVIDENCE_ACCEPT}
-              disabled={saving}
-              autoFocus
-              onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
-            />
+            <div className={`evidence-drop${file || fileName ? " has-file" : ""}`}>
+              <input
+                id={`${titleId}-file`}
+                className="evidence-file-input"
+                type="file"
+                accept={COMPLETION_EVIDENCE_ACCEPT}
+                disabled={saving}
+                autoFocus
+                onChange={(event) => chooseFile(event.target.files?.[0] ?? null)}
+              />
+              <label htmlFor={`${titleId}-file`} className="evidence-drop-face">
+                {file
+                  ? <><EvidenceSelectionPreview file={file} /><span className="evidence-drop-replace">Choose a different file</span></>
+                  : <span className="evidence-drop-empty">
+                    <span className="evidence-drop-icon" aria-hidden="true"><Paperclip size={17} /></span>
+                    <span className="evidence-drop-copy"><strong>{fileName || "Choose a file"}</strong><small>{fileName ? "Selected file · choose another to replace it" : "Click to choose a file from this device"}</small></span>
+                  </span>}
+              </label>
+            </div>
             <small>One file · PNG, JPEG, WebP, PDF, Word, text, Markdown, CSV, ZIP, or 7Z · up to {COMPLETION_EVIDENCE_MAX_BYTES / (1024 * 1024)} MB.</small>
-            {file
-              ? <EvidenceSelectionPreview file={file} />
-              : fileName ? <span className="completion-evidence-file-name"><Paperclip size={13} aria-hidden="true" />{fileName}</span> : null}
           </div>
           <div className="completion-evidence-field">
             <label htmlFor={`${titleId}-note`}>Note <em>optional</em></label>
             <textarea id={`${titleId}-note`} rows={3} maxLength={COMPLETION_EVIDENCE_MAX_NOTE} value={note} disabled={saving} placeholder="What does this file show?" onChange={(event) => { setNote(event.target.value); if (error && phase === "failed") { setError(null); setPhase("idle"); } }} />
             <small>{note.length}/{COMPLETION_EVIDENCE_MAX_NOTE}</small>
           </div>
-          <p className="completion-evidence-provenance">Saved as employee-attached evidence. It is not a provider confirmation, and it never proves more than the file you chose.</p>
         </> : null}
 
         {error || phase === "evidence_saved" ? <p className="completion-evidence-error" role="alert">{phase === "evidence_saved" ? completionFailureReason(error) : error}</p> : null}
