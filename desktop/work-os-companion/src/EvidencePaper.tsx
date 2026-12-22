@@ -115,7 +115,7 @@ function Icon({ item }: { item: Item }) {
     </span>
   );
 }
-// A small series of ink landscapes printed on the sample records.
+// Source-specific ink illustrations printed on the sample records.
 function Print({ item }: { item: Item }) {
   const n = item[1];
   const tilt = parseInt(item[0], 10) < 14 ? -1 : 1;
@@ -127,7 +127,11 @@ function Print({ item }: { item: Item }) {
       aria-hidden
     >
       <g
-        transform={tilt === 1 ? undefined : "translate(400 0) scale(-1 1)"}
+        transform={
+          tilt === 1 || n === 1 || n === 3
+            ? undefined
+            : "translate(400 0) scale(-1 1)"
+        }
         fill="none"
         stroke="currentColor"
       >
@@ -140,7 +144,7 @@ function Print({ item }: { item: Item }) {
                 cy={80}
                 rx={175 - i * 3.6}
                 ry={96 - i * 2.4}
-                transform={`rotate(${i * 3 - 22} 200 80)`}
+                transform={`rotate(${(i * 3 - 22) * tilt} 200 80)`}
                 strokeWidth="1.6"
               />
             ))}
@@ -170,7 +174,7 @@ function Print({ item }: { item: Item }) {
                 width={314 - 10 * i}
                 height={314 - 10 * i}
                 strokeWidth="1.6"
-                transform={`rotate(${i * 2.8} 200 80)`}
+                transform={`rotate(${i * 2.8 * tilt} 200 80)`}
               />
             ))}
             <circle cx="200" cy="80" r="33" fill="#ffc69c" strokeWidth="2" />

@@ -7,7 +7,7 @@
   --low: #5d6058;
   --lime: #d3fa63;
   display: block;
-  overflow: auto;
+  overflow: visible;
   min-width: 0;
   padding: 0;
   background: var(--sheet);
@@ -527,7 +527,7 @@
   background: #11150e70;
   backdrop-filter: blur(4px);
 }
-.ev dialog > div {
+.ev dialog > .ev-flex {
   padding: 14px 22px;
 }
 .ev dialog small {
@@ -679,5 +679,45 @@
 @media (max-width: 390px) {
   .ev .ev-filters button {
     padding-inline: 4px;
+  }
+}
+@media (max-width: 480px) {
+  .ev dialog > .ev-flex {
+    padding: 12px 16px;
+    font-size: 12px;
+  }
+  .ev-feature > div {
+    flex-basis: 100%;
+  }
+  .ev-post {
+    width: 64px;
+    height: 64px;
+    font-size: 8px;
+    right: 10px;
+    top: 10px;
+  }
+  .ev-post strong {
+    font-size: 11px;
+  }
+}
+@media (min-width: 961px) and (max-height: 680px) {
+  .ev-slip {
+    top: 8px;
+  }
+  .ev-slip .ev-print {
+    height: 100px;
+  }
+  .ev-slip .ev-copy {
+    padding: 16px;
+  }
+  .ev-slip h2 {
+    font-size: 22px;
+    margin: 14px 0 6px;
+  }
+  .ev-slip .ev-tear {
+    padding: 12px 18px;
+  }
+  .ev-slip > .ev-flex {
+    margin: 6px 0;
   }
 }
