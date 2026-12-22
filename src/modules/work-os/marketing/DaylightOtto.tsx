@@ -118,8 +118,9 @@ export default function DaylightOtto({
 
   useEffect(() => {
     if (celebrateSignal === undefined) return;
-    if (celebrateSignal === lastSignal.current) return;
+    const previous = lastSignal.current;
     lastSignal.current = celebrateSignal;
+    if (celebrateSignal <= previous) return;
     triggerCelebrate();
   }, [celebrateSignal, triggerCelebrate]);
 

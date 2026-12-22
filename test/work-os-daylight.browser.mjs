@@ -44,7 +44,10 @@ function landingMotionChunk() {
   for (const file of readdirSync(dir)) {
     if (!file.endsWith(".js")) continue;
     const content = readFileSync(path.join(dir, file), "utf8");
-    if (content.includes("startLandingMotion")) return file;
+    // The lazy motion module is the only root chunk that contains both the
+    // exported starter and the GSAP plugin registration; importer chunks only
+    // reference the starter function name.
+    if (content.includes("startLandingMotion") && content.includes("registerPlugin")) return file;
   }
   return null;
 }
@@ -189,6 +192,8 @@ try {
     assert.match(await summary.inputValue(), /Finished Outline the launch guide\./);
     assert.match(await thread.locator("[data-decision]").innerText(), /suggested by otto/i);
     assert.doesNotMatch(await report.innerText(), /A custom summary from the visitor\./);
+    assert.equal(await page.locator("#start-with-a-plan [data-mood]").getAttribute("data-state"), "idle", "reset does not celebrate Otto");
+    assert.equal(await page.locator("#keep-the-thread [data-mood]").getAttribute("data-state"), "idle", "reset does not celebrate thread Otto");
     await page.screenshot({ path: `${evidence}/demo-desktop.png` });
 
     // Product tour: chapters, keyboard arrows, enlargement and focus restore.

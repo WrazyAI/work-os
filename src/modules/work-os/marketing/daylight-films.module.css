@@ -114,8 +114,8 @@
 }
 
 .filmStamp .mono {
-  font-size: 8px;
-  letter-spacing: .04em;
+  font-size: 11px;
+  letter-spacing: .03em;
   color: inherit;
 }
 
@@ -229,7 +229,7 @@
   flex: none;
   color: var(--cobalt-print);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 650;
   letter-spacing: .02em;
 }
@@ -247,7 +247,7 @@
   flex: none;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   letter-spacing: .02em;
 }
 
@@ -337,7 +337,7 @@
   margin-top: 3px;
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 600;
   letter-spacing: .02em;
 }
@@ -362,9 +362,9 @@
 .lessonCopy small {
   color: var(--muted);
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 550;
-  letter-spacing: .03em;
+  letter-spacing: .02em;
   text-transform: uppercase;
 }
 
@@ -404,9 +404,9 @@
 
 .library > footer > span {
   font-family: var(--font-mono);
-  font-size: 8.5px;
+  font-size: 11px;
   font-weight: 550;
-  letter-spacing: .03em;
+  letter-spacing: .02em;
   text-transform: uppercase;
 }
 
@@ -462,11 +462,8 @@
   .filmStamp {
     top: 8px;
     right: 8px;
-    gap: 6px;
+    gap: 7px;
     padding: 5px 8px;
-  }
-  .filmStamp .mono {
-    font-size: 7.5px;
   }
   .featureBody {
     padding-top: 15px;

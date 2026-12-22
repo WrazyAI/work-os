@@ -42,18 +42,28 @@ Saved in this folder:
 
 ## Checks run and results
 
-- `node --import tsx --test test/work-os-daylight.test.mts test/work-os-welcome-page.test.mts test/work-os-landing-routes.test.mts test/landing-public-routes.test.mts test/work-os-social-preview.test.mts test/work-os-companion-site.test.mts test/work-os-test-discovery.test.mjs` — **passed** (30+ assertions; helper behavior, landing contracts, route boundaries, font/public route test, social preview, companion identity hash).
-- `npm run work-os:test:site` — **73/73 passed**.
+- `node --import tsx --test test/work-os-daylight.test.mts test/work-os-welcome-page.test.mts test/work-os-landing-routes.test.mts test/landing-public-routes.test.mts test/work-os-social-preview.test.mts test/work-os-companion-site.test.mts test/work-os-test-discovery.test.mjs` — **passed** (36/36; helper behavior, punctuation, landing contracts, route boundaries, font/public route test, social preview, companion identity hash).
+- `npm run work-os:test:site` — **74/74 passed** (final commit, including review fixes).
 - `npm run work-os:typecheck` — **passed** (exit 0).
 - `npx eslint <changed TS/TSX/MJS files>` — **passed** (0 errors, 0 warnings).
 - `./node_modules/.bin/next build --webpack` — **passed** (exit 0; `/work-os` static; 51 static pages generated). Note: this worktree uses a symlinked `node_modules` outside the repo root so Next/Turbopack cannot resolve the package tree (`Could not find the Next.js package`); webpack fallback is the known pre-existing worktree limitation documented in the 2026-12-21 Paper Trail verification notes. To complete the webpack fallback's TypeScript pass, the existing broken `node_modules/@anomaly` symlink target `/tmp/opencode/tear-install` was restored with `@anomaly/tear@0.3.0` outside the repository; no project dependency files changed.
 - `WORK_OS_SITE_URL=http://localhost:5370 node test/work-os-daylight.browser.mjs` — **passed** against the production server: 8 viewport classes (320×740 through 1920×1080) with no horizontal overflow or browser errors; 1366×768 and 1366×650 first-viewport fit; one `h1`; self-hosted Instrument Serif loaded; skip-link contrast ≥4.5; Morning/Afternoon/Evening + scrubber keyboard; Otto celebrate, pause/resume, reduced motion, static fallback; task → recap confirm/amend → report summary/preview/Escape focus restore/reset consistency; tour chapter buttons, Arrow keys, enlarge dialog/Escape focus restore; tutorial video no autoplay, `preload="none"`, captions, chapter announcement, lesson switch and destinations; no-JS content; missing motion chunk/fallback art; downloads/tutorials sibling routes remain light with existing playback/download contracts.
-- Full `npm run work-os:test` (background run) — see final delivery note; site-focused suite, typecheck, build and browser checks above are green.
+- Full `npm run work-os:test` — **passed** on the implementation commit (1876 passed, 16 skipped, 0 failed; 1892 total, 12m38s). After the CodeRabbit review fixes, the focused 36 tests, 74-test site suite, typecheck, ESLint, production build and full production browser suite were rerun and passed.
+
+## CodeRabbit review
+
+One `coderabbit review --agent --base-commit 3e6b62fb` pass completed with 5 findings, all addressed in the follow-up commit:
+
+- **Reset celebration:** `DaylightOtto` now celebrates only when `celebrateSignal` increases; a sample-day reset 3→0 returns Otto to idle. Added a browser assertion that both demo Otto instances remain idle after reset (verified RED on the previous build, then GREEN on the fixed build).
+- **Motion toggle semantics:** removed `aria-pressed` from the changing-label button ("Pause motion" / "Resume motion" / disabled "Reduced motion is on") so the accessible name and action are unambiguous; static test updated.
+- **Motion-chunk failure probe:** `landingMotionChunk()` now requires both `startLandingMotion` and `registerPlugin`, selecting the lazy GSAP motion module rather than an importer chunk; verified against the production build (lazy chunk `3111.*.js`, 1870 bytes).
+- **Summary punctuation:** `buildReportSummary` now adds terminal punctuation to employee context without doubling existing punctuation; added unit coverage.
+- **Film micro-type:** raised the film stamp, chapter number/time and lesson metadata floor to 11px on desktop and mobile; narrow-screen override removed.
 
 ## Service availability
 
-- **CodeRabbit:** CLI auth present (free plan); review run recorded in the delivery/PR notes. No setup/credential changes.
-- **TestSprite:** unavailable — `testsprite auth status` returns `API key is invalid or revoked` for the configured key (requestId recorded in the CLI output); no setup or credential rotation attempted.
+- **CodeRabbit:** review completed on commit `029ea873` (free plan); all valid findings fixed above.
+- **TestSprite:** unavailable — `testsprite auth status` returns `API key is invalid or revoked` for the configured key (`requestId: cli_ce04a354-7c5a-4097-a270-d6f658d22f4d`); no setup or credential rotation attempted.
 
 ## Limitations / not done by design
 

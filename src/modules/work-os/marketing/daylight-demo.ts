@@ -71,13 +71,19 @@ export function buildRecapLines(tasks: readonly SampleTask[]): [string, string] 
   ];
 }
 
+function terminalSentence(text: string): string {
+  const trimmed = text.trim();
+  if (!trimmed) return "";
+  return /[.!?…]$/.test(trimmed) ? trimmed : `${trimmed}.`;
+}
+
 /** Initial editable summary for the sample EOD letter. */
 export function buildReportSummary(tasks: readonly SampleTask[], amendment: string): string {
   const done = completedTasks(tasks).map((task) => task.title);
   const open = openTasks(tasks).map((task) => task.title);
   const lines: string[] = [];
   lines.push(done.length ? `Finished ${joinTitles(done)}.` : "No tasks marked complete yet.");
-  const note = amendment.trim();
+  const note = terminalSentence(amendment);
   if (note) lines.push(`Added context: ${note}`);
   if (open.length) lines.push(`Next: ${joinTitles(open)}.`);
   return lines.join(" ");

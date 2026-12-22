@@ -99,7 +99,6 @@ export function LandingMotionControl({ className }: { className?: string } = {})
       className={className}
       onClick={toggle}
       disabled={reduced}
-      aria-pressed={paused}
       aria-label={label}
       title={label}
       data-motion-control

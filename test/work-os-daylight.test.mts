@@ -62,7 +62,8 @@ test("the landing motion control remains accessible and reversible", () => {
   assert.match(motion, /Pause motion/);
   assert.match(motion, /Resume motion/);
   assert.match(motion, /Reduced motion is on/);
-  assert.match(motion, /aria-pressed/);
+  assert.match(motion, /aria-label=\{label\}/);
+  assert.doesNotMatch(motion, /aria-pressed=/);
   assert.match(engine, /gsap\.context/);
   assert.match(engine, /ScrollTrigger/);
 });
@@ -169,4 +170,12 @@ test("public site docs record Daylight as the approved production landing direct
   assert.match(doc, /Instrument Serif/);
   assert.match(doc, /stationery/i);
   assert.match(doc, /\/work-os\/downloads/);
+});
+
+test("report summary adds terminal punctuation when the employee context has none", () => {
+  const summary = buildReportSummary(tasks(["guide"]), "Waiting on Priya");
+  assert.match(summary, /Added context: Waiting on Priya\. Next:/);
+  const alreadyPunctuated = buildReportSummary(tasks(["guide"]), "Waiting on Priya!");
+  assert.match(alreadyPunctuated, /Added context: Waiting on Priya! Next:/);
+  assert.doesNotMatch(alreadyPunctuated, /Priya!\./);
 });
