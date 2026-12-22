@@ -417,7 +417,7 @@ describe("operational visualizations", () => {
     expect(styles).toContain("html.modal-open");
     expect(styles).toContain("z-index: 1100;");
     expect(styles).toContain(".notification-flyouts::-webkit-scrollbar");
-    expect(styles).toContain(".notification-flyout.persistent");
+    expect(styles).toContain(".notification-list");
     expect(styles).toContain("box-shadow: none;");
     expect(app).toContain('event.key === "Escape"');
     expect(app).toContain('event.key !== "Tab"');

@@ -6,6 +6,7 @@ import { diagnostics, installDiagnosticErrorHandlers } from "./diagnostics";
 import { applyBootTheme } from "./appearance";
 import { NotificationProvider } from "./NotificationFlyouts";
 import "./styles/tokens-base.css";
+import "./styles/notifications.css";
 import "./styles/legacy-surfaces.css";
 import "./debug.css";
 import "./theme.css";
