@@ -199,7 +199,10 @@ export function EodStructuredComposer({
   const current = eodSummaryIsCurrent({ ...composition, summary, summarySignature });
   const summaryPending = writing || summaryStreaming;
   const editedSummary = Boolean(summary.trim()) && summarySource === null;
-  const locked = summaryPending || submitting || submissionSent;
+  const delivering = summaryPending || submitting || submissionSent;
+  // While the saved report reloads the sheet still shows the older copy, and an
+  // edit to it would keep the newer one out and then save over it.
+  const locked = delivering || recoveryState === "loading";
   const input: EodCompositionInput = {
     ...composition,
     summary,
@@ -248,7 +251,7 @@ export function EodStructuredComposer({
     };
   }, [menuOpen]);
   useEffect(() => { latest.current = input; }, [input]);
-  useEffect(() => { busy.current = locked; }, [locked]);
+  useEffect(() => { busy.current = delivering; }, [delivering]);
   useEffect(() => { saveRef.current = onSave; }, [onSave]);
   useEffect(() => {
     if (!nextFocus.current) return;
@@ -850,7 +853,7 @@ export function EodStructuredComposer({
             {recoveryState === "loading" ? "Loading the saved report. Your earlier text is kept."
               : recoveryState === "failed" ? "The saved report could not be loaded again. Your earlier text is kept."
                 : "The saved report is loaded. Your earlier text is kept until you restore or dismiss it."}
-            <button type="button" className="eod-structured-reload" disabled={locked} onClick={restoreRecovery}>Restore my text</button>
+            <button type="button" className="eod-structured-reload" disabled={delivering} onClick={restoreRecovery}>Restore my text</button>
             <button type="button" className="eod-structured-reload" disabled={locked} onClick={dismissRecovery}>Dismiss</button>
           </div> : null}
 

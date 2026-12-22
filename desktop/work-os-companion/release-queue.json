@@ -1078,6 +1078,13 @@
       "summary": "The companion now shows the Wrazy HQ name through sign-in, settings, update messages, and startup.",
       "verification": "Ledger 10e768d4-5e8f-466f-8f39-134816a808c6. Work OS typecheck passed; focused companion Vitest 5 files / 68 tests passed; companion production build passed; full work-os:test passed (1,892 tests, 1,876 passed, 16 opt-in skipped, 0 failed); landing, login, legal and docs pages passed rendered desktop/narrow checks; Work OS PR #357.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-conflict-reload-lock",
+      "type": "fix",
+      "summary": "Your EOD waits while a newer saved copy loads, so typing in that moment can no longer save the older copy over it.",
+      "verification": "Ledger 4b321178-cef3-4190-a834-c55527780622. Autosave regression test for typing during a conflict reload; companion typecheck and full companion Vitest passed.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
