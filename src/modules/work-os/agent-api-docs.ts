@@ -110,7 +110,7 @@ export const AGENT_API_ENDPOINTS: AgentApiEndpoint[] = [
     group: "write",
     requiredScope: "tasks:write",
     scopeLabel: "tasks:write",
-    purpose: "Archive the task by default, or permanently delete it with mode=delete.",
+    purpose: "Archive by default. With mode=delete, mark the task as deleted and retain a tombstone in the change feed.",
   },
   {
     method: "POST",

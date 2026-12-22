@@ -32,7 +32,7 @@ export function buildAgentInstructions(): string {
 
 ${AGENT_API_AGENT_PROMPT}
 
-Read this before making calls. The token acts as exactly one person. It can see and change that person's work only. Work outside that person's scope, and deleted work, answers 404, never 403.
+Read this before making calls. The token acts as exactly one person. It can see and change that person's work only. With the required read scope, fetching an inaccessible or deleted task by ID returns 404.
 
 Canonical guide: ${AGENT_API_GUIDE_URL}
 OpenAPI schema: ${AGENT_API_OPENAPI_URL}
@@ -58,11 +58,11 @@ Start with \`GET /me\` to verify the token, workspace, person, scopes, and expir
 ## 3. Access model
 
 - A token is bound to one organization, one person, and one user.
-- Every read is limited to that person's work. Other people, other organizations, and deleted tasks return 404.
+- Every read is limited to that person's work. Individual task lookups hide deleted tasks. The task list can include deletion records with \`include_archived=true\`.
 - Assignment through a token is self-only. Omitted \`assignee_person_ids\` defaults to the token's own person. An explicit list may name only that person; any other id returns 400. An empty list creates unassigned work, which leaves the assignee-scoped list but stays addressable by id because the token's person becomes its assigner.
 - Hand work to a coworker in the employee workspace, not through a token.
 - Completing a parent completes its open subtasks first. A subtask that cannot close leaves the parent open. Reopening a parent does not reopen its subtasks.
-- Content fields require edit control. The assignee can record or clear a blocker without edit control. A person who neither holds nor manages the task receives 403.
+- Content fields require edit control. The assignee can record or clear a blocker without edit control. An action denied on a visible task can return 403.
 
 ## 4. Scopes
 
@@ -105,7 +105,7 @@ Every REST error returns an error message, a stable code, and a request id:
 
 ${errors}
 
-Use the code to decide what to do. Cross-person and removed work is 404. A 403 means the token's person has a scope or permission boundary on visible work. Include the request id when reporting a 5xx.
+Use the code to decide what to do. A task lookup can return 404 for a missing, deleted, or inaccessible task. A 403 can mean a disabled feature, a missing scope, or a denied action. Scope checks can run before the lookup. Include the request id when reporting a 5xx.
 
 ## 9. MCP
 
