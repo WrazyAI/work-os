@@ -282,3 +282,11 @@ test("admin docs list the live MCP tools and their direct or per-action scope", 
     assert.equal(ADMIN_AGENT_API_MCP_TOOLS.find((tool) => tool.name === name)?.scope, scope ?? "Action write scope");
   }
 });
+
+test("employee instructions distinguish task lookup failures from deletion records", () => {
+  const text = buildAgentInstructions();
+  assert.match(text, /lookup by ID|fetching an inaccessible or deleted task by ID returns 404/i);
+  assert.match(text, /include_archived=true/);
+  assert.match(text, /mode=delete.*tombstone/);
+  assert.doesNotMatch(text, /permanently delete it|404, never 403/);
+});
