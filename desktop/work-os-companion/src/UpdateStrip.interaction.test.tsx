@@ -119,6 +119,21 @@ describe("update flow", () => {
     expect(strip()?.textContent).toContain("0.5.74 is ready");
   });
 
+  it("honours Restart and update pressed while a background check runs", async () => {
+    const update = offer("0.5.74");
+    native.check.mockResolvedValueOnce(update);
+    await launchCheck();
+    let answer!: (value: Update) => void;
+    native.check.mockReturnValueOnce(new Promise((resolve) => { answer = resolve; }));
+    await nextCheck();
+    await press("Restart and update");
+    expect(update.install).not.toHaveBeenCalled();
+    await act(async () => answer(offer("0.5.74")));
+    await settle();
+    expect(update.install).toHaveBeenCalledTimes(1);
+    expect(native.relaunch).toHaveBeenCalledTimes(1);
+  });
+
   it("keeps a ready update on offer until its replacement is ready too", async () => {
     const first = offer("0.5.74");
     native.check.mockResolvedValueOnce(first);

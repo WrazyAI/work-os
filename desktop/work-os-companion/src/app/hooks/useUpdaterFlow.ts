@@ -53,6 +53,7 @@ export function useUpdaterFlow({
   }, []);
   const activeCheckEpochRef = useRef<number | null>(null);
   const replacingRef = useRef(false);
+  const installWhenSettledRef = useRef(false);
   const updatePaintRef = useRef<number | null>(null);
   const launchUpdateCheckRef = useRef(false);
   const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
@@ -214,6 +215,9 @@ export function useUpdaterFlow({
 
   async function installDownloadedUpdate() {
     const flow = updateFlowRef.current;
+    // The strip stays up through a background check, so a press during one
+    // waits for it to settle instead of doing nothing.
+    if (flow.status === "checking") installWhenSettledRef.current = true;
     if (flow.status !== "downloaded") return;
     publishFlow({ status: "installing", update: flow.update });
     markCleanExit();
@@ -235,6 +239,14 @@ export function useUpdaterFlow({
     }
     await relaunch();
   }
+
+  useEffect(() => {
+    if (updateFlow.status === "checking" || !installWhenSettledRef.current) return;
+    installWhenSettledRef.current = false;
+    void installDownloadedUpdate();
+    // Only the flow settling matters; the installer reads the rest by ref.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [updateFlow]);
 
   async function checkForUpdates({ silent = false, channel }: { silent?: boolean; channel?: UpdateChannel } = {}) {
     const checkEpoch = channelEpochRef.current;
