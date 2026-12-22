@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { WORK_OS_PUBLIC_ORIGIN } from "@/modules/work-os/marketing/site";
 import { Download, X } from "lucide-react";
 
 /**
@@ -82,7 +83,7 @@ export default function OnboardingSetupModal({ open, onClose }: { open: boolean;
         <div className="grid gap-2">
           <Link
             data-onboarding-primary
-            href="/work-os/downloads"
+            href={`${WORK_OS_PUBLIC_ORIGIN}/downloads`}
             onClick={onClose}
             className="inline-flex h-9 items-center justify-center gap-2 rounded-[10px] border px-3 text-[11px] font-semibold transition hover:opacity-90 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-deep)]"
             style={{ borderColor: "var(--signal)", background: "var(--signal)", color: "var(--signal-ink)" }}

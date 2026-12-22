@@ -1,22 +1,63 @@
 import { gsap } from "gsap";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
+
+gsap.registerPlugin(ScrollTrigger);
 
 /** One owned GSAP context; no global selectors, scroll hijacking or hidden CSS. */
 export function startLandingMotion(root: HTMLElement): () => void {
   let observer: IntersectionObserver | undefined;
   const context = gsap.context(() => {
     if (root.dataset.motionEntered !== "true") {
-      gsap.timeline({
+      const entrance = gsap.timeline({
         defaults: { ease: "power3.out" },
         onComplete: () => { root.dataset.motionEntered = "true"; },
-      })
-        .from("[data-hero-intro]", { y: 10, opacity: 0, duration: .55 }, 0)
-        .from("[data-hero-line]", { yPercent: 105, stagger: .10, duration: .85 }, .04)
-        .from("[data-hero-details]", { y: 14, opacity: 0, duration: .7 }, .18)
-        .from("[data-hero-stage]", { y: 24, opacity: 0, duration: .85, clearProps: "transform,opacity" }, .15)
-        .from("[data-product-window]", { x: 18, y: 12, rotation: 5, duration: 1 }, .20)
-        .from("[data-stage-companion]", { y: 20, opacity: 0, duration: .8 }, .32)
-        .from("[data-stage-speech]", { y: 8, opacity: 0, duration: .6 }, .50);
+      });
+      entrance
+        .from("[data-hero-intro]", { y: 12, opacity: 0, duration: 0.55 }, 0)
+        .from("[data-hero-line]", { yPercent: 112, stagger: 0.09, duration: 0.92 }, 0.04)
+        .from("[data-hero-details]", { y: 16, opacity: 0, duration: 0.72 }, 0.2)
+        .from("[data-hero-print]", { y: 26, opacity: 0, rotation: 1.4, duration: 0.98, clearProps: "transform,opacity" }, 0.14)
+        .from("[data-hero-control]", { y: 10, opacity: 0, duration: 0.6, clearProps: "transform,opacity" }, 0.46);
     }
+
+    // Gentle scroll-linked travel for large illustrated layers. These are
+    // decorative CSS transforms only; the page still scrolls natively.
+    root.querySelectorAll<HTMLElement>("[data-scroll-parallax]").forEach((node) => {
+      const from = Number(node.dataset.scrollFrom ?? 0);
+      const to = Number(node.dataset.scrollTo ?? -10);
+      gsap.fromTo(
+        node,
+        { yPercent: from },
+        {
+          yPercent: to,
+          ease: "none",
+          scrollTrigger: {
+            trigger: node.closest("section") ?? node,
+            start: "top bottom",
+            end: "bottom top",
+            scrub: 0.65,
+          },
+        },
+      );
+    });
+
+    root.querySelectorAll<SVGPathElement>("[data-thread-path]").forEach((path) => {
+      gsap.fromTo(
+        path,
+        { strokeDashoffset: 1 },
+        {
+          strokeDashoffset: 0,
+          ease: "none",
+          scrollTrigger: {
+            trigger: path.closest("section") ?? path,
+            start: "top 70%",
+            end: "bottom 55%",
+            scrub: 0.5,
+          },
+        },
+      );
+    });
+
     // Start only upon intersection: unseen or JS-failed content is never hidden.
     observer = new IntersectionObserver((entries) => {
       for (const entry of entries) {
@@ -26,12 +67,19 @@ export function startLandingMotion(root: HTMLElement): () => void {
         if (node.dataset.revealed === "true") continue;
         node.dataset.revealed = "true";
         context.add(() => {
-          gsap.from(node, { y: 22, opacity: .35, duration: .8, ease: "power3.out", clearProps: "transform,opacity" });
+          gsap.from(node, {
+            y: 22,
+            opacity: 0.25,
+            duration: 0.82,
+            ease: "power3.out",
+            clearProps: "transform,opacity",
+          });
         });
       }
-    }, { rootMargin: "0px 0px -6% 0px", threshold: .05 });
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
     root.querySelectorAll<HTMLElement>("[data-motion-reveal]").forEach((node) => observer?.observe(node));
   }, root);
+
   return () => {
     observer?.disconnect();
     context.revert();
@@ -40,6 +88,10 @@ export function startLandingMotion(root: HTMLElement): () => void {
 }
 
 export function animateCapture(image: HTMLImageElement): () => void {
-  const tween = gsap.fromTo(image, { opacity: .5, y: 5 }, { opacity: 1, y: 0, duration: .42, ease: "power3.out", clearProps: "transform,opacity" });
+  const tween = gsap.fromTo(
+    image,
+    { opacity: 0.5, y: 5 },
+    { opacity: 1, y: 0, duration: 0.42, ease: "power3.out", clearProps: "transform,opacity" },
+  );
   return () => { tween.revert(); };
 }

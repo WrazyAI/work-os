@@ -5,7 +5,7 @@
   "description": "An anonymous employee opens the alternate-platform dropdown, closes it with Escape, starts the primary download and uses the resulting install guide; the red security warning must lead the install steps and the extra security help must expand on demand. Do not inspect or run an OS-native installer.",
   "priority": "p1",
   "planSteps": [
-    { "type": "action", "description": "Navigate to /work-os/downloads without signing in." },
+    { "type": "action", "description": "Navigate to https://work-os.wrazyhq.com/downloads without signing in." },
     { "type": "action", "description": "Open the arrow button beside the primary download action." },
     { "type": "action", "description": "Press Escape to close the alternate-platform dropdown." },
     { "type": "action", "description": "Click the primary platform download action to open its installation guide. Ignore the downloaded file; do not launch it." },
