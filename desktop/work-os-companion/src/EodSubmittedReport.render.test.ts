@@ -213,6 +213,7 @@ describe("submitted EOD review", () => {
     const waiting = page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: null });
     expect(waiting).toContain("Earlier feedback");
     expect(waiting).toContain("From before you resubmitted");
+    expect(waiting).toContain('aria-label="Earlier feedback"');
     expect(page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: "2026-11-05T09:00:00Z" })).toContain("Manager feedback");
   });
 });
