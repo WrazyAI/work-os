@@ -577,10 +577,12 @@
     min-width: 180px;
   }
 }
-@media (max-width: 720px) {
+@media (max-width: 560px) {
   .workspace.preview-workspace .stage.ev-stage {
     grid-column: 1/-1;
   }
+}
+@media (max-width: 720px) {
   .ev {
     padding: 20px 14px 120px;
   }
