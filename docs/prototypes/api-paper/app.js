@@ -160,6 +160,34 @@ const tabs = group(".tabs button:not(.copy)", (i) => {
   language = i;
   snippet();
 });
+const promptButton = $("#prompt");
+const feedback = $("#feedback");
+let resetFeedback;
+function resetPrompt() {
+  clearTimeout(resetFeedback);
+  promptButton.textContent = "Copy prompt";
+  feedback.textContent = "Paste the prompt into your agent’s chat.";
+}
+promptButton.onclick = async () => {
+  const chosen = model;
+  resetPrompt();
+  promptButton.disabled = true;
+  try {
+    await navigator.clipboard.writeText(chosen.prompt);
+    if (model !== chosen) return;
+    promptButton.textContent = "✓ Copied";
+    feedback.textContent = chosen.role + " prompt copied. Paste it into chat.";
+    resetFeedback = setTimeout(resetPrompt, 4000);
+  } catch {
+    if (model === chosen) {
+      feedback.textContent = "Copy failed. Allow clipboard access and try again.";
+    }
+  } finally {
+    promptButton.disabled = false;
+  }
+};
+if (mode === 1) $("#instructions").remove();
+
 const role = group(".role button", (i) => {
   model = models[i];
   $("#boundary").textContent = i
@@ -174,7 +202,8 @@ const role = group(".role button", (i) => {
     " in your environment. Use GET /me to verify identity and scopes.";
   $("#guide").textContent = model.role + " guide ↗";
   $("#guide").href = model.guide;
-  $("#instructions").href = model.llms;
+  if (mode === 1) resetPrompt();
+  else $("#instructions").href = model.llms;
   $("#spec").href = model.spec;
   selected = null;
   search.value = "";
