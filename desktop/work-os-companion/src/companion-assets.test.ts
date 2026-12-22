@@ -293,7 +293,7 @@ describe("floating companion integration", () => {
   });
 
   it("names the EOD drafting action for what it does", () => {
-    const app = readMainAppSource();
+    const app = `${readMainAppSource()}\n${readFileSync(resolve(root, "src/EodLetterArchive.tsx"), "utf8")}`;
     expect(app).toContain('"Draft today’s EOD"');
     expect(app).not.toContain('"Drafts today’s EOD"');
     expect(app).not.toContain('"Create EOD draft"');
@@ -410,7 +410,7 @@ describe("floating companion integration", () => {
   });
 
   // An expired stored session used to open the workspace while the API layer
-  // refused it, so every request failed with "Connect this device to WrazyOS."
+  // refused it, so every request failed with "Connect this device to Wrazy HQ."
   // and nothing said why. The screens and the API layer share one rule now, and
   // a rejected session signs the device out.
   it("keeps the screens and the API layer on one session rule", () => {

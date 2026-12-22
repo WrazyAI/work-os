@@ -14,10 +14,10 @@ export const WORK_OS_SITE = {
     { label: "Tutorials", href: "/work-os/tutorials" },
     { label: "Downloads", href: "/work-os/downloads" },
   ],
-  // The site is served from the WrazyOS origin, so the homepage is the local
+  // The site is served from the Wrazy HQ origin, so the homepage is the local
   // root. An absolute app.wrazyhq.com link would leave local previews and
   // alternate hosts pointing at production.
-  wrazyos: { label: "WrazyOS", href: "/" },
+  wrazyhq: { label: "Wrazy HQ", href: "/" },
 } as const;
 
 export type WorkOsSite = typeof WORK_OS_SITE;

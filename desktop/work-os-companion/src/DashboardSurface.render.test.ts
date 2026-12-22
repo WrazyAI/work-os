@@ -268,8 +268,8 @@ describe("dashboard surfaces", () => {
       from: "2026-08-25",
       through: "2026-08-26",
       days: [
-        { date: "2026-08-25", observedSeconds: 0, pausedSeconds: 0, planStatus: "confirmed", planned: 1, plannedCompleted: 1, carryOver: 0, overdue: 0, updates: 1, outputEvidence: 0, activityContext: 0, tasksCompleted: 2, tasksOpen: 0, outcomesOnTime: 2, outcomesLate: 0, references: [] },
-        { date: "2026-08-26", observedSeconds: 0, pausedSeconds: 0, planStatus: "confirmed", planned: 1, plannedCompleted: 0, carryOver: 0, overdue: 0, updates: 0, outputEvidence: 0, activityContext: 0, tasksCompleted: 1, tasksOpen: 1, outcomesOnTime: 1, outcomesLate: 0, references: [] },
+        { date: "2026-08-25", observedSeconds: 0, pausedSeconds: 0, planStatus: "confirmed", planned: 1, plannedCompleted: 1, planAdherence: { selected: 1, selectedCompleted: 1, deferred: 0, removalProposed: 0 }, carryOver: 0, overdue: 0, updates: 1, outputEvidence: 0, activityContext: 0, tasksCompleted: 2, tasksOpen: 0, outcomesOnTime: 2, outcomesLate: 0, references: [] },
+        { date: "2026-08-26", observedSeconds: 0, pausedSeconds: 0, planStatus: "confirmed", planned: 1, plannedCompleted: 0, planAdherence: { selected: 1, selectedCompleted: 0, deferred: 0, removalProposed: 0 }, carryOver: 0, overdue: 0, updates: 0, outputEvidence: 0, activityContext: 0, tasksCompleted: 1, tasksOpen: 1, outcomesOnTime: 1, outcomesLate: 0, references: [] },
       ],
       totals: { observedSeconds: 0, pausedSeconds: 0, planned: 2, plannedCompleted: 1, carryOver: 0, overdue: 0, updates: 1, outputEvidence: 0, activityContext: 0, tasksCompleted: 3, tasksOpen: 1 },
       consistency: { dayCount: 2, daysWithGoal: 2, daysWithUpdate: 1, daysWithCompletion: 2, currentStreak: 2, commitmentRate: 1, bestDay: { date: "2026-08-25", tasksCompleted: 2 } },

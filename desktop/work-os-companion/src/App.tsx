@@ -1,5 +1,6 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { useUpNext } from "./useUpNext";
+import type { InsightMetricKey } from "./insights";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
@@ -50,7 +51,7 @@ import { secureState, abandonVaultOpen, resetLocalVault, type WorkOsConversation
 import { sessionNotice } from "./sessionState";
 import { runVaultGate, type VaultGateSettled, type VaultGateState, type VaultAttempt } from "./vaultGate";
 import { clearWorkOsAccountCache, resetSessionScopedReads, restoreWorkOsQueryCache, TASK_OPTIONS_STALE_MS, workOsKeys } from "./queryClient";
-import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, usePendingTaskCountQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
+import { fetchDay, fetchOnboarding, fetchTaskDetails, normalizeDay, prepareEodScreenshots, reviewMemoryFact, forgetMemoryFact, useDashboardInsightsQuery, useDayQuery, useEodReportsQuery, useEodScreenshotsQuery, useHistoricalDayQuery, useInsightsQuery, useMemoryQuery, useNotificationKeysQuery, useNotificationReadsQuery, useOnboardingQuery, useOpenTaskCountQuery, useOutstandingEodsQuery, usePendingTaskCountQuery, useReportDayQuery, useTaskBacklogQuery, useTaskHistoryQuery, useTaskOptionsQuery, type TaskDetails } from "./workOsQueries";
 import { MascotPet } from "./MascotPet";
 import { mascotFactsFromDay, useMascotRuntime } from "./useMascotRuntime";
 import { NotificationsBell } from "./NotificationsBell";
@@ -448,6 +449,11 @@ export default function App() {
   }, [taskSearch]);
   const [carryOverOpen, setCarryOverOpen] = useState(false);
   const [insightRange, setInsightRange] = useState<"day" | "7d" | "30d">("7d");
+  const [insightThrough, setInsightThrough] = useState("");
+  // A ref, not state: restoring the open metric and day on return to Insights
+  // must not re-render the whole shell on every day step.
+  const insightView = useRef<{ metric: InsightMetricKey; date: string }>({ metric: "tasks", date: "" });
+  const rememberInsightView = useCallback((next: { metric: InsightMetricKey; date: string }) => { insightView.current = next; }, []);
   const [insights, setInsights] = useState<InsightsData | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [report, setReport] = useState("");
@@ -829,6 +835,14 @@ export default function App() {
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const employeeWorkspaceBranch = landing === "workspace";
+  // Paper Trail Tasks applies only while the employee Tasks workspace is on
+  // screen, so portalled task dialogs, menus and date pickers inherit it while
+  // every other page and the administration shell stay untouched.
+  useEffect(() => {
+    const active = employeeWorkspaceBranch && view === "tasks";
+    document.body.classList.toggle("paper-tasks-open", active);
+    return () => { document.body.classList.remove("paper-tasks-open"); };
+  }, [employeeWorkspaceBranch, view]);
   /* Windows and macOS both draw the Work OS caption bar; the dev flag keeps
      the real shell reviewable in a browser without giving the web app a fake
      title bar. */
@@ -1603,6 +1617,7 @@ export default function App() {
   /** Refresh outstanding EOD state after actions that may change review readiness. */
   const invalidateOutstandingEods = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: workOsKeys.outstandingEods() });
+    void queryClient.invalidateQueries({ queryKey: workOsKeys.eodReports() });
   }, [queryClient]);
 
   /** The employee's current day, used to recompute the overdue lock when a cache
@@ -2437,7 +2452,8 @@ export default function App() {
     enabled: personalNotificationReadsEnabled && !employeePageEnabled,
     date: sharedStatusQuery.data?.shiftDate ?? dayMonitor.sharedDay?.shiftDate,
   });
-  const insightsQuery = useInsightsQuery({ enabled: employeePageEnabled && !debugScenario.enabled && view === "insights", range: insightRange, through: day?.shiftDate ?? "" });
+  const insightThroughValue = insightThrough || day?.shiftDate || "";
+  const insightsQuery = useInsightsQuery({ enabled: employeePageEnabled && !debugScenario.enabled && view === "insights", range: insightRange, through: insightThroughValue });
   // The dashboard's margin rail reads the same seven-day record the web Today
   // page uses. It is a secondary instrument: a failed read leaves the command
   // center intact and the rail simply reports that the record is unavailable.
@@ -2616,6 +2632,7 @@ export default function App() {
     },
   } : undefined;
   const reportDayQuery = useReportDayQuery({ enabled: employeePageEnabled && view === "review", date: eodDate, currentDate: day?.shiftDate ?? "" });
+  const eodReportsQuery = useEodReportsQuery({ enabled: employeePageEnabled && view === "review" });
   const screenshotGalleryQuery = useEodScreenshotsQuery({
     enabled: employeePageEnabled && view === "review" && !eodLanding,
     date: eodDate ?? day?.shiftDate ?? null,
@@ -2818,6 +2835,7 @@ export default function App() {
           await Promise.allSettled([
             refresh({ dayOnly: true, details: true }),
             outstandingQuery.refetch(),
+            eodReportsQuery.refetch(),
             eodDate ? reportDayQuery.refetch() : Promise.resolve(),
           ]);
           return;
@@ -2826,7 +2844,7 @@ export default function App() {
           return;
         case "insights":
           if (debugScenario.enabled) {
-            if (visibleDay) setInsights(insightsFixture(visibleDay, insightRange));
+            if (visibleDay) setInsights(insightsFixture(visibleDay, insightRange, insightThroughValue));
           } else {
             await Promise.allSettled([insightsQuery.refetch()]);
           }
@@ -2838,7 +2856,7 @@ export default function App() {
     } finally {
       setRefreshing(false);
     }
-  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, historicalQuery, historyQuery, insightRange, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
+  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, eodReportsQuery, historicalQuery, historyQuery, insightRange, insightThroughValue, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
 
   // Boot: open this device's vault, apply what it holds, then keep listening
   // for desktop sign-in.
@@ -3644,9 +3662,14 @@ export default function App() {
     return queued ? "queued" as const : "saved" as const;
   }
 
-  function reloadStructuredReport() {
-    if (eodDate) void reportDayQuery.refetch();
-    else void refresh();
+  async function reloadStructuredReport() {
+    if (!eodDate) {
+      // A failed day refresh reports itself and resolves empty rather than throwing.
+      if (!await refresh()) throw new Error("The report could not be loaded again.");
+      return;
+    }
+    const result = await reportDayQuery.refetch();
+    if (result.error) throw result.error;
   }
 
   function bypassAct(label: string, mutator?: (day: DayData) => DayData) {
@@ -3991,10 +4014,11 @@ export default function App() {
   // Only the record for the selected range and shift day may render: switching
   // tabs shows the skeleton instead of the previous range's data.
   const activeInsights = useMemo(() => {
+    if ((syncBypass || debugScenario.enabled) && visibleDay) return insightsFixture(visibleDay, insightRange, insightThroughValue);
     if (!insights) return null;
-    const through = visibleDay?.shiftDate ?? "";
+    const through = insightThroughValue;
     return insights.range === insightRange && (!through || insights.through === through) ? insights : null;
-  }, [insights, insightRange, visibleDay?.shiftDate]);
+  }, [debugScenario.enabled, insightRange, insightThroughValue, insights, syncBypass, visibleDay]);
   const activeInsightsLoading = insightsLoading || (insightsQuery.isFetching && !activeInsights);
 
   // The workspace shows skeletons until the data for the active view exists;
@@ -4009,10 +4033,10 @@ export default function App() {
     // Scenario/offline insights are computed on-device; live insights come
     // from the cached query above.
     if ((syncBypassRef.current || debugRef.current.enabled) && view === "insights" && visibleDay) {
-      setInsights(insightsFixture(visibleDay, insightRange));
+      setInsights(insightsFixture(visibleDay, insightRange, insightThroughValue));
       setInsightsLoading(false);
     }
-  }, [view, insightRange, visibleDay]);
+  }, [view, insightRange, insightThroughValue, visibleDay]);
 
   useEffect(() => {
     if (!visibleDay || syncBypassRef.current || queuedInterpretationId) return;
@@ -5202,7 +5226,7 @@ export default function App() {
       notifications.info(
         reused
           ? "Finish approving this device in your browser. I’ll be here when you’re back."
-          : "Sign in to WrazyOS if asked, then authorize this device.",
+          : "Sign in to Wrazy HQ if asked, then authorize this device.",
         "Browser opened",
       );
     } catch (value) {
@@ -6207,7 +6231,7 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${view === "day" ? " my-day" : ""}`}>
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}${view === "insights" ? " press-insights" : ""}${view === "review" ? " paper-eod" : ""}`}>
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
@@ -6499,6 +6523,21 @@ export default function App() {
         eodScreenshotNotice={eodScreenshotNotice}
         reviewShiftOpen={reviewShiftOpen}
         outstandingDays={outstandingDays}
+        outstandingLoading={outstandingQuery.isFetching && !outstandingQuery.data}
+        outstandingError={Boolean(outstandingQuery.error)}
+        eodReports={eodReportsQuery.data ? {
+          reports: eodReportsQuery.data.pages.flatMap((page) => page.reports ?? []),
+          hasMore: Boolean(eodReportsQuery.hasNextPage),
+          nextOffset: eodReportsQuery.data.pages.at(-1)?.nextOffset ?? null,
+        } : null}
+        eodReportsLoading={eodReportsQuery.isFetching && !eodReportsQuery.data}
+        eodReportsMoreLoading={eodReportsQuery.isFetchingNextPage}
+        eodReportsHasMore={Boolean(eodReportsQuery.hasNextPage)}
+        eodReportsError={Boolean(eodReportsQuery.error)}
+        authorName={visibleDay?.access?.displayName ?? onboarding?.profile.displayName ?? null}
+        onRetryOutstanding={() => void outstandingQuery.refetch()}
+        onRetryEodReports={() => void eodReportsQuery.refetch()}
+        onLoadMoreEodReports={() => void eodReportsQuery.fetchNextPage()}
         busy={busy}
         onClearEodDate={() => setEodDate(null)}
         onRetryReportDay={() => void reportDayQuery.refetch()}
@@ -6522,7 +6561,7 @@ export default function App() {
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}
-      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights key={`${insightRange}:${visibleDay?.shiftDate ?? ""}`} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} /></Suspense>}
+      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights initialMetric={insightView.current.metric} initialDate={insightView.current.date} onViewChange={rememberInsightView} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} through={insightThroughValue} currentDate={visibleDay?.shiftDate ?? ""} onThrough={(date) => setInsightThrough(date === (visibleDay?.shiftDate ?? "") ? "" : date)} onRetry={() => void insightsQuery.refetch()} refreshing={insightsQuery.isFetching && !!activeInsights} /></Suspense>}
       {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView visibleDay={visibleDay} /></Suspense>}
        {view === "settings" && (
         <main className="page settings-page settings-workspace-page">

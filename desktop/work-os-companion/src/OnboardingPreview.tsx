@@ -6,7 +6,7 @@ export const PREVIEW_DATA: OnboardingData = {
   onboardingRequired: true,
   policy: {
     version: "work-tracking-v1",
-    purpose: "WrazyOS stores this information only to schedule work prompts, attribute approved work evidence, and prepare employee-reviewable reports.",
+    purpose: "Wrazy HQ stores this information only to schedule work prompts, attribute approved work evidence, and prepare employee-reviewable reports.",
     assurance: "It is not used outside Work OS work tracking, and activity evidence alone does not establish productivity or task completion.",
     dataCategories: ["Work identity", "Schedule", "Task and evidence links", "Notification and privacy preferences"],
   },

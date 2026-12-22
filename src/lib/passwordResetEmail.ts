@@ -22,7 +22,7 @@ function getResendConfig() {
   }
   return {
     apiKey,
-    from: process.env.RESEND_FROM_EMAIL?.trim() || "WrazyOS <info@wrazyhq.com>",
+    from: process.env.RESEND_FROM_EMAIL?.trim() || "Wrazy HQ <info@wrazyhq.com>",
   };
 }
 
@@ -42,13 +42,13 @@ export async function sendPasswordResetEmail({
   const safeName = escapeHtml(displayName || email);
   const safeResetUrl = escapeHtml(resetUrl);
 
-  const subject = "Reset your WrazyOS password";
+  const subject = "Reset your Wrazy HQ password";
   const leadText = initiatedByAdmin
-    ? "An administrator for your WrazyOS workspace sent you a password reset link."
-    : "We received a request to reset your WrazyOS password.";
+    ? "An administrator for your Wrazy HQ workspace sent you a password reset link."
+    : "We received a request to reset your Wrazy HQ password.";
   const leadHtml = initiatedByAdmin
-    ? `Hi ${safeName}, an administrator for your WrazyOS workspace sent you a password reset link. Choose a new password with the button below. The link expires in one hour.`
-    : `Hi ${safeName}, we received a request to reset your WrazyOS password. Choose a new one with the button below. The link expires in one hour.`;
+    ? `Hi ${safeName}, an administrator for your Wrazy HQ workspace sent you a password reset link. Choose a new password with the button below. The link expires in one hour.`
+    : `Hi ${safeName}, we received a request to reset your Wrazy HQ password. Choose a new one with the button below. The link expires in one hour.`;
   const footerText = initiatedByAdmin
     ? "If you weren't expecting this, check with your workspace administrator — your password stays unchanged unless you use the link."
     : "If you didn't request this, you can ignore this email — your password stays unchanged.";
@@ -79,7 +79,7 @@ export async function sendPasswordResetEmail({
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#14161b;border:1px solid #23252b;border-radius:16px;padding:32px;">
             <tr>
               <td style="padding-bottom:20px;">
-                <img src="${logoUrl}" width="32" height="32" alt="WrazyOS" style="display:block;border-radius:8px;" />
+                <img src="${logoUrl}" width="32" height="32" alt="Wrazy HQ" style="display:block;border-radius:8px;" />
               </td>
             </tr>
             <tr>

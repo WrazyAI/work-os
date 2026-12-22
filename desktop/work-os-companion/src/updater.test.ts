@@ -22,13 +22,13 @@ import {
 } from "./updater";
 
 describe("updateChannelOrigin", () => {
-  it("points at the WrazyOS catalog by default", () => {
+  it("points at the Wrazy HQ catalog by default", () => {
     expect(updateChannelOrigin()).toBe("https://app.wrazyhq.com");
   });
 });
 
 describe("isManagedUpdateChannel", () => {
-  it("uses the companion catalog for the WrazyOS origin", () => {
+  it("uses the companion catalog for the Wrazy HQ origin", () => {
     expect(isManagedUpdateChannel("https://app.wrazyhq.com")).toBe(false);
   });
 

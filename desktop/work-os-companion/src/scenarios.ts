@@ -273,8 +273,9 @@ export function applyDayScenario(data: DayData | null, scenario: DebugScenario):
  * brief is explicitly labeled as an on-device fallback — the server's
  * deterministic brief replaces it the moment a real fetch succeeds.
  */
-export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): import("./types").InsightsData {
-  const shiftDate = day.shiftDate;
+export function insightsFixture(day: DayData, range: "day" | "7d" | "30d", through?: string): import("./types").InsightsData {
+  const shiftDate = through && /^\d{4}-\d{2}-\d{2}$/.test(through) ? through : day.shiftDate;
+  const liveAnchor = shiftDate === day.shiftDate;
   const session = day.session;
   const clockedIn = session?.clocked_in_at ? Date.parse(session.clocked_in_at) : Number.NaN;
   const clockedOut = session?.clocked_out_at ? Date.parse(session.clocked_out_at) : Number.NaN;
@@ -293,7 +294,7 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
   };
   const buildDay = (offset: number, scale: number): import("./types").InsightDay => {
     const date = shiftDateIso(offset);
-    const isToday = offset === 0;
+    const isToday = offset === 0 && liveAnchor;
     const seed = (offset * 7 + 3) % 11;
     const dayObserved = isToday ? observedSeconds : Math.round(21600 * scale * (0.55 + ((offset * 13) % 45) / 100));
     const dayPlanned = isToday ? planned : 3 + (seed % 4);
@@ -301,6 +302,16 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
     const dayOutcomes = isToday ? plannedCompleted : Math.max(0, dayCompleted + ((offset % 3 === 0) ? 1 : 0));
     const onTime = Math.max(0, dayOutcomes - (offset % 4 === 0 ? 1 : 0));
     const late = Math.max(0, dayOutcomes - onTime);
+    const planStatus = isToday ? ((day.plan?.status as "none" | "draft" | "confirmed" | "closed") ?? "none") : "confirmed";
+    // The day's totals cover every task; plan figures cover plan items only.
+    const outsidePlan = planStatus === "none" ? null : dayOutcomes - dayCompleted;
+    const planAdherence = { selected: planStatus === "none" ? 0 : dayPlanned, selectedCompleted: planStatus === "none" ? 0 : dayCompleted, deferred: offset % 6 === 2 ? 1 : 0, removalProposed: 0 };
+    const topApps = isToday || offset % 2 !== 0 ? [] : [
+      { name: "Figma", minutes: Math.round(60 * scale * (0.5 + ((offset * 5) % 40) / 100)) },
+      { name: "Chrome", minutes: Math.round(45 * scale * (0.4 + ((offset * 9) % 35) / 100)) },
+      { name: "Slack", minutes: Math.round(25 * scale) },
+    ];
+    const trackedMinutes = topApps.length ? topApps.reduce((sum, app) => sum + app.minutes, 0) + 12 : 0;
     const updates = isToday ? (Number(day.signals?.employeeUpdates ?? 0)) : (offset * 3) % 5;
     const blocked = offset % 5 === 2 ? 1 : 0;
     return {
@@ -308,9 +319,9 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
       observedSeconds: dayObserved,
       pausedSeconds: Math.round(dayObserved * 0.08),
       pauseRatio: 0.08,
-      planStatus: isToday ? ((day.plan?.status as "none" | "draft" | "confirmed" | "closed") ?? "none") : "confirmed",
-      planned: dayPlanned,
-      plannedCompleted: dayCompleted,
+      planStatus,
+      planned: dayPlanned + (outsidePlan ?? 0),
+      plannedCompleted: dayOutcomes,
       carryOver: offset % 6 === 1 ? 2 : 0,
       overdue: offset % 7 === 3 ? 1 : 0,
       updates,
@@ -323,13 +334,9 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
         unplannedWork: offset % 6 === 4 ? 1 : 0,
       },
       outputEvidence: isToday ? (day.evidence ?? []).length : (offset % 3 === 0 ? 2 : 1),
-      activityContext: isToday && day.attendance ? 1 : offset % 2 === 0 ? 1 : 0,
-      trackedMinutes: isToday ? 0 : Math.round(120 * scale * (0.4 + ((offset * 17) % 60) / 100)),
-      topApps: [
-        { name: "Figma", minutes: Math.round(60 * scale * (0.5 + ((offset * 5) % 40) / 100)) },
-        { name: "Chrome", minutes: Math.round(45 * scale * (0.4 + ((offset * 9) % 35) / 100)) },
-        { name: "Slack", minutes: Math.round(25 * scale) },
-      ],
+      activityContext: trackedMinutes > 0 ? 1 : 0,
+      trackedMinutes,
+      topApps,
       tasksCompleted: dayOutcomes,
       tasksOpen: Math.max(0, dayPlanned - dayCompleted),
       goal: isToday
@@ -344,7 +351,8 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
       outcomesOnTime: onTime,
       outcomesLate: late,
       sessionCorrections: offset % 9 === 4 ? 1 : 0,
-      planAdherence: { selected: dayPlanned, selectedCompleted: dayCompleted, deferred: offset % 6 === 2 ? 1 : 0, removalProposed: 0 },
+      planAdherence,
+      completedOutsidePlan: outsidePlan,
       sessionQuality: offset % 9 === 4
         ? { status: "needs_correction", message: "Session end was not observed.", sessionId: `fixture-session-${date}` }
         : { status: "valid", message: null },
@@ -353,7 +361,7 @@ export function insightsFixture(day: DayData, range: "day" | "7d" | "30d"): impo
             ...(day.plan
               ? [{ type: "plan" as const, id: `plan-${date}`, date, label: day.plan.focus_summary ?? day.plan.freeform_intent ?? "Daily workspace", target: date }]
               : []),
-            ...(day.tasks ?? []).map((task) => ({ type: "task" as const, id: String(task.task_id ?? task.id), date, label: String(task.title ?? task.title_snapshot ?? "Task"), target: String(task.id ?? "") })),
+            ...(day.tasks ?? []).map((task) => ({ type: "task" as const, id: String(task.task_id ?? task.id), date, label: String(task.title ?? task.title_snapshot ?? "Task"), completed: task.completed === true, target: String(task.id ?? "") })),
             ...(day.evidence ?? []).map((item) => ({ type: "evidence" as const, id: String(item.id), date, label: String(item.title ?? "Output evidence"), target: String(item.id) })),
           ]
         : [],

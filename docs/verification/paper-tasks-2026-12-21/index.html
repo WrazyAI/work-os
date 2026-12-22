@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paper Trail Tasks — visual comparison gallery</title>
+<style>
+  :root { --sheet: #f3f1e9; --ink: #191b16; --muted: #5b6054; --rule: rgba(25,27,22,.22); --ticket: #d2fc64; --blue: #344fe4; --face: Inter, "Segoe UI", sans-serif; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--sheet); color: var(--ink); font-family: var(--face); line-height: 1.5; }
+  main { max-width: 1180px; margin: 0 auto; padding: 40px 24px 80px; }
+  header { display: grid; grid-template-columns: 44px minmax(0,1fr); align-items: center; gap: 14px; padding-bottom: 20px; border-bottom: 1px solid var(--rule); }
+  .stamp { display: grid; width: 44px; height: 44px; place-items: center; border-radius: 12px; background: var(--ticket); color: #171914; font-size: 24px; font-weight: 800; }
+  h1 { margin: 0; font-size: 34px; line-height: 1.05; letter-spacing: -.055em; }
+  header p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+  h2 { margin: 44px 0 12px; font-size: 21px; letter-spacing: -.035em; }
+  h3 { margin: 24px 0 8px; font-size: 14px; color: var(--muted); font-weight: 650; letter-spacing: .01em; }
+  p { margin: 0 0 12px; color: var(--muted); font-size: 13px; max-width: 78ch; }
+  .grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 18px; }
+  figure { margin: 0; border: 1px solid var(--rule); border-radius: 12px; overflow: hidden; background: #fffdf8; }
+  figure img { display: block; width: 100%; height: auto; }
+  figcaption { padding: 9px 12px 11px; font-size: 12px; color: var(--muted); }
+  figcaption strong { display: block; color: var(--ink); font-size: 13px; margin-bottom: 2px; }
+  .trio { grid-template-columns: repeat(3, minmax(0,1fr)); }
+  @media (max-width: 760px) { .grid, .trio { grid-template-columns: 1fr; } main { padding-inline: 14px; } }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <span class="stamp" aria-hidden="true">+</span>
+    <div>
+      <h1>Paper Trail Tasks</h1>
+      <p>Visual comparison gallery — original Tasks, approved prototype B, and the final production implementation (21 December 2026).</p>
+    </div>
+  </header>
+
+  <h2>Before, approved direction, and production</h2>
+  <div class="grid trio">
+    <figure><img src="shots/prototype-before-original.png" alt="Original Tasks workspace"><figcaption><strong>Original Tasks</strong>Warm canvas with one flat list panel and the shared agenda strip.</figcaption></figure>
+    <figure><img src="shots/prototype-b-side.png" alt="Approved Paper Trail prototype B"><figcaption><strong>Approved prototype B</strong>Task list on the left; Up next ticket and Today's focus on the right.</figcaption></figure>
+    <figure><img src="shots/final-tasks-desktop-light.jpg" alt="Final production Tasks workspace at 1440px"><figcaption><strong>Final production implementation</strong>Typeset ledger rows, tick tallies, queue ticket and focus card at 1440px.</figcaption></figure>
+  </div>
+
+  <h2>Production workspace</h2>
+  <div class="grid">
+    <figure><img src="shots/final-tasks-desktop-light.jpg" alt="Final Tasks light 1440"><figcaption><strong>Tasks — desktop light</strong>Two-column execution workspace at 1440px.</figcaption></figure>
+    <figure><img src="shots/final-tasks-desktop-dark.jpg" alt="Final Tasks dark 1440"><figcaption><strong>Tasks — desktop dark</strong>Soft ash sheet with the lime ticket keeping its own ink.</figcaption></figure>
+    <figure><img src="shots/final-tasks-981-light.jpg" alt="Final Tasks 981px light"><figcaption><strong>Tasks — 981px light</strong>Balanced right rail; columns fold into the row metadata so titles keep their width.</figcaption></figure>
+    <figure><img src="shots/final-tasks-981-dark.jpg" alt="Final Tasks 981px dark"><figcaption><strong>Tasks — 981px dark</strong>The 981 review width in the dark material.</figcaption></figure>
+    <figure><img src="shots/final-production-shell-offline.jpg" alt="Production shell Tasks offline playground"><figcaption><strong>Production shell — offline playground</strong>The real App route with the scoped sheet, ticket, focus card and masthead controls.</figcaption></figure>
+    <figure><img src="shots/final-history.jpg" alt="Historical work"><figcaption><strong>Historical work</strong>Read-only day with the focus record full width and no live queue ticket.</figcaption></figure>
+  </div>
+
+  <h2>Task details, subtasks and completion evidence</h2>
+  <div class="grid">
+    <figure><img src="shots/final-task-drawer-light.jpg" alt="Task details drawer light"><figcaption><strong>Task details drawer — light</strong>Printed ticket intro, property ledger, ticked progress and evidence list.</figcaption></figure>
+    <figure><img src="shots/final-task-drawer-dark.jpg" alt="Task details drawer dark"><figcaption><strong>Task details drawer — dark</strong>The same record in Soft ash.</figcaption></figure>
+    <figure><img src="shots/final-subtask-move-menu.jpg" alt="Subtask actions with move-target drill-down"><figcaption><strong>Subtask actions and move step</strong>One clean menu; Move to becomes a focused drill-down rather than overlapping menus.</figcaption></figure>
+    <figure><img src="shots/final-completion-evidence.jpg" alt="Complete task evidence slip"><figcaption><strong>Complete task</strong>Expected outcome and printed upload slip with validation retained.</figcaption></figure>
+    <figure><img src="shots/final-completion-saved.jpg" alt="Saved completion evidence"><figcaption><strong>Task complete</strong>Persisted completion with employee-attached evidence.</figcaption></figure>
+    <figure><img src="shots/final-evidence-preview.jpg" alt="Evidence preview dialog"><figcaption><strong>Evidence preview</strong>Authenticated image preview with provenance and download.</figcaption></figure>
+    <figure><img src="shots/final-carryover.jpg" alt="Unfinished work drawer"><figcaption><strong>Unfinished work</strong>Carryover drawer with Add to today, Complete, Defer and original-day actions.</figcaption></figure>
+    <figure><img src="shots/final-delete-confirmation.jpg" alt="Delete confirmation"><figcaption><strong>Destructive confirmation</strong>Explicit permanent delete separate from reversible archive.</figcaption></figure>
+  </div>
+
+  <h2>Task creation and editing</h2>
+  <div class="grid">
+    <figure><img src="shots/final-new-task-docket.jpg" alt="New task docket"><figcaption><strong>New task</strong>Feedback addressed: one full-width work-order sheet with the outcome written onto a lime ticket above a full-width assignee routing register, not a generic form with a directory sidebar.</figcaption></figure>
+    <figure><img src="shots/final-new-task-filled.jpg" alt="New task with two assignees selected"><figcaption><strong>New task — routed</strong>Selected people become softly lime-washed slips with ink stamps; search filters the register and clears in place.</figcaption></figure>
+    <figure><img src="shots/final-edit-task-due-leaf.jpg" alt="Edit task with due-date leaf"><figcaption><strong>Edit task</strong>Title and notes beside a tear-off due-date leaf.</figcaption></figure>
+    <figure><img src="shots/final-edit-task-due-picker.jpg" alt="Edit task date picker"><figcaption><strong>Edit task — calendar</strong>Selected day, bounded navigation, keyboard focus and Today/Clear actions.</figcaption></figure>
+    <figure><img src="shots/final-date-picker.jpg" alt="Masthead date picker"><figcaption><strong>Date navigator</strong>Month/year selection, disabled future days and current-day marker.</figcaption></figure>
+  </div>
+
+  <h2>Search, filters and date range</h2>
+  <div class="grid">
+    <figure><img src="shots/final-finder-and-filters.jpg" alt="Task finder with date panel"><figcaption><strong>Find a task</strong>Feedback addressed: flat editorial date controls with preset toggles and two range plates, replacing the nested filter box.</figcaption></figure>
+    <figure><img src="shots/final-finder-preset.jpg" alt="Finder with Today preset applied"><figcaption><strong>Finder — preset applied</strong>Active preset underline, applied range readout and date plates in their chosen state.</figcaption></figure>
+    <figure><img src="shots/final-finder-error.jpg" alt="Finder error state"><figcaption><strong>Finder — unavailable</strong>Bounded error with preserved search and retry.</figcaption></figure>
+    <figure><img src="shots/final-daily-focus-dialog.jpg" alt="Daily focus details dialog"><figcaption><strong>Daily focus details</strong>Focus statement, provenance and planned-task disclosures.</figcaption></figure>
+  </div>
+
+  <h2>Narrow layouts and touch</h2>
+  <div class="grid">
+    <figure><img src="shots/final-tasks-mobile-light.jpg" alt="Tasks at 390px light"><figcaption><strong>Tasks — 390px light</strong>Focus, ticket and list stack in execution order; tabs wrap without horizontal scroll.</figcaption></figure>
+    <figure><img src="shots/final-tasks-mobile-dark.jpg" alt="Tasks at 390px dark"><figcaption><strong>Tasks — 390px dark</strong>Narrow dark material.</figcaption></figure>
+    <figure><img src="shots/final-mobile-drawer.jpg" alt="Task drawer mobile"><figcaption><strong>Task drawer — mobile</strong>Bottom sheet with sticky footer and readable subtask rows.</figcaption></figure>
+    <figure><img src="shots/final-mobile-create.jpg" alt="New task mobile"><figcaption><strong>New task — mobile</strong>Single-column docket with internal scroll and pinned actions.</figcaption></figure>
+    <figure><img src="shots/final-mobile-finder.jpg" alt="Task finder mobile"><figcaption><strong>Finder — mobile</strong>Stacked range plates and result metadata that keeps the title width.</figcaption></figure>
+    <figure><img src="shots/final-tasks-981-light.jpg" alt="Tasks at 981px"><figcaption><strong>Tasks — 981px</strong>Compact desktop composition.</figcaption></figure>
+  </div>
+
+  <h2>Loading, empty and error states</h2>
+  <div class="grid">
+    <figure><img src="shots/final-loading-state.jpg" alt="Loading task rows"><figcaption><strong>Loading</strong>Content-shaped paper skeleton with reserved geometry.</figcaption></figure>
+    <figure><img src="shots/final-error-state.jpg" alt="History load error"><figcaption><strong>History unavailable</strong>Local error banner with Try again and preserved layout.</figcaption></figure>
+    <figure><img src="shots/final-empty-filtered.jpg" alt="No tasks match filters"><figcaption><strong>Filtered empty</strong>Specific copy and reset path instead of a blank panel.</figcaption></figure>
+    <figure><img src="shots/final-finder-error.jpg" alt="Search unavailable"><figcaption><strong>Search unavailable</strong>Search text kept for retry.</figcaption></figure>
+  </div>
+
+  <h2>Approved prototype references</h2>
+  <div class="grid trio">
+    <figure><img src="shots/prototype-b-drawer.png" alt="Approved prototype drawer"><figcaption><strong>Approved prototype — drawer</strong>Reference for the ticket intro and record hierarchy.</figcaption></figure>
+    <figure><img src="shots/prototype-b-finder.png" alt="Approved prototype finder"><figcaption><strong>Approved prototype — finder</strong>Reference for the paper search surface.</figcaption></figure>
+    <figure><img src="shots/prototype-b-focus.png" alt="Approved prototype focus"><figcaption><strong>Approved prototype — focus</strong>Reference for the cobalt focus card.</figcaption></figure>
+    <figure><img src="shots/prototype-b-create.png" alt="Approved prototype create"><figcaption><strong>Approved prototype — create</strong>Superseded by the docket modal after operator feedback.</figcaption></figure>
+    <figure><img src="shots/prototype-b-mobile.png" alt="Approved prototype mobile"><figcaption><strong>Approved prototype — mobile</strong>Reference for stacked narrow composition.</figcaption></figure>
+    <figure><img src="shots/prototype-b-981-dark.png" alt="Approved prototype 981 dark"><figcaption><strong>Approved prototype — 981 dark</strong>Reference for the compact dark rail.</figcaption></figure>
+  </div>
+</main>
+</body>
+</html>

@@ -14,7 +14,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/work-os" },
   openGraph: {
     type: "website",
-    siteName: "WrazyOS",
+    siteName: "Wrazy HQ",
     title: "Work OS by Wrazy — a clearer workday",
     description: siteDescription,
     url: "/work-os",
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 };
 
 /** The public Work OS site owns its own materials. It is intentionally not
- * wrapped by the WrazyOS dashboard shell (see src/components/Shell.tsx). */
+ * wrapped by the Wrazy HQ dashboard shell (see src/components/Shell.tsx). */
 export default function WorkOsSiteLayout({ children }: { children: ReactNode }) {
   return <div className={styles.shell} data-work-os-site>{children}</div>;
 }

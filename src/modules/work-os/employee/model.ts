@@ -68,9 +68,10 @@ export interface InsightUpdateKinds {
 }
 
 export interface InsightPlanAdherence {
-  planned?: number;
-  completed?: number;
-  deferred?: number;
+  selected: number;
+  selectedCompleted: number;
+  deferred: number;
+  removalProposed: number;
 }
 
 export interface InsightDay {
@@ -101,7 +102,8 @@ export interface InsightDay {
   outcomesOnTime?: number;
   outcomesLate?: number;
   sessionCorrections?: number;
-  planAdherence?: InsightPlanAdherence;
+  /** Plan items only. `planned`/`plannedCompleted` cover every task on the day. */
+  planAdherence: InsightPlanAdherence;
   breakFreshness?: "manual" | "observed" | "stale" | "unknown";
   sessionQuality?: { status: string; message: string | null; sessionId?: string | null; clockedInAt?: string | null };
   references: Array<{ type?: string; id: string; date?: string; label: string; target: string }>;
@@ -129,7 +131,7 @@ export interface EmployeeInsightsResponse {
   from: string;
   through: string;
   days: InsightDay[];
-  totals: Omit<InsightDay, "date" | "planStatus" | "references">;
+  totals: Omit<InsightDay, "date" | "planStatus" | "planAdherence" | "references">;
   updateKinds?: InsightUpdateKinds;
   consistency?: InsightConsistency;
   comparison?: InsightComparison;

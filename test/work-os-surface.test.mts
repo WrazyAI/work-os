@@ -42,7 +42,7 @@ test("work-os surface files exist", () => {
 test("work-os layout stays standalone (no agent-os shell imports)", () => {
   const layout = readFileSync(path.join(root, "src/app/layout.tsx"), "utf8");
   assert.doesNotMatch(layout, /@\/components\//, "work-os layout must not import agent-os components");
-  assert.doesNotMatch(layout, /WrazyOS/, "work-os layout keeps its own Work OS metadata");
+  assert.doesNotMatch(layout, /Wrazy HQ/, "work-os layout keeps its own Work OS metadata");
   assert.equal(
     existsSync(path.join(root, "src/components")),
     false,
@@ -62,7 +62,7 @@ test("password reset is public and wired for every role", () => {
   const auth = readFileSync(path.join(root, "src/lib/auth.ts"), "utf8");
   const proxy = readFileSync(path.join(root, "src/proxy.ts"), "utf8");
 
-  assert.match(login, /aria-label="Sign in to WrazyOS"/, "the auth form must identify WrazyOS");
+  assert.match(login, /aria-label="Sign in to Wrazy HQ"/, "the auth form must identify Wrazy HQ");
   assert.match(login, /<h1 id="login-title">Welcome back\.<\/h1>/, "the auth screen must retain its semantic sign-in heading");
   assert.doesNotMatch(login, />Work OS<\/h1>/, "the old Work OS title must be gone");
   assert.match(login, /import styles from "\.\/login\.module\.css"/, "the auth screen must own its scoped visual treatment");

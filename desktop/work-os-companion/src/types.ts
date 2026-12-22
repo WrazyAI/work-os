@@ -86,7 +86,7 @@ export interface InsightComparison {
   from: string;
   through: string;
   days: InsightDay[];
-  totals: Omit<InsightDay, "date" | "planStatus" | "references">;
+  totals: Omit<InsightDay, "date" | "planStatus" | "references" | "planAdherence">;
 }
 
 export interface InsightDay {
@@ -120,10 +120,13 @@ export interface InsightDay {
   outcomesOnTime?: number;
   outcomesLate?: number;
   sessionCorrections?: number;
-  planAdherence?: InsightPlanAdherence;
+  /** Plan items only. `planned`/`plannedCompleted` cover every task on the day. */
+  planAdherence: InsightPlanAdherence;
+  /** Completed tasks no plan item covers; null without a plan, absent on older servers. */
+  completedOutsidePlan?: number | null;
   breakFreshness?: "manual" | "observed" | "stale" | "unknown";
   sessionQuality?: { status: string; message: string | null; sessionId?: string | null; clockedInAt?: string | null };
-  references: Array<{ type: "plan" | "task" | "check_in" | "evidence"; id: string; date: string; label: string; target: string }>;
+  references: Array<{ type: "plan" | "task" | "check_in" | "evidence"; id: string; date: string; label: string; target: string; completed?: boolean }>;
 }
 
 /** Today's margin instruments only need the weekly daily counts and rhythm
@@ -142,7 +145,7 @@ export interface InsightsData {
   from: string;
   through: string;
   days: InsightDay[];
-  totals: Omit<InsightDay, "date" | "planStatus" | "references">;
+  totals: Omit<InsightDay, "date" | "planStatus" | "references" | "planAdherence">;
   /** Range-level update mix; blocked/priority/unplanned stay visible. */
   updateKinds?: InsightUpdateKinds;
   /** Deterministic rhythm stats; absent on older cached payloads. */
@@ -363,6 +366,32 @@ export interface OutstandingEodsData {
   through: string;
   count: number;
   days: OutstandingEodDay[];
+}
+
+export type EodHistoryStatus = "draft" | "pending_review" | "approved" | "rejected";
+
+/** One row in the employee's own EOD correspondence archive. */
+export interface EodReportHistoryRow {
+  id: string;
+  date: string;
+  status: EodHistoryStatus;
+  title: string;
+  summary: string;
+  summarySource: "otto" | "assembled" | null;
+  completed: number;
+  inProgress: number;
+  next: number;
+  submittedAt: string | null;
+  reviewedAt: string | null;
+  managerNotes: string | null;
+  structured: boolean;
+  hasLoom: boolean;
+}
+
+export interface EodReportsData {
+  reports: EodReportHistoryRow[];
+  hasMore?: boolean;
+  nextOffset?: number | null;
 }
 
 export interface NotificationRead {
