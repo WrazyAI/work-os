@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import wordmark from "./assets/work-os-mark.png";
 import { ProfileAvatar } from "./ProfileSettings";
+import { FEATURES } from "./features";
 import { useRailTooltip } from "./RailTooltip";
 import { glideRail } from "./sidebarMotion";
 import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
@@ -111,6 +112,12 @@ const ADMIN_DESTINATIONS: AdminDestination[] = [
   { id: "evidence", label: "Evidence", icon: Images },
   { id: "settings", label: "Settings", icon: Settings },
 ];
+
+/** The one gate on the employee's Evidence page (docs/design-exceptions.md).
+ * While it is off, the rail, the Go menu, and Insights all leave the page out. */
+const EMPLOYEE_DESTINATIONS: Destination[] = FEATURES.evidence
+  ? DESTINATIONS.flatMap((item) => (item.id === "settings" ? [{ id: "evidence" as const, label: "Evidence", icon: Images }, item] : [item]))
+  : DESTINATIONS;
 
 /** Above the rail's rule: the work itself. Below it: the records about it. */
 const CORE_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
@@ -419,7 +426,7 @@ export default function SidebarNav({
   const compactRail = collapsed && !compactNav;
   const { handlers: tooltipHandlers, tooltip } = useRailTooltip(compactRail && !menuAnchor);
 
-  const all: Array<Destination | AdminDestination> = admin ? ADMIN_DESTINATIONS : DESTINATIONS;
+  const all: Array<Destination | AdminDestination> = admin ? ADMIN_DESTINATIONS : EMPLOYEE_DESTINATIONS;
   const coreIds: ReadonlySet<string> = admin ? ADMIN_CORE_IDS : CORE_IDS;
   const barIds: ReadonlySet<string> = admin ? ADMIN_BAR_IDS : BAR_IDS;
   const core = all.filter(({ id }) => coreIds.has(id));

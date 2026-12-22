@@ -359,13 +359,14 @@ export function useTaskOptionsQuery(options: { enabled: boolean }) {
   });
 }
 
-/** Historical day payload for drafting an EOD on a day other than today. */
+/** Another day's details payload, for drafting its EOD or reading its evidence. */
 export function useReportDayQuery(options: { enabled?: boolean; date: string | null; currentDate: string }) {
   return useQuery({
     queryKey: workOsKeys.reportDay(options.date ?? "none"),
     enabled: options.enabled !== false && !!options.date && options.date !== options.currentDate,
     staleTime: DAY_DETAILS_STALE_MS,
-    queryFn: () => fetchDay({ variant: "details", date: options.date! }),
+    // Leaving a day cancels its read instead of finishing it unseen.
+    queryFn: ({ signal }) => fetchDay({ variant: "details", date: options.date!, signal }),
   });
 }
 

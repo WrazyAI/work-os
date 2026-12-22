@@ -34,6 +34,7 @@ affected. Reopen an already-read guide when its content or the task scope change
 | Daily plan, focus strip, goal editing or suggestions | [Planning and focus](docs/design/areas/planning-and-focus.md) |
 | Clock actions, Worktivity observation, attendance freshness | [Attendance](docs/design/areas/attendance.md) |
 | Employee end-of-day drafts, report document, wrap-up | [EOD Review](docs/design/areas/eod-review.md) |
+| Employee Evidence journal, printed slip, full record | [Evidence](docs/design/areas/evidence.md) |
 | Insights, metrics, charts, accessible exact values | [Insights](docs/design/areas/insights.md) |
 | In-app chat, launcher, tool previews, approvals | [Chat](docs/design/areas/chat.md) |
 | Floating Otto, mascot assets, prompt bubbles, view switch | [Floating companion](docs/design/areas/floating-companion.md) |

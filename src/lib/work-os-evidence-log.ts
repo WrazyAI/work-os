@@ -9,10 +9,24 @@ import {
 } from "@/lib/work-os-internal";
 import { getTaskByLocalOrProviderId } from "@/lib/work-os-tasks";
 
+/** Readers need when an event happened and, for GitHub, what kind of event it
+ * was. Every other metadata field (actors, CRM contact details) stays on the
+ * server, and the event keeps whichever shape the database shim returned. */
+export function projectEvidenceEvent(row: Json): Json {
+  const project = (value: unknown) => {
+    if (!value || typeof value !== "object") return value;
+    const { metadata, ...event } = value as Json;
+    if (row.source !== "github" || !metadata || typeof metadata !== "object") return event;
+    const { event: name, action, repository } = metadata as Json;
+    return { ...event, metadata: { event: name ?? null, action: action ?? null, repository: repository ?? null } };
+  };
+  return { ...row, event: Array.isArray(row.event) ? row.event.map(project) : project(row.event) };
+}
+
 export async function listEvidence(userId: string, opts: { personId?: string | null; taskId?: string | null; date?: string | null } = {}) {
   let query = db()
     .from("work_evidence")
-    .select("*, person:work_people(id, display_name), task:work_tasks(id, title), event:work_evidence_events(correction_status,evidence_class)")
+    .select("*, person:work_people(id, display_name), task:work_tasks(id, title), event:work_evidence_events(occurred_at,correction_status,evidence_class,metadata)")
     .eq("user_id", userId)
     .order("evidence_date", { ascending: false })
     .order("created_at", { ascending: false })
@@ -20,7 +34,8 @@ export async function listEvidence(userId: string, opts: { personId?: string | n
   if (opts.personId) query = query.eq("person_id", opts.personId);
   if (opts.taskId) query = query.eq("task_id", opts.taskId);
   if (opts.date) query = query.eq("evidence_date", opts.date);
-  return ensureNoError(query, "load evidence");
+  const rows = await ensureNoError(query, "load evidence") as Json[] | null;
+  return (rows ?? []).map(projectEvidenceEvent);
 }
 
 async function resolveEvidenceScope(userId: string, body: Json, requestedOrganizationId?: string | null) {
