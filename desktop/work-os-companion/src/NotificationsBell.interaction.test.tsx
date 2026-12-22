@@ -60,7 +60,11 @@ const button = (text: string) => {
   const all = [...document.querySelectorAll<HTMLElement>("button")];
   return (all.find((item) => item.textContent?.trim() === text) ?? all.find((item) => item.textContent?.includes(text)))!;
 };
-const click = (element: Element) => act(() => { element.dispatchEvent(new MouseEvent("click", { bubbles: true })); vi.advanceTimersByTime(20); });
+// Effects flush when act ends, so the panel's opening frame runs in its own.
+const click = (element: Element) => {
+  act(() => { element.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+  act(() => { vi.advanceTimersByTime(20); });
+};
 const rows = () => [...document.querySelectorAll(".notifications-row")];
 const unreadRows = () => document.querySelectorAll(".notifications-row.is-unread").length;
 

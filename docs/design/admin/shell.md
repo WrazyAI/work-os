@@ -44,7 +44,7 @@ administrator has unresolved employee concerns. The row still opens the
 roster; the badge is its own control and opens the concern ledger. It is amber
 for one to nine and red for ten or more, and absent at zero. The count is
 text, so color is never the only signal. The People masthead entry carries the same
-count and is the persistent destination after the bell row is dismissed.
+count and is the persistent destination after the notification row is dismissed.
 
 Tasks & Recaps and EOD Review carry pending-work count pills from the same overview the
 Admin bell reads. Tasks & Recaps counts overdue tasks across the workspace; EOD Review
@@ -74,7 +74,7 @@ card wall.
 ## Page refresh
 
 **Page refresh.** The masthead carries the employee workspace's page refresh
-control in the same place, between the notifications bell and the profile
+control in the same place, beside the profile
 avatar: one icon button that refreshes the data backing the open section, never
 a blanket app refresh. It revalidates only that section's reads — the overview
 snapshot, the roster, the task record, reports and their evidence, insights, or

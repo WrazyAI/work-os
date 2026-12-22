@@ -70,7 +70,7 @@ function createState(token) {
     reads: new Map(),
     overdue: empty ? 0 : long ? 246 : 1,
     memory: empty ? 0 : 2,
-    fail: [], hold: [],
+    fail: [], hold: [], slow: [],
   };
 }
 
@@ -101,6 +101,7 @@ function eodReports(state) {
   return state.outstanding.filter((day) => day.reportId).map((day) => ({
     id: day.reportId, report_date: day.date, status: day.status === "changes_requested" ? "rejected" : "draft",
     submitted_at: null, reviewed_at: null, manager_note: day.status === "changes_requested" ? "Please name the tasks you finished." : null,
+    summary: "Reviewed the recovery states.", completedTasks: day.completedTasks, observedMinutes: day.observedMinutes,
     markdown: "# End-of-day report\n\n## Summary\nReviewed the recovery states.\n\n## Completed today\n- Fix the debugger",
   }));
 }
@@ -135,7 +136,7 @@ function handle(state, method, url, body) {
     return { ...data, onboardingRequired: false, profile: { ...data.profile, displayName: state.displayName, email: "alex@example.test" } };
   }
   if (path === "/me/guides") return { autoOpen: false, seen: { today: true, tasks: true, review: true, insights: true, settings: true }, seenPages: ["today", "tasks", "review", "insights", "settings"] };
-  if (path === "/me/memory") return { facts: memoryFacts(state), recent: [], factTotals: { confirmed: 0, candidate: state.memory }, factNextCursors: { confirmed: null, candidate: null } };
+  if (path === "/me/memory") return { facts: !query.status || query.status === "candidate" ? memoryFacts(state) : [], recent: [], factTotals: { confirmed: 0, candidate: state.memory }, factNextCursors: { confirmed: null, candidate: null } };
   if (path === "/me/proposals") return { proposals: [] };
   if (path === "/me/insights") return scenarios.insightsFixture(day(), query.range ?? "7d", query.through);
   if (path === "/me/plan") return { plan: state.day.plan };
@@ -200,6 +201,7 @@ function handle(state, method, url, body) {
     if (path === "/reports") return seeded(state, ["work-os", "admin", "reports"], query);
     if (path === "/evidence") return seeded(state, ["work-os", "admin", "evidence"], query);
     if (path === "/admin/activity-intervals") return seeded(state, ["work-os", "admin", "intervals"], query) ?? { intervals: [] };
+    if (path === "/admin/payroll" && query.view === "audits") return { audits: [], nextCursor: null };
     if (path === "/organization") return seeded(state, adminKeys.organization());
     if (path === "/integrations/connections") return seeded(state, adminKeys.connections());
     if (path === "/blueprints") return seeded(state, adminKeys.blueprints());
@@ -228,8 +230,9 @@ const server = createHttpServer(async (request, response) => {
     const state = stateFor(body.token);
     if (body.fail) state.fail = body.fail;
     if (body.hold) state.hold = body.hold;
+    if (body.slow) state.slow = body.slow;
     if (body.overdue !== undefined) state.overdue = body.overdue;
-    if (body.concern && state.summary) Object.assign(state.summary, { latestPendingAt: new Date().toISOString(), unread: 1, counts: { ...state.summary.counts, pending: state.summary.counts.pending + 1 } });
+    if (body.concern && state.summary) Object.assign(state.summary, { latestPendingAt: new Date(Math.max(Date.now(), Date.parse(state.summary.latestPendingAt ?? 0)) + 1000).toISOString(), unread: 1, counts: { ...state.summary.counts, pending: state.summary.counts.pending + 1 } });
     return send(200, { reads: [...state.reads.values()], summary: state.summary });
   }
   const token = (request.headers.authorization ?? "").replace(/^Bearer /, "");
@@ -241,7 +244,9 @@ const server = createHttpServer(async (request, response) => {
   try {
     const result = handle(state, request.method, url, body);
     if (result === undefined || result === null) { console.warn(`no fixture: ${request.method} ${url.pathname}${url.search}`); return send(404, { error: "This record is not in the fixture." }); }
-    const { __status, ...payload } = result;
+    const { __status, ...payload } = structuredClone(result);
+    // Answered from now, delivered late: a slow connection.
+    if (request.method === "GET" && state.slow.some((prefix) => path.startsWith(prefix))) await new Promise((resolve) => setTimeout(resolve, 1500));
     send(__status ?? 200, payload);
   } catch (error) {
     console.error(request.method, url.pathname, error);

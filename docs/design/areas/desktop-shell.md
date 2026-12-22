@@ -12,14 +12,15 @@
 - Changing keyboard shortcuts or detached menus: [Actions, forms, menus, and keyboard behavior](../patterns/controls.md).
 - Changing layout breakpoints: [Responsive layouts and viewport matrix](../patterns/responsive.md).
 
-**Implementation starting points:** [SidebarNav.tsx](../../../desktop/work-os-companion/src/SidebarNav.tsx), [AppMenuBar.tsx](../../../desktop/work-os-companion/src/AppMenuBar.tsx), [windowChrome.ts](../../../desktop/work-os-companion/src/windowChrome.ts).
+**Implementation starting points:** [SidebarNav.tsx](../../../desktop/work-os-companion/src/SidebarNav.tsx), [RailTooltip.tsx](../../../desktop/work-os-companion/src/RailTooltip.tsx), [AppMenuBar.tsx](../../../desktop/work-os-companion/src/AppMenuBar.tsx), [windowChrome.ts](../../../desktop/work-os-companion/src/windowChrome.ts).
 
 ## Desktop shell
 
 The companion opens with a collapsed 68px icon rail so the task stage gets the
-room it needs. The employee can expand it to the 208px labeled reference rail
-without leaving the shell; the workspace grid moves with the rail instead of
-letting navigation cover the stage. The web shell may use the same 208px labeled
+room it needs. The employee can expand it to the 222px labeled rail (200px at
+800px and below) without leaving the shell; the workspace grid moves with the
+rail instead of letting navigation cover the stage. The page takes its new width
+at once and only the rail animates, so a resize never reflows the page twice. The web shell may use the same 208px labeled
 rail at wide widths, and both surfaces use the same content axis and destination
 order.
 
@@ -34,7 +35,8 @@ At wide desktop, align the rail and stage as follows:
 Reference geometry:
 
 - Wide web rail: 208px.
-- Companion rail: 68px collapsed, 208px expanded.
+- Companion rail: 68px collapsed, 222px expanded. The header is 40px, so the
+  first destination starts 115px below the caption bar.
 - Stage padding: 24–64px, responsive.
 - Masthead: 78–104px depending on shell.
 - Content maximum: 1200–1320px.
@@ -70,10 +72,12 @@ and the caption menu run the same actions.
 Navigation is a stable noun: My Day, Tasks, EOD Review, Insights, Evidence, Settings.
 Administration mode replaces these with Overview, People, Tasks, EOD Review,
 Payroll, Insights, Evidence, and Settings.
-The active destination uses a quiet inset surface, ink/signal icon treatment,
-and a visible focus ring. A narrow marker is allowed only for the primary
-navigation rail itself; it is not allowed beside content rows, task rows, cards,
-or selected records. The Settings destination names its shortcut in its tooltip;
+The active destination is a filled row: lime with ink type for the employee,
+blue with white type in Administration. Where the row has no count, a small
+hatched mark holds that slot. Row order is New chat, the primary destinations, a
+rule, the remaining destinations, then a footer of Notifications, Settings, and
+the workspace switch when the account has one. Side markers are not allowed
+beside content rows, task rows, cards, or selected records. The Settings destination names its shortcut in its tooltip;
 [keyboard and focus](../patterns/controls.md#keyboard-and-focus) defines the shortcut inventory.
 
 Employee destinations may carry one quiet amber count pill for pending work.
@@ -96,12 +100,17 @@ or an empty recent-chat placeholder. Chat remains available through New chat and
 the shared launcher; a future history surface must use real conversation data
 and earn its space without weakening the work-navigation hierarchy.
 
-Icon-only destinations require an accessible name and tooltip. The companion
+Icon-only destinations require an accessible name and a label on hover and
+keyboard focus. The label is drawn outside the rail (`RailTooltip`): the rail
+scrolls in a short window, and a scrolling container clips anything placed past
+its edge. It includes the count's meaning. The companion
 also owns a workspace identity control, New chat, and a chat-entry affordance;
 any production chat rows must be backed by real conversation history rather than
-invented threads or workspace actions. Settings lives in a quiet footer
-separated by a rule; connection/session status is intentionally not repeated in
-the sidebar. Evidence remains a routed view but its sidebar destination is
+invented threads or workspace actions. The identity row closes the rail with the
+person's name and real state: `On shift` or `Off shift` from the loaded workday,
+`Admin mode` in Administration, and nothing while the state is unknown. It opens
+the same workspace menu as the mark. Header and identity stay in place while the
+rows between them scroll. Evidence remains a routed view but its sidebar destination is
 hidden until that surface is ready for daily use.
 
 When the companion sidebar is collapsed, the workspace mark is the expand
@@ -111,9 +120,11 @@ clickable without expanding the rail. The icon column uses one shared slot so
 the mark, rows, and footer remain aligned in both states.
 
 At the 560px small class the companion rail becomes a fixed bottom bar instead
-of an icon-only strip: the destinations keep their icons and names (`EOD
-Review` shortens to `EOD`, with the full name as its accessible name), `More`
-opens the workspace menu, and New chat keeps a named action in the bar. The bar
+of an icon-only strip: the first three destinations keep their icons and names
+(`EOD Review` shortens to `EOD`, with the full name as its accessible name),
+`Inbox` opens notifications, and `More` opens the workspace menu, which leads
+with New chat and lists every destination without a slot, each with its count. A
+dot on `More` says one of them has pending work. The bar
 uses 44px targets, safe-area padding, and one active marker; page content and
 the composer reserve its height, and detached menus open above it.
 

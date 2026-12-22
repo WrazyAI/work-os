@@ -402,6 +402,30 @@ export function useNotificationReadsQuery(options: { enabled: boolean }) {
   });
 }
 
+/** Show these keys as read at once, ahead of the server write. Opening the
+ * panel refetches the same record, so an answer read before the write must not
+ * land on top of the marks and bring the badge back. */
+export function recordNotificationReads(queryClient: QueryClient, keys: readonly string[], clicked: boolean, at: string) {
+  const queryKey = workOsKeys.notificationReads();
+  const record = () => {
+    queryClient.setQueryData<NotificationReadsData>(queryKey, (current) => {
+      const reads = new Map((current?.reads ?? []).map((read) => [read.key, read]));
+      for (const key of keys) {
+        const previous = reads.get(key);
+        reads.set(key, {
+          key,
+          seenAt: previous?.seenAt ?? at,
+          clickedAt: clicked ? previous?.clickedAt ?? at : previous?.clickedAt ?? null,
+        });
+      }
+      return { reads: [...reads.values()] };
+    });
+  };
+  if (queryClient.getQueryData(queryKey)) return queryClient.cancelQueries({ queryKey }).then(record);
+  record();
+  return Promise.resolve();
+}
+
 export function notificationKeysUrl(date?: string): string {
   return `/api/work-os/me/notification-keys${date ? `?date=${encodeURIComponent(date)}` : ""}`;
 }

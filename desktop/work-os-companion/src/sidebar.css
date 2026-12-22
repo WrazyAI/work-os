@@ -494,8 +494,9 @@
   background: var(--sidebar-hot);
 }
 
+/* Never past the badge's own left edge: the middle of the row is People. */
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-concern-badge::before {
-  inset: -2px -2px -4px -6px;
+  inset: 0 0 -6px;
 }
 
 .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-identity-avatar[data-tone]::after {
@@ -778,7 +779,7 @@
 
   .sidebar-nav .sidebar-concern-badge::before,
   .sidebar-nav[data-sidebar-collapsed="true"] .sidebar-concern-badge::before {
-    inset: -6px -14px -8px -6px;
+    inset: -6px -14px -8px 0;
   }
 
   .sidebar-more-dot {

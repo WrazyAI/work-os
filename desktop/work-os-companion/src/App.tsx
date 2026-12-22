@@ -44,9 +44,9 @@ import { fileApprovedOperations, interpretationFallbackReason, isDisplayToolOp, 
 import { attachFiledProposals, filedProposalGroups, isBatchToolOp, isPlanImportOp, skipBatchOperation, type FiledProposalRow } from "./interpretation";
 import { dayScopedTasks, isOverdueTask, mergeDayTasks, parentTasks, readTaskSort, resolveTaskHistoryDate, safeTaskText, suggestDailyGoal, taskKind, unfinishedBefore, uniqueTasks, writeTaskSort, TASKS_SORT_STORAGE_KEY, type TaskRow, type TaskSort } from "./taskWorkspace";
 import { filterFinderTasks } from "./taskFinderFilters";
-import { retryRecapNextSteps, useLatestActivityIntervalQuery } from "./workOsQueries";
+import { recordNotificationReads, retryRecapNextSteps, useLatestActivityIntervalQuery } from "./workOsQueries";
 import { prefersReducedMotion, useListShift } from "./listShift";
-import type { DailyPlan, DailyPlanItem, DayData, DebugScenario, DesktopSession, InsightDay, InsightsData, NotificationReadsData, OfflineAction, OnboardingData, OutstandingEodDay } from "./types";
+import type { DailyPlan, DailyPlanItem, DayData, DebugScenario, DesktopSession, InsightDay, InsightsData, OfflineAction, OnboardingData, OutstandingEodDay } from "./types";
 import { secureState, abandonVaultOpen, resetLocalVault, type WorkOsConversationTurn } from "./vault";
 import { sessionNotice } from "./sessionState";
 import { runVaultGate, type VaultGateSettled, type VaultGateState, type VaultAttempt } from "./vaultGate";
@@ -4362,18 +4362,7 @@ export default function App() {
   const markBellSeen = useCallback((keys: readonly string[], clicked: boolean) => {
     if (!keys.length) return;
     const at = new Date().toISOString();
-    queryClient.setQueryData<NotificationReadsData>(workOsKeys.notificationReads(), (current) => {
-      const reads = new Map((current?.reads ?? []).map((read) => [read.key, read]));
-      for (const key of keys) {
-        const previous = reads.get(key);
-        reads.set(key, {
-          key,
-          seenAt: previous?.seenAt ?? at,
-          clickedAt: clicked ? previous?.clickedAt ?? at : previous?.clickedAt ?? null,
-        });
-      }
-      return { reads: [...reads.values()] };
-    });
+    void recordNotificationReads(queryClient, keys, clicked, at);
     void markNotificationReads(keys, clicked);
     void recordEngagementEvents(keys.map((key) => engagementEvent(clicked ? "bell.item_clicked" : "bell.item_seen", {
       subjectKind: "notification",

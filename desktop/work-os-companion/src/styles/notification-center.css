@@ -142,6 +142,7 @@
   padding: 4px 6px;
   border-radius: 6px;
   background: var(--sidebar-line);
+  color: var(--sidebar-ink);
   font: 660 11px/1 var(--sidebar-face);
   font-variant-numeric: tabular-nums;
   text-align: center;
@@ -513,6 +514,10 @@
   .notifications-row,
   .notifications-card button.notifications-row {
     gap: 9px;
+  }
+
+  .notifications-card button.notifications-row::before {
+    inset-inline: -7px;
   }
 
   .notifications-card .notifications-filters button {
