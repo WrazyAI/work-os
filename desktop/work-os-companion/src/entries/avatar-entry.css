@@ -11,6 +11,7 @@
  * avatar.css is not listed: AvatarApp imports it, so it already loads from the
  * shared `companion-styles` chunk (vite.config.ts). */
 @import "../styles/tokens-base.css";
+@import "../styles/notifications.css";
 @import "../styles/companion-globals.css";
 @import "../theme.css";
 @import "../styles/companion-workspace.css";

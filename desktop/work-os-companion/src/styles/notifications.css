@@ -1,0 +1,283 @@
+/* Update strip and pop-up cards. Both wear the Paper Trail material on every
+ * page of every window, so the colours live here instead of in a page scope.
+ * Contract: docs/design/areas/notifications.md. */
+.update-strip,
+.notification-flyouts {
+  --nc-sheet: #fffdf8;
+  --nc-ink: #191b16;
+  --nc-muted: #5b6054;
+  --nc-rule: rgba(25, 27, 22, .24);
+  --nc-ticket: #d2fc64;
+  --nc-ticket-ink: #171914;
+  --nc-danger-text: #962117;
+  --nc-danger-soft: #f7e4df;
+  --nc-danger-rule: rgba(150, 33, 23, .34);
+  --nc-warning-text: #7d5208;
+  --nc-warning-soft: #fbf0d5;
+  --nc-shadow: 0 10px 28px -6px rgba(18, 20, 14, .24), 0 2px 6px rgba(18, 20, 14, .08);
+  font-family: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] :is(.update-strip, .notification-flyouts) {
+  --nc-sheet: #2c2d2b;
+  --nc-ink: #f6f4ec;
+  --nc-muted: #b6b5a9;
+  --nc-rule: rgba(246, 244, 236, .26);
+  --nc-ticket: #c3ef58;
+  --nc-danger-text: #ffb4ac;
+  --nc-danger-soft: #3b2724;
+  --nc-danger-rule: rgba(255, 155, 146, .4);
+  --nc-warning-text: #f0c36b;
+  --nc-warning-soft: #3a3120;
+  --nc-shadow: 0 10px 28px -6px rgba(0, 0, 0, .56), 0 2px 6px rgba(0, 0, 0, .3);
+}
+
+/* ── Update strip ────────────────────────────────────────────────────── */
+.update-strip-slot {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  flex: 0 0 auto;
+}
+.update-strip-announcement {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.update-strip {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 50px;
+  padding: 8px 14px 8px 18px;
+  border-bottom: 1px dashed rgba(23, 25, 20, .42);
+  background: var(--nc-ticket);
+  color: var(--nc-ticket-ink);
+  outline: none;
+  animation: update-strip-in 220ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.update-strip-mark { display: grid; flex: 0 0 auto; place-items: center; }
+.update-strip-copy {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 12px;
+  min-width: 0;
+}
+.update-strip-copy strong { font-size: 14px; font-weight: 680; line-height: 1.35; letter-spacing: -.01em; }
+.update-strip-copy span { font-size: 12.5px; font-weight: 460; line-height: 1.4; overflow-wrap: anywhere; }
+.update-strip-actions { display: flex; flex: 0 0 auto; align-items: center; gap: 6px; }
+.update-strip-actions button {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--nc-ticket-ink);
+  border-radius: 8px;
+  font: 640 12.5px/1.2 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.update-strip-primary { background: var(--nc-ticket-ink); color: #f8ffe6; }
+.update-strip-primary:hover { background: #33372b; }
+.update-strip-actions .update-strip-later { border-color: transparent; background: transparent; color: inherit; }
+.update-strip-later:hover { background: rgba(23, 25, 20, .1); }
+.update-strip-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.update-strip-actions .update-strip-primary:focus-visible { outline-color: var(--nc-ticket-ink); }
+.update-strip-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; background: rgba(23, 25, 20, .16); }
+.update-strip-progress > i { display: block; height: 100%; background: var(--nc-ticket-ink); transition: width 160ms linear; }
+
+/* A failure is not an invitation, so it gives up the lime. */
+.update-strip.is-troubled { border-bottom-color: var(--nc-danger-rule); background: var(--nc-danger-soft); color: var(--nc-ink); }
+.update-strip.is-troubled .update-strip-mark { color: var(--nc-danger-text); }
+.update-strip.is-troubled .update-strip-primary { border-color: var(--nc-ink); background: var(--nc-ink); color: var(--nc-sheet); }
+.update-strip.is-troubled .update-strip-primary:focus-visible { outline-color: var(--nc-ink); }
+.update-strip.is-troubled .update-strip-later:hover { background: color-mix(in srgb, var(--nc-ink) 9%, transparent); }
+
+@keyframes update-strip-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ── Pop-up cards ────────────────────────────────────────────────────── */
+/* The gutter is padding, so a long list can scroll without shaving the shadow
+   off its cards. --nc-right and --nc-bottom place the cards themselves. */
+.notification-flyouts {
+  --nc-gutter: 24px;
+  --nc-right: 24px;
+  --nc-bottom: 24px;
+  position: fixed;
+  z-index: 5000;
+  right: calc(var(--nc-right) - var(--nc-gutter));
+  bottom: calc(var(--nc-bottom) - var(--nc-gutter));
+  box-sizing: border-box;
+  width: min(calc(360px + 2 * var(--nc-gutter)), 100vw);
+  max-height: calc(100dvh - var(--app-frame-top, 0px) - var(--nc-bottom) + var(--nc-gutter));
+  padding: var(--nc-gutter);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: none;
+}
+.notification-flyouts::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* Otto had the corner first: cards sit above the closed launcher, and beside
+   the open chat. A side panel takes the whole right edge, so they cross over. */
+body:has(.progress-dock) .notification-flyouts { --nc-bottom: 100px; }
+body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts { --nc-right: 516px; --nc-bottom: 24px; }
+body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
+  --nc-bottom: 24px;
+  right: auto;
+  left: 0;
+}
+
+.notification-list { display: grid; gap: 8px; pointer-events: auto; }
+.notification-flyout {
+  --nc-tile: color-mix(in srgb, var(--nc-ink) 9%, transparent);
+  --nc-tile-ink: var(--nc-ink);
+  position: relative;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 10px;
+  overflow: hidden;
+  padding: 11px 9px 11px 11px;
+  border: 1px solid var(--nc-rule);
+  border-radius: 14px;
+  background: var(--nc-sheet);
+  color: var(--nc-ink);
+  box-shadow: var(--nc-shadow);
+  animation: notification-enter 220ms cubic-bezier(.2, .8, .2, 1) both;
+}
+.notification-flyout.success { --nc-tile: var(--nc-ticket); --nc-tile-ink: var(--nc-ticket-ink); }
+.notification-flyout.warning { --nc-tile: var(--nc-warning-soft); --nc-tile-ink: var(--nc-warning-text); }
+/* Spelled out in full: the page-level .error rule would otherwise turn the
+   card into a flex row with its own colour and padding. */
+.notification-flyout.error {
+  --nc-tile: color-mix(in srgb, var(--nc-danger-text) 14%, transparent);
+  --nc-tile-ink: var(--nc-danger-text);
+  display: grid;
+  align-items: start;
+  gap: 10px;
+  padding: 11px 9px 11px 11px;
+  border-color: var(--nc-danger-rule);
+  border-radius: 14px;
+  background: var(--nc-danger-soft);
+  color: var(--nc-ink);
+}
+.notification-flyout.locked { grid-template-columns: 28px minmax(0, 1fr); }
+.notification-icon {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: var(--nc-tile);
+  color: var(--nc-tile-ink);
+}
+.notification-icon > svg { width: 15px; height: 15px; }
+/* Reminders Otto writes carry Otto's own mark, the one the chat uses. */
+.notification-icon.is-mascot { overflow: hidden; border: 1px solid var(--nc-rule); background: transparent; }
+.notification-icon.is-mascot :is(.chat-mascot-mark, .chat-mascot-art) { display: block; width: 100%; height: 100%; }
+.notification-flyout > div { min-width: 0; padding-top: 4px; }
+.notification-flyout strong { display: block; font-size: 13px; font-weight: 660; line-height: 1.35; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.notification-flyout p { margin: 2px 0 0; color: var(--nc-muted); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
+.notification-flyout.error p { color: color-mix(in srgb, var(--nc-ink) 82%, var(--nc-danger-soft)); }
+.notification-dismiss {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--nc-muted);
+  cursor: pointer;
+}
+.notification-dismiss:hover { background: color-mix(in srgb, var(--nc-ink) 9%, transparent); color: var(--nc-ink); }
+.notification-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.notification-action,
+.notification-list-foot button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--nc-ink);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--nc-ink);
+  font: 630 12px/1.2 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.notification-action:hover { border-color: var(--nc-ticket-ink); background: var(--nc-ticket); color: var(--nc-ticket-ink); }
+.notification-action.quiet { border-color: transparent; color: var(--nc-muted); }
+.notification-action.quiet:hover { background: color-mix(in srgb, var(--nc-ink) 8%, transparent); color: var(--nc-ink); }
+.notification-flyouts :is(.notification-action, .notification-dismiss, .notification-list-foot button):focus-visible {
+  outline: 2px solid var(--nc-ink);
+  outline-offset: 2px;
+}
+.notification-progress { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 4px; background: color-mix(in srgb, var(--nc-ink) 14%, transparent); }
+.notification-progress > i { display: block; height: 100%; background: var(--nc-ink); transition: width 160ms linear; }
+/* The time a receipt has left, as a hairline along its lower edge. */
+.notification-flyout > i {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: color-mix(in srgb, var(--nc-ink) 38%, transparent);
+  transform-origin: left;
+  animation: notification-life var(--notification-duration) linear both;
+}
+.notification-flyouts[data-paused="true"] .notification-flyout > i { animation-play-state: paused; }
+.notification-list-foot { display: flex; justify-content: flex-end; gap: 6px; }
+.notification-list-foot button { border-color: var(--nc-rule); background: var(--nc-sheet); box-shadow: var(--nc-shadow); }
+.notification-list-foot button:hover { border-color: var(--nc-ink); }
+
+@keyframes notification-enter { from { opacity: 0; transform: translateY(10px); } }
+@keyframes notification-life { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+
+@media (max-width: 1024px) {
+  .notification-flyouts { --nc-right: 12px; --nc-bottom: 12px; }
+  body:has(.progress-dock) .notification-flyouts { --nc-bottom: 88px; }
+  body:has(.progress-dock.open) .notification-flyouts { --nc-right: 504px; --nc-bottom: 12px; }
+}
+@media (max-width: 900px) {
+  /* No room beside the open chat, and its composer owns the bottom edge. */
+  body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts {
+    top: calc(var(--app-frame-top, 0px) + 12px - var(--nc-gutter));
+    right: auto;
+    bottom: auto;
+    left: calc(12px - var(--nc-gutter));
+    z-index: 5150;
+    max-height: calc(100dvh - var(--app-frame-top, 0px));
+  }
+}
+@media (max-width: 720px) {
+  .update-strip { flex-wrap: wrap; }
+  .update-strip-copy { flex-basis: 60%; }
+  .update-strip-actions { margin-left: auto; }
+}
+@media (max-width: 560px) {
+  /* The bottom edge belongs to the navigation bar, and in the floating
+     companion to Otto, so cards take the top of these windows. */
+  .notification-flyouts,
+  body:has(.progress-dock, .admin-otto-surface, .work-os-side-panel, .admin-drawer) .notification-flyouts {
+    --nc-gutter: 12px;
+    top: var(--app-frame-top, 0px);
+    right: 0;
+    bottom: auto;
+    left: 0;
+    width: auto;
+    max-height: calc(100dvh - var(--app-frame-top, 0px));
+  }
+  .update-strip-actions button,
+  .notification-action,
+  .notification-list-foot button { min-height: 40px; }
+  .notification-dismiss { width: 40px; height: 40px; margin: -4px -4px 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .update-strip,
+  .notification-flyout { animation: none; }
+  .notification-flyout > i { display: none; }
+  .update-strip-progress > i,
+  .notification-progress > i { transition: none; }
+}

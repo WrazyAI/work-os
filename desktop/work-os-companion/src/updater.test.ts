@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
   INITIAL_UPDATE_DOWNLOAD_PROGRESS,
-  UPDATE_AVAILABLE_KEY,
   UPDATE_CHECK_CADENCE_COPY,
   UPDATE_CHECK_INTERVAL_MS,
   applyDownloadEvent,
@@ -13,10 +12,7 @@ import {
   resolvePendingUpdate,
   shouldAutoCheckUpdate,
   updateAuthHeaders,
-  updateAvailableCopy,
   updateChannelOrigin,
-  updateDownloadedCopy,
-  updateDownloadFailedCopy,
   updateProgressDetails,
   updateRowCopy,
 } from "./updater";
@@ -93,27 +89,6 @@ describe("displayUpdateVersion", () => {
     expect(displayUpdateVersion("0.2.100")).toBe("0.2.100");
     expect(displayUpdateVersion("1.0.0")).toBe("1.0.00");
     expect(displayUpdateVersion("dev")).toBe("dev");
-  });
-
-  it("pads the copy without changing the canonical versions being compared", () => {
-    const copy = updateAvailableCopy("0.3.1");
-    expect(copy.title).toContain("0.3.01");
-    expect(copy.message).toContain("0.3.01");
-  });
-});
-
-describe("updateAvailableCopy", () => {
-  it("names the exact version and offers a deferred download", () => {
-    const copy = updateAvailableCopy("0.2.61");
-    expect(copy.title).toContain("0.2.61");
-    expect(copy.message).toContain("0.2.61");
-    expect(copy.message).toMatch(/ready to download now/i);
-    expect(copy.message).toMatch(/later from settings/i);
-    expect(copy.actionLabel).toBe("Download update");
-  });
-
-  it("uses a stable flyout key so repeats replace instead of stacking", () => {
-    expect(UPDATE_AVAILABLE_KEY).toBe("work-os-update-available");
   });
 });
 
@@ -207,21 +182,5 @@ describe("updateRowCopy", () => {
     expect(updateRowCopy({ status: "downloaded", version: "0.3.3" }, "0.3.2")).toBe("Version 0.3.03 downloaded — ready to install");
     expect(updateRowCopy({ status: "failed", version: "0.3.3", message: "Network unreachable." }, "0.3.2")).toContain("Version 0.3.03 download failed · Network unreachable.");
     expect(updateRowCopy({ status: "installing", version: "0.3.3" }, "0.3.2")).toBe("Closing Work OS to install 0.3.03…");
-  });
-});
-
-describe("update lifecycle copy", () => {
-  it("offers the deferral path once downloaded", () => {
-    const copy = updateDownloadedCopy("0.3.3");
-    expect(copy.message).toContain("0.3.03");
-    expect(copy.message).toMatch(/update now/i);
-    expect(copy.message).toMatch(/later from settings/i);
-  });
-
-  it("names the failure and the recovery step", () => {
-    const copy = updateDownloadFailedCopy("0.3.3", "The download did not finish.");
-    expect(copy.title).toBe("Update download failed");
-    expect(copy.message).toContain("0.3.03");
-    expect(copy.message).toMatch(/check your connection and try again/i);
   });
 });

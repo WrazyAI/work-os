@@ -1,4 +1,4 @@
-import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AlertTriangle, Check, Info, X } from "lucide-react";
 import { MascotMark } from "./chat/MascotMark";
 
@@ -27,9 +27,11 @@ export type AppNotification = {
   dismissAsAction?: boolean;
   /** Locks the card while work is in flight: no dismiss control. */
   locked?: boolean;
+  /** An error nobody can act on: it clears by itself like a receipt. */
+  passing?: boolean;
 };
 
-type NotificationOptions = Pick<AppNotification, "icon" | "dismissAsAction">;
+type NotificationOptions = Pick<AppNotification, "icon" | "dismissAsAction" | "passing">;
 type NotificationInput = Omit<AppNotification, "id">;
 type PersistentOptions = {
   action?: AppNotification["action"];
@@ -59,24 +61,38 @@ function notificationId() {
   return globalThis.crypto?.randomUUID?.() ?? `notification-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
 
-export function appendNotification(current: AppNotification[], input: NotificationInput, transientMaximum = 4, persistentMaximum = 3): AppNotification[] {
+/** Receipts clear by themselves; everything else waits for the person. */
+export function isStandingNotification(notification: Pick<AppNotification, "persistence" | "tone" | "passing">): boolean {
+  if (notification.persistence === "persistent") return true;
+  return !notification.passing && (notification.tone === "error" || notification.tone === "warning");
+}
+
+/** Receipts and one-off failures are capped, oldest first. Standing notices
+ * under a key never are: dropping one silently is how update notices got lost. */
+export function appendNotification(current: AppNotification[], input: NotificationInput, receiptMaximum = 3, failureMaximum = 5): AppNotification[] {
   const persistence = input.persistence ?? "transient";
   const duplicate = persistence === "persistent" && input.persistenceKey
     ? current.find((item) => item.persistence === "persistent" && item.persistenceKey === input.persistenceKey)
     : current.find((item) => (item.persistence ?? "transient") === persistence && item.tone === input.tone && item.title === input.title && item.message === input.message);
-  const next = duplicate ? current.filter((item) => item.id !== duplicate.id) : current;
-  const item = { ...input, persistence, id: persistence === "persistent" && duplicate ? duplicate.id : notificationId() };
-  const transient = [...next.filter((entry) => (entry.persistence ?? "transient") === "transient"), ...(persistence === "transient" ? [item] : [])].slice(-transientMaximum);
-  const persistent = [...next.filter((entry) => entry.persistence === "persistent"), ...(persistence === "persistent" ? [item] : [])].slice(-persistentMaximum);
-  return [...transient, ...persistent];
+  const item: AppNotification = { ...input, persistence, id: persistence === "persistent" && duplicate ? duplicate.id : notificationId() };
+  // A keyed notice updates where it is; anything repeated comes back as new.
+  if (duplicate && persistence === "persistent") return current.map((entry) => entry.id === duplicate.id ? item : entry);
+  const next = [...current.filter((entry) => entry.id !== duplicate?.id), item];
+  const newest = (matches: (entry: AppNotification) => boolean, maximum: number) => new Set(next.filter(matches).slice(-maximum));
+  const isFailure = (entry: AppNotification) => entry.persistence !== "persistent" && isStandingNotification(entry);
+  const receipts = newest((entry) => !isStandingNotification(entry), receiptMaximum);
+  const failures = newest(isFailure, failureMaximum);
+  return next.filter((entry) => entry.persistence === "persistent" || receipts.has(entry) || failures.has(entry));
 }
 
-export function notificationTimeoutMs(tone: NotificationTone) {
-  return tone === "error" ? 10_000 : tone === "success" ? 6_000 : 7_000;
-}
+const RECEIPT_MS = { success: 6_000, info: 7_000, warning: 10_000, error: 10_000 } as const;
+/** Long enough to read the line and reach its button. */
+const ACTION_RECEIPT_MS = 10_000;
 
-export function notificationAutoDismissMs(notification: AppNotification) {
-  return notification.persistence === "persistent" ? null : notificationTimeoutMs(notification.tone);
+/** How long a card stays, or null for one that waits to be closed. */
+export function notificationAutoDismissMs(notification: AppNotification): number | null {
+  if (isStandingNotification(notification)) return null;
+  return notification.action || notification.actions?.length ? ACTION_RECEIPT_MS : RECEIPT_MS[notification.tone];
 }
 
 export function notificationAriaRole(tone: NotificationTone) {
@@ -86,6 +102,7 @@ export function notificationAriaRole(tone: NotificationTone) {
 export function NotificationProvider({ children }: { children: ReactNode }) {
   const [notifications, setNotifications] = useState<AppNotification[]>([]);
   const dismiss = useCallback((id: string) => setNotifications((current) => current.filter((item) => item.id !== id)), []);
+  const clearAll = useCallback(() => setNotifications((current) => current.filter((item) => item.locked)), []);
   const clearPersistent = useCallback((key: string) => setNotifications((current) => current.filter((item) => item.persistenceKey !== key)), []);
   const notify = useCallback((tone: NotificationTone, message: string, title = DEFAULT_TITLES[tone], action?: AppNotification["action"], options?: NotificationOptions) => {
     const cleanMessage = message.trim();
@@ -119,8 +136,8 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
   }), [clearPersistent, notify, persistent]);
 
   useEffect(() => {
-    const onError = (event: ErrorEvent) => notify("error", event.error instanceof Error ? event.error.message : event.message || "An unexpected application error occurred.");
-    const onRejection = (event: PromiseRejectionEvent) => notify("error", event.reason instanceof Error ? event.reason.message : typeof event.reason === "string" ? event.reason : "An unexpected operation failed.");
+    const onError = (event: ErrorEvent) => notify("error", event.error instanceof Error ? event.error.message : event.message || "An unexpected application error occurred.", undefined, undefined, { passing: true });
+    const onRejection = (event: PromiseRejectionEvent) => notify("error", event.reason instanceof Error ? event.reason.message : typeof event.reason === "string" ? event.reason : "An unexpected operation failed.", undefined, undefined, { passing: true });
     window.addEventListener("error", onError);
     window.addEventListener("unhandledrejection", onRejection);
     return () => {
@@ -129,7 +146,7 @@ export function NotificationProvider({ children }: { children: ReactNode }) {
     };
   }, [notify]);
 
-  return <NotificationContext.Provider value={value}>{children}<NotificationFlyouts notifications={notifications} onDismiss={dismiss} /></NotificationContext.Provider>;
+  return <NotificationContext.Provider value={value}>{children}<NotificationFlyouts notifications={notifications} onDismiss={dismiss} onClear={clearAll} /></NotificationContext.Provider>;
 }
 
 /** Optional form for shared surfaces that are also rendered in isolated
@@ -144,40 +161,45 @@ export function useNotifications() {
   return value;
 }
 
-const STACK_GAP_PX = 8;
-const STACK_PEEK_PX = 10;
-const STACK_MAX_VISIBLE_BEHIND = 2;
+export const MAX_VISIBLE_NOTIFICATIONS = 4;
+const CLEAR_ALL_FROM = 3;
+/** Places standing notices keep even while receipts are arriving. */
+const STANDING_PLACES = 3;
 
-/** Orders notifications front-to-back for the floating stack: newest transient
- * receipts sit at the front so fresh feedback is immediately visible, followed
- * by newest persistent notices stacked cleanly behind them. */
-export function orderNotificationStack(notifications: AppNotification[]): AppNotification[] {
-  const transient = notifications.filter((notification) => (notification.persistence ?? "transient") === "transient").reverse();
-  const persistent = notifications.filter((notification) => notification.persistence === "persistent").reverse();
-  return [...transient, ...persistent];
+/** Reading order, top to bottom: fresh receipts, then what still needs the
+ * person, newest first. Standing cards hold the corner, so a receipt coming or
+ * going never moves a button somebody is reaching for. */
+export function orderNotifications(notifications: AppNotification[]): AppNotification[] {
+  const newestFirst = [...notifications].reverse();
+  return [
+    ...newestFirst.filter((notification) => !isStandingNotification(notification)),
+    ...newestFirst.filter(isStandingNotification),
+  ];
 }
 
-function measureCardNaturalHeight(card: HTMLElement): number {
-  const prevTransition = card.style.transition;
-  const prevHeight = card.style.height;
-  card.style.transition = "none";
-  card.style.height = "auto";
-  const measured = Math.ceil(card.getBoundingClientRect().height);
-  card.style.height = prevHeight;
-  card.style.transition = prevTransition;
-  return measured;
+/** The cards shown before "Show more". A burst of receipts gives way to
+ * standing notices, never the other way round. */
+export function visibleNotifications(ordered: AppNotification[]): AppNotification[] {
+  const standing = ordered.filter(isStandingNotification);
+  const receipts = ordered.filter((notification) => !isStandingNotification(notification));
+  const shownStanding = standing.slice(0, Math.max(STANDING_PLACES, MAX_VISIBLE_NOTIFICATIONS - receipts.length));
+  return [...receipts.slice(0, MAX_VISIBLE_NOTIFICATIONS - shownStanding.length), ...shownStanding];
 }
 
-export function NotificationFlyouts({ notifications, onDismiss }: { notifications: AppNotification[]; onDismiss: (id: string) => void }) {
-  const ordered = useMemo(() => orderNotificationStack(notifications), [notifications]);
+export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
+  notifications: AppNotification[];
+  onDismiss: (id: string) => void;
+  onClear?: () => void;
+}) {
+  const ordered = useMemo(() => orderNotifications(notifications), [notifications]);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
-  const [heights, setHeights] = useState<Record<string, number>>({});
-  const stackRef = useRef<HTMLDivElement | null>(null);
-  const cardRefs = useRef<Map<string, HTMLDivElement>>(new Map());
-  const stacked = ordered.length > 1;
-  const expanded = stacked && (hovered || focused);
-  const paused = ordered.length > 0 && (hovered || focused);
+  const [showAll, setShowAll] = useState(false);
+  const listRef = useRef<HTMLDivElement | null>(null);
+  const hiddenCount = Math.max(0, ordered.length - MAX_VISIBLE_NOTIFICATIONS);
+  const visible = showAll ? ordered : visibleNotifications(ordered);
+  const clearable = ordered.filter((notification) => !notification.locked).length >= CLEAR_ALL_FROM;
+  const paused = hovered || focused;
 
   useEffect(() => {
     if (ordered.length === 0) {
@@ -185,151 +207,54 @@ export function NotificationFlyouts({ notifications, onDismiss }: { notification
       setFocused(false);
     }
   }, [ordered.length]);
-
-  // Keyboard users tab into a collapsed deck, which then fans out; a control that
-  // lands below a short viewport must scroll into reach once the cards settle.
   useEffect(() => {
-    if (!expanded || !focused || typeof window === "undefined") return;
-    const timer = window.setTimeout(() => {
-      const active = document.activeElement;
-      if (active instanceof HTMLElement && stackRef.current?.contains(active)) active.scrollIntoView({ block: "nearest" });
-    }, 240);
-    return () => window.clearTimeout(timer);
-  }, [expanded, focused]);
+    if (hiddenCount === 0) setShowAll(false);
+  }, [hiddenCount]);
 
-  const measureAll = useCallback(() => {
-    if (typeof window === "undefined") return;
-    const next: Record<string, number> = {};
-    for (const item of ordered) {
-      const node = cardRefs.current.get(item.id);
-      if (!node) continue;
-      const h = measureCardNaturalHeight(node);
-      if (h > 0) next[item.id] = h;
-    }
-    setHeights((current) => {
-      const keys = Object.keys(next);
-      if (keys.length === Object.keys(current).length && keys.every((key) => current[key] === next[key])) return current;
-      return next;
-    });
-  }, [ordered]);
-
-  useLayoutEffect(() => {
-    measureAll();
-  }, [measureAll]);
-
-  useEffect(() => {
-    const container = stackRef.current;
-    if (!container || typeof ResizeObserver === "undefined") return;
-    let lastWidth = Math.round(container.getBoundingClientRect().width);
-    const observer = new ResizeObserver((entries) => {
-      const width = Math.round(entries[0]?.contentRect.width ?? lastWidth);
-      if (width !== lastWidth) {
-        lastWidth = width;
-        measureAll();
-      }
-    });
-    observer.observe(container);
-    return () => observer.disconnect();
-  }, [measureAll, ordered.length]);
-
-  const registerCard = useCallback((id: string, node: HTMLDivElement | null) => {
-    if (node) cardRefs.current.set(id, node);
-    else cardRefs.current.delete(id);
-  }, []);
-
+  /** Closing a card from the keyboard moves to its neighbour, not to the page. */
   const handleDismiss = useCallback((id: string) => {
-    const focusInside = typeof document !== "undefined" && stackRef.current?.contains(document.activeElement);
+    const list = listRef.current;
+    const focusInside = list?.contains(document.activeElement) ?? false;
     const index = ordered.findIndex((item) => item.id === id);
-    const nextId = index >= 0 ? (ordered[index + 1]?.id ?? ordered[index - 1]?.id ?? null) : null;
+    const neighbour = ordered[index + 1]?.id ?? ordered[index - 1]?.id ?? null;
     onDismiss(id);
-    if (focusInside && nextId && typeof window !== "undefined") {
-      window.requestAnimationFrame(() => {
-        const nextNode = cardRefs.current.get(nextId);
-        nextNode?.querySelector<HTMLElement>("button")?.focus();
-      });
-    }
+    if (!focusInside || !neighbour) return;
+    window.requestAnimationFrame(() => {
+      list?.querySelector<HTMLElement>(`[data-notification-id="${CSS.escape(neighbour)}"] button`)?.focus();
+    });
   }, [onDismiss, ordered]);
 
-  const measured = ordered.length > 0 && ordered.every((item) => (heights[item.id] ?? 0) > 0);
-  const frontHeight = ordered[0] ? (heights[ordered[0].id] ?? 0) : 0;
-  const offsets: number[] = [];
-  let expandedHeight = 0;
-  for (let index = 0; index < ordered.length; index += 1) {
-    offsets.push(expandedHeight);
-    expandedHeight += (heights[ordered[index]!.id] ?? 0) + (index < ordered.length - 1 ? STACK_GAP_PX : 0);
-  }
-  const collapsedHeight = frontHeight + Math.min(Math.max(ordered.length - 1, 0), STACK_MAX_VISIBLE_BEHIND) * STACK_PEEK_PX;
-  const stackStyle = stacked && measured
-    ? ({
-        "--stack-height": `${expanded ? expandedHeight : collapsedHeight}px`,
-        "--front-height": `${frontHeight}px`,
-      } as CSSProperties)
-    : undefined;
-
   return (
-    <section
-      className="notification-flyouts"
-      aria-label="Application notifications"
-      data-stacked={stacked ? "true" : "false"}
-      data-expanded={expanded ? "true" : "false"}
-      data-measured={measured ? "true" : "false"}
-      data-paused={paused ? "true" : "false"}
-    >
+    <section className="notification-flyouts" aria-label="Application notifications" data-paused={paused ? "true" : "false"}>
       {ordered.length > 0 && (
         <div
-          ref={stackRef}
-          className="notification-stack"
-          style={stackStyle}
+          ref={listRef}
+          className="notification-list"
           onMouseEnter={() => setHovered(true)}
           onMouseLeave={() => setHovered(false)}
           onFocus={() => setFocused(true)}
           onBlur={(event) => {
             if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setFocused(false);
           }}
-          onKeyDown={(event) => {
-            if (event.key === "Escape" && expanded) {
-              setHovered(false);
-              setFocused(false);
-              (document.activeElement as HTMLElement | null)?.blur?.();
-            }
-          }}
         >
-          {ordered.map((notification, index) => (
-            <NotificationCard
-              key={notification.id}
-              notification={notification}
-              index={index}
-              total={ordered.length}
-              offset={offsets[index] ?? 0}
-              cardHeight={heights[notification.id]}
-              paused={paused}
-              onRegister={registerCard}
-              onDismiss={handleDismiss}
-            />
+          {visible.map((notification) => (
+            <NotificationCard key={notification.id} notification={notification} paused={paused} onDismiss={handleDismiss} />
           ))}
+          {(hiddenCount > 0 || (clearable && onClear)) && <div className="notification-list-foot">
+            {hiddenCount > 0 && <button type="button" aria-expanded={showAll} onClick={() => setShowAll((current) => !current)}>
+              {showAll ? "Show fewer" : `Show ${hiddenCount} more`}
+            </button>}
+            {clearable && onClear && <button type="button" onClick={onClear}>Clear all</button>}
+          </div>}
         </div>
       )}
     </section>
   );
 }
 
-function NotificationCard({
-  notification,
-  index,
-  total,
-  offset,
-  cardHeight,
-  paused,
-  onRegister,
-  onDismiss,
-}: {
+function NotificationCard({ notification, paused, onDismiss }: {
   notification: AppNotification;
-  index: number;
-  total: number;
-  offset: number;
-  cardHeight?: number;
   paused: boolean;
-  onRegister: (id: string, node: HTMLDivElement | null) => void;
   onDismiss: (id: string) => void;
 }) {
   const duration = notificationAutoDismissMs(notification);
@@ -373,20 +298,13 @@ function NotificationCard({
     : configuredActions;
   const progress = notification.progress;
   const progressPercent = progress && progress.value !== null && progress.max > 0 ? Math.max(0, Math.min(100, Math.round((progress.value / progress.max) * 100))) : null;
-  const cardStyle: CSSProperties = {
-    ...(duration === null ? {} : { "--notification-duration": `${duration}ms` }),
-    ...(cardHeight ? { "--card-height": `${cardHeight}px`, "--stack-offset": `${offset}px` } : {}),
-    zIndex: total - index,
-  } as CSSProperties;
 
   return <div
-    ref={(node) => onRegister(notification.id, node)}
     className={`notification-flyout ${notification.tone} ${notification.persistence ?? "transient"}${notification.locked ? " locked" : ""}`}
     role={notificationAriaRole(notification.tone)}
     aria-atomic="true"
-    data-stack-index={index}
-    data-stack-behind={index > STACK_MAX_VISIBLE_BEHIND ? "hidden" : undefined}
-    style={cardStyle}
+    data-notification-id={notification.id}
+    style={duration === null ? undefined : { "--notification-duration": `${duration}ms` } as CSSProperties}
   >
     <span className={`notification-icon${notification.icon === "otto" ? " is-mascot" : ""}`}>{notification.icon === "otto" ? <MascotMark className="notification-mascot" /> : <Icon size={15} />}</span>
     <div>
@@ -409,6 +327,6 @@ function NotificationCard({
       >{entry.label}</button>)}</div>}
     </div>
     {!notification.locked && !dismissInline && <button className="notification-dismiss" type="button" aria-label={`Dismiss ${notification.title}`} onClick={() => onDismiss(notification.id)}><X size={14} /></button>}
-    {notification.persistence !== "persistent" && <i aria-hidden="true" />}
+    {duration !== null && <i aria-hidden="true" />}
   </div>;
 }

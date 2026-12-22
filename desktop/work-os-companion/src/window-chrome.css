@@ -18,6 +18,12 @@ html.window-chrome-active {
   --window-chrome-height: 34px;
 }
 
+/* Everything pinned below the caption also clears the update strip, whose
+   height UpdateStrip.tsx measures while it is on screen. */
+:root {
+  --app-frame-top: calc(var(--window-chrome-height) + var(--update-strip-height, 0px));
+}
+
 html.window-chrome-active body {
   overflow: hidden;
 }
@@ -37,37 +43,33 @@ html.window-chrome-active body {
 }
 
 .window-chrome-content .workspace {
-  min-height: calc(100vh - var(--window-chrome-height));
+  min-height: calc(100vh - var(--app-frame-top));
 }
 
 .window-chrome-content .loading {
-  height: calc(100vh - var(--window-chrome-height));
-  min-height: calc(100vh - var(--window-chrome-height));
+  height: calc(100vh - var(--app-frame-top));
+  min-height: calc(100vh - var(--app-frame-top));
 }
 
 .window-chrome-content .guided-onboarding {
-  height: calc(100vh - var(--window-chrome-height));
+  height: calc(100vh - var(--app-frame-top));
 }
 
 @media (min-width: 561px) {
-  .window-chrome-content .sidebar-nav {
-    height: calc(100vh - var(--window-chrome-height));
-    min-height: calc(100vh - var(--window-chrome-height));
+  .window-chrome-content :is(.sidebar-nav, .settings-sidebar) {
+    height: calc(100vh - var(--app-frame-top));
+    min-height: calc(100vh - var(--app-frame-top));
   }
 }
 
 /* Preserve the caption's layout slot while Paper Trail covers the entire
    window. Visibility also removes the hidden controls from the tab order. */
-.window-chrome-frame:has(.boot-overlay) > .wc-bar {
+.window-chrome-frame:has(.boot-overlay) > :is(.wc-bar, .update-strip-slot) {
   visibility: hidden;
 }
 
-html.window-chrome-active .notification-flyouts {
-  top: calc(var(--window-chrome-height) + max(18px, env(safe-area-inset-top)));
-}
-
 html.window-chrome-active .skip-link {
-  top: calc(var(--window-chrome-height) + 10px);
+  top: calc(var(--app-frame-top) + 10px);
 }
 
 html.modal-open .window-chrome-content {
@@ -136,6 +138,48 @@ html.modal-open .window-chrome-content {
 
 .wc-nightly-tag .nightly-moon {
   display: block;
+}
+
+/* An update put off with Later stays in the caption until it installs. */
+.wc-update-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+  height: 22px;
+  margin-right: 8px;
+  padding: 0 9px 0 7px;
+  border: 0;
+  border-radius: 6px;
+  background: #d2fc64;
+  color: #171914;
+  font: 650 10.5px/1 TrailInter, Inter, "Segoe UI Variable Text", sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.wc-update-tab::after {
+  content: "";
+  position: absolute;
+  inset: -6px 0;
+}
+
+.wc-update-tab:hover {
+  background: #c4f04e;
+}
+
+.wc-update-tab:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+:root[data-theme="dark"] .wc-update-tab {
+  background: #c3ef58;
+}
+
+:root[data-theme="dark"] .wc-update-tab:hover {
+  background: #d2fc64;
 }
 
 .wc-drag {

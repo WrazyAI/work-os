@@ -1,15 +1,15 @@
 import { rememberedUpdateChannel, rememberUpdateChannel } from "../../bootReveal";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { relaunch } from "@tauri-apps/plugin-process";
+import type { Update } from "@tauri-apps/plugin-updater";
 import { errorMessage } from "../../auth";
 import { markCleanExit } from "../../bootTrace";
 import { diagnostics } from "../../diagnostics";
 import type { useNotifications } from "../../NotificationFlyouts";
 import type { DesktopSession } from "../../types";
 import {
-  UPDATE_AVAILABLE_KEY,
   UPDATE_CHECK_CADENCE_COPY,
   UPDATE_CHECK_INTERVAL_MS,
   applyDownloadEvent,
@@ -18,9 +18,6 @@ import {
   INITIAL_UPDATE_DOWNLOAD_PROGRESS,
   queryAvailableUpdate,
   resolvePendingUpdate,
-  updateAvailableCopy,
-  updateDownloadedCopy,
-  updateDownloadFailedCopy,
   updateProgressDetails,
   type UpdateChannel,
   type UpdateDownloadProgress,
@@ -28,25 +25,42 @@ import {
 } from "../../updater";
 import { secureState } from "../../vault";
 import { readAnnouncedVersion, shouldAnnounceUpdate, updateInstalledCopy, WHATS_NEW_ANNOUNCE_KEY, writeAnnouncedVersion } from "../../whatsNew";
+import { QUIET_FAILURES_BEFORE_NOTICE, type UpdateNoticeFlow } from "../../updateNotice";
+import type { UpdateFixture } from "../../updateNoticeFixture";
 import type { UpdateFlow } from "../types";
+import { useUpdateNotice } from "./useUpdateNotice";
 
 export function useUpdaterFlow({
   session,
   apiBase,
   notifications,
   showError,
+  fixture = null,
 }: {
   session: DesktopSession | null;
   apiBase: string;
   notifications: ReturnType<typeof useNotifications>;
   showError: (error: unknown, fallback: string, title?: string) => void;
+  /** Dev-only: starts the flow at a pending update with a scripted installer. */
+  fixture?: UpdateFixture | null;
 }) {
-  const [updateFlow, setUpdateFlow] = useState<UpdateFlow>({ status: "idle" });
-  const updateFlowRef = useRef<UpdateFlow>({ status: "idle" });
+  const [updateFlow, setUpdateFlow] = useState<UpdateFlow>(() => fixture?.flow ?? { status: "idle" });
+  const updateFlowRef = useRef<UpdateFlow>(updateFlow);
+  /** The ref answers event handlers before React commits, so both move together. */
+  const publishFlow = useCallback((flow: UpdateFlow) => {
+    updateFlowRef.current = flow;
+    setUpdateFlow(flow);
+  }, []);
   const activeCheckEpochRef = useRef<number | null>(null);
+  const replacingRef = useRef(false);
   const updatePaintRef = useRef<number | null>(null);
   const launchUpdateCheckRef = useRef(false);
-  const [autoCheckUpdates, setAutoCheckUpdates] = useState(true);
+  const [autoCheckUpdates, setAutoCheckUpdatesState] = useState(true);
+  const autoCheckRef = useRef(true);
+  const setAutoCheckUpdates = useCallback((enabled: boolean) => {
+    autoCheckRef.current = enabled;
+    setAutoCheckUpdatesState(enabled);
+  }, []);
   const [updateChannel, setUpdateChannelState] = useState<UpdateChannel>(() => rememberedUpdateChannel() ?? "stable");
   const updateChannelRef = useRef<UpdateChannel>(updateChannel);
   const savedUpdateChannelRef = useRef<UpdateChannel>(updateChannel);
@@ -81,7 +95,7 @@ export function useUpdaterFlow({
     rememberUpdateChannel(channel);
     applyUpdateChannel(channel);
   }, [applyUpdateChannel]);
-  const [installedVersionRaw, setInstalledVersionRaw] = useState<string | null>(null);
+  const [installedVersionRaw, setInstalledVersionRaw] = useState<string | null>(fixture?.installedVersion ?? null);
   const [whatsNew, setWhatsNew] = useState<{ version: string } | null>(null);
 
   const markUpdateAnnounced = useCallback((version: string) => {
@@ -97,6 +111,28 @@ export function useUpdaterFlow({
     : updateFlow.status === "installing" ? { status: "installing", version: updateFlow.update.version }
     : { status: updateFlow.status };
 
+  const noticeFlow = useMemo<UpdateNoticeFlow>(() => {
+    switch (updateFlow.status) {
+      case "available":
+      case "installing":
+        return { status: updateFlow.status, version: updateFlow.update.version };
+      case "downloading":
+        return { status: "downloading", version: updateFlow.update.version, progress: updateFlow.progress, quiet: updateFlow.quiet };
+      case "downloaded":
+        return { status: "downloaded", version: updateFlow.update.version, installError: updateFlow.installError };
+      case "failed":
+        return { status: "failed", version: updateFlow.update.version, message: updateFlow.message, quietFailures: updateFlow.quietFailures };
+      default:
+        return { status: updateFlow.status };
+    }
+  }, [updateFlow]);
+  const { notice: updateNotice, snooze: snoozeUpdate, reopen: reopenUpdateNotice, alertIfHidden } = useUpdateNotice({
+    flow: noticeFlow,
+    // An unreadable version must not hide a ready update.
+    installedVersion: installedVersionRaw ?? (installedVersion === "Unavailable" ? "" : null),
+    storage: !fixture,
+  });
+
   /** Closes the plugin's native download resource when a pending entry is
    * replaced, so superseded installers cannot pin memory. Downloaded entries
    * hold the same native resource as available/failed ones. */
@@ -106,79 +142,80 @@ export function useUpdaterFlow({
     }
   }
 
-  /** Raises the persistent install prompt for a downloaded update. Reusing the
-   * stable key replaces a visible prompt and re-raises one the user dismissed
-   * with "Later". */
-  function raiseDownloadedUpdateNotification(version: string) {
-    const copy = updateDownloadedCopy(version);
-    notifications.persistent(UPDATE_AVAILABLE_KEY, copy.message, copy.title, "info", {
-      actions: [
-        { label: "Update now", kind: "primary", onClick: () => void installDownloadedUpdate() },
-        { label: "Later", kind: "quiet", onClick: () => notifications.clearPersistent(UPDATE_AVAILABLE_KEY) },
-      ],
-    });
-  }
-
-  async function beginUpdateDownload() {
+  /** `quiet` marks a download nobody asked for by hand: it runs without a
+   * notice, and its failures wait for the next check. */
+  async function beginUpdateDownload({ quiet = false }: { quiet?: boolean } = {}) {
     if (channelSaveInFlightRef.current > 0) return;
     const flow = updateFlowRef.current;
     if (flow.status !== "available" && flow.status !== "failed") return;
     const downloadEpoch = channelEpochRef.current;
     const { update, headers } = flow;
-    const display = displayUpdateVersion(update.version);
-    updatePaintRef.current = null;
-    setUpdateFlow({ status: "downloading", update, headers, progress: INITIAL_UPDATE_DOWNLOAD_PROGRESS });
-    const publishProgress = (progress: UpdateDownloadProgress, force = false) => {
-      if (channelEpochRef.current !== downloadEpoch) return;
-      const details = updateProgressDetails(progress);
-      const paintKey = details.percent ?? Math.floor(progress.receivedBytes / (256 * 1024));
-      if (!force && updatePaintRef.current === paintKey) return;
-      updatePaintRef.current = paintKey;
-      notifications.persistent(UPDATE_AVAILABLE_KEY, `Downloading ${display}… ${details.valueText}`, "Downloading update", "info", {
-        progress: { value: details.percent, max: 100, valueText: details.valueText },
-        locked: true,
-      });
-    };
-    publishProgress(INITIAL_UPDATE_DOWNLOAD_PROGRESS, true);
+    const priorFailures = flow.status === "failed" ? flow.quietFailures ?? 0 : 0;
+    // Once the failure is on screen, its retry shows progress in the same place.
+    const silent = quiet && priorFailures < QUIET_FAILURES_BEFORE_NOTICE;
     let progress = INITIAL_UPDATE_DOWNLOAD_PROGRESS;
+    updatePaintRef.current = null;
+    publishFlow({ status: "downloading", update, headers, progress, quiet: silent });
+    const abandon = () => {
+      void update.close().catch(() => undefined);
+      if (updateFlowRef.current.status === "downloading") publishFlow({ status: "idle" });
+    };
     try {
       await update.download((event) => {
         if (channelEpochRef.current !== downloadEpoch) return;
         progress = applyDownloadEvent(progress, event);
-        setUpdateFlow((current) => current.status === "downloading" ? { ...current, progress } : current);
-        publishProgress(progress);
+        // The installer arrives in thousands of chunks and this state lives at
+        // the top of the app, so only a visible step may re-render it.
+        const paintKey = updateProgressDetails(progress).percent ?? Math.floor(progress.receivedBytes / (256 * 1024));
+        if (updatePaintRef.current === paintKey || updateFlowRef.current.status !== "downloading") return;
+        updatePaintRef.current = paintKey;
+        publishFlow({ ...updateFlowRef.current, progress });
       }, { headers });
     } catch (value) {
-      if (channelEpochRef.current !== downloadEpoch) {
-        void update.close().catch(() => undefined);
-        notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
-        if (updateFlowRef.current.status === "downloading") setUpdateFlow({ status: "idle" });
-        return;
-      }
+      if (channelEpochRef.current !== downloadEpoch) return abandon();
       const message = errorMessage(value, "The download did not finish.");
       diagnostics.warn("updater.download_failed", message);
-      setUpdateFlow({ status: "failed", update, headers, message });
-      const copy = updateDownloadFailedCopy(update.version, message);
-      notifications.persistent(UPDATE_AVAILABLE_KEY, copy.message, copy.title, "error", {
-        actions: [{ label: "Retry", kind: "primary", onClick: () => void beginUpdateDownload() }],
-      });
+      publishFlow({ status: "failed", update, headers, message, quietFailures: quiet ? priorFailures + 1 : undefined });
       return;
     }
-    if (channelEpochRef.current !== downloadEpoch) {
-      void update.close().catch(() => undefined);
-      notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
-      if (updateFlowRef.current.status === "downloading") setUpdateFlow({ status: "idle" });
+    if (channelEpochRef.current !== downloadEpoch) return abandon();
+    publishFlow({ status: "downloaded", update });
+    void alertIfHidden(update.version);
+  }
+
+  /** A newer release never takes away an update that is ready to install: it
+   * downloads beside it and swaps in only once it is ready too. */
+  async function replaceReadyUpdate(ready: Update, newer: Update, headers: Record<string, string>) {
+    if (replacingRef.current) {
+      void newer.close().catch(() => undefined);
       return;
     }
-    setUpdateFlow({ status: "downloaded", update });
-    raiseDownloadedUpdateNotification(update.version);
+    replacingRef.current = true;
+    const epoch = channelEpochRef.current;
+    try {
+      await newer.download(undefined, { headers });
+      const current = updateFlowRef.current;
+      // Installed, switched away, or mid-check: leave it be, the next check
+      // offers this release again.
+      if (channelEpochRef.current !== epoch || current.status !== "downloaded" || current.update !== ready) {
+        void newer.close().catch(() => undefined);
+        return;
+      }
+      publishFlow({ status: "downloaded", update: newer });
+      void ready.close().catch(() => undefined);
+      void alertIfHidden(newer.version);
+    } catch (value) {
+      diagnostics.warn("updater.replace_failed", errorMessage(value, "The newer update did not finish downloading."));
+      void newer.close().catch(() => undefined);
+    } finally {
+      replacingRef.current = false;
+    }
   }
 
   async function installDownloadedUpdate() {
     const flow = updateFlowRef.current;
     if (flow.status !== "downloaded") return;
-    notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
-    setUpdateFlow({ status: "installing", update: flow.update });
+    publishFlow({ status: "installing", update: flow.update });
     markCleanExit();
     let watchdogArmed = false;
     try {
@@ -193,13 +230,7 @@ export function useUpdaterFlow({
       if (watchdogArmed) await invoke("disarm_update_exit_watchdog").catch(() => undefined);
       const message = errorMessage(value, "The update could not be installed.");
       diagnostics.warn("updater.install_failed", message);
-      setUpdateFlow({ status: "downloaded", update: flow.update });
-      notifications.persistent(UPDATE_AVAILABLE_KEY, `${message} Retry the install, or quit Work OS from the system tray and run the setup installer again.`, "Update failed", "error", {
-        actions: [
-          { label: "Retry", kind: "primary", onClick: () => void installDownloadedUpdate() },
-          { label: "Later", kind: "quiet", onClick: () => notifications.clearPersistent(UPDATE_AVAILABLE_KEY) },
-        ],
-      });
+      publishFlow({ status: "downloaded", update: flow.update, installError: message });
       return;
     }
     await relaunch();
@@ -213,24 +244,20 @@ export function useUpdaterFlow({
     const activeChannel = channel ?? updateChannelRef.current;
     activeCheckEpochRef.current = checkEpoch;
     const checkingFlow: UpdateFlow = { status: "checking" };
-    updateFlowRef.current = checkingFlow;
-    setUpdateFlow(checkingFlow);
+    publishFlow(checkingFlow);
     try {
       const saved = await secureState.session();
       if (channelEpochRef.current !== checkEpoch) {
         discardUpdateEntry(previous);
         if (activeCheckEpochRef.current === checkEpoch) {
-          notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
           if (updateFlowRef.current.status === "checking") {
-            updateFlowRef.current = { status: "idle" };
-            setUpdateFlow({ status: "idle" });
+            publishFlow({ status: "idle" });
           }
         }
         return;
       }
       if (!saved) {
-        updateFlowRef.current = previous;
-        setUpdateFlow(previous);
+        publishFlow(previous);
         if (!silent) notifications.info("Sign in first, then check for updates.", "Not signed in");
         return;
       }
@@ -239,24 +266,20 @@ export function useUpdaterFlow({
         discardUpdateEntry(previous);
         if (result.status === "available") void result.update.close().catch(() => undefined);
         if (activeCheckEpochRef.current === checkEpoch) {
-          notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
           if (updateFlowRef.current.status === "checking") {
-            updateFlowRef.current = { status: "idle" };
-            setUpdateFlow({ status: "idle" });
+            publishFlow({ status: "idle" });
           }
         }
         return;
       }
       if (result.status === "managed") {
-        updateFlowRef.current = previous;
-        setUpdateFlow(previous);
+        publishFlow(previous);
         if (!silent) notifications.info("Updates are managed by your Wrazy HQ server.", "Managed update channel");
         return;
       }
       if (result.status === "current") {
         if (previous.status === "available" || previous.status === "failed" || previous.status === "downloaded") discardUpdateEntry(previous);
-        updateFlowRef.current = { status: "idle" };
-        setUpdateFlow({ status: "idle" });
+        publishFlow({ status: "idle" });
         if (!silent) {
           notifications.success(
             activeChannel === "nightly"
@@ -267,32 +290,36 @@ export function useUpdaterFlow({
         }
         return;
       }
+      let repeatedFailure: { message: string; quietFailures: number } | null = null;
       if (previous.status === "available" || previous.status === "failed" || previous.status === "downloaded") {
         const resolution = resolvePendingUpdate({ status: previous.status, version: previous.update.version }, result.update.version);
-        if (resolution !== "replace") {
+        const retry = resolution === "keep" && autoCheckRef.current;
+        if (resolution !== "replace" && !retry) {
           void result.update.close().catch(() => undefined);
-          updateFlowRef.current = previous;
-          setUpdateFlow(previous);
-          if (resolution === "re-raise") raiseDownloadedUpdateNotification(previous.update.version);
+          publishFlow(previous);
+          if (resolution === "re-raise") void alertIfHidden(previous.update.version);
+          return;
+        }
+        // The fresh entry carries current credentials; the count stays with
+        // the version so repeated failures still surface.
+        if (retry && previous.status === "failed") repeatedFailure = { message: previous.message, quietFailures: previous.quietFailures ?? QUIET_FAILURES_BEFORE_NOTICE };
+        if (previous.status === "downloaded" && autoCheckRef.current) {
+          publishFlow(previous);
+          void replaceReadyUpdate(previous.update, result.update, result.headers);
           return;
         }
         discardUpdateEntry(previous);
       }
-      const availableFlow: UpdateFlow = { status: "available", update: result.update, headers: result.headers };
-      updateFlowRef.current = availableFlow;
-      setUpdateFlow(availableFlow);
-      const copy = updateAvailableCopy(result.update.version);
-      notifications.persistent(UPDATE_AVAILABLE_KEY, copy.message, copy.title, "info", {
-        action: { label: copy.actionLabel, onClick: () => void beginUpdateDownload() },
-      });
+      publishFlow(repeatedFailure
+        ? { status: "failed", update: result.update, headers: result.headers, ...repeatedFailure }
+        : { status: "available", update: result.update, headers: result.headers });
+      if (autoCheckRef.current) void beginUpdateDownload({ quiet: silent });
     } catch (value) {
       if (channelEpochRef.current !== checkEpoch) {
         discardUpdateEntry(previous);
         if (activeCheckEpochRef.current === checkEpoch) {
-          notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
           if (updateFlowRef.current.status === "checking") {
-            updateFlowRef.current = { status: "idle" };
-            setUpdateFlow({ status: "idle" });
+            publishFlow({ status: "idle" });
           }
         }
         return;
@@ -301,8 +328,7 @@ export function useUpdaterFlow({
       diagnostics.warn("updater.check_failed", message);
       const keepPrevious = previous.status === "available" || previous.status === "failed" || previous.status === "downloaded";
       const nextFlow = keepPrevious ? previous : { status: "idle" as const };
-      updateFlowRef.current = nextFlow;
-      setUpdateFlow(nextFlow);
+      publishFlow(nextFlow);
       if (!silent) showError(message, message, "Update failed");
     } finally {
       if (activeCheckEpochRef.current === checkEpoch) activeCheckEpochRef.current = null;
@@ -325,12 +351,9 @@ export function useUpdaterFlow({
     const pending = updateFlowRef.current;
     if (pending.status === "available" || pending.status === "failed" || pending.status === "downloaded") {
       discardUpdateEntry(pending);
-      notifications.clearPersistent(UPDATE_AVAILABLE_KEY);
-      updateFlowRef.current = { status: "idle" };
-      setUpdateFlow({ status: "idle" });
+      publishFlow({ status: "idle" });
     } else if (pending.status === "checking") {
-      updateFlowRef.current = { status: "idle" };
-      setUpdateFlow({ status: "idle" });
+      publishFlow({ status: "idle" });
     }
   }
 
@@ -388,8 +411,6 @@ export function useUpdaterFlow({
     }).catch(() => setInstalledVersion("Unavailable"));
   }, [markUpdateAnnounced, notifications]);
 
-  useEffect(() => { updateFlowRef.current = updateFlow; }, [updateFlow]);
-
   useEffect(() => {
     if (!isTauri() || !session || !autoCheckUpdates) return;
     const timer = window.setInterval(() => {
@@ -404,6 +425,9 @@ export function useUpdaterFlow({
   return {
     updateFlow,
     updateRowSummary,
+    updateNotice,
+    snoozeUpdate,
+    reopenUpdateNotice,
     autoCheckUpdates,
     setAutoCheckUpdates,
     updateChannel,
