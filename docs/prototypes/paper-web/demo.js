@@ -87,7 +87,7 @@ function render() {
               `<button class="task" aria-pressed="${done[i]}" data-task="${i}"><b>${done[i] ? "✓" : ""}</b><span>${t}</span></button>`,
           )
           .join("")
-      : `<label>${step === 1 ? "What matters most today?" : "Draft from completed tasks"}<textarea maxlength="200"></textarea></label><button class="save">Save in demo ↗</button>`;
+      : `<label>${step === 1 ? "What matters most today?" : draft === null ? "Draft from completed tasks" : "Your edited draft"}<textarea maxlength="200"></textarea></label><button class="save">Save in demo ↗</button>`;
   demo.dataset.page = step;
   demo.innerHTML = `<div class="sheet"><div class="picture"><div class="meta"><small>✳　${mode === 2 ? "Launch progress" : "Sample day"}</small><small>№ 0${step + 1} / 03</small></div>${hills(step)}</div><div class="entry"><div class="title"><h2>${names[step]}</h2><small aria-live="polite">${step === 0 ? count() + " / 3 done" : "Editable"}</small></div>${content}</div><div class="stub"><small>Wrazy HQ　/　Work OS</small><div></div></div></div>`;
   if (step)

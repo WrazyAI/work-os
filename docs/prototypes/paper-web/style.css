@@ -705,3 +705,52 @@ body {
     letter-spacing: 0;
   }
 }
+@media (max-width: 800px) {
+  .v1 main {
+    margin-inline: -5vw;
+    padding-inline: 5vw;
+    overflow: clip;
+  }
+  header {
+    flex-wrap: wrap;
+    height: auto;
+    padding-top: 12px;
+  }
+  nav {
+    display: flex;
+    order: 3;
+    width: 100%;
+    font-size: clamp(11px, 3vw, 14px);
+    gap: 0;
+    margin-top: 6px;
+  }
+  .login {
+    padding-inline: 14px;
+  }
+  .stack #demo {
+    transform: rotate(2deg);
+  }
+  .stack #demo:before {
+    transform: rotate(-8deg) translate(-1%, 1%);
+  }
+  .stack #demo:after {
+    transform: rotate(-4deg);
+  }
+}
+@media (min-width: 801px) and (max-height: 810px) {
+  .v1 main {
+    padding-block: 45px;
+  }
+  .stack {
+    width: min(36vw, 390px);
+  }
+  .pager {
+    margin-top: 33px;
+  }
+  .v2 main {
+    padding-top: 32px;
+  }
+  .window {
+    margin: 24px auto;
+  }
+}
