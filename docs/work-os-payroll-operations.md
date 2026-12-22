@@ -131,6 +131,14 @@ ambiguous run); the durable run owns the 48-frame per-person cap.
 - Withdrawn tracking consent or screenshot consent: no new provider ingestion or
   frame processing; existing payroll receipts stay under retention policy.
 
+- Retention job fails with `permission denied for function
+  work_payroll_purge_expired`: apply `0095_work_payroll_retention_execute.sql`.
+  0078 granted the server's role before transferring the function's ownership,
+  which discards that grant. Any later migration that recreates or re-owns the
+  function must grant execute *after* the ownership change. The job reports
+  success while nothing has expired, so a green run alone does not prove the
+  purge works.
+
 ## Analysis windows and frame ownership (2026-11-26)
 
 - Migrations `0085_work_payroll_screenshot_person_scope.sql` and
