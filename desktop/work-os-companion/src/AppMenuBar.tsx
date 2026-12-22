@@ -1,10 +1,13 @@
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { Check, ChevronDown, Copy, Minus, Square, X } from "lucide-react";
+import { ArrowDownToLine, Check, ChevronDown, Copy, Minus, Square, X } from "lucide-react";
 import { isMacOS } from "./platform";
 import { isEditableTarget, isQuitShortcut, isSidebarShortcut, SIDEBAR_TOGGLE_EVENT, shortcutLabel } from "./windowChrome";
 import NightlyMoon from "./NightlyMoon";
+
+/** Focus lands here when Later folds the update strip away. */
+export const UPDATE_TAB_ID = "work-os-update-tab";
 
 export type AppMenuItem = {
   /** Stable across menu rebuilds; the native menu maps clicks by this, never
@@ -55,6 +58,7 @@ export default function AppMenuBar({
   variant: requestedVariant,
   showTrafficLights = !isTauri(),
   nightly = false,
+  updateTab = null,
 }: {
   pageLabel: string;
   statusLabel?: string | null;
@@ -68,6 +72,8 @@ export default function AppMenuBar({
   showTrafficLights?: boolean;
   /** The update channel, not the build channel, drives the moon. */
   nightly?: boolean;
+  /** Stands in for an update strip put off with Later, until it installs. */
+  updateTab?: { label: string; onOpen: () => void } | null;
 }) {
   const variant = requestedVariant ?? (isMacOS() ? "mac" : "windows");
   const mac = variant === "mac";
@@ -204,6 +210,7 @@ export default function AppMenuBar({
       <span className="wc-page" title={pageLabel}>{pageLabel}</span>
       {variant === "windows" && statusLabel ? <><i className={statusTone === "admin" ? "is-admin" : undefined} aria-hidden="true" /><span className="wc-status">{statusLabel}</span></> : null}
     </div>
+    {updateTab ? <button id={UPDATE_TAB_ID} type="button" className="wc-update-tab" onClick={updateTab.onOpen}><ArrowDownToLine size={12} aria-hidden="true" />{updateTab.label}</button> : null}
     {variant === "windows"
       ? <div className="wc-controls">
         <button type="button" aria-label="Minimize" title="Minimize" onClick={minimize}><Minus size={13} aria-hidden="true" /></button>

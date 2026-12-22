@@ -2,42 +2,13 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { DailyRecords, EvidenceSources } from "./InsightRecords";
+import { EvidenceSources } from "./InsightRecords";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
 import type { DayData } from "./types";
 
 const fixture = () => insightsFixture(applyDayScenario(null, {
   ...DEFAULT_DEBUG_SCENARIO, enabled: true, dayState: "clocked_in",
 }) as DayData, "7d");
-
-it("opens an earlier day's evidence and correction without navigating updates to today", () => {
-  const data = fixture();
-  const first = data.days[0];
-  first.sessionQuality = { status: "needs_correction", message: "Missing clock-out", sessionId: "early" };
-  first.references = [
-    { type: "task", label: "Close invoice", id: "t", date: first.date, target: "t" },
-    { type: "check_in", label: "Sent invoice", id: "u", date: first.date, target: "u" },
-  ];
-  const correct = vi.fn(), open = vi.fn();
-  const host = document.createElement("div");
-  const root = createRoot(host);
-  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  try {
-    act(() => root.render(<DailyRecords days={data.days} onReference={open} onCorrect={correct} />));
-    expect(host.textContent).not.toContain("Sent invoice");
-    act(() => host.querySelectorAll<HTMLButtonElement>("button[aria-pressed]")[6].click());
-    expect(host.textContent).toContain("Sent invoice");
-    const buttons = Array.from(host.querySelectorAll("button"));
-    expect(buttons.some(button => button.textContent?.includes("Sent invoice"))).toBe(false);
-    act(() => buttons.find(button => button.textContent === "Correct session")!.click());
-    expect(correct).toHaveBeenCalledWith(first.sessionQuality, first.date);
-    act(() => buttons.find(button => button.textContent?.includes("Close invoice"))!.click());
-    expect(open).toHaveBeenCalledWith(first.references[0]);
-  } finally {
-    act(() => root.unmount());
-    vi.unstubAllGlobals();
-  }
-});
 
 it("distinguishes disabled and disconnected providers from verified zero and unavailable history", () => {
   const data = fixture();
@@ -59,6 +30,9 @@ it("distinguishes disabled and disconnected providers from verified zero and una
     render();
     expect(host.textContent).toContain("Source status unavailable");
     expect(host.textContent).not.toContain("Not connected");
+    data.freshness.worktivityObservedAt = "2026-09-13T17:00:00.000Z";
+    render();
+    expect(host.textContent).toContain("Attendance last observed");
   } finally {
     act(() => root.unmount());
     vi.unstubAllGlobals();

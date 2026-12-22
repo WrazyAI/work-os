@@ -4,7 +4,7 @@ import { isSessionExpired, sessionNotice, sessionStateFrom } from "./sessionStat
 const NOW = Date.parse("2026-10-15T20:00:00.000Z");
 const normalize = (value: string) => {
   const url = new URL(value);
-  if (url.protocol !== "https:") throw new Error("Use the HTTPS WrazyOS URL.");
+  if (url.protocol !== "https:") throw new Error("Use the HTTPS Wrazy HQ URL.");
   return url.origin;
 };
 
@@ -28,7 +28,7 @@ describe("device session state", () => {
 
   it("reports an expired session instead of signing the workspace in with it", () => {
     // This is the state that used to open the workspace while every request
-    // failed with "Connect this device to WrazyOS.".
+    // failed with "Connect this device to Wrazy HQ.".
     const state = sessionStateFrom(stored({ expiresAt: "2026-10-07T19:06:37.839Z" }), normalize, NOW);
     expect(state.session).toBeNull();
     expect(state.reason).toBe("expired");

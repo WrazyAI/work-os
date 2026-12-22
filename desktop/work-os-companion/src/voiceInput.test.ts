@@ -13,7 +13,7 @@ describe("voice upload resilience", () => {
   it("only treats a response-less transport failure as retryable", () => {
     expect(isVoiceTransportFailure(new ApiRequestError("Failed to fetch", null, true))).toBe(true);
     expect(isVoiceTransportFailure(new ApiRequestError("Transcription took too long.", 504, true))).toBe(false);
-    expect(isVoiceTransportFailure(new ApiRequestError("Connect this device to WrazyOS.", 401, false))).toBe(false);
+    expect(isVoiceTransportFailure(new ApiRequestError("Connect this device to Wrazy HQ.", 401, false))).toBe(false);
     expect(isVoiceTransportFailure(new TypeError("Failed to fetch"))).toBe(false);
     expect(isVoiceTransportFailure(null)).toBe(false);
   });

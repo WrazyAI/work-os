@@ -65,6 +65,8 @@ export default defineConfig({
   css: { postcss: { plugins: [textScalePlugin()] } },
   clearScreen: false,
   server: {
+    // Paper Trail's TrailInter face lives in the repo-level public/fonts folder.
+    // Dev serves that exact file; production bundles the same asset URL.
     fs: { allow: [__dirname, resolve(__dirname, "../../public/fonts/InterVariable.woff2")] },
     port: 1420,
     strictPort: true,

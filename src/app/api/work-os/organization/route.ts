@@ -105,7 +105,7 @@ export async function POST(req: Request) {
       if (!email || !["employee", "manager", "admin"].includes(role)) return NextResponse.json({ error: "valid email and role are required" }, { status: 400 });
       const { data: profile, error: profileError } = await db.from("profiles").select("id,email").ilike("email", email).maybeSingle();
       if (profileError) throw profileError;
-      if (!profile) return NextResponse.json({ error: "A WrazyOS user with that email must sign up first." }, { status: 409 });
+      if (!profile) return NextResponse.json({ error: "A Wrazy HQ user with that email must sign up first." }, { status: 409 });
       const { data: person } = await db.from("work_people").select("id").eq("organization_id", auth.access.organizationId).ilike("email", email).maybeSingle();
       const { data, error } = await db.from("work_org_members").upsert({
         organization_id: auth.access.organizationId, user_id: profile.id, person_id: person?.id ?? null, role, active: true,

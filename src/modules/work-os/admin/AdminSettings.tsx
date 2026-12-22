@@ -219,7 +219,7 @@ export default function AdminSettingsPage() {
         ) : null}
       </Group>
 
-      <Group label="Memberships" detail="Who can use Work OS and with which role. Members must already have a WrazyOS account.">
+      <Group label="Memberships" detail="Who can use Work OS and with which role. Members must already have a Wrazy HQ account.">
         <div className="flex flex-wrap items-end gap-2">
           <TextField label="User email" value={memberEmail} onChange={setMemberEmail} placeholder="employee@company.com" ariaLabel="Member email" className="min-w-[220px]" />
           <SelectField
@@ -407,7 +407,7 @@ export default function AdminSettingsPage() {
                 Send password reset email?
               </h1>
               <p className="m-0 text-[12.5px] leading-5 text-[var(--text-secondary)]">
-                This sends a one-time link to choose a new WrazyOS password. Their current password stays unchanged until they complete the reset.
+                This sends a one-time link to choose a new Wrazy HQ password. Their current password stays unchanged until they complete the reset.
               </p>
               <dl className="m-0 flex flex-col gap-2 rounded-[10px] border px-3.5 py-3 text-[12px]" style={{ borderColor: "var(--border)", background: "var(--color-canvas)" }}>
                 <div className="flex items-baseline justify-between gap-3">

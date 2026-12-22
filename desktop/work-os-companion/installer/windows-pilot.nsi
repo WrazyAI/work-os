@@ -4,13 +4,13 @@ Unicode True
 
 !define PRODUCT_NAME "Work OS Companion"
 !define PRODUCT_VERSION "0.2.11"
-!define PRODUCT_PUBLISHER "WrazyOS"
+!define PRODUCT_PUBLISHER "Wrazy HQ"
 !define PRODUCT_EXE "Work OS Companion.exe"
 !define UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\WrazyOSWorkOSCompanion"
 
 Name "${PRODUCT_NAME}"
 OutFile "../../downloads/work-os-companion-0.2.11-unsigned-phase1-reliability-setup.exe"
-InstallDir "$LOCALAPPDATA\WrazyOS\Work OS Companion"
+InstallDir "$LOCALAPPDATA\Wrazy HQ\Work OS Companion"
 InstallDirRegKey HKCU "Software\WrazyOS\WorkOSCompanion" "InstallDir"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
@@ -21,8 +21,8 @@ VIProductVersion "0.2.11.0"
 VIAddVersionKey "ProductName" "${PRODUCT_NAME}"
 VIAddVersionKey "ProductVersion" "${PRODUCT_VERSION}"
 VIAddVersionKey "CompanyName" "${PRODUCT_PUBLISHER}"
-VIAddVersionKey "LegalCopyright" "Copyright WrazyOS"
-VIAddVersionKey "FileDescription" "WrazyOS employee companion"
+VIAddVersionKey "LegalCopyright" "Copyright Wrazy HQ"
+VIAddVersionKey "FileDescription" "Wrazy HQ employee companion"
 VIAddVersionKey "FileVersion" "${PRODUCT_VERSION}"
 
 !define MUI_ICON "src-tauri\icons\icon.ico"
@@ -53,11 +53,13 @@ Section "Install" SEC_MAIN
   File "src-tauri\target\x86_64-pc-windows-gnu\release\WebView2Loader.dll"
   WriteUninstaller "$INSTDIR\Uninstall.exe"
 
-  CreateDirectory "$SMPROGRAMS\WrazyOS"
-  CreateShortcut "$SMPROGRAMS\WrazyOS\${PRODUCT_NAME}.lnk" "$INSTDIR\${PRODUCT_EXE}"
+  Delete "$SMPROGRAMS\WrazyOS\${PRODUCT_NAME}.lnk"
+  RMDir "$SMPROGRAMS\WrazyOS"
+  CreateDirectory "$SMPROGRAMS\Wrazy HQ"
+  CreateShortcut "$SMPROGRAMS\Wrazy HQ\${PRODUCT_NAME}.lnk" "$INSTDIR\${PRODUCT_EXE}"
 
   WriteRegStr HKCU "Software\WrazyOS\WorkOSCompanion" "InstallDir" "$INSTDIR"
-  WriteRegStr HKCU "Software\Classes\wrazy-workos" "" "URL:WrazyOS Work OS Companion"
+  WriteRegStr HKCU "Software\Classes\wrazy-workos" "" "URL:Wrazy HQ Work OS Companion"
   WriteRegStr HKCU "Software\Classes\wrazy-workos" "URL Protocol" ""
   WriteRegStr HKCU "Software\Classes\wrazy-workos\DefaultIcon" "" "$INSTDIR\${PRODUCT_EXE},0"
   WriteRegStr HKCU "Software\Classes\wrazy-workos\shell\open\command" "" '$\"$INSTDIR\${PRODUCT_EXE}$\" $\"%1$\"'
@@ -74,6 +76,8 @@ SectionEnd
 
 Section "Uninstall"
   SetShellVarContext current
+  Delete "$SMPROGRAMS\Wrazy HQ\${PRODUCT_NAME}.lnk"
+  RMDir "$SMPROGRAMS\Wrazy HQ"
   Delete "$SMPROGRAMS\WrazyOS\${PRODUCT_NAME}.lnk"
   RMDir "$SMPROGRAMS\WrazyOS"
   DeleteRegKey HKCU "Software\Classes\wrazy-workos"

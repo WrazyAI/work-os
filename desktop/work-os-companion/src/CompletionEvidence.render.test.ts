@@ -55,8 +55,7 @@ describe("completion evidence dialog", () => {
     expect(markup).toContain("This is optional.");
     expect(markup).toContain("Complete without evidence");
     expect(markup).toContain("Attach &amp; complete");
-    expect(markup).toContain("Saved as employee-attached evidence");
-    expect(markup).toContain("not a provider confirmation");
+    expect(markup).not.toContain("Saved as employee-attached evidence. It is not a provider confirmation");
     expect(markup).toContain("Word, text, Markdown, CSV, ZIP, or 7Z");
   });
 

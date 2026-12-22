@@ -19,6 +19,7 @@ const day = (overrides: Partial<InsightDay>): InsightDay => ({
   activityContext: 1,
   tasksCompleted: 3,
   tasksOpen: 1,
+  planAdherence: { selected: overrides.planStatus === "none" ? 0 : overrides.planned ?? 4, selectedCompleted: overrides.planStatus === "none" ? 0 : overrides.plannedCompleted ?? 3, deferred: 0, removalProposed: 0 },
   references: [],
   ...overrides,
 });
@@ -38,7 +39,7 @@ describe("insight chart rendering", () => {
 
   it("renders a quiet empty state instead of zeroed rows", () => {
     const empty = renderToStaticMarkup(createElement(UpdateKindChart, { slices: updateKindBreakdown(null) }));
-    expect(empty).toContain("No updates recorded in this range.");
+    expect(empty).toContain("No check-ins recorded in this range.");
     expect(empty).not.toContain("bar-track");
     const filled = renderToStaticMarkup(createElement(UpdateKindChart, {
       slices: updateKindBreakdown({ progress: 3, starting: 0, completionClaim: 0, blocked: 1, priorityChange: 0, unplannedWork: 0 }),
@@ -85,7 +86,7 @@ describe("insight chart rendering", () => {
     expect(markup).toContain("daily-rhythm-strip");
     expect(markup).toContain("daily-rhythm-plot");
     expect(markup).toContain("daily-rhythm-hit");
-    expect(markup).toContain("75% of planned commitments completed");
+    expect(markup).toContain("75% of planned tasks completed");
     expect(markup).toContain("3 of 4 planned tasks finished");
     expect(markup).toContain("No plan");
     expect(markup).toContain("August 17: 2 completed tasks");
@@ -120,6 +121,27 @@ describe("insight chart rendering", () => {
     expect((markup.match(/trend-dot/g) ?? []).length).toBe(2);
     expect((markup.match(/class="trend-line"/g) ?? []).length).toBe(0);
     expect((markup.match(/trend-bar empty/g) ?? []).length).toBe(1);
+  });
+
+  it("keeps a weekday without a Worktivity record apart from a recorded zero", () => {
+    const points = insightSeries([
+      day({ date: "2026-09-09", activityContext: 0, trackedMinutes: 0 }),
+      day({ date: "2026-09-10", activityContext: 1, trackedMinutes: 0 }),
+      day({ date: "2026-09-11", activityContext: 1, trackedMinutes: 45 }),
+    ]);
+    const markup = renderToStaticMarkup(createElement(TrackedBars, { points, rangeLabel: "these days" }));
+    expect([...markup.matchAll(/<strong>([^<]*)<\/strong>/g)].map((match) => match[1])).toEqual(["Not recorded", "0 min", "45 min"]);
+  });
+
+  it("labels each trend day once and never crowds the last label", () => {
+    const points = insightSeries(Array.from({ length: 30 }, (_, index) => day({ date: new Date(Date.UTC(2026, 10, 22 + index, 12)).toISOString().slice(0, 10) })));
+    const markup = renderToStaticMarkup(createElement(TrendChart, { points, rangeLabel: "these 30 days" }));
+    const labels = [...markup.matchAll(/<span class="trend-day-label"[^>]*>([^<]*)<\/span>/g)].map((match) => match[1]);
+    expect(labels).toHaveLength(points.length);
+    const shown = labels.flatMap((label, index) => label ? [index] : []);
+    expect(shown.at(-1)).toBe(points.length - 1);
+    expect(shown.length).toBeLessThanOrEqual(7);
+    expect(Math.min(...shown.slice(1).map((value, index) => value - shown[index]!))).toBeGreaterThanOrEqual(4);
   });
 
   it("draws one contiguous line segment for consecutive recorded days", () => {

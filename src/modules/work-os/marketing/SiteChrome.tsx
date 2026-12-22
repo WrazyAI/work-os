@@ -20,7 +20,7 @@ export function SiteHeader({ current, tone = "light" }: { current: string; tone?
             </Link>
           ))}
           <a className={styles.workspace} href="/work-os/workspace">Open workspace</a>
-          <Link className={styles.back} href={WORK_OS_SITE.wrazyos.href}>WrazyOS ↗</Link>
+          <Link className={styles.back} href={WORK_OS_SITE.wrazyhq.href}>Wrazy HQ ↗</Link>
         </nav>
       </header>
     </>
@@ -35,7 +35,7 @@ export function SiteFooter({ tone = "light" }: { tone?: "light" | "dark" } = {})
         <a href="/work-os/workspace">Open your workspace</a>
         <Link href="/privacy">Privacy</Link>
         <Link href="/terms">Terms</Link>
-        <Link href={WORK_OS_SITE.wrazyos.href}>Back to WrazyOS ↗</Link>
+        <Link href={WORK_OS_SITE.wrazyhq.href}>Back to Wrazy HQ ↗</Link>
       </div>
     </footer>
   );

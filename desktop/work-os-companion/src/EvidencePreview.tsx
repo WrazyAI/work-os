@@ -359,9 +359,20 @@ export function EvidenceSelectionPreview({ file }: { file: File | null }) {
     setUrl(null);
     setFailed(false);
     if (!file || kind !== "image") return;
-    const objectUrl = URL.createObjectURL(file);
-    setUrl(objectUrl);
-    return () => { URL.revokeObjectURL(objectUrl); };
+    let cancelled = false;
+    let objectUrl: string | null = null;
+    // Read the chosen file into a fresh local Blob before making its preview
+    // URL; the <img> never receives a URL derived from the file input itself.
+    void file.arrayBuffer().then((bytes) => {
+      if (cancelled) return;
+      const previewBlob = new Blob([bytes], { type: file.type || "application/octet-stream" });
+      objectUrl = URL.createObjectURL(previewBlob);
+      setUrl(objectUrl);
+    }).catch(() => { if (!cancelled) setFailed(true); });
+    return () => {
+      cancelled = true;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
   }, [file, kind]);
 
   if (!file) return null;
