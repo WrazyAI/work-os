@@ -105,7 +105,7 @@ describe("operational visualizations", () => {
     expect(sidebar).toContain("initiallyCollapsed = true");
     expect(sidebar).toContain('data-sidebar-collapsed={collapsed ? "true" : "false"}');
     expect(sidebarStyles).toContain("--sidebar-collapsed-width: 68px");
-    expect(sidebarStyles).toContain("--sidebar-expanded-width: 208px");
+    expect(sidebarStyles).toContain("--sidebar-expanded-width: 222px");
     expect(sidebarStyles).toContain(":has(> .sidebar-nav[data-sidebar-collapsed=\"false\"])");
     expect(app).toContain("TaskDateNavigator");
     expect(styles).toContain("Settings and shift state form one full-width footer cluster");
@@ -125,10 +125,19 @@ describe("operational visualizations", () => {
     expect(sidebarStyles).toContain(".sidebar-footer");
   });
 
-  it("keeps collapsed rail tooltips above stage cards", () => {
-    expect(sidebarStyles).toMatch(/\.sidebar-nav\[data-sidebar-collapsed=\"true\"\]\s*\{[^}]*z-index:\s*100;/s);
-    expect(sidebarStyles).toContain('.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row:hover::after');
-    expect(sidebarStyles).toContain('.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-row:focus-visible::after');
+  it("draws compact rail labels outside the rail, above stage cards", () => {
+    // The rail scrolls in a short window, so a label inside it would be
+    // clipped. RailTooltip portals one label to the body for hover and focus
+    // (SidebarNav.interaction.test.tsx runs it).
+    const railTooltip = readText(resolve(root, "src/RailTooltip.tsx"));
+    expect(railTooltip).toContain("createPortal(");
+    expect(railTooltip).toContain("document.body");
+    expect(sidebar).toContain("useRailTooltip(compactRail && !menuAnchor)");
+    expect(sidebarStyles).not.toMatch(/content:\s*attr\(/);
+    const railLayer = Number(sidebarStyles.match(/\.sidebar-nav \{[^}]*z-index: (\d+)/)?.[1]);
+    const labelLayer = Number(sidebarStyles.match(/\.rail-tooltip \{[^}]*z-index: (\d+)/)?.[1]);
+    expect(railLayer).toBe(100);
+    expect(labelLayer).toBeGreaterThan(railLayer);
   });
 
   it("uses the logo and non-navigation surface as the collapsed expand affordance", () => {
@@ -140,8 +149,9 @@ describe("operational visualizations", () => {
     expect(sidebar).not.toContain("<PanelLeftOpen size={18}");
     expect(sidebarStyles).toContain(".sidebar-workspace-expand-icon");
     expect(sidebarStyles).toContain('[data-sidebar-surface-hover="true"]');
-    expect(sidebarStyles).toContain("width: 28px;");
-    expect(sidebarStyles).toContain("padding: 0 8px;");
+    expect(sidebarStyles).toMatch(/\.sidebar-nav \{[^}]*cursor: ew-resize;/);
+    expect(sidebarStyles).toMatch(/\.sidebar-row-count,\n\.sidebar-nav \.sidebar-concern-badge \{[^}]*border-radius: 999px;/);
+    expect(sidebarStyles).toContain("width: 29px;");
   });
 
   it("hides the temporary evidence and shift-status surfaces", () => {
@@ -155,7 +165,7 @@ describe("operational visualizations", () => {
     expect(sidebarStyles).not.toContain(".sidebar-status");
     expect(app).not.toContain("evidenceEnabled={FEATURES.evidence}");
     expect(app).not.toContain("sidebarStatus");
-    expect(sidebarStyles).toContain(".sidebar-footer {\n  flex: 0 0 auto;\n  margin-top: auto;");
+    expect(sidebarStyles).toMatch(/\.sidebar-footer \{[^}]*flex: none;[^}]*margin-top: auto;/);
   });
 
   it("keeps profile settings reachable, calm, and consistent with the main Settings surface", () => {
@@ -790,7 +800,7 @@ describe("operational visualizations", () => {
     expect(insightChartStyles).toContain(".insight-table-wrap td::before");
     expect(insightChartStyles).toContain("grid-template-columns: minmax(0, 1fr);");
     expect(insightChartStyles).not.toContain("grid-template-columns: repeat(7, minmax(76px, 1fr));");
-    expect(sidebarStyles).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.workspace,[\s\S]*?display: grid;[\s\S]*?grid-template-columns: var\(--sidebar-collapsed-width\) minmax\(0, 1fr\)/);
+    expect(sidebarStyles).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.workspace,[\s\S]*?display: flex;[\s\S]*?flex-direction: column;[\s\S]*?\.sidebar-nav,[\s\S]*?position: fixed;/);
     expect(insightChartStyles).toContain(".scroll-fade-strip.top");
     expect(insightChartStyles).toContain("max-height: min(56vh, 460px) !important;");
     expect(insightChartStyles).toMatch(/\.insight-table-wrap \.scroll-fade-region\.is-scrollable\s*\{\s*overscroll-behavior-y: auto;/);
@@ -811,7 +821,7 @@ describe("operational visualizations", () => {
   it("switches between administration and the signed-in admin's own workday", () => {
     expect(app).toContain('const AdminWorkspace = lazy(() => import("./admin/AdminWorkspace"));');
     expect(app).toContain("work-os.workspace-mode");
-    expect(app).toContain('switchLabel="Open administration"');
+    expect(app).toContain('switchLabel="Switch to admin view"');
     expect(app).toContain("Administration");
     expect(adminWorkspace).toContain("Switch to employee view");
     expect(adminWorkspace).toContain('session.role === "admin"');
@@ -820,12 +830,14 @@ describe("operational visualizations", () => {
     expect(queryClientSource).toContain('key[1] !== "admin"');
   });
 
-  it("mounts the account's own notifications bell on the administration masthead", () => {
+  it("mounts the account's own notifications entry once in the administration shell", () => {
     // The same component as the employee masthead, wired by the shell: data
     // and handoffs in App, rendering in the workspace. Recap and EOD rows
     // resolve in the employee workspace, so they switch there first.
     expect(adminWorkspace).toContain('import { NotificationsBell } from "../NotificationsBell"');
-    expect(adminWorkspace).toContain("<NotificationsBell {...notifications} />");
+    expect(adminWorkspace).toContain("<NotificationsBell {...notifications} placement={placement} />");
+    expect(adminWorkspace).toContain('notifications={notificationsBell("rail")}');
+    expect(adminWorkspace).toContain('{railReplaced ? notificationsBell("masthead") : null}');
     expect(adminWorkspace).toContain("notifications?: AdminNotifications");
     expect(app).toContain("openRecapInEmployeeView");
     expect(app).toContain("openEodDayInEmployeeView");

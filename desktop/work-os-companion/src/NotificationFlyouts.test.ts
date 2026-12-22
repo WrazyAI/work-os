@@ -92,7 +92,8 @@ describe("application notification flyouts", () => {
     expect(sidebar).toContain("const accessibleLabel = hasCount ? `${label}, ${count.label}` : label;");
     expect(sidebar).toContain("aria-label={accessibleLabel}");
     expect(sidebar).toContain('aria-current={active ? "page" : undefined}');
-    expect(sidebar).toContain("title={hint ? `${accessibleLabel} (${hint})` : accessibleLabel}");
+    expect(sidebar).toContain("title={collapsed ? undefined : hint ? `${accessibleLabel} (${hint})` : accessibleLabel}");
+    expect(sidebar).toContain("data-rail-hint={hasCount ? `${label} · ${count.label}` : label}");
     expect(sidebar).toContain('aria-label={collapsed && !compactNav ? "Expand sidebar" : "Work OS workspace menu"}');
     expect(sidebar).not.toContain('aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}');
   });

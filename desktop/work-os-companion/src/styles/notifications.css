@@ -255,6 +255,7 @@ body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
     z-index: 5150;
     max-height: calc(100dvh - var(--app-frame-top, 0px));
   }
+  body:has(.progress-dock.open, .admin-otto-surface) .notifications-scrim { z-index: 5155; }
   body:has(.progress-dock.open, .admin-otto-surface) .notifications-card { z-index: 5160; }
 }
 @media (max-width: 720px) {

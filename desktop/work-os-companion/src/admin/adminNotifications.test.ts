@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readBaseStyles } from "../styles/readStyles";
 import {
   ADMIN_OVERVIEW_STALE_AFTER_MS,
   adminRoleLabel,
@@ -53,15 +54,17 @@ describe("administration notifications", () => {
   });
 
   it("keeps the open notifications panel above the admin receipt stack", () => {
-    const css = readFileSync(new URL("./admin.css", import.meta.url), "utf8");
-    // The bell's panel is portaled to the document body, so the admin scope is
-    // reached through :has rather than the sibling selector the stack uses.
-    expect(css).toContain("body:has(.admin-workspace) .notifications-card");
-    expect(css).toContain("z-index: 5100");
-    // The employee view has the same corner, and beside Otto in a narrow window
-    // the cards rise above 5100, so the panel rises with them.
-    const shared = readFileSync(new URL("../styles/notifications.css", import.meta.url), "utf8");
-    expect(shared).toContain("body:has(.notification-flyouts) .notifications-card { z-index: 5100; }");
+    const css = readFileSync(new URL("../styles/notification-center.css", import.meta.url), "utf8");
+    const layer = (source: string, selector: string) => Number(source.match(new RegExp(`\\${selector} \\{[^}]*?z-index: (\\d+)`))?.[1]);
+    const shared = readBaseStyles();
+    const flyouts = layer(shared, ".notification-flyouts");
+    // One rule for both workspaces: receipts < scrim < panel.
+    expect(flyouts).toBeGreaterThan(0);
+    expect(layer(css, ".notifications-scrim")).toBeGreaterThan(flyouts);
+    expect(layer(css, ".notifications-card")).toBeGreaterThan(layer(css, ".notifications-scrim"));
+    // Beside Otto in a narrow window the cards rise to 5150, so the scrim and
+    // the panel rise with them.
+    expect(shared).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notifications-scrim { z-index: 5155; }");
     expect(shared).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notifications-card { z-index: 5160; }");
   });
 });

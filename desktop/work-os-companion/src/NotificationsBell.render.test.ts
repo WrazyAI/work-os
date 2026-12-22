@@ -51,13 +51,13 @@ describe("NotificationsBell trigger", () => {
 });
 
 describe("NotificationsBell panel", () => {
-  it("lists the memory reminder with the agent mark and a Review action", () => {
+  it("lists the memory reminder with a Review action", () => {
     const markup = render({ memoryCandidates: 3, open: true });
     expect(markup).toContain('aria-label="Notifications"');
     expect(markup).toContain("This is what Otto remembers about you so far");
     expect(markup).toContain("3 proposed facts waiting for your review");
-    expect(markup).toContain("notifications-mascot");
-    expect(markup).toContain("Review");
+    expect(markup).toContain("notifications-lead");
+    expect(markup).toContain('<span class="notifications-tag">Review</span>');
   });
 
   it("lists the ready recap with its interval label", () => {
@@ -66,11 +66,18 @@ describe("NotificationsBell panel", () => {
     expect(markup).toContain("2:00–3:00 PM is ready to confirm or correct");
   });
 
-  it("keeps the outstanding EOD rows with their status pills", () => {
+  it("names each outstanding EOD by what it needs, with its day and status", () => {
     const markup = render({ days, open: true });
     expect(markup).toContain("Outstanding EODs");
     expect(markup).toContain("Thursday · 4h 50m observed · 10 completed tasks");
-    expect(markup).toContain("eod-pill");
+    expect(markup).toContain("September 10 · Thursday");
+    expect(markup).toContain("Finish your EOD draft");
+    expect(markup).toContain('<span class="notifications-tag">Draft</span>');
+    expect(markup).toContain("Write your EOD");
+    expect(markup).toContain('<span class="notifications-tag">Needs draft</span>');
+    const returned = render({ days: [{ ...days[0]!, status: "changes_requested" }], open: true });
+    expect(returned).toContain("EOD needs changes");
+    expect(returned).toContain('<span class="notifications-tag is-alert">Returned</span>');
   });
 
   it("surfaces overdue tasks as a needs-attention row", () => {
@@ -123,7 +130,7 @@ describe("NotificationsBell audiences", () => {
     expect(markup).toContain("This is what Otto remembers about you so far");
   });
 
-  it("puts the audience switcher in the header without repeating the list in a subtitle", () => {
+  it("puts the audience switcher in the header and keeps the summary to counts", () => {
     const markup = render({ admin, defaultTab: "admin", open: true });
     const headerStart = markup.indexOf('class="notifications-head has-tabs"');
     const tablist = markup.indexOf('role="tablist"');
@@ -132,7 +139,11 @@ describe("NotificationsBell audiences", () => {
     expect(headerStart).toBeGreaterThan(-1);
     expect(tablist).toBeGreaterThan(headerStart);
     expect(tablist).toBeLessThan(headerEnd);
-    expect(markup).not.toContain("notifications-summary");
+    // The Index design states the total once, above the rows it counts; it
+    // never restates a row.
+    expect(markup.indexOf("notifications-summary")).toBeGreaterThan(headerEnd);
+    expect(markup.match(/notifications-summary/g)).toHaveLength(1);
+    expect(markup).toContain("<strong>11 need attention</strong>");
     expect(markup).not.toContain("notifications-headline");
     expect(markup).not.toContain("2 EOD reports to review");
     expect(markup).toContain("2 EOD reports are waiting for review");
@@ -143,7 +154,7 @@ describe("NotificationsBell audiences", () => {
     expect(markup).not.toContain('role="tablist"');
     expect(markup).not.toContain("<strong>Notifications</strong>");
     expect(markup).not.toContain("notifications-headline");
-    expect(markup).not.toContain("notifications-summary");
+    expect(markup.slice(0, markup.indexOf("</header>"))).not.toContain("notifications-summary");
     expect(markup).toContain('aria-label="Close notifications"');
     expect(markup).toContain("2 proposed facts waiting for your review");
   });
@@ -158,7 +169,7 @@ describe("NotificationsBell audiences", () => {
     expect(markup).toContain("Needs your decision");
     expect(markup).toContain("Today across the workspace");
     expect(markup).toContain("Recent team activity");
-    expect(markup).toContain("Open the workspace overview");
+    expect(markup).toContain("Open overview");
     // The bell's badge and accessible name match the audience it will open on.
     expect(markup).toContain('aria-label="Notifications, 11 items need attention"');
     expect(markup).toContain(">9+<");
