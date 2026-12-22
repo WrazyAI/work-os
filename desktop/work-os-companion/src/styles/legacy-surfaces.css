@@ -31,15 +31,7 @@ summary {
   flex: 1;
   display: flex;
   flex-direction: column;
-}.nav-group { display: grid; gap: 5px; }.nav-context {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #2e302a;
-}.nav-settings {
-  margin-top: auto;
-  padding-top: 18px;
-  border-top: 1px solid #2e302a;
-}.rail nav button svg { transition: transform 0.2s var(--ease-product), color 0.2s var(--ease-product); }.rail nav button:hover svg { transform: scale(1.08); }.rail nav button.active svg { color: var(--signal); }.stage > main,
+}.nav-group { display: grid; gap: 5px; }.rail nav button svg { transition: transform 0.2s var(--ease-product), color 0.2s var(--ease-product); }.rail nav button:hover svg { transform: scale(1.08); }.rail nav button.active svg { color: var(--signal); }.stage > main,
 .stage > .page {
   animation: pageEnter 180ms var(--ease-product);
 }.masthead {
@@ -2661,24 +2653,6 @@ summary {
     transition-duration: 0.01ms !important;
   }
 }/* Final cascade: Settings and shift state form one full-width footer cluster. */@media (min-width: 561px) {
-  .nav-settings {
-    width: 100%;
-    margin-top: auto;
-    padding-top: 18px;
-    border-top: 1px solid #30322c;
-  }
-  .rail nav .nav-settings button {
-    width: 100%;
-    min-height: 46px;
-    border: 1px solid #30322c;
-    border-radius: 12px 12px 6px 6px;
-    background: #22241f;
-  }
-  .rail nav .nav-settings button:hover,
-  .rail nav .nav-settings button.active {
-    border-color: #41443b;
-    background: #292b25;
-  }
   .rail-foot {
     width: 100%;
     min-height: 54px;

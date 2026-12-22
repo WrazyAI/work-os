@@ -2471,7 +2471,7 @@ export default function App() {
   const notificationReadsQuery = useNotificationReadsQuery({ enabled: notificationReadsEnabled });
   const personalWorkdayDate = sharedStatusQuery.data?.shiftDate ?? dayMonitor.sharedDay?.shiftDate ?? visibleDay?.shiftDate;
   const notificationKeysQuery = useNotificationKeysQuery({ enabled: notificationReadsEnabled, date: personalWorkdayDate });
-  const notificationReadKeys = useMemo(() => new Set(notificationReadsQuery.data?.reads.map((read) => read.key) ?? []), [notificationReadsQuery.data]);
+  const notificationReadKeys = useMemo(() => new Set(notificationReadsQuery.data?.reads?.map((read) => read.key) ?? []), [notificationReadsQuery.data]);
   // Review-notification sources: what Otto remembers waiting for review, and a
   // recap waiting to be confirmed. Both poll only while the app is open.
   const memoryQuery = useMemoryQuery({ enabled: notificationReadsEnabled, pollMs: NOTIFICATION_POLL_MS });
@@ -3353,6 +3353,7 @@ export default function App() {
     const onSettingsHotkey = (event: KeyboardEvent) => {
       if (!isSettingsHotkey(event)) return;
       event.preventDefault();
+      setNotificationsOpen(false);
       if (adminWorkspaceBranch) navigateAdmin("settings");
       else setView("settings");
     };
@@ -6231,30 +6232,10 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}${view === "insights" ? " press-insights" : ""}${view === "review" ? " paper-eod" : ""}`}>
-    <a className="skip-link" href="#work-os-main">Skip to content</a>
-    {view === "settings" ? <SettingsSidebar
-      active={settingsNav.active}
-      visiblePages={settingsNav.visiblePages}
-      query={settingsNav.query}
-      onQuery={settingsNav.setQuery}
-      onSelect={selectSettingsPage}
-      onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}
-      hasPersonalRecord={!!visibleOnboarding}
-      displayName={visibleOnboarding?.profile.displayName}
-      avatarUrl={visibleOnboarding?.profile.avatarUrl}
-      counts={{ otto: employeeSidebarCounts.settings }}
-    /> : <SidebarNav
-      activeView={view}
-      onNavigate={navigateToView}
-      onNewChat={startNewChat}
-      onSignOut={() => { void logout(); }}
-      onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => setWorkspaceMode("admin")) : undefined}
-      switchLabel="Open administration"
-      counts={employeeSidebarCounts}
-    />}
-    <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div>{view !== "tasks" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{signedIn && !syncBypass && <NotificationsBell
+  /* One notifications entry at a time. The rail owns it; Settings swaps the
+     rail for its own navigation, so there the masthead carries it instead. */
+  const notificationsBell = (placement: "rail" | "masthead") => signedIn && !syncBypass ? <NotificationsBell
+      placement={placement}
         memoryCandidates={memoryCandidateCount}
         recap={recapSummary}
         overdueTasks={overdueTaskCount}
@@ -6283,7 +6264,37 @@ export default function App() {
         onRetry={() => void outstandingQuery.refetch()}
         admin={adminNotificationFeed}
         defaultTab="employee"
-      />}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
+    /> : null;
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}${view === "insights" ? " press-insights" : ""}${view === "review" ? " paper-eod" : ""}`}>
+    <a className="skip-link" href="#work-os-main">Skip to content</a>
+    {view === "settings" ? <SettingsSidebar
+      active={settingsNav.active}
+      visiblePages={settingsNav.visiblePages}
+      query={settingsNav.query}
+      onQuery={settingsNav.setQuery}
+      onSelect={selectSettingsPage}
+      onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}
+      hasPersonalRecord={!!visibleOnboarding}
+      displayName={visibleOnboarding?.profile.displayName}
+      avatarUrl={visibleOnboarding?.profile.avatarUrl}
+      counts={{ otto: employeeSidebarCounts.settings }}
+    /> : <SidebarNav
+      activeView={view}
+      onNavigate={navigateToView}
+      onNewChat={startNewChat}
+      onSignOut={() => { void logout(); }}
+      onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => setWorkspaceMode("admin")) : undefined}
+      switchLabel="Switch to admin view"
+      counts={employeeSidebarCounts}
+      notifications={notificationsBell("rail")}
+      identity={{
+        name: visibleOnboarding.profile.displayName || "Your profile",
+        avatarUrl: visibleOnboarding.profile.avatarUrl,
+        status: !visibleDay ? null : active ? { label: "On shift", tone: "on" } : { label: "Off shift", tone: "off" },
+      }}
+    />}
+    <div className={`stage${dockVisible ? " has-dock" : ""}`}>
+      <header className="masthead"><div>{view !== "tasks" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
       {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}

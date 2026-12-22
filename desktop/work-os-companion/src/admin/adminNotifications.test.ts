@@ -65,10 +65,12 @@ describe("administration notifications", () => {
   });
 
   it("keeps the open notifications panel above the admin receipt stack", () => {
-    const css = readFileSync(new URL("./admin.css", import.meta.url), "utf8");
-    // The bell's panel is portaled to the document body, so the admin scope is
-    // reached through :has rather than the sibling selector the stack uses.
-    expect(css).toContain("body:has(.admin-workspace) .notifications-card");
-    expect(css).toContain("z-index: 5100");
+    const css = readFileSync(new URL("../styles/notification-center.css", import.meta.url), "utf8");
+    const layer = (source: string, selector: string) => Number(source.match(new RegExp(`\\${selector} \\{[^}]*?z-index: (\\d+)`))?.[1]);
+    const flyouts = layer(readFileSync(new URL("../styles/tokens-base.css", import.meta.url), "utf8"), ".notification-flyouts");
+    // One rule for both workspaces: receipts < scrim < panel.
+    expect(flyouts).toBeGreaterThan(0);
+    expect(layer(css, ".notifications-scrim")).toBeGreaterThan(flyouts);
+    expect(layer(css, ".notifications-card")).toBeGreaterThan(layer(css, ".notifications-scrim"));
   });
 });

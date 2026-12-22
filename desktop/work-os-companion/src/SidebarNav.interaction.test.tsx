@@ -1,0 +1,128 @@
+// @vitest-environment happy-dom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import SidebarNav, { type SidebarNavProps } from "./SidebarNav";
+import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+const host = document.createElement("div");
+let root: ReturnType<typeof createRoot>;
+let narrow = false;
+beforeEach(() => {
+  narrow = false;
+  vi.stubGlobal("matchMedia", (query: string) => ({ matches: narrow && query.includes("560px"), media: query, addEventListener() {}, removeEventListener() {} }));
+  window.matchMedia = globalThis.matchMedia;
+  document.body.append(host);
+  root = createRoot(host);
+});
+afterEach(() => { act(() => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
+
+function mount(props: Partial<SidebarNavProps> = {}) {
+  const spies = { onNavigate: vi.fn(), onNewChat: vi.fn(), onSignOut: vi.fn(), onAdminNavigate: vi.fn(), onOpenConcerns: vi.fn() };
+  act(() => root.render(<SidebarNav activeView="day" {...spies} {...props} />));
+  return spies;
+}
+const byLabel = (label: string) => document.querySelector<HTMLElement>(`[aria-label="${label}"]`)!;
+const click = (element: Element) => act(() => { element.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
+const key = (name: string) => act(() => { (document.activeElement ?? document.body).dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true })); });
+const hover = (element: Element, pointerType = "mouse") => act(() => { element.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType })); });
+const tooltip = () => document.querySelector<HTMLElement>(".rail-tooltip");
+const rail = () => document.querySelector<HTMLElement>(".sidebar-nav")!;
+
+describe("compact rail labels", () => {
+  it("renders the hovered label outside the rail, with its count spelled out", () => {
+    mount({ counts: { tasks: { count: 3, label: "3 pending tasks" } } });
+    expect(tooltip()).toBeNull();
+    hover(byLabel("Tasks, 3 pending tasks"));
+    expect(tooltip()?.textContent).toBe("Tasks · 3 pending tasks");
+    expect(rail().contains(tooltip())).toBe(false);
+    expect(tooltip()?.getAttribute("aria-hidden")).toBe("true");
+    expect(byLabel("Tasks, 3 pending tasks").hasAttribute("title")).toBe(false);
+    key("Escape");
+    expect(tooltip()).toBeNull();
+  });
+
+  it("stays out of the way of touch and of the expanded rail", () => {
+    mount();
+    hover(byLabel("Tasks"), "touch");
+    expect(tooltip()).toBeNull();
+    act(() => root.unmount());
+    root = createRoot(host);
+    mount({ initiallyCollapsed: false });
+    hover(byLabel("Tasks"));
+    expect(tooltip()).toBeNull();
+  });
+});
+
+describe("rail size", () => {
+  it("expands from the brand, collapses from its control, and follows the title bar", () => {
+    mount();
+    expect(rail().dataset.sidebarCollapsed).toBe("true");
+    click(byLabel("Expand sidebar"));
+    expect(rail().dataset.sidebarCollapsed).toBe("false");
+    click(byLabel("Collapse sidebar"));
+    expect(rail().dataset.sidebarCollapsed).toBe("true");
+    act(() => { window.dispatchEvent(new Event(SIDEBAR_TOGGLE_EVENT)); });
+    expect(rail().dataset.sidebarCollapsed).toBe("false");
+  });
+});
+
+describe("administration rail", () => {
+  it("opens the roster and the concerns from two separate controls", () => {
+    const spies = mount({ mode: "admin", adminSection: "overview", concernCount: 3 });
+    click(byLabel("Open 3 unresolved employee concerns"));
+    expect(spies.onOpenConcerns).toHaveBeenCalledTimes(1);
+    expect(spies.onAdminNavigate).not.toHaveBeenCalled();
+    click(byLabel("People"));
+    expect(spies.onAdminNavigate).toHaveBeenCalledWith("people");
+    expect(spies.onOpenConcerns).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("workspace menu", () => {
+  const identity = { name: "Alex Morgan", status: { label: "On shift", tone: "on" as const } };
+
+  it("opens from the identity row, moves by arrow key, and returns focus on Escape", () => {
+    mount({ initiallyCollapsed: false, identity });
+    const row = byLabel("Alex Morgan, On shift. Workspace menu");
+    click(row);
+    const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+    expect(items.map((item) => item.textContent)).toEqual(["Workspace settings", "Sign out"]);
+    expect(document.activeElement).toBe(items[0]);
+    key("ArrowDown");
+    expect(document.activeElement).toBe(items[1]);
+    key("Escape");
+    expect(document.querySelector("[role=menu]")).toBeNull();
+    expect(document.activeElement).toBe(row);
+  });
+
+  it("offers the workspace switch only to accounts that have one", () => {
+    mount({ initiallyCollapsed: false, identity });
+    expect(byLabel("Switch to admin view")).toBeNull();
+    const onSwitchWorkspace = vi.fn();
+    mount({ initiallyCollapsed: false, identity, onSwitchWorkspace, switchLabel: "Switch to admin view" });
+    click(byLabel("Switch to admin view"));
+    expect(onSwitchWorkspace).toHaveBeenCalledTimes(1);
+  });
+
+  it("states no shift status it was not given", () => {
+    mount({ initiallyCollapsed: false, identity: { name: "Alex Morgan", status: null } });
+    expect(rail().textContent).not.toMatch(/shift/i);
+  });
+
+  it("keeps every destination without a bar slot behind More on a narrow window", () => {
+    narrow = true;
+    const spies = mount({ mode: "admin", adminSection: "payroll", adminCounts: { review: { count: 2, label: "2 EOD reports awaiting review" } } });
+    const more = byLabel("More, workspace menu, with pending work");
+    expect(more.classList.contains("active")).toBe(true);
+    click(more);
+    const items = [...document.querySelectorAll<HTMLElement>("[role=menuitem]")];
+    expect(items.map((item) => item.querySelector("span")?.textContent)).toEqual(["New chat", "EOD Review", "Payroll", "Insights", "Evidence", "Workspace settings", "Sign out"]);
+    expect(byLabel("EOD Review, 2 EOD reports awaiting review")).not.toBeNull();
+    click(items[2]!);
+    expect(spies.onAdminNavigate).toHaveBeenCalledWith("payroll");
+    expect(document.querySelector("[role=menu]")).toBeNull();
+  });
+});

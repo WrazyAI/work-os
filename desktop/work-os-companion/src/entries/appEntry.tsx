@@ -39,6 +39,7 @@ import "../styles/workspace-surfaces.css";
 import "../settings-workspace.css";
 import "../styles/dashboard.css";
 import "../sidebar.css";
+import "../styles/notification-center.css";
 import "../task-design-gallery.css";
 import "../loading.css";
 import "../onboarding-stage.css";

@@ -45,8 +45,8 @@ function taskRecordViewFromFocus(focus: AdminSectionFocus): TaskRecordView {
   return focus.taskRecordView === "recaps" || focus.recapId ? "recaps" : "tasks";
 }
 
-/** The masthead bell's data and row actions, owned by the shell exactly as the
- * employee masthead owns them (see `NotificationsBell`): the app wires the
+/** The notification center's data and row actions, owned by the shell exactly as the
+ * employee workspace owns them (see `NotificationsBell`): the app wires the
  * queries and the cross-workspace handoffs, the workspace renders the panel. */
 export type AdminNotifications = Parameters<typeof NotificationsBell>[0];
 
@@ -64,7 +64,7 @@ export type AdminProfileEntry = {
  * One signed-in account, two workspaces: this shell reads the organization's
  * record and never changes the signed-in admin's own employee state. The
  * switch back to the personal workday is a view change, not a role change.
- * The masthead carries the same notifications bell the employee workspace
+ * The rail carries the same notifications entry the employee workspace
  * mounts: its Employee tab is the account's own notifications, its Admin tab
  * the workspace decision queue, and the app supplies both records alongside
  * the account's own profile avatar.
@@ -189,6 +189,11 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   const openOtto = onOpenOtto ?? onNewChat;
   const meta = ADMIN_SECTIONS[section];
   const sidebarCounts = adminSidebarCounts(notifications?.admin?.overview);
+  /* One notifications entry at a time: the rail owns it, and the masthead
+   * carries it only while Settings replaces the rail with its own navigation. */
+  const railReplaced = section === "settings" && !!personalSettingsProps;
+  const notificationsBell = (placement: "rail" | "masthead") => session.personId && notifications
+    ? <NotificationsBell {...notifications} placement={placement} /> : null;
 
   const queryClient = useQueryClient();
   /* The masthead refresh control mirrors the employee one (App.tsx): it
@@ -309,7 +314,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     <TaskRecordViewProvider view={taskRecordView} onChange={setTaskRecordView}>
       <div className="workspace admin-workspace">
       <a className="skip-link" href="#work-os-main">Skip to content</a>
-      {section === "settings" && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
+      {railReplaced && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
         active={activeSettingsPage}
         visiblePages={visibleSettingsPages}
         query={settingsQuery}
@@ -333,6 +338,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
         adminCounts={sidebarCounts}
         onWhatsNew={onOpenWhatsNew}
         onSignOut={onSignOut}
+        notifications={notificationsBell("rail")}
+        identity={profile ? { name: profile.name, avatarUrl: profile.avatarUrl, status: session.role === "admin" ? { label: "Admin mode", tone: "admin" } : null } : null}
       />}
       <div className="stage admin-stage">
         <header className="masthead admin-masthead">
@@ -388,7 +395,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             ) : (
               <span className="admin-quiet">No personal workday is mapped to this account</span>
             )}
-            {session.personId && notifications ? <NotificationsBell {...notifications} /> : null}
+            {railReplaced ? notificationsBell("masthead") : null}
             {session.role === "admin" && section !== "settings" && !insightsPreview?.showSource ? (
               <button
                 type="button"

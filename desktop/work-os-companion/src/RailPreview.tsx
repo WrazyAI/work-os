@@ -4,6 +4,7 @@ import AdminPreview, { type PreviewFrame } from "./admin/AdminPreview";
 import { adminPreviewConcernSummary } from "./admin/adminFixtures";
 import { adminNotificationActivity, adminNotificationDecisions } from "./admin/adminNotificationModel";
 import type {AdminSection, AdminSectionFocus} from "./admin/types";
+import { useRailTooltip } from "./RailTooltip";
 import wordmark from "./assets/work-os-mark.png";
 import TodayPreview from "./TodayPreview";
 import "./styles/rail-preview.css";
@@ -66,6 +67,7 @@ function Frame({page,section,navigate,chat,overview}:PreviewFrame) {
   const teamBadge=surface==="Notifications"?team:admin;
   const badge=teamBadge?teamCount:unread.size;
   const narrow=compact||design===2;
+  const tip=useRailTooltip(compact&&!surface);
   function close(){panel.current?.close();setSurface("")}
   function open(next:string){
     if(next==="Notifications"){setTeam(admin);setFilter(false)}
@@ -104,7 +106,7 @@ function Frame({page,section,navigate,chat,overview}:PreviewFrame) {
     window.addEventListener("keydown",toggle);
     return ()=>window.removeEventListener("keydown",toggle);
   });
-  const switcher=canAdmin&&<button className="rp-item rp-switch" data-hint={admin?"Employee view":"Admin view"} onClick={()=>go(admin?"day":"overview",!admin)} aria-label={admin?"Switch to employee":"Switch to admin"}><ArrowLeftRight/><span>{admin?"Employee view":"Admin view"}</span></button>;
+  const switcher=canAdmin&&<button className="rp-item rp-switch" data-rail-hint={admin?"Employee view":"Admin view"} onClick={()=>go(admin?"day":"overview",!admin)} aria-label={admin?"Switch to employee":"Switch to admin"}><ArrowLeftRight/><span>{admin?"Employee view":"Admin view"}</span></button>;
   function link(label:string,Icon:LucideIcon,action:()=>void,count=0,active=false,kind="",short=label) {
     const description=kind==="rp-bell"?(teamBadge?"need attention":"unread")
       : label==="People"?"unresolved concerns"
@@ -113,7 +115,7 @@ function Frame({page,section,navigate,chat,overview}:PreviewFrame) {
       : label==="EOD Review"?(admin?"awaiting review":"outstanding")
       : "memory to review";
     const hint=label+(count?" · "+count+" "+description:"");
-    return <button key={label} className={"rp-item "+kind} data-hint={hint} aria-label={hint} aria-current={active?"page":undefined} onClick={action}>
+    return <button key={label} className={"rp-item "+kind} data-rail-hint={hint} aria-label={hint} aria-current={active?"page":undefined} onClick={action}>
       <Icon/><span>{design===2&&!compact?short:label}</span>{count>0&&<b>{count>99?"99+":count}</b>}
     </button>;
   }
@@ -141,7 +143,7 @@ function Frame({page,section,navigate,chat,overview}:PreviewFrame) {
   </div>;
   const employeePage:Partial<Record<Page,ReactNode>>={day:<TodayPreview/>,tasks:<Tasks key={new URLSearchParams(location.search).get("view")}/>,review:<Review/>,insights:<Insights/>,settings:<Preferences/>};
   return <div className="rp" data-design={design} data-slim={compact} data-icons={narrow} data-admin={admin} data-off={status==="Off shift"}>
-    <aside className="rp-rail" aria-label="Workspace sidebar" onClick={e=>{if(compact&&!(e.target as Element).closest("button"))resize()}}>
+    <aside className="rp-rail" aria-label="Workspace sidebar" {...tip.handlers} onClick={e=>{if(compact&&!(e.target as Element).closest("button"))resize()}}>
       <header>
         <button className="rp-brand" aria-label={narrow?"Expand sidebar":"Workspace menu"} onClick={()=>narrow?resize():open("Workspace")}>
           <img src={wordmark} alt=""/><strong>Work OS</strong><ChevronDown/>
@@ -151,10 +153,10 @@ function Frame({page,section,navigate,chat,overview}:PreviewFrame) {
       {link("New chat",SquarePen,newChat,0,false,"rp-chat","Chat")}
       <nav aria-label={admin?"Administration":"Work OS"}>{nav}</nav>
       <div className="rp-bottom">{bell}{settings}{switcher}</div>
-      <button className="rp-identity" data-hint={status} aria-label={"Workspace menu · "+status} onClick={()=>open("Workspace")}>
+      <button className="rp-identity" data-rail-hint={status} aria-label={"Workspace menu · "+status} onClick={()=>open("Workspace")}>
         <i>DZ</i><span><strong>David Zahemen</strong><small><u/>{status}</small></span><ChevronDown/>
       </button>
-    </aside>
+    </aside>{tip.tooltip}
     <div className="rp-stage">
       <div className="rp-strip">
         <span className="rp-state"><i/>{admin?"Administration":"Employee"}<small>Sample workspace</small></span>{tools}</div>

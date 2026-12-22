@@ -158,16 +158,21 @@
   --dash-shadow-raised: 0 16px 48px rgba(0, 0, 0, 0.4);
 
   /* Sidebar */
-  --sidebar-surface: rgba(41, 42, 44, 0.98);
-  --sidebar-surface-raised: var(--raised);
-  --sidebar-ink: var(--ink);
-  --sidebar-muted: var(--muted);
-  --sidebar-line: var(--line);
-  --sidebar-hover: var(--inset);
-  --sidebar-active: var(--inset);
-  --sidebar-active-ink: var(--ink);
+  --sidebar-surface: #2e302d;
+  --sidebar-surface-raised: #2e302d;
+  --sidebar-paper: #222421;
+  --sidebar-ink: #faf9ef;
+  --sidebar-muted: #c2c4b8;
+  --sidebar-line: #fcfff129;
+  --sidebar-active: #d2fb65;
+  --sidebar-active-ink: #191b16;
   --sidebar-marker: var(--signal-deep);
-  --sidebar-shadow: 14px 0 42px rgba(0, 0, 0, 0.3);
+  --sidebar-count: #5b4a25;
+  --sidebar-count-ink: #ffe7b0;
+  --sidebar-alert: #6a3424;
+  --sidebar-alert-ink: #ffd9ca;
+  --sidebar-on: #6fc477;
+  --sidebar-admin-dot: #97a7ff;
 
   /* Conversation */
   --conversation-paper: var(--canvas);

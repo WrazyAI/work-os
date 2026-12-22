@@ -66,11 +66,6 @@
 .rp[data-icons=true] .rp-rail :is(.rp-item,.rp-identity,header) {justify-content:center;padding-inline:0;gap:4px}
 .rp[data-icons=true] .rp-rail .rp-item b,.rp .rp-mobile b {position:absolute;top:-2px;right:-2px;border-radius:20px;background:#f6daa7;color:#272118;border:2px solid var(--sheet);font-size:10px;height:19px;min-width:19px;padding-inline:3px}
 .rp[data-slim=true] .rp-rail .rp-bell b {background:var(--rp-hot)}
-.rp[data-slim=true] .rp-rail [data-hint]:is(:hover,:focus-visible):after {
- content:attr(data-hint)!important;display:block!important;position:absolute;left:calc(100% + 17px);top:50%;transform:translateY(-50%);
- width:max-content!important;height:auto!important;padding:8px 11px;border-radius:8px;opacity:1!important;pointer-events:none;
- background:var(--ink)!important;color:var(--sheet);font:560 13px TrailInter,sans-serif;white-space:nowrap
-}
 .rp .rp-rail .rp-identity {position:relative}
 .rp[data-design="2"][data-slim=false] .rp-rail {padding-inline:8px}
 .rp[data-design="2"][data-slim=false] .rp-rail .rp-item {flex-direction:column;min-height:54px;gap:4px;font-size:11px}
