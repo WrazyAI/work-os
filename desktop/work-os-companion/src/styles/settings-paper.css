@@ -24,13 +24,14 @@
   --size: 16.1px;
 }
 .sp[data-dark="true"] {
-  --canvas: #242527;
-  --ink: #f0f0ef;
-  --low: #bfc0c3;
-  --line: #505256;
-  --white: #303133;
-  --soft: #414246;
+  --canvas: #232422;
+  --ink: #f6f4ec;
+  --low: #b6b5a9;
+  --line: rgba(246, 244, 236, 0.2);
+  --white: #2c2d2b;
+  --soft: #30312f;
   --blue: #adadff;
+  --lime: #c3ef58;
   color-scheme: dark;
 }
 .sp[data-workspace="true"] {
@@ -500,10 +501,10 @@
   padding: 15px;
 }
 .sp [data-theme-card="1"] {
-  background: #242527;
+  background: #232422;
 }
 .sp [data-theme-card="2"] {
-  background: linear-gradient(120deg, #efece1 50%, #242527 50%);
+  background: linear-gradient(120deg, #efece1 50%, #232422 50%);
 }
 .sp-themes i {
   display: block;
@@ -1110,20 +1111,20 @@
   }
 }
 
-/* Mirror theme.css in the isolated preview without changing the host theme. */
+/* Mirror the My Day and Paper Trail Tasks palette in the isolated preview without changing the host theme. */
 .sp-Dial[data-dark="true"] aside {
-  background: #1d1e20;
+  background: #1d1e1c;
   color: var(--ink);
-  --low: #bfc0c3;
-  --line: #505256;
+  --low: #b6b5a9;
+  --line: rgba(246, 244, 236, 0.2);
 }
 .sp[data-dark="true"] dialog,
 .sp[data-dark="true"] .sp-search {
-  background: #393a3d;
+  background: var(--white);
 }
 .sp[data-dark="true"] dialog::backdrop {
-  background: #12131580;
+  background: #14141280;
 }
 .sp-Folio[data-dark="true"] .sp-switch[aria-checked="true"]:before {
-  background: #1d1e20;
+  background: #1d1e1c;
 }
