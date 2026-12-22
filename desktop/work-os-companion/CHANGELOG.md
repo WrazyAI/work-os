@@ -22,10 +22,15 @@ and the GitHub release notes are built from that section. While work is in
 flight, collect entries under `## Unreleased`; when cutting a release, move
 them under the new `## <version> — <ship-date>` heading. Omit refactors,
 chores, and internal tooling unless they change what the employee sees or does.
+- Finished EOD reports are easier to read: each thing is said once, one-off tasks sit in one list, and your archive updates after you save.
 
 ## Unreleased
 
 - The companion now carries the Wrazy HQ name through sign-in, settings, and update messages.
+- Your EOD now waits for a moment while a newer saved copy loads, so typing can’t save the older copy over it. Restore my text still brings back what you wrote.
+- App updates now show in a bright strip across the top of every page. They download in the background, so you only choose Restart and update.
+- Choose Later and the update waits as an Update ready button in the title bar. The strip returns the next day, and Later goes away after three days.
+- Pop-up messages share one look on every page and stay clear of Otto. Errors and reminders wait until you close them.
 
 ## 0.5.73 — 2026-12-21
 

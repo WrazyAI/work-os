@@ -51,8 +51,8 @@ test("the Windows and macOS guides name the real files and their own recovery st
   assert.equal(nightlyMacos.fileName, "Work-OS-Companion-Nightly-macOS-Universal-UNSIGNED.dmg");
   assert.match(nightlyWindows.checksumCommand, /Nightly-Setup-UNSIGNED\.exe/);
   assert.match(nightlyMacos.checksumCommand, /Nightly-macOS-Universal-UNSIGNED\.dmg/);
-  assert.equal(downloadGuidePath("windows"), "/work-os/downloads/thank-you/windows");
-  assert.equal(downloadGuidePath("windows", "nightly"), "/work-os/downloads/thank-you/windows?channel=nightly");
+  assert.equal(downloadGuidePath("windows"), "/downloads/thank-you/windows");
+  assert.equal(downloadGuidePath("windows", "nightly"), "/downloads/thank-you/windows?channel=nightly");
   assert.equal(downloadHref("macos"), "/downloads/work-os/macos");
   assert.equal(downloadHref("windows", "nightly"), "/downloads/work-os/windows?channel=nightly");
   assert.equal(checksumsHref("windows", "nightly"), "/downloads/work-os/windows/checksums?channel=nightly");
@@ -92,9 +92,9 @@ test("the install guide is static for the two real platforms and fails closed fo
   assert.match(page, /Then install in three steps/);
   assert.match(page, /Read this before installing/);
   const routes = read("test/work-os-landing-routes.test.mts");
-  assert.match(routes, /\/work-os\/downloads\/thank-you\/windows/);
-  assert.match(routes, /\/work-os\/downloads\/thank-you\/macos/);
-  assert.match(routes, /\/work-os\/downloads\/thank-you\/linux/);
+  assert.match(routes, /\/downloads\/thank-you\/windows/);
+  assert.match(routes, /\/downloads\/thank-you\/macos/);
+  assert.match(routes, /\/downloads\/thank-you\/linux/);
 });
 
 test("previous and next follow the tutorial library order and stop at its edges", () => {

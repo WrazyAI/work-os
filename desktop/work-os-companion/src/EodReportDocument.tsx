@@ -46,7 +46,7 @@ function mergedSection(sections: EodSection[], key: EodSection["key"]): EodSecti
   return matching.length ? { ...matching[0]!, lines: matching.flatMap((section) => section.lines) } : undefined;
 }
 
-function CompletedRow({ line }: { line: EodSectionLine }) {
+function CompletedRow({ line, showProject = false }: { line: EodSectionLine; showProject?: boolean }) {
   const parts = splitEodTaskRow(line.text);
   return <li className="eod-doc-row eod-report-task">
     <span className="eod-report-check" aria-hidden><Check size={12} strokeWidth={3} /></span>
@@ -55,22 +55,22 @@ function CompletedRow({ line }: { line: EodSectionLine }) {
         <Inline text={parts.title} />
         {parts.count > 1 ? <span className="eod-doc-count">×{parts.count}</span> : null}
       </span>
+      {showProject && parts.project ? <span className="eod-doc-project">{parts.project}</span> : null}
       {parts.outside ? <span className="eod-doc-outside eod-report-task-note">{parts.outside}</span> : null}
     </span>
     {parts.time ? <time className="eod-doc-time">{parts.time}</time> : null}
   </li>;
 }
 
-function TaskRow({ line, showProject = true }: { line: EodSectionLine; showProject?: boolean }) {
+function TaskRow({ line }: { line: EodSectionLine }) {
   const parts = splitEodTaskRow(line.text);
   return <li className="eod-doc-row eod-report-task is-next">
-    <span className="eod-report-dot" aria-hidden />
     <span className="eod-doc-main eod-report-task-main">
       <span className="eod-doc-title">
         <Inline text={parts.title} />
         {parts.count > 1 ? <span className="eod-doc-count">×{parts.count}</span> : null}
       </span>
-      {showProject && parts.project ? <span className="eod-doc-project">{parts.project}</span> : null}
+      {parts.project ? <span className="eod-doc-project">{parts.project}</span> : null}
       {parts.outside ? <span className="eod-doc-outside eod-report-task-note">{parts.outside}</span> : null}
     </span>
     {parts.time ? <time className="eod-doc-time">{parts.time}</time> : null}
@@ -101,13 +101,14 @@ function NoteRow({ line }: { line: EodSectionLine }) {
   </li>;
 }
 
-/** Completed work groups by project so each project reads once as a small
- * block, instead of repeating the project on every task row. */
+/** Completed work groups by project so each project reads once, instead of
+ * repeating on every task row. When most projects hold a single task the
+ * headings would outnumber the work, so the rows name their project instead. */
 function GroupedCompletedRows({ lines }: { lines: EodSectionLine[] }) {
   const groups = new Map<string, EodSectionLine[]>();
   const notes = lines.filter((line) => line.kind === "note");
-  for (const line of lines) {
-    if (line.kind !== "bullet") continue;
+  const tasks = lines.filter((line) => line.kind === "bullet");
+  for (const line of tasks) {
     const project = splitEodTaskRow(line.text).project ?? "Other work";
     const rows = groups.get(project) ?? [];
     rows.push(line);
@@ -115,8 +116,11 @@ function GroupedCompletedRows({ lines }: { lines: EodSectionLine[] }) {
   }
   if (!groups.size && !notes.length) return null;
   const singleOtherWork = groups.size === 1 && groups.has("Other work");
+  const scattered = groups.size > 2 && tasks.length < groups.size * 2;
   return <>
-    {groups.size ? <div className={`eod-report-groups${groups.size === 1 ? " is-single" : ""}`}>
+    {scattered ? <ul className="eod-doc-rows eod-report-rows">
+      {tasks.map((line, index) => <CompletedRow key={index} line={line} showProject />)}
+    </ul> : groups.size ? <div className={`eod-report-groups${groups.size === 1 ? " is-single" : ""}`}>
       {[...groups.entries()].map(([project, rows]) => <section key={project} className="eod-report-group" aria-label={project}>
         {!singleOtherWork ? <h4 className="eod-doc-group-label eod-report-group-label">
           <span className="eod-doc-project">{project}</span>
@@ -199,22 +203,51 @@ function EvidenceSection({ section }: { section: EodSection }) {
   </section>;
 }
 
-function ReferenceSection({ section }: { section: EodSection }) {
-  const count = bulletCount(section);
-  if (!count) return null;
+function ReferenceSection({ section, keepNotes = false }: { section: EodSection; keepNotes?: boolean }) {
+  const count = section.key === "summary" ? 0 : bulletCount(section);
+  if (!count && !(keepNotes && section.lines.length)) return null;
   return <section className="eod-doc-section eod-report-appendix-section" aria-label={section.heading}>
     <div className="eod-doc-label eod-report-appendix-label">
       <h3>
         <EodSectionIcon heading={section.heading} className="eod-doc-section-icon" />
         <span>{cleanHeading(section.heading)}</span>
       </h3>
-      <span>{count}</span>
+      {count ? <span>{count}</span> : null}
     </div>
     <div className="eod-doc-body eod-report-appendix-content"><ExtraRows section={section} /></div>
   </section>;
 }
 
-export default function EodReportDocument({ markdown, collapseEvidence = false }: { markdown: string; collapseEvidence?: boolean }) {
+function sameText(text: string): string {
+  return text.replace(/\s+/g, " ").trim();
+}
+
+/** The recorded day behind a finished report, set as quiet reference rows.
+ * The report's own lines are stored in this document word for word, so only
+ * what the reader above has not shown yet is listed. */
+function RecordedDay({ document, alreadyShown }: { document: EodDocument; alreadyShown: readonly string[] }) {
+  const shown = new Set(alreadyShown.map(sameText));
+  const unseen = document.sections
+    .map((section) => ({ ...section, lines: section.lines.filter((line) => line.text && !shown.has(sameText(line.text))) }))
+    .filter((section) => section.lines.length);
+  const sections = unseen.length || document.appendix.length ? unseen : document.sections;
+  const goal = metaValue(document, "goal");
+  const context = [metaValue(document, "role profile"), metaValue(document, "session")].filter((value) => value && !/^not set$/i.test(value));
+  return <article className="eod-report eod-document is-record" aria-label="Recorded day">
+    {context.length ? <p className="eod-report-context-line">{context.map((value) => <span key={value}>{value}</span>)}</p> : null}
+    {goal && !/^no goal was recorded\.?$/i.test(goal) ? <p className="eod-report-record-goal"><span>Goal</span> {goal}</p> : null}
+    {sections.map((section, index) => <ReferenceSection key={`${index}:${section.heading}`} section={section} keepNotes />)}
+    {document.appendix.map((section, index) => <ReferenceSection key={`record:${index}:${section.heading}`} section={section} />)}
+    {document.closing ? <p className="eod-doc-closing eod-report-closing"><Inline text={document.closing} /></p> : null}
+  </article>;
+}
+
+export default function EodReportDocument({ markdown, collapseEvidence = false, alreadyShown }: {
+  markdown: string;
+  collapseEvidence?: boolean;
+  /** Lines a finished report already shows above this document. */
+  alreadyShown?: readonly string[];
+}) {
   const document = parseEodMarkdown(markdown);
   const summary = document.summary?.lines.find((line) => line.text)?.text ?? "";
   const sections = document.sections.filter((section) => section.key !== "summary");
@@ -231,6 +264,7 @@ export default function EodReportDocument({ markdown, collapseEvidence = false }
   const extras = sections.filter((section) => !["completed", "progress", "blocked", "next", "evidence"].includes(section.key));
 
   if (!summary && !sections.length) return <p className="eod-doc-empty eod-report-empty">Nothing to preview yet.</p>;
+  if (alreadyShown) return <RecordedDay document={document} alreadyShown={alreadyShown} />;
 
   return <article className="eod-report eod-document" aria-label="End-of-day report">
     {goal ? <header className="eod-report-goal">
@@ -244,7 +278,6 @@ export default function EodReportDocument({ markdown, collapseEvidence = false }
       <p className="eod-report-goal-line"><span>Goal</span><strong>{goal}</strong></p>
     </header> : role || session ? <p className="eod-report-context-line">
       {role ? <span>{role}</span> : null}
-      {role && session ? <i aria-hidden>·</i> : null}
       {session ? <span>{session}</span> : null}
     </p> : null}
 

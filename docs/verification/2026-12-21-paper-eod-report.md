@@ -26,18 +26,20 @@ and read-only. Admin EOD review keeps the shared `EodStructuredReadingView`.
   lead (clamped with text scale); the structured reader's provenance sits
   quietly beside it with no uppercase eyebrow.
 - **Completed today.** Completed work is a full-width board with a lime check
-  tile and count pill, then one warm stationery panel per project (e.g.
-  Payments, Work OS) with lime check rows, task titles and right-aligned times.
-  Structured submissions use the same single-panel board without inventing
-  projects.
+  tile and count pill, then a ruled group per project (e.g. Payments, Work OS)
+  with lime check rows, task titles and right-aligned times. When most projects
+  have one task, the board is a single list naming each project. Structured
+  submissions use the same board without inventing projects.
 - **Status lanes.** In progress, Blocked and Next become quiet side-by-side
   lanes with icon tiles and counts. In progress keeps time and provenance
-  ("2:00–2:30 PM · Confirmed"); Blocked carries a soft rose tint; Next keeps
+  ("2:00–2:30 PM · Confirmed"); Blocked carries a soft rose tint when it lists
+  something; Next keeps
   project/time metadata. Empty lanes state the honest empty copy.
 - **Extra brief sections and source index.** Plan check is a soft amber note;
   unknown brief sections stay readable. Evidence, Full record and Report text
   are consistent index rows with icon tiles, counts and rotating chevrons,
   with the full record appendix laid out as a compact two-column reference.
+  Full recorded day lists only what the report above has not already said.
 - **Shared implementation.** New `eod-report.css` scoped to
   `.paper-eod .eod-report` styles both `EodReportDocument` and
   `EodLetterReadingView`; the legacy composer preview benefits from the same

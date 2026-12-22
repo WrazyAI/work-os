@@ -21,6 +21,10 @@ describe("Profile settings navigation fence", () => {
     expect(app).toContain("onSelect={selectSettingsPage}");
     expect(app).toContain("onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}");
     expect(app).toContain("requestNavigation={requestProfileLeave}");
+    // The question closes the notification center first, so Escape answers it.
+    const guard = app.slice(app.indexOf("const requestProfileLeave"), app.indexOf("const resolveProfileLeave"));
+    expect(guard.indexOf("setNotificationsOpen(false)")).toBeGreaterThan(-1);
+    expect(guard.indexOf("setNotificationsOpen(false)")).toBeLessThan(guard.indexOf("setProfileLeaveRequest("));
   });
 });
 

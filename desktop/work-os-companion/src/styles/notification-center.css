@@ -1,0 +1,565 @@
+/* ── Notification center ─────────────────────────────────────────────────
+   One paper sheet pulled out beside the rail: a summary that states the count,
+   then the rows that make it up. Lime belongs to the person, blue to the
+   workspace, and the tokens are the rail's own (sidebar.css, theme.css). */
+.notifications-bell {
+  position: relative;
+}
+
+.icon.notifications-bell .notifications-bell-count {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  min-width: 17px;
+  height: 17px;
+  box-sizing: border-box;
+  padding: 0 4px;
+  border: 1px solid var(--sidebar-surface);
+  border-radius: 20px;
+  background: var(--sidebar-hot);
+  color: var(--sidebar-hot-ink);
+  font: 680 10px/15px var(--sidebar-face);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.sidebar-nav .notifications-bell[aria-expanded="true"] {
+  background: var(--sidebar-hover);
+}
+
+/* The scrim starts where the rail ends: the rail stays lit and usable, and a
+   press on the page behind only closes the panel. */
+.notifications-scrim {
+  position: fixed;
+  z-index: 5099;
+  inset: var(--window-chrome-height, 0px) 0 0 var(--rail-edge, 0px);
+  background: #14181432;
+}
+
+.notifications-card {
+  --pad: 22px;
+  position: fixed;
+  z-index: 5100;
+  display: flex;
+  width: min(422px, calc(100vw - 24px));
+  max-height: calc(100dvh - var(--window-chrome-height, 0px) - 24px);
+  box-sizing: border-box;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 19px;
+  background: var(--sidebar-surface);
+  color: var(--sidebar-ink);
+  font: 500 14px/1.35 var(--sidebar-face);
+  letter-spacing: -0.014em;
+  box-shadow: 0 16px 50px #171a132b;
+}
+
+.notifications-card:focus {
+  outline: none;
+}
+
+.notifications-card.is-beside-rail {
+  top: calc(var(--window-chrome-height, 0px) + 12px);
+  left: calc(var(--rail-edge, 68px) + 10px);
+  width: min(422px, calc(100vw - var(--rail-edge, 68px) - 24px));
+}
+
+.notifications-card button {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: 560 14px/1.2 var(--sidebar-face);
+  letter-spacing: -0.016em;
+  cursor: pointer;
+}
+
+.notifications-card button:hover {
+  background: var(--sidebar-hover);
+}
+
+.notifications-card button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+.notifications-card svg {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  stroke-width: 1.8;
+}
+
+/* Header and audiences */
+.notifications-head {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  padding: 14px 14px 6px var(--pad);
+}
+
+.notifications-head h2 {
+  margin: 0 auto 0 0;
+  color: inherit;
+  font: 680 25px/1.12 var(--sidebar-face);
+  letter-spacing: -0.053em;
+}
+
+.notifications-card .notifications-close {
+  width: 40px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.notifications-tabs {
+  display: flex;
+  width: 100%;
+  gap: 18px;
+  margin: 6px calc(var(--pad) - 14px) 0 0;
+  border-bottom: 1px solid var(--sidebar-line);
+}
+
+.notifications-card .notifications-tab {
+  min-height: 44px;
+  padding: 0 2px;
+  border-radius: 0;
+  color: var(--sidebar-muted);
+}
+
+.notifications-card .notifications-tab[aria-selected="true"] {
+  color: var(--sidebar-ink);
+  font-weight: 670;
+  box-shadow: inset 0 -2px;
+}
+
+.notifications-tab-count {
+  display: inline-grid;
+  min-width: 21px;
+  height: 21px;
+  box-sizing: border-box;
+  place-items: center;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--sidebar-line);
+  color: var(--sidebar-ink);
+  font: 660 11px/1 var(--sidebar-face);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.notifications-tab[aria-selected="true"] .notifications-tab-count {
+  background: var(--sidebar-active);
+  color: var(--sidebar-active-ink);
+}
+
+.notifications-tab[data-tab="admin"][aria-selected="true"] .notifications-tab-count {
+  background: var(--sidebar-admin);
+  color: var(--sidebar-admin-ink);
+}
+
+/* The scrollbar sits inside the sheet with the same gutter on both sides, so
+   the rows stay centred whether or not it is there. */
+.notifications-body {
+  min-height: 0;
+  margin: 4px;
+  padding: 4px calc(var(--pad) - 10px) 12px;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable both-edges;
+}
+
+.notifications-body::-webkit-scrollbar {
+  width: 6px;
+}
+
+.notifications-body::-webkit-scrollbar-thumb {
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--sidebar-ink) 26%, transparent);
+}
+
+/* Summary */
+.notifications-summary {
+  position: relative;
+  isolation: isolate;
+  margin: 8px 0 14px;
+  padding: 18px;
+  overflow: hidden;
+  border-radius: 13px;
+  background: var(--sidebar-active);
+  color: var(--sidebar-active-ink);
+}
+
+.notifications-summary.is-admin {
+  background: var(--sidebar-admin);
+  color: var(--sidebar-admin-ink);
+}
+
+.notifications-summary::after {
+  position: absolute;
+  z-index: -1;
+  inset: 0 0 0 auto;
+  width: 116px;
+  background: repeating-radial-gradient(ellipse 48px 34px at 96% 75%, transparent 0 4px, currentColor 4px 5px);
+  content: "";
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 42%);
+  mask-image: linear-gradient(90deg, transparent, #000 42%);
+}
+
+.notifications-summary strong {
+  display: block;
+  font-size: 24px;
+  font-weight: 680;
+  letter-spacing: -0.045em;
+  word-spacing: 0.06em;
+}
+
+.notifications-summary small {
+  display: block;
+  max-width: calc(100% - 84px);
+  margin-top: 4px;
+  font-size: 13px;
+}
+
+.notifications-summary .notifications-pulse {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+}
+
+.notifications-pulse b {
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+
+.notifications-filters {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-bottom: 4px;
+}
+
+.notifications-card .notifications-filters button {
+  min-height: 36px;
+  gap: 6px;
+  padding-inline: 14px;
+  border-radius: 30px;
+  font-size: 13px;
+}
+
+.notifications-card .notifications-filters button[aria-pressed="true"] {
+  background: var(--sidebar-ink);
+  color: var(--sidebar-surface);
+}
+
+.notifications-card .notifications-filters .notifications-mark-read {
+  margin-left: auto;
+  padding-inline: 10px;
+  color: var(--sidebar-muted);
+}
+
+.notifications-card .notifications-mark-read[aria-disabled="true"] {
+  background: none;
+  cursor: default;
+  opacity: 0.55;
+}
+
+/* Rows */
+.notifications-section h3 {
+  margin: 18px 0 8px;
+  color: inherit;
+  font: 655 15px/1.3 var(--sidebar-face);
+  letter-spacing: -0.025em;
+}
+
+.notifications-filters + .notifications-section h3 {
+  margin-top: 10px;
+}
+
+.notifications-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.notifications-row,
+.notifications-card button.notifications-row {
+  position: relative;
+  display: flex;
+  width: 100%;
+  min-height: 66px;
+  box-sizing: border-box;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 11px;
+  padding: 11px 0;
+  border-top: 1px solid var(--sidebar-line);
+  border-radius: 0;
+  text-align: left;
+}
+
+/* The row's own hover reaches the sheet's edge, not the text's. */
+.notifications-card button.notifications-row:hover {
+  background: none;
+}
+
+.notifications-card button.notifications-row::before {
+  position: absolute;
+  z-index: -1;
+  inset: 0 -8px;
+  border-radius: 10px;
+  content: "";
+}
+
+.notifications-list > li {
+  position: relative;
+  z-index: 0;
+}
+
+.notifications-card button.notifications-row:hover::before {
+  background: var(--sidebar-hover);
+}
+
+.notifications-lead {
+  position: relative;
+  display: grid;
+  width: 37px;
+  height: 37px;
+  flex: none;
+  place-items: center;
+  border-radius: 11px;
+  background: var(--sidebar-paper);
+}
+
+.notifications-lead.is-error {
+  background: var(--sidebar-alert);
+  color: var(--sidebar-alert-ink);
+}
+
+.notifications-row.is-unread .notifications-lead::before {
+  position: absolute;
+  top: -3px;
+  left: -3px;
+  width: 8px;
+  height: 8px;
+  border: 2px solid var(--sidebar-surface);
+  border-radius: 50%;
+  background: var(--sidebar-admin-dot);
+  content: "";
+}
+
+.notifications-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.notifications-row-title {
+  display: block;
+  font-size: 14px;
+  font-weight: 530;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.notifications-row.is-unread .notifications-row-title,
+.admin-notification-decision .notifications-row-title,
+.notifications-concern-row .notifications-row-title {
+  font-weight: 635;
+}
+
+.notifications-row-meta {
+  display: block;
+  margin-top: 3px;
+  color: var(--sidebar-muted);
+  font-size: 12.5px;
+  font-weight: 475;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.notifications-row > svg {
+  width: 15px;
+  color: var(--sidebar-muted);
+}
+
+.notifications-tag {
+  flex: none;
+  padding: 5px 7px;
+  border-radius: 6px;
+  background: var(--sidebar-paper);
+  font: 590 11.5px/1.1 var(--sidebar-face);
+}
+
+.notifications-tag.is-alert {
+  background: var(--sidebar-alert);
+  color: var(--sidebar-alert-ink);
+}
+
+.admin-notification-activity .notifications-row-title,
+.admin-notification-activity .notifications-row-meta {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.notifications-activity-time {
+  flex: none;
+  color: var(--sidebar-muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Concerns: the one notice that can be put away without being resolved. */
+.notifications-concern-row {
+  padding: 14px;
+  border: 1px solid var(--sidebar-line);
+  border-radius: 12px;
+}
+
+.notifications-concern-row .notifications-row-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.notifications-concern-row.is-alert .notifications-row-title svg {
+  color: var(--sidebar-alert-ink);
+}
+
+.notifications-concern-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  margin-top: 10px;
+}
+
+.notifications-card :is(.notifications-concern-view, .notifications-overview) {
+  padding: 0 15px;
+  border-radius: 25px;
+  background: var(--sidebar-ink);
+  color: var(--sidebar-surface);
+}
+
+.notifications-card :is(.notifications-concern-view, .notifications-overview):hover {
+  background: var(--sidebar-admin);
+  color: var(--sidebar-admin-ink);
+}
+
+.notifications-card .notifications-overview {
+  width: 100%;
+  margin-top: 12px;
+}
+
+/* Quiet, failed, and loading */
+.notifications-all-clear {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 0;
+  color: var(--sidebar-muted);
+  line-height: 1.5;
+}
+
+.notifications-notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 8px 0;
+  padding: 10px 10px 10px 14px;
+  border-radius: 12px;
+  background: var(--sidebar-alert);
+  color: var(--sidebar-alert-ink);
+}
+
+.notifications-notice svg {
+  width: 15px;
+}
+
+.notifications-row.is-skeleton {
+  cursor: default;
+}
+
+.notifications-skeleton-tile {
+  width: 37px;
+  height: 37px;
+  flex: none;
+  border-radius: 11px;
+}
+
+/* Small class: a sheet over the whole page, clear of the thumb. */
+@media (max-width: 560px) {
+  .notifications-scrim {
+    left: 0;
+  }
+
+  .notifications-card,
+  .notifications-card.is-beside-rail {
+    --pad: 17px;
+    inset: auto 0 0 !important;
+    width: 100%;
+    max-height: 90dvh;
+    padding-bottom: env(safe-area-inset-bottom);
+    border-radius: 19px 19px 0 0;
+  }
+
+  .notifications-summary::after {
+    width: 84px;
+  }
+
+  .notifications-row,
+  .notifications-card button.notifications-row {
+    gap: 9px;
+  }
+
+  .notifications-card button.notifications-row::before {
+    inset-inline: -7px;
+  }
+
+  .notifications-card .notifications-filters button {
+    min-height: 40px;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .notifications-card button {
+    transition: color 130ms ease-out, background-color 130ms ease-out;
+  }
+
+  .notifications-card.is-beside-rail {
+    animation: notifications-in 190ms var(--sidebar-ease);
+  }
+
+  .notifications-scrim {
+    animation: notifications-scrim-in 140ms ease-out;
+  }
+
+  @media (max-width: 560px) {
+    .notifications-card.is-beside-rail {
+      animation-name: notifications-sheet-in;
+    }
+  }
+}
+
+@keyframes notifications-in {
+  from { opacity: 0; transform: translateX(-7px); }
+}
+
+@keyframes notifications-sheet-in {
+  from { opacity: 0; transform: translateY(16px); }
+}
+
+@keyframes notifications-scrim-in {
+  from { opacity: 0; }
+}

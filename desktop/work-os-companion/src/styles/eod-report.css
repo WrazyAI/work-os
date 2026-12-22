@@ -102,18 +102,13 @@
   display: inline-flex;
   align-items: baseline;
   flex-wrap: wrap;
-  gap: 3px 0;
+  gap: 3px 14px;
   color: var(--er-cobalt-soft);
   font: 560 calc(12.5px * var(--text-scale, 1))/1.4 var(--er-face);
   letter-spacing: -.01em;
 }
 .paper-eod .eod-report-role { color: #ffffff; font-weight: 620; }
 .paper-eod .eod-report-session { font-variant-numeric: tabular-nums; }
-.paper-eod .eod-report-role + .eod-report-session::before {
-  content: "·";
-  margin: 0 8px;
-  opacity: .65;
-}
 .paper-eod .eod-report-goal-source {
   padding: 3px 9px 2px;
   border: 1px solid rgba(255, 255, 255, .3);
@@ -127,7 +122,7 @@
   display: grid;
   gap: 5px;
   margin: 0;
-  max-width: 58ch;
+  padding-right: 112px;
 }
 .paper-eod .eod-report-goal-line > span {
   color: var(--er-cobalt-soft);
@@ -144,13 +139,20 @@
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 4px 8px;
+  gap: 4px 14px;
   margin: 0 0 20px;
   color: var(--er-soft);
   font: 560 calc(12.5px * var(--text-scale, 1))/1.4 var(--er-face);
 }
 .paper-eod .eod-report-context-line span:first-child { color: var(--er-ink); font-weight: 620; }
-.paper-eod .eod-report-context-line i { font-style: normal; opacity: .55; }
+.paper-eod .eod-report-record-goal {
+  max-width: 78ch;
+  margin: 0 0 14px;
+  color: var(--er-ink);
+  font: 500 calc(13px * var(--text-scale, 1))/1.5 var(--er-face);
+}
+.paper-eod .eod-report-record-goal span { margin-right: 8px; color: var(--er-soft); }
+.paper-eod .eod-report.is-record .eod-report-context-line { margin-bottom: 6px; }
 
 /* ---------- Summary lead ---------- */
 
@@ -232,17 +234,11 @@
 .paper-eod .eod-report-groups {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
-  gap: 14px 16px;
+  gap: 20px 32px;
   align-items: start;
 }
 .paper-eod .eod-report-groups.is-single { grid-template-columns: minmax(0, 1fr); }
-.paper-eod .eod-report-group {
-  min-width: 0;
-  padding: 13px 16px 5px;
-  border: 1px solid var(--er-rule);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--er-paper) 42%, var(--er-sheet));
-}
+.paper-eod .eod-report-group { min-width: 0; }
 .paper-eod .eod-report-group-label {
   display: flex;
   align-items: baseline;
@@ -313,8 +309,7 @@
   overflow-wrap: anywhere;
 }
 .paper-eod .eod-report .eod-report-task.is-next {
-  grid-template-columns: 14px minmax(0, 1fr) auto;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .paper-eod .eod-report-rows > .eod-report-task + .eod-report-task,
 .paper-eod .eod-report-lane-list > li + li {
@@ -330,14 +325,6 @@
   background: var(--er-lime);
   color: var(--er-lime-ink);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--er-ink) 24%, transparent);
-}
-.paper-eod .eod-report-dot {
-  width: 5px;
-  height: 5px;
-  margin: 7px 4px 0;
-  border-radius: 50%;
-  background: var(--er-ink);
-  opacity: .55;
 }
 .paper-eod .eod-report .eod-doc-main { display: grid; gap: 2px; min-width: 0; }
 .paper-eod .eod-report .eod-doc-title {
@@ -499,12 +486,13 @@
 .paper-eod .eod-report-extra {
   min-width: 0;
   margin: 0 0 18px;
-  padding: 13px 16px 6px;
-  border: 1px solid var(--er-rule);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--er-paper) 36%, var(--er-sheet));
+  padding: 16px 0 0;
+  border-top: 1px solid var(--er-rule);
 }
 .paper-eod .eod-report-extra.is-plan {
+  padding: 13px 16px 6px;
+  border: 1px solid;
+  border-radius: 14px;
   border-color: color-mix(in srgb, var(--er-warning) 26%, var(--er-rule));
   background: color-mix(in srgb, var(--er-warning-soft) 58%, var(--er-sheet));
 }
@@ -544,7 +532,7 @@
   grid-template-columns: 22px minmax(0, 1fr) auto;
 }
 .paper-eod .eod-report .eod-report-extra-rows > .eod-doc-row.eod-report-task.is-next {
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 
 /* ---------- Attached Loom ---------- */
@@ -584,6 +572,7 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  min-height: 40px;
   color: var(--er-ink);
   font-weight: 600;
   letter-spacing: -.012em;
@@ -621,7 +610,7 @@
 }
 .paper-eod .eod-report-sources { min-width: 0; }
 .paper-eod .eod-report-source { border-top: 1px solid var(--er-rule); }
-.paper-eod .eod-report-source:last-child { border-bottom: 1px solid var(--er-rule); }
+.paper-eod .eod-report-evidence:last-child .eod-report-source:last-child { border-bottom: 1px solid var(--er-rule); }
 .paper-eod .eod-report-source > summary {
   display: flex;
   align-items: center;
@@ -681,7 +670,8 @@
   transition: transform 160ms cubic-bezier(.2, .8, .2, 1);
 }
 .paper-eod .eod-report-source[open] > summary .eod-report-chevron,
-.paper-eod .eod-report-index[open] > summary .eod-report-chevron { transform: rotate(180deg); }
+.paper-eod .eod-report-index[open] > summary .eod-report-chevron,
+.paper-eod .eod-letter-reading-fullrecord[open] > summary .eod-report-chevron { transform: rotate(180deg); }
 .paper-eod .eod-report-records {
   display: grid;
   gap: 10px;
@@ -705,6 +695,8 @@
   letter-spacing: -.012em;
   overflow-wrap: anywhere;
 }
+/* The row stays compact while the link itself takes a full-size tap. */
+.paper-eod .eod-report-records a { display: inline-block; margin-block: -12px; padding-block: 12px; }
 .paper-eod .eod-report-records a svg { display: inline; vertical-align: middle; }
 .paper-eod .eod-report-records p {
   margin: 3px 0 0;
@@ -866,6 +858,7 @@
   padding: 0;
   border-left: 0;
 }
+.paper-eod .eod-report .eod-report-appendix-content .eod-report-extra-rows > :first-child { border-top: 0; }
 .paper-eod .eod-report .eod-report-appendix-content .eod-doc-title {
   font-size: calc(13px * var(--text-scale, 1));
   font-weight: 520;
@@ -879,7 +872,7 @@
   grid-template-columns: 22px minmax(0, 1fr) auto;
 }
 .paper-eod .eod-report .eod-report-appendix-content .eod-report-task.is-next {
-  grid-template-columns: 14px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr) auto;
 }
 .paper-eod .eod-report .eod-report-appendix-content .eod-report-recap {
   grid-template-columns: minmax(0, 1fr);
@@ -892,11 +885,11 @@
 .paper-eod .eod-report .eod-report-appendix-content .eod-doc-note { padding: 3px 0 6px; }
 
 /* The wrapper's full-record disclosure around a deterministic document. */
-.paper-eod .eod-report .eod-letter-reading-fullrecord {
+.paper-eod .eod-letter-reading-fullrecord {
   margin-top: 16px;
-  border-top: 1px solid var(--er-rule);
+  border-top: 1px solid var(--pe-rule);
 }
-.paper-eod .eod-report .eod-letter-reading-fullrecord > summary {
+.paper-eod .eod-letter-reading-fullrecord > summary {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -904,36 +897,33 @@
   padding: 5px 6px;
   margin-inline: -6px;
   border-radius: 9px;
-  color: var(--er-ink);
+  color: var(--pe-ink);
   font-size: calc(13.5px * var(--text-scale, 1));
   font-weight: 620;
   letter-spacing: -.015em;
   list-style: none;
   cursor: pointer;
 }
-.paper-eod .eod-report .eod-letter-reading-fullrecord > summary::-webkit-details-marker { display: none; }
-.paper-eod .eod-report .eod-letter-reading-fullrecord > summary:hover {
-  background: color-mix(in srgb, var(--er-ink) 4.5%, transparent);
+.paper-eod .eod-letter-reading-fullrecord > summary::-webkit-details-marker { display: none; }
+.paper-eod .eod-letter-reading-fullrecord > summary:hover {
+  background: color-mix(in srgb, var(--pe-ink) 4.5%, transparent);
 }
-.paper-eod .eod-report .eod-letter-reading-fullrecord > summary .eod-letter-reading-chevron {
-  margin-left: auto;
-  color: var(--er-soft);
-  transform: rotate(-90deg);
-  transition: transform 160ms cubic-bezier(.2, .8, .2, 1);
-}
-.paper-eod .eod-report .eod-letter-reading-fullrecord[open] > summary .eod-letter-reading-chevron {
-  transform: rotate(0deg);
-}
-.paper-eod .eod-report .eod-letter-reading-fullrecord > div {
+.paper-eod .eod-letter-reading-fullrecord > summary .eod-report-chevron { margin-left: auto; }
+.paper-eod .eod-letter-reading-fullrecord > div {
   padding: 14px 0 6px;
-  border-top: 1px solid var(--er-rule);
+  border-top: 1px solid var(--pe-rule);
 }
-.paper-eod .eod-report .eod-letter-reading-text {
+.paper-eod .eod-letter-reading-text {
   max-width: 78ch;
-  color: var(--er-ink);
-  font: 470 calc(13px * var(--text-scale, 1))/1.7 var(--er-face);
+  color: var(--pe-ink);
+  font: 470 calc(13px * var(--text-scale, 1))/1.7 var(--pe-face);
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+/* A readable measure for the words, a full-width rule above them. */
+.paper-eod .eod-letter-reading-fullrecord > .eod-letter-reading-text {
+  max-width: none;
+  padding-right: max(0px, calc(100% - 78ch));
 }
 
 /* ---------- Narrow report widths ---------- */
@@ -969,12 +959,11 @@
   .paper-eod .eod-report-source-empty { padding-left: 10px; }
   .paper-eod .eod-report-loom { padding: 10px 12px; }
   .paper-eod .eod-report .eod-report-task { grid-template-columns: 21px minmax(0, 1fr) auto; gap: 8px; }
-  .paper-eod .eod-report .eod-report-task.is-next { grid-template-columns: 12px minmax(0, 1fr) auto; }
+  .paper-eod .eod-report .eod-report-task.is-next { grid-template-columns: minmax(0, 1fr) auto; }
+  .paper-eod .eod-report-goal-line { padding-right: 0; }
   .paper-eod .eod-report-lanes { gap: 10px; }
-  .paper-eod .eod-report-group { padding: 12px 14px 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .paper-eod .eod-report-chevron,
-  .paper-eod .eod-report .eod-letter-reading-chevron { transition: none; }
+  .paper-eod .eod-report-chevron { transition: none; }
 }

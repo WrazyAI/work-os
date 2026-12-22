@@ -1,10 +1,10 @@
-// Public Work OS landing and the protected workspace are separate surfaces.
+// Public Work OS site and the protected workspace are separate surfaces.
 //
-// These tests pin the route boundary: `/work-os` is the standalone marketing
-// landing for every visitor, the tutorial and download pages live beneath it,
-// and the signed-in workspace keeps its own explicitly named dispatcher. The
-// public site must never open an adjacent account route, and compatibility links
-// from the former `/work-os/welcome` routes must keep working.
+// These tests pin the host and route boundary: the public marketing site
+// (landing, downloads and tutorials) lives on work-os.wrazyhq.com, while the
+// signed-in workspace and APIs stay on app.wrazyhq.com. Legacy public paths on
+// the app origin redirect permanently to the subdomain, and old /work-os/welcome
+// links keep working. Workspace and adjacent account routes never become public.
 
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
@@ -15,6 +15,10 @@ import { NextRequest } from "next/server.js";
 import { proxy } from "../src/proxy.ts";
 import {
   isWorkOsSitePath,
+  publicSitePathForLegacyAppPath,
+  publicSiteRewriteTarget,
+  WORK_OS_APP_ORIGIN,
+  WORK_OS_PUBLIC_ORIGIN,
   WORK_OS_SITE,
 } from "../src/modules/work-os/marketing/site.ts";
 
@@ -22,56 +26,109 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const read = (relative: string) => readFileSync(path.join(root, relative), "utf8");
 const exists = (relative: string) => existsSync(path.join(root, relative));
 
-const CANONICAL_SITE_ROUTES = [
-  "/work-os",
-  "/work-os/downloads",
-  "/work-os/downloads/thank-you/windows",
-  "/work-os/downloads/thank-you/macos",
-  "/work-os/tutorials",
-  "/work-os/tutorials/eod-draft",
-] as const;
+const PUBLIC_SITE_ORIGIN = "https://work-os.wrazyhq.com";
+const APP_SITE_ORIGIN = "https://app.wrazyhq.com";
 
-const LEGACY_SITE_ROUTES = [
-  "/work-os/welcome",
-  "/work-os/welcome/downloads",
-  "/work-os/welcome/tutorials",
-  "/work-os/welcome/tutorials/eod-draft",
-] as const;
+const CANONICAL_PUBLIC_ROUTES: readonly [string, string][] = [
+  ["/", "/work-os"],
+  ["/downloads", "/work-os/downloads"],
+  ["/downloads/thank-you/windows", "/work-os/downloads/thank-you/windows"],
+  ["/downloads/thank-you/macos", "/work-os/downloads/thank-you/macos"],
+  ["/tutorials", "/work-os/tutorials"],
+  ["/tutorials/eod-draft", "/work-os/tutorials/eod-draft"],
+  ["/opengraph-image", "/work-os/opengraph-image"],
+];
 
-test("the canonical public site lives at /work-os and keeps its subroutes public", async () => {
-  assert.equal(WORK_OS_SITE.home, "/work-os");
-  assert.equal(WORK_OS_SITE.downloads, "/work-os/downloads");
-  assert.equal(WORK_OS_SITE.tutorials, "/work-os/tutorials");
+const LEGACY_APP_PUBLIC_ROUTES: readonly [string, string][] = [
+  ["/work-os", "/"],
+  ["/work-os/downloads", "/downloads"],
+  ["/work-os/downloads?channel=nightly", "/downloads?channel=nightly"],
+  ["/work-os/downloads/thank-you/windows", "/downloads/thank-you/windows"],
+  ["/work-os/downloads/thank-you/macos?channel=nightly", "/downloads/thank-you/macos?channel=nightly"],
+  ["/work-os/tutorials", "/tutorials"],
+  ["/work-os/tutorials/eod-draft", "/tutorials/eod-draft"],
+  ["/work-os/opengraph-image", "/opengraph-image"],
+  ["/work-os/welcome", "/"],
+  ["/work-os/welcome/downloads", "/downloads"],
+  ["/work-os/welcome/tutorials", "/tutorials"],
+  ["/work-os/welcome/tutorials/eod-draft", "/tutorials/eod-draft"],
+];
+
+test("the canonical public site lives on the work-os subdomain and rewrites to the site route group", async () => {
+  assert.equal(WORK_OS_PUBLIC_ORIGIN, PUBLIC_SITE_ORIGIN);
+  assert.equal(WORK_OS_APP_ORIGIN, APP_SITE_ORIGIN);
+  assert.equal(WORK_OS_SITE.home, "/");
+  assert.equal(WORK_OS_SITE.downloads, "/downloads");
+  assert.equal(WORK_OS_SITE.tutorials, "/tutorials");
+  assert.equal(WORK_OS_SITE.workspace, "https://app.wrazyhq.com/work-os/workspace");
+  assert.equal(WORK_OS_SITE.privacy, "https://app.wrazyhq.com/privacy");
+  assert.equal(WORK_OS_SITE.terms, "https://app.wrazyhq.com/terms");
+  assert.equal(WORK_OS_SITE.wrazyhq.href, "https://app.wrazyhq.com/");
   assert.deepEqual(
     WORK_OS_SITE.nav.map((item) => item.href),
-    ["/work-os", "/work-os/tutorials", "/work-os/downloads"],
+    ["/", "/tutorials", "/downloads"],
   );
 
-  for (const route of CANONICAL_SITE_ROUTES) {
-    assert.equal(isWorkOsSitePath(route), true, `${route} must be a public site path`);
-    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
-    assert.equal(response.status, 200, `${route} must be public`);
-    assert.equal(response.headers.get("location"), null, `${route} must not redirect`);
+  for (const [route, internal] of CANONICAL_PUBLIC_ROUTES) {
+    assert.equal(publicSiteRewriteTarget(route), internal, `${route} maps to ${internal}`);
+    assert.equal(isWorkOsSitePath(route), false, `${route} is handled on the public host, not the legacy app path`);
+    const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${route}`));
+    assert.equal(response.status, 200, `${route} must be served on the public subdomain`);
+    assert.equal(response.headers.get("location"), null);
+    assert.match(response.headers.get("x-middleware-rewrite") ?? "", new RegExp(`${internal.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?:\\?|$)`));
   }
 });
 
-test("the former /welcome links stay compatible without becoming the canonical URLs", async () => {
-  for (const route of LEGACY_SITE_ROUTES) {
-    assert.equal(isWorkOsSitePath(route), true, `${route} must remain reachable for old links`);
-    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
-    assert.equal(response.status, 200, `${route} must remain public`);
+test("legacy app-origin public URLs redirect permanently to the public subdomain", async () => {
+  for (const [route, destination] of LEGACY_APP_PUBLIC_ROUTES) {
+    const clean = publicSitePathForLegacyAppPath(route.split("?")[0]);
+    assert.equal(clean, destination.split("?")[0]);
+    assert.equal(isWorkOsSitePath(route.split("?")[0]), true);
+    const response = await proxy(new NextRequest(`${APP_SITE_ORIGIN}${route}`));
+    assert.equal(response.status, 308, `${route} must permanently redirect`);
+    assert.equal(response.headers.get("location"), `${PUBLIC_SITE_ORIGIN}${destination}`);
   }
 });
 
-test("canonical site routes also survive a trailing slash normalization", async () => {
-  for (const route of ["/work-os/", "/work-os/downloads/", "/work-os/downloads/thank-you/windows/", "/work-os/tutorials/", "/work-os/tutorials/eod-draft/", "/work-os/welcome/"]) {
-    assert.equal(isWorkOsSitePath(route), true, `${route} must reach the canonical redirect`);
-    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
-    assert.equal(response.status, 200, `${route} must not be sent to /login`);
+test("the public host redirects legacy paths to clean paths and keeps workspace on the app origin", async () => {
+  for (const [legacy, clean] of [
+    ["/work-os", "/"],
+    ["/work-os/downloads", "/downloads"],
+    ["/work-os/tutorials/eod-draft", "/tutorials/eod-draft"],
+    ["/work-os/welcome/downloads", "/downloads"],
+  ]) {
+    const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${legacy}`));
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get("location"), `${PUBLIC_SITE_ORIGIN}${clean}`);
+  }
+  for (const [legacy, clean] of [
+    ["/work-os/workspace", "/work-os/workspace"],
+    ["/work-os/today", "/work-os/today"],
+    ["/login", "/login"],
+    ["/api/work-os/me/day", "/api/work-os/me/day"],
+    ["/privacy", "/privacy"],
+  ]) {
+    const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${legacy}`));
+    assert.equal(response.status, 308);
+    assert.equal(response.headers.get("location"), `${APP_SITE_ORIGIN}${clean}`);
   }
 });
 
-test("the public landing never opens the protected workspace or an adjacent path", async () => {
+test("canonical public routes with trailing slashes normalize on the public host", async () => {
+  for (const [route, clean] of [
+    ["/downloads/", "/downloads"],
+    ["/downloads/thank-you/windows/", "/downloads/thank-you/windows"],
+    ["/tutorials/", "/tutorials"],
+    ["/tutorials/eod-draft/", "/tutorials/eod-draft"],
+    ["/opengraph-image/", "/opengraph-image"],
+  ]) {
+    const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${route}`));
+    assert.equal(response.status, 308, `${route} must normalize`);
+    assert.equal(response.headers.get("location"), `${PUBLIC_SITE_ORIGIN}${clean}`);
+  }
+});
+
+test("the public site never opens the protected workspace or an adjacent path", async () => {
   for (const route of [
     "/work-os/workspace",
     "/work-os/today",
@@ -84,10 +141,18 @@ test("the public landing never opens the protected workspace or an adjacent path
     "/work-os/welcome/internal",
     "/api/work-os/me/day",
   ]) {
-    assert.equal(isWorkOsSitePath(route), false, `${route} must not be public site surface`);
-    const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
-    assert.equal(response.status, 307, `${route} must still require sign-in`);
+    assert.equal(isWorkOsSitePath(route), false, `${route} must not be a legacy public site path`);
+    const response = await proxy(new NextRequest(`${APP_SITE_ORIGIN}${route}`));
+    assert.equal(response.status, 307, `${route} must still require sign-in on the app origin`);
     assert.equal(new URL(response.headers.get("location")!).pathname, "/login");
+  }
+  for (const route of [
+    "/downloads/thank-you/windows/private",
+    "/tutorials/eod-draft/private",
+    "/tutorials/not a slug",
+  ]) {
+    const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${route}`));
+    assert.equal(response.status, 404, `${route} must not resolve on the public host`);
   }
 });
 
@@ -99,6 +164,7 @@ test("the landing, downloads and tutorials are real standalone site routes", () 
     "src/app/work-os/(site)/tutorials/page.tsx",
     "src/app/work-os/(site)/tutorials/[slug]/page.tsx",
     "src/app/work-os/(site)/layout.tsx",
+    "src/app/work-os/opengraph-image.tsx",
   ]) {
     assert.equal(exists(relative), true, `${relative} must exist`);
   }
@@ -112,21 +178,24 @@ test("the protected workspace keeps the old dispatcher behind an explicit route"
   assert.match(dispatcher, /resolveWorkOsPageAccess/);
   assert.match(dispatcher, /role === "employee"\) redirect\(employeeDestinationForLegacyTab\(tab\)\)/);
   assert.match(dispatcher, /redirect\(tab \? LEGACY_ADMIN_TAB_ROUTES\[tab\] \?\? "\/work-os\/admin" : "\/work-os\/admin"\)/);
-  assert.equal(exists("src/app/work-os/page.tsx"), false, "the landing owns /work-os; the dispatcher needs its own URL");
+  assert.equal(exists("src/app/work-os/page.tsx"), false, "the internal site page lives in the (site) route group; the workspace dispatcher needs its own URL");
 });
 
-test("former welcome pages redirect to the canonical landing, downloads and tutorials", () => {
+test("former welcome pages redirect to the public subdomain landing, downloads and tutorials", () => {
   const redirects = [
-    ["src/app/work-os/welcome/page.tsx", "/work-os"],
-    ["src/app/work-os/welcome/downloads/page.tsx", "/work-os/downloads"],
-    ["src/app/work-os/welcome/tutorials/page.tsx", "/work-os/tutorials"],
+    ["src/app/work-os/welcome/page.tsx", "/"],
+    ["src/app/work-os/welcome/downloads/page.tsx", "/downloads"],
+    ["src/app/work-os/welcome/tutorials/page.tsx", "/tutorials"],
   ] as const;
   for (const [relative, destination] of redirects) {
-    assert.match(read(relative), /redirect\(/, `${relative} must redirect`);
-    assert.match(read(relative), new RegExp(`redirect\\(\\s*["']${destination.replace(/\//g, "\\/")}["']`), `${relative} must redirect to ${destination}`);
+    const source = read(relative);
+    assert.match(source, /redirect\(/, `${relative} must redirect`);
+    assert.match(source, /WORK_OS_PUBLIC_ORIGIN/, `${relative} must use the public origin`);
+    assert.ok(source.includes(`\${WORK_OS_PUBLIC_ORIGIN}${destination}`), `${relative} must redirect to ${destination}`);
   }
   const lesson = read("src/app/work-os/welcome/tutorials/[slug]/page.tsx");
-  assert.match(lesson, /redirect\(`\/work-os\/tutorials\/\$\{/);
+  assert.match(lesson, /WORK_OS_PUBLIC_ORIGIN/);
+  assert.match(lesson, /\/tutorials\/\$\{encodeURIComponent\(slug\)\}/);
   assert.equal(exists("src/app/work-os/welcome/layout.tsx"), false, "the old marketing shell must not wrap redirects");
 });
 
@@ -147,12 +216,12 @@ test("the site never links back to its former /welcome paths", () => {
   assert.match(site, /WORK_OS_LEGACY_SITE/, "legacy paths stay centralized for redirects only");
 });
 
-test("the workspace CTA opens the protected workspace, not the marketing page", () => {
+test("the workspace CTA stays on the app origin and the public site returns to Wrazy HQ there", () => {
   const chrome = read("src/modules/work-os/marketing/SiteChrome.tsx");
-  assert.match(chrome, /href="\/work-os\/workspace"/);
-  assert.doesNotMatch(chrome, /href="https:\/\/app\.wrazyhq\.com\/work-os"/);
+  assert.match(chrome, /WORK_OS_SITE\.workspace/);
+  assert.doesNotMatch(chrome, /href="\/work-os\/workspace"/);
 
   const workspace = read("src/modules/work-os/workspace.ts");
   assert.match(workspace, /WORK_OS_WORKSPACE_HOME = "\/work-os\/workspace"/);
-  assert.equal(WORK_OS_SITE.wrazyhq.href, "/", "the site returns to the same origin's homepage");
+  assert.equal(WORK_OS_SITE.wrazyhq.href, "https://app.wrazyhq.com/");
 });

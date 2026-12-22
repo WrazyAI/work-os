@@ -31,7 +31,7 @@ export default function TutorialLibrary() {
           </>
         );
         return published ? (
-          <Link key={tutorial.slug} className={styles.card} href={`/work-os/tutorials/${tutorial.slug}`}>
+          <Link key={tutorial.slug} className={styles.card} href={`/tutorials/${tutorial.slug}`}>
             {inner}
           </Link>
         ) : (

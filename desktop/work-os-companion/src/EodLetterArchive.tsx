@@ -204,7 +204,6 @@ export function EodLetterArchive({
 
       <aside className="eod-letter-aside eod-letter-archive-aside" aria-label="Today and earlier days">
         <section className="eod-letter-ticket" aria-label="Today’s report">
-          <p className="eod-letter-ticket-label">{selectedDate ? "Selected day" : "Today"}</p>
           {selectedDate ? <>
             <h2>Draft the EOD for {selectedLabel}</h2>
             <p className="eod-letter-ticket-note">Build the report from that day’s recorded work, review every line, then submit it. Drafting does not submit anything.</p>

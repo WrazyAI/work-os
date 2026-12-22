@@ -106,6 +106,8 @@ structured report contract and API as the web composer.
   failure keeps the dialog open and retries the same key, and queued submissions
   keep their honest on-device receipt. After a save conflict, Reload report
   keeps the employee's text in its own notice until they restore or dismiss it.
+  The sheet is read-only until that reload finishes, so an early edit cannot
+  save over the newer report.
 - **Returned and historical states.** Manager feedback appears above the draft
   with the reviewed time, and the sheet reads `Returned` until it is resubmitted,
   even after a rebuild. A note from before a resubmission reads `Earlier
@@ -119,7 +121,8 @@ structured report contract and API as the web composer.
   `EodReportDocument` and `EodLetterReadingView` under `eod-report.css`. In
   `EodReportDocument` (legacy reports), the day's goal becomes a cobalt focus
   card carrying role, session and goal source; Completed today is a
-  project-grouped board with lime checks and times; In progress, Blocked and
+  project-grouped board with lime checks and times, or one list naming each
+  project when most projects have a single task; In progress, Blocked and
   Next are quiet status lanes (Blocked carries a soft danger tint only when it lists something); Plan check
   is a soft warning note. `EodLetterReadingView` shares the display summary
   lead with provenance, lime-checked completed board, quiet lanes and source
@@ -129,6 +132,15 @@ structured report contract and API as the web composer.
   record and Report text in a tidy source index. Counts, projects, times,
   links, provenance and every disclosure remain server-owned and read-only;
   admin review keeps the shared `EodStructuredReadingView`.
+  The sheet states the date once. `Full recorded day` opens to what the report
+  above has not already said, in plain rows without a second goal card or board.
+  A summary with no recorded source is credited to its author (`Written by
+  you`), never to Otto.
+- **Fresh archive.** An autosave marks the archive stale without refetching;
+  opening the archive reloads it, so a saved draft never shows its old text.
+- **Labels and targets.** Status, month and section labels use sentence case at
+  11px or larger. Controls keep a 40px target, including inline links, and a
+  disabled `Refine draft` stays readable.
 - **Scoped and responsive.** Paper Trail styles stay under `.paper-eod` so admin EOD
   review keeps the shared `EodStructuredReadingView`. The desk stacks at narrow
   widths, honours light/dark materials and text scale, keeps touch targets
@@ -137,7 +149,8 @@ structured report contract and API as the web composer.
 
 The earlier Letter study (`EodLetterComposer`, the one-sheet three-section
 document with airmail stripe and postage stamp) remains available only in
-development fixtures at `?preview-eod=letter` as a design study. Production
+development fixtures at `?preview-eod=letter` as a design study. Its styles live
+in `eod-letter-study.css`, which only that preview imports. Production
 employee EOD uses the desk in `EodStructuredComposer`.
 
 ## EOD drafts before clock-out, and deleting a draft

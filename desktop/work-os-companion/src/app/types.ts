@@ -29,9 +29,9 @@ export type UpdateFlow =
   | { status: "idle" }
   | { status: "checking" }
   | { status: "available"; update: Update; headers: Record<string, string> }
-  | { status: "downloading"; update: Update; headers: Record<string, string>; progress: UpdateDownloadProgress }
-  | { status: "downloaded"; update: Update }
-  | { status: "failed"; update: Update; headers: Record<string, string>; message: string }
+  | { status: "downloading"; update: Update; headers: Record<string, string>; progress: UpdateDownloadProgress; quiet?: boolean }
+  | { status: "downloaded"; update: Update; installError?: string }
+  | { status: "failed"; update: Update; headers: Record<string, string>; message: string; quietFailures?: number }
   | { status: "installing"; update: Update };
 
 export type ComposerMode = "progress" | "agenda";

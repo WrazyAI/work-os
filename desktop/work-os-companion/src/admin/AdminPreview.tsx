@@ -54,10 +54,25 @@ export const PREVIEW_ADMIN_OTTO_TRANSPORT = ADMIN_FIXTURE_TRANSPORT;
  * the workspace alone, so shell-level surfaces cannot be exercised here; boot
  * the real shell with `?admin-shell[&overlay=whats-new|profile|guide|memory&otto=chat]`
  * instead (see `src/adminShell.ts`). */
-export default function AdminPreview() {
+export type PreviewFrame = {
+  page: React.ReactNode;
+  overview: ReturnType<typeof adminPreviewOverview>;
+  section: AdminSection;
+  navigate: (section: AdminSection, target?: AdminSectionFocus) => void;
+  chat: () => void;
+};
+export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => React.ReactElement} = {}) {
   const queryClient = useQueryClient();
   const notificationsApi = useNotifications();
-  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const shellPreview = !!frame;
+  const params = useMemo(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (shellPreview) {
+      query.set("triage", "");
+      query.delete("api");
+    }
+    return query;
+  }, [shellPreview]);
   const toastFixture = params.get("toasts");
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
@@ -363,7 +378,7 @@ export default function AdminPreview() {
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage")) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper")) return;
     seedAdminFixtures(queryClient, state, directory);
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
@@ -379,7 +394,8 @@ export default function AdminPreview() {
     });
     return () => setDebugSession(null);
   }, [stubApi]);
-  return (
+  const startChat = () => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); };
+  const page = (
     <>
       {section === "payroll" && !ledger ? (
         <p role="note" style={{
@@ -422,7 +438,7 @@ export default function AdminPreview() {
         focus={focus}
         onNavigate={navigate}
         onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
-        onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
+        onNewChat={startChat}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
         onSignOut={() => undefined}
@@ -477,4 +493,5 @@ export default function AdminPreview() {
       ) : null}
     </>
   );
+  return frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page;
 }
