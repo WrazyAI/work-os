@@ -36,7 +36,9 @@ export const AdminWorkspace = lazy(() => {
 export function useAdminWorkspaceReady(needed: boolean): boolean {
   const [settled, setSettled] = useState(false);
   useEffect(() => {
-    if (!needed || settled || loaded) return;
+    // `loaded` is not a reason to skip: the code can land between the render
+    // that said "not yet" and this effect, and only a state change ends that wait.
+    if (!needed || settled) return;
     let current = true;
     const done = () => { if (current) setSettled(true); };
     loadAdminWorkspace().then(done, done);

@@ -77,6 +77,24 @@ describe("administration's code", () => {
     expect(host.querySelector("#waiting")).toBeNull();
   });
 
+  it("stops waiting for a load that was already under way", async () => {
+    vi.doMock("./admin/AdminWorkspace", () => ({ default: () => null }));
+    const code = await import("./adminWorkspaceCode");
+    const { flushSync } = await import("react-dom");
+    const Probe = () => <p>{code.useAdminWorkspaceReady(true) ? "settled" : "waiting"}</p>;
+    // Outside act, so rendering and effects run on their own timing.
+    const env = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    env.IS_REACT_ACT_ENVIRONMENT = false;
+    try {
+      const load = code.loadAdminWorkspace();
+      flushSync(() => root.render(<Probe />));
+      await load;
+      await vi.waitFor(() => expect(host.textContent).toBe("settled"));
+    } finally {
+      env.IS_REACT_ACT_ENVIRONMENT = true;
+    }
+  });
+
   it("stops waiting when the code cannot load, so the error can surface", async () => {
     vi.doMock("./admin/AdminWorkspace", () => { throw new Error("missing chunk"); });
     const code = await import("./adminWorkspaceCode");
