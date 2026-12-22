@@ -679,10 +679,7 @@ export default function App() {
     pending?.run();
   }, [profileLeaveRequest]);
   const selectSettingsPage = (page: Parameters<typeof settingsNav.selectPage>[0]) => {
-    if (page === settingsNav.active) {
-      settingsNav.setQuery("");
-      return;
-    }
+    if (page === settingsNav.active) return;
     requestProfileLeave(() => settingsNav.selectPage(page));
   };
   const visibleSession = debugScenario.enabled
@@ -3971,6 +3968,11 @@ export default function App() {
 
   async function logout() {
     if (!window.confirm("Sign out of Work OS? You will need to sign in again to file updates and reach your workspace.")) return;
+    await signOut();
+  }
+
+  /** The Settings row asks with its own dialog; every other entry uses logout(). */
+  async function signOut() {
     setBusy(true); setError("");
     try {
       if (session && !debugRef.current.enabled) await apiRequest("/api/work-os/desktop/session", { method: "DELETE" });
@@ -3986,8 +3988,8 @@ export default function App() {
     }
   }
 
+  /** Settings confirms before calling this; it clears personal setup answers only. */
   async function resetOnboarding() {
-    if (!window.confirm("Restart onboarding? Your personal setup answers will be cleared. Your role, team, manager, official schedule, and consent history will remain intact.")) return;
     if (debugRef.current.enabled) {
       setScenario({ ...debugRef.current, onboardingState: "missing", invalidateOnboardingData: true });
       setView("day");
@@ -5983,7 +5985,7 @@ export default function App() {
       sessionApiBase: visibleSession?.apiBase ?? "",
       agentAccessSurface: surface,
       adminAgentApiEnabled: workSessionQuery.data?.featureFlags?.admin_agent_api === true,
-      onSignOut: () => void logout(),
+      onSignOut: () => void signOut(),
       memory: {
         facts: memoryQuery.data?.facts ?? [],
         factTotals: memoryQuery.data?.factTotals,
@@ -6298,9 +6300,7 @@ export default function App() {
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
-      visiblePages={settingsNav.visiblePages}
-      query={settingsNav.query}
-      onQuery={settingsNav.setQuery}
+      pages={settingsNav.pages}
       onSelect={selectSettingsPage}
       onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}
       hasPersonalRecord={!!visibleOnboarding}
@@ -6608,10 +6608,7 @@ export default function App() {
           <SettingsContent
             {...settingsPropsFor("employee")}
             active={settingsNav.active}
-            visiblePages={settingsNav.visiblePages}
-            query={settingsNav.query}
-            onSelect={selectSettingsPage}
-            onQuery={settingsNav.setQuery}
+            pages={settingsNav.pages}
           />
         </main>
       )}
