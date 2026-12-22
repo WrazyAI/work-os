@@ -140,5 +140,6 @@ the composer reserve its height, and detached menus open above it.
 ## Evidence visibility
 
 The companion's dedicated employee Evidence destination follows the live
-[design exception](../../design-exceptions.md). Its hidden state does not
+[design exception](../../design-exceptions.md). The rail, the Go menu, and
+Insights references all follow the same flag. Its hidden state does not
 authorize deleting its route or exposing it before its acceptance gate.

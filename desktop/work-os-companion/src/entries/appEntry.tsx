@@ -13,8 +13,11 @@ const AvatarPreview = lazy(() => import("../AvatarPreview"));
 const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
-// Dev-only: the constant condition lets the production build drop both chunks.
+// Dev-only: the constant condition lets the production build drop these chunks.
 const SettingsPaper = import.meta.env.DEV ? lazy(() => import("../SettingsPaper")) : App;
+// `?preview-evidence` is the production page; adding `paper=` opens the prototype.
+const EvidencePaper = import.meta.env.DEV ? lazy(() => import("../EvidencePaper")) : App;
+const EvidencePreviewPage = import.meta.env.DEV ? lazy(() => import("../EvidencePreviewPage")) : App;
 const InsightsPreview = import.meta.env.DEV ? lazy(() => import("../InsightsPreview")) : App;
 const InsightsGallery = import.meta.env.DEV ? lazy(() => import("../InsightsGallery")) : App;
 const AdminPreview = lazy(() => import("../admin/AdminPreview"));
@@ -86,6 +89,7 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-profile") ? ProfilePreview
     : import.meta.env.DEV && params.has("preview-plan") ? PlanningPreview
     : import.meta.env.DEV && params.has("preview-eod") ? EodPreview
+    : import.meta.env.DEV && params.has("preview-evidence") ? (params.has("paper") ? EvidencePaper : EvidencePreviewPage)
     : import.meta.env.DEV && params.has("preview-admin") ? AdminPreview
     : import.meta.env.DEV && params.has("preview-insights-gallery") ? InsightsGallery
     : import.meta.env.DEV && params.has("preview-insights") ? InsightsPreview
