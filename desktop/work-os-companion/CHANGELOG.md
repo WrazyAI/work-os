@@ -28,7 +28,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## 0.5.74 — 2026-12-22
 
 - The sidebar has a fresh look: your pages sit right under New chat, counts line up in one column, and your name and shift status are at the bottom.
-- Notifications open in a redesigned panel beside the sidebar, with Employee and Admin tabs, an Unread filter, and Mark all read.
+- Your notifications open in a redesigned panel beside the sidebar, where you can filter to Unread or mark all read. Admins get a separate Admin tab.
 - Opening and closing the sidebar is animated again. Click any empty part of it to open or close it.
 - The companion now carries the Wrazy HQ name through sign-in, settings, and update messages.
 - Your EOD now waits for a moment while a newer saved copy loads, so typing can’t save the older copy over it. Restore my text still brings back what you wrote.

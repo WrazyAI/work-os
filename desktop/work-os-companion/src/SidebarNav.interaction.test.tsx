@@ -101,6 +101,27 @@ describe("rail size", () => {
     expect(rail().dataset.sidebarCollapsed).toBe("false");
   });
 
+  it("drops a running glide when the window becomes narrow", () => {
+    let narrowed = () => {};
+    window.matchMedia = ((query: string) => ({ get matches() { return narrow && query.includes("560px"); }, media: query, addEventListener: (_: string, listener: () => void) => { if (query.includes("560px")) narrowed = listener; }, removeEventListener() {} })) as unknown as typeof window.matchMedia;
+    const cancel = vi.fn();
+    const animate = Element.prototype.animate;
+    Object.defineProperty(document, "timeline", { configurable: true, value: { currentTime: 0 } });
+    Element.prototype.animate = (() => ({ playState: "running", startTime: null, cancel })) as unknown as typeof animate;
+    try {
+      mount();
+      rail().style.setProperty("--sidebar-collapsed-width", "68px");
+      rail().getBoundingClientRect = () => ({ width: 222 }) as DOMRect;
+      click(byLabel("Expand sidebar"));
+      expect(cancel).not.toHaveBeenCalled();
+      narrow = true;
+      act(() => narrowed());
+      expect(cancel).toHaveBeenCalledTimes(1);
+    } finally {
+      Element.prototype.animate = animate;
+    }
+  });
+
   it("is not a control on the narrow bar", () => {
     narrow = true;
     mount();

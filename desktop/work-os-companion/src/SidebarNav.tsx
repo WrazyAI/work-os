@@ -396,6 +396,17 @@ export default function SidebarNav({
     if (railRef.current && !compactNav) glide.current = glideRail(railRef.current, collapsed, glide.current);
   }, [collapsed, compactNav]);
 
+  // A running glide would outrank the bottom bar's own width, and must not
+  // outlive the rail it belongs to.
+  useLayoutEffect(() => {
+    const stop = () => {
+      for (const animation of glide.current) animation.cancel();
+      glide.current = [];
+    };
+    if (compactNav) stop();
+    return stop;
+  }, [compactNav]);
+
   const setCollapsedState = (next: boolean) => {
     setCollapsed(next);
     setSurfaceHover(false);
