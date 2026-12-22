@@ -124,14 +124,21 @@ main.onclick = (e) => {
 };
 let start;
 demo.onpointerdown = (e) => {
-  start = e.target.closest("button,textarea") ? null : e.clientX;
+  if (start || e.target.closest("button,textarea") || !e.isPrimary) return;
+  start = { id: e.pointerId, x: e.clientX };
+  demo.setPointerCapture(e.pointerId);
+};
+demo.onpointercancel = demo.onlostpointercapture = (e) => {
+  if (start?.id === e.pointerId) start = null;
 };
 demo.onpointerup = (e) => {
-  if (start != null && Math.abs(start - e.clientX) > 50) {
+  if (start?.id !== e.pointerId) return;
+  const delta = start.x - e.clientX;
+  start = null;
+  if (Math.abs(delta) > 50) {
     save();
-    step = (step + (start > e.clientX ? 1 : 2)) % 3;
+    step = (step + (delta > 0 ? 1 : 2)) % 3;
     render();
   }
-  start = null;
 };
 render();

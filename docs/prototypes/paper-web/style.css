@@ -167,7 +167,7 @@ i {
   position: relative;
 }
 #demo {
-  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
   position: relative;
   --stock: var(--lime);
   scroll-margin: 80px;
