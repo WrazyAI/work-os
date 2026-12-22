@@ -58,5 +58,10 @@ describe("administration notifications", () => {
     // reached through :has rather than the sibling selector the stack uses.
     expect(css).toContain("body:has(.admin-workspace) .notifications-card");
     expect(css).toContain("z-index: 5100");
+    // The employee view has the same corner, and beside Otto in a narrow window
+    // the cards rise above 5100, so the panel rises with them.
+    const shared = readFileSync(new URL("../styles/notifications.css", import.meta.url), "utf8");
+    expect(shared).toContain("body:has(.notification-flyouts) .notifications-card { z-index: 5100; }");
+    expect(shared).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notifications-card { z-index: 5160; }");
   });
 });

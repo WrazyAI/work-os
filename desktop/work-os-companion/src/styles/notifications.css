@@ -132,6 +132,9 @@ body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
   left: 0;
 }
 
+/* The bell's panel opens over the same edge, so while open it owns the layer. */
+body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
+
 .notification-list { display: grid; gap: 8px; pointer-events: auto; }
 .notification-flyout {
   --nc-tile: color-mix(in srgb, var(--nc-ink) 9%, transparent);
@@ -252,7 +255,6 @@ body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
     z-index: 5150;
     max-height: calc(100dvh - var(--app-frame-top, 0px));
   }
-  /* The bell's open panel still owns the top layer. */
   body:has(.progress-dock.open, .admin-otto-surface) .notifications-card { z-index: 5160; }
 }
 @media (max-width: 720px) {
