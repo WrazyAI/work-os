@@ -9,7 +9,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const hash = (relative: string) => createHash("sha256").update(readFileSync(path.join(root, relative))).digest("hex");
 
 test("the site companion is the configured mascot, not a second identity", () => {
-  assert.ok(existsSync(path.join(root, "src/modules/work-os/marketing/Companion.tsx")));
+  assert.ok(existsSync(path.join(root, "src/modules/work-os/marketing/DaylightOtto.tsx")));
   assert.equal(
     hash("public/site/work-os/studio-otto.svg"),
     hash("desktop/work-os-companion/public/studio-otto.svg"),
@@ -17,8 +17,8 @@ test("the site companion is the configured mascot, not a second identity", () =>
   );
 });
 
-test("the companion celebrates only on click and respects reduced motion", () => {
-  const source = readFileSync(path.join(root, "src/modules/work-os/marketing/Companion.tsx"), "utf8");
+test("the companion celebrates only on interaction and respects reduced motion", () => {
+  const source = readFileSync(path.join(root, "src/modules/work-os/marketing/DaylightOtto.tsx"), "utf8");
   assert.match(source, /data-state/);
   assert.match(source, /prefers-reduced-motion|reduced/);
   assert.match(source, /onClick/);

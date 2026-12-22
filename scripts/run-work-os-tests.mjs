@@ -28,6 +28,7 @@ const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..
 export const SITE_TESTS = Object.freeze([
   "test/landing-public-routes.test.mts",
   "test/work-os-companion-site.test.mts",
+  "test/work-os-daylight.test.mts",
   "test/work-os-download-guides.test.mts",
   "test/work-os-film-production.test.mts",
   "test/work-os-installer-downloads.test.mts",

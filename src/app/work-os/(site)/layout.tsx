@@ -5,28 +5,31 @@ import styles from "@/modules/work-os/marketing/site.module.css";
 const siteUrl = "https://app.wrazyhq.com";
 const imageUrl = "/work-os/opengraph-image";
 const siteDescription =
-  "Meet Work OS by Wrazy: a desktop companion for planning your workday, tracking sessions, and wrapping up with clear end-of-day reports.";
+  "Meet Work OS by Wrazy: a desktop companion that keeps your plan, check-ins and end-of-day report together. Plan your work, review recaps and finish with a report you’ve checked.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Work OS by Wrazy — a clearer workday",
+  title: "Work OS by Wrazy — A day with Otto",
   description: siteDescription,
   alternates: { canonical: "/work-os" },
   openGraph: {
     type: "website",
     siteName: "Wrazy HQ",
-    title: "Work OS by Wrazy — a clearer workday",
+    title: "Work OS by Wrazy — A day with Otto",
     description: siteDescription,
     url: "/work-os",
-    images: [{ url: imageUrl, width: 1200, height: 630, alt: "Work OS by Wrazy — a clearer workday" }],
+    images: [{ url: imageUrl, width: 1200, height: 630, alt: "Work OS by Wrazy — A day with Otto" }],
   },
   twitter: {
     card: "summary_large_image",
-    title: "Work OS by Wrazy — a clearer workday",
+    title: "Work OS by Wrazy — A day with Otto",
     description: siteDescription,
     images: [imageUrl],
   },
   robots: { index: false, follow: false },
+  icons: {
+    icon: [{ url: "/site/work-os/work-os-mark.png", type: "image/png" }],
+  },
 };
 
 /** The public Work OS site owns its own materials. It is intentionally not

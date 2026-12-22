@@ -40,6 +40,7 @@ test("the Work OS employee site is public without opening the workspace", async 
     "/downloads/work-os/macos/checksums",
     "/site/work-os/tutorials/eod-draft.mp4",
     "/fonts/InterVariable.woff2",
+    "/fonts/InstrumentSerif-Italic.woff2",
   ]) {
     const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 200, `${route} must be public`);
@@ -50,6 +51,7 @@ test("the Work OS employee site is public without opening the workspace", async 
     "/work-os/review",
     "/api/work-os/desktop/updates/windows/x86_64/1.0.0",
     "/work-os/welcome/internal",
+    "/fonts/InstrumentSerif-OFL.txt",
   ]) {
     const response = await proxy(new NextRequest(`https://app.wrazyhq.com${route}`));
     assert.equal(response.status, 307, `${route} must require sign-in`);
