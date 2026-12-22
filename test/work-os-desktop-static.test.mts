@@ -177,7 +177,7 @@ assert.match(onboarding, /<header><span>Workspace setup<\/span><\/header>/);
 assert.match(boot, /<PaperTrail/);
 assert.match(app, /agent="blocked" workday="active"/);
 assert.match(boot, /Opening this device’s saved session/);
-assert.match(read("src/PaperTrail.tsx"), /WrazyOS/);
+assert.match(read("src/PaperTrail.tsx"), /Wrazy HQ/);
 // The boot seam: one persistent overlay over the landing surface, the hold
 // decided by bootSurface, and content mounted immediately on readiness.
 assert.match(app, /const landing = bootSurface\(\{/);

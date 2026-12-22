@@ -154,5 +154,5 @@ test("the workspace CTA opens the protected workspace, not the marketing page", 
 
   const workspace = read("src/modules/work-os/workspace.ts");
   assert.match(workspace, /WORK_OS_WORKSPACE_HOME = "\/work-os\/workspace"/);
-  assert.equal(WORK_OS_SITE.wrazyos.href, "/", "the site returns to the same origin's homepage");
+  assert.equal(WORK_OS_SITE.wrazyhq.href, "/", "the site returns to the same origin's homepage");
 });

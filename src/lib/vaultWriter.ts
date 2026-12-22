@@ -44,7 +44,7 @@ export async function appendMemory(entry: {
   const day = todayISO();
   const file = path.join(MEMORIES_DIR, `${day}.md`);
   const exists = await fileExists(file);
-  const header = `---\ntags: [memory, agentic-os, ${day}]\ndate: ${day}\n---\n\n# 🧠 WrazyOS Memory — ${day}\n\n`;
+  const header = `---\ntags: [memory, agentic-os, ${day}]\ndate: ${day}\n---\n\n# 🧠 Wrazy HQ Memory — ${day}\n\n`;
   const block = [
     `## ${nowHM()} · ${entry.agent} · ${entry.kind}`,
     entry.user ? `\n**You:** ${entry.user}\n` : "",
