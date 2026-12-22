@@ -94,6 +94,7 @@ function tab(n) {
   $("#story").textContent = input.value.trim() || articles[topic][0];
   $("#compose p").textContent = articles[topic][1];
   if (n === 1) input.focus({ preventScroll: true });
+  if (n === 2) $("#story").focus();
 }
 function research(i) {
   topic = i;
