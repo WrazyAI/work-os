@@ -131,7 +131,7 @@ small {
 h1 {
   font-weight: 730;
   font-size: min(8.55vw, 152px);
-  letter-spacing: -0.084em;
+  letter-spacing: -0.068em;
   line-height: 0.93;
   margin: 24px 0;
 }
@@ -139,7 +139,7 @@ em {
   color: var(--accent);
   font-family: Georgia, "Times New Roman", serif;
   font-weight: 400;
-  letter-spacing: -0.073em;
+  letter-spacing: -0.06em;
   font-size: 1.1em;
 }
 p {
@@ -554,7 +554,7 @@ aside [aria-current] {
     padding-bottom: 214px;
   }
   h1 {
-    font-size: 15.4vw;
+    font-size: 14.7vw;
     margin: 22px 0;
   }
   .wide {
@@ -642,5 +642,15 @@ aside [aria-current] {
   * {
     transition: none !important;
     animation: none !important;
+  }
+}
+@media (max-width: 700px) {
+  .land svg > g:nth-of-type(2) > path:first-child {
+    transform: translate(245px, 55px) scale(0.7);
+  }
+}
+@media (max-width: 950px) {
+  .posters button {
+    scroll-margin-block: 16px;
   }
 }

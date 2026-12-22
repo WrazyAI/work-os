@@ -210,8 +210,11 @@ if (choice === 3) {
     .join("");
   const all = document.querySelectorAll(".posters button");
   all.forEach((btn, i) => {
-    btn.onclick = () =>
+    btn.onclick = () => {
       all.forEach((b) => b.setAttribute("aria-expanded", b === btn));
+      if (matchMedia("(max-width: 950px)").matches)
+        btn.scrollIntoView({ block: "nearest" });
+    };
     btn.onkeydown = (e) => {
       if (["ArrowLeft", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
