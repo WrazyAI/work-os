@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Work OS by Wrazy — Desktop companion</title>
+<link rel="stylesheet" href="style.css"><script defer src="demo.js"></script>
+</head>
+<body>
+<header><a class="brand" href="https://app.wrazyhq.com/work-os"><img src="../../../public/site/work-os/work-os-mark.png" alt="" width="36" height="36">Work OS <span>by Wrazy</span></a>
+<nav><a href="#tour">Product tour</a><a href="https://app.wrazyhq.com/work-os/tutorials">Tutorials</a><a href="https://app.wrazyhq.com/work-os/downloads">Downloads</a></nav>
+<a class="workspace" href="https://app.wrazyhq.com/work-os/workspace">Open workspace　↗</a></header>
+<main>
+<section id="day">
+<article><small><i></i>　Work OS　/　Desktop companion</small>
+<h1>A day <br>with <em>Otto.</em></h1>
+<p>Plan your work, check in along the way and finish with a report you’ve reviewed. Otto keeps you company on your desktop.</p>
+<a class="cta" href="https://app.wrazyhq.com/work-os/downloads">Get Work OS　↓</a><a href="#tour" class="under">See inside　↘</a>
+<div class="note">Available for Windows and macOS</div>
+</article>
+<div class="clock">
+<div class="print">
+<div class="meta"><small>Fig. 01　/　My Day</small><small id="time">09:00</small></div>
+<div id="art"></div>
+<img class="otto" src="../../../public/site/work-os/studio-otto.svg" alt="Otto, the Work OS desktop companion">
+<div class="caption" aria-live="polite"><strong></strong><span></span></div>
+</div>
+<div class="hours"><button>Morning</button><button>Afternoon</button><button>Evening</button></div>
+</div>
+</section>
+<section id="desk">
+<h1>Work<img src="../../../public/site/work-os/studio-otto.svg" alt="">OS<span>.</span></h1>
+<p>One desk for your tasks, check-ins and daily report.</p>
+<div class="tools">
+<article class="ticket"><div class="meta"><small>01 / My tasks</small><small id="count"></small></div><h2>Up next</h2><div id="tasks"></div></article>
+<article class="memo"><div class="meta"><small>02 / Check-in</small><small>14:00</small></div><h2>How’s it going?</h2>
+<label for="update">Add context to your sample day</label><textarea id="update" maxlength="120">Waiting for feedback on the cover.</textarea>
+<button id="add">Add to report　↗</button>
+</article>
+<article class="letter"><div class="meta"><small>03 / Daily report</small><span class="stamp">DRAFT</span></div><h2>Dear team,</h2><div id="draft" aria-live="polite"></div><button id="review">Review draft　↗</button></article>
+</div>
+<div class="actions"><a class="cta" href="https://app.wrazyhq.com/work-os/downloads">Get Work OS　↓</a><button id="reset">Reset demo ↺</button></div>
+<small>Sample workday　/　Nothing is sent</small>
+</section>
+<section id="tour">
+<div class="head"><small>✳　Desktop tour　 /　Sample data</small>
+<h2>Inside Work OS<span>.</span></h2></div>
+<div class="stage"><div class="chapters">
+<button><small>01</small>Plan the day</button>
+<button><small>02</small>Open a task</button>
+<button><small>03</small>Review the day</button>
+<p aria-live="polite" id="description"></p>
+<div class="controls"><button aria-label="Previous chapter">←</button><output></output><button aria-label="Next chapter">→</button></div>
+</div>
+<div class="screen"><button id="zoom" aria-label="Enlarge desktop screenshot"><img alt=""><span>Expand　⤢</span></button></div>
+</div>
+<div class="end"><a class="cta" href="https://app.wrazyhq.com/work-os/downloads">Get Work OS　↓</a><a class="under" href="https://app.wrazyhq.com/work-os/tutorials">Watch tutorials　↗</a></div>
+</section>
+<section id="help">
+<h2>Getting started.</h2>
+<details><summary>Where do I get the companion?</summary><p>Choose the Windows or macOS installer on the <a href="https://app.wrazyhq.com/work-os/downloads">downloads page</a>. Follow the installation guide, then sign in with your existing Wrazy account.</p></details>
+<details><summary>Can I check a recap before it goes into my report?</summary><p>Yes. Confirm what’s accurate, add missing context and review your end-of-day draft before you submit it.</p></details>
+<details><summary>Can I work in the browser?</summary><p><a href="https://app.wrazyhq.com/work-os/workspace">Open your workspace</a> to access the web experience. Otto’s floating companion lives on the desktop.</p></details>
+</section>
+</main>
+<footer><a href="https://app.wrazyhq.com/">Wrazy HQ ↗</a><a href="https://app.wrazyhq.com/privacy">Privacy</a><a href="https://app.wrazyhq.com/terms">Terms</a></footer>
+<aside aria-label="Prototype picker"><a href="?view=1">01 Daylight</a><a href="?view=2">02 Desk</a><a href="?view=3">03 Reel</a></aside>
+<dialog aria-label="Preview"><button id="close" aria-label="Close preview">×</button><img alt=""><div><small>Sample draft　/　Only on this page</small><h2>Dear team,</h2><p></p><button id="back">Back to the desk　↩</button></div></dialog>
+</body></html>
