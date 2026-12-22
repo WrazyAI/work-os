@@ -14,6 +14,7 @@ const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
 // Dev-only: the constant condition lets the production build drop both chunks.
+const SettingsPaper = import.meta.env.DEV ? lazy(() => import("../SettingsPaper")) : App;
 const InsightsPreview = import.meta.env.DEV ? lazy(() => import("../InsightsPreview")) : App;
 const InsightsGallery = import.meta.env.DEV ? lazy(() => import("../InsightsGallery")) : App;
 const AdminPreview = lazy(() => import("../admin/AdminPreview"));
@@ -78,6 +79,7 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-skeletons") ? SkeletonsPreview
     : import.meta.env.DEV && (params.has("preview-otto") || params.has("preview-mascot") || params.has("preview-signal-spirit")) ? OttoPreview
     : import.meta.env.DEV && params.has("preview-memory") ? MemoryPreview
+    : import.meta.env.DEV && params.has("preview-settings-paper") ? SettingsPaper
     : import.meta.env.DEV && params.has("preview-settings-workspace") ? SettingsWorkspacePreview
     : import.meta.env.DEV && params.has("preview-settings") ? SettingsPreview
     : import.meta.env.DEV && params.has("preview-profile") ? ProfilePreview
