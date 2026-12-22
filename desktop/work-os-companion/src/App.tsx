@@ -128,7 +128,7 @@ import { buildOttoViewState, OTTO_RECORD_NAV_EVENT, OTTO_VIEW_REQUEST_EVENT, OTT
 import { createWorkspaceOwner, effectiveWorkspaceMode, type WorkspaceOwner } from "./adminOtto/workspaceOwner";
 import { createViewWorkFence } from "./adminOtto/viewWorkFence";
 import type { AdminOttoEntryRecovery } from "./adminOtto/chatEntry";
-import { ADMIN_SHELL_SESSION, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, isAdminShellBoot, type AdminShellNotificationState, type AdminShellOttoState, type AdminShellOverlay, type AdminShellSettingsState } from "./adminShell";
+import { ADMIN_SHELL_SESSION, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, adminShellUnmappedFor, isAdminShellBoot, type AdminShellNotificationState, type AdminShellOttoState, type AdminShellOverlay, type AdminShellSettingsState } from "./adminShell";
 import type { PlanAnnotation, PlanDraftEdit } from "./planningAnnotations";
 import { overlayScrollLockActive } from "./modalScrollLock";
 import { ActiveWorkdayDashboard, OffShiftDashboard } from "./DashboardSurface";
@@ -234,6 +234,7 @@ const ADMIN_SHELL_SETTINGS: AdminShellSettingsState | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsStateFor(window.location.search, import.meta.env.DEV)
   : null;
 const UPDATE_FIXTURE = typeof window === "undefined" ? null : updateFixtureFor(window.location.search, import.meta.env.DEV);
+const ADMIN_SHELL_UNMAPPED = ADMIN_SHELL_BOOT && adminShellUnmappedFor(window.location.search, import.meta.env.DEV);
 const ADMIN_SHELL_SETTINGS_ACCOUNT: string | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsAccountFor(window.location.search, import.meta.env.DEV)
   : null;
@@ -648,7 +649,7 @@ export default function App() {
   /* The onboarding record and the session that gates the shell are read early:
    * which workspace branch is on screen decides which overlays mount, and that
    * decision feeds the App-level scroll lock below (design §9). */
-  const visibleOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const visibleOnboarding = useMemo(() => ADMIN_SHELL_UNMAPPED ? null : applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
   const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
