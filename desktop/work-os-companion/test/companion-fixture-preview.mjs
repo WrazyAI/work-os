@@ -18,7 +18,7 @@
  * survive a page refresh, and nothing ever reaches a live workspace. Append any
  * `.suffix` to a token for an isolated copy of that state.
  *
- * POST /__fixture {token, reset?, fail?: string[], hold?: string[], concern?, overdue?}
+ * POST /__fixture {token, reset?, fail?: string[], hold?: string[], slow?: string[], concern?, overdue?}
  * drives the states a real backend would: failing or stalled endpoints (matched
  * by path prefix after /api/work-os), a newly arrived concern, a newly overdue
  * task. It binds to loopback only and is never bundled into the app.
