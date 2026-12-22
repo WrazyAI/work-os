@@ -66,8 +66,6 @@ const pagesFor = (admin: boolean): SettingsNavPage<Page>[] =>
 type Dialog = {
   title: string;
   body: string;
-  confirm?: string;
-  run?: () => void;
 };
 function Emblem({ page, number }: { page: SettingsNavPage; number: number }) {
   return (
@@ -130,8 +128,23 @@ export default function SettingsPaper() {
   const pane = useRef<HTMLDivElement>(null);
   const dark =
     get("Theme") === "Dark" || (get("Theme") === "System" && themeSystem);
-  const results = filterSettingsPages(pages, search);
+  const term = search.trim().toLowerCase();
+  const rank = (p: SettingsNavPage) =>
+    p.label.toLowerCase() === term
+      ? 0
+      : p.label.toLowerCase().startsWith(term)
+        ? 1
+        : 2;
+  const results = filterSettingsPages(pages, search)
+    .slice()
+    .sort((a, b) => rank(a) - rank(b));
   const sections = [...new Set(pages.map(groups))];
+  const scoped = pages.filter((p) => workspace(p) === workspace(page));
+  const destinations = useRef<{ personal: Page; workspace: Page }>({
+    personal: "general",
+    workspace: "workspace-status",
+  });
+  const selectedLink = useRef<HTMLButtonElement>(null);
   const name = get("Display name", "David Zahemen").trim() || "Your profile";
   const initials = name
     .split(/\s+/)
@@ -180,9 +193,12 @@ export default function SettingsPaper() {
     audio.current = null;
     play("");
     pane.current?.scrollTo(0, 0);
+    destinations.current[workspace(page) ? "workspace" : "personal"] = id;
+    selectedLink.current?.scrollIntoView({ block: "nearest" });
   }, [id, admin, design]);
   function find() {
     menu.current?.showModal();
+    menu.current?.scrollTo(0, 0);
     menu.current?.querySelector("input")?.focus();
   }
   function go(next: Page) {
@@ -217,12 +233,13 @@ export default function SettingsPaper() {
       </div>
     );
   }
-  function toggle(label: string, on = true, key = label) {
+  function toggle(label: string, on = true, key = label, disabled = false) {
     const value = get(key, on ? "on" : "off") === "on";
     return (
       <button
         className="sp-switch"
         role="switch"
+        disabled={disabled}
         aria-label={label}
         aria-checked={value}
         onClick={() => put(key, value ? "off" : "on")}
@@ -344,6 +361,11 @@ export default function SettingsPaper() {
   const selected = roster.filter((n) => get("follow" + n) === "on");
   const summary =
     follows === "Selected" ? selected.join(", ") || "No recap alerts" : follows;
+  const recipients = (
+    saved === "All active employees"
+      ? roster
+      : roster.filter((n) => saved.split(", ").includes(n))
+  ).filter((n) => get(n + " active", "on") === "on");
   const profilePanels = [
     [
       field("Display name", "David Zahemen"),
@@ -783,15 +805,19 @@ export default function SettingsPaper() {
       case "insights":
         return section(
           "Excluded from totals",
-          ...roster.map((n, i) =>
-            person(
-              n,
-              i,
-              toggle("Exclude " + n, i === 5),
-              get("Exclude " + n, i === 5 ? "on" : "off") === "on"
-                ? "Excluded"
-                : "Included",
-            ),
+          ...roster.flatMap((n, i) =>
+            get(n + " active", "on") === "off"
+              ? []
+              : [
+                  person(
+                    n,
+                    i,
+                    toggle("Exclude " + n, i === 5),
+                    get("Exclude " + n, i === 5 ? "on" : "off") === "on"
+                      ? "Excluded"
+                      : "Included",
+                  ),
+                ],
           ),
         );
       case "recap-follows":
@@ -804,12 +830,28 @@ export default function SettingsPaper() {
           ),
           ...(follows === "Selected"
             ? roster.map((n, i) =>
-                person(n, i, toggle("Follow " + n, false, "follow" + n)),
+                person(
+                  n,
+                  i,
+                  toggle(
+                    "Follow " + n,
+                    false,
+                    "follow" + n,
+                    get(n + " active", "on") === "off",
+                  ),
+                  get(n + " active", "on") === "off"
+                    ? "Inactive · No alerts"
+                    : "",
+                ),
               )
             : []),
           row(
             "Saved in preview",
-            saved,
+            saved +
+              " · " +
+              (recipients.length
+                ? recipients.length + " active"
+                : "No active recipients"),
             <button
               className="sp-action"
               disabled={summary === saved}
@@ -830,6 +872,13 @@ export default function SettingsPaper() {
             className="sp-inline"
             onSubmit={(e) => {
               e.preventDefault();
+              if (
+                !newTeam.trim() ||
+                teams.some(
+                  (t) => t.toLowerCase() === newTeam.trim().toLowerCase(),
+                )
+              )
+                return;
               setTeams([...teams, newTeam.trim()]);
               typeTeam("");
             }}
@@ -903,6 +952,7 @@ export default function SettingsPaper() {
       <button
         key={p.id}
         className="sp-link"
+        ref={!full && p.id === id ? selectedLink : undefined}
         aria-current={p.id === id ? "page" : undefined}
         onClick={() => go(p.id)}
       >
@@ -935,13 +985,33 @@ export default function SettingsPaper() {
       </span>
     </div>
   );
+  const scopes = (
+    <div
+      className="sp-scopes sp-pills"
+      role="group"
+      aria-label="Settings scope"
+    >
+      <button
+        aria-pressed={!workspace(page)}
+        onClick={() => go(destinations.current.personal)}
+      >
+        Personal
+      </button>
+      <button
+        aria-pressed={workspace(page)}
+        onClick={() => go(destinations.current.workspace)}
+      >
+        Workspace
+      </button>
+    </div>
+  );
   const controls = (
     <div className="sp-top">
       <button className="sp-mobile" aria-label="Browse settings" onClick={find}>
-        <Menu />
+        <Menu /> Settings
       </button>
       {design === "Tabs" && brand}
-      <div className="sp-pills" aria-label="Design">
+      <div className="sp-pills" role="group" aria-label="Design">
         {designs.map((d) => (
           <button
             key={d}
@@ -952,7 +1022,7 @@ export default function SettingsPaper() {
           </button>
         ))}
       </div>
-      <div className="sp-pills" aria-label="Preview role">
+      <div className="sp-pills" role="group" aria-label="Preview role">
         {["Employee", "Admin"].map((r, i) => (
           <button
             key={r}
@@ -983,11 +1053,12 @@ export default function SettingsPaper() {
         <aside>
           {brand}
           {finder}
+          {admin && scopes}
           <nav aria-label="Settings pages">
-            {sections.map((g) => (
+            {[...new Set(scoped.map(groups))].map((g) => (
               <div key={g}>
                 <h3>{g}</h3>
-                {links(pages.filter((p) => groups(p) === g))}
+                {links(scoped.filter((p) => groups(p) === g))}
               </div>
             ))}
           </nav>
@@ -997,6 +1068,9 @@ export default function SettingsPaper() {
       <div className="sp-pane" ref={pane}>
         <div className="sp-bound">
           {controls}
+          {admin && design !== "Tabs" && (
+            <div className="sp-narrow">{scopes}</div>
+          )}
           {design === "Tabs" && (
             <nav className="sp-bands" aria-label="Settings pages">
               <div className="sp-folders">
@@ -1005,7 +1079,10 @@ export default function SettingsPaper() {
                     key={g}
                     data-ink={i % 4}
                     aria-pressed={activeGroup === g}
-                    onClick={() => go(pages.find((p) => groups(p) === g)!.id)}
+                    onClick={() => {
+                      if (activeGroup !== g)
+                        go(pages.find((p) => groups(p) === g)!.id);
+                    }}
                   >
                     {g}
                   </button>
@@ -1024,7 +1101,13 @@ export default function SettingsPaper() {
                   {workspace(page) ? <ShieldCheck /> : <SlidersHorizontal />}
                   {workspace(page)
                     ? "Workspace settings"
-                    : page.group === "App"
+                    : [
+                          "general",
+                          "appearance",
+                          "voice",
+                          "guides",
+                          "about",
+                        ].includes(page.id)
                       ? "This device"
                       : "Personal settings"}
                 </div>
@@ -1076,7 +1159,19 @@ export default function SettingsPaper() {
         </div>
         <nav aria-label="Search results">
           {results.length ? (
-            links(results, true)
+            admin && !term ? (
+              <>
+                <h3>Personal</h3>
+                {links(
+                  results.filter((p) => !workspace(p)),
+                  true,
+                )}
+                <h3>Workspace</h3>
+                {links(results.filter(workspace), true)}
+              </>
+            ) : (
+              links(results, true)
+            )
           ) : (
             <div className="sp-empty">
               No settings found.{" "}
