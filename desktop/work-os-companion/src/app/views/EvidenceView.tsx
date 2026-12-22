@@ -75,7 +75,7 @@ const JournalRow = memo(function JournalRow({ record, day, timezone, selected, h
   return <li>
     <button
       type="button"
-      className="evidence-row"
+      className="evidence-entry"
       data-evidence-id={record.id}
       aria-current={hasSlip && selected ? "true" : undefined}
       aria-haspopup={hasSlip ? undefined : "dialog"}
@@ -156,9 +156,6 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
     rowFor(selected.id)?.scrollIntoView?.({ block: "center" });
   }, [rowFor, selected?.id]);
 
-  // A refresh can remove the open record. Close rather than show another one.
-  useEffect(() => { if (openId && !opened) setOpenId(null); }, [openId, opened]);
-
   const choose = useCallback((id: string, viaPointer: boolean) => {
     setSettle(viaPointer);
     setPicked({ day: date, id });
@@ -185,6 +182,14 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
       target?.scrollIntoView?.({ block: "nearest" });
     });
   }, [pageRef, rowFor, selected?.id]);
+
+  // A refresh can remove the open record. Close it, rather than show another
+  // one, and return focus to the journal as an ordinary close does.
+  useEffect(() => {
+    if (!openId || opened) return;
+    openedFromSlip.current = false;
+    closeRecord();
+  }, [closeRecord, openId, opened]);
 
   const openTaskFromRecord = onOpenTask ? (task: { id: string; title: string }) => {
     if (!openId) { onOpenTask(task); return; }
@@ -225,6 +230,9 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
   const filtered = query.trim() !== "" || filter !== "all";
   const orderLabel = order === "newest" ? "Newest first" : "Oldest first";
 
+  // An empty day that couldn't refresh is not a confirmed empty day.
+  const staleNotice = stale ? <p className="evidence-stale" role="status">{records.length ? "Couldn’t refresh. These records may be out of date." : "Couldn’t refresh. Newer evidence may be missing."}<button type="button" className="evidence-quiet" onClick={onRetry}>Try again</button></p> : null;
+
   return <main ref={pageRef} className="page evidence-page" data-slip={hasSlip || undefined}>
     <div className="evidence-controls">
       <nav className="evidence-days" aria-label="Evidence date">
@@ -234,7 +242,7 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
         {!isToday && <button type="button" className="evidence-quiet" onClick={() => changeDay(today)}>Today</button>}
       </nav>
       <div className="evidence-find">
-        <label className="evidence-search">
+        <label className="evidence-finder">
           <Search size={17} aria-hidden="true" />
           <input ref={searchRef} type="search" aria-label="Search evidence" placeholder="Search evidence" value={query} autoComplete="off" spellCheck={false}
             onChange={(event) => setQuery(event.target.value)}
@@ -249,6 +257,7 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
 
     {status === "loading" && <JournalSkeleton hasSlip={hasSlip} />}
     {status === "error" && <Notice alert title="Couldn’t load evidence" body="Check your connection, then try again." action="Try again" onAction={onRetry} />}
+    {ready && records.length === 0 && staleNotice}
     {ready && records.length === 0 && <Notice
       title={isToday ? "No evidence yet today" : "No evidence for this day"}
       body={isToday ? "Work from your connected sources and task files will appear here." : "Nothing was recorded on this date."}
@@ -258,9 +267,9 @@ export function EvidenceView({ date, today, timezone, rows, status, stale = fals
     {ready && records.length > 0 && <div className="evidence-body">
       <div className="evidence-journal">
         <div className="evidence-filters" role="group" aria-label="Show">
-          {EVIDENCE_FILTERS.map(({ id, label }) => <button key={id} type="button" className="evidence-chip" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<span>{counts[id]}</span></button>)}
+          {EVIDENCE_FILTERS.map(({ id, label }) => <button key={id} type="button" className="evidence-tab" aria-pressed={filter === id} onClick={() => setFilter(id)}>{label}<span>{counts[id]}</span></button>)}
         </div>
-        {stale && <p className="evidence-stale" role="status">Couldn’t refresh. These records may be out of date.<button type="button" className="evidence-quiet" onClick={onRetry}>Try again</button></p>}
+        {staleNotice}
         <p className="sr-only" role="status">{filtered ? `${list.length} of ${records.length} records shown` : ""}</p>
         {selected ? <ul ref={listRef} className="evidence-rows" aria-label="Evidence records. Use the up and down arrow keys to move between records." onKeyDown={onListKeyDown}>
           {list.map((record) => <JournalRow key={record.id} record={record} day={date} timezone={timezone} selected={record.id === selected.id} hasSlip={hasSlip} onSelect={selectRow} onOpen={openRow} />)}

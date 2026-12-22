@@ -14,15 +14,15 @@ function render(props: Partial<EvidenceViewProps> = {}) {
   act(() => root.render(<EvidenceView date={FIXTURE_DAY} today={FIXTURE_DAY} timezone={FIXTURE_TIMEZONE} rows={evidenceDayRows} status="ready" {...spies} {...props} />));
 }
 const $ = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector);
-const rows = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".evidence-row"));
+const rows = () => Array.from(document.querySelectorAll<HTMLButtonElement>(".evidence-entry"));
 const row = (id: string) => $<HTMLButtonElement>(`[data-evidence-id="${id}"]`)!;
 const slipTitle = () => $(".evidence-slip h2")?.textContent;
-const dialog = () => $(".evidence-record");
+const dialog = () => $(".evidence-folio");
 const button = (name: string, scope: ParentNode = document) => Array.from(scope.querySelectorAll<HTMLElement>("button, a")).find((node) => (node.getAttribute("aria-label") ?? node.textContent ?? "").includes(name))!;
 const click = (node: Element) => act(() => { node.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true })); });
 const key = (node: EventTarget, name: string, init: KeyboardEventInit = {}) => act(() => { node.dispatchEvent(new KeyboardEvent("keydown", { key: name, bubbles: true, cancelable: true, ...init })); });
 const type = (value: string) => act(() => {
-  const input = $<HTMLInputElement>(".evidence-search input")!;
+  const input = $<HTMLInputElement>(".evidence-finder input")!;
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 });
@@ -102,7 +102,7 @@ describe("finding and ordering", () => {
   it("counts matches per category and offers a way back from no results", () => {
     render();
     type("portal");
-    const counts = Array.from(document.querySelectorAll(".evidence-chip span")).map((node) => Number(node.textContent));
+    const counts = Array.from(document.querySelectorAll(".evidence-tab span")).map((node) => Number(node.textContent));
     expect(counts[0]).toBe(rows().length);
     expect(counts[1]! + counts[2]! + counts[3]!).toBe(counts[0]);
     type("nothing like this");
@@ -110,7 +110,7 @@ describe("finding and ordering", () => {
     expect($(".evidence-blank")!.textContent).toContain("No matching records");
     click(button("Clear search and filters"));
     expect(rows()).toHaveLength(11);
-    expect(document.activeElement).toBe($(".evidence-search input"));
+    expect(document.activeElement).toBe($(".evidence-finder input"));
   });
 
   it("reverses the order without renumbering or losing the selection", () => {
@@ -199,6 +199,15 @@ describe("the full record", () => {
     key(row("loom-1"), "Enter");
     render({ rows: evidenceDayRows.filter((item) => item.id !== "loom-1") });
     expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe(row("ci-91"));
+  });
+
+  it("returns focus to search when a refresh removes the last record", () => {
+    render();
+    key(row("loom-1"), "Enter");
+    render({ rows: [] });
+    expect(dialog()).toBeNull();
+    expect(document.activeElement).toBe($(".evidence-finder input"));
   });
 
   it("is the way to read a record when there is no room for the slip", () => {
@@ -299,6 +308,13 @@ describe("states", () => {
     render({ stale: true });
     expect($(".evidence-stale")!.textContent).toContain("may be out of date");
     expect(rows()).toHaveLength(11);
+  });
+
+  it("does not call a day empty without saying the refresh failed", () => {
+    render({ rows: [], stale: true });
+    expect($(".evidence-stale")!.textContent).toContain("Newer evidence may be missing");
+    click(button("Try again"));
+    expect(spies.onRetry).toHaveBeenCalledOnce();
   });
 
   it("speaks for an empty day and offers another", () => {

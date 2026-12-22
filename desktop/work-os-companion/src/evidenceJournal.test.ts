@@ -8,11 +8,22 @@ const byId = (id: string, rows = [...evidenceDayRows, ...evidenceEdgeRows]) => b
 describe("attribution", () => {
   it("keeps the employee's own GitHub actions apart from automation and other people's actions", () => {
     expect(byId("pr-482")).toMatchObject({ title: "Client portal revisions", typeLabel: "Pull request opened", repository: "example/portal", attribution: { kind: "performed" } });
-    expect(byId("push-7").attribution.kind).toBe("performed");
+    // Pushes are filed under the commit's author, who may not have pushed.
+    expect(byId("push-7").attribution).toMatchObject({ kind: "recorded", label: "Linked to you" });
     expect(byId("ci-91")).toMatchObject({ typeLabel: "Workflow success", attribution: { kind: "automated", label: "Automated" } });
     const merged = byId("pr-477").attribution;
     expect(merged).toMatchObject({ kind: "recorded", label: "On your pull request" });
     expect(merged.note).toContain("doesn’t show who took the action");
+  });
+
+  it("credits the employee with a file only when they attached it", () => {
+    const attached = (origin?: string) => build([{ id: "f", source: "manual", title: "Handoff — completion evidence", metrics: { evidenceClass: "output_evidence", employeeAttached: true, fileName: "a.pdf", contentType: "application/pdf", sizeBytes: 10, ...(origin ? { origin } : {}) } }])[0]!;
+    expect(attached("task_completion").attribution).toMatchObject({ kind: "performed", label: "Attached by you" });
+    expect(attached("agent_evidence").attribution).toMatchObject({ kind: "recorded", label: "Attached by an agent" });
+    expect(attached("admin_task_evidence").attribution).toMatchObject({ kind: "recorded", label: "Attached for you" });
+    expect(attached().attribution).toMatchObject({ kind: "recorded", label: "Attached to your task" });
+    // Whoever attached it, the file still opens.
+    expect(attached("agent_evidence").attachment?.fileName).toBe("a.pdf");
   });
 
   it("reads the event from the title when an older server sends no metadata", () => {

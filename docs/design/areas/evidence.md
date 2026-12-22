@@ -20,7 +20,8 @@
 A quiet journal sits beside one printed, postmarked slip. The slip is the only
 decorated object on the page. Its rules live in `evidence-postmark.css`, scoped
 to `.paper-evidence` and the portalled `.paper-evidence-layer`; task, EOD, and
-administration evidence never inherit them.
+administration evidence never inherit them. The sheet loads even while the page
+is off, so its class names must not match one an administration surface uses.
 
 - **Stocks.** Each source has a paper, an ink, and an original line print:
   GitHub lime, Loom lilac, Worktivity blue, task records apricot, and butter for
@@ -41,7 +42,10 @@ administration evidence never inherit them.
   `All day`. Name the date when it differs from the page's day.
 - `By you` needs evidence that the employee took the action. Workflows and
   deployments are `Automated`. A merged or closed pull request is
-  `On your pull request`, because the record does not say who merged it.
+  `On your pull request`, because the record does not say who merged it. A push
+  is `Linked to you`: it is filed under the commit's author, not the pusher.
+- `Attached by you` needs a file the employee attached. Say when an agent or an
+  administrator attached it.
 - Worktivity is context. It never confirms completed work, and the page shows no
   productivity rating.
 - Loom shows only the saved title, summary, and link. Do not invent a thumbnail,

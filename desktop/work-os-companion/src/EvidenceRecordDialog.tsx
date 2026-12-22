@@ -111,7 +111,7 @@ export function EvidenceRecordDialog({ record, day, timezone, index, total, onSt
   return <>
     {renderViewportSurface(
       <div className="paper-evidence-layer" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-        <section ref={dialogRef} className="evidence-record" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
+        <section ref={dialogRef} className="evidence-folio" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <header className="evidence-record-head">
             <p aria-live="polite">Record {index + 1} of {total}<span> · {formatWorkOsLetterDate(day)}</span></p>
             <button type="button" className="evidence-round" aria-label="Close record" title="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>

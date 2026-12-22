@@ -144,7 +144,10 @@ function githubAttribution(event: string, action: string, typeLabel: string): Ev
     if (action === "opened" || type === "pull request opened") return { kind: "performed", label: "By you", note: "GitHub recorded this pull request from your account." };
     return { kind: "recorded", label: "On your pull request", note: "GitHub files this under the pull request’s author. It doesn’t show who took the action." };
   }
-  if (event === "push" || type === "push") return { kind: "performed", label: "By you", note: "GitHub recorded this push under your account." };
+  if (event === "push" || type === "push") {
+    // Filed under the head commit's author, or the sender when it names none.
+    return { kind: "recorded", label: "Linked to you", note: "GitHub links a push to its latest commit’s author. It doesn’t show who pushed it." };
+  }
   if (event === "issues" || type.startsWith("issue")) return { kind: "performed", label: "By you", note: "GitHub recorded this from your account." };
   return { kind: "recorded", label: "Recorded by GitHub", note: "GitHub linked this record to your account." };
 }
@@ -156,6 +159,15 @@ function ghlAttribution(relation: string, observation: boolean): EvidenceRecord[
   if (relation === "shared_account") return { kind: "recorded", label: "Shared account", note: "This came from a shared GoHighLevel account, so it doesn’t show who acted." };
   if (relation === "assigned_only") return { kind: "recorded", label: "Assigned to you", note: "The record is assigned to you. It doesn’t show who acted." };
   return { kind: "recorded", label: "Recorded by GoHighLevel", note: "GoHighLevel didn’t say who took this action." };
+}
+
+/** `employeeAttached` only says the file counts for the task. Agents and
+ * administrators write it too, and `origin` records which of them attached it. */
+function attachmentAttribution(origin: string): EvidenceRecord["attribution"] {
+  if (origin === "task_completion") return { kind: "performed", label: "Attached by you", note: "You attached this file to your task. It hasn’t been reviewed here." };
+  if (origin === "agent_evidence") return { kind: "recorded", label: "Attached by an agent", note: "An agent attached this file to your task. It isn’t confirmation from you." };
+  if (origin === "admin_task_evidence") return { kind: "recorded", label: "Attached for you", note: "An administrator attached this file to your task." };
+  return { kind: "recorded", label: "Attached to your task", note: "The record doesn’t say who attached this file." };
 }
 
 function correctionOf(status: string): EvidenceRecord["correction"] {
@@ -236,7 +248,7 @@ function recordFromRow(row: EvidenceRow, timezone?: string): Omit<EvidenceRecord
     typeLabel = "File attached to a task";
     // The type already says what this is, so the title is the task itself.
     title = rawTitle.replace(/\s+—\s+completion evidence$/i, "");
-    attribution = { kind: "performed", label: "Attached by you", note: "You attached this file to your task. It hasn’t been reviewed here." };
+    attribution = attachmentAttribution(text(metrics.origin));
   } else if (source === "agent" || metrics.origin === "agent_progress" || metrics.origin === "agent_evidence") {
     stock = "tasks";
     typeLabel = taskId ? "Task update" : "Update";
