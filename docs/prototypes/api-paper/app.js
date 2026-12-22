@@ -35,13 +35,13 @@ async function copy(text) {
 function snippet() {
   const url = model.base + "/me";
   const example = {
-    organization_id: "example-org",
-    ...(model === models[1] ? { user_id: "example-user", role: "admin" } : {}),
-    person_id: "example-person",
+    organization_id: "00000000-0000-4000-8000-000000000001",
+    ...(model === models[1] ? { user_id: "00000000-0000-4000-8000-000000000002", role: "admin" } : {}),
+    person_id: "00000000-0000-4000-8000-000000000003",
     token: {
-      id: "example-token",
+      id: "00000000-0000-4000-8000-000000000004",
       name: "Reporting",
-      prefix: model.token + "…",
+      prefix: model.token + "ab",
       scopes: ["tasks:read"],
       expires_at: "2030-01-01T00:00:00Z",
     },
