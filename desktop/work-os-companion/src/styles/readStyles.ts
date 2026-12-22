@@ -10,7 +10,7 @@ function readSheet(name: string): string {
 
 /** Ordered base stylesheets (former `styles.css`). */
 export function readBaseStyles(): string {
-  return [readSheet("tokens-base.css"), readSheet("legacy-surfaces.css")].join("\n");
+  return [readSheet("tokens-base.css"), readSheet("notifications.css"), readSheet("legacy-surfaces.css")].join("\n");
 }
 
 /** Ordered workspace stylesheets (former `workspace-redesign.css`). */

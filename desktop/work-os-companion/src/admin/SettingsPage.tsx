@@ -448,7 +448,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
           <div className="admin-confirm-dialog-body">
             <h1 id={confirmTitleId}>Send password reset email?</h1>
             <p className="admin-confirm-dialog-copy">
-              This sends a one-time link to choose a new WrazyOS password. Their current password stays unchanged until they complete the reset.
+              This sends a one-time link to choose a new Wrazy HQ password. Their current password stays unchanged until they complete the reset.
             </p>
             <dl className="admin-confirm-dialog-meta">
               <div>

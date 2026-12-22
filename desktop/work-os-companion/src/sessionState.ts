@@ -5,7 +5,7 @@ import type { DesktopSession } from "./types";
  *
  * They used to disagree: the API layer refused an expired token while the
  * workspace still rendered as signed in, so every request failed with "Connect
- * this device to WrazyOS." and no screen ever said why. A stored expiry the
+ * this device to Wrazy HQ." and no screen ever said why. A stored expiry the
  * server cannot parse is left to the server — only the server can reject a
  * token it no longer accepts. */
 

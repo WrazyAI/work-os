@@ -410,7 +410,7 @@ describe("floating companion integration", () => {
   });
 
   // An expired stored session used to open the workspace while the API layer
-  // refused it, so every request failed with "Connect this device to WrazyOS."
+  // refused it, so every request failed with "Connect this device to Wrazy HQ."
   // and nothing said why. The screens and the API layer share one rule now, and
   // a rejected session signs the device out.
   it("keeps the screens and the API layer on one session rule", () => {

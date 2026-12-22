@@ -15,7 +15,7 @@ async function fetchSession(): Promise<WorkOsSessionInfo> {
 /**
  * The caller's Work OS role, cached for the shell.
  *
- * The WrazyOS sidebar uses it to show the destinations that actually belong to
+ * The Wrazy HQ sidebar uses it to show the destinations that actually belong to
  * the signed-in role; it is disabled off the Work OS routes so the rest of the
  * console never pays for it. `retry: false` keeps a signed-out or unmapped
  * caller from hammering the endpoint.

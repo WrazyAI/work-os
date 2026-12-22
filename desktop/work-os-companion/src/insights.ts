@@ -1,5 +1,6 @@
-import type { DayData, InsightConsistency, InsightDay, InsightsData, InsightUpdateKinds } from "./types";
+import type { DayData, InsightComparison, InsightConsistency, InsightDay, InsightsData, InsightUpdateKinds } from "./types";
 import { isWeekendDate } from "@wrazy/work-os-shared/calendar";
+import { shiftWorkOsDate } from "./dateFormat";
 
 export interface InsightSignal {
   label: string;
@@ -52,7 +53,8 @@ export interface InsightSeriesPoint {
   completionPercent: number | null;
   outcomes: number;
   updates: number;
-  trackedMinutes: number;
+  /** Null when Worktivity recorded nothing for the day. */
+  trackedMinutes: number | null;
   blocked: number;
 }
 
@@ -62,17 +64,33 @@ function shortDateLabel(date: string) {
   return new Intl.DateTimeFormat(undefined, { weekday: "short", day: "numeric", timeZone: "UTC" }).format(parsed);
 }
 
+/** Plan items selected and finished across the given days. Days without a plan
+ * add nothing, so work nobody planned never moves the percentage. */
+export function insightPlanTotals(days: InsightDay[]): { planned: number; completed: number; percent: number | null } {
+  const planned = days.reduce((sum, day) => sum + day.planAdherence.selected, 0);
+  const completed = days.reduce((sum, day) => sum + day.planAdherence.selectedCompleted, 0);
+  return { planned, completed, percent: planned > 0 ? Math.round((completed / planned) * 100) : null };
+}
+
+/** App and site minutes for a day, or null when no Worktivity record arrived.
+ * The server reports 0 minutes for both, so the record count decides. */
+export function insightTrackedMinutes(day: InsightDay): number | null {
+  const minutes = Number(day.trackedMinutes ?? 0) || 0;
+  if (minutes > 0) return minutes;
+  return day.trackedMinutes != null && day.activityContext > 0 ? 0 : null;
+}
+
 export function insightSeries(days: InsightDay[]): InsightSeriesPoint[] {
   return days.filter((day) => !isWeekendDate(day.date)).map((day) => ({
     date: day.date,
     label: shortDateLabel(day.date),
     observedMinutes: Math.round((Number(day.observedSeconds ?? 0) / 60) * 10) / 10,
-    planned: Number(day.planned ?? 0),
-    plannedCompleted: Number(day.plannedCompleted ?? 0),
-    completionPercent: day.planned > 0 ? Math.round((Number(day.plannedCompleted ?? 0) / day.planned) * 100) : null,
+    planned: day.planAdherence.selected,
+    plannedCompleted: day.planAdherence.selectedCompleted,
+    completionPercent: insightPlanTotals([day]).percent,
     outcomes: Number(day.tasksCompleted ?? 0),
     updates: Number(day.updates ?? 0),
-    trackedMinutes: Number(day.trackedMinutes ?? 0),
+    trackedMinutes: insightTrackedMinutes(day),
     blocked: Number(day.updatesByKind?.blocked ?? 0),
   }));
 }
@@ -208,7 +226,7 @@ export function heatmapColumns(cells: HeatmapCell[]): HeatmapColumn[] {
   });
 }
 
-export type FlowKey = "completed" | "progressed" | "deferred" | "carried" | "unplanned";
+export type FlowKey = "completed" | "progressed" | "deferred" | "unplanned";
 
 export interface FlowSlice {
   key: FlowKey;
@@ -218,12 +236,13 @@ export interface FlowSlice {
 
 const FLOW_LABELS: Record<FlowKey, string> = {
   completed: "Tasks completed",
-  progressed: "Progress updates",
-  deferred: "Deferred",
-  carried: "Carried over",
-  unplanned: "Unplanned",
+  progressed: "Progress check-ins",
+  deferred: "Deferred plan items",
+  unplanned: "Added without a due date",
 };
 
+/** Carry-over is left out: it is a snapshot of the same open tasks each day, so
+ * adding it up would count one task many times. */
 export function flowBreakdown(days: InsightDay[]): FlowSlice[] {
   const pick = (key: FlowKey, read: (day: InsightDay) => number) => ({
     key,
@@ -234,7 +253,6 @@ export function flowBreakdown(days: InsightDay[]): FlowSlice[] {
     pick("completed", (day) => Number(day.tasksCompleted ?? 0)),
     pick("progressed", (day) => Number(day.progressed ?? 0)),
     pick("deferred", (day) => Number(day.deferred ?? 0)),
-    pick("carried", (day) => Number(day.carried ?? day.carryOver ?? 0)),
     pick("unplanned", (day) => Number(day.unplanned ?? 0)),
   ];
 }
@@ -295,25 +313,6 @@ export interface DeltaStat {
   goodDirection: boolean | null;
 }
 
-export function periodDeltas(totals: Partial<InsightDay> | null | undefined, previousTotals: Partial<InsightDay> | null | undefined): DeltaStat[] {
-  const raw: Array<{ key: string; label: string; read: (row: Partial<InsightDay>) => number; unit: DeltaStat["unit"]; goodDirection: boolean | null }> = [
-    { key: "tasksCompleted", label: "Tasks completed", read: (row) => Number(row.tasksCompleted ?? 0), unit: "count", goodDirection: true },
-    { key: "plannedCompleted", label: "Commitment rate", read: (row) => Number(row.planned ?? 0) > 0 ? Math.round((Number(row.plannedCompleted ?? 0) / Number(row.planned)) * 100) : 0, unit: "percent", goodDirection: true },
-    { key: "updates", label: "Updates", read: (row) => Number(row.updates ?? 0), unit: "count", goodDirection: true },
-    { key: "outcomesLate", label: "Tasks completed late", read: (row) => Number(row.outcomesLate ?? 0), unit: "count", goodDirection: false },
-    { key: "outputEvidence", label: "Output evidence", read: (row) => Number(row.outputEvidence ?? 0), unit: "count", goodDirection: true },
-    { key: "observedMinutes", label: "Observed time", read: (row) => Math.round(Number(row.observedSeconds ?? 0) / 60), unit: "minutes", goodDirection: null },
-    { key: "trackedMinutes", label: "Tracked context", read: (row) => Number(row.trackedMinutes ?? 0), unit: "minutes", goodDirection: null },
-  ];
-  if (!totals) return [];
-  const previous = previousTotals ?? {};
-  return raw.map(({ key, label, read, unit, goodDirection }) => {
-    const current = read(totals);
-    const before = read(previous);
-    return { key, label, current, previous: before, delta: current - before, unit, goodDirection };
-  });
-}
-
 export interface InsightRangeSummary {
   recordedDays: number;
   averageObservedSeconds: number;
@@ -331,12 +330,8 @@ export function insightRangeSummary(data: InsightsData): InsightRangeSummary {
   const recorded = data.days.filter((day) => Number(day.observedSeconds ?? 0) > 0);
   const latest = data.days.at(-1);
   const previousLatest = data.comparison?.days.at(-1);
-  const commitmentRate = Number(data.totals.planned ?? 0) > 0
-    ? Math.round((Number(data.totals.plannedCompleted ?? 0) / Number(data.totals.planned)) * 100)
-    : null;
-  const previousCommitmentRate = Number(data.comparison?.totals?.planned ?? 0) > 0
-    ? Math.round((Number(data.comparison?.totals?.plannedCompleted ?? 0) / Number(data.comparison?.totals?.planned)) * 100)
-    : null;
+  const commitmentRate = insightPlanTotals(data.days).percent;
+  const previousCommitmentRate = insightPlanTotals(data.comparison?.days ?? []).percent;
   const closingCarryOver = Number(latest?.carried ?? latest?.carryOver ?? 0);
   const previousClosingCarryOver = Number(previousLatest?.carried ?? previousLatest?.carryOver ?? 0);
   return {
@@ -402,19 +397,19 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
       key: "goal",
       label: "Goals written",
       value: `${consistency.daysWithGoal}/${consistency.dayCount}`,
-      detail: "workdays with a written goal",
+      detail: "days with a written goal",
     });
     chips.push({
       key: "update",
-      label: "Updates recorded",
+      label: "Check-ins recorded",
       value: `${consistency.daysWithUpdate}/${consistency.dayCount}`,
-      detail: "workdays with a substantive update",
+      detail: "days with a substantive check-in",
     });
     chips.push({
       key: "completion",
       label: "Days with completed tasks",
       value: `${consistency.daysWithCompletion}/${consistency.dayCount}`,
-      detail: "workdays with at least one completed task",
+      detail: "days with at least one completed task",
     });
     if (consistency.currentStreak > 0) {
       chips.push({
@@ -424,12 +419,13 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
         detail: "consecutive days ending with an update or completed work",
       });
     }
-    if (consistency.commitmentRate !== null) {
+    const planRate = insightPlanTotals(days).percent;
+    if (planRate !== null) {
       chips.push({
         key: "commitments",
-        label: "Commitments completed",
-        value: `${consistency.commitmentRate}%`,
-        detail: "planned commitments completed in this range",
+        label: "Planned tasks completed",
+        value: `${planRate}%`,
+        detail: "planned tasks completed in this range",
       });
     }
     if (consistency.bestDay) {
@@ -444,7 +440,342 @@ export function consistencyChips(consistency: InsightConsistency | null | undefi
   }
   if (days.length) {
     chips.push({ key: "goal", label: "Goals written", value: `${fallbackGoals}/${days.length}`, detail: "days with a written goal" });
-    chips.push({ key: "update", label: "Updates recorded", value: `${fallbackUpdates}/${days.length}`, detail: "days with a substantive update" });
+    chips.push({ key: "update", label: "Check-ins recorded", value: `${fallbackUpdates}/${days.length}`, detail: "days with a substantive check-in" });
   }
   return chips;
+}
+
+/* --------------------------------------------------------------------------
+ * Press Insights presentation model.
+ *
+ * These helpers only reshape the authoritative InsightsData payload. They never
+ * change metric definitions, comparison windows, or plan semantics: a plan is
+ * only "recorded" when the server says planStatus is not "none", and missing
+ * comparison/plan/app data never becomes zero performance.
+ * ------------------------------------------------------------------------ */
+
+export type InsightMetricKey = "tasks" | "session" | "checkins";
+
+export const INSIGHT_METRICS: Array<{ key: InsightMetricKey; label: string }> = [
+  { key: "tasks", label: "Tasks completed" },
+  { key: "session", label: "Session time" },
+  { key: "checkins", label: "Check-ins" },
+];
+
+export type InsightMetricSource = Pick<InsightDay, "tasksCompleted" | "observedSeconds" | "updates">;
+
+export function insightRangeLength(range: InsightsData["range"]): number {
+  return range === "30d" ? 30 : range === "7d" ? 7 : 1;
+}
+
+export function insightRangeLabel(range: InsightsData["range"]): string {
+  return range === "day" ? "this day" : range === "7d" ? "these 7 days" : "these 30 days";
+}
+
+export function insightPreviousPeriodLabel(range: InsightsData["range"]): string {
+  return range === "day" ? "the day before" : `the previous ${insightRangeLength(range)} days`;
+}
+
+function insightDateValue(value: string | null | undefined): Date | null {
+  if (!value || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const [year, month, day] = value.split("-").map(Number);
+  const parsed = new Date(Date.UTC(year, month - 1, day, 12));
+  return parsed.getUTCFullYear() === year && parsed.getUTCMonth() === month - 1 && parsed.getUTCDate() === day ? parsed : null;
+}
+
+function formatInsightDateParts(value: string | null | undefined, options: Intl.DateTimeFormatOptions): string {
+  const date = insightDateValue(value);
+  if (!date) return "—";
+  try {
+    return new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }).format(date);
+  } catch {
+    return "—";
+  }
+}
+
+export function formatInsightDayHeading(date: string | null | undefined): string {
+  return formatInsightDateParts(date, { weekday: "long", month: "long", day: "numeric" });
+}
+
+export function formatInsightMonthDay(date: string | null | undefined): string {
+  return formatInsightDateParts(date, { month: "short", day: "numeric" });
+}
+
+export function formatInsightPeriod(from: string | null | undefined, through: string | null | undefined): string {
+  const start = insightDateValue(from);
+  const end = insightDateValue(through);
+  if (!start || !end) return "—";
+  const startYear = start.getUTCFullYear();
+  const endYear = end.getUTCFullYear();
+  if (from === through) return formatInsightDateParts(from, { month: "short", day: "numeric", year: "numeric" });
+  if (startYear === endYear) {
+    return `${formatInsightDateParts(from, { month: "short", day: "numeric" })} – ${formatInsightDateParts(through, { month: "short", day: "numeric" })}, ${endYear}`;
+  }
+  return `${formatInsightDateParts(from, { month: "short", day: "numeric", year: "numeric" })} – ${formatInsightDateParts(through, { month: "short", day: "numeric", year: "numeric" })}`;
+}
+
+/** Moves the period end by one complete range. Forward navigation stops
+ * instead of clamping into a partial future window. */
+export function shiftInsightPeriod(
+  range: InsightsData["range"],
+  through: string,
+  direction: -1 | 1,
+  maxDate?: string | null,
+): string | null {
+  if (!insightDateValue(through)) return null;
+  const next = shiftWorkOsDate(through, direction * insightRangeLength(range));
+  if (!next) return null;
+  if (direction > 0 && maxDate && insightDateValue(maxDate) && next > maxDate) return null;
+  return next;
+}
+
+export function insightMetricValue(row: InsightMetricSource, metric: InsightMetricKey): number {
+  const value = metric === "tasks" ? row.tasksCompleted : metric === "session" ? row.observedSeconds : row.updates;
+  return Math.max(0, Number(value ?? 0) || 0);
+}
+
+/** Press durations always read in hours and minutes with two-digit minutes
+ * ("3h 17m", "0h 00m"), matching the printed record. */
+export function formatInsightDuration(seconds: number): string {
+  const totalMinutes = Math.max(0, Math.round((Number(seconds) || 0) / 60));
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  return `${hours}h ${String(minutes).padStart(2, "0")}m`;
+}
+
+export function formatInsightMetricValue(value: number, metric: InsightMetricKey): string {
+  if (metric === "session") return formatInsightDuration(value);
+  return String(Math.max(0, Math.round(Number(value) || 0)));
+}
+
+export function formatInsightMetricComparison(
+  metric: InsightMetricKey,
+  current: number,
+  previous: number,
+  range: InsightsData["range"],
+  hasComparison: boolean,
+): string {
+  if (!hasComparison) return "No earlier period available to compare";
+  const comparedWith = insightPreviousPeriodLabel(range);
+  const delta = current - previous;
+  if (delta === 0) return `Same as ${comparedWith}`;
+  if (previous <= 0 && delta > 0) return `Up from 0 compared with ${comparedWith}`;
+  const magnitude = metric === "session" ? formatInsightDuration(Math.abs(delta)) : String(Math.abs(delta));
+  const direction = metric === "session" ? (delta > 0 ? "more" : "less") : (delta > 0 ? "more" : "fewer");
+  return `${magnitude} ${direction} than ${comparedWith}`;
+}
+
+export interface DailyPlanProgress {
+  /** "none" = no recorded plan; "empty" = a recorded plan with no planned
+   * tasks; "recorded" = a recorded plan with a positive denominator. */
+  state: "none" | "empty" | "recorded";
+  planStatus: InsightDay["planStatus"];
+  planned: number;
+  completed: number;
+  percent: number | null;
+  /** The server's count of completed tasks no plan item covers. Null when no
+   * plan was recorded or the server does not report it; never derived here. */
+  outsidePlan: number | null;
+}
+
+export function planStatusLabel(status: InsightDay["planStatus"] | null | undefined): string {
+  switch (status) {
+    case "draft": return "Draft plan";
+    case "confirmed": return "Confirmed plan";
+    case "closed": return "Closed plan";
+    default: return "No plan recorded";
+  }
+}
+
+export function dailyPlanProgress(day: InsightDay): DailyPlanProgress {
+  const planStatus = day.planStatus ?? "none";
+  if (planStatus === "none") return { state: "none", planStatus, planned: 0, completed: 0, percent: null, outsidePlan: null };
+  const { planned, completed, percent } = insightPlanTotals([day]);
+  return { state: percent === null ? "empty" : "recorded", planStatus, planned, completed, percent, outsidePlan: day.completedOutsidePlan ?? null };
+}
+
+export function comparablePeriod(data: InsightsData): InsightComparison | null {
+  const before = data.comparison;
+  const length = insightRangeLength(data.range);
+  return before?.range === data.range && before.days?.length === length && data.days.length === length ? before : null;
+}
+
+export interface InsightComparisonRow {
+  key: string;
+  label: string;
+  kind: "count" | "duration" | "ratio" | "percent";
+  currentDisplay: string;
+  previousDisplay: string;
+  currentDetail?: string;
+  previousDetail?: string;
+  deltaDisplay: string | null;
+  comparable: boolean;
+  /** Bar geometry value: raw count, seconds, or 0–100 percentage. */
+  barCurrent: number | null;
+  barPrevious: number | null;
+  note?: string;
+}
+
+function comparisonCountDelta(current: number, previous: number): string {
+  if (current === previous) return "No change";
+  if (previous <= 0 && current > 0) return "Up from 0";
+  return `${Math.abs(current - previous)} ${current > previous ? "more" : "fewer"}`;
+}
+
+function comparisonDurationDelta(currentSeconds: number, previousSeconds: number): string {
+  if (currentSeconds === previousSeconds) return "No change";
+  if (previousSeconds <= 0 && currentSeconds > 0) return "Up from 0";
+  return `${formatInsightDuration(Math.abs(currentSeconds - previousSeconds))} ${currentSeconds > previousSeconds ? "more" : "less"}`;
+}
+
+function comparisonPointsDelta(currentPercent: number, previousPercent: number): string {
+  const delta = currentPercent - previousPercent;
+  if (delta === 0) return "No change";
+  const points = Math.abs(delta);
+  return `${points} percentage point${points === 1 ? "" : "s"} ${delta > 0 ? "higher" : "lower"}`;
+}
+
+export function insightComparisonRows(data: InsightsData): InsightComparisonRow[] {
+  const comparison = comparablePeriod(data);
+  const previousTotals = comparison?.totals ?? null;
+  const previousDays = comparison?.days ?? null;
+  const comparable = Boolean(comparison);
+  const latest = data.days.at(-1);
+  const previousLatest = previousDays?.at(-1);
+  const { planned: currentPlanned, completed: currentPlannedCompleted, percent: currentPlanPercent } = insightPlanTotals(data.days);
+  const { planned: previousPlanned, completed: previousPlannedCompleted, percent: previousPlanPercent } = insightPlanTotals(previousDays ?? []);
+  const currentTiming = onTimeRate(data.days);
+  const previousTiming = previousDays ? onTimeRate(previousDays) : null;
+  const currentDaysRecorded = data.days.filter((day) => Number(day.observedSeconds ?? 0) > 0).length;
+  const previousDaysRecorded = previousDays?.filter((day) => Number(day.observedSeconds ?? 0) > 0).length ?? 0;
+  const currentDaysWithCheckIn = data.days.filter((day) => Number(day.updates ?? 0) > 0).length;
+  const previousDaysWithCheckIn = previousDays?.filter((day) => Number(day.updates ?? 0) > 0).length ?? 0;
+  const currentCarryOver = Number(latest?.carried ?? latest?.carryOver ?? 0);
+  const previousCarryOver = Number(previousLatest?.carried ?? previousLatest?.carryOver ?? 0);
+  const currentOverdue = Number(latest?.overdue ?? 0);
+  const previousOverdue = Number(previousLatest?.overdue ?? 0);
+  const currentBlockers = data.days.reduce((sum, day) => sum + Number(day.updatesByKind?.blocked ?? 0), 0);
+  const previousBlockers = previousDays?.reduce((sum, day) => sum + Number(day.updatesByKind?.blocked ?? 0), 0) ?? 0;
+  const currentTrackedSeconds = Number(data.totals.trackedMinutes ?? 0) * 60;
+  const previousTrackedSeconds = Number(previousTotals?.trackedMinutes ?? 0) * 60;
+  const currentAppTime = insightAppTime(data.days);
+  const previousAppTime = previousDays ? insightAppTime(previousDays) : null;
+  const currentHasAppTime = currentAppTime.daysTracked > 0;
+  const previousHasAppTime = Boolean(previousAppTime && previousAppTime.daysTracked > 0);
+
+  const countRow = (key: string, label: string, current: number, previous: number | null, note?: string): InsightComparisonRow => ({
+    key,
+    label,
+    kind: "count",
+    currentDisplay: String(Math.max(0, Math.round(current))),
+    previousDisplay: comparable && previous !== null ? String(Math.max(0, Math.round(previous))) : "—",
+    deltaDisplay: comparable && previous !== null ? comparisonCountDelta(current, previous) : null,
+    comparable,
+    barCurrent: Math.max(0, current),
+    barPrevious: comparable && previous !== null ? Math.max(0, previous) : null,
+    ...(note ? { note } : {}),
+  });
+
+  return [
+    countRow("tasksCompleted", "Tasks completed", Number(data.totals.tasksCompleted ?? 0), comparable ? Number(previousTotals?.tasksCompleted ?? 0) : null),
+    {
+      key: "observedSeconds",
+      label: "Session time",
+      kind: "duration",
+      currentDisplay: formatInsightDuration(Number(data.totals.observedSeconds ?? 0)),
+      previousDisplay: comparable ? formatInsightDuration(Number(previousTotals?.observedSeconds ?? 0)) : "—",
+      deltaDisplay: comparable ? comparisonDurationDelta(Number(data.totals.observedSeconds ?? 0), Number(previousTotals?.observedSeconds ?? 0)) : null,
+      comparable,
+      barCurrent: Math.max(0, Number(data.totals.observedSeconds ?? 0)),
+      barPrevious: comparable ? Math.max(0, Number(previousTotals?.observedSeconds ?? 0)) : null,
+      note: "Recorded session time after breaks; separate from app and site time.",
+    },
+    countRow("updates", "Check-ins", Number(data.totals.updates ?? 0), comparable ? Number(previousTotals?.updates ?? 0) : null, "Substantive check-ins recorded in this period."),
+    {
+      key: "planCompletion",
+      label: "Plan completion",
+      kind: "ratio",
+      currentDisplay: currentPlanPercent === null ? "No planned tasks" : `${currentPlannedCompleted} of ${currentPlanned} (${currentPlanPercent}%)`,
+      previousDisplay: !comparable ? "—" : previousPlanPercent === null ? "No planned tasks" : `${previousPlannedCompleted} of ${previousPlanned} (${previousPlanPercent}%)`,
+      currentDetail: currentPlanPercent === null ? "No planned tasks recorded" : `${currentPlannedCompleted} of ${currentPlanned} planned tasks`,
+      previousDetail: comparable && previousPlanPercent !== null ? `${previousPlannedCompleted} of ${previousPlanned} planned tasks` : undefined,
+      deltaDisplay: comparable && currentPlanPercent !== null && previousPlanPercent !== null
+        ? comparisonPointsDelta(currentPlanPercent, previousPlanPercent)
+        : null,
+      comparable,
+      barCurrent: currentPlanPercent,
+      barPrevious: comparable ? previousPlanPercent : null,
+      note: "Period-wide planned tasks completed; the daily seal follows the selected day.",
+    },
+    {
+      key: "onTime",
+      label: "On-time completion",
+      kind: "percent",
+      currentDisplay: currentTiming.percent === null ? "No dated completions" : `${currentTiming.percent}% (${currentTiming.onTime} of ${currentTiming.total})`,
+      previousDisplay: !comparable ? "—" : previousTiming?.percent === null || !previousTiming ? "No dated completions" : `${previousTiming.percent}% (${previousTiming.onTime} of ${previousTiming.total})`,
+      currentDetail: currentTiming.total > 0 ? `${currentTiming.onTime} on time · ${currentTiming.late} late` : undefined,
+      previousDetail: comparable && previousTiming && previousTiming.total > 0 ? `${previousTiming.onTime} on time · ${previousTiming.late} late` : undefined,
+      deltaDisplay: comparable && currentTiming.percent !== null && previousTiming?.percent !== null && previousTiming?.percent !== undefined
+        ? comparisonPointsDelta(currentTiming.percent, previousTiming.percent)
+        : null,
+      comparable,
+      barCurrent: currentTiming.percent,
+      barPrevious: comparable ? previousTiming?.percent ?? null : null,
+      note: "Only completed tasks with a due date; undated work is never classified either way.",
+    },
+    countRow("daysRecorded", "Days with recorded work", currentDaysRecorded, comparable ? previousDaysRecorded : null, `Of ${data.days.length} day${data.days.length === 1 ? "" : "s"} in the period with recorded session time.`),
+    countRow("daysWithCheckIn", "Days with a check-in", currentDaysWithCheckIn, comparable ? previousDaysWithCheckIn : null, `Of ${data.days.length} day${data.days.length === 1 ? "" : "s"} with at least one substantive check-in.`),
+    countRow("closingCarryOver", "Carry-over at close", currentCarryOver, comparable ? previousCarryOver : null, "Closing snapshot; not summed across days."),
+    countRow("closingOverdue", "Overdue at close", currentOverdue, comparable ? previousOverdue : null, "Closing snapshot; not summed across days."),
+    countRow("outputEvidence", "Evidence records", Number(data.totals.outputEvidence ?? 0), comparable ? Number(previousTotals?.outputEvidence ?? 0) : null, "Evidence rows from connected sources and uploads; excludes app and site time."),
+    {
+      key: "trackedMinutes",
+      label: "App & site time",
+      kind: "duration",
+      currentDisplay: currentHasAppTime ? formatInsightDuration(currentTrackedSeconds) : "No app data",
+      previousDisplay: !comparable ? "—" : previousHasAppTime ? formatInsightDuration(previousTrackedSeconds) : "No app data",
+      deltaDisplay: comparable && currentHasAppTime && previousHasAppTime
+        ? comparisonDurationDelta(currentTrackedSeconds, previousTrackedSeconds)
+        : null,
+      comparable,
+      barCurrent: currentHasAppTime ? currentTrackedSeconds : null,
+      barPrevious: comparable && previousHasAppTime ? previousTrackedSeconds : null,
+      note: "Worktivity app and site time; context only, never session time or completion. Missing app data is not treated as zero activity.",
+    },
+    countRow("blockersReported", "Blockers reported", currentBlockers, comparable ? previousBlockers : null, "Reports in check-ins, not confirmed unresolved blockers."),
+  ];
+}
+
+export interface InsightAppTimeSummary {
+  trackedMinutes: number;
+  apps: Array<{ name: string; minutes: number }>;
+  daysTracked: number;
+}
+
+/** Aggregates the stored daily Worktivity summaries. Daily topApps lists are
+ * already bounded by the server; missing trackedMinutes is not zero activity. */
+export function insightAppTime(days: InsightDay[]): InsightAppTimeSummary {
+  const byApp = new Map<string, number>();
+  let trackedMinutes = 0;
+  let daysTracked = 0;
+  for (const day of days) {
+    const minutes = insightTrackedMinutes(day) ?? 0;
+    if (minutes > 0) {
+      trackedMinutes += minutes;
+      daysTracked += 1;
+    }
+    for (const app of day.topApps ?? []) {
+      const name = typeof app?.name === "string" ? app.name.trim() : "";
+      const appMinutes = Number(app?.minutes ?? 0);
+      if (!name || !Number.isFinite(appMinutes) || appMinutes <= 0) continue;
+      byApp.set(name, (byApp.get(name) ?? 0) + appMinutes);
+    }
+  }
+  return {
+    trackedMinutes: Math.round(trackedMinutes),
+    daysTracked,
+    apps: [...byApp.entries()]
+      .map(([name, minutes]) => ({ name, minutes: Math.round(minutes) }))
+      .sort((left, right) => right.minutes - left.minutes || left.name.localeCompare(right.name)),
+  };
 }

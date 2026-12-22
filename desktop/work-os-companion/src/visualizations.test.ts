@@ -24,10 +24,10 @@ const styles = readBaseStyles();
 const workspaceStyles = readWorkspaceStyles();
 const dashboardStyles = readDashboardStyles();
 const dashboardSurface = readText(resolve(root, "src/DashboardSurface.tsx"));
-const insightRecords = readText(resolve(root, "src/InsightRecords.tsx"));
 const insightChartStyles = readText(resolve(root, "src/insight-charts.css"));
 const insightCharts = readText(resolve(root, "src/InsightCharts.tsx"));
 const insightDashboardStyles = readText(resolve(root, "src/insight-dashboard.css"));
+const insightPressStyles = readText(resolve(root, "src/insight-press.css"));
 const adminWorkspace = readText(resolve(root, "src/admin/AdminWorkspace.tsx"));
 const adminData = readText(resolve(root, "src/admin/data.ts"));
 const adminShellSource = readText(resolve(root, "src/adminShell.ts"));
@@ -62,7 +62,7 @@ describe("operational visualizations", () => {
     expect(app).toContain("Worktivity owns clock actions; the Windows Companion waits for provider confirmation.");
     expect(app).toContain("Worktivity attendance");
     expect(workspaceStyles).toContain(".pulse-provider-popover.active");
-    expect(insightsView).toContain("Observed time and planned commitments · separate scales");
+    expect(insightsView).toContain("Observed session time and plan completion · weekdays only, separate scales");
     expect(insightChartStyles).toContain("Every series keeps its own scale");
     expect(app).toContain("Observed active time");
     expect(app).toContain("Clocked in");
@@ -417,7 +417,7 @@ describe("operational visualizations", () => {
     expect(styles).toContain("html.modal-open");
     expect(styles).toContain("z-index: 1100;");
     expect(styles).toContain(".notification-flyouts::-webkit-scrollbar");
-    expect(styles).toContain(".notification-flyout.persistent");
+    expect(styles).toContain(".notification-list");
     expect(styles).toContain("box-shadow: none;");
     expect(app).toContain('event.key === "Escape"');
     expect(app).toContain('event.key !== "Tab"');
@@ -767,7 +767,7 @@ describe("operational visualizations", () => {
     expect(insightCharts).toContain("BarBreakdown");
     expect(insightsView).toContain("ActivityDonut");
     expect(insightsView).toContain("TrackedBars");
-    expect(insightRecords).toContain("ScrollFadeRegion");
+    expect(insightsView).toContain("ScrollFadeRegion");
     expect(insightCharts).toContain('role="img"');
     expect(insightCharts).toContain("aria-label");
     expect(insightCharts).toContain("No completed tasks with due dates");
@@ -803,9 +803,8 @@ describe("operational visualizations", () => {
     expect(insightCharts).toContain("trendAxis");
     expect(insightCharts).toContain("heatmapColumns");
     expect(insightCharts).toContain("sharePercent");
-    expect(insightRecords).toContain("maxHeight={360}");
-    expect(insightRecords).toContain("maxHeight={320}");
-    expect(insightsView).toContain('className="insight-activity-inline"');
+    expect(insightsView).toContain("maxHeight={240}");
+    expect(insightsView).toContain('className="ip-evidence-activity"');
     expect(readFileSync(resolve(root, "src/ScrollFadeRegion.tsx"), "utf8")).toContain('role="region"');
   });
 
@@ -894,16 +893,22 @@ describe("operational visualizations", () => {
     expect(handler).toContain('setView("settings")');
   });
 
-  it("uses an editorial Insights hierarchy with progressive disclosure", () => {
-    expect(insightsView).toContain('className="insight-kpi-strip"');
+  it("uses the Press Insights hierarchy with progressive disclosure", () => {
+    expect(insightsView).toContain('className="ip-ticket"');
+    expect(insightsView).toContain('className="ip-plan"');
     expect(insightsView).toContain("<PlanReliability rows={reliabilityRows} />");
     expect(insightsView).toContain("<FlowStages slices={flow}");
-    expect(insightsView.indexOf("<OutcomeReview ")).toBeGreaterThan(0);
-    expect(insightsView.indexOf("<OutcomeReview ")).toBeLessThan(insightsView.indexOf("<KpiCard "));
-    expect(insightsView).toContain("Closing carry-over");
-    expect(insightsView).toContain('className="panel insight-detail-disclosure"');
-    expect(insightsView).toContain('range === "30d" ? <div className="split-chart"><HeatmapGrid');
-    expect(insightsView).toContain("comparisonAvailable");
+    expect(insightsView).toContain("Carry-over at close");
+    expect(insightsView).toContain('className="ip-record"');
+    expect(insightsView).toContain('<details className="ip-fold">');
+    expect(insightsView).toContain("comparablePeriod(data)");
+    expect(insightsView).toContain("HeatmapGrid");
+    expect(insightPressStyles).toContain(".ip-ticket");
+    expect(insightPressStyles).toContain(".ip-seal");
+    expect(insightPressStyles).toContain(".ip-modal-scroll");
+    expect(insightPressStyles).toContain("scrollbar-gutter: stable both-edges");
+    expect(insightPressStyles).toContain("prefers-reduced-motion: reduce");
+    expect(insightPressStyles).toContain("@media (max-width: 380px)");
     expect(insightDashboardStyles).toContain(".insight-kpi-strip");
     expect(insightDashboardStyles).toContain(".ratio-track");
     expect(insightDashboardStyles).toContain(".flow-stage-plot");

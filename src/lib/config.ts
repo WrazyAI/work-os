@@ -23,7 +23,7 @@ export interface AgenticConfig {
   codex: string | null;
   opencode: string | null;
 
-  // Obsidian vault root (where WrazyOS writes goals, journal, memories)
+  // Obsidian vault root (where Wrazy HQ writes goals, journal, memories)
   vaultRoot: string | null;
 
   // Per-agent log directories (for the Activity Stream tile)

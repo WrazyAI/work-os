@@ -275,6 +275,8 @@ export function EodStructuredComposer({
   }, [confirmOpen]);
 
   const adoptStructured = useCallback(() => {
+    // A retry key belongs to the report it first sent, not a different draft.
+    if (draftFingerprint(structured) !== draftFingerprint(latest.current)) submissionKey.current = null;
     setCompleted((local) => adoptLines(local, structured.completed));
     setInProgress((local) => adoptLines(local, structured.inProgress));
     setNext((local) => adoptLines(local, structured.next));

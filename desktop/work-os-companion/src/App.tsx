@@ -1,5 +1,6 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { useUpNext } from "./useUpNext";
+import type { InsightMetricKey } from "./insights";
 import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
@@ -180,6 +181,8 @@ import {
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
 import { useTaskCacheMutations } from "./app/hooks/useTaskCacheMutations";
 import { useUpdaterFlow } from "./app/hooks/useUpdaterFlow";
+import { UpdateStrip } from "./UpdateStrip";
+import { updateFixtureFor } from "./updateNoticeFixture";
 import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
@@ -230,6 +233,7 @@ const ADMIN_SHELL_OTTO: AdminShellOttoState | null = ADMIN_SHELL_BOOT
 const ADMIN_SHELL_SETTINGS: AdminShellSettingsState | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsStateFor(window.location.search, import.meta.env.DEV)
   : null;
+const UPDATE_FIXTURE = typeof window === "undefined" ? null : updateFixtureFor(window.location.search, import.meta.env.DEV);
 const ADMIN_SHELL_SETTINGS_ACCOUNT: string | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsAccountFor(window.location.search, import.meta.env.DEV)
   : null;
@@ -449,6 +453,11 @@ export default function App() {
   }, [taskSearch]);
   const [carryOverOpen, setCarryOverOpen] = useState(false);
   const [insightRange, setInsightRange] = useState<"day" | "7d" | "30d">("7d");
+  const [insightThrough, setInsightThrough] = useState("");
+  // A ref, not state: restoring the open metric and day on return to Insights
+  // must not re-render the whole shell on every day step.
+  const insightView = useRef<{ metric: InsightMetricKey; date: string }>({ metric: "tasks", date: "" });
+  const rememberInsightView = useCallback((next: { metric: InsightMetricKey; date: string }) => { insightView.current = next; }, []);
   const [insights, setInsights] = useState<InsightsData | null>(null);
   const [insightsLoading, setInsightsLoading] = useState(false);
   const [report, setReport] = useState("");
@@ -485,9 +494,14 @@ export default function App() {
     onSaved: (value) => { soundFeedbackUiRef.current.notifications.success(value ? "Sound feedback is on." : "Sound feedback is off.", "Sound setting saved"); },
     onFailed: () => { soundFeedbackUiRef.current.showError("Sound feedback could not be saved.", "Sound feedback could not be saved.", "Setting not saved"); },
   }), [soundFeedback]);
+  /** The unsaved-profile guard is built further down, so this reaches it by ref. */
+  const requestInstallRef = useRef<(version: string | undefined) => void>(() => undefined);
   const {
     updateFlow,
     updateRowSummary,
+    updateNotice,
+    snoozeUpdate,
+    reopenUpdateNotice,
     autoCheckUpdates,
     setAutoCheckUpdates,
     updateChannel,
@@ -502,7 +516,11 @@ export default function App() {
     installDownloadedUpdate,
     checkForUpdates,
     toggleAutoCheckUpdates,
-  } = useUpdaterFlow({ session, apiBase, notifications, showError });
+  } = useUpdaterFlow({
+    session, apiBase, notifications, showError, fixture: UPDATE_FIXTURE,
+    onDeferredInstall: (version) => requestInstallRef.current(version),
+  });
+  const [updateNoticeReopened, setUpdateNoticeReopened] = useState(0);
   const [vaultGate, setVaultGate] = useState<VaultGateState>({ status: "pending" });
   const vaultAttemptRef = useRef<VaultAttempt | null>(null);
   /** The query cache hydrates only after the gate has opened the vault. */
@@ -647,6 +665,9 @@ export default function App() {
     profileLeaveTokenRef.current += 1;
     setProfileLeaveRequest({ token: profileLeaveTokenRef.current, run });
   }, [profileDirty]);
+  const requestInstall = (version: string | undefined) => requestProfileLeave(() => void installDownloadedUpdate(version));
+  requestInstallRef.current = requestInstall;
+  const installUpdate = () => requestInstall(updateNotice?.version);
   const resolveProfileLeave = useCallback((decision: "stay" | "discard" | "saved") => {
     const pending = profileLeaveRequest;
     setProfileLeaveRequest(null);
@@ -830,6 +851,14 @@ export default function App() {
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const employeeWorkspaceBranch = landing === "workspace";
+  // Paper Trail Tasks applies only while the employee Tasks workspace is on
+  // screen, so portalled task dialogs, menus and date pickers inherit it while
+  // every other page and the administration shell stay untouched.
+  useEffect(() => {
+    const active = employeeWorkspaceBranch && view === "tasks";
+    document.body.classList.toggle("paper-tasks-open", active);
+    return () => { document.body.classList.remove("paper-tasks-open"); };
+  }, [employeeWorkspaceBranch, view]);
   /* Windows and macOS both draw the Work OS caption bar; the dev flag keeps
      the real shell reviewable in a browser without giving the web app a fake
      title bar. */
@@ -2439,7 +2468,8 @@ export default function App() {
     enabled: personalNotificationReadsEnabled && !employeePageEnabled,
     date: sharedStatusQuery.data?.shiftDate ?? dayMonitor.sharedDay?.shiftDate,
   });
-  const insightsQuery = useInsightsQuery({ enabled: employeePageEnabled && !debugScenario.enabled && view === "insights", range: insightRange, through: day?.shiftDate ?? "" });
+  const insightThroughValue = insightThrough || day?.shiftDate || "";
+  const insightsQuery = useInsightsQuery({ enabled: employeePageEnabled && !debugScenario.enabled && view === "insights", range: insightRange, through: insightThroughValue });
   // The dashboard's margin rail reads the same seven-day record the web Today
   // page uses. It is a secondary instrument: a failed read leaves the command
   // center intact and the rail simply reports that the record is unavailable.
@@ -2836,7 +2866,7 @@ export default function App() {
           return;
         case "insights":
           if (debugScenario.enabled) {
-            if (visibleDay) setInsights(insightsFixture(visibleDay, insightRange));
+            if (visibleDay) setInsights(insightsFixture(visibleDay, insightRange, insightThroughValue));
           } else {
             await Promise.allSettled([insightsQuery.refetch()]);
           }
@@ -2848,7 +2878,7 @@ export default function App() {
     } finally {
       setRefreshing(false);
     }
-  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, eodReportsQuery, historicalQuery, historyQuery, insightRange, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
+  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, eodReportsQuery, historicalQuery, historyQuery, insightRange, insightThroughValue, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
 
   // Boot: open this device's vault, apply what it holds, then keep listening
   // for desktop sign-in.
@@ -4009,10 +4039,11 @@ export default function App() {
   // Only the record for the selected range and shift day may render: switching
   // tabs shows the skeleton instead of the previous range's data.
   const activeInsights = useMemo(() => {
+    if ((syncBypass || debugScenario.enabled) && visibleDay) return insightsFixture(visibleDay, insightRange, insightThroughValue);
     if (!insights) return null;
-    const through = visibleDay?.shiftDate ?? "";
+    const through = insightThroughValue;
     return insights.range === insightRange && (!through || insights.through === through) ? insights : null;
-  }, [insights, insightRange, visibleDay?.shiftDate]);
+  }, [debugScenario.enabled, insightRange, insightThroughValue, insights, syncBypass, visibleDay]);
   const activeInsightsLoading = insightsLoading || (insightsQuery.isFetching && !activeInsights);
 
   // The workspace shows skeletons until the data for the active view exists;
@@ -4027,10 +4058,10 @@ export default function App() {
     // Scenario/offline insights are computed on-device; live insights come
     // from the cached query above.
     if ((syncBypassRef.current || debugRef.current.enabled) && view === "insights" && visibleDay) {
-      setInsights(insightsFixture(visibleDay, insightRange));
+      setInsights(insightsFixture(visibleDay, insightRange, insightThroughValue));
       setInsightsLoading(false);
     }
-  }, [view, insightRange, visibleDay]);
+  }, [view, insightRange, insightThroughValue, visibleDay]);
 
   useEffect(() => {
     if (!visibleDay || syncBypassRef.current || queuedInterpretationId) return;
@@ -5220,7 +5251,7 @@ export default function App() {
       notifications.info(
         reused
           ? "Finish approving this device in your browser. I’ll be here when you’re back."
-          : "Sign in to WrazyOS if asked, then authorize this device.",
+          : "Sign in to Wrazy HQ if asked, then authorize this device.",
         "Browser opened",
       );
     } catch (value) {
@@ -5944,7 +5975,7 @@ export default function App() {
       installedVersion: installedVersionRaw,
       onCheckForUpdates: () => void checkForUpdates(),
       onDownloadUpdate: () => void beginUpdateDownload(),
-      onInstallUpdate: () => void installDownloadedUpdate(),
+      onInstallUpdate: installUpdate,
       onOpenWhatsNew: surface === "admin" ? openChangelogFromAdmin : (version: string) => setWhatsNew({ version }),
       pageGuideAutoOpen,
       onPageGuideAutoOpen: setPageGuideAutoOpen,
@@ -6008,6 +6039,13 @@ export default function App() {
     void invoke("quit_app").catch((value) => showError(value, "Work OS could not quit.", "Quit failed"));
   };
 
+  const updateStrip = <UpdateStrip
+    notice={updateNotice}
+    reopened={updateNoticeReopened}
+    onInstall={installUpdate}
+    onDownload={() => void beginUpdateDownload()}
+    onLater={snoozeUpdate}
+  />;
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
     ? <div className="window-chrome-frame">
       <AppMenuBar
@@ -6018,11 +6056,16 @@ export default function App() {
         onQuit={() => requestProfileLeave(quitApp)}
         variant={macChrome ? "mac" : "windows"}
         nightly={updateChannel === "nightly"}
+        updateTab={updateNotice?.kind === "tab" ? {
+          label: updateNotice.label,
+          onOpen: () => { reopenUpdateNotice(); setUpdateNoticeReopened((count) => count + 1); },
+        } : null}
       />
       <NativeAppMenu groups={groups} />
+      {updateStrip}
       <div className="window-chrome-content">{content}</div>
     </div>
-    : content;
+    : <>{updateStrip}{content}</>;
 
   if (landing === "vault_failed") {
     // The seam decides the surface; the gate's own state carries the failure.
@@ -6225,7 +6268,7 @@ export default function App() {
     setAiUnavailable(null);
     setComposerThinking(null);
   };
-  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "review" ? " paper-eod" : ""}`}>
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}${view === "insights" ? " press-insights" : ""}${view === "review" ? " paper-eod" : ""}`}>
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
@@ -6555,7 +6598,7 @@ export default function App() {
         onHideLanding={() => setEodLanding(false)}
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}
-      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights key={`${insightRange}:${visibleDay?.shiftDate ?? ""}`} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} /></Suspense>}
+      {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights initialMetric={insightView.current.metric} initialDate={insightView.current.date} onViewChange={rememberInsightView} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} through={insightThroughValue} currentDate={visibleDay?.shiftDate ?? ""} onThrough={(date) => setInsightThrough(date === (visibleDay?.shiftDate ?? "") ? "" : date)} onRetry={() => void insightsQuery.refetch()} refreshing={insightsQuery.isFetching && !!activeInsights} /></Suspense>}
       {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView visibleDay={visibleDay} /></Suspense>}
        {view === "settings" && (
         <main className="page settings-page settings-workspace-page">

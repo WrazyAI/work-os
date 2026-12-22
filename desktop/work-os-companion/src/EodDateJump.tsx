@@ -221,9 +221,10 @@ export function EodDateJump({
     else if (event.key === "Home") next = shiftIso(current, -mondayFirst(parts.year, parts.month, parts.day));
     else if (event.key === "End") next = shiftIso(current, 6 - mondayFirst(parts.year, parts.month, parts.day));
     else if (event.key === "Enter" || event.key === " ") {
-      if (event.target instanceof HTMLButtonElement && !event.target.disabled) {
+      // The month and Today buttons keep their own Enter and Space behaviour.
+      if (targetDate && allowed(targetDate)) {
         event.preventDefault();
-        onChange(current);
+        onChange(targetDate);
         close();
       }
       return;

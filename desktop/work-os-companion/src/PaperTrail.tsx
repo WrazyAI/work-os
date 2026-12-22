@@ -108,7 +108,7 @@ export function PaperTrail({
         <Deck />
       </div>
       <div className="trail-signature">
-        <h1>WrazyOS</h1>
+        <h1>Wrazy HQ</h1>
         <div className="trail-dots" aria-hidden="true">
           <i />
           <i />
