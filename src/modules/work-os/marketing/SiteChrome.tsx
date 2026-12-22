@@ -40,7 +40,7 @@ export function SiteHeader({
             </nav>
             <div className={styles.daylightActions}>
               <LandingMotionControl className={styles.motionControl} />
-              <a className={styles.workspace} href="/work-os/workspace">
+              <a className={styles.workspace} href={WORK_OS_SITE.workspace}>
                 Open workspace <span aria-hidden="true">↗</span>
               </a>
             </div>
@@ -52,10 +52,10 @@ export function SiteHeader({
                 {item.label}
               </Link>
             ))}
-            <a className={styles.workspace} href="/work-os/workspace">
+            <a className={styles.workspace} href={WORK_OS_SITE.workspace}>
               Open workspace <span aria-hidden="true">↗</span>
             </a>
-            <Link className={styles.back} href={WORK_OS_SITE.wrazyhq.href}>Wrazy HQ ↗</Link>
+            <a className={styles.back} href={WORK_OS_SITE.wrazyhq.href}>Wrazy HQ ↗</a>
           </nav>
         )}
       </header>
@@ -81,19 +81,19 @@ export function SiteFooter({ tone = "light" }: { tone?: ChromeTone } = {}) {
               <a href="#top">A day with Otto</a>
               <a href="#start-with-a-plan">Start with a plan</a>
               <a href="#inside-work-os">Inside Work OS</a>
-              <Link href="/work-os/downloads">Downloads</Link>
+              <Link href={WORK_OS_SITE.downloads}>Downloads</Link>
             </div>
             <div>
               <span>Learn</span>
-              <Link href="/work-os/tutorials">Tutorials</Link>
-              <Link href="/work-os/tutorials/getting-set-up">Getting set up</Link>
-              <Link href="/work-os/downloads">Install help</Link>
-              <a href="/work-os/workspace">Open workspace ↗</a>
+              <Link href={WORK_OS_SITE.tutorials}>Tutorials</Link>
+              <Link href="/tutorials/getting-set-up">Getting set up</Link>
+              <Link href={WORK_OS_SITE.downloads}>Install help</Link>
+              <a href={WORK_OS_SITE.workspace}>Open workspace ↗</a>
             </div>
             <div>
               <span>Wrazy</span>
-              <a href="/privacy">Privacy</a>
-              <a href="/terms">Terms</a>
+              <a href={WORK_OS_SITE.privacy}>Privacy</a>
+              <a href={WORK_OS_SITE.terms}>Terms</a>
               <a href={WORK_OS_SITE.wrazyhq.href}>Wrazy HQ ↗</a>
               <a href="mailto:info@wrazyhq.com">Support</a>
             </div>
@@ -110,10 +110,10 @@ export function SiteFooter({ tone = "light" }: { tone?: ChromeTone } = {}) {
     <footer className={`${styles.footer} ${tone === "dark" ? styles.darkFooter : ""}`}>
       <span>Work OS. Made for the Wrazy workday.</span>
       <div className={styles.footerLinks}>
-        <a href="/work-os/workspace">Open your workspace</a>
-        <Link href="/privacy">Privacy</Link>
-        <Link href="/terms">Terms</Link>
-        <Link href={WORK_OS_SITE.wrazyhq.href}>Back to Wrazy HQ ↗</Link>
+        <a href={WORK_OS_SITE.workspace}>Open your workspace</a>
+        <a href={WORK_OS_SITE.privacy}>Privacy</a>
+        <a href={WORK_OS_SITE.terms}>Terms</a>
+        <a href={WORK_OS_SITE.wrazyhq.href}>Back to Wrazy HQ ↗</a>
       </div>
     </footer>
   );

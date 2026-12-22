@@ -1,5 +1,6 @@
 import DaylightOtto from "./DaylightOtto";
 import { SiteFooter } from "./SiteChrome";
+import { WORK_OS_SITE } from "./site";
 import shared from "./landing.module.css";
 import styles from "./daylight-closing.module.css";
 
@@ -125,10 +126,10 @@ export default function DaylightClosing() {
               A calmer workday, from your first plan to your final report. Bring Otto to your desktop and keep the thread.
             </p>
             <div className={styles.actions}>
-              <a className={styles.cta} href="/work-os/downloads">
+              <a className={styles.cta} href={WORK_OS_SITE.downloads}>
                 Get Work OS <span aria-hidden="true">↓</span>
               </a>
-              <a className={styles.under} href="/work-os/workspace">
+              <a className={styles.under} href={WORK_OS_SITE.workspace}>
                 Open workspace <span aria-hidden="true">↗</span>
               </a>
             </div>

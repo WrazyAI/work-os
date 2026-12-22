@@ -6,13 +6,20 @@ import styles from "@/modules/work-os/marketing/tutorials.module.css";
 export const metadata: Metadata = {
   title: "Work OS tutorials",
   description: "Task-specific walkthroughs and one extended look at the Work OS desktop companion.",
+  alternates: { canonical: "/tutorials" },
+  openGraph: {
+    title: "Work OS tutorials",
+    description: "Task-specific walkthroughs and one extended look at the Work OS desktop companion.",
+    url: "/tutorials",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Work OS by Wrazy" }],
+  },
   robots: { index: false, follow: false },
 };
 
 export default function TutorialsPage() {
   return (
     <>
-      <SiteHeader current="/work-os/tutorials" />
+      <SiteHeader current="/tutorials" />
       <main id="main" className={styles.main}>
         <header className={styles.intro}>
           <p className={styles.eyebrow}><span aria-hidden="true" />The Work OS field guide</p>

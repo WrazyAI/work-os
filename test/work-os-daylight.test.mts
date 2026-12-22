@@ -72,12 +72,14 @@ test("the daylight header and footer keep every public destination", () => {
   const chrome = read("src/modules/work-os/marketing/SiteChrome.tsx");
   assert.match(chrome, /daylight/);
   assert.match(chrome, /LandingMotionControl/);
-  assert.match(chrome, /href="\/work-os\/workspace"/);
-  assert.match(chrome, /\/privacy/);
-  assert.match(chrome, /\/terms/);
-  assert.match(chrome, /\/work-os\/tutorials/);
-  assert.match(chrome, /\/work-os\/downloads/);
+  assert.match(chrome, /WORK_OS_SITE\.workspace/);
+  assert.match(chrome, /WORK_OS_SITE\.privacy/);
+  assert.match(chrome, /WORK_OS_SITE\.terms/);
+  assert.match(chrome, /\/tutorials\/getting-set-up/);
+  assert.match(chrome, /WORK_OS_SITE\.tutorials/);
+  assert.match(chrome, /WORK_OS_SITE\.downloads/);
   assert.doesNotMatch(chrome, /\/work-os\/welcome/);
+  assert.doesNotMatch(chrome, /href="\/work-os\//);
 });
 
 test("the hero keeps the approved headline, actions and three time states accessible", () => {
@@ -92,7 +94,7 @@ test("the hero keeps the approved headline, actions and three time states access
   assert.match(hero, /Evening/);
   assert.match(hero, /type="range"/);
   assert.match(hero, /aria-live="polite"/);
-  assert.match(hero, /href="\/work-os\/downloads"/);
+  assert.match(hero, /href="\/downloads"/);
   assert.match(hero, /href="#inside-work-os"/);
   assert.match(otto, /studio-otto\.svg/);
   assert.match(otto, /IntersectionObserver/);
@@ -146,7 +148,7 @@ test("the film library plays real tutorial videos with captions, chapters and de
   assert.match(films, /<track/);
   assert.match(films, /kind="captions"/);
   assert.match(films, /seekTutorialChapter/);
-  assert.match(films, /\/work-os\/tutorials/);
+  assert.match(films, /\/tutorials\/\$\{active\.slug\}/);
   assert.doesNotMatch(films, /autoplay/i);
 });
 
@@ -157,19 +159,19 @@ test("the closing returns to the dusk landscape and keeps download, workspace an
   assert.match(closing, /Take/);
   assert.match(closing, /Otto/);
   assert.match(closing, /Get Work OS/);
-  assert.match(closing, /\/work-os\/downloads/);
-  assert.match(closing, /\/work-os\/workspace/);
+  assert.match(closing, /WORK_OS_SITE\.downloads/);
+  assert.match(closing, /WORK_OS_SITE\.workspace/);
   assert.match(closing, /SiteFooter/);
   assert.match(closing, /tone="daylight"/);
   assert.doesNotMatch(landing, /Good work\.|Good company\./);
 });
 
-test("public site docs record Daylight as the approved production landing direction", () => {
+test("public site docs record Daylight and the public subdomain direction", () => {
   const doc = read("docs/design/areas/public-site.md");
   assert.match(doc, /Daylight/);
   assert.match(doc, /Instrument Serif/);
   assert.match(doc, /stationery/i);
-  assert.match(doc, /\/work-os\/downloads/);
+  assert.match(doc, /work-os\.wrazyhq\.com/);
 });
 
 test("report summary adds terminal punctuation when the employee context has none", () => {

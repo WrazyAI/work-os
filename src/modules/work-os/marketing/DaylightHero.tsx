@@ -148,7 +148,7 @@ export default function DaylightHero() {
               Plan your work, check in along the way and finish with a report you&rsquo;ve reviewed. Otto keeps you company on your desktop.
             </p>
             <div className={styles.actions}>
-              <a className={styles.cta} href="/work-os/downloads">
+              <a className={styles.cta} href="/downloads">
                 Get Work OS <span aria-hidden="true">↓</span>
               </a>
               <a className={styles.under} href="#inside-work-os">

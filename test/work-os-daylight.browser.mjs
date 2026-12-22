@@ -1,11 +1,11 @@
 // Run against a running Work OS server:
-// WORK_OS_SITE_URL=http://localhost:5369 node test/work-os-daylight.browser.mjs
+// WORK_OS_SITE_URL=http://work-os.localhost:5369 node test/work-os-daylight.browser.mjs
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { chromium } from "playwright";
 
-const base = process.env.WORK_OS_SITE_URL || "http://localhost:1451";
+const base = process.env.WORK_OS_SITE_URL || "http://work-os.localhost:1451";
 const evidence = process.env.WORK_OS_LANDING_EVIDENCE || "/tmp/opencode/daylight-browser";
 const motion = process.env.WORK_OS_LANDING_MOTION !== "0";
 mkdirSync(evidence, { recursive: true });
@@ -84,7 +84,7 @@ try {
     if (width === 1366 && height <= 768) {
       assert.ok(print.y + print.height <= height, `hero illustration fits ${width}×${height}: ${JSON.stringify(print)}`);
       assert.ok(controls.y + controls.height <= height, `hero time controls fit ${width}×${height}: ${JSON.stringify(controls)}`);
-      const cta = await page.locator("#top a[href='/work-os/downloads']").boundingBox();
+      const cta = await page.locator("#top a[href='/downloads']").boundingBox();
       assert.ok(cta && cta.y + cta.height <= height, "primary download action is visible in the first viewport");
       const skip = page.getByRole("link", { name: "Skip to content" });
       await skip.focus();
@@ -112,6 +112,21 @@ try {
   {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: "no-preference" });
     const { page, errors } = await openLanding(context);
+
+    // Clean public routes navigate client-side through the host rewrite.
+    await page.getByRole("link", { name: "Tutorials", exact: true }).first().click();
+    await page.waitForURL(`${base}/tutorials`);
+    await page.getByRole("heading", { level: 1, name: /See it\./ }).waitFor();
+    await page.getByRole("link", { name: /Work OS by Wrazy/ }).click();
+    await page.waitForURL(`${base}/`);
+    await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
+    await page.getByRole("link", { name: "Downloads", exact: true }).first().click();
+    await page.waitForURL(`${base}/downloads`);
+    await page.getByRole("heading", { level: 1, name: /Get your Work OS companion/ }).waitFor();
+    assert.match(await page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first().getAttribute("href"), /^\/downloads\/work-os\/(windows|macos)/);
+    await page.getByRole("link", { name: /Work OS by Wrazy/ }).click();
+    await page.waitForURL(`${base}/`);
+    await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
 
     // Time of day: buttons and scrubber share state.
     const print = page.locator("[data-hero-print]");
@@ -229,13 +244,13 @@ try {
     await films.getByRole("button", { name: /Plan your day/ }).click();
     await page.waitForFunction(() => document.querySelector("#learn-the-product video source")?.getAttribute("src")?.includes("plan-your-day.mp4"));
     assert.equal(await video.getAttribute("poster"), "/site/work-os/tutorials/plan-your-day.jpg");
-    assert.equal(await films.getByRole("link", { name: /Open the lesson/ }).getAttribute("href"), "/work-os/tutorials/plan-your-day");
-    assert.equal(await films.getByRole("link", { name: /Browse all lessons/ }).getAttribute("href"), "/work-os/tutorials");
+    assert.equal(await films.getByRole("link", { name: /Open the lesson/ }).getAttribute("href"), "/tutorials/plan-your-day");
+    assert.equal(await films.getByRole("link", { name: /Browse all lessons/ }).getAttribute("href"), "/tutorials");
     await page.screenshot({ path: `${evidence}/films-desktop.png` });
 
     // Every public destination stays present in the landing chrome.
     const hrefs = await page.locator("a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
-    for (const href of ["/work-os/downloads", "/work-os/tutorials", "/work-os/workspace", "/privacy", "/terms", "#top", "#inside-work-os"]) {
+    for (const href of ["/downloads", "/tutorials", "https://app.wrazyhq.com/work-os/workspace", "https://app.wrazyhq.com/privacy", "https://app.wrazyhq.com/terms", "#top", "#inside-work-os"]) {
       assert.ok(hrefs.includes(href), `landing links to ${href}`);
     }
     assert.deepEqual(errors, [], "no browser errors during landing interactions");
@@ -294,7 +309,7 @@ try {
     const page = await context.newPage();
     await page.goto(`${base}/work-os`, { waitUntil: "domcontentloaded" });
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
-    await page.locator("#top a[href='/work-os/downloads']").waitFor();
+    await page.locator("#top a[href='/downloads']").waitFor();
     assert.ok(await page.getByRole("button", { name: "Morning", exact: true }).isVisible());
     assert.ok(await page.locator("[data-hero-print]").isVisible());
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > document.documentElement.clientWidth), false);
@@ -315,7 +330,7 @@ try {
     await page.goto(`${base}/work-os`, { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => document.querySelector("[data-landing]")?.getAttribute("data-motion-entered") === "true");
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
-    await page.locator("#top a[href='/work-os/downloads']").waitFor();
+    await page.locator("#top a[href='/downloads']").waitFor();
     const fallback = page.locator("#top button[aria-label^='Say hello to Otto'] img");
     await fallback.waitFor();
     assert.equal(await fallback.evaluate((image) => image.complete && image.naturalWidth > 0), true);
@@ -327,14 +342,14 @@ try {
   {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
     const page = await context.newPage();
-    for (const route of ["/work-os/downloads", "/work-os/tutorials", "/work-os/tutorials/eod-draft", "/work-os/downloads/thank-you/windows"]) {
+    for (const route of ["/downloads", "/tutorials", "/tutorials/eod-draft", "/downloads/thank-you/windows"]) {
       const response = await page.goto(`${base}${route}`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, `${route} remains reachable`);
       const background = await page.locator("[data-work-os-site]").evaluate((node) => getComputedStyle(node).backgroundColor);
       assert.match(background, /rgb\((25[0-5]|24\d), (25[0-5]|24\d), (25[0-5]|24\d)\)/, `${route} stays light, got ${background}`);
     }
     await page.getByRole("region", { name: "Read this before installing" }).waitFor();
-    await page.goto(`${base}/work-os/tutorials/eod-draft`);
+    await page.goto(`${base}/tutorials/eod-draft`);
     assert.ok(await page.getByRole("link", { name: /Next tutorial/ }).count());
     assert.equal(await page.locator("video").getAttribute("autoplay"), null);
     await context.close();

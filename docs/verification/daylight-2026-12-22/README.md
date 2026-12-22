@@ -1,19 +1,27 @@
-# Work OS Daylight landing verification — 2026-12-22
+# Work OS Daylight landing and public subdomain verification — 2026-12-22
 
 Branch: `codex/daylight-production` (base `origin/main` `3e6b62fb`).
-Local production preview: <http://localhost:5370/work-os> (left running for review where possible).
+Local production preview: <http://work-os.localhost:5370/> (public host rewrite; the app origin is simulated with `Host: app.wrazyhq.com` against the same server).
 
 ## What was built
 
-The approved Daylight direction (prototype `codex/paper-product`, commit `e0a4c9e3`) is now the production `/work-os` landing page:
+The approved Daylight direction (prototype `codex/paper-product`, commit `e0a4c9e3`) is now the production Work OS public site at **https://work-os.wrazyhq.com/**. The Next route group keeps its `/work-os/(site)` files while the proxy rewrites the clean public paths:
 
 - **Hero:** oversized `A day with Otto.` headline, self-hosted Instrument Serif italic accent, illustrated `FIG. 01 / MY DAY` print with Morning / Afternoon / Evening controls plus an accessible range scrubber, and coordinated palette, celestial, bird, cloud, landscape, caption and Otto transitions. Layered original SVG scenery includes engraved sun/moon, stars, clouds, birds, hatched mountains, fir forests, contour-line fields and foreground hill. Pointer parallax is fine-pointer only and suspends offscreen/in hidden tabs.
 - **Otto:** the configured `studio-otto.svg` rig with site-only blink, gaze, idle weight, mood posture/colour, click greeting/celebration with the canonical success face, demo-task celebration, static configured fallback, pause and reduced-motion support.
 - **Chapters 02–04:** one shared local sample day across a tactile planning desk (lime Up next ticket, cobalt focus card, printed ledger with native checkboxes and live task count), an orange check-in memo (suggested recap, Confirm / amend context), and a deep-indigo Paper Trail letter draft (airmail stripe, stamp, editable summary, completed tasks, employee context, next step, preview dialog). Nothing is sent or saved to a workspace.
 - **Chapter 05:** cobalt print-stage product tour using five current Paper Trail captures (`my-day`, `tasks`, `task-details`, `eod-review`, `eod-report`) with chapter buttons, keyboard arrows, live descriptions, and an accessible native-dialog enlargement view with focus restoration.
-- **Chapter 06:** editorial film library using `publishedTutorials()`, real tutorial videos with `preload="none"`, native controls, captions track, chapter seeking via `seekTutorialChapter`, all 11 lessons, lesson destinations and `/work-os/tutorials` links; no autoplay.
-- **Chapter 07:** full-bleed dusk return to the landscape with moon, stars, hills, forest, dotted thread path, Otto on the ridge, download/workspace actions, and the complete footer (Explore / Learn / Wrazy, support, privacy, terms, Wrazy HQ). `/work-os`, `/work-os/downloads`, `/work-os/tutorials`, `/work-os/workspace`, `/privacy`, `/terms` destinations are preserved; downloads/tutorials routes and flows are untouched.
-- **Supporting:** self-hosted `InstrumentSerif-Italic.woff2` (+ OFL license) with exact public proxy allowlist; fresh optimized Paper Trail webp captures; updated landing metadata and Daylight OG image at the exact public `/work-os/opengraph-image` route (moved out of the route group so Next 16 does not append a private hash suffix); `docs/design/areas/public-site.md` updated to record Daylight as the approved production landing direction.
+- **Chapter 06:** editorial film library using `publishedTutorials()`, real tutorial videos with `preload="none"`, native controls, captions track, chapter seeking via `seekTutorialChapter`, all 11 lessons, lesson destinations and `/tutorials` links; no autoplay.
+- **Chapter 07:** full-bleed dusk return to the landscape with moon, stars, hills, forest, dotted thread path, Otto on the ridge, download/workspace actions, and the complete footer (Explore / Learn / Wrazy, support, privacy, terms, Wrazy HQ). Clean `/`, `/downloads`, `/tutorials` destinations use the public subdomain, while `/work-os/workspace`, `/privacy` and `/terms` stay on `https://app.wrazyhq.com`; downloads/tutorials routes and flows are untouched.
+- **Supporting:** self-hosted `InstrumentSerif-Italic.woff2` (+ OFL license) with exact public proxy allowlist; fresh optimized Paper Trail webp captures; updated landing metadata with canonical/public origins on `https://work-os.wrazyhq.com`, and the Daylight OG image at the stable public `/opengraph-image` route (served from `src/app/work-os/opengraph-image.tsx`, outside the route group, so Next 16 does not append a private hash suffix); `docs/design/areas/public-site.md` updated to record Daylight and the public-subdomain boundary.
+
+## Public site subdomain and redirects
+
+- **Public host (`work-os.wrazyhq.com`):** `/`, `/downloads`, `/downloads/thank-you/{windows,macos}`, `/tutorials`, `/tutorials/[slug]` and `/opengraph-image` rewrite internally to the `/work-os/(site)` route group. Public assets stay on `/site/work-os/`, `/fonts/InterVariable.woff2` and `/fonts/InstrumentSerif-Italic.woff2`; installer bytes and checksums stay on the same-origin `/downloads/work-os/...` endpoints.
+- **App host (`app.wrazyhq.com`, alias `app.wrazyos.com`):** `/work-os`, `/work-os/downloads*`, `/work-os/tutorials*`, `/work-os/welcome*` and `/work-os/opengraph-image` return 308 to the matching clean public URL with query strings preserved. `/work-os/workspace`, login, APIs, employee/admin routes and cookies stay on the app origin.
+- **Public host boundary:** legacy public paths on the subdomain also 308 to clean paths; workspace/auth/API/platform paths redirect to the app origin; unknown or adjacent public paths return 404 instead of opening a workspace surface.
+- **Links and metadata:** canonical and Open Graph metadata use `https://work-os.wrazyhq.com` and clean paths; public navigation uses clean relative paths; workspace, privacy, terms and Wrazy HQ links use `https://app.wrazyhq.com`; the onboarding modal's desktop download link points to the public downloads page. Legacy welcome routes redirect to the public site.
+- **Local verification:** the public host is simulated with `http://work-os.localhost:5370` (Next resolves `work-os.localhost` to loopback). The app host redirects were verified with `Host: app.wrazyhq.com` against the same production build.
 
 ## Creative comparison with the approved prototype
 

@@ -130,7 +130,7 @@ export default function OpenGraphImage() {
             <span style={{ padding: "7px 14px", borderRadius: 999, background: "#344fe4", color: "#fffdf6", fontWeight: 700 }}>Check in</span>
             <span style={{ padding: "7px 14px", borderRadius: 999, background: "#ff643a", color: "#191b16", fontWeight: 700 }}>Report</span>
           </div>
-          <span style={{ color: "#62645c" }}>app.wrazyhq.com/work-os</span>
+            <span style={{ color: "#62645c" }}>work-os.wrazyhq.com</span>
         </div>
       </div>
     ),

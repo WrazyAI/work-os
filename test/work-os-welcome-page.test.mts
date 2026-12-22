@@ -48,7 +48,7 @@ test("the field guide uses real tutorial videos and does not advertise the old p
   assert.match(films, /preload="none"/);
   assert.match(films, /<track/);
   assert.match(films, /seekTutorialChapter/);
-  assert.match(films, /\/work-os\/tutorials/);
+  assert.match(films, /\/tutorials/);
   assert.doesNotMatch(films, /autoplay/i);
   assert.doesNotMatch(films, /25 seconds|Every film starts on the dashboard/);
 });

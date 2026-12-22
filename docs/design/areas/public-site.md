@@ -13,7 +13,26 @@
 
 **Implementation starting points:** [marketing](../../../src/modules/work-os/marketing), [tutorial-film](../../../scripts/tutorial-film).
 
-The `/work-os` landing uses the approved **Daylight** production direction, the
+The public Work OS site lives at **https://work-os.wrazyhq.com**: `/` is the
+Daylight landing, with `/downloads`, `/downloads/thank-you/[platform]`,
+`/tutorials`, `/tutorials/[slug]` and `/opengraph-image` alongside it. The
+Next route group keeps its internal `/work-os/(site)` files and `src/proxy.ts`
+rewrites clean public-host paths to them; route-group hashing is avoided for
+the Open Graph image by serving it from `src/app/work-os/opengraph-image.tsx`
+at the stable public URL.
+
+The authenticated workspace, login, APIs and adjacent employee/admin routes
+stay on **https://app.wrazyhq.com** (`app.wrazyos.com` is retained as an app
+host alias). Session cookies remain app-origin-scoped; the public site's
+workspace links point to `https://app.wrazyhq.com/work-os/workspace`, and
+privacy, terms and Wrazy HQ links stay on the app origin. Legacy public
+`app.wrazyhq.com/work-os`, `/work-os/downloads*`, `/work-os/tutorials*`,
+`/work-os/welcome*` and `/work-os/opengraph-image` links permanently redirect
+(308) to their clean subdomain equivalents. No workspace or adjacent account
+path is rewritten as public; public-host attempts at those paths redirect to
+the app origin.
+
+The first published `/work-os` landing used the approved **Daylight** production direction, the
 sibling of Trail and the Paper Trail desktop companion. It supersedes the
 earlier Good Company treatment for the product landing only.
 
@@ -57,7 +76,7 @@ earlier Good Company treatment for the product landing only.
   demonstration data, chapter buttons, keyboard arrows, live descriptions and
   a native-dialog enlargement view. The tutorial section embeds the real
   library films with native controls, `preload="none"`, captions, chapter
-  seeking and links to each lesson and `/work-os/tutorials`; nothing autoplays.
+  seeking and links to each lesson and `/tutorials`; nothing autoplays.
 - **Accessibility and responsiveness:** semantic sections and controls, one
   `h1`, live captions/status, visible focus, 40px touch targets, native dialog
   focus restoration, single-column mobile composition down to 320px, and no
@@ -73,14 +92,17 @@ treatments. Red install warnings keep their semantic danger treatment. This
 marketing-only palette does not recolor the workspace or companion. The
 downloads and tutorial pages keep their existing video playback, chapters,
 platform detection, Stable/Nightly separation and installation warnings; the
-Daylight chrome does not restyle those routes.
+Daylight chrome does not restyle those routes. Installer bytes still come from
+the same-origin `/downloads/work-os/[platform]` handlers on the public
+subdomain, while install guides live at `/downloads/thank-you/[platform]`.
 
-`/work-os` is the public, standalone product landing page, not a console
-destination. Its downloads and tutorials live at `/work-os/downloads` and
-`/work-os/tutorials`; these pages never inherit the dashboard sidebar or header.
-The public site's workspace action enters through `/work-os/workspace`, which
-keeps the authoritative session, membership and role checks. Legacy
-`/work-os/welcome` links redirect to the canonical public routes.
+`/work-os` on the legacy app origin is not the public landing anymore. Its
+public paths redirect to the subdomain; the signed-in workspace keeps its own
+explicitly named `/work-os/workspace` dispatcher on `app.wrazyhq.com`.
+Legacy `/work-os/welcome` links redirect to the canonical subdomain public
+routes. The public site's workspace action enters through
+`https://app.wrazyhq.com/work-os/workspace`, which keeps the authoritative
+session, membership and role checks.
 
 Public downloads offer Windows and macOS only: one detected-platform Stable
 download with an adjacent alternate-platform disclosure, followed by a

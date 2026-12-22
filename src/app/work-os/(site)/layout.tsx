@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { WORK_OS_PUBLIC_ORIGIN } from "@/modules/work-os/marketing/site";
 import styles from "@/modules/work-os/marketing/site.module.css";
 
-const siteUrl = "https://app.wrazyhq.com";
-const imageUrl = "/work-os/opengraph-image";
+const siteUrl = WORK_OS_PUBLIC_ORIGIN;
+const imageUrl = "/opengraph-image";
 const siteDescription =
   "Meet Work OS by Wrazy: a desktop companion that keeps your plan, check-ins and end-of-day report together. Plan your work, review recaps and finish with a report you’ve checked.";
 
@@ -11,13 +12,13 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Work OS by Wrazy — A day with Otto",
   description: siteDescription,
-  alternates: { canonical: "/work-os" },
+  alternates: { canonical: "/" },
   openGraph: {
     type: "website",
     siteName: "Wrazy HQ",
     title: "Work OS by Wrazy — A day with Otto",
     description: siteDescription,
-    url: "/work-os",
+    url: "/",
     images: [{ url: imageUrl, width: 1200, height: 630, alt: "Work OS by Wrazy — A day with Otto" }],
   },
   twitter: {

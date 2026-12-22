@@ -115,7 +115,7 @@ export default function DaylightFilms() {
                   </span>
                   <h3>{active.title}</h3>
                 </div>
-                <Link className={styles.lessonLink} href={`/work-os/tutorials/${active.slug}`}>
+                <Link className={styles.lessonLink} href={`/tutorials/${active.slug}`}>
                   Open the lesson <span aria-hidden="true">↗</span>
                 </Link>
               </div>
@@ -177,7 +177,7 @@ export default function DaylightFilms() {
               ))}
             </ol>
             <footer>
-              <Link href="/work-os/tutorials">Browse all lessons <span aria-hidden="true">↗</span></Link>
+              <Link href="/tutorials">Browse all lessons <span aria-hidden="true">↗</span></Link>
               <span>Captions included</span>
             </footer>
           </aside>
