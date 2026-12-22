@@ -12,6 +12,7 @@ const models = ["AGENT_API_", "ADMIN_AGENT_API_"].map((prefix, i) => ({
   guide: api[prefix + "GUIDE_URL"],
   spec: api[prefix + "OPENAPI_URL"],
   llms: api[prefix + "LLMS_URL"],
+  prompt: api[prefix + "AGENT_PROMPT"],
   mcp: api[prefix + "MCP_URL"],
   ops: (i ? admin.ADMIN_AGENT_API_ENDPOINTS : api.AGENT_API_ENDPOINTS).map(
     (e) => ({

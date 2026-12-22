@@ -763,3 +763,40 @@ textarea {
     transition: none;
   }
 }
+.handoff {
+  display: none;
+}
+.v1 .handoff {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 12px;
+  border-top: 1px solid var(--rule);
+  padding-top: 18px;
+}
+.handoff div {
+  flex: 1 1 170px;
+}
+#feedback {
+  display: block;
+  font-size: 14px;
+  color: var(--muted);
+  margin-top: 4px;
+  line-height: 1.4;
+}
+#prompt {
+  background: var(--lime);
+  border: 1px solid #19211540;
+  border-radius: 6px;
+  min-width: 122px;
+  padding: 0 14px;
+  font-weight: 650;
+  font-size: 14px;
+}
+#prompt:hover {
+  background: var(--ink);
+  color: var(--lime);
+  text-decoration: none;
+}
