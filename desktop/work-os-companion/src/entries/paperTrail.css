@@ -17,6 +17,12 @@
   font-family: TrailInter, "Segoe UI", sans-serif;
   overflow: hidden;
 }
+/* A workspace switch happens inside a running window: the title bar and any
+   pop-up message stay in reach. */
+.trail-admin {
+  top: var(--app-frame-top, 0px);
+  z-index: 900;
+}
 .trail-stack {
   position: relative;
   bottom: calc(var(--sheet) * 0.63);
@@ -31,7 +37,8 @@
   will-change: transform;
   position: absolute;
   inset: 0;
-  background: #d2fc64;
+  --stock: #d2fc64;
+  background: var(--stock);
   color: #161915;
   border-radius: 6% / 4.5%;
   box-shadow:
@@ -45,11 +52,11 @@
 }
 .trail-sheet:first-child {
   --fan: translate(-95%, 26%) rotate(-24deg);
-  background: #ff6238;
+  --stock: #ff6238;
 }
 .trail-sheet:nth-child(2) {
   --fan: translate(95%, 26%) rotate(24deg);
-  background: #3654ed;
+  --stock: #3654ed;
   color: white;
 }
 .trail-sheet:last-child {
@@ -74,6 +81,10 @@
   letter-spacing: -0.065em;
   color: var(--ink);
   margin: 0;
+}
+/* A longer word: at the wordmark's tracking its letters touch. */
+.trail-admin .trail-signature h1 {
+  letter-spacing: -0.05em;
 }
 .trail-dots {
   display: flex;

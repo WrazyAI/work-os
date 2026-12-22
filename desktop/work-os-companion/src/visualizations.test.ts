@@ -819,7 +819,13 @@ describe("operational visualizations", () => {
   });
 
   it("switches between administration and the signed-in admin's own workday", () => {
-    expect(app).toContain('const AdminWorkspace = lazy(() => import("./admin/AdminWorkspace"));');
+    // Its own chunk, held behind Paper Trail while it arrives and warmed for administrators.
+    const adminCode = readFileSync(resolve(root, "src/adminWorkspaceCode.ts"), "utf8");
+    expect(adminCode).toContain('request = import("./admin/AdminWorkspace");');
+    expect(app).not.toMatch(/^import (?!type )[^;]*from "\.\/admin\/AdminWorkspace"/m);
+    expect(app).toContain('landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing');
+    expect(app).toContain("if (canAdminister) void loadAdminWorkspace()");
+    expect(app).not.toContain("Loading administration…");
     expect(app).toContain("work-os.workspace-mode");
     expect(app).toContain('switchLabel="Switch to admin view"');
     expect(app).toContain("Administration");

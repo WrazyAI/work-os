@@ -1,12 +1,19 @@
 import { memo } from "react";
 import "./entries/paperTrail.css";
 
-const cards = ["Schedule", "Focus", "Tasks"] as const;
+/** Paint order: the last card lies on top, in the middle of the fan. */
+const decks = {
+  launch: ["Schedule", "Focus", "Tasks"],
+  admin: ["Payroll", "Insights", "People"],
+} as const;
+const titles = { launch: "Wrazy HQ", admin: "Administration" } as const;
 
-function PaperCards() {
+export type TrailDeck = keyof typeof decks;
+
+function PaperCards({ deck }: { deck: TrailDeck }) {
   return (
     <div className="trail-deck" aria-hidden="true">
-      {cards.map((name, index) => (
+      {decks[deck].map((name, index) => (
         <div key={name} className="trail-sheet">
           <svg viewBox="0 0 182 244" fill="currentColor">
             <text
@@ -55,6 +62,39 @@ function PaperCards() {
                   strokeWidth="18"
                 />
               )}
+              {name === "People" && (
+                <>
+                  <circle cy="-31" r="21" />
+                  {[58, 46, 34, 22, 10].map((r) => (
+                    <path
+                      key={r}
+                      d={`M${-r} 56A${r} ${r} 0 0 1 ${r} 56`}
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="6"
+                    />
+                  ))}
+                </>
+              )}
+              {name === "Payroll" &&
+                Array.from({ length: 7 }, (_, i) => (
+                  <ellipse
+                    key={i}
+                    cy={42 - i * 14}
+                    rx="50"
+                    ry="17"
+                    fill={i === 6 ? "currentColor" : "var(--stock)"}
+                    stroke="currentColor"
+                    strokeWidth="4"
+                  />
+                ))}
+              {name === "Insights" &&
+                Array.from({ length: 12 }, (_, i) => {
+                  const height = [20, 34, 28, 46, 40, 60, 52, 74, 66, 88, 82, 108][i]!;
+                  return (
+                    <rect key={i} x={-65 + i * 11} y={56 - height} width="7" height={height} />
+                  );
+                })}
             </g>
             {Array.from({ length: 28 }, (_, i) => (
               <rect
@@ -85,11 +125,14 @@ const Deck = memo(PaperCards);
 
 export function PaperTrail({
   stage,
+  deck = "launch",
   ready = false,
   exiting = ready,
   onFinish,
 }: {
   stage: string;
+  /** `admin` opens under the title bar while administration's code arrives. */
+  deck?: TrailDeck;
   /** The content is mounted underneath: step aside for input and readers. */
   ready?: boolean;
   exiting?: boolean;
@@ -97,7 +140,7 @@ export function PaperTrail({
 }) {
   return (
     <div
-      className="boot-overlay trail-screen"
+      className={deck === "admin" ? "trail-screen trail-admin" : "boot-overlay trail-screen"}
       data-phase={exiting ? "exit" : ready ? "ready" : "loading"}
       aria-hidden={ready || undefined}
       onAnimationEnd={(event) => {
@@ -105,10 +148,10 @@ export function PaperTrail({
       }}
     >
       <div className="trail-stack">
-        <Deck />
+        <Deck deck={deck} />
       </div>
       <div className="trail-signature">
-        <h1>Wrazy HQ</h1>
+        <h1>{titles[deck]}</h1>
         <div className="trail-dots" aria-hidden="true">
           <i />
           <i />

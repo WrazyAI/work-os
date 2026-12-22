@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Switching to administration has a new opening screen with People, Payroll, and Insights cards. It leaves as soon as administration is ready.
+
 ## 0.5.74 — 2026-12-22
 
 - The sidebar has a fresh look: your pages sit right under New chat, counts line up in one column, and your name and shift status are at the bottom.
