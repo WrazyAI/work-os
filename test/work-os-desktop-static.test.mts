@@ -90,7 +90,7 @@ assert.match(onboarding, /e\.key==="End"/);
 assert.match(onboarding, /createCoalescedDraftQueue/);
 assert.match(onboarding, /I accept Work OS tracking and the sampled screenshot-analysis policy/);
 assert.doesNotMatch(onboarding, /Allow neutral screenshot summaries/);
-const styles = [read("src/styles/tokens-base.css"), read("src/styles/legacy-surfaces.css")].join("\n");
+const styles = [read("src/styles/tokens-base.css"), read("src/styles/notifications.css"), read("src/styles/legacy-surfaces.css")].join("\n");
 assert.match(styles, /prefers-reduced-motion/);
 // Page-level rubber-banding stays off, but containment must not be universal:
 // Chromium treats decorative `overflow: hidden` cards as scroll containers,
@@ -540,18 +540,20 @@ assert.match(app, /arm_update_exit_watchdog/);
 assert.match(app, /disarm_update_exit_watchdog/);
 assert.match(app, /update\.install\(\)/);
 // Antivirus holds outlast a short fuse: the watchdog grace stays generous and
-// a rejected install raises a persistent Retry card, never a silent death.
+// a rejected install turns the update strip into a retry, never a silent death.
 assert.match(rust, /const UPDATE_EXIT_WATCHDOG_GRACE_SECS: u64 = 120;/);
 assert.match(rust, /arm_exit_watchdog\(UPDATE_EXIT_WATCHDOG_GRACE_SECS\)/);
 assert.match(rust, /fn arm_update_exit_watchdog\(\) \{\n    #\[cfg\(windows\)\]\n    arm_exit_watchdog\(UPDATE_EXIT_WATCHDOG_GRACE_SECS\);\n\}/);
-assert.match(app, /Retry the install, or quit Work OS/);
-assert.match(app, /\{ label: "Retry", kind: "primary", onClick: \(\) => void installDownloadedUpdate\(\) \}/);
+const updateNotice = read("src/updateNotice.ts");
+const updateStrip = read("src/UpdateStrip.tsx");
+assert.match(updateNotice, /Try again, or quit Work OS from the system tray and run the setup installer\./);
+assert.match(updateNotice, /primary: \{ label: "Try again", action: "install" \}/);
+assert.match(app, /publishFlow\(\{ status: "downloaded", update: flow\.update, installError: message \}\)/);
 assert.doesNotMatch(app, /To recover, quit Work OS/);
 assert.match(app, /UPDATE_CHECK_INTERVAL_MS/);
 assert.match(app, /setInterval\(\(\) => \{/);
-assert.match(app, /"Update now"/);
-assert.match(app, /label: "Later", kind: "quiet"/);
-assert.match(app, /"Retry"/);
+assert.match(updateNotice, /primary: \{ label: "Restart and update", action: "install" \}/);
+assert.match(updateStrip, /update-strip-later/);
 assert.match(app, /locked: true/);
 assert.match(app, /updateRowCopy\(updateRowSummary, installedVersion\)/);
 const updateInstallOrder: number[] = [/update\.download\(\(event\)/, /arm_update_exit_watchdog/, /update\.install\(\)/].map((expression) => (app as string).search(expression));
@@ -936,7 +938,7 @@ assert.match(chatPreview, /<WhatsNewSection \/>/);
 const releaseWorkflow = readFileSync(resolve(import.meta.dirname, "../.github/workflows/work-os-companion-windows.yml"), "utf8");
 assert.match(releaseWorkflow, /Require changelog entry for the release/);
 assert.match(releaseWorkflow, /## What's new in/);
-assert.match(styles, /\.notification-flyout\.persistent\.success/);
+assert.match(styles, /\.notification-flyout\.success \{/);
 
 console.log("Work OS desktop static checks passed.");
 

@@ -1,6 +1,6 @@
 # Notifications and review reminders
 
-**Use when:** Changing the bell, notification panel, flyouts, persistent warnings, or suggestion-review entry.
+**Use when:** Changing the bell, notification panel, pop-up cards, the update strip, persistent warnings, or suggestion-review entry.
 
 **Owns:** Audience separation, destinations, receipts, reminders, and administration notification placement.
 
@@ -14,7 +14,7 @@
 - Changing workspace arrival behavior: [Workspace-scoped attention](floating-companion.md#workspace-scoped-attention).
 - Changing administration navigation: [Administration shell and shared contracts](../admin/shell.md).
 
-**Implementation starting points:** [NotificationsBell.tsx](../../../desktop/work-os-companion/src/NotificationsBell.tsx), [NotificationFlyouts.tsx](../../../desktop/work-os-companion/src/NotificationFlyouts.tsx), [SuggestionReview.tsx](../../../desktop/work-os-companion/src/SuggestionReview.tsx).
+**Implementation starting points:** [NotificationsBell.tsx](../../../desktop/work-os-companion/src/NotificationsBell.tsx), [NotificationFlyouts.tsx](../../../desktop/work-os-companion/src/NotificationFlyouts.tsx), [UpdateStrip.tsx](../../../desktop/work-os-companion/src/UpdateStrip.tsx), [updateNotice.ts](../../../desktop/work-os-companion/src/updateNotice.ts), [notifications.css](../../../desktop/work-os-companion/src/styles/notifications.css), [SuggestionReview.tsx](../../../desktop/work-os-companion/src/SuggestionReview.tsx).
 
 The notification center is one paper sheet that opens beside the rail. Its one
 entry is the rail's `Notifications` row (`Inbox` in the bottom bar); while
@@ -153,6 +153,55 @@ keeps the live workspace decision count.
   mascot chat moment ([next-step suggestions](next-steps.md)) or its compact bubble — and nothing is written back
   until an approval.
 
+## Update strip
+
+An app update never competes with other messages. It has its own full-width
+strip under the title bar, on every page of both workspaces, and never appears
+as a pop-up card.
+
+- **Quiet until it can be acted on** — with automatic checks on, a new build
+  downloads in the background and the strip appears once it is ready, so the
+  only step left is `Restart and update`. With automatic checks off, the strip
+  offers `Download update` first. Nothing restarts the app on its own.
+- **Later** — folds the strip into a lime `Update ready` button in the title
+  bar, which stays until the update installs and reopens the strip. The strip
+  returns after 20 hours, so it is back for the next workday. Three days after
+  the person first had something to act on, `Later` is withdrawn.
+- **Trouble** — two failed background downloads retry silently; the third shows
+  the strip in the danger tint with the reason and `Try again`. A failed install
+  does the same. A ready update stays on offer while a newer build downloads.
+- **Hidden window** — one system notification per version, at most one a day,
+  held back while `Later` applies. A notification the system refuses is tried
+  again at the next check.
+- **Unsaved work** — an install asks about unsaved profile changes when it is
+  about to start, and only ever installs the version the person agreed to.
+- **Layout** — the strip takes real space: `UpdateStrip.tsx` publishes its
+  height as `--update-strip-height`, and anything pinned under the title bar
+  uses `--app-frame-top`. Dialogs and the opening screen still cover it.
+- **Focus** — `Later` moves focus to the title-bar button; reopening moves it
+  into the strip. Arrival is announced politely and never takes focus.
+
+## Pop-up cards
+
+Cards wear one Paper Trail material on every page of every window, in light and
+dark, from `styles/notifications.css`. Do not restyle them per page.
+
+- **What clears itself** — confirmations after 6 seconds, information after 7,
+  and either after 10 when it carries an action. Hover or keyboard focus pauses
+  the timers. Errors, warnings, and persistent notices wait to be closed; the
+  one exception is an unexpected runtime error, which nobody can act on.
+- **Order** — receipts on top, newest first, then the notices that need the
+  person, which hold the corner so their buttons never move under the pointer.
+  Cards are always readable in full, never stacked behind each other.
+- **How many** — four, or three in windows under 760px high, then `Show N more`.
+  All but one of those places are kept for standing notices, so a burst of
+  receipts cannot hide them. `Clear all` appears from three closable cards
+  and leaves locked cards alone. Keyed notices are never dropped.
+- **Place** — bottom right, above Otto's closed launcher; beside the open chat;
+  bottom left while a side panel is open; top left when the window is too narrow
+  to sit beside the chat; full width under the title bar at 560px and below.
+- **Focus** — closing a card from the keyboard moves to its neighbour.
+
 ## Administration notifications
 
 **Notifications.** The rail carries the same notifications entry and sheet as
@@ -173,8 +222,5 @@ also raises a failure flyout. Nothing fires for a queued or uncertain write.
 Two standing conditions hold persistent cards under stable keys: an overview
 snapshot older than ten minutes, and a workspace status reporting a missing
 migration or an unusable Nifty connection. Every notification — both standing
-persistent cards and transient receipts — shares the floating top-center stack
-with the same insets as the employee view, at every width. When more than one
-notification is present, cards stack behind the front card and expand into a
-flat floating list on hover or keyboard focus, pausing transient auto-dismiss
-timers while inspected.
+persistent cards and transient receipts — uses the shared
+[pop-up cards](#pop-up-cards) with the same placement as the employee view.

@@ -136,7 +136,7 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
           <Setting title="Hold-to-talk (Ctrl + M)" detail={props.voiceHotkeyError ?? "Hold Ctrl + M anywhere to record a voice update. Release to transcribe it."}>
             <SettingsSwitch label="Hold-to-talk (Ctrl + M)" checked={props.voiceHotkeyEnabled} onChange={props.onVoiceHotkey} />
           </Setting>
-          <Setting title="Automatic update checks" detail={`Check on launch and ${UPDATE_CHECK_CADENCE_COPY}. We'll let you know when a new build is ready.`}>
+          <Setting title="Automatic update checks" detail={`Check on launch and ${UPDATE_CHECK_CADENCE_COPY}, download new builds quietly, and tell you when one is ready.`}>
             <SettingsSwitch label="Automatic update checks" checked={props.autoCheckUpdates} onChange={props.onAutoCheckUpdates} />
           </Setting>
           <Setting

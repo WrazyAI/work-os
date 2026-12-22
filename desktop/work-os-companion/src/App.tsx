@@ -181,6 +181,8 @@ import {
 import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
 import { useTaskCacheMutations } from "./app/hooks/useTaskCacheMutations";
 import { useUpdaterFlow } from "./app/hooks/useUpdaterFlow";
+import { UpdateStrip } from "./UpdateStrip";
+import { updateFixtureFor } from "./updateNoticeFixture";
 import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
 import { ConnectScreen } from "./app/views/ConnectScreen";
@@ -230,6 +232,7 @@ const ADMIN_SHELL_OTTO: AdminShellOttoState | null = ADMIN_SHELL_BOOT
 const ADMIN_SHELL_SETTINGS: AdminShellSettingsState | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsStateFor(window.location.search, import.meta.env.DEV)
   : null;
+const UPDATE_FIXTURE = typeof window === "undefined" ? null : updateFixtureFor(window.location.search, import.meta.env.DEV);
 const ADMIN_SHELL_SETTINGS_ACCOUNT: string | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsAccountFor(window.location.search, import.meta.env.DEV)
   : null;
@@ -490,9 +493,14 @@ export default function App() {
     onSaved: (value) => { soundFeedbackUiRef.current.notifications.success(value ? "Sound feedback is on." : "Sound feedback is off.", "Sound setting saved"); },
     onFailed: () => { soundFeedbackUiRef.current.showError("Sound feedback could not be saved.", "Sound feedback could not be saved.", "Setting not saved"); },
   }), [soundFeedback]);
+  /** The unsaved-profile guard is built further down, so this reaches it by ref. */
+  const requestInstallRef = useRef<(version: string | undefined) => void>(() => undefined);
   const {
     updateFlow,
     updateRowSummary,
+    updateNotice,
+    snoozeUpdate,
+    reopenUpdateNotice,
     autoCheckUpdates,
     setAutoCheckUpdates,
     updateChannel,
@@ -507,7 +515,11 @@ export default function App() {
     installDownloadedUpdate,
     checkForUpdates,
     toggleAutoCheckUpdates,
-  } = useUpdaterFlow({ session, apiBase, notifications, showError });
+  } = useUpdaterFlow({
+    session, apiBase, notifications, showError, fixture: UPDATE_FIXTURE,
+    onDeferredInstall: (version) => requestInstallRef.current(version),
+  });
+  const [updateNoticeReopened, setUpdateNoticeReopened] = useState(0);
   const [vaultGate, setVaultGate] = useState<VaultGateState>({ status: "pending" });
   const vaultAttemptRef = useRef<VaultAttempt | null>(null);
   /** The query cache hydrates only after the gate has opened the vault. */
@@ -655,6 +667,9 @@ export default function App() {
     profileLeaveTokenRef.current += 1;
     setProfileLeaveRequest({ token: profileLeaveTokenRef.current, run });
   }, [profileDirty]);
+  const requestInstall = (version: string | undefined) => requestProfileLeave(() => void installDownloadedUpdate(version));
+  requestInstallRef.current = requestInstall;
+  const installUpdate = () => requestInstall(updateNotice?.version);
   const resolveProfileLeave = useCallback((decision: "stay" | "discard" | "saved") => {
     const pending = profileLeaveRequest;
     setProfileLeaveRequest(null);
@@ -5943,7 +5958,7 @@ export default function App() {
       installedVersion: installedVersionRaw,
       onCheckForUpdates: () => void checkForUpdates(),
       onDownloadUpdate: () => void beginUpdateDownload(),
-      onInstallUpdate: () => void installDownloadedUpdate(),
+      onInstallUpdate: installUpdate,
       onOpenWhatsNew: surface === "admin" ? openChangelogFromAdmin : (version: string) => setWhatsNew({ version }),
       pageGuideAutoOpen,
       onPageGuideAutoOpen: setPageGuideAutoOpen,
@@ -6007,6 +6022,13 @@ export default function App() {
     void invoke("quit_app").catch((value) => showError(value, "Work OS could not quit.", "Quit failed"));
   };
 
+  const updateStrip = <UpdateStrip
+    notice={updateNotice}
+    reopened={updateNoticeReopened}
+    onInstall={installUpdate}
+    onDownload={() => void beginUpdateDownload()}
+    onLater={snoozeUpdate}
+  />;
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
     ? <div className="window-chrome-frame">
       <AppMenuBar
@@ -6017,11 +6039,16 @@ export default function App() {
         onQuit={() => requestProfileLeave(quitApp)}
         variant={macChrome ? "mac" : "windows"}
         nightly={updateChannel === "nightly"}
+        updateTab={updateNotice?.kind === "tab" ? {
+          label: updateNotice.label,
+          onOpen: () => { reopenUpdateNotice(); setUpdateNoticeReopened((count) => count + 1); },
+        } : null}
       />
       <NativeAppMenu groups={groups} />
+      {updateStrip}
       <div className="window-chrome-content">{content}</div>
     </div>
-    : content;
+    : <>{updateStrip}{content}</>;
 
   if (landing === "vault_failed") {
     // The seam decides the surface; the gate's own state carries the failure.

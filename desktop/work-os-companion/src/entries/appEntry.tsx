@@ -32,6 +32,7 @@ const SettingsPreview = lazy(() => import("../SettingsPreview"));
 const SettingsWorkspacePreview = lazy(() => import("../SettingsWorkspacePreview"));
 const ProfilePreview = lazy(() => import("../ProfilePreview"));
 import "../styles/tokens-base.css";
+import "../styles/notifications.css";
 import "../styles/legacy-surfaces.css";
 import "../sessionGate.css";
 import "../styles/workspace-shell.css";

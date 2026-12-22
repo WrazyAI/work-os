@@ -2104,7 +2104,7 @@
      app. The drawer portals to <body>, so it must start below that bar or its
      header and close button disappear underneath the menu. Outside the
      desktop chrome the variable is 0px. */
-  inset: var(--window-chrome-height, 0px) 0 0 0;
+  inset: var(--app-frame-top, 0px) 0 0 0;
   z-index: 60;
   display: flex;
   justify-content: flex-end;
