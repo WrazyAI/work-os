@@ -74,7 +74,7 @@
 .as .otto .studio-otto :is(.studio-head, .studio-arm-left, .studio-arm-right) { transition: transform 620ms cubic-bezier(0.4, 1.5, 0.5, 1); }
 
 /* Before the kit arrives */
-.as-kit, .as-built { position: absolute; z-index: 4; top: 0; left: 0; display: grid; justify-items: start; gap: 17px; padding: clamp(40px, 7cqh, 76px) 0 0 max(40px, 5cqw); pointer-events: none; }
+.as-kit, .as-built { position: absolute; z-index: 4; top: 0; left: 0; display: grid; justify-items: start; gap: 17px; padding: clamp(40px, 7cqh, 76px) 0 24px max(40px, 5cqw); max-height: 100cqh; overflow: hidden auto; pointer-events: none; }
 .as :is(.as-kit, .as-built) > * { pointer-events: auto; }
 .as-kit h1, .as-built h1 { max-width: 8.2ch; font-size: clamp(42px, min(10.6cqw, 11.8cqh), 132px); font-weight: 800; line-height: 0.88; letter-spacing: -0.075em; text-wrap: balance; }
 .as-kit > p { max-width: 39ch; font-size: 17px; font-weight: 520; line-height: 1.42; text-wrap: pretty; }
@@ -151,7 +151,7 @@
   .as-tray-body { padding: 18px 18px 16px; } .as-tray h1 { font-size: 30px; } .as-tray form > footer { min-height: 70px; padding: 10px 14px 10px 18px; }
   .as-otto { display: none !important; } .as:is([data-step="connect"], [data-step="ready"]) .as-otto { display: block !important; }
   .as[data-step="connect"] .as-otto { top: auto; right: 16px; bottom: 26px; width: 118px; } .as[data-step="ready"] .as-otto { right: 14px; bottom: 16px; width: 104px; }
-  .as-kit, .as-built { padding: 34px 22px 0; gap: 14px; } .as-kit > p { font-size: 16px; } .as-kit h1 { font-size: 46px; }
+  .as-kit, .as-built { padding: 34px 22px 24px; gap: 14px; } .as-kit > p { font-size: 16px; } .as-kit h1 { font-size: 46px; }
 }
 @container (max-width: 380px) { .as-dials { grid-template-columns: 1fr; } }
 @media (pointer: coarse) { .as-listens li button { min-width: 44px; min-height: 44px; } }

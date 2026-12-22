@@ -20,7 +20,7 @@ export function PartFace({ id, j }: { id: PartId; j: Journey }) {
     <footer><svg viewBox="0 0 60 14" aria-hidden="true"><path d={range(15).map((i) => `M${i * 4} 0h${i % 3 ? 1.4 : 2.6}v14h${i % 3 ? -1.4 : -2.6}Z`).join("")} /></svg><span>{archetype ? (form.specialtyIds.length ? archetype.specialties.filter((entry) => form.specialtyIds.includes(entry.id)).map((entry) => entry.name).join(", ") : form.customRole || archetype.name) : "Pick your kind of work"}</span></footer></div>;
   if (id === "week") {
     const length = shiftLength(form), start = minutes(form.start), end = minutes(form.end), flexible = form.arrangement === "flexible";
-    const on = (hour: number) => { const at = hour * 60 + 30; return !flexible && start !== null && end !== null && (end > start ? at > start && at < end : at > start || at < end); };
+    const on = (hour: number) => { const at = hour * 60 + 30; return !flexible && start !== null && end !== null && (end > start ? at >= start && at < end : at >= start || at < end); };
     return <div className="as-shift"><header><i /><b>Your shift</b>{form.voice && <Mic size={15} />}{form.notifications ? <Bell size={15} /> : <BellOff size={15} />}</header>
       <strong>{flexible ? "Flexible" : length ? hoursText(length) : "No hours yet"}</strong>
       <div className="as-shift-bar">{range(24).map((hour) => <i key={hour} data-on={on(hour) || undefined} />)}</div>

@@ -6,7 +6,7 @@ import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Check, ChevronDown, Minus, SlidersHorizontal, Square, X } from "lucide-react";
 import "./studio.css";
-import { PERSONAS, initials, useJourney, type AuthFailure, type Journey, type PersonaId, type Scenario, type StepId } from "./journey";
+import { PERSONAS, initials, useJourney, type AuthFailure, type Form, type Journey, type PersonaId, type Scenario, type StepId } from "./journey";
 import Edition from "./edition/Edition";
 import Arrival from "./arrival/Arrival";
 import Assembly from "./assembly/Assembly";
@@ -29,6 +29,22 @@ function visit(changes: Record<string, string | null>, path?: string) {
   for (const [key, value] of Object.entries(changes)) { if (value === null) next.delete(key); else next.set(key, value); }
   location.href = `${path ? `../${path}/` : location.pathname}${next.size ? `?${next}` : ""}`;
 }
+
+/** Appearance changes in place, so the answers on screen survive it. */
+function dress(key: "theme" | "motion" | "text", value: string | null) {
+  if (key === "theme") root.dataset.theme = value ?? "light";
+  if (key === "motion") root.dataset.motion = value ?? "full";
+  if (key === "text") root.style.setProperty("--text-scale", value === "medium" ? "1.15" : "1");
+  const next = new URLSearchParams(location.search);
+  if (value === null) next.delete(key); else next.set(key, value);
+  history.replaceState(null, "", `${location.pathname}${next.size ? `?${next}` : ""}`);
+}
+const CLEARED: Partial<Record<StepId, Partial<Form>>> = {
+  you: { name: "" },
+  work: { archetypeId: "", customRole: "", specialtyIds: [], items: [], removed: [] },
+  week: { days: [], start: "", end: "", timezone: "" },
+  privacy: { exclusions: "", consent: false },
+};
 
 /** Stand-in for the employee's browser. It sits outside the design on purpose
  *  and mirrors what app.wrazyhq.com shows during device approval. */
@@ -60,14 +76,14 @@ const AUTH_STATES: [string, () => Parameters<Journey["stageAuth"]>][] = [
   ...(["browser", "expired", "mismatch", "offline", "cancelled"] as AuthFailure[]).map((failure): [string, () => Parameters<Journey["stageAuth"]>] => [{ browser: "Browser blocked", expired: "Expired", mismatch: "Old request", offline: "Offline", cancelled: "Stopped" }[failure], () => ["failed", failure]]),
 ];
 
-function Controls({ j, close }: { j: Journey; close: () => void }) {
+function Controls({ j, close, redraw }: { j: Journey; close: () => void; redraw: () => void }) {
   const panel = useRef<HTMLDivElement>(null);
   useEffect(() => { panel.current?.focus(); }, []);
   const pick = <K extends keyof Scenario>(key: K, label: string, options: [Scenario[K], string][], restart = false) => <label>{label}
     <select value={j.scenario[key]} onChange={(event) => { const value = event.target.value as Scenario[K]; if (restart) j.restart({ [key]: value } as Partial<Scenario>); else j.setScenario({ [key]: value } as Partial<Scenario>); }}>
       {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
     </select></label>;
-  const dark = root.dataset.theme === "dark";
+  const dark = root.dataset.theme === "dark", reduced = root.dataset.motion === "reduced", larger = root.style.getPropertyValue("--text-scale") === "1.15";
   return <div className="dev" ref={panel} tabIndex={-1} role="dialog" aria-label="Prototype controls" onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
     <header><b>Prototype controls</b><button type="button" aria-label="Close prototype controls" onClick={close}><X size={16} /></button></header>
     <p>Everything here is simulated. Nothing is sent or saved outside this tab.</p>
@@ -80,11 +96,11 @@ function Controls({ j, close }: { j: Journey; close: () => void }) {
       {pick("save", "Saving", [["ok", "Works"], ["offline", "Offline"], ["conflict", "Changed elsewhere"]])}
       {pick("submit", "Finishing setup", [["ok", "Works"], ["fail", "Fails once"]])}
       {pick("attendance", "Attendance", [["off_shift", "Not clocked in"], ["active", "Online"], ["paused", "On a break"], ["unknown", "Unavailable"]])}
-      <div className="dev-row"><button type="button" onClick={() => { if (j.step in { you: 1, work: 1, week: 1, privacy: 1 }) { j.patch({ name: "", archetypeId: "", specialtyIds: [], items: [], days: [], timezone: "", consent: false }); } }}>Clear this step’s answers</button></div></section>
+      <div className="dev-row"><button type="button" disabled={!CLEARED[j.step]} onClick={() => j.patch(CLEARED[j.step] ?? {})}>Clear this step’s answers</button></div></section>
     <section><h3>Appearance</h3><div className="dev-row">
-      <button type="button" aria-pressed={dark} onClick={() => visit({ theme: dark ? "light" : "dark", step: j.step })}>Dark</button>
-      <button type="button" aria-pressed={root.dataset.motion === "reduced"} onClick={() => visit({ motion: params.get("motion") === "reduced" ? null : "reduced", step: j.step })}>Reduced motion</button>
-      <button type="button" aria-pressed={params.get("text") === "medium"} onClick={() => visit({ text: params.get("text") === "medium" ? null : "medium", step: j.step })}>Larger text</button></div></section>
+      <button type="button" aria-pressed={dark} onClick={() => { dress("theme", dark ? "light" : "dark"); redraw(); }}>Dark</button>
+      <button type="button" aria-pressed={reduced} onClick={() => { dress("motion", reduced ? null : "reduced"); redraw(); }}>Reduced motion</button>
+      <button type="button" aria-pressed={larger} onClick={() => { dress("text", larger ? null : "medium"); redraw(); }}>Larger text</button></div></section>
     <footer><button type="button" onClick={() => { j.restart(); close(); }}>Restart onboarding</button><a href="../">Gallery</a></footer>
   </div>;
 }
@@ -95,15 +111,15 @@ function MyDay({ j }: { j: Journey }) {
   const shown = j.step === "myday";
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => { if (shown) { const id = setTimeout(() => frame.current?.focus(), 900); return () => clearTimeout(id); } }, [shown]);
-  const src = useRef("");
-  if (j.step !== "ready" && !shown) { src.current = ""; return null; }
-  src.current ||= `../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: root.dataset.theme === "dark" ? "dark" : "light", who: initials(j.form.name) })}`;
-  return <iframe ref={frame} className="studio-day" title="My Day, sample workspace" src={src.current} tabIndex={shown ? 0 : -1} aria-hidden={!shown} />;
+  if (j.step !== "ready" && !shown) return null;
+  const src = `../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: root.dataset.theme === "dark" ? "dark" : "light", who: initials(j.form.name) })}`;
+  return <iframe ref={frame} className="studio-day" title="My Day, sample workspace" src={src} tabIndex={shown ? 0 : -1} aria-hidden={!shown} />;
 }
 
 function Studio() {
   const j = useJourney(concept);
   const [controls, setControls] = useState(false);
+  const [, setDressed] = useState(0);
   const opener = useRef<HTMLButtonElement>(null);
   const { Component } = CONCEPTS[concept];
   const closeControls = () => { setControls(false); opener.current?.focus(); };
@@ -123,7 +139,7 @@ function Studio() {
       {!gone && <Component j={j} />}
       <SimulatedBrowser j={j} />
     </div>
-    {controls && <Controls j={j} close={closeControls} />}
+    {controls && <Controls j={j} close={closeControls} redraw={() => setDressed((count) => count + 1)} />}
   </div>;
 }
 

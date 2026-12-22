@@ -5,8 +5,7 @@ import type { Journey } from "./journey";
 import { FAILURE_COPY, firstName } from "./journey";
 
 export function useReduced() {
-  const [reduced] = useState(() => typeof window !== "undefined" && (document.documentElement.dataset.motion === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches));
-  return reduced;
+  return document.documentElement.dataset.motion === "reduced";
 }
 
 /** Tracks an element's box so artwork can be laid out in real pixels. */
@@ -145,16 +144,25 @@ export function Slip({ label, trigger, children, className = "", wide = false, .
   </span>;
 }
 
+/** Says it copied only once it has. */
+function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+  const [state, setState] = useState<"" | "copied" | "failed">("");
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(text); setState("copied"); } catch { setState("failed"); }
+  };
+  return <><button type="button" className="b-quiet" onClick={() => void copy()}>{state === "copied" ? <Check size={15} /> : <Copy size={15} />}{state === "copied" ? done : label}</button>
+    {state === "failed" && <span role="alert">That didn’t copy. Try again.</span>}</>;
+}
+
 /** What to do about a detail only the organization can change. The note is copied
  *  to the clipboard; nothing is sent. */
 export function SomethingWrong({ j }: { j: Journey }) {
-  const [copied, setCopied] = useState(false);
   const who = j.workspace.managers[0] ? firstName(j.workspace.managers[0]) : "";
   const note = `Hi${who ? ` ${who}` : ""}, some of my Work OS details need a correction.\nWork email: ${j.form.email}\nRole: ${j.workspace.role ?? "not set"}\nTeam: ${j.workspace.teams.join(", ") || "not set"}\nManager: ${j.workspace.managers.join(", ") || "not set"}\nWhat should change: `;
   return <details className="f-wrong">
     <summary>Something here is wrong <ChevronDown size={14} aria-hidden="true" /></summary>
     <div><p>Only a workspace administrator can change these. You can finish setup now and they can correct it after.</p>
-      <button type="button" className="b-quiet" onClick={() => { void navigator.clipboard?.writeText(note).catch(() => undefined); setCopied(true); }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Copied" : "Copy a note to send"}</button></div>
+      <CopyButton text={note} label="Copy a note to send" done="Copied" /></div>
   </details>;
 }
 
@@ -169,9 +177,8 @@ export function SignInSteps({ j }: { j: Journey }) {
 /** One place for every connect-screen action, so all three studies offer the
  *  same recovery. */
 export function ConnectActions({ j }: { j: Journey }) {
-  const [copied, setCopied] = useState(false);
   const { phase, failure, slow } = j.auth;
-  const copy = <button type="button" className="b-quiet" onClick={() => { void navigator.clipboard?.writeText("https://app.wrazyhq.com/work-os/desktop/connect?challenge=sample&state=sample").catch(() => undefined); setCopied(true); }}>{copied ? <Check size={15} /> : <Copy size={15} />}{copied ? "Link copied" : "Copy sign-in link"}</button>;
+  const copy = <CopyButton text="https://app.wrazyhq.com/work-os/desktop/connect?challenge=sample&state=sample" label="Copy sign-in link" done="Link copied" />;
   if (phase === "waiting") return <div className="f-actions">
     <button type="button" className="b-main" onClick={() => window.dispatchEvent(new Event("studio:reopen-browser"))}>Reopen browser</button>
     <button type="button" className="b-quiet" onClick={j.stopWaiting}>Stop connecting</button>
@@ -194,7 +201,7 @@ export function AdvancedConnection() {
     <form onSubmit={(event) => { event.preventDefault(); let ok = false; try { ok = new URL(value).protocol === "https:"; } catch { /* reported below */ } setState(ok ? "saved" : "bad"); }}>
       <label htmlFor={id}>Workspace server URL</label>
       <div><input id={id} value={value} aria-invalid={state === "bad" || undefined} aria-describedby={`${id}-help`} onChange={(event) => { setValue(event.target.value); setState(""); }} /><button type="submit" className="b-quiet">Save</button></div>
-      <small id={`${id}-help`} role={state ? "status" : undefined}>{state === "bad" ? "Use a full address that starts with https://" : state === "saved" ? "Saved. The next connection uses this address." : "Leave this alone unless your administrator gave you an address."}</small>
+      <small id={`${id}-help`} role={state ? "status" : undefined}>{state === "bad" ? "Use a full address that starts with https://" : state === "saved" ? "That address works. This prototype doesn’t connect to it." : "Leave this alone unless your administrator gave you an address."}</small>
     </form>
   </details>;
 }

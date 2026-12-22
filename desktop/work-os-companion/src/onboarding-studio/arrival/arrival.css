@@ -171,7 +171,7 @@
 .ar-fine { color: var(--ink-2); font-size: 13px; line-height: 1.45; }
 
 /* At sea */
-.ar-sea-copy { display: grid; align-content: start; justify-items: start; gap: 18px; padding: clamp(34px, 7.6cqh, 84px) 5cqw 0; }
+.ar-sea-copy { display: grid; align-content: start; justify-items: start; gap: 18px; padding: clamp(34px, 7.6cqh, 84px) 5cqw 24px; max-height: 100cqh; overflow: hidden auto; }
 .ar-sea-copy h1 { max-width: 9ch; font-size: clamp(42px, min(10.4cqw, 11.4cqh), 128px); font-weight: 780; line-height: 0.92; letter-spacing: -0.07em; text-wrap: balance; }
 .ar-sea-copy > p { max-width: 41ch; font-size: 18px; font-weight: 480; line-height: 1.45; text-wrap: pretty; }
 .ar-sea-copy > * { animation: ar-rise 480ms var(--out) backwards; }
@@ -292,7 +292,7 @@
 .ar-lit > .ar-says { position: absolute; top: 82px; right: 32px; width: min(270px, var(--u) * 268); margin: 0; border-radius: 16px 16px 3px 16px; font-size: 14px; }
 
 /* Ashore */
-.ar-ashore { display: grid; align-content: start; justify-items: start; gap: 20px; padding: clamp(76px, 13cqh, 130px) 5cqw 0; }
+.ar-ashore { display: grid; align-content: start; justify-items: start; gap: 20px; padding: clamp(76px, 13cqh, 130px) 5cqw 24px; max-height: 100cqh; overflow: hidden auto; }
 .ar-ashore h1 { max-width: 62cqw; font-size: clamp(46px, min(9.8cqw, 10.7cqh), 150px); font-weight: 800; line-height: 0.9; letter-spacing: -0.075em; overflow-wrap: anywhere; animation: ar-rise 620ms 420ms var(--out) backwards; }
 .ar-ashore div { animation: ar-rise 620ms 520ms var(--out) backwards; } .ar-ashore .b-main { animation: ar-rise 620ms 600ms var(--out) backwards; }
 .ar-ashore b { font-size: 20px; font-weight: 680; letter-spacing: -0.04em; } .ar-ashore p { font-size: 16px; font-weight: 480; }
@@ -328,6 +328,6 @@
   .ar-handle { top: -24px; left: -24px; width: 48px; height: 48px; } .ar-hour { font-size: 14px; }
   .ar-flags button svg { height: 58px; } .ar-flags button { height: 62px; } .ar-flags button span { top: 7px; }
   .ar-ashore { padding-top: 66px; gap: 14px; }
-  .ar-sea-copy { padding: 26px 20px 0; gap: 14px; } .ar-sea-copy > p { font-size: 16px; }
+  .ar-sea-copy { padding: 26px 20px 24px; gap: 14px; } .ar-sea-copy > p { font-size: 16px; }
 }
 @media (pointer: coarse) { .ar-signals li button { min-width: 44px; min-height: 44px; } }

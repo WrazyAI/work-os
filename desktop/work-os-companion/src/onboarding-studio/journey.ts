@@ -264,12 +264,14 @@ function openingState(concept: string): Snapshot & { resumed: boolean } {
     const form = ORDER.indexOf(asked) > ORDER.indexOf("privacy") ? { ...persona.form, consent: true } : persona.form;
     return { step: asked, form, done: doneBefore(asked), scenario, resumed: false };
   }
-  // A link that names a scenario always starts clean; a bare link resumes.
+  // A link that names a person or a sign-in starts clean; any other resumes,
+  // with whatever else the link asks for on top.
   if (!params.has("persona") && !params.has("auth")) {
     try {
       const saved = JSON.parse(sessionStorage.getItem(`onboarding-studio:${concept}`) ?? "null") as Snapshot | null;
       if (saved && ORDER.includes(saved.step) && saved.step !== "connect") {
-        return { ...saved, step: saved.step === "myday" ? "ready" : saved.step, resumed: saved.step !== "ready" && saved.step !== "myday" };
+        const asks = Object.fromEntries((["save", "submit", "attendance"] as const).filter((key) => params.has(key)).map((key) => [key, scenario[key]]));
+        return { ...saved, scenario: { ...saved.scenario, ...asks }, step: saved.step === "myday" ? "ready" : saved.step, resumed: saved.step !== "ready" && saved.step !== "myday" };
       }
     } catch { /* a blocked store just starts fresh */ }
   }
@@ -317,13 +319,15 @@ export function useJourney(concept: string) {
   }, [form, problem]);
 
   const saveTimer = useRef(0);
+  const saveOutcome = useRef(scenario.save);
+  saveOutcome.current = scenario.save;
   const touchSave = useCallback((wait = 600) => {
     window.clearTimeout(saveTimer.current);
     saveTimer.current = window.setTimeout(() => {
       setSave("saving");
-      saveTimer.current = window.setTimeout(() => setSave(scenario.save === "ok" ? "saved" : scenario.save), 420);
+      saveTimer.current = window.setTimeout(() => setSave(saveOutcome.current === "ok" ? "saved" : saveOutcome.current), 420);
     }, wait);
-  }, [scenario.save]);
+  }, []);
   useEffect(() => () => window.clearTimeout(saveTimer.current), []);
 
   const patch = useCallback((next: Partial<Form>) => {
@@ -499,10 +503,11 @@ export function useJourney(concept: string) {
     concept, step, direction, form, done, scenario, auth, notice, save, problem, submitting, submitError, entering, resumed,
     workspace: PERSONAS[scenario.persona].workspace, archetype,
     attendance: ATTENDANCE_COPY[scenario.attendance],
-    patch, move, connect, openBrowser, approve, stopWaiting, confirm, report, back, enter, restart, jump, stageAuth,
+    // The answers being sent can’t change underneath the request.
+    patch, move: (next: StepId) => { if (!submitting) move(next); }, connect, openBrowser, approve, stopWaiting, confirm, report, back, enter, restart, jump, stageAuth,
     chooseArchetype, toggle, dropItem, keepItem, addItem,
     setScenario: (next: Partial<Scenario>) => setScenario((now) => ({ ...now, ...next })),
-    resolveConflict: () => { setScenario((now) => ({ ...now, save: "ok" })); setSave("saved"); },
+    resolveConflict: () => { window.clearTimeout(saveTimer.current); setScenario((now) => ({ ...now, save: "ok" })); setSave("saved"); },
     dismissResumed: () => setResumed(false),
   };
 }
