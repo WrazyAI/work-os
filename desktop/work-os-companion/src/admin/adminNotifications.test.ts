@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
+import { readBaseStyles } from "../styles/readStyles";
 import {
   ADMIN_OVERVIEW_STALE_AFTER_MS,
   adminRoleLabel,
@@ -67,7 +68,7 @@ describe("administration notifications", () => {
   it("keeps the open notifications panel above the admin receipt stack", () => {
     const css = readFileSync(new URL("../styles/notification-center.css", import.meta.url), "utf8");
     const layer = (source: string, selector: string) => Number(source.match(new RegExp(`\\${selector} \\{[^}]*?z-index: (\\d+)`))?.[1]);
-    const flyouts = layer(readFileSync(new URL("../styles/tokens-base.css", import.meta.url), "utf8"), ".notification-flyouts");
+    const flyouts = layer(readBaseStyles(), ".notification-flyouts");
     // One rule for both workspaces: receipts < scrim < panel.
     expect(flyouts).toBeGreaterThan(0);
     expect(layer(css, ".notifications-scrim")).toBeGreaterThan(flyouts);
