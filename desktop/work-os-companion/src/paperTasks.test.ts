@@ -23,13 +23,15 @@ const contrast = (first: string, second: string) => {
 };
 
 describe("Paper Trail Tasks", () => {
-  it("scopes its stylesheet to the employee Tasks workspace only", () => {
+  it("scopes its stylesheet to the employee Tasks workspace and the dialogs Evidence shares with it", () => {
     expect(css).not.toContain("body:has(.paper-tasks)");
     expect(css).toContain("body.paper-tasks-open");
     const app = read("App.tsx");
     expect(app).toContain('${view === "tasks" ? " paper-tasks" : ""}');
     expect(app).toContain("document.body.classList.toggle(\"paper-tasks-open\", active)");
-    expect(app).toContain("employeeWorkspaceBranch && view === \"tasks\"");
+    // Evidence opens the same task drawer and file preview, so its portalled
+    // dialogs share these rules; no other page may.
+    expect(app).toContain("employeeWorkspaceBranch && (view === \"tasks\" || view === \"evidence\")");
     expect(read("entries/appEntry.tsx")).toContain('import "../styles/paper-tasks.css"');
     expect(read("TasksPreview.tsx")).toContain('document.body.classList.add("paper-tasks-open")');
     expect(read("TaskDateNavigator.tsx")).toContain("PaperDatePicker");

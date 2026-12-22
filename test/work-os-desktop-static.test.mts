@@ -387,7 +387,7 @@ assert.match(app, /work-os:\/\/open-memory/);
 const queryLayer = read("src/workOsQueries.ts");
 assert.match(queryLayer, /\/api\/work-os\/me\/eod\/outstanding\?days=14/);
 assert.match(queryLayer, /\/api\/work-os\/me\/eod\/reports\?limit=60&offset=\$\{pageParam\}/, "the archive pages the employee's own report history");
-assert.match(queryLayer, /fetchDay\(\{ variant: "details", date: options\.date! \}\)/);
+assert.match(queryLayer, /fetchDay\(\{ variant: "details", date: options\.date!, signal \}\)/);
 // The recap stream is an infinite query: a small first page plus the keyset
 // cursor for the next one, keeping the request deadline alongside the query's
 // cancellation signal.

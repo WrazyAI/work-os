@@ -562,6 +562,9 @@ export default function App() {
    *  approval instead of reverting to the idle first frame. */
   const [awaitingApproval, setAwaitingApproval] = useState(false);
   const authResolutionHandledRef = useRef(false);
+  /** The Evidence page's day; empty follows the current shift day. */
+  const [evidenceDate, setEvidenceDate] = useState("");
+  const [evidenceFocusId, setEvidenceFocusId] = useState<string | null>(null);
   const [taskHistory, setTaskHistory] = useState<Array<Record<string, any>>>([]);
   const [taskComposerOpen, setTaskComposerOpen] = useState(false);
   const [taskComposerClosing, setTaskComposerClosing] = useState(false);
@@ -854,11 +857,12 @@ export default function App() {
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const employeeWorkspaceBranch = landing === "workspace";
-  // Paper Trail Tasks applies only while the employee Tasks workspace is on
-  // screen, so portalled task dialogs, menus and date pickers inherit it while
+  // Paper Trail Tasks applies only while the employee Tasks workspace, or the
+  // Evidence page that opens the same task drawer and file preview, is on
+  // screen. Portalled task dialogs, menus and date pickers inherit it while
   // every other page and the administration shell stay untouched.
   useEffect(() => {
-    const active = employeeWorkspaceBranch && view === "tasks";
+    const active = employeeWorkspaceBranch && (view === "tasks" || view === "evidence");
     document.body.classList.toggle("paper-tasks-open", active);
     return () => { document.body.classList.remove("paper-tasks-open"); };
   }, [employeeWorkspaceBranch, view]);
@@ -2392,9 +2396,29 @@ export default function App() {
     setNotificationsOpen(false);
     void setWorkspaceMode("employee").then((result) => { if (result.ok) openOverdueTasks(); });
   };
-  const historyQuery = useTaskHistoryQuery({
-    enabled: employeePageEnabled && view === "evidence",
+  // Read only on demand (the Tasks refresh); no page shows it while mounted.
+  const historyQuery = useTaskHistoryQuery({ enabled: false });
+  /* Evidence reads one day at a time through the same person-scoped day route.
+     Today shares the details snapshot; another day has its own cache entry, so
+     a slow response can never land on a day the employee already left. */
+  const evidenceToday = visibleDay?.shiftDate ?? "";
+  const evidenceDay = evidenceDate || evidenceToday;
+  const evidenceOnOtherDay = !!evidenceToday && evidenceDay !== evidenceToday;
+  const evidenceDayQuery = useReportDayQuery({
+    enabled: employeePageEnabled && view === "evidence" && evidenceOnOtherDay,
+    date: evidenceDate || null,
+    currentDate: evidenceToday,
   });
+  const evidenceFixture = syncBypass || debugScenario.enabled;
+  const evidenceSource = evidenceOnOtherDay ? evidenceDayQuery : detailsDayQuery;
+  // The details snapshot is not keyed by date. After the shift day rolls over,
+  // yesterday's copy must be reread, never shown under today's date.
+  const evidenceOutdated = !evidenceOnOtherDay && !!evidenceToday && !!detailsDayQuery.data && detailsDayQuery.data.shiftDate !== evidenceToday;
+  const evidenceData = evidenceOutdated ? undefined : evidenceSource.data;
+  const rereadDetails = detailsDayQuery.refetch;
+  useEffect(() => {
+    if (view === "evidence" && employeePageEnabled && evidenceOutdated) void rereadDetails();
+  }, [employeePageEnabled, evidenceOutdated, evidenceToday, rereadDetails, view]);
   const workspaceHistoryQuery = useTaskHistoryQuery({
     enabled: employeePageEnabled && view === "tasks" && taskView === "all" && !!visibleDay?.shiftDate,
     workspace: true,
@@ -2865,7 +2889,7 @@ export default function App() {
           ]);
           return;
         case "evidence":
-          await Promise.allSettled([refresh({ dayOnly: true, details: true })]);
+          await Promise.allSettled([evidenceOnOtherDay ? evidenceDayQuery.refetch() : refresh({ dayOnly: true, details: true })]);
           return;
         case "insights":
           if (debugScenario.enabled) {
@@ -2881,7 +2905,7 @@ export default function App() {
     } finally {
       setRefreshing(false);
     }
-  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, eodReportsQuery, historicalQuery, historyQuery, insightRange, insightThroughValue, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
+  }, [activeTaskHistoryQuery, debugScenario.enabled, eodDate, eodReportsQuery, evidenceDayQuery, evidenceOnOtherDay, historicalQuery, historyQuery, insightRange, insightThroughValue, insightsQuery, outstandingQuery, planHistoryDate, queryClient, refresh, reloadOpenTaskDetails, reportDayQuery, setInsights, taskDetails, taskView, view, visibleDay]);
 
   // Boot: open this device's vault, apply what it holds, then keep listening
   // for desktop sign-in.
@@ -3363,7 +3387,7 @@ export default function App() {
     let unlisten: (() => void) | undefined;
     void listen<{ view?: unknown }>("work-os://avatar-navigate", (event) => {
       const view = event.payload?.view;
-      if (view === "day" || view === "tasks" || view === "review" || view === "insights" || view === "evidence" || view === "settings") {
+      if (view === "day" || view === "tasks" || view === "review" || view === "insights" || (view === "evidence" && FEATURES.evidence) || view === "settings") {
         setView(view);
         void refresh({ dayOnly: true, source: "attendance" }).catch(() => undefined);
       }
@@ -3981,7 +4005,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false);
+      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -4726,8 +4750,13 @@ export default function App() {
       if (reference.type === "task") await openTaskDetails({ id: reference.id, title: reference.label }, reference.date !== visibleDay?.shiftDate);
       return;
     }
-    if (reference.type === "evidence" && !FEATURES.evidence) { setView("day"); return; }
-    setView(reference.type === "evidence" ? "evidence" : "day");
+    if (reference.type === "evidence" && FEATURES.evidence) {
+      setEvidenceDate(reference.date && reference.date !== visibleDay?.shiftDate ? reference.date : "");
+      setEvidenceFocusId(reference.id);
+      setView("evidence");
+      return;
+    }
+    setView("day");
   }
 
   /** Fetch the next page from whichever paginated task list is currently visible. */
@@ -6294,7 +6323,7 @@ export default function App() {
         admin={adminNotificationFeed}
         defaultTab="employee"
     /> : null;
-  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}${view === "insights" ? " press-insights" : ""}${view === "review" ? " paper-eod" : ""}`}>
+  return <div className={`workspace${view === "day" ? " my-day" : ""}${view === "tasks" ? " paper-tasks" : ""}${view === "insights" ? " press-insights" : ""}${view === "review" ? " paper-eod" : ""}${view === "evidence" ? " paper-evidence" : ""}`}>
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
@@ -6323,7 +6352,7 @@ export default function App() {
       }}
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div>{view !== "tasks" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
+      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
       {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
@@ -6602,7 +6631,20 @@ export default function App() {
         onCreateDraft={() => { setEodLanding(false); void createEodDraft(reviewDay); }}
       /></Suspense>}
       {view === "insights" && <Suspense fallback={<InsightsSkeleton />}><PersonalInsights initialMetric={insightView.current.metric} initialDate={insightView.current.date} onViewChange={rememberInsightView} data={activeInsights} loading={activeInsightsLoading} range={insightRange} onRange={setInsightRange} onOpenToday={() => setView("day")} onReference={(reference) => void openInsightReference(reference)} onCorrect={(quality, date) => { if (!quality.sessionId) return; setMissedClockOut({ sessionId: quality.sessionId, date, clockedInAt: quality.clockedInAt ?? null }); setMissedClockOutAt(""); setMissedClockOutReason(""); }} through={insightThroughValue} currentDate={visibleDay?.shiftDate ?? ""} onThrough={(date) => setInsightThrough(date === (visibleDay?.shiftDate ?? "") ? "" : date)} onRetry={() => void insightsQuery.refetch()} refreshing={insightsQuery.isFetching && !!activeInsights} /></Suspense>}
-      {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView visibleDay={visibleDay} /></Suspense>}
+      {view === "evidence" && <Suspense fallback={<TaskListSkeleton />}><EvidenceView
+        date={evidenceDay}
+        today={evidenceToday}
+        timezone={visibleDay?.shift?.timezone ?? visibleDay?.arrangement?.timezone}
+        rows={evidenceFixture ? (evidenceOnOtherDay ? [] : visibleDay?.evidence ?? []) : evidenceData?.evidence ?? null}
+        status={(evidenceFixture && visibleDay) || (evidenceDay && evidenceData) ? "ready" : evidenceSource.isError ? "error" : "loading"}
+        stale={!evidenceFixture && evidenceSource.isError && !!evidenceData}
+        focusRecordId={evidenceFocusId}
+        onDate={(date) => { setEvidenceFocusId(null); setEvidenceDate(date === evidenceToday ? "" : date); }}
+        onRetry={() => void evidenceSource.refetch()}
+        onOpenTask={(task) => void openTaskDetails(task, evidenceOnOtherDay)}
+        loadFile={loadTaskEvidence}
+        onDownloadFile={(evidence) => void downloadTaskEvidence(evidence)}
+      /></Suspense>}
        {view === "settings" && (
         <main className="page settings-page settings-workspace-page">
           <SettingsContent
@@ -6761,7 +6803,7 @@ export default function App() {
         ...(section.id === "settings" ? { shortcut: settingsShortcut, accelerator: "CmdOrCtrl+," } : {}),
         onSelect: () => requestProfileLeave(() => navigateAdmin(section.id)),
       }))
-      : views.filter((item) => item.id !== "evidence").map((item) => ({
+      : views.filter((item) => item.id !== "evidence" || FEATURES.evidence).map((item) => ({
         id: `go:${item.id}`,
         label: item.label,
         checked: view === item.id,
