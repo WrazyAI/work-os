@@ -1,6 +1,6 @@
 [package]
 name = "work-os-companion"
-version = "0.5.73"
+version = "0.5.74"
 
 description = "Wrazy HQ employee companion"
 authors = ["Wrazy"]
