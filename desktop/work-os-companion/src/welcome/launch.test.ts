@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bootSurface, type BootInput } from "../bootSurface";
-import { welcomeFor, type Launch, type Welcome } from "./welcome";
+import { welcomeFor, type Launch, type Welcome } from "./launch";
 
 const open = (input: Partial<BootInput>, launch: Launch = "open", seen: Welcome[] = []) => welcomeFor(bootSurface({
   vault: "ready", signedIn: true, onboardingLoaded: true, onboardingRequired: false, workspace: "employee", role: "employee", syncBypass: false, dayReady: true, dayFailed: false, ...input,

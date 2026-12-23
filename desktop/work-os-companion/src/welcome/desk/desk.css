@@ -1,0 +1,57 @@
+/* The administrator's desk. It is the colour of the card it turns into. */
+.wd { --desk: #d2fa63; --on-desk: #191b16; --back: #f6f1e2; position: absolute; inset: 0; overflow: clip; container-type: size; color: var(--on-desk); }
+:root[data-theme="dark"] .wd { --desk: #4d5f22; --on-desk: #f6f4ec; --back: #3b3c38; }
+.wd-floor { position: absolute; z-index: 1; inset: 0; background: var(--desk); } .wd-floor i { position: absolute; inset: 0; background: #d2fa63; opacity: 0; }
+.wd-team { position: absolute; z-index: 2; border-radius: 18px; background: #344fe4; visibility: hidden; }
+
+.wd.wl-top > :is(.wd-choice, .wd-skip) { pointer-events: auto; }
+.wd[data-scene="over"] { visibility: hidden; }
+
+/* Folder, page and Otto share one stack: Otto (when behind), back, page, Otto, front. */
+.wd-scene { position: absolute; z-index: 3; inset: 0; pointer-events: none; perspective: 2400px; }
+.wd-folder { position: absolute; transform-origin: 50% 87%; } .wd-folder.is-back { z-index: 2; } .wd-folder.is-front { z-index: 4; }
+.wd-folder svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.wd-folder .dp-print-seal { transform-box: fill-box; transform-origin: center; }
+.is-front :is(.dp-print-seal, .dp-print-sheet) { visibility: hidden; }
+.wd[data-clear] .dp-print-seal, .wd[data-clear] .dp-print-sheet { visibility: hidden; }
+.wd-otto { position: absolute; visibility: hidden; }
+.wd-page { position: absolute; z-index: 3; inset: 0; transform-style: preserve-3d; }
+.wd-page[data-fading] { opacity: 0; transition: opacity 320ms linear; }
+.wd-grey, .wd-half, .wd-quarter { position: absolute; transform-style: preserve-3d; }
+.wd-grey { inset: 0; }
+.wd-half { inset: 0 0 50%; } .wd-half.is-foot { inset: 50% 0 0; transform-origin: 50% 0; transform: translateZ(calc(var(--foot, 0) * 4px)) rotateX(calc(var(--foot, 0) * 180deg)); }
+.wd-quarter { inset: 0 50% 0 0; } .wd-quarter[data-x="1"] { inset: 0 0 0 50%; transform-origin: 0 50%; transform: translateZ(calc(var(--side, 0) * 2px)) rotateY(calc(var(--side, 0) * -180deg)); }
+.wd-face { position: absolute; inset: 0; display: grid; place-items: center; background-color: var(--back); background-repeat: no-repeat; backface-visibility: hidden; font-style: normal; }
+.wd-face.is-back { color: var(--ink); font-size: 5.6cqw; font-weight: 780; letter-spacing: -0.065em; }
+.is-foot .wd-face.is-back { transform: rotateX(180deg); } .wd-quarter[data-x="1"] .wd-face.is-back { transform: rotateY(180deg); }
+
+/* The choice */
+.wd-choice { position: absolute; z-index: 6; top: 0; left: 0; display: grid; justify-items: start; gap: 18px; width: min(52cqw, 760px); max-height: 100cqh; padding: clamp(36px, 8cqh, 84px) 0 24px max(40px, 5cqw); }
+.wd-choice > * { animation: wd-rise 380ms var(--out) backwards; } .wd-choice > :nth-child(n + 2) { animation-delay: 60ms; } @keyframes wd-rise { from { transform: translateY(16px); opacity: 0; } }
+.wd-choice h1 { font-size: clamp(42px, min(8.6cqw, 13cqh), 124px); font-weight: 800; line-height: 0.9; letter-spacing: -0.075em; } .wd-choice h1 em { display: block; font-style: normal; }
+.wd-choice p { max-width: 33ch; font-size: 18px; font-weight: 500; line-height: 1.42; text-wrap: pretty; }
+.wd-choice > div { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.wd .b-main { background: var(--on-desk); color: var(--desk); } :root[data-theme="dark"] .wd .b-main { color: #191b16; }
+.wd .b-quiet { min-height: 50px; padding: 0 22px; border: 1.5px solid var(--on-desk); color: var(--on-desk); font-size: 16px; }
+.wd :focus-visible { outline-color: var(--on-desk); }
+
+/* What went where */
+.wd-moved { position: absolute; z-index: 6; top: 0; bottom: 0; left: 0; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: clamp(12px, 2.6cqh, 24px); padding: 24px 0 24px max(32px, 3.4cqw); overflow: hidden auto; animation: wd-rise 320ms var(--out) backwards; }
+.wd-moved h1 { font-size: clamp(34px, min(4.6cqw, 8cqh), 60px); font-weight: 800; line-height: 0.94; letter-spacing: -0.07em; }
+.wd-moved ul { width: 100%; border-top: 1.5px solid var(--on-desk); } .wd-moved li { border-bottom: 1px solid color-mix(in srgb, var(--on-desk) 28%, transparent); }
+.wd-moved li button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 14px; width: 100%; min-height: clamp(44px, 7.4cqh, 58px); padding: 8px 0; align-content: center; border: 0; background: none; text-align: left; font-size: 15px; font-weight: 540; }
+.wd-moved li b { font-size: 16px; font-weight: 700; letter-spacing: -0.03em; } .wd-moved li button[aria-pressed="true"] b { text-decoration: underline; text-decoration-color: #ff643a; text-decoration-thickness: 4px; text-underline-offset: 5px; }
+.wd-moved li p { padding: 0 0 14px; max-width: 38ch; font-size: 15px; line-height: 1.4; }
+@media (hover: hover) { .wd-moved li button:hover { background: color-mix(in srgb, var(--on-desk) 6%, transparent); } }
+.wd-moved .b-main { flex: none; }
+.wd-clipping { position: absolute; z-index: 7; margin: 0; padding: 7px; background: #fffef8; transform: rotate(-2.4deg); box-shadow: -5px 7px 0 #191b1633; pointer-events: none; animation: wd-cut 340ms var(--out) backwards; }
+@keyframes wd-cut { from { transform: translateY(40px) rotate(5deg); opacity: 0; } }
+.wd-clipping i { display: block; } .wd-clipping figcaption { position: absolute; top: -13px; left: 12px; padding: 2px 9px; background: #ff643a; color: #191b16; font-size: 13px; font-weight: 680; }
+:root[data-theme="dark"] .wd-clipping { background: #4a4b46; }
+.wd-skip { position: absolute; z-index: 9; bottom: 18px; left: 18px; min-height: 40px; padding: 0 16px; border: 1.5px solid currentColor; border-radius: 10px; background: var(--sheet); color: var(--ink); font-size: 14px; font-weight: 620; }
+
+.wd[data-narrow] {
+  .wd-choice { width: 100%; padding: 32px 22px 0; gap: 14px; } .wd-choice h1 { font-size: 46px; } .wd-choice p { font-size: 16px; }
+  .wd-moved { right: 0; justify-content: flex-start; padding: 8px 22px 22px; } .wd-moved > .b-main { position: sticky; bottom: 0; align-self: stretch; flex: none; justify-content: center; box-shadow: 0 0 0 10px var(--desk), 0 24px 0 10px var(--desk); } .wd-moved h1 { font-size: 30px; }
+}
+:root[data-motion="reduced"] .wd :is(.wd-choice > *, .wd-moved, .wd-clipping) { animation: none; }

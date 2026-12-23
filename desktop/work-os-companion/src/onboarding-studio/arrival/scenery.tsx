@@ -1,5 +1,5 @@
 import { memo, useMemo, type CSSProperties, type ReactNode } from "react";
-import { fitText, range, seeded, water } from "../art";
+import { fitText, range, seeded, water } from "../../welcome/art";
 
 /** Flat print shapes for the harbour. Everything is drawn here; no images. */
 

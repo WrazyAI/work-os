@@ -89,6 +89,9 @@ import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./r
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
+import ErrorBoundary from "./ErrorBoundary";
+import type { SetupPatch } from "./welcome/useSetupCheck";
+import { useWelcome } from "./welcome/useWelcome";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
@@ -104,6 +107,8 @@ import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdm
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
+// One launch in an account's life: nobody else downloads it.
+const RedesignWelcome = lazy(() => import("./welcome/RedesignWelcome"));
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
 import { adminOttoFollowChangedAppliesTo, listenAdminOttoFollowChanged } from "./adminOtto/followSignal";
@@ -1167,6 +1172,7 @@ export default function App() {
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
   const pageGuideView = adminWorkspaceBranch ? guideViewForAdminSection(adminSection) : guideViewForSidebar(view);
+  const welcomeBusyRef = useRef(false);
   const pageGuideLabel = views.find((item) => item.id === view)?.label ?? "this page";
   const {
     open: openPageGuide,
@@ -1176,15 +1182,30 @@ export default function App() {
     closeGuide,
     disableAutoOpen,
     setAutoOpen: setPageGuideAutoOpen,
+    seen: accountSeen,
+    markSeen,
   } = usePageGuides({
     // The dev-only `?admin-shell` boot has no vault session, so the fabricated
     // one stands in; its guide flags come from the harness fixture.
     enabled: (!!session || ADMIN_SHELL_BOOT) && !syncBypass,
     organizationId: session?.organizationId ?? (ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : null),
     activeView: pageGuideView,
-    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded,
+    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || welcomeBusyRef.current,
     fixture: ADMIN_SHELL_GUIDE_STATE ?? undefined,
   });
+  /** Someone who knew the old look is shown the new one, once, over the page
+   * this launch opened. A reminder or a refresh is never interrupted. */
+  const welcome = useWelcome({
+    surface: landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing,
+    home: (adminWorkspaceBranch ? adminSection === "overview" : view === "day") && !activeOverlaysOpen,
+    available: customWindowChrome && !syncBypass && !debugScenario.enabled,
+    accountId: session && workSessionQuery.data ? `${session.organizationId}:${workSessionQuery.data.userId}` : null,
+    account: accountSeen,
+    submittedAt: visibleOnboarding?.submittedAt ?? null,
+    record: markSeen,
+  });
+  welcomeBusyRef.current = welcome.busy;
+  const pageRef = useRef<HTMLDivElement>(null);
   const navigateAdmin = useCallback((next: AdminSection, focus?: AdminSectionFocus) => {
     setAdminSection(next);
     setAdminFocus(focus ?? {});
@@ -1402,7 +1423,7 @@ export default function App() {
   }, [theme, themePreview, themePromptOpen]);
 
   useEffect(() => {
-    if (themePromptOpen) return;
+    if (themePromptOpen || welcome.busy) return;
     const workspaceOnScreen = employeeWorkspaceBranch || adminWorkspaceBranch;
     const gateOpen = shouldOpenThemePrompt({
       signedIn,
@@ -1418,7 +1439,7 @@ export default function App() {
     setThemePreview(theme);
     setThemePromptError(null);
     setThemePromptOpen(true);
-  }, [adminWorkspaceBranch, employeeWorkspaceBranch, forceThemePrompt, otherOverlaysOpen, signedIn, theme, themePromptOpen, themePromptSeen, visibleSession]);
+  }, [adminWorkspaceBranch, employeeWorkspaceBranch, forceThemePrompt, otherOverlaysOpen, signedIn, theme, themePromptOpen, themePromptSeen, visibleSession, welcome.busy]);
 
   useEffect(() => {
     let disposed = false;
@@ -4531,7 +4552,7 @@ export default function App() {
   const extendedClockOut = !!dashboardShift?.endsAt && pulseNow.getTime() > Date.parse(dashboardShift.endsAt) + 15 * 60_000;
 
   useEffect(() => {
-    if (themePromptOpen || !themePromptSeen) return;
+    if (themePromptOpen || !themePromptSeen || welcome.busy) return;
     const autoOpen = shouldAutoOpenPlanning({
       active,
       dayLive,
@@ -4551,7 +4572,7 @@ export default function App() {
       openPlanningSession();
     }
     if (!debugScenario.enabled || debugScenario.dayState !== "shift_start") shiftStartScenarioOpened.current = false;
-  }, [active, dayLive, debugScenario.planningState, debugScenario.enabled, debugScenario.dayState, themePromptOpen, themePromptSeen, visibleDay?.plan?.status, visibleDay?.prompt.kind, visibleDay?.prompt.required]);
+  }, [active, dayLive, debugScenario.planningState, debugScenario.enabled, debugScenario.dayState, themePromptOpen, themePromptSeen, visibleDay?.plan?.status, visibleDay?.prompt.kind, visibleDay?.prompt.required, welcome.busy]);
 
   // The launch snapshot can auto-open the modal for a plan that the live read
   // then proves confirmed; close it again instead of leaving a stale demand.
@@ -6077,6 +6098,19 @@ export default function App() {
     onDownload={() => void beginUpdateDownload()}
     onLater={snoozeUpdate}
   />;
+  /** What "Check my setup first" reads and saves: one part at a time, through the
+   * route Settings uses. Nothing here submits setup or records an agreement. */
+  const keepOnboarding = (next: OnboardingData) => { queryClient.setQueryData(workOsKeys.onboarding(), next); setOnboarding(next); return next; };
+  const setupCheck = visibleOnboarding && {
+    data: visibleOnboarding,
+    workspaceName: workSessionQuery.data?.organizationName || "your workspace",
+    attendance: active ? paused ? "paused" as const : "active" as const : "off_shift" as const,
+    store: {
+      save: async (patch: SetupPatch) => keepOnboarding(await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) })),
+      reload: async () => keepOnboarding(await fetchOnboarding()),
+    },
+  };
+
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
     ? <div className="window-chrome-frame">
       <AppMenuBar
@@ -6094,7 +6128,11 @@ export default function App() {
       />
       <NativeAppMenu groups={groups} />
       {updateStrip}
-      <div className="window-chrome-content">{content}</div>
+      <div className="window-chrome-stage" data-welcome={welcome.playing ?? undefined}>
+        <div className="window-chrome-page" ref={pageRef}><div className="window-chrome-content">{content}</div></div>
+        {/* If it can't be drawn, the page is simply there. */}
+        {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
+      </div>
     </div>
     : <>{updateStrip}{content}</>;
 
@@ -6808,7 +6846,12 @@ export default function App() {
     onWhatsNew: openChangelogFromAdmin,
     onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
   }) : [];
-  return frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
+  return frameWindow(<BootOverlay hold={welcome.holding} surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
+}
+
+function WelcomeGone({ end }: { end: () => void }) {
+  useEffect(end, [end]);
+  return null;
 }
 
 /** Attendance acknowledgements share one decision card: the change being

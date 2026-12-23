@@ -1,7 +1,7 @@
 import type { PointerEvent, Ref } from "react";
-import "./reveal.css";
 import { SaveNote } from "../fields";
-import { clockText, daysText, listText, minutes, type Form, type Journey } from "../journey";
+import "./reveal.css";
+import { clockText, daysText, listText, minutes, type Form, type Journey } from "../setup";
 import type { PartId } from "../assembly2/geometry";
 
 /** What someone chose under the poster. Both build the board first. */
@@ -47,8 +47,8 @@ export function Review({ j, before, open }: { j: Journey; before: Form; open: ()
       <p className="a2-says">It’s all as you left it. If something’s out of date, change it here or pick it up off the board.</p>
       <ul className="rv-rows">{(Object.keys(rows) as PartId[]).map((id) => { const [label, value, detail] = rows[id]; return <li key={id}><button type="button" disabled={j.entering} onClick={() => j.move(id)}>
         <span>{label}{parts.includes(id) && <em>Changed</em>}</span><b>{value}</b>{detail && <small>{detail}</small>}<i>Change<span className="sr-only"> {label.toLowerCase()}</span></i></button></li>; })}</ul>
-      <p className="rv-hours" role="status">{hours && "An administrator reviews your new hours before anything official changes."}</p>
+      <p className="rv-hours" role="status">{hours && j.save !== "failed" && "An administrator reviews your new hours before anything official changes."}</p>
     </div>
-    <footer><SaveNote j={j} /><button type="submit" className="b-main" disabled={j.entering || j.save === "conflict"}>{j.entering && <i className="f-busy" aria-hidden="true" />}{j.entering ? "Opening your workspace" : "Show me my day"}</button></footer>
+    <footer><SaveNote j={j} /><button type="submit" className="b-main" disabled={j.entering || j.save === "saving" || j.save === "conflict"}>{j.entering && <i className="f-busy" aria-hidden="true" />}{j.entering ? "Opening your workspace" : j.save === "failed" ? "Go without saving" : "Show me my day"}</button></footer>
   </form></main>;
 }

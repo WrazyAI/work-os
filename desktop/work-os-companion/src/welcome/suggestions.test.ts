@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { validateArchetypeSelection } from "@wrazy/work-os-shared/onboarding";
-import { issuesFor, PERSONAS, type Form } from "./journey";
+import { issuesFor, PERSONAS, type Form } from "../onboarding-studio/journey";
 import { addSpecialty, detailsKey, draft, draftFromAnswers, drafting, offer, picksOf, promptFor, readDetails, readRequest, readSpecialties } from "./suggestions";
 
 const base: Form = { ...PERSONAS.new.form, archetypeId: "custom", customRole: "Event production", specialtyIds: [], items: [], removed: [] };

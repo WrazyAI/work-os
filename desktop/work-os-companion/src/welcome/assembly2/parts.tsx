@@ -3,7 +3,7 @@ import { ArrowUpRight, Bell, BellOff, Check, Gauge, LayoutDashboard, ListChecks,
 import mark from "../../assets/work-os-mark.png";
 import { StudioOtto } from "../../StudioOtto";
 import { guilloche, range } from "../art";
-import { DAY_NAMES, clock, clockText, daysText, hoursText, initials, minutes, shiftLength, type Journey } from "../journey";
+import { DAY_NAMES, clock, clockText, daysText, hoursText, initials, minutes, shiftLength, type Journey } from "../setup";
 import { hole, PART_IDS, RAIL, type Layout, type PartId, type Rect } from "./geometry";
 import { ToolIcon } from "./tools";
 
@@ -52,7 +52,7 @@ export function PartFace({ id, j, live, hours }: { id: PartId; j: Journey; live:
   const out = form.exclusions.split(",").map((entry) => entry.trim()).filter(Boolean);
   return <div className="a2-corner"><div className="a2-slip"><header><b>Afternoon recap</b><span>Sample</span></header>
       <div>{range(3).map((i) => { const cut = i === 2 && out.length > 0; return <figure key={i} data-out={cut || undefined}><svg viewBox="0 0 120 62" aria-hidden="true"><path className="a" d="M0 0h120v62H0Z" /><path className="b" d={i === 0 ? "M8 8h30v46H8ZM46 10h60v6H46ZM46 22h48v6H46ZM46 34h54v6H46Z" : i === 1 ? "M8 8h104v11H8ZM8 26h48v28H8ZM64 26h48v28H64Z" : "M14 12h92v7H14ZM14 26h70v7H14ZM14 40h84v7H14Z"} /></svg><figcaption>{cut ? out[0] : "Blurred"}</figcaption></figure>; })}</div></div>
-    <div className="a2-launch"><span><StudioOtto crop="head" ariaLabel="Otto" /></span><div>{j.scenario.attendance === "active" || j.scenario.attendance === "paused" ? <><b>Share an update</b><small>Otto is ready when you are</small></> : <><b>Add a task</b><small>Chat with Otto about it</small></>}</div><i><ArrowUpRight size={17} /></i></div></div>;
+    <div className="a2-launch"><span><StudioOtto crop="head" ariaLabel="Otto" /></span><div>{j.onShift ? <><b>Share an update</b><small>Otto is ready when you are</small></> : <><b>Add a task</b><small>Chat with Otto about it</small></>}</div><i><ArrowUpRight size={17} /></i></div></div>;
 }
 
 function Shift({ j, live, hours }: { j: Journey; live: boolean; hours: HoursDrag }) {

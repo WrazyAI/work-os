@@ -3,7 +3,7 @@ import type { IncomingMessage } from "node:http";
 import { dirname, resolve } from "node:path";
 import { loadEnv, type Plugin } from "vite";
 import { aiRequestBody, recordAiUsage, resolveAiModels } from "../../../src/lib/work-os-ai-model";
-import { SYSTEM, promptFor, readDetails, readRequest, readSpecialties, type SuggestRequest } from "../src/onboarding-studio/suggestions";
+import { SYSTEM, promptFor, readDetails, readRequest, readSpecialties, type SuggestRequest } from "../src/welcome/suggestions";
 
 /**
  * Live suggestions for the studio, answered by the preview server so the key

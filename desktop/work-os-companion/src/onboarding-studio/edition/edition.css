@@ -64,7 +64,7 @@
 .ed-margin { position: sticky; top: 58px; display: grid; align-content: end; justify-items: center; gap: 16px; height: calc(100cqh - 162px); padding: 0 0 26px; }
 .ed-margin p { position: relative; width: 100%; padding: 0 0 0 15px; border-left: 2px solid var(--cobalt); color: var(--cobalt); font-size: 16px; font-weight: 540; line-height: 1.38; letter-spacing: -0.028em; text-wrap: pretty; }
 :root[data-theme="dark"] .ed-margin p { color: #aebbff; border-color: #aebbff; }
-.ed-margin .otto { width: 142px; }
+.ed-margin .wl-otto { width: 142px; }
 
 /* You */
 .ed-name { margin-top: clamp(16px, 4cqh, 44px); }
@@ -243,7 +243,7 @@
 @container (max-width: 760px) {
   .ed-page { grid-template: auto auto auto / minmax(0, 1fr); align-content: start; padding: 0 22px; }
   .ed-margin { position: static; order: 0; grid-row: 2; grid-template-columns: 62px minmax(0, 1fr); align-items: center; justify-items: start; gap: 14px; height: auto; padding: 4px 0 6px; }
-  .ed-margin .otto { order: -1; width: 62px; }
+  .ed-margin .wl-otto { order: -1; width: 62px; }
   .ed-margin p { font-size: 14px; }
   .ed-strip { grid-template-columns: auto auto; justify-content: space-between; gap: 8px; min-height: 76px; padding: 10px 16px max(10px, env(safe-area-inset-bottom)); }
   .ed-strip .f-save { position: absolute; right: 16px; bottom: calc(100% + 1px); max-width: calc(100% - 32px); padding: 5px 10px; border-radius: 8px 8px 0 0; background: var(--paper); }

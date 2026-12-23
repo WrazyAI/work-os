@@ -141,11 +141,14 @@ function program(gl: WebGLRenderingContext, vertex: string, fragment: string) {
   return null;
 }
 
+const PICTURES = import.meta.glob<string>("../old/*/*.webp", { eager: true, query: "?url", import: "default" });
+export const oldImage = (page: "day-on" | "day-off" | "overview", theme: string, width: number) => PICTURES[page === "overview" ? `../old/overview/${theme}-${width}.webp` : `../old/day/${theme}-${page.slice(4)}-${width}.webp`]!;
+
 /** The pages before the redesign, photographed at four widths. The nearest one is used. */
 const WIDTHS = [620, 1000, 1280, 1680];
 export function oldPage(width: number, dark: boolean, page: "day-on" | "day-off" | "overview") {
   const near = WIDTHS.reduce((best, each) => (Math.abs(Math.log(each / width)) < Math.abs(Math.log(best / width)) ? each : best)), art = new Image(), theme = dark ? "dark" : "light";
   art.dataset.width = String(near);
-  art.src = page === "overview" ? `../old-overview/${theme}-${near}.webp` : `../old-day/${theme}-${page.slice(4)}-${near}.webp`;
+  art.src = oldImage(page, theme, near);
   return art;
 }

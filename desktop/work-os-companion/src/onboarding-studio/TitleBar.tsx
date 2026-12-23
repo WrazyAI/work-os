@@ -1,11 +1,11 @@
 import { useEffect, type ReactNode } from "react";
-import AppMenuBar from "../../AppMenuBar";
-import { ADMIN_MENU_SECTIONS, views } from "../../app/constants";
-import { buildAppMenu } from "../../appMenu";
-import { isMacOS } from "../../platform";
-import { SIDEBAR_TOGGLE_EVENT } from "../../windowChrome";
-import "../../window-chrome.css";
-import type { Journey } from "../journey";
+import AppMenuBar from "../AppMenuBar";
+import { ADMIN_MENU_SECTIONS, views } from "../app/constants";
+import { buildAppMenu } from "../appMenu";
+import { isMacOS } from "../platform";
+import { SIDEBAR_TOGGLE_EVENT } from "../windowChrome";
+import "../window-chrome.css";
+import type { Journey } from "./journey";
 
 const none = () => undefined;
 const places = views.filter((item) => item.id !== "evidence");

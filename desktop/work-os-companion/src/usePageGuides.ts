@@ -11,6 +11,8 @@ import {
   reconcileGuideState,
   type GuideState,
   type GuideView,
+  GUIDE_VIEWS,
+  type SeenKey,
 } from "./guideState";
 
 const GUIDES_ENDPOINT = "/api/work-os/me/guides";
@@ -29,6 +31,10 @@ export interface PageGuides {
   closeGuide: () => void;
   disableAutoOpen: () => void;
   setAutoOpen: (value: boolean) => void;
+  /** Everything this account has seen, once that is known and not before. */
+  seen: GuideState | null;
+  /** Records something that is not a page guide in the same place. */
+  markSeen: (key: SeenKey) => void;
 }
 
 /**
@@ -72,7 +78,7 @@ export function usePageGuides(options: {
     await secureState.saveGuideState({ organizationId, state: next, pendingAutoOpen });
   }, [organizationId]);
 
-  const push = useCallback(async (body: { guide: GuideView } | { autoOpen: boolean }): Promise<GuideState | null> => {
+  const push = useCallback(async (body: { guide: SeenKey } | { autoOpen: boolean }): Promise<GuideState | null> => {
     try {
       const incoming = normalizeGuideState(await apiRequest<unknown>(GUIDES_ENDPOINT, {
         method: "POST",
@@ -158,7 +164,7 @@ export function usePageGuides(options: {
     setOpen(view);
   }, []);
 
-  const acknowledgeGuide = useCallback((view: GuideView) => {
+  const acknowledgeGuide = useCallback((view: SeenKey) => {
     if (stateRef.current.guides[view]) return;
     const next = markGuideSeen(stateRef.current, view, new Date().toISOString());
     stateRef.current = next;
@@ -213,5 +219,5 @@ export function usePageGuides(options: {
   }, [acknowledgeGuide, open]);
   const disableAutoOpen = useCallback(() => setAutoOpen(false), [setAutoOpen]);
 
-  return { open, autoOpen: state.autoOpen, firstVisit: Object.keys(state.guides).length === 0, openGuide, closeGuide, disableAutoOpen, setAutoOpen };
+  return { open, autoOpen: state.autoOpen, firstVisit: !GUIDE_VIEWS.some((view) => state.guides[view]), openGuide, closeGuide, disableAutoOpen, setAutoOpen, seen: trusted ? state : null, markSeen: acknowledgeGuide };
 }

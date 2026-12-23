@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ARCHETYPES, PERSONAS } from "../journey";
+import { ARCHETYPES, PERSONAS } from "../../onboarding-studio/journey";
 import { changed, summary } from "./screens";
 
 const { form } = PERSONAS.new, engineering = ARCHETYPES.find((entry) => entry.id === "engineering")!;
