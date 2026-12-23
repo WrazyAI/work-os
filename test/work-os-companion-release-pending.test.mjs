@@ -202,6 +202,8 @@ test("preparing an unpublished version again folds later updates into the same s
   assert.match(changelog, /- You can now use e-five\.\n- You can now use f-six\.\n\n## 0\.5\.19/);
   fixture.commit();
   assert.equal(fixture.status().pendingCount, 6);
+  assert.equal(fixture.prepare("--date", "2026-12-24").status, 0);
+  assert.equal(fixture.git("status", "--porcelain"), "", "nothing new to assemble changes nothing");
 });
 
 test("prepare refuses and writes nothing before the version bump, below five, or on a skipped patch", (t) => {
