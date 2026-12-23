@@ -9,6 +9,7 @@ import { shiftPulse } from "./shiftPulse";
 import type { InsightsData, InsightDay } from "./types";
 import { isOverdueTask, type TaskRow } from "./taskWorkspace";
 import { TaskDetailsModal } from "./taskSurfaces";
+import { useModalFocusTrap } from "./app/hooks/useModalFocusTrap";
 import SidebarNav from "./SidebarNav";
 import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { formatWorkOsDate } from "./dateFormat";
@@ -207,6 +208,7 @@ export default function TodayPreview() {
     document.body.classList.add("paper-tasks-open");
     return () => document.body.classList.remove("paper-tasks-open");
   }, []);
+  useModalFocusTrap({ modalOpen: openTask !== null, taskFinderOpen: false, dismissTopLayer: () => setOpenTask(null) });
   const taskPanel = openTask && <TaskDetailsModal details={{ task: openTask as unknown as Record<string, unknown>, subtasks: [], moveTargets: [] }} loading={false} readOnly={false} currentDate={currentDate} busy={false}
     subtaskTitle="" subtaskDescription="" subtaskMenuId={null} moveMenuId={null} loadEvidence={async () => new Blob()} onAttachEvidence={() => undefined}
     onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={() => undefined} onMoveMenu={() => undefined} onSubtaskCreate={() => undefined} onEditTask={() => undefined}
