@@ -121,7 +121,7 @@ function PaperCards({ deck }: { deck: TrailDeck }) {
   );
 }
 
-const Deck = memo(PaperCards);
+export const TrailCards = memo(PaperCards);
 
 export function PaperTrail({
   stage,
@@ -148,7 +148,7 @@ export function PaperTrail({
       }}
     >
       <div className="trail-stack">
-        <Deck deck={deck} />
+        <TrailCards deck={deck} />
       </div>
       <div className="trail-signature">
         <h1>{titles[deck]}</h1>
