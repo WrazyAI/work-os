@@ -8,7 +8,7 @@ import { Picker } from "../Picker";
 import { AdminButton, Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { PayrollCalendar } from "./PayrollCalendar";
-import { PayrollPanel, periodText } from "./parts";
+import { PayrollPanel, periodText, useSendOnce } from "./parts";
 
 export type StartedAudit = {
   reviewId: string; personId: string; name: string; payDate: string; window: { from: string; through: string };
@@ -88,13 +88,14 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
       onOpen(audit, true);
     },
   });
+  const sendStart = useSendOnce(start.mutateAsync);
   const checking = Boolean(selected) && !problem && existing.isFetching;
   return <PayrollPanel open onClose={() => { if (!start.isPending) onClose(); }} title="New audit"
     subtitle="Running an audit does not approve hours."
     footer={<div className="dk-foot">
       <AdminButton onClick={onClose} disabled={start.isPending}>Cancel</AdminButton>
       <AdminButton variant="primary" disabled={!selected || start.isPending || Boolean(problem) || locked || checking}
-        onClick={() => { if (selected) start.mutate(selected); }}>
+        onClick={() => { if (selected) sendStart(selected); }}>
         {start.isPending ? "Starting audit…" : match && match.analysisRevision > 0 ? "Re-analyze" : "Run audit"}
       </AdminButton>
     </div>}>

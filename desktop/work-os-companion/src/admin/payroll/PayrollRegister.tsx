@@ -118,7 +118,7 @@ export function PayrollRegister({
     <span className="sr-only" role="status">{announcement}</span>
 
     {pending ? <div className="pr-sheet pr-sheet-loading" role="group" aria-label="Loading payroll audits" aria-busy="true">
-      {[0, 1, 2, 3, 4, 5].map((row) => <div key={row}><Skeleton /><Skeleton /><Skeleton /><Skeleton /></div>)}
+      {[0, 1, 2, 3, 4, 5].map((row) => <div key={row}>{["name", "period", "status", "hours"].map((cell) => <Skeleton key={cell} className="pr-line" />)}</div>)}
     </div> : null}
 
     {page && rows.length === 0 && !settling ? <div className="dk-empty">

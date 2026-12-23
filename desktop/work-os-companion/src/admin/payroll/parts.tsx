@@ -1,4 +1,4 @@
-import type { ComponentProps } from "react";
+import { useRef, type ComponentProps } from "react";
 import type { PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollDateRange } from "@wrazy/work-os-shared/payroll/dates";
 import { statusLabel } from "../data";
@@ -19,6 +19,18 @@ export function periodText(from: string, through: string) {
 
 export function ReviewState({ status, label }: { status: PayrollReviewStatus | "running"; label?: string }) {
   return <span className="pr-state" data-status={status}>{label ?? statusLabel(status)}</span>;
+}
+
+/** Sends a payroll write once per press. `isPending` only turns true on the next
+ * render, so a fast double press would otherwise reach the server twice. */
+export function useSendOnce<Input>(send: (input: Input) => Promise<unknown>) {
+  const busy = useRef(false);
+  return (input: Input) => {
+    if (busy.current) return;
+    busy.current = true;
+    // The mutation reports its own error; this only waits for it to finish.
+    void send(input).catch(() => undefined).finally(() => { busy.current = false; });
+  };
 }
 
 /** Payroll's side panels and centred confirmations share one shell. */

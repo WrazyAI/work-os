@@ -117,13 +117,13 @@
 .pr-paydate { color: var(--muted); }
 .pr-state { display: inline-flex; align-items: center; gap: 7px; padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 19px; font-size: 13px; font-weight: 560; line-height: 1.2; letter-spacing: -0.01em; white-space: nowrap; }
 .pr-state::before { content: ""; box-sizing: border-box; flex: none; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
-.pr-state[data-status="approved"] { border-color: transparent; background: var(--dk-done); color: var(--dk-done-ink); }
+.pr-state[data-status="approved"] { border-color: color-mix(in srgb, var(--dk-done-ink) 28%, transparent); background: color-mix(in srgb, var(--dk-done) 34%, transparent); color: var(--dk-done-ink); }
 .pr-state[data-status="approved"]::before { background: currentColor; }
-.pr-state:is([data-status="needs_review"], [data-status="failed"], [data-status="stale"]) { border-color: transparent; background: var(--dk-overdue); color: var(--dk-overdue-ink); }
+.pr-state:is([data-status="needs_review"], [data-status="failed"], [data-status="stale"]) { border-color: color-mix(in srgb, var(--dk-overdue-ink) 28%, transparent); background: color-mix(in srgb, var(--dk-overdue) 34%, transparent); color: var(--dk-overdue-ink); }
 .pr-state[data-status="needs_review"]::before { background: linear-gradient(90deg, currentColor 50%, transparent 50%); }
 .pr-state[data-status="failed"]::before { border-radius: 2px; background: currentColor; }
 .pr-state[data-status="stale"]::before { border-style: dashed; }
-.pr-state[data-status="ready"] { border-color: transparent; background: var(--dk-progress); color: var(--dk-progress-ink); }
+.pr-state[data-status="ready"] { border-color: color-mix(in srgb, var(--dk-progress-ink) 28%, transparent); background: color-mix(in srgb, var(--dk-progress) 34%, transparent); color: var(--dk-progress-ink); }
 .pr-hours { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .pr-hours b { font-size: 16px; font-weight: 680; letter-spacing: -0.035em; }
 .pr-sheet .pr-actions { padding-left: 0; }
@@ -196,7 +196,7 @@
 .pr .pr-use-status { justify-self: start; padding: 5px 11px; border-radius: 20px; background: var(--inset); font-size: 13px; font-weight: 600; }
 .pr .pr-use-status[data-tone="ok"] { background: var(--dk-done); color: var(--dk-done-ink); }
 .pr .pr-use-status[data-tone="warn"] { background: var(--dk-overdue); color: var(--dk-overdue-ink); }
-.pr-use-actions { display: grid; grid-template-columns: 1fr auto; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 26px; }
+.pr-use-actions { display: grid; grid-template-columns: auto auto; gap: 3px; padding: 3px; border: 1px solid var(--line); border-radius: 26px; }
 .pr-use-actions button { min-height: 40px; padding: 0 10px; border: 0; border-radius: 22px; background: none; color: var(--ink); font-size: 13.5px; font-weight: 590; white-space: nowrap; cursor: pointer; }
 .pr-use-actions button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .pr-use-actions button:disabled { opacity: 0.55; cursor: default; }
@@ -216,6 +216,8 @@
 .pr-tabs button[aria-selected="true"] small { color: inherit; opacity: 0.82; }
 .pr-panel-body { min-width: 0; border-radius: 10px; }
 .pr .pr-panel-body:focus-visible { outline: 2px solid var(--dk-focus); outline-offset: 6px; }
+/* A section or day brought into view stops below the sticky tab row. */
+.pr :is([role="tabpanel"], [id^="payroll-day-"]) { scroll-margin: 70px 0 90px; }
 .pr-section-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 3px 18px; margin-bottom: 14px; }
 .pr-section-head h3,
 .pr-progress h3 { font-size: 23px; font-weight: 680; letter-spacing: -0.05em; line-height: 1.2; }
@@ -383,7 +385,8 @@ a.pr-source-link { display: inline-flex; align-items: center; }
 .pr-field .dk-picker { box-sizing: border-box; width: 100%; max-width: none; height: 48px; border-color: var(--line-strong); border-radius: 12px; background: transparent; }
 .pr-new-summary { font-size: 14px; line-height: 1.5; }
 .pr-new-summary p + p { color: var(--muted); }
-.pr-existing { display: grid; justify-items: start; gap: 6px; padding: 15px 16px; border-radius: 14px; background: var(--dk-progress); color: var(--dk-progress-ink); font-size: 14px; line-height: 1.45; }
+/* Stays in view over the calendar: it changes what the main button does. */
+.pr-existing { position: sticky; bottom: 0; z-index: 2; display: grid; justify-items: start; gap: 6px; padding: 15px 16px; border-radius: 14px; background: var(--dk-progress); color: var(--dk-progress-ink); font-size: 14px; line-height: 1.45; }
 .pr-panel .pr-existing .admin-button { margin-top: 5px; border-color: currentColor; color: inherit; }
 .pr-review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .pr-frames { display: grid; gap: 10px; }

@@ -22,7 +22,7 @@ const SCENARIOS = {
   sparse: "One audit",
   empty: "Nothing recorded",
   loading: "Reads that never answer",
-  error: "The first read of each record fails",
+  error: "Reads fail past the automatic retry, then recover on Retry",
   readonly: "The server refuses every write",
   legacy: "A server that does not report the approved total",
   rebuilding: "The first audit is building a new revision",
@@ -362,7 +362,7 @@ export function installPayrollPreview(scenario: PayrollScenario) {
       reads.set(url.pathname, load + 1);
       if (scenario === "loading") return new Promise<Response>(() => undefined);
       await new Promise((resolve) => window.setTimeout(resolve, 180));
-      answer = scenario === "error" && load < 1 ? refuse(503, "The payroll record did not answer.") : read(url);
+      answer = scenario === "error" && load < 2 ? refuse(503, "The payroll record did not answer.") : read(url);
     } else {
       await new Promise((resolve) => window.setTimeout(resolve, 260));
       answer = scenario === "readonly" || window.__payrollFail ? refuse(503, window.__payrollFail || "Payroll is not accepting changes right now.") : write(url, body!);

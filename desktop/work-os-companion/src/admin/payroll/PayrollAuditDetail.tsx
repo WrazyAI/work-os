@@ -7,7 +7,7 @@ import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/w
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
 import { AdminButton, Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
-import { pageScroller, PayrollPanel, periodText } from "./parts";
+import { pageScroller, PayrollPanel, periodText, useSendOnce } from "./parts";
 import { CoverPicture } from "./PayrollArt";
 import { FINDING_LABELS, PayrollFindingDrawer, PayrollFrameDialog, type FindingAction } from "./PayrollFindingReview";
 import { describeDay, firstWorkedDay, PayrollHours, reportDays } from "./PayrollHours";
@@ -82,6 +82,7 @@ export function PayrollAuditDetail({ organizationId, userId, reviewId, personId,
       void cache.invalidateQueries({ queryKey: keys });
     },
   });
+  const sendRestart = useSendOnce<void>(restart.mutateAsync);
   // Walking the list keeps focus on the control in use; at the end of the list
   // that control is disabled, so focus falls back to the way out.
   useEffect(() => {
@@ -126,7 +127,7 @@ export function PayrollAuditDetail({ organizationId, userId, reviewId, personId,
       {review.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void review.refetch()}>Retry</AdminButton>}>{review.error.message}</Notice> : null}
       {shown ? <AuditRecord key={`${shown.id}:${revision}`} record={shown} userId={userId}
         section={section} onSection={onSection}
-        writesDisabled={Boolean(review.error) || restart.isPending} onRestart={() => restart.mutate()} restarting={restart.isPending} restartError={restart.error?.message} />
+        writesDisabled={Boolean(review.error) || restart.isPending} onRestart={() => sendRestart()} restarting={restart.isPending} restartError={restart.error?.message} />
         : record ? <Notice tone="err">This audit does not belong to the selected workspace and employee.</Notice> : null}
     </article>
   </div>;
@@ -179,6 +180,7 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
     mutationFn: () => api.cancel(record.run!.id, record.token.rowVersion),
     onSuccess: async () => { await cache.invalidateQueries({ queryKey: keys }); },
   });
+  const sendCancel = useSendOnce<void>(cancel.mutateAsync);
   const findingsKey = [...keys, "findings", record.id, revision] as const;
   const decide = useMutation({
     mutationFn: ({ finding, action, correction }: { finding: PayrollFinding; action: FindingAction; correction?: string }) =>
@@ -218,10 +220,11 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
     },
     onSettled: async () => { setDeciding(null); await cache.invalidateQueries({ queryKey: keys }); },
   });
+  const sendDecision = useSendOnce(decide.mutateAsync);
   const applyFinding = (finding: PayrollFinding, action: FindingAction, correction?: string) => {
     if (decide.isPending) return;
     setDeciding({ key: finding.key, action });
-    decide.mutate({ finding, action, correction });
+    sendDecision({ finding, action, correction });
   };
   const openReview = (finding: PayrollFinding) => {
     decide.reset();
@@ -250,10 +253,11 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
     onSuccess: (updated) => { cache.setQueryData<PayrollReview>(reviewKey, updated); },
     onSettled: async () => { setUsageBusy(false); await cache.invalidateQueries({ queryKey: keys }); },
   });
+  const sendUsage = useSendOnce(attest.mutateAsync);
   const applyUsage = (status: PayrollUsageStatus) => {
     if (attest.isPending) return;
     setUsageBusy(true);
-    attest.mutate(status);
+    sendUsage(status);
   };
   const time = (ms: number) => Number.isFinite(ms)
     ? payrollTimeLabel(ms, record.period.timezone)
@@ -386,8 +390,8 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
         <section className="pr-review" aria-labelledby="payroll-review-title">
           <h3 id="payroll-review-title">Review</h3>
           {running ? <>
-            <p>The audit continues in the background. You can leave this page.</p>
-            {record.run ? <AdminButton disabled={writesDisabled || cancel.isPending} onClick={() => cancel.mutate()}>{cancel.isPending ? "Canceling…" : "Cancel analysis"}</AdminButton> : null}
+            <p>Nothing to decide until the analysis finishes.</p>
+            {record.run ? <AdminButton disabled={writesDisabled || cancel.isPending} onClick={() => sendCancel()}>{cancel.isPending ? "Canceling…" : "Cancel analysis"}</AdminButton> : null}
           </> : revision < 1 ? <>
             <p>{failed ? "Nothing was published for this window." : "This window has not been analyzed yet."}</p>
             {rebuild}
@@ -637,10 +641,11 @@ function PayrollDecision({ record, userId, intent, token, onClose }: { record: P
     },
     onSuccess: async () => { await cache.invalidateQueries({ queryKey: keys }); onClose(); },
   });
+  const send = useSendOnce(decision.mutateAsync);
   return <PayrollPanel confirm open onClose={() => { if (!decision.isPending) onClose(); }} title={title}
     footer={<div className="dk-foot">
       <AdminButton disabled={decision.isPending} onClick={onClose}>Cancel</AdminButton>
-      <AdminButton variant="primary" disabled={decision.isPending || changed || (needsReason && !note.trim())} onClick={() => decision.mutate(needsReason ? note.trim() : "")}>{decision.isPending ? "Saving…" : title}</AdminButton>
+      <AdminButton variant="primary" disabled={decision.isPending || changed || (needsReason && !note.trim())} onClick={() => send(needsReason ? note.trim() : "")}>{decision.isPending ? "Saving…" : title}</AdminButton>
     </div>}>
     <div className="pr-stack">
       <p>{intent.kind === "approve" ? `Approve ${formatMinutes(record.totals.recommended)} and create an immutable receipt.`
