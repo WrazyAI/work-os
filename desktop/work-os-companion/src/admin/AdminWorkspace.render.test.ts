@@ -141,7 +141,12 @@ describe("administration rail pending counts", () => {
 });
 
 describe("administration loading states", () => {
-  it.each<AdminSection>(["overview", "people", "tasks", "review", "payroll", "insights", "evidence", "settings"])(
+  it("holds the overview's own layout while it loads", () => {
+    const markup = render({ section: "overview" });
+    expect(markup).toContain('aria-label="Loading overview" aria-busy="true"');
+    expect(markup).not.toContain("No decisions");
+  });
+  it.each<AdminSection>(["people", "tasks", "review", "payroll", "insights", "evidence", "settings"])(
     "uses the shared companion skeleton while %s loads",
     (section) => {
       const markup = render({ section });

@@ -359,7 +359,7 @@ async function loadTaskEvidenceFile(evidence: TaskEvidenceRecord) {
 
 /** The organization task record: bounded filters, the flat list, and a drawer
  * that opens one task's detail with its subtasks. */
-export default function TasksPage({ initialTaskId, initialPersonId, initialFilter, initialRecapId, initialRecapView = false, onOpenEvidence }: { initialTaskId?: string; initialPersonId?: string; initialFilter?: TaskFilter; initialRecapId?: string | null; initialRecapView?: boolean; onOpenEvidence?: (personId: string) => void } = {}) {
+export default function TasksPage({ initialTaskId, initialPersonId, initialFilter, initialSort = null, initialRecapId, initialRecapView = false, onOpenEvidence }: { initialTaskId?: string; initialPersonId?: string; initialFilter?: TaskFilter; initialSort?: TaskSortState | null; initialRecapId?: string | null; initialRecapView?: boolean; onOpenEvidence?: (personId: string) => void } = {}) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
   const recordView = useTaskRecordView(initialRecapView || initialRecapId ? "recaps" : "tasks");
@@ -384,7 +384,7 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
   const [personId, setPersonId] = useState(initialPersonId ?? "");
   const [projectId, setProjectId] = useState("");
   const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<TaskSortState | null>(null);
+  const [sort, setSort] = useState<TaskSortState | null>(initialSort);
   const [selectedId, setSelectedId] = useState<string | null>(initialTaskId ?? null);
   const [createOpen, setCreateOpen] = useState(false);
   const [form, setForm] = useState({ name: "", description: "", assignee: "", dueDate: "", priority: "" });

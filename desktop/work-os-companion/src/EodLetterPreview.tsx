@@ -109,6 +109,11 @@ const historyRows: EodReportHistoryRow[] = [
   { id: "r-returned", date: "2026-09-09", status: "rejected", title: "EOD Report: Preview Employee — September 9, 2026", summary: "Worked through the intake checklist and staging notes.", summarySource: "assembled", completed: 2, inProgress: 1, next: 1, submittedAt: "2026-09-09T17:00:00.000Z", reviewedAt: "2026-09-10T09:10:00.000Z", managerNotes: "Add the staging plan before resubmitting.", structured: true, hasLoom: false },
   { id: "r-draft", date: "2026-09-08", status: "draft", title: "EOD Report: Preview Employee — September 8, 2026", summary: "Started the supplier ledger pass.", summarySource: null, completed: 2, inProgress: 1, next: 1, submittedAt: null, reviewedAt: null, managerNotes: null, structured: false, hasLoom: false },
 ];
+/** Enough reports to scroll, for checking that the side panel stays in view. */
+const longHistoryRows: EodReportHistoryRow[] = Array.from({ length: 28 }, (_, index) => {
+  const date = new Date(Date.UTC(2026, 8, 14 - index)).toISOString().slice(0, 10);
+  return { ...historyRows[index % historyRows.length], id: `r-long-${date}`, date };
+});
 const outstandingDays: OutstandingEodDay[] = [
   { date: "2026-09-09", status: "changes_requested", reportId: "r-returned", observedMinutes: 306, completedTasks: 7, hasPlan: true },
   { date: "2026-09-08", status: "draft_unsubmitted", reportId: "r-draft", observedMinutes: 292, completedTasks: 4, hasPlan: true },
@@ -187,7 +192,7 @@ const structuredMarkdown = [
   "- Choose a walking route — Personal task",
 ].join("\n");
 
-const stateList = new Set(["letter", "blank", "returned", "summary-error", "save-conflict", "submit-error", "submitted", "approved", "legacy", "submitted-legacy", "archive", "archive-empty", "archive-loading", "archive-error", "archive-waiting", "loading", "loading-day", "loading-day-retry", "day-error", "waiting", "gate", "shift-open", "queued"]);
+const stateList = new Set(["letter", "blank", "returned", "summary-error", "save-conflict", "submit-error", "submitted", "approved", "legacy", "submitted-legacy", "archive", "archive-long", "archive-empty", "archive-loading", "archive-error", "archive-waiting", "loading", "loading-day", "loading-day-retry", "day-error", "waiting", "gate", "shift-open", "queued"]);
 
 export function isEodLetterPreview(value: string | null) {
   return value !== null && stateList.has(value);
@@ -277,10 +282,10 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
       })
       : makeStructured();
 
-  const isArchive = ["archive", "archive-empty", "archive-loading", "archive-error", "archive-waiting"].includes(viewState);
+  const isArchive = ["archive", "archive-long", "archive-empty", "archive-loading", "archive-error", "archive-waiting"].includes(viewState);
   const history = viewState === "archive-empty" ? { reports: [] }
     : viewState === "archive-loading" || viewState === "archive-error" ? null
-      : { reports: historyRows };
+      : { reports: viewState === "archive-long" ? longHistoryRows : historyRows };
   const outstanding = viewState === "archive-empty" ? [] : outstandingDays;
 
   const selectedStructured = selectedReport
