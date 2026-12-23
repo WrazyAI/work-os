@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "lucide-react";
-import "./assembly2.css";
+import { isReduced, type Behind } from "../behind";
 import { AdvancedConnection, ConnectActions, SignInSteps, useDeparting, useSize, useStepFocus } from "../fields";
-import { FAILURE_COPY, firstName, initials, minutes, type Journey, type SetupStep } from "../journey";
+import "./assembly2.css";
+import { FAILURE_COPY, firstName, minutes, type Journey, type SetupStep } from "../setup";
 import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import { Otto } from "../otto";
 import { PART_IDS, clamp, hole, plan, type PartId, type Rect } from "./geometry";
@@ -28,13 +29,14 @@ import { Choice, LANDS, Poster as PosterSheet, Review, type Goal } from "../reve
  */
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
-export default function Assembly2({ j, returning = false }: { j: Journey; returning?: boolean }) {
+/** My Day is `behind` it, between two layers: the table, and Otto with what he throws. */
+export default function Assembly2({ j, behind, page: myDay, returning = false, onSeen, onEnd }: { j: Journey; behind: Behind; page?: (seen: boolean) => ReactNode; returning?: boolean; onSeen?: () => void; onEnd?: () => void }) {
   const [root, { width: w, height: h }] = useSize<HTMLDivElement>();
   useStepFocus(j, root);
-  const reduced = document.documentElement.dataset.motion === "reduced";
+  const reduced = isReduced();
   const active = isPart(j.step) ? j.step : null, ready = j.step === "ready", { phase } = j.auth;
   const sheet = active === "privacy" ? Math.round(clamp(w * 0.68, 480, 900)) : Math.round(clamp(w * 0.43, 400, 580));
-  const onShift = j.scenario.attendance === "active" || j.scenario.attendance === "paused";
+  const { onShift } = j;
   // Leaving for My Day keeps the camera of the screen it was left from.
   const sceneRef = useRef<string>("connect"); if (j.step !== "myday") sceneRef.current = returning && ready ? "review" : j.step;
   const scene = returning ? sceneRef.current : j.step;
@@ -57,11 +59,10 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
   const [loaded, setLoaded] = useState(false);
   const before = useRef(j.form), kept = useRef(j.form); if (ready) kept.current = j.form;
   const moodTimer = useRef(0);
-  const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(j); latest.current = j;
 
   // Otto's place in the corner is empty until he jumps into it.
-  const seat = (taken: boolean) => { const art = frame.current?.contentDocument?.querySelector<SVGElement>(".conversation-launcher .chat-mascot-art"); if (taken) art?.style.removeProperty("opacity"); else art?.style.setProperty("opacity", "0.14"); };
+  const seat = (taken: boolean) => { const art = behind.find<SVGElement>(".conversation-launcher .chat-mascot-art"); if (taken) art?.style.removeProperty("opacity"); else art?.style.setProperty("opacity", "0.14"); };
   const finish = useRef(() => {}), built = useRef(() => {});
   const [stage] = useState(() => new Stage({
     land: (id) => setLanded((now) => (now.includes(id) ? now : [...now, id])),
@@ -69,7 +70,7 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
     mood: (pose, ms = 700) => { window.clearTimeout(moodTimer.current); setMood(pose); moodTimer.current = window.setTimeout(() => setMood(null), ms); },
     settle: (at) => {
       if (at === "live") setEnding("live");
-      if (at === "home") { seat(true); const launcher = frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher"); launcher?.animate([{ transform: "none" }, { transform: "translateY(7px) scale(1.02, .94)", offset: 0.24 }, { transform: "translateY(-3px) scale(.99, 1.03)", offset: 0.58 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); }
+      if (at === "home") { seat(true); behind.find(".conversation-launcher")?.animate([{ transform: "none" }, { transform: "translateY(7px) scale(1.02, .94)", offset: 0.24 }, { transform: "translateY(-3px) scale(.99, 1.03)", offset: 0.58 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); }
       if (at === "done") finish.current();
       if (at === "unveiled") setUp("");
       if (at === "built") built.current();
@@ -81,7 +82,7 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
   /* Everything the director moves */
   const nodes = useRef<Omit<Partial<Nodes>, "parts" | "shadows"> & { parts: Partial<Record<PartId, HTMLElement>>; shadows: Partial<Record<PartId, HTMLElement>>; strokes: SVGPathElement[] }>({ parts: {}, shadows: {}, strokes: [] });
   const keep = (key: keyof Nodes) => (node: never) => { if (node) (nodes.current as Record<string, unknown>)[key] = node; };
-  useLayoutEffect(() => { if (over) return; stage.attach(nodes.current as Nodes); return () => stage.detach(); }, [stage, over]);
+  useLayoutEffect(() => { if (over) return; nodes.current.day = behind.node()!; stage.attach(nodes.current as Nodes); return () => stage.detach(); }, [behind, stage, over]);
   useLayoutEffect(() => { if (!over) stage.cue({ step: j.step, phase, done: j.done, submitting: j.submitting, plan: p }); }, [stage, over, j.step, phase, j.done, j.submitting, p]);
 
   const playing = ending === "raise" || ending === "live";
@@ -102,7 +103,11 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
     // Sizes are followed by the director once the page is moving.
   }, [up, loaded, reduced, stage]); // eslint-disable-line react-hooks/exhaustive-deps
   // My Day loads behind it. The show waits for that, so it plays smoothly, but not for long.
-  useEffect(() => { if (up !== "on") return; const id = setTimeout(() => setLoaded(true), 4000); return () => clearTimeout(id); }, [up]);
+  useEffect(() => {
+    if (up !== "on" || loaded) return;
+    const slow = setTimeout(() => setLoaded(true), 4000), id = setInterval(() => { if (behind.shown() && behind.find(".workday-band")) setLoaded(true); }, 60);
+    return () => { clearTimeout(slow); clearInterval(id); };
+  }, [behind, loaded, up]);
   useEffect(() => { if (up !== "fading") return; const id = setTimeout(() => setUp(""), 340); return () => clearTimeout(id); }, [up]);
   const wasUp = useRef(up);
   useEffect(() => { if (wasUp.current && !up) root.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true }); wasUp.current = up; }, [up, root]);
@@ -120,26 +125,33 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
     // The finished page takes over first. Clearing the stage before that would
     // show the drawn board again for one frame.
     flushSync(() => { setEnding(""); setOver(true); if (j.step !== "myday") j.move("myday"); });
-    stage.end(); nodes.current.day?.removeAttribute("style"); seat(true);
-    frame.current?.focus();
+    stage.end(); release.current(); behind.focus();
   };
+  /** Hands the page back exactly as it was. */
+  const release = useRef(() => {}); release.current = () => { behind.node()?.removeAttribute("style"); behind.raise(""); seat(true); };
+  useEffect(() => () => release.current(), []);
+  // Once the old page is down they have been told, whatever they do next.
+  const told = useRef({ onSeen, onEnd }); told.current = { onSeen, onEnd };
+  useEffect(() => { if (!up) told.current.onSeen?.(); }, [up]);
+  useEffect(() => { if (over) told.current.onEnd?.(); }, [over]);
   const isOpen = j.step === "myday";
   useEffect(() => {
     if (!isOpen) { setOver(false); return; }
-    if (!ending) { setOver(true); const id = setTimeout(() => frame.current?.focus(), 60); return () => clearTimeout(id); }
-  }, [isOpen, ending]);
+    if (!ending) { setOver(true); const id = setTimeout(() => behind.focus(), 60); return () => clearTimeout(id); }
+  }, [behind, isOpen, ending]);
   const open = () => {
     if (j.entering || playing) return;
     j.enter();
     if (reduced) return;
     setEnding("raise");
-    const doc = frame.current?.contentDocument;
-    const box = (query: string): Rect | null => { const r = doc?.querySelector(query)?.getBoundingClientRect(); return r?.width ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; };
+    const box = (query: string): Rect | null => behind.box(query);
     const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), mark = box(".conversation-launcher .chat-mascot-art"), next = box(".up-next");
     const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
     // The board is the page only when both were laid out at this window's size.
     const match = Boolean(band && focus && corner) && rects.width === w && rects.height === h;
     seat(false);
+    // It is printed a card at a time, so nothing of it shows before the first.
+    const day = behind.node(); if (day) day.style.clipPath = "inset(50%)"; behind.raise("page");
     stage.finale(zones, match, mark ?? { x: w - 58, y: h - 76, w: 42, h: 42 });
   };
   // Anything that plays by itself stops at a key or a click.
@@ -217,16 +229,15 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
   const moment = mood === "lift" || mood === "greet" || mood === "farewell" || mood === "recap" ? mood : null;
   const pose: MascotPose = (moment ? null : mood as MascotPose | null) ?? (active === "work" && (ideas.names === "waiting" || ideas.details === "waiting") ? "think" : j.step === "connect" && phase === "failed" ? "recover" : active === "week" && !days.length ? "sleep" : "idle");
   const inHand = j.step === "connect" ? (phase === "connected" || returning ? null : "pencil") : active === "work" && archetypeId ? archetypeId : null;
-  const page = returning && ready ? <Review j={j} before={before.current} open={open} /> : active && <Sheet key={active} j={j} leave={returning ? () => { j.patch(kept.current); j.move("ready"); } : undefined} ideas={ideas} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
+  const page = returning && ready ? <Review j={j} before={j.original ?? before.current} open={open} /> : active && <Sheet key={active} j={j} leave={returning ? () => { j.patch(kept.current); j.move("ready"); } : undefined} ideas={ideas} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
   const leaving = useDeparting(j.step, page, 460);
-  const dayTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  const showDay = returning || active === "privacy" || ready || isOpen;
-  // Typing a new name would reload the page behind it with every letter.
-  const known = returning && active ? kept.current : j.form;
+  const layer = { "data-step": j.step, "data-level": level, "data-phase": phase, "data-narrow": p.narrow || undefined, "data-ending": ending || undefined, "data-over": over || undefined, "data-returning": returning || undefined, "data-dragging": dragging || undefined,
+    style: { "--sheet-w": `${sheet}px`, "--mat-w": `${p.mat}px`, "--mat-h": `${p.matH}px` } as CSSProperties };
+  // He leaves the table for the last scene, which is played over the real page.
+  const actor = <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} moment={moment} watch={!reduced} /><InHand item={inHand} /></div>;
 
-  return <div className="a2" ref={root} data-step={j.step} data-level={level} data-phase={phase} data-narrow={p.narrow || undefined} data-ending={ending || undefined} data-over={over || undefined} data-returning={returning || undefined} data-dragging={dragging || undefined}
-    style={{ "--sheet-w": `${sheet}px`, "--mat-w": `${p.mat}px`, "--mat-h": `${p.matH}px` } as CSSProperties}>
-    {!over && <>
+  return <div className="wl">
+    <div className="a2 wl-base" ref={root} {...layer}>{!over && <>
       <div className="a2-table" aria-hidden="true">{washes.map((wash) => <i key={wash.id} className="a2-wash" data-level={wash.level} style={{ "--x": `${wash.x}px`, "--y": `${wash.y}px` } as CSSProperties} />)}
         <i className="a2-grid" /><div className="a2-light" ref={keep("light")}>{[0, 1, 2, 3, 4, 5].map((pane) => <i key={pane} />)}</div></div>
       <div className="a2-scene" aria-hidden="true" ref={keep("scene")}>
@@ -243,12 +254,7 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
       <div className="a2-lamp" aria-hidden="true" ref={keep("lamp")} />
       <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing || returning}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
-    </>}
-    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": onShift ? "active" : "pre-shift", theme: dayTheme, who: initials(known.name), name: known.name })}`} onLoad={() => setLoaded(true)} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
-    {!over && <>
-      <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
-      <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} moment={moment} watch={!reduced} /><InHand item={inHand} /></div>
-      <div className="a2-bits" aria-hidden="true" ref={keep("bits")} />
+      {!playing && actor}
       {up && <PosterSheet canvas={sheetRef} fading={up === "fading"} onPointerDown={holdPage} />}
       {returning && j.step === "connect" && !goal && !playing && <Choice j={j} up={up !== ""} go={choose} />}
       {goal && said && !playing && <p className="rv-say" key={said} aria-hidden="true">{LANDS[said]}</p>}
@@ -256,9 +262,15 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
       {leaving?.node && <div className="a2-sheet is-leaving" data-part={leaving.step} inert>{leaving.node}</div>}
       {(active || (returning && ready && !playing)) && <div className="a2-sheet" key={active ?? "review"} data-part={active ?? "review"} data-left={returning ? 0 : 4 - j.done.length}>{page}</div>}
       {ready && !returning && <Built j={j} open={open} away={ending !== ""} />}
+    </>}</div>
+    {myDay?.(over)}
+    <div className="a2 wl-top" {...layer}>{!over && <>
+      <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
+      {playing && actor}
+      <div className="a2-bits" aria-hidden="true" ref={keep("bits")} />
       {(showing || up === "on") && <button type="button" className="a2-skip" autoFocus onClick={() => skipTo.current()}>Skip</button>}
       {(showing || up === "on") && <p className="sr-only" role="status">{up ? "Work OS has been redesigned" : goal === "check" ? "Laying out your setup" : "Opening My Day"}</p>}
-    </>}
+    </>}</div>
   </div>;
 }
 

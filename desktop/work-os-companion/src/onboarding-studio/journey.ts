@@ -1,5 +1,5 @@
 /**
- * The simulated first run shared by the three onboarding studies.
+ * The simulated first run shared by the onboarding studies.
  *
  * It mirrors the production contract (src/Onboarding.tsx, src/auth.ts): the same
  * fields, the same required answers, the same draft and sign-in states. Nothing
@@ -7,59 +7,15 @@
  * in memory and in this tab's sessionStorage under its own key.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { ProfileItemKind, WorkProfileItem } from "@wrazy/work-os-shared/onboarding";
 import {
-  specialtySelectionIssue,
-  workProfileCatalog,
-  type ProfileItemKind,
-  type WorkArchetype,
-  type WorkProfileItem,
-} from "@wrazy/work-os-shared/onboarding";
+  ARCHETYPES, ATTENDANCE_COPY, ORDER, POLICY, SETUP_STEPS, issuesFor, itemsFor, withArchetype, withItem, withItemBack, withToggled, withoutItem,
+  type AttendanceState, type AuthFailure, type AuthPhase, type Form, type Issue, type SaveState, type SetupStep, type StepId, type Workspace,
+} from "../welcome/setup";
+import { drafting, type SuggestRequest } from "../welcome/suggestions";
+export * from "../welcome/setup";
 
-export type StepId = "connect" | "you" | "work" | "week" | "privacy" | "ready" | "myday";
-export const SETUP_STEPS = ["you", "work", "week", "privacy"] as const;
-export type SetupStep = (typeof SETUP_STEPS)[number];
-const ORDER: StepId[] = ["connect", ...SETUP_STEPS, "ready", "myday"];
-
-export type AuthPhase = "idle" | "opening" | "waiting" | "finishing" | "connected" | "failed";
-export type AuthFailure = "browser" | "expired" | "mismatch" | "offline" | "cancelled";
-import { drafting, untouched, type Offered } from "./suggestions";
-
-export type SaveState = "saved" | "saving" | "offline" | "conflict";
-export type AttendanceState = "active" | "paused" | "off_shift" | "unknown";
 export type PersonaId = "new" | "returning" | "missing" | "long" | "flexible";
-
-export interface Form {
-  name: string;
-  email: string;
-  archetypeId: string;
-  customRole: string;
-  specialtyIds: string[];
-  /** Specialties for a role described by hand, and the answers they and the
-   *  daily details were made for. Only Assembly 2.0 fills these. */
-  offered: Offered[];
-  offeredFor: string;
-  draftedFor: string;
-  items: WorkProfileItem[];
-  removed: WorkProfileItem[];
-  arrangement: "scheduled" | "flexible";
-  days: number[];
-  start: string;
-  end: string;
-  timezone: string;
-  notifications: boolean;
-  voice: boolean;
-  exclusions: string;
-  consent: boolean;
-}
-
-export interface Workspace {
-  name: string;
-  role: string | null;
-  teams: string[];
-  managers: string[];
-  worktivity: boolean;
-  suggestedArchetype: string | null;
-}
 
 export interface Scenario {
   persona: PersonaId;
@@ -70,39 +26,6 @@ export interface Scenario {
   suggest: "live" | "slow" | "fail";
   attendance: AttendanceState;
 }
-
-const CATALOG = workProfileCatalog().archetypes;
-export const ARCHETYPES: WorkArchetype[] = CATALOG;
-export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-export const KIND_LABEL: Record<ProfileItemKind, string> = {
-  responsibility: "What I do",
-  deliverable: "What I produce",
-  evidence: "Where it shows up",
-};
-
-/** Server text, src/lib/work-os-onboarding.ts. Quoted, never paraphrased into a
- *  stronger promise. */
-export const POLICY = {
-  version: "work-tracking-v1",
-  purpose: "Employee work planning, task coordination, evidence collection, and manager-reviewable reporting within Work OS.",
-  assurance: "The collected information is limited to Work OS work-tracking purposes and is not authorized for unrelated use.",
-  retention: "Encrypted raw screenshots are retained for 30 days, then deleted.",
-  limitation: "Screenshots provide sampled activity context only; they do not prove productivity or task completion.",
-  sensitive: "Sensitive app/domain captures are excluded before processing or deleted immediately when detected.",
-  payroll: "These sampled screenshots and activity recaps may also be used to prepare payroll hours for administrator review.",
-  consent: "I accept Work OS tracking and the sampled screenshot-analysis policy above, including encrypted 30-day raw retention, sensitive-capture deletion, and the fact screenshots do not prove productivity or task completion.",
-};
-/** The policy's six data categories, in the words an employee would use. */
-export const COLLECTED = [
-  "Your work identity",
-  "Your schedule",
-  "Tasks and projects",
-  "Activity, including sampled Worktivity screenshots",
-  "Links to work you produce",
-  "Check-ins and reports",
-];
-
-const itemsFor = (id: string) => CATALOG.find((entry) => entry.id === id)?.items ?? [];
 
 const BASE_FORM: Form = {
   name: "Jamie Mensah",
@@ -173,82 +96,6 @@ export const PERSONAS: Record<PersonaId, { label: string; form: Form; workspace:
     workspace: { ...BASE_WORKSPACE, role: "Product designer, contract", teams: ["Design"], suggestedArchetype: "design" },
   },
 };
-
-export interface Issue { field: string; message: string }
-
-/** The same required answers as production, grouped by the shorter sequence.
- *  Details still being suggested are not missing: nobody waits for them. */
-export function issuesFor(step: SetupStep, form: Form, coming = false): Issue[] {
-  const issues: Issue[] = [];
-  if (step === "you" && !form.name.trim()) issues.push({ field: "name", message: "Add the name you want to be called." });
-  if (step === "work") {
-    const archetype = CATALOG.find((entry) => entry.id === form.archetypeId);
-    if (!archetype) issues.push({ field: "archetype", message: "Pick the closest fit to continue." });
-    else if (specialtySelectionIssue(archetype, form.specialtyIds)) issues.push({ field: "specialty", message: "Choose at least one specialty." });
-    if (form.archetypeId === "custom" && !form.customRole.trim()) issues.push({ field: "customRole", message: "Describe your work in a few words." });
-    if (archetype && !form.items.length && !coming) issues.push({ field: "items", message: "Keep at least one, so Otto knows what to listen for." });
-  }
-  if (step === "week") {
-    if (!form.days.length) issues.push({ field: "days", message: "Choose at least one working day." });
-    if (form.arrangement === "scheduled" && (!form.start || !form.end)) issues.push({ field: "hours", message: "Add a start and an end time." });
-    if (!form.timezone.trim()) issues.push({ field: "timezone", message: "Choose your timezone." });
-  }
-  if (step === "privacy" && !form.consent) issues.push({ field: "consent", message: "Setup needs your agreement to finish." });
-  return issues;
-}
-
-export const FAILURE_COPY: Record<AuthFailure, { title: string; body: string; action: string }> = {
-  browser: { title: "Your browser didn’t open.", body: "Try again. If it still doesn’t, copy the sign-in link and paste it into any browser on this computer.", action: "Try again" },
-  expired: { title: "That approval ran out.", body: "An approval works once and lasts five minutes. Start again to get a new one.", action: "Start again" },
-  mismatch: { title: "That sign-in was for an older request.", body: "Close any old Work OS tabs, then start again from here.", action: "Start again" },
-  offline: { title: "You’re offline.", body: "Work OS needs the internet to connect. Reconnect, then try again.", action: "Try again" },
-  cancelled: { title: "Connection stopped.", body: "Nothing was connected. Start again whenever you’re ready.", action: "Connect workspace" },
-};
-
-export const ATTENDANCE_COPY: Record<AttendanceState, { title: string; body: string }> = {
-  active: { title: "You’re online.", body: "Worktivity shows you working now." },
-  paused: { title: "You’re on a break.", body: "Worktivity shows a break in progress." },
-  off_shift: { title: "Waiting for Worktivity.", body: "Your day starts here when you clock in." },
-  unknown: { title: "Attendance isn’t available yet.", body: "Work OS will keep checking Worktivity without guessing your status." },
-};
-
-export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
-export const initials = (name: string) => {
-  // The first two names, as the app's own avatar has it.
-  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
-};
-export const minutes = (time: string) => {
-  const [h, m] = time.split(":").map(Number);
-  return Number.isFinite(h) && Number.isFinite(m) ? h! * 60 + m! : null;
-};
-export const clock = (value: number) => {
-  const wrapped = ((Math.round(value) % 1440) + 1440) % 1440;
-  return `${String(Math.floor(wrapped / 60)).padStart(2, "0")}:${String(wrapped % 60).padStart(2, "0")}`;
-};
-/** The same clock style the native time fields use. */
-export const clockText = (value: number) => new Date(2000, 0, 1, 0, Math.round(value)).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-/** Length of the shift in minutes; a shift may cross midnight. */
-export const shiftLength = (form: Pick<Form, "start" | "end">) => {
-  const start = minutes(form.start), end = minutes(form.end);
-  if (start === null || end === null) return null;
-  return end > start ? end - start : end + 1440 - start;
-};
-export const hoursText = (total: number) => {
-  const h = Math.floor(total / 60), m = total % 60;
-  return m ? `${h}h ${m}m` : `${h} hours`;
-};
-/** "Mon to Fri", "Mon, Tue and Thu". Weeks read from Monday. */
-export function daysText(days: number[]) {
-  const order = [1, 2, 3, 4, 5, 6, 0].filter((day) => days.includes(day));
-  const names = order.map((day) => DAY_NAMES[day]!.slice(0, 3));
-  if (!names.length) return "";
-  if (names.length === 7) return "every day";
-  const positions = order.map((day) => (day + 6) % 7);
-  if (names.length > 2 && positions.every((pos, i) => i === 0 || pos === positions[i - 1]! + 1)) return `${names[0]} to ${names[names.length - 1]}`;
-  return names.length === 1 ? names[0]! : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
-}
-
-export const listText = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
 
 interface Snapshot { step: StepId; form: Form; done: SetupStep[]; scenario: Scenario }
 
@@ -492,47 +339,20 @@ export function useJourney(concept: string) {
     setAuth({ phase, failure, slow });
   }, [clearTimers]);
 
-  const chooseArchetype = useCallback((id: string) => {
-    setForm((current) => {
-      if (current.archetypeId === id) return current;
-      const suggested = new Set(CATALOG.flatMap((entry) => entry.items.map((item) => item.id)));
-      const kept = current.items.filter((item) => item.source !== "suggested" || (!suggested.has(item.id) && !untouched(item)));
-      return { ...current, archetypeId: id, specialtyIds: [], offered: [], offeredFor: "", draftedFor: "", removed: [], items: [...kept, ...itemsFor(id)] };
-    });
-    setResumed(false);
-    touchSave();
-  }, [touchSave]);
-  const toggle = useCallback(<K extends "specialtyIds" | "days">(key: K, value: Form[K][number]) => {
-    setForm((current) => {
-      const list = current[key] as (string | number)[];
-      const next = list.includes(value) ? list.filter((entry) => entry !== value) : [...list, value];
-      return { ...current, [key]: key === "days" ? (next as number[]).sort((a, b) => a - b) : next };
-    });
-    touchSave();
-  }, [touchSave]);
-  const dropItem = useCallback((item: WorkProfileItem) => {
-    setForm((current) => ({ ...current, items: current.items.filter((entry) => entry.id !== item.id), removed: [...current.removed, item] }));
-    touchSave();
-  }, [touchSave]);
-  const keepItem = useCallback((item: WorkProfileItem) => {
-    setForm((current) => ({ ...current, removed: current.removed.filter((entry) => entry.id !== item.id), // Putting a suggestion back is choosing it, so later ones leave it alone.
-      items: [...current.items, untouched(item) ? { ...item, source: "user" } : item] }));
-    touchSave();
-  }, [touchSave]);
-  const addItem = useCallback((kind: ProfileItemKind, label: string) => {
-    const text = label.trim().slice(0, 120);
-    if (!text) return;
-    setForm((current) => current.items.some((item) => item.kind === kind && item.label.toLowerCase() === text.toLowerCase())
-      ? current
-      : { ...current, items: [...current.items, { id: `user:${kind}:${text.toLowerCase()}`, kind, label: text, source: "user" }] });
-    touchSave();
-  }, [touchSave]);
+  const change = useCallback((next: (form: Form) => Form) => { setForm(next); touchSave(); }, [touchSave]);
+  const chooseArchetype = useCallback((id: string) => { setResumed(false); change((form) => withArchetype(form, id)); }, [change]);
+  const toggle = useCallback(<K extends "specialtyIds" | "days">(key: K, value: Form[K][number]) => change((form) => withToggled(form, key, value)), [change]);
+  const dropItem = useCallback((item: WorkProfileItem) => change((form) => withoutItem(form, item)), [change]);
+  const keepItem = useCallback((item: WorkProfileItem) => change((form) => withItemBack(form, item)), [change]);
+  const addItem = useCallback((kind: ProfileItemKind, label: string) => change((form) => withItem(form, kind, label)), [change]);
+  const mode = scenario.suggest;
+  const suggest = useCallback(<T,>(body: SuggestRequest, signal: AbortSignal) => request<T>(body, mode, signal), [mode]);
 
   const archetype = ARCHETYPES.find((entry) => entry.id === form.archetypeId) ?? null;
   return {
     concept, step, direction, form, done, scenario, auth, notice, save, problem, submitting, submitError, entering, resumed, run,
     workspace: PERSONAS[scenario.persona].workspace, archetype,
-    attendance: ATTENDANCE_COPY[scenario.attendance],
+    attendance: ATTENDANCE_COPY[scenario.attendance], onShift: scenario.attendance === "active" || scenario.attendance === "paused", policy: POLICY, suggest,
     // The answers being sent can’t change underneath the request.
     patch, revise, move: (next: StepId) => { if (!submitting) move(next); }, connect, openBrowser, approve, stopWaiting, confirm, report, back, enter, restart, jump, stageAuth,
     chooseArchetype, toggle, dropItem, keepItem, addItem,
@@ -542,3 +362,12 @@ export function useJourney(concept: string) {
   };
 }
 export type Journey = ReturnType<typeof useJourney>;
+
+/** Live suggestions through the studio's own server, or a simulated failure. */
+async function request<T>(body: SuggestRequest, mode: Scenario["suggest"], signal: AbortSignal): Promise<T> {
+  if (mode !== "live") await new Promise((resolve) => setTimeout(resolve, mode === "slow" ? 6000 : 900));
+  if (mode === "fail") throw new Error("Simulated: suggestions unavailable");
+  const response = await fetch("/__studio/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
+  if (!response.ok) throw new Error(`suggestions answered ${response.status}`);
+  return await response.json() as T;
+}

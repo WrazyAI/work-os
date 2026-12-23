@@ -8,7 +8,8 @@
 .a2[data-level="0"] { --on-table: #f6f4ec; }
 .a2 :focus-visible { outline-color: var(--ring); }
 .a2[data-dragging], .a2[data-dragging] * { cursor: grabbing !important; user-select: none; }
-.a2[data-over] { background: var(--page); }
+.a2.wl-top { background: none; } .a2.wl-top > .a2-skip { pointer-events: auto; }
+.a2[data-over] { visibility: hidden; }
 
 /* Table */
 .a2-table { position: absolute; inset: 0; overflow: clip; }
@@ -111,7 +112,7 @@
    pose targets, so the rig's transitions and hops stand down here. */
 .a2-otto { position: absolute; z-index: 6; top: 0; left: 0; aspect-ratio: 160 / 180; transform-origin: 50% 96.1%; cursor: grab; touch-action: none; will-change: transform; }
 .a2[data-ending] .a2-otto { z-index: 12; pointer-events: none; }
-.a2-otto .otto { width: 100%; }
+.a2-otto .wl-otto { width: 100%; }
 .a2-otto .studio-otto .studio-shadow { display: none; }
 .a2-otto .studio-otto[data-pose] { --left-upper: var(--al, 30deg); --left-fore: var(--fl, -14deg); --right-upper: var(--ar, -30deg); --right-fore: var(--fr, 14deg); --head-y: var(--hy, 0px); --head-r: var(--hr, 0deg); }
 .a2-otto .studio-otto[data-pose] :is(.studio-head, .studio-upper, .studio-fore) { animation: none; transition: none; }
@@ -207,8 +208,6 @@
 .a2-built[data-away] { opacity: 0; translate: 0 -24px; }
 .a2-tab { position: absolute; z-index: 5; top: 0; left: 0; } .a2-tab i { position: absolute; top: 3px; left: -31px; display: grid; justify-items: center; gap: 1px; width: 62px; padding: 15px 0 9px; border: 1.5px solid #191b16; border-radius: 4px 4px 13px 13px; background: var(--cut); color: #191b16; font-size: 13px; font-style: normal; font-weight: 720; cursor: ns-resize; touch-action: none; user-select: none; animation: a2-tug 2.6s 1.6s ease-in-out 3; }
 @keyframes a2-tug { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(-9px); } 84% { transform: translateY(2px); } }
-.a2-day { position: absolute; z-index: 9; inset: 0; opacity: 0; pointer-events: none; transform-origin: 0 0; } .a2-day iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--page); }
-.a2[data-over] .a2-day { opacity: 1; pointer-events: auto; }
 .a2-skip { position: absolute; z-index: 14; border: 1.5px solid currentColor; background: none; color: inherit; }
 .a2-skip { bottom: 18px; left: 18px; min-height: 40px; padding: 0 16px; border-radius: 10px; background: var(--sheet); color: var(--ink); font-size: 14px; font-weight: 620; } .a2[data-ending="live"] .a2-skip { opacity: 0; }
 
@@ -220,15 +219,3 @@
   }
 @container (max-width: 400px) { .a2-dials { grid-template-columns: 1fr; } .a2-kinds { grid-template-columns: 1fr 1fr; } }
 @media (pointer: coarse) { .a2-listens li button { min-width: 44px; min-height: 44px; } }
-
-/* The app's title bar. window-chrome.css draws it; the colours it borrows from
-   sidebar.css and theme.css are repeated here because those files would also
-   restyle the page. titleBar.test.ts keeps them the same. */
-:root { --sidebar-active: #d2fb65; --sidebar-active-ink: #191b16; --sidebar-on: #44904b; }
-:root[data-theme="dark"] { --sidebar-on: #6fc477; --wc-bar: #232422; --wc-raised: #2c2d2b; --wc-ink: #f6f4ec; --wc-muted: #b6b5a9; --wc-hover: color-mix(in srgb, var(--wc-ink) 11%, transparent); --wc-shadow: 0 0 0 1px #fcfff11f, 0 18px 50px #00000080; }
-.studio:is([data-concept="assembly2"], [data-concept="reveal"]) { grid-template-rows: 40px minmax(0, 1fr); }
-.a2-chrome { position: relative; z-index: 60; }
-.studio:is([data-concept="assembly2"], [data-concept="reveal"]) > .dev { top: 40px; }
-/* Not part of the app's bar, so it sits in the space the bar leaves empty. */
-.a2-chrome > .cap-dev { position: absolute; z-index: 12001; top: 8px; left: 116px; margin: 0; } .a2-chrome[data-mac] > .cap-dev { left: 184px; }
-@media (max-width: 620px) { .a2-chrome > .cap-dev { width: 30px; padding: 0; justify-content: center; } .a2-chrome > .cap-dev span { display: none; } }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { Journey } from "../journey";
-import { addSpecialty, detailsKey, draft, draftFromAnswers, drafting, LIMITS, offer, picksOf, roleOf, type Details, type SuggestRequest } from "../suggestions";
+import type { Journey } from "../setup";
+import { addSpecialty, detailsKey, draft, draftFromAnswers, drafting, LIMITS, offer, picksOf, roleOf, type Details } from "../suggestions";
 
 /** How long someone pauses before Otto takes it that they have finished. */
 const PAUSE = 800;
@@ -13,13 +13,14 @@ const PAUSE = 800;
  */
 export function useSuggestions(j: Journey) {
   const { form, revise, submitting } = j;
-  const role = roleOf(form), key = detailsKey(form), due = drafting(form);
+  // Where nobody can be asked, the page keeps to the person's own words.
+  const asks = Boolean(j.suggest), role = asks ? roleOf(form) : "", key = detailsKey(form), due = asks && drafting(form);
   const [names, setNames] = useState<"idle" | "waiting" | "none" | "failed">("idle");
   const [details, setDetails] = useState<"idle" | "waiting" | "failed">("idle");
   const [attempt, setAttempt] = useState(0);
   const [hurry, setHurry] = useState("");
   const answers = useRef({ names: new Map<string, string[]>(), details: new Map<string, Details>() });
-  const latest = useRef({ mode: j.scenario.suggest, form }); latest.current = { mode: j.scenario.suggest, form };
+  const latest = useRef({ ask: j.suggest!, form }); latest.current = { ask: j.suggest!, form };
 
   useEffect(() => {
     setNames("idle");
@@ -28,7 +29,7 @@ export function useSuggestions(j: Journey) {
     const known = answers.current.names.get(role.toLowerCase());
     const take = (list: string[]) => { revise((now) => offer(now, role, list)); setNames(list.length ? "idle" : "none"); };
     if (known) return take(known);
-    return after(hurry === role ? 0 : PAUSE, () => setNames("waiting"), (signal) => request<{ specialties: string[] }>({ want: "specialties", role }, latest.current.mode, signal),
+    return after(hurry === role ? 0 : PAUSE, () => setNames("waiting"), (signal) => latest.current.ask<{ specialties: string[] }>({ want: "specialties", role }, signal),
       ({ specialties }) => { answers.current.names.set(role.toLowerCase(), specialties); take(specialties); }, () => setNames("failed"));
   }, [role, hurry, attempt, revise]);
 
@@ -39,7 +40,7 @@ export function useSuggestions(j: Journey) {
     // An answer with nothing in it is not a list to hand someone.
     const take = (list: Details) => revise((now) => (detailsKey(now) !== key ? now : Object.values(list).some((each) => each.length) ? draft(now, key, list) : draftFromAnswers(now)));
     if (known) return take(known);
-    return after(hurry === role ? 0 : PAUSE, () => setDetails("waiting"), (signal) => request<Details>({ want: "details", role, specialties: picksOf(latest.current.form) }, latest.current.mode, signal),
+    return after(hurry === role ? 0 : PAUSE, () => setDetails("waiting"), (signal) => latest.current.ask<Details>({ want: "details", role, specialties: picksOf(latest.current.form) }, signal),
       (list) => { answers.current.details.set(key, list); take(list); setDetails("idle"); },
       () => { revise((now) => (detailsKey(now) === key ? draftFromAnswers(now) : now)); setDetails("failed"); });
   }, [key, due, role, hurry, attempt, revise]);
@@ -70,12 +71,4 @@ function after<T>(wait: number, begin: () => void, run: (signal: AbortSignal) =>
     run(stop.signal).then((value) => { if (!stop.signal.aborted) done(value); }, () => { if (!stop.signal.aborted) failed(); });
   }, wait);
   return () => { clearTimeout(id); stop.abort(); };
-}
-
-async function request<T>(body: SuggestRequest, mode: Journey["scenario"]["suggest"], signal: AbortSignal): Promise<T> {
-  if (mode !== "live") await new Promise((resolve) => setTimeout(resolve, mode === "slow" ? 6000 : 900));
-  if (mode === "fail") throw new Error("Simulated: suggestions unavailable");
-  const response = await fetch("/__studio/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal: AbortSignal.any([signal, AbortSignal.timeout(15_000)]) });
-  if (!response.ok) throw new Error(`suggestions answered ${response.status}`);
-  return await response.json() as T;
 }

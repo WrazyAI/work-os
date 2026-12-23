@@ -4,7 +4,7 @@
  * asked, what is accepted back, and how it meets the answers already given.
  */
 import type { ProfileItemKind, WorkProfileItem } from "@wrazy/work-os-shared/onboarding";
-import type { Form } from "./journey";
+import type { Form } from "./setup";
 
 export interface Offered { id: string; name: string; source: "suggested" | "user" }
 export type Details = Record<ProfileItemKind, string[]>;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { StudioOtto } from "../StudioOtto";
+import { isReduced } from "./behind";
 import { mascotGaze } from "../mascotGaze";
 import type { MascotMoment, MascotPose } from "../mascotTypes";
 
@@ -16,7 +17,7 @@ export function Otto({ pose = "idle", gesture = "still", moment = null, prop, cl
   const ref = useRef<HTMLSpanElement>(null);
   // He looks at the field being answered, and otherwise follows the pointer.
   useEffect(() => {
-    if (!watch || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced") return;
+    if (!watch || isReduced()) return;
     let frame = 0;
     const look = (x: number, y: number) => {
       cancelAnimationFrame(frame);
@@ -40,9 +41,9 @@ export function Otto({ pose = "idle", gesture = "still", moment = null, prop, cl
     return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", onPointer); window.removeEventListener("focusin", onFocus); };
   }, [watch]);
 
-  return <span ref={ref} className={`otto ${className}`} data-gesture={prop && gesture === "still" ? "hold" : gesture} style={style} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
+  return <span ref={ref} className={`wl-otto ${className}`} data-gesture={prop && gesture === "still" ? "hold" : gesture} style={style} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
     <StudioOtto pose={pose} moment={moment} ariaLabel={label || "Otto"} />
-    {prop && <svg className="otto-prop" viewBox="0 0 160 180" aria-hidden="true"><g>{PROPS[prop]}</g></svg>}
+    {prop && <svg className="wl-otto-prop" viewBox="0 0 160 180" aria-hidden="true"><g>{PROPS[prop]}</g></svg>}
   </span>;
 }
 
@@ -57,7 +58,7 @@ const PROPS: Record<string, ReactNode> = {
     <path d="M-9 14Q0 -10 9 14" fill="none" stroke="#191b16" strokeWidth="3" />
     <path d="M-12 14H12L15 44H-15Z" fill="#ffd9a8" stroke="#191b16" strokeWidth="3.5" strokeLinejoin="round" />
     <path d="M-16 45H16" stroke="#191b16" strokeWidth="5" strokeLinecap="round" />
-    <path className="otto-flame" d="M0 20q8 9 0 18q-8 -9 0 -18Z" fill="#ff643a" />
+    <path className="wl-otto-flame" d="M0 20q8 9 0 18q-8 -9 0 -18Z" fill="#ff643a" />
   </g>,
   knife: <g transform="translate(115 145) rotate(40)">
     <path d="M0 -8V24" stroke="#ff643a" strokeWidth="8" strokeLinecap="round" />

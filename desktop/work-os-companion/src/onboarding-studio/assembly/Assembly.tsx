@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, LogOut, Minus, Plus, X } from "lucide-react";
 import "./assembly.css";
-import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, SomethingWrong, Switch, TimezonePicker, invalid, rove, useSize, useStepFocus } from "../fields";
+import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, SomethingWrong, Switch, TimezonePicker, invalid, rove, useSize, useStepFocus } from "../../welcome/fields";
 import { ARCHETYPES, COLLECTED, DAY_NAMES, FAILURE_COPY, KIND_LABEL, POLICY, SETUP_STEPS, clock, firstName, minutes, type Journey } from "../journey";
-import { Otto } from "../otto";
+import { Otto } from "../../welcome/otto";
 import { PART_IDS, YOU_DOCK, layout, project, unproject, type PartId, type View } from "./geometry";
 import { PartFace, Printed } from "./parts";
 

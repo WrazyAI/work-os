@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { fitText, guilloche, range, rays } from "../art";
+import { fitText, guilloche, range, rays } from "../../welcome/art";
 import { minutes, shiftLength, type Form } from "../journey";
 
 /** The four inks, in the order the pages approve them. */

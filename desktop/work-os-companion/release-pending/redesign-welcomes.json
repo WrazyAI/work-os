@@ -1,0 +1,11 @@
+{
+  "id": "redesign-welcomes",
+  "type": "feature",
+  "summary": "People who used the old look see the redesign once, over the page Work OS opens on, with separate My Day and Overview versions.",
+  "verification": "Companion suite, type-check and lint; 19 start-up, saving and skip routes driven in the real app over sample data, in light, dark, narrow and reduced motion.",
+  "macosSpecific": false,
+  "notes": [
+    "The first time you open the new look, Otto shows you what changed, and you can check your setup or skip straight in.",
+    "If you open on Administration, you see where each part of the old Overview went."
+  ]
+}

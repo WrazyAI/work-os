@@ -6,7 +6,7 @@ const read = (path: string) => readFileSync(resolve(process.cwd(), "src", path),
 const values = (css: string) => new Map([...css.matchAll(/(--(?:wc|sidebar)-[\w-]+):\s*([^;]+);/g)].map(([, name, value]) => [name!, value!.trim()]));
 
 describe("Assembly 2.0 title bar", () => {
-  const studio = read("onboarding-studio/assembly2/assembly2.css").split("/* The app's title bar.")[1]!;
+  const studio = read("onboarding-studio/studio.css").split("/* The app's title bar.")[1]!;
   const [light, dark] = studio.split(':root[data-theme="dark"]').map((part) => values(part.split("}")[0] + "}" + (part.split("}")[1] ?? "")));
 
   it("uses the app's light colours", () => {

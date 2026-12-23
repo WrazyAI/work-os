@@ -5,15 +5,14 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Check, ChevronDown, Minus, SlidersHorizontal, Square, X } from "lucide-react";
+import "../welcome/base.css";
 import "./studio.css";
 import { PERSONAS, initials, useJourney, type AuthFailure, type Form, type Journey, type PersonaId, type Scenario, type StepId } from "./journey";
 import Edition from "./edition/Edition";
 import Arrival from "./arrival/Arrival";
 import Assembly from "./assembly/Assembly";
-import Assembly2 from "./assembly2/Assembly2";
-import Reveal from "./reveal/Reveal";
-import Desk from "./desk/Desk";
-import TitleBar from "./assembly2/TitleBar";
+import { AdminReveal, Assembly2, Reveal } from "./scenes";
+import TitleBar from "./TitleBar";
 
 const CONCEPTS = {
   edition: { title: "First Edition", path: "first-edition", Component: Edition },
@@ -21,7 +20,7 @@ const CONCEPTS = {
   assembly: { title: "Assembly", path: "assembly", Component: Assembly },
   assembly2: { title: "Assembly 2.0", path: "assembly-2", Component: Assembly2 },
   reveal: { title: "Redesign reveal", path: "reveal", Component: Reveal },
-  desk: { title: "Admin reveal", path: "reveal-admin", Component: Desk },
+  desk: { title: "Admin reveal", path: "reveal-admin", Component: AdminReveal },
 } as const;
 type ConceptId = keyof typeof CONCEPTS;
 const concept = (document.body.dataset.concept as ConceptId) in CONCEPTS ? (document.body.dataset.concept as ConceptId) : "edition";
@@ -31,6 +30,7 @@ const table = concept === "assembly2" || concept === "reveal" || concept === "de
 const welcome = concept === "reveal" || concept === "desk";
 const params = new URLSearchParams(location.search);
 const root = document.documentElement;
+root.classList.add("wl");
 root.dataset.motion = params.get("motion") === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full";
 root.style.setProperty("--text-scale", params.get("text") === "medium" ? "1.15" : "1");
 

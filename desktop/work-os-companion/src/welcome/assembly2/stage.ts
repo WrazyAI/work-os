@@ -5,7 +5,7 @@
  * up an answer: the next form is live before a single part has landed.
  */
 import type { MascotMoment, MascotPose } from "../../mascotTypes";
-import type { AuthPhase, SetupStep, StepId } from "../journey";
+import type { AuthPhase, SetupStep, StepId } from "../setup";
 import { DOCK, PART_IDS, clamp, ground, hole, lerp, middle, project, unproject, type PartId, type Plan, type Point, type Rect, type View } from "./geometry";
 import type { Poster } from "../reveal/poster";
 import { sound } from "./sound";

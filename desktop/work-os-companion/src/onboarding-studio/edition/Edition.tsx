@@ -2,10 +2,10 @@ import { useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, LogOut, Plus } from "lucide-react";
 import type { ProfileItemKind, WorkProfileItem } from "@wrazy/work-os-shared/onboarding";
 import "./edition.css";
-import { fitText } from "../art";
-import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, Slip, SomethingWrong, Switch, TimezonePicker, invalid, rove, useDeparting, useSize, useStepFocus } from "../fields";
+import { fitText } from "../../welcome/art";
+import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, Slip, SomethingWrong, Switch, TimezonePicker, invalid, rove, useDeparting, useSize, useStepFocus } from "../../welcome/fields";
 import { ARCHETYPES, COLLECTED, DAY_NAMES, FAILURE_COPY, KIND_LABEL, POLICY, SETUP_STEPS, firstName, hoursText, listText, minutes, shiftLength, type Journey, type SetupStep } from "../journey";
-import { Otto } from "../otto";
+import { Otto } from "../../welcome/otto";
 import { Cover, standingPoint, type Ink } from "./Cover";
 
 /**

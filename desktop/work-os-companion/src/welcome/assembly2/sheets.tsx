@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, LogOut, Minus, Plus, Volume2, VolumeX, X } from "lucide-react";
 import { Problem, SaveNote, SomethingWrong, Switch, TimezonePicker, invalid, rove } from "../fields";
-import { ARCHETYPES, COLLECTED, DAY_NAMES, KIND_LABEL, POLICY, SETUP_STEPS, clock, firstName, minutes, type Journey } from "../journey";
+import { ARCHETYPES, COLLECTED, DAY_NAMES, KIND_LABEL, SETUP_STEPS, clock, firstName, minutes, type Journey } from "../setup";
 import { fitText } from "../art";
 import type { PartId } from "./geometry";
 import { ToolIcon } from "./tools";
@@ -44,7 +44,7 @@ export function Sheet({ j, ideas, at, place, noisy, setNoisy, leave }: { j: Jour
   </main>;
 }
 
-function You({ j }: { j: Journey }) {
+function You({ j, agreed }: { j: Journey; agreed: boolean }) {
   const { form, workspace } = j;
   const input = useRef<HTMLInputElement>(null);
   const [room, setRoom] = useState(330);
@@ -55,7 +55,7 @@ function You({ j }: { j: Journey }) {
     <label className="a2-name"><b>Name</b><input ref={input} data-field="name" autoComplete="off" spellCheck={false} maxLength={80} placeholder="Your name" value={form.name} {...invalid(j, "name")} style={{ fontSize: fitText(form.name || "Your name", room, 46, 16, 720, -0.055) }} onChange={(event) => j.patch({ name: event.target.value })} /></label>
     <Problem j={j} field="name" />
     <section className="a2-given"><h2 className="sr-only">From your workspace</h2><dl>{row("Work email", form.email)}{row("Official role", workspace.role)}{row(workspace.teams.length > 1 ? "Teams" : "Team", workspace.teams.join(", "))}{row(workspace.managers.length > 1 ? "Managers" : "Manager", workspace.managers.join(", "))}{row("Worktivity", workspace.worktivity ? "Connected" : "", "Not connected to you yet")}</dl>
-      {gaps && <p className="a2-fine">You can finish without these. An administrator adds them.</p>}<SomethingWrong j={j} /></section>
+      {gaps && <p className="a2-fine">{agreed ? "An administrator adds what’s missing." : "You can finish without these. An administrator adds them."}</p>}<SomethingWrong j={j} settled={agreed} /></section>
   </>;
 }
 
@@ -70,7 +70,7 @@ function Work({ j, ideas }: { j: Journey; ideas: Suggestions }) {
     <div className="a2-kinds" role="radiogroup" aria-label="Kind of work" data-field="archetype" onKeyDown={rove}>{ARCHETYPES.map((entry, index) => { const on = entry.id === form.archetypeId; return <button key={entry.id} type="button" role="radio" aria-checked={on} title={entry.description} tabIndex={on || (!archetype && !index) ? 0 : -1} onClick={() => j.chooseArchetype(entry.id)}><ToolIcon id={entry.id} />{entry.name}</button>; })}</div>
     <Problem j={j} field="archetype" />
     {archetype && (archetype.id === "custom" ? <><label className="a2-field"><b>Describe it in a few words</b><input data-field="customRole" value={form.customRole} maxLength={LIMITS.role} placeholder="Event production, translation" {...invalid(j, "customRole")} onChange={(event) => j.patch({ customRole: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter" && ideas.ask()) event.preventDefault(); }} /></label>
-      <Mostly j={j} ideas={ideas} /></>
+      {j.suggest && <Mostly j={j} ideas={ideas} />}</>
       : <section key={archetype.id}><h2 id="a2-spec">Mostly</h2><div className="a2-chips" role="group" aria-labelledby="a2-spec" data-field="specialty">{archetype.specialties.map((entry) => { const on = form.specialtyIds.includes(entry.id); return <button key={entry.id} type="button" aria-pressed={on} onClick={() => j.toggle("specialtyIds", entry.id)}>{on ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}{entry.name}</button>; })}</div></section>)}
     <Problem j={j} field="customRole" /><Problem j={j} field="specialty" />
     {archetype && <details className="a2-listens" ref={items}><summary><span><b>{ideas.details === "waiting" ? form.items.length ? "Otto is updating what he listens for" : "Otto is working out what to listen for" : <>Otto listens for {form.items.length} {form.items.length === 1 ? "thing" : "things"}</>}</b><small>{ideas.details === "waiting" ? "Carry on. He’ll finish without you." : "In your updates. None of it becomes a task."}</small></span><Plus size={18} aria-hidden="true" /></summary>
@@ -118,9 +118,9 @@ function Privacy({ j, agreed }: { j: Journey; agreed: boolean }) {
   const { form } = j;
   return <div className="a2-terms">
     <section><h2>What Work OS keeps</h2><ul>{COLLECTED.map((entry) => <li key={entry}>{entry}</li>)}</ul></section>
-    <section><h2>What it’s for</h2><div><p>{POLICY.purpose}</p><p>{POLICY.assurance}</p></div></section>
-    <section><h2>Screenshots</h2><div><p>Sampled Worktivity screenshots are analysed as neutral activity context.</p><p>{POLICY.payroll}</p><p>{POLICY.retention}</p><p>{POLICY.sensitive}</p><p>{POLICY.limitation}</p></div></section>
+    <section><h2>What it’s for</h2><div><p>{j.policy.purpose}</p><p>{j.policy.assurance}</p></div></section>
+    <section><h2>Screenshots</h2><div><p>Sampled Worktivity screenshots are analysed as neutral activity context.</p><p>{j.policy.payroll}</p><p>{j.policy.retention}</p><p>{j.policy.sensitive}</p><p>{j.policy.limitation}</p></div></section>
     <section><h2><label htmlFor="a2-out">Leave out <small>Optional</small></label></h2><div className="a2-field"><input id="a2-out" value={form.exclusions} placeholder="Banking, personal email, health portals" onChange={(event) => j.patch({ exclusions: event.target.value })} /><small className="a2-fine">Apps or sites, separated by commas.</small></div></section>
-    <section><h2>Your agreement</h2>{agreed ? <div><p className="rv-agreed">Agreed when you set up.</p><small>Policy {POLICY.version}</small></div> : <div className="a2-consent" data-field="consent"><label><input type="checkbox" checked={form.consent} {...invalid(j, "consent")} onChange={(event) => j.patch({ consent: event.target.checked })} /><i aria-hidden="true"><Check size={22} strokeWidth={4} /></i><span>{POLICY.consent}</span></label><small>Policy {POLICY.version}</small><Problem j={j} field="consent" /></div>}</section>
+    <section><h2>Your agreement</h2>{agreed ? <div><p className="rv-agreed">Agreed when you set up.</p><small>Policy {j.policy.version}</small></div> : <div className="a2-consent" data-field="consent"><label><input type="checkbox" checked={form.consent} {...invalid(j, "consent")} onChange={(event) => j.patch({ consent: event.target.checked })} /><i aria-hidden="true"><Check size={22} strokeWidth={4} /></i><span>{j.policy.consent}</span></label><small>Policy {j.policy.version}</small><Problem j={j} field="consent" /></div>}</section>
   </div>;
 }

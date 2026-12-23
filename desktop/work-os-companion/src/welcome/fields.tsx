@@ -1,11 +1,13 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
 import { Check, ChevronDown, CircleAlert, Copy } from "lucide-react";
 import { supportedTimezones, timezoneLabel } from "@wrazy/work-os-shared/timezones";
-import type { Journey } from "./journey";
-import { FAILURE_COPY, firstName } from "./journey";
+import "./base.css";
+import { isReduced } from "./behind";
+import type { Journey } from "./setup";
+import { FAILURE_COPY, firstName } from "./setup";
 
 export function useReduced() {
-  return document.documentElement.dataset.motion === "reduced";
+  return isReduced();
 }
 
 /** Tracks an element's box so artwork can be laid out in real pixels. */
@@ -29,7 +31,7 @@ const live = (root: HTMLElement | null, selector: string) => [...(root?.querySel
 
 /** Moves the reading position when the step changes, and to a field that needs
  *  an answer. Never on first paint, which would steal the window's focus. */
-export function useStepFocus(j: Journey, root: RefObject<HTMLElement | null>) {
+export function useStepFocus(j: Pick<Journey, "step" | "problem">, root: RefObject<HTMLElement | null>) {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
@@ -55,7 +57,7 @@ export function useDeparting(step: string, node: ReactNode, ms: number) {
   });
   useEffect(() => {
     if (!old) return;
-    const id = setTimeout(() => setOld(null), document.documentElement.dataset.motion === "reduced" ? 0 : ms);
+    const id = setTimeout(() => setOld(null), isReduced() ? 0 : ms);
     return () => clearTimeout(id);
   }, [old, ms]);
   return old && old.step !== step ? old : null;
@@ -78,8 +80,8 @@ export const invalid = (j: Journey, field: string) => (j.problem?.field === fiel
 
 /** Two frames of status: what is saved and, when it is not, what that means. */
 export function SaveNote({ j }: { j: Journey }) {
-  const text = { saved: "Saved", saving: "Saving", offline: "Offline. Saved on this computer and sent when you’re back.", conflict: "Changed on another device." }[j.save];
-  return <span className="f-save" data-state={j.save} role="status"><i aria-hidden="true" /><span>{text}</span>{j.save === "conflict" && <button type="button" onClick={j.resolveConflict}>Load latest</button>}</span>;
+  const text = { saved: "Saved", saving: "Saving", offline: "Offline. Saved on this computer and sent when you’re back.", conflict: "Changed on another device.", failed: "Not saved. Your change is still here." }[j.save];
+  return <span className="f-save" data-state={j.save} role="status"><i aria-hidden="true" /><span>{text}</span>{j.save === "conflict" && <button type="button" onClick={j.resolveConflict}>Load latest</button>}{j.save === "failed" && j.retrySave && <button type="button" onClick={j.retrySave}>Try again</button>}</span>;
 }
 
 export function Switch({ checked, onChange, children, detail }: { checked: boolean; onChange: (next: boolean) => void; children: ReactNode; detail?: ReactNode }) {
@@ -156,12 +158,12 @@ function CopyButton({ text, label, done }: { text: string; label: string; done: 
 
 /** What to do about a detail only the organization can change. The note is copied
  *  to the clipboard; nothing is sent. */
-export function SomethingWrong({ j }: { j: Journey }) {
+export function SomethingWrong({ j, settled = false }: { j: Journey; settled?: boolean }) {
   const who = j.workspace.managers[0] ? firstName(j.workspace.managers[0]) : "";
   const note = `Hi${who ? ` ${who}` : ""}, some of my Work OS details need a correction.\nWork email: ${j.form.email}\nRole: ${j.workspace.role ?? "not set"}\nTeam: ${j.workspace.teams.join(", ") || "not set"}\nManager: ${j.workspace.managers.join(", ") || "not set"}\nWhat should change: `;
   return <details className="f-wrong">
     <summary>Something here is wrong <ChevronDown size={14} aria-hidden="true" /></summary>
-    <div><p>Only a workspace administrator can change these. You can finish setup now and they can correct it after.</p>
+    <div><p>Only a workspace administrator can change these.{!settled && " You can finish setup now and they can correct it after."}</p>
       <CopyButton text={note} label="Copy a note to send" done="Copied" /></div>
   </details>;
 }
