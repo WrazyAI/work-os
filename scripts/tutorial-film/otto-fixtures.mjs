@@ -43,7 +43,7 @@ export function filmEod({written=false}={}) {
 export function createOttoFilmApi({phase='workday',seed={},now=FILM_NOW}={}) {
  const reporting=['eod','eod-draft','eod-written'].includes(phase),overdueReport=phase==='eod';
  // The short lessons teach one thing, so nothing else asks for attention.
- const quiet=phase.startsWith('lesson')||(reporting&&!overdueReport);
+ const quiet=phase.startsWith('lesson')||phase==='agenda'||(reporting&&!overdueReport);
  let tasks=copy(baseTasks),recaps=quiet?[]:[filmRecap(),filmRecap('film-earlier')];
  if(phase==='next-steps')recaps[0].reviewStatus='confirmed';
  const proposalStates=Object.fromEntries(suggestions.map(i=>[i.proposalId,'pending']));
@@ -60,7 +60,7 @@ export function createOttoFilmApi({phase='workday',seed={},now=FILM_NOW}={}) {
    const url=new URL(rawPath,'http://film.local'),p=url.pathname;
    if(p==='/api/work-os/session'&&method==='GET')return {organizationId:'film-org',organizationName:'Demonstration workspace',userId:'film-user',personId:'film-person',displayName:'Alex Morgan',email:'alex@example.test',role:'employee',featureFlags:{voice_input:true,work_memory:true},capabilities:{voice_input:true}};
    if(p==='/api/work-os/me/day'&&method==='GET'){
-    const d=day();d.prompt.nextPromptAt=FILM_DATE+(phase==='agenda'?'T20:50:00Z':'T20:17:00Z');
+    const d=day();d.prompt.nextPromptAt=FILM_DATE+(phase==='agenda'?'T14:50:00Z':'T20:17:00Z');
     if(phase==='agenda'){d.session.first_follow_up_at=d.prompt.nextPromptAt;d.prompt.kind=plan?.status==='confirmed'?null:'plan';}
     if(url.searchParams.get('date')==='2026-11-03'){d.shiftDate='2026-11-03';d.report={...copy(report),id:'film-yesterday',report_date:'2026-11-03',status:'rejected',submitted_at:'2026-11-03T17:05:00Z',reviewed_at:'2026-11-04T09:00:00Z'};}
     return d;

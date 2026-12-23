@@ -55,9 +55,7 @@ function main(){
  const timeline=buildOttoTimeline(parts);
  writeFileSync(resolve(out,'timeline.json'),JSON.stringify(timeline,null,2));
  writeFileSync(resolve(out,'concat.txt'),timeline.segments.map(s=>`file '${s.file.replaceAll("'","'\\''")}'`).join('\n'));
- // X11's content-origin estimate retains a two-pixel top/four-pixel right
- // window edge. Remove only that border and normalize the delivery canvas.
- execFileSync('ffmpeg',['-y','-v','error','-f','concat','-safe','0','-i',resolve(out,'concat.txt'),'-vf','crop=1436:898:0:2,scale=1440:900,setsar=1','-r','60','-c:v','libx264','-preset','fast','-threads','2','-crf','20','-pix_fmt','yuv420p','-an',resolve(out,'silent.mp4')],{stdio:'inherit'});
+ execFileSync('ffmpeg',['-y','-v','error','-f','concat','-safe','0','-i',resolve(out,'concat.txt'),'-vf','setsar=1','-r','60','-c:v','libx264','-preset','fast','-threads','2','-crf','20','-pix_fmt','yuv420p','-an',resolve(out,'silent.mp4')],{stdio:'inherit'});
  execFileSync(process.env.FILM_PYTHON||'python3',[fileURLToPath(new URL('./compose-desktop-music.py',import.meta.url)),resolve(out,'music.wav'),String(timeline.duration)],{stdio:'inherit'});
  const voiceFile=resolve(process.env.FILM_APP||'/tmp/work-os-render/otto/app','voices/warm.mp3');
  const inputs=['-i',resolve(out,'silent.mp4'),'-i',resolve(out,'music.wav')];

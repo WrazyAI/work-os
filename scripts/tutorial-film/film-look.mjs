@@ -103,9 +103,7 @@ export function mountLook({art,scene,story,light}){
   for(const eye of root.querySelectorAll('.studio-eye'))eye.style.transform=`scaleY(${1-shut*.92})`;
  };
  window.film={
-  caption(n,total,title,copy){q(caption,'small').textContent=`${n} of ${total}`;q(caption,'strong').textContent=title;q(caption,'p').textContent=copy;},
-  /** Height of the card as laid out, so corners can hug the edge. */
-  captionHeight(){return caption.offsetHeight;},
+  caption(label,title,copy){q(caption,'small').textContent=label;q(caption,'strong').textContent=title;q(caption,'p').textContent=copy;},
   frame(s){
    const open=dialogs();if(open.some(d=>!above.includes(d))){root.hidePopover();root.showPopover();}above=open;
    const bottom=s.box.position.startsWith('bottom');
@@ -138,6 +136,23 @@ export function mountLook({art,scene,story,light}){
    by('film-ring').style.cssText=`left:${s.pointer.x-23}px;top:${s.pointer.y-23}px;opacity:${s.ring};transform:scale(${1.35-s.ring*.75})`;
    by('film-brand').style.opacity=s.leave>=1&&s.end===0?1:0;
   },
+ };
+}
+
+/** Runs in the page for films captured in real time: eases the same state the
+ * frame-by-frame recorder computes itself. */
+export function mountPlayer({box,progress}){
+ const state={t:0,box,pointer:{x:1180,y:620},enter:0,leave:0,captionOpacity:0,shift:10,progress,end:0,endWave:0,ring:0};
+ const moves=[],began=performance.now(),ease=p=>1-(1-p)**3;let clicked=-1e4;
+ const tick=()=>{
+  const now=performance.now();state.t=(now-began)/1000;
+  for(const m of [...moves]){const p=Math.min(1,(now-m.at)/m.ms);for(const k in m.to){const a=m.from[k],b=m.to[k],e=m.linear?p:ease(p);state[k]=typeof b==='object'?{...b,...Object.fromEntries(Object.keys(b).filter(i=>typeof b[i]==='number').map(i=>[i,a[i]+(b[i]-a[i])*e]))}:a+(b-a)*e;}if(p===1){moves.splice(moves.indexOf(m),1);m.done();}}
+  state.ring=Math.max(0,1-(now-clicked)/500);window.film.frame(state);requestAnimationFrame(tick);
+ };
+ requestAnimationFrame(tick);
+ window.filmPlayer={
+  set(values){Object.assign(state,values);},click(){clicked=performance.now();},
+  to(values,ms,linear=false){return new Promise(done=>moves.push({at:performance.now(),ms,linear,to:values,from:Object.fromEntries(Object.keys(values).map(k=>[k,state[k]])),done}));},
  };
 }
 

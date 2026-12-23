@@ -100,7 +100,7 @@ try{
   if(scene.scrollWithin)await scrollWithin(scene.scrollWithin);
   const subjects=[];if(scene.subject){const s=await app.locator(scene.subject).first().boundingBox();assert(s,`Missing subject ${scene.subject}`);subjects.push(s);}if(story.floating)subjects.push({x:760,y:70,width:540,height:760});
   box=chooseCaptionBox(subjects,scene.position||(['bottom-right','top-left','bottom-left','top-right'][i%4]));
-  await page.evaluate(a=>window.film.caption(...a),[i+1,story.scenes.length,scene.title,scene.copy]);
+  await page.evaluate(a=>window.film.caption(...a),[`${i+1} of ${story.scenes.length}`,scene.title,scene.copy]);
   evidence.chapters.push({at:frames/fps,title:scene.title,copy:scene.copy,position:box.position,box});
   const walked=progress,ahead=(i+1)/story.scenes.length;
   await render(.5,p=>{captionOpacity=ease(Math.min(1,p*1.4));shift=10*(1-ease(p));progress=lerp(walked,ahead,ease(p));});
