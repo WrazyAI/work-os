@@ -84,7 +84,8 @@ function DecisionDesk({ data, navigate, initial, status }: {
 export function useOverviewPreview(params: URLSearchParams, openRecaps: () => void) {
   const dark = params.get("theme") === "dark";
   const paper = params.get("paper");
-  const enabled = params.has("triage") || paper !== null;
+  const original = params.has("original");
+  const enabled = original || params.has("triage") || paper !== null;
   const [state, setState] = useState(params.get("state") ?? "dense");
   const [refreshing, setRefreshing] = useState(false);
   const stage = useRef<HTMLDivElement>(null);
@@ -124,8 +125,8 @@ export function useOverviewPreview(params: URLSearchParams, openRecaps: () => vo
           <button disabled={refreshing} onClick={refresh}>Retry</button>
         </div> : null}
         {paper !== null ? <PaperAdmin initial={paper} data={snapshot} navigate={navigate} queues={queues} openRecaps={openRecaps} /> : <OverviewSignal data={snapshot} attention={snapshot.attention} readiness={{ pending: false, error: false, onRetry: refresh }}
-          header={<DecisionDesk data={snapshot} navigate={navigate} status={status} initial={params.get("issue")} />}
-          secondary={<Activity data={snapshot} navigate={navigate} />}
+          header={original ? undefined : <DecisionDesk data={snapshot} navigate={navigate} status={status} initial={params.get("issue")} />}
+          secondary={original ? undefined : <Activity data={snapshot} navigate={navigate} />}
           onOpenPerson={personId => navigate("people", { personId })} onOpenRecaps={openRecaps}
           onOpenSection={next => navigate(next, next === "tasks" ? { taskView: "completed" } : undefined)} />}
       </>}
