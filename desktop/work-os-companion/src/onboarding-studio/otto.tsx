@@ -1,6 +1,7 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { StudioOtto } from "../StudioOtto";
-import type { MascotPose } from "../mascotTypes";
+import { mascotGaze } from "../mascotGaze";
+import type { MascotMoment, MascotPose } from "../mascotTypes";
 
 /**
  * Otto for the onboarding studies: the approved Studio Otto rig, posed through
@@ -9,8 +10,8 @@ import type { MascotPose } from "../mascotTypes";
  */
 export type OttoGesture = "still" | "wave" | "hold" | "nod" | "apart";
 
-export function Otto({ pose = "idle", gesture = "still", prop, className = "", style, label = "", watch = true }: {
-  pose?: MascotPose; gesture?: OttoGesture; prop?: "loupe" | "lantern" | "knife"; className?: string; style?: CSSProperties; label?: string; watch?: boolean;
+export function Otto({ pose = "idle", gesture = "still", moment = null, prop, className = "", style, label = "", watch = true }: {
+  pose?: MascotPose; gesture?: OttoGesture; moment?: MascotMoment | null; prop?: "loupe" | "lantern" | "knife"; className?: string; style?: CSSProperties; label?: string; watch?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   // He looks at the field being answered, and otherwise follows the pointer.
@@ -22,10 +23,8 @@ export function Otto({ pose = "idle", gesture = "still", prop, className = "", s
       frame = requestAnimationFrame(() => {
         const box = ref.current?.getBoundingClientRect();
         if (!box?.width) return;
-        const dx = x - (box.left + box.width / 2), dy = y - (box.top + box.height * 0.36);
-        const reach = Math.hypot(dx, dy) || 1, pull = Math.min(1, reach / 260);
-        ref.current!.style.setProperty("--mascot-look-x", `${((dx / reach) * 7 * pull).toFixed(2)}px`);
-        ref.current!.style.setProperty("--mascot-look-y", `${((dy / reach) * 6 * pull).toFixed(2)}px`);
+        const gaze = mascotGaze({ x, y }, box), { style } = ref.current!;
+        style.setProperty("--mascot-look-x", `${gaze.x}px`); style.setProperty("--mascot-look-y", `${gaze.y}px`); style.setProperty("--mascot-lean", `${gaze.lean}deg`);
       });
     };
     const onPointer = (event: PointerEvent) => {
@@ -42,7 +41,7 @@ export function Otto({ pose = "idle", gesture = "still", prop, className = "", s
   }, [watch]);
 
   return <span ref={ref} className={`otto ${className}`} data-gesture={prop && gesture === "still" ? "hold" : gesture} style={style} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
-    <StudioOtto pose={pose} ariaLabel={label || "Otto"} />
+    <StudioOtto pose={pose} moment={moment} ariaLabel={label || "Otto"} />
     {prop && <svg className="otto-prop" viewBox="0 0 160 180" aria-hidden="true"><g>{PROPS[prop]}</g></svg>}
   </span>;
 }
