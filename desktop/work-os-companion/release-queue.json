@@ -1113,6 +1113,13 @@
       "summary": "Switching to administration shows a Paper Trail opening screen with its own cards instead of a dark green one, and it leaves as soon as administration is ready.",
       "verification": "Ledger 156b6e1b-bf1d-47d7-809d-4ce8e7c91b4b. Companion typecheck, build and full Vitest passed (2,739 of 2,739); root Work OS suite passed (1,960 passed, 16 opt-in skipped). In Chromium with a mocked account, the real switch showed no green screen: a slow load showed the new screen in light and dark, and a loaded one went straight across with no empty frame. Layout checked from 360 to 1920px. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-overview-dispatch",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Overview that leads with the next decision and a button to the right records, shows who is on shift, and keeps the last snapshot on screen when a refresh fails.",
+      "verification": "PENDING",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

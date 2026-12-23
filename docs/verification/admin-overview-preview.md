@@ -1,5 +1,9 @@
 # Companion Overview design review
 
+> This is the review of the earlier signal board. The shipped page is now
+> Dispatch: see [Dispatch verification](admin-overview-dispatch.md). The board
+> described here opens with `&original` and the first prototype with `&triage`.
+
 Baseline 7c7f18a4, Windows Nightly 0.5.69 source. Chromium, 1440 × 940, 1024 × 940 and 390 × 844, both themes. Synthetic data only.
 
 ## Findings by operator impact

@@ -69,7 +69,7 @@ export function Pager({ index, total, onStep }: { index: number; total: number; 
   return (
     <div className="dp-pager">
       <button type="button" className="dp-round" aria-label="Previous issue" onClick={() => onStep(-1)}><ChevronLeft aria-hidden /></button>
-      <span aria-label={`Issue ${index + 1} of ${total}`}>{index + 1} / {total}</span>
+      <span aria-hidden>{index + 1} / {total}</span><span className="dp-sr">Issue {index + 1} of {total}</span>
       <button type="button" className="dp-round" aria-label="Next issue" onClick={() => onStep(1)}><ChevronRight aria-hidden /></button>
     </div>
   );

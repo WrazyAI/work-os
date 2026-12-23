@@ -1,4 +1,5 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, ShieldAlert, TriangleAlert, Users } from "lucide-react";
 import type { AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
 import { formatWorkOsTime } from "../dateFormat";
@@ -40,6 +41,17 @@ export interface DispatchProps {
 
 const ACTIVITY_PREVIEW = 4;
 const FACES = 5;
+
+/** Where the operator left the desk. Opening a record unmounts this page, so
+ * its place waits with the session's query cache and goes when that goes. */
+const PLACE = new WeakMap<QueryClient, { selection: Selection; scroll: number }>();
+
+function scrollerOf(node: HTMLElement | null): Element | null {
+  for (let current = node?.parentElement; current; current = current.parentElement) {
+    if (current.scrollHeight > current.clientHeight && /auto|scroll/.test(getComputedStyle(current).overflowY)) return current;
+  }
+  return document.scrollingElement;
+}
 
 function SnapshotAge({ at }: { at: string }) {
   const now = useNow();
@@ -116,14 +128,52 @@ function Activity({ items, preview, onOpen }: {
 }
 
 export default function Dispatch(props: DispatchProps) {
-  const { data, attention, readiness, concerns, failed, refreshing, onRefresh, onOpenSection, onOpenPerson, onOpenRecaps } = props;
-  const [selection, setSelection] = useState<Selection>({ code: null, index: 0 });
+  const { data, attention, readiness, concerns, failed, refreshing, onRefresh } = props;
+  const client = useQueryClient();
+  const [selection, setSelection] = useState<Selection>(() => PLACE.get(client)?.selection ?? { code: null, index: 0 });
   // Counts the operator's own moves. The inbox animates on those and stays
   // still when a refresh changes the record beneath it.
   const [moves, setMoves] = useState(0);
   const [panel, setPanel] = useState<DispatchPanel | null>(null);
   const lead = useRef<HTMLElement>(null);
   const photo = useProfileAvatar(props.viewer?.avatarUrl);
+  const latest = useRef(selection);
+  latest.current = selection;
+  useLayoutEffect(() => {
+    const saved = PLACE.get(client)?.scroll;
+    const scroller = scrollerOf(lead.current);
+    if (saved && scroller) scroller.scrollTop = saved;
+    return () => {
+      const leaving = scrollerOf(lead.current);
+      PLACE.set(client, { selection: latest.current, scroll: leaving?.scrollTop ?? 0 });
+      // The record being opened starts at its own top, not at this page's place.
+      if (leaving) leaving.scrollTop = 0;
+    };
+  }, [client]);
+  // The dialog hands focus back to its trigger. Paging inside it can replace
+  // that trigger with another issue's, so focus lands on the inbox instead.
+  const wasOpen = useRef(false);
+  const pending = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    if (!panel && pending.current) {
+      const go = pending.current;
+      pending.current = null;
+      return go();
+    }
+    if (wasOpen.current && !panel && document.activeElement === document.body) lead.current?.querySelector<HTMLElement>(".dp-action")?.focus({ preventScroll: true });
+    wasOpen.current = !!panel;
+  }, [panel]);
+
+  // An open dialog holds the page's scroll position. It closes first, so the
+  // position returns to this page and not to the one being opened.
+  const leave = (go: () => void) => {
+    if (!panel) return go();
+    pending.current = go;
+    setPanel(null);
+  };
+  const onOpenSection: DispatchProps["onOpenSection"] = (section, focus) => leave(() => props.onOpenSection(section, focus));
+  const onOpenPerson = (personId: string) => leave(() => props.onOpenPerson(personId));
+  const onOpenRecaps = () => leave(props.onOpenRecaps);
 
   const decisions = useMemo(
     () => buildDecisions(data, attention, { issues: readiness.report?.issues, concerns }),
@@ -303,7 +353,7 @@ export default function Dispatch(props: DispatchProps) {
                 onClick={() => setPanel({ kind: "trend", metric: metric.id })}
               >
                 <span><Icon aria-hidden />{metric.label}</span>
-                <b>{trend.total.toLocaleString("en-US")}</b>
+                <b data-long={trend.total >= 100_000 || undefined}>{trend.total.toLocaleString("en-US")}</b>
                 <i aria-hidden>{trends.recent.map((day) => <em key={day.date} data-zero={day[metric.id] === 0 || undefined} style={{ height: `${Math.max(6, day[metric.id] / high * 100)}%` }} />)}</i>
                 <small>{trend.change === null ? "No comparison yet" : trend.change === 0 ? `Level with the ${trends.prior.length} before` : `${trend.change > 0 ? "+" : "−"}${Math.abs(trend.change)}% a day vs ${trends.prior.length} before`}</small>
               </button>
@@ -334,6 +384,8 @@ export default function Dispatch(props: DispatchProps) {
         trends={trends}
         photoFor={photoFor}
         onStep={step}
+        onOpenSection={onOpenSection}
+        onOpenPerson={onOpenPerson}
         onOpenRecaps={onOpenRecaps}
       />
     </div>

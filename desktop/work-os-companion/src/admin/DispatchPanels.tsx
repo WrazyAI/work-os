@@ -8,7 +8,7 @@ import { Engraving, PersonPrint } from "./DispatchArt";
 import { METRIC_ICON, Pager, sourceName, useNow, type DecisionRecords } from "./dispatchParts";
 import {
   METRICS, TEAM_FILTERS, changeLabel, concernKinds, dayClose, duration, eodLabel, inTeamFilter, missingReportPeople, observedByPerson, oneDecimal,
-  plural, scheduleLabel, sourceRows, teamNow, waitingFor, workday,
+  plural, reportsFrom, scheduleLabel, sourceRows, teamNow, waitingFor, workday,
   type Decision, type MetricKey, type TeamFilter, type Workday, type WorkdayTrends,
 } from "./dispatchModel";
 import type { AdminOverviewPerson } from "./types";
@@ -365,6 +365,7 @@ function ClosePanel({ data, onOpenPerson, onOpenSection, onOpenRecaps, photoFor 
   const close = dayClose(data);
   const { counts } = data;
   const waiting = waitingFor(counts.pendingReviewOldestAt, data.generatedAt);
+  const from = reportsFrom(data);
   const [limit, setLimit] = useState(PAGE);
   return <>
     <div className="dp-panel-lead">
@@ -373,7 +374,7 @@ function ClosePanel({ data, onOpenPerson, onOpenSection, onOpenRecaps, photoFor 
     </div>
     <Facts>
       <Fact label="Drafts today">{counts.reportsDraftedToday}</Fact>
-      <Fact label="Waiting for review"><button type="button" className="dp-value" onClick={() => onOpenSection("review")}>{plural(counts.reportsPendingReview, "report")}</button>{waiting ? `, oldest ${waiting}` : ""}</Fact>
+      <Fact label="Waiting for review"><button type="button" className="dp-value" onClick={() => onOpenSection("review", from ? { reportsFrom: from } : undefined)}>{plural(counts.reportsPendingReview, "report")}</button>{waiting ? `, oldest ${waiting}` : ""}</Fact>
       <Fact label="Earlier days missing">{counts.eodOutstandingDays ? `${plural(counts.eodOutstandingDays, "workday")} from ${plural(counts.eodOutstandingPeople, "person", "people")}` : "None in the last seven days"}</Fact>
       <Fact label="Recaps reviewed"><button type="button" className="dp-value" onClick={onOpenRecaps}>{counts.recapsReviewedToday} of {counts.recapsToday}</button>, by the employees they belong to</Fact>
       <Fact label="Disputed evidence"><button type="button" className="dp-value" onClick={() => onOpenSection("evidence", { evidenceCorrection: "disputed", evidenceDate: data.date })}>{plural(counts.disputedEvidence, "record")}</button> today</Fact>
