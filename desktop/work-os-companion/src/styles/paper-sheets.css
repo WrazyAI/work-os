@@ -13,8 +13,7 @@
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
-  /* No backdrop blur: it re-filters the whole window for every scrolled frame. */
-  background: rgba(20, 22, 16, .58);
+  background: var(--scrim);
   overscroll-behavior: contain;
   animation: paper-sheet-fade 180ms ease-out both;
 }

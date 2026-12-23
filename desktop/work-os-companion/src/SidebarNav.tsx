@@ -113,6 +113,11 @@ const ADMIN_DESTINATIONS: AdminDestination[] = [
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
+/** The app menu lists the same places, so it wears the rail's icons. */
+export function destinationIcon(id: string): LucideIcon | undefined {
+  return [...DESTINATIONS, ...ADMIN_DESTINATIONS].find((item) => item.id === id)?.icon;
+}
+
 /** The one gate on the employee's Evidence page (docs/design-exceptions.md).
  * While it is off, the rail, the Go menu, and Insights all leave the page out. */
 const EMPLOYEE_DESTINATIONS: Destination[] = FEATURES.evidence

@@ -44,6 +44,7 @@ const pairs: [string, string, number][] = [
   ["ink-soft", "surface", 4.5], ["muted", "canvas", 4.5], ["muted", "surface", 4.5],
   ["muted", "raised", 4.5], ["danger", "surface", 4.5], ["warning", "surface", 4.5],
   ["observed", "surface", 4.5], ["signal", "surface", 4.5], ["ink-on-signal", "signal", 4.5],
+  ["wc-ink", "wc-bar", 4.5], ["wc-muted", "wc-bar", 4.5], ["wc-ink", "wc-raised", 4.5], ["wc-muted", "wc-raised", 4.5],
   ["focus", "surface", 3.0], ["warning-ink", "warning-soft", 4.5], ["ink", "canvas", 4.5],
 ];
 

@@ -2221,8 +2221,7 @@
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
-  background: rgba(17, 19, 16, .56);
-  backdrop-filter: blur(3px);
+  background: var(--scrim);
   font-family: var(--pe-face);
 }
 .paper-eod .delete-confirmation.is-draft {
