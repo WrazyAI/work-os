@@ -219,3 +219,4 @@
   }
 @container (max-width: 400px) { .a2-dials { grid-template-columns: 1fr; } .a2-kinds { grid-template-columns: 1fr 1fr; } }
 @media (pointer: coarse) { .a2-listens li button { min-width: 44px; min-height: 44px; } }
+.a2-breaks { min-width: 0; margin: 22px 0 0; padding: 0; border: 0; } .a2-breaks legend { padding: 0; margin-bottom: 8px; font-size: 13px; font-weight: 600; } .a2-breaks > .b-text { display: inline-flex; align-items: center; gap: 6px; } .a2-breaks > div { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) 42px; align-items: center; gap: 8px; margin-bottom: 8px; } .a2-breaks input { min-height: 42px; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 11px; background: var(--field); font-size: 15px; font-weight: 560; } .a2-breaks > div > button { display: grid; place-items: center; min-height: 42px; border: 0; border-radius: 11px; background: transparent; }

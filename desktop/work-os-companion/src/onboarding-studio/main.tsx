@@ -88,7 +88,7 @@ const DESK_STEPS: typeof STEPS = [["connect", "Old page"], ["ready", "What moved
 const SET_UP: PersonaId[] = ["new", "long", "flexible"];
 const AUTH_STATES: [string, () => Parameters<Journey["stageAuth"]>][] = [
   ["Opening", () => ["opening"]], ["Waiting", () => ["waiting"]], ["Waiting too long", () => ["waiting", null, true]], ["Connected", () => ["connected"]],
-  ...(["browser", "expired", "mismatch", "offline", "cancelled"] as AuthFailure[]).map((failure): [string, () => Parameters<Journey["stageAuth"]>] => [{ browser: "Browser blocked", expired: "Expired", mismatch: "Old request", offline: "Offline", cancelled: "Stopped" }[failure], () => ["failed", failure]]),
+  ...(["browser", "expired", "mismatch", "server", "offline", "cancelled"] as AuthFailure[]).map((failure): [string, () => Parameters<Journey["stageAuth"]>] => [{ browser: "Browser blocked", expired: "Expired", mismatch: "Old request", server: "Didn’t finish", offline: "Offline", cancelled: "Stopped" }[failure], () => ["failed", failure]]),
 ];
 
 function Controls({ j, close, redraw }: { j: Journey; close: () => void; redraw: () => void }) {

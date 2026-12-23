@@ -42,6 +42,7 @@ const BASE_FORM: Form = {
   days: [1, 2, 3, 4, 5],
   start: "09:00",
   end: "17:00",
+  breaks: [],
   timezone: "Africa/Accra",
   notifications: true,
   voice: false,
@@ -354,6 +355,8 @@ export function useJourney(concept: string) {
     workspace: PERSONAS[scenario.persona].workspace, archetype,
     attendance: ATTENDANCE_COPY[scenario.attendance], onShift: scenario.attendance === "active" || scenario.attendance === "paused", policy: POLICY, suggest,
     // The answers being sent can’t change underneath the request.
+    reopen: () => window.dispatchEvent(new Event("studio:reopen-browser")), signInLink: async () => "https://app.wrazyhq.com/work-os/desktop/connect?challenge=sample&state=sample",
+    server: { address: "https://app.wrazyhq.com", save: async () => "That address works. This prototype doesn’t connect to it." },
     patch, revise, move: (next: StepId) => { if (!submitting) move(next); }, connect, openBrowser, approve, stopWaiting, confirm, report, back, enter, restart, jump, stageAuth,
     chooseArchetype, toggle, dropItem, keepItem, addItem,
     setScenario: (next: Partial<Scenario>) => setScenario((now) => ({ ...now, ...next })),

@@ -3,13 +3,14 @@ import type { IncomingMessage } from "node:http";
 import { dirname, resolve } from "node:path";
 import { loadEnv, type Plugin } from "vite";
 import { aiRequestBody, recordAiUsage, resolveAiModels } from "../../../src/lib/work-os-ai-model";
-import { SYSTEM, promptFor, readDetails, readRequest, readSpecialties, type SuggestRequest } from "../src/welcome/suggestions";
+// By path: the preview server reads this before any alias exists.
+import { SYSTEM, promptFor, readDetails, readRequest, readSpecialties, type SuggestRequest } from "../../../packages/work-os-shared/src/role-suggestions";
 
 /**
  * Live suggestions for the studio, answered by the preview server so the key
  * never reaches the page. It uses the app's own model map and routing. The
- * preview server listens on this computer only; a production version belongs in
- * an authenticated Work OS route instead.
+ * preview server listens on this computer only; the app asks the authenticated
+ * route instead (src/app/api/work-os/me/onboarding/suggest).
  */
 const ENDPOINT = process.env.OPENROUTER_BASE_URL ?? "https://openrouter.ai/api/v1/chat/completions";
 const KEY = "OPENROUTER_API_KEY";

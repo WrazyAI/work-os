@@ -106,7 +106,7 @@ function Kit({ j }: { j: Journey }) {
     <p role={phase === "idle" ? undefined : "status"}>{copy.body}</p>
     {waiting && <SignInSteps j={j} />}
     <ConnectActions j={j} />
-    {(phase === "idle" || phase === "failed") && <AdvancedConnection />}
+    {(phase === "idle" || phase === "failed") && <AdvancedConnection j={j} />}
   </main>;
 }
 

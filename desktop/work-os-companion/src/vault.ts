@@ -256,7 +256,12 @@ export const secureState = {
     return sessionStateFrom(await get<DesktopSession>("session"), httpsOrigin);
   },
   session: async () => (await secureState.sessionState()).session,
-  saveSession: (session: DesktopSession) => isTauri() ? set("session", session) : Promise.resolve(),
+  saveSession: (session: DesktopSession) => {
+    if (isTauri()) return set("session", session);
+    // Development only: a sign-in rehearsed in a browser lasts as long as its page.
+    if (import.meta.env.DEV) browserSessionCache = session;
+    return Promise.resolve();
+  },
   clearSession: () => isTauri() ? remove("session") : Promise.resolve(),
   clearAccount: async (expectedToken?: string | null) => {
     if (!isTauri()) return;

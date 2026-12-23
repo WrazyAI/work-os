@@ -11,6 +11,7 @@ import {
   type WorkArchetype,
   type WorkProfileItem,
 } from "@wrazy/work-os-shared/onboarding";
+import { validateWorkOsBreakWindows } from "@wrazy/work-os-shared/schedule-validation";
 import { untouched, type Offered, type SuggestRequest } from "./suggestions";
 
 export type StepId = "connect" | "you" | "work" | "week" | "privacy" | "ready" | "myday";
@@ -19,7 +20,7 @@ export type SetupStep = (typeof SETUP_STEPS)[number];
 export const ORDER: StepId[] = ["connect", ...SETUP_STEPS, "ready", "myday"];
 
 export type AuthPhase = "idle" | "opening" | "waiting" | "finishing" | "connected" | "failed";
-export type AuthFailure = "browser" | "expired" | "mismatch" | "offline" | "cancelled";
+export type AuthFailure = "server" | "browser" | "expired" | "mismatch" | "offline" | "cancelled";
 
 /** `failed` is the app's: a change that reached neither the server nor a queue. */
 export type SaveState = "saved" | "saving" | "offline" | "conflict" | "failed";
@@ -42,6 +43,8 @@ export interface Form {
   days: number[];
   start: string;
   end: string;
+  /** Only where Worktivity doesn't record them (`Workspace.breaks`). */
+  breaks: { start: string; end: string }[];
   timezone: string;
   notifications: boolean;
   voice: boolean;
@@ -55,11 +58,14 @@ export interface Workspace {
   teams: string[];
   managers: string[];
   worktivity: boolean;
+  /** Breaks are this person's to enter; Worktivity doesn't keep them here. */
+  breaks?: boolean;
   suggestedArchetype: string | null;
 }
 
-export const CATALOG = workProfileCatalog().archetypes;
-export const ARCHETYPES: WorkArchetype[] = CATALOG;
+export let ARCHETYPES: WorkArchetype[] = workProfileCatalog().archetypes;
+/** The server's list wins over the one this build came with, which may be older. */
+export function takeCatalog(list: WorkArchetype[] | undefined) { if (list?.length) ARCHETYPES = list; }
 export const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 export const KIND_LABEL: Record<ProfileItemKind, string> = {
   responsibility: "What I do",
@@ -89,7 +95,11 @@ export const COLLECTED = [
   "Check-ins and reports",
 ];
 
-export const itemsFor = (id: string) => CATALOG.find((entry) => entry.id === id)?.items ?? [];
+export const itemsFor = (id: string) => ARCHETYPES.find((entry) => entry.id === id)?.items ?? [];
+
+export function breaksFit({ breaks, start, end }: Pick<Form, "breaks" | "start" | "end">) {
+  try { validateWorkOsBreakWindows(breaks, start, end); return true; } catch { return false; }
+}
 
 export interface Issue { field: string; message: string }
 
@@ -98,8 +108,9 @@ export interface Issue { field: string; message: string }
 export function issuesFor(step: SetupStep, form: Form, coming = false): Issue[] {
   const issues: Issue[] = [];
   if (step === "you" && !form.name.trim()) issues.push({ field: "name", message: "Add the name you want to be called." });
+  if (step === "you" && !form.email.trim()) issues.push({ field: "email", message: "Add your work email to finish setup." });
   if (step === "work") {
-    const archetype = CATALOG.find((entry) => entry.id === form.archetypeId);
+    const archetype = ARCHETYPES.find((entry) => entry.id === form.archetypeId);
     if (!archetype) issues.push({ field: "archetype", message: "Pick the closest fit to continue." });
     else if (specialtySelectionIssue(archetype, form.specialtyIds)) issues.push({ field: "specialty", message: "Choose at least one specialty." });
     if (form.archetypeId === "custom" && !form.customRole.trim()) issues.push({ field: "customRole", message: "Describe your work in a few words." });
@@ -108,6 +119,8 @@ export function issuesFor(step: SetupStep, form: Form, coming = false): Issue[] 
   if (step === "week") {
     if (!form.days.length) issues.push({ field: "days", message: "Choose at least one working day." });
     if (form.arrangement === "scheduled" && (!form.start || !form.end)) issues.push({ field: "hours", message: "Add a start and an end time." });
+    else if (form.arrangement === "scheduled" && form.start === form.end) issues.push({ field: "hours", message: "Start and finish need to be different times." });
+    else if (form.arrangement === "scheduled" && !breaksFit(form)) issues.push({ field: "breaks", message: "Keep each break inside your hours, without overlaps." });
     if (!form.timezone.trim()) issues.push({ field: "timezone", message: "Choose your timezone." });
   }
   if (step === "privacy" && !form.consent) issues.push({ field: "consent", message: "Setup needs your agreement to finish." });
@@ -118,6 +131,7 @@ export const FAILURE_COPY: Record<AuthFailure, { title: string; body: string; ac
   browser: { title: "Your browser didn’t open.", body: "Try again. If it still doesn’t, copy the sign-in link and paste it into any browser on this computer.", action: "Try again" },
   expired: { title: "That approval ran out.", body: "An approval works once and lasts five minutes. Start again to get a new one.", action: "Start again" },
   mismatch: { title: "That sign-in was for an older request.", body: "Close any old Work OS tabs, then start again from here.", action: "Start again" },
+  server: { title: "Sign-in didn’t finish.", body: "You may have approved it, but Work OS couldn’t complete it. Start again to get a new approval.", action: "Start again" },
   offline: { title: "You’re offline.", body: "Work OS needs the internet to connect. Reconnect, then try again.", action: "Try again" },
   cancelled: { title: "Connection stopped.", body: "Nothing was connected. Start again whenever you’re ready.", action: "Connect workspace" },
 };
@@ -204,6 +218,20 @@ export interface Journey {
   addItem: (kind: ProfileItemKind, label: string) => void;
   resolveConflict: () => void;
   retrySave?: () => void;
+  /** Opens the browser again for the request already waiting. */
+  reopen: () => void;
+  /** The address of that request, for a browser that didn't open. */
+  signInLink: () => Promise<string>;
+  /** Where the workspace lives. Rejects with the reason when it can't be used. */
+  server: { address: string; save: (address: string) => Promise<string> };
+  /** They have used Work OS on this computer, so this is a way back in. */
+  known?: boolean;
+  /** False while My Day is still loading behind the scene. */
+  dayReady?: boolean;
+  /** The work email the workspace has isn't the one on file, so they can type it. */
+  askEmail?: boolean;
+  /** Said where a saved answer would be: nothing here leaves this computer. */
+  simulated?: boolean;
   /** Asks for help with a role described by hand. Without it, none is offered. */
   suggest?: <T>(body: SuggestRequest, signal: AbortSignal) => Promise<T>;
 }
@@ -211,7 +239,7 @@ export interface Journey {
 /** Another kind of work brings its own list, and keeps what the person added. */
 export function withArchetype(form: Form, id: string): Form {
   if (form.archetypeId === id) return form;
-  const suggested = new Set(CATALOG.flatMap((entry) => entry.items.map((item) => item.id)));
+  const suggested = new Set(ARCHETYPES.flatMap((entry) => entry.items.map((item) => item.id)));
   const kept = form.items.filter((item) => item.source !== "suggested" || (!suggested.has(item.id) && !untouched(item)));
   return { ...form, archetypeId: id, specialtyIds: [], offered: [], offeredFor: "", draftedFor: "", removed: [], items: [...kept, ...itemsFor(id)] };
 }

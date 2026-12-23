@@ -32,6 +32,7 @@ export function Sheet({ j, ideas, at, place, noisy, setNoisy, leave }: { j: Jour
       {/* The answers being sent can’t change underneath the request. */}
       <div className="a2-body" inert={j.submitting}>
         {j.resumed && <p className="a2-resumed" role="status"><b>Welcome back.</b> The parts you placed are still on the board.</p>}
+        {j.simulated && <p className="a2-resumed" role="status"><b>Scenario mode.</b> Writes stay on this device.</p>}
         <h1 data-step-heading tabIndex={-1}>{HEAD[at].title}</h1>
         <p className="a2-says">{says[at]}</p>
         <Body j={j} ideas={ideas} agreed={Boolean(leave)} />
@@ -54,7 +55,8 @@ function You({ j, agreed }: { j: Journey; agreed: boolean }) {
   return <>
     <label className="a2-name"><b>Name</b><input ref={input} data-field="name" autoComplete="off" spellCheck={false} maxLength={80} placeholder="Your name" value={form.name} {...invalid(j, "name")} style={{ fontSize: fitText(form.name || "Your name", room, 46, 16, 720, -0.055) }} onChange={(event) => j.patch({ name: event.target.value })} /></label>
     <Problem j={j} field="name" />
-    <section className="a2-given"><h2 className="sr-only">From your workspace</h2><dl>{row("Work email", form.email)}{row("Official role", workspace.role)}{row(workspace.teams.length > 1 ? "Teams" : "Team", workspace.teams.join(", "))}{row(workspace.managers.length > 1 ? "Managers" : "Manager", workspace.managers.join(", "))}{row("Worktivity", workspace.worktivity ? "Connected" : "", "Not connected to you yet")}</dl>
+    {j.askEmail && <><label className="a2-field"><b>Work email</b><input data-field="email" type="email" autoComplete="off" spellCheck={false} maxLength={320} value={form.email} {...invalid(j, "email")} onChange={(event) => j.patch({ email: event.target.value })} /></label><Problem j={j} field="email" /></>}
+    <section className="a2-given"><h2 className="sr-only">From your workspace</h2><dl>{!j.askEmail && row("Work email", form.email)}{row("Official role", workspace.role)}{row(workspace.teams.length > 1 ? "Teams" : "Team", workspace.teams.join(", "))}{row(workspace.managers.length > 1 ? "Managers" : "Manager", workspace.managers.join(", "))}{row("Worktivity", workspace.worktivity ? "Connected" : "", "Not connected to you yet")}</dl>
       {gaps && <p className="a2-fine">{agreed ? "An administrator adds what’s missing." : "You can finish without these. An administrator adds them."}</p>}<SomethingWrong j={j} settled={agreed} /></section>
   </>;
 }
@@ -108,10 +110,21 @@ function Week({ j }: { j: Journey }) {
     <section><h2 id="a2-days">Working days</h2><div className="a2-days" role="group" aria-labelledby="a2-days" data-field="days">{[1, 2, 3, 4, 5, 6, 0].map((day) => <button key={day} type="button" aria-pressed={form.days.includes(day)} aria-label={DAY_NAMES[day]} onClick={() => j.toggle("days", day)}>{DAY_NAMES[day]!.slice(0, 2)}</button>)}</div><Problem j={j} field="days" /></section>
     <fieldset className="a2-arrange"><legend>Hours</legend><div>{(["scheduled", "flexible"] as const).map((kind) => <label key={kind}><input type="radio" name="a2-kind" checked={form.arrangement === kind} onChange={() => j.patch(kind === "flexible" ? { arrangement: kind } : { arrangement: kind, start: form.start || "09:00", end: form.end || "17:00" })} /><span>{kind === "scheduled" ? "Set hours" : "Flexible"}</span></label>)}</div>
       {form.arrangement === "scheduled" ? <div className="a2-dials" data-field="hours"><Dial j={j} name="start" label="Start" /><Dial j={j} name="end" label="Finish" /></div> : <p className="a2-fine">No start, end or target. On those days, you decide when.</p>}<Problem j={j} field="hours" />
-      <p className="a2-fine">{form.arrangement === "scheduled" && "Or drag the orange hours on the card. "}Breaks come from Worktivity, so there’s nothing to enter.</p></fieldset>
+      <p className="a2-fine">{form.arrangement === "scheduled" && "Or drag the orange hours on the card. "}{!j.workspace.breaks && "Breaks come from Worktivity, so there’s nothing to enter."}</p></fieldset>
+    {j.workspace.breaks && form.arrangement === "scheduled" && <Breaks j={j} />}
     <TimezonePicker j={j} value={form.timezone} onChange={(timezone) => j.patch({ timezone })} />
     <div className="a2-switches"><Switch checked={form.notifications} onChange={(notifications) => j.patch({ notifications })} detail="Work prompts, check-ins and end-of-day review">Desktop notifications</Switch><Switch checked={form.voice} onChange={(voice) => j.patch({ voice })} detail="Talk to Otto instead of typing">Voice updates</Switch></div>
   </>;
+}
+
+/** For a workspace where Worktivity isn't the record of breaks. */
+function Breaks({ j }: { j: Journey }) {
+  const { breaks } = j.form, change = (index: number, next: Partial<(typeof breaks)[number]>) => j.patch({ breaks: breaks.map((each, i) => (i === index ? { ...each, ...next } : each)) });
+  return <fieldset className="a2-breaks" data-field="breaks"><legend>Breaks</legend>
+    {breaks.map((each, index) => <div key={index}><input type="time" aria-label={`Break ${index + 1} starts`} value={each.start} {...invalid(j, "breaks")} onChange={(event) => change(index, { start: event.target.value })} /><span aria-hidden="true">to</span><input type="time" aria-label={`Break ${index + 1} ends`} value={each.end} {...invalid(j, "breaks")} onChange={(event) => change(index, { end: event.target.value })} /><button type="button" aria-label={`Remove break ${index + 1}`} onClick={() => j.patch({ breaks: breaks.filter((_, i) => i !== index) })}><X size={15} aria-hidden="true" /></button></div>)}
+    <Problem j={j} field="breaks" />
+    {breaks.length < 8 && <button type="button" className="b-text" onClick={() => j.patch({ breaks: [...breaks, { start: "12:00", end: "12:30" }] })}><Plus size={15} aria-hidden="true" /> Add a break</button>}
+  </fieldset>;
 }
 
 function Privacy({ j, agreed }: { j: Journey; agreed: boolean }) {

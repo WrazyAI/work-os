@@ -404,7 +404,7 @@ export async function getEmployeeOnboarding(access: WorkOsAccess) {
     status: onboarding?.status ?? "not_started",
     reviewNote: onboarding?.review_note ?? null,
     submittedAt: onboarding?.employee_submitted_at ?? null,
-    draft: { step: onboarding?.draft_step ?? "seen", updatedAt: onboarding?.draft_updated_at ?? null, revision: Number(onboarding?.draft_revision ?? 0) },
+    draft: { step: onboarding?.draft_step ?? "seen", updatedAt: onboarding?.draft_updated_at ?? null, revision: Number(onboarding?.draft_revision ?? 0), preferredName: onboarding?.preferred_name ?? null },
     breakPolicy: { worktivityAuthoritative: authoritativeBreaks },
     screenshotPolicy: WORK_OS_SCREENSHOT_POLICY,
     catalog: workProfileCatalog(),

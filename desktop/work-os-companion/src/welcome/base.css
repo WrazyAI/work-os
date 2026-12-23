@@ -44,6 +44,8 @@
    between them in the stack: under both until a scene raises it. */
 div.wl { display: contents; }
 .wl-base, .wl-top { position: absolute; inset: 0; } .wl-base { z-index: 9000; } .wl-top { z-index: 9002; pointer-events: none; }
+/* Nothing to set up: it gives way to the page. */
+.wl[data-leaving] > * { opacity: 0; pointer-events: none; transition: opacity 260ms ease; }
 .wl-page { position: absolute; inset: 0; overflow: clip; } .wl-page iframe { pointer-events: none; display: block; width: 100%; height: 100%; border: 0; background: #f3f1e9; } .wl-page iframe[aria-hidden="false"] { pointer-events: auto; } :root[data-theme="dark"] .wl-page iframe { background: #232422; }
 [data-welcome-raised] { position: relative; z-index: 9001; overflow: clip; background: #f3f1e9; transform-origin: 0 0; will-change: transform; } .wl-page[data-welcome-raised] { position: absolute; }
 :root[data-theme="dark"] [data-welcome-raised] { background: #232422; }
