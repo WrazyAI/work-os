@@ -22,14 +22,17 @@ export function shiftEdge(previous: ShiftObservation | null, next: ShiftObservat
   return next.open ? "greet" : "farewell";
 }
 
-const BUSY_POSES: ReadonlySet<MascotPose> = new Set(["think", "alert", "celebrate", "recover"]);
+const BUSY_POSES: ReadonlySet<MascotPose> = new Set(["think", "celebrate", "recover"]);
 
 /** One gesture at a time, above the resolved pose and never instead of it. A
- * moment that loses to real activity is dropped rather than queued. */
+ * moment that loses to real activity is dropped rather than queued. A shift
+ * wave leads a waiting ask for its one beat: opening or closing a shift usually
+ * raises that ask, and its bubble and badge stay on screen meanwhile. */
 export function resolveMascotMoment(input: { lifted: boolean; pose: MascotPose; edge: "greet" | "farewell" | null; recap: boolean }): MascotMoment | null {
   if (input.lifted) return "lift";
   if (BUSY_POSES.has(input.pose)) return null;
-  return input.edge ?? (input.recap ? "recap" : null);
+  if (input.edge) return input.edge;
+  return input.recap && input.pose !== "alert" ? "recap" : null;
 }
 
 /** The native drag swallows pointer-up, so a lift is a press on the handle

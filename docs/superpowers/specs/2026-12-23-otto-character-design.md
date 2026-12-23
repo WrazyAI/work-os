@@ -70,6 +70,9 @@ atlas (`codex/otto-pet-upgrade`) is a pose reference only.
 A moment is a short, one-shot gesture layered on the resolved state. It never
 changes that state. Priority: picked up, then the existing activity states, then
 moments, then idle. A moment suppressed by a higher state is dropped, not queued.
+One exception: a shift wave leads a waiting ask for a single beat, because
+opening or closing a shift usually raises that ask in the same refresh. Its
+bubble and badge stay visible.
 
 | Moment | Trigger | Gesture |
 | --- | --- | --- |

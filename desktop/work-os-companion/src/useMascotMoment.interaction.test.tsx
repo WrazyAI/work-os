@@ -47,7 +47,7 @@ it("stays quiet for a shift that was already open, and after a reconnect", () =>
 
 it("drops a greeting that real work interrupted instead of queueing it", () => {
   show(closed);
-  show({ ...open, pose: "alert" });
+  show({ ...open, pose: "think" });
   expect(moment).toBeNull();
   act(() => vi.advanceTimersByTime(EDGE_MOMENT_MS));
   show(open);

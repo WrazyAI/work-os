@@ -134,7 +134,7 @@
   animation: otto-happy-nod 2.8s cubic-bezier(.22, 1, .36, 1) 1 both;
 }
 .wrap[data-state="celebrate"] :global(.studio-arm-right) {
-  transform: rotate(-48deg);
+  transform: rotate(-86deg);
   animation: otto-wave 2.8s cubic-bezier(.22, 1, .36, 1) 1 both;
 }
 .wrap[data-state="celebrate"] :global(.studio-arm-left) {
@@ -257,13 +257,13 @@
 
 @keyframes otto-wave {
   0%, 100% { transform: rotate(0); }
-  18% { transform: rotate(-60deg); }
-  28% { transform: rotate(-45deg); }
-  39% { transform: rotate(-67deg); }
-  50% { transform: rotate(-47deg); }
-  61% { transform: rotate(-59deg); }
-  76% { transform: rotate(-42deg); }
-  89% { transform: rotate(-13deg); }
+  18% { transform: rotate(-104deg); }
+  28% { transform: rotate(-84deg); }
+  39% { transform: rotate(-110deg); }
+  50% { transform: rotate(-86deg); }
+  61% { transform: rotate(-102deg); }
+  76% { transform: rotate(-78deg); }
+  89% { transform: rotate(-22deg); }
 }
 
 @keyframes otto-happy-arm {

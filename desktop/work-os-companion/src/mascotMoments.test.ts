@@ -26,8 +26,13 @@ describe("moment priority", () => {
       expect(resolveMascotMoment({ lifted: true, pose, edge: "greet", recap: true })).toBe("lift");
     }
   });
+  it("waves for one beat before a waiting ask, because opening a shift usually raises one", () => {
+    expect(resolveMascotMoment({ ...rest, pose: "alert", edge: "greet" })).toBe("greet");
+    expect(resolveMascotMoment({ ...rest, pose: "alert", edge: "farewell" })).toBe("farewell");
+    expect(resolveMascotMoment({ ...rest, pose: "alert", recap: true })).toBeNull();
+  });
   it("lets real activity suppress a moment", () => {
-    for (const pose of ["think", "alert", "celebrate", "recover"] as const) {
+    for (const pose of ["think", "celebrate", "recover"] as const) {
       expect(resolveMascotMoment({ lifted: false, pose, edge: "greet", recap: true })).toBeNull();
     }
   });
