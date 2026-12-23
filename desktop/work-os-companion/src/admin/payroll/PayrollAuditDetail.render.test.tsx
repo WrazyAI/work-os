@@ -5,8 +5,10 @@ import { describe, expect, it } from "vitest";
 import type { PayrollDayResult, PayrollFinding, PayrollReview } from "@wrazy/work-os-shared/payroll/contracts";
 import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { desktopPayrollKey } from "./api";
-import { findingResolutions, PayrollAuditDetail } from "./PayrollAuditDetail";
-import { PayrollReportTabs } from "./PayrollReportChrome";
+import { PayrollAuditDetail } from "./PayrollAuditDetail";
+import { findingResolutions } from "./PayrollFindingReview";
+import { firstWorkedDay, reportDays } from "./PayrollHours";
+import { PayrollReportTabs } from "./PayrollReportTabs";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import { seedPayrollPreview } from "./preview";
 import { formatMinutes } from "../data";
@@ -29,11 +31,11 @@ describe("native payroll week brief", () => {
         openItems: [{ text: "Confirm staging.", citations: [] }], gaps: ["Friday coverage is incomplete."], sourceHash: "week-1",
       },
     }));
-    expect(markup).toContain('class="payroll-brief-week"');
+    expect(markup).toContain('class="pr-brief-week"');
     expect(markup).toContain("Week 1");
     expect(markup).toContain("November 1, 2026 – November 7, 2026");
     expect(markup).toContain("Grounded in 1 source");
-    expect(markup).toContain('class="payroll-brief-observation"');
+    expect(markup).toContain('class="pr-brief-observation"');
     expect(markup).toContain("Confirm staging.");
     expect(markup).toContain("Friday coverage is incomplete.");
   });
@@ -115,21 +117,20 @@ describe("native payroll report chrome", () => {
         payDate: record.period.payDate, onBack: () => undefined,
       })));
 
-    expect(markup).toContain("payroll-report-cover");
-    expect(markup).toContain("payroll-hero");
-    expect(markup).toContain("payroll-day-chart");
+    expect(markup).toContain('class="pr-cover"');
+    expect(markup).toContain('class="pr-total"');
+    expect(markup).toContain('class="pr-chart"');
     expect(markup).toContain('role="tablist"');
     expect(markup).toContain('aria-selected="true"');
-    expect(markup).toContain("payroll-report-rail");
+    expect(markup).toContain('aria-label="Payroll report actions"');
     expect(markup).toContain("Estimated payable");
     expect(markup).toContain("Daily hours");
     expect(markup).toContain("Approve payable hours");
     expect(markup).toContain("Settle pending recaps before approving.");
-    expect(markup).not.toContain("payroll-askbar");
     // Each tab is a view, so only Hours is mounted on the first tab.
-    expect(markup).not.toContain("Needs attention");
+    expect(markup).not.toContain("Needs a decision");
     expect(markup).not.toContain("Excluded by rule");
-    expect(markup).not.toContain("Daily evidence");
+    expect(markup).not.toContain("Daily breakdown");
   });
 
   it("renders the report tabs as a controlled tablist, not anchor links", () => {
@@ -184,5 +185,14 @@ describe("native payroll report chrome", () => {
     const first = days.items[0];
     expect(markup).toContain(`${payrollFullDate(first.date)}: ${formatMinutes(first.minutes.recommended)} payable of ${formatMinutes(first.minutes.recorded)} recorded.`);
     expect(markup).toContain('aria-label="Daily hours for');
+  });
+
+  it("draws every date in the window, with a gap where no day was recorded", () => {
+    const day = (date: string, recorded: number) => ({ date, minutes: { recorded } }) as PayrollDayResult;
+    const dates = reportDays({ from: "2026-12-30", through: "2027-01-03" }, [day("2027-01-02", 300), day("2026-12-31", 0)]);
+    expect(dates.map(({ date }) => date)).toEqual(["2026-12-30", "2026-12-31", "2027-01-01", "2027-01-02", "2027-01-03"]);
+    expect(dates.map((entry) => entry.day?.minutes.recorded ?? null)).toEqual([null, 0, null, 300, null]);
+    // The chart opens on time that was worked, never on an empty day.
+    expect(firstWorkedDay(dates)).toBe("2027-01-02");
   });
 });

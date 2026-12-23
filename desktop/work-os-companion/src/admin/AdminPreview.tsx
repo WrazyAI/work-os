@@ -1,5 +1,4 @@
 import { TaskPreview } from "./TaskPreview";
-import { PayrollLedger } from "./payroll/PayrollLedger";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
@@ -26,6 +25,7 @@ import { dispatchScenario, installDispatchPreview, previewConcerns, previewOverv
 import { daybookReports, daybookScenario, installDaybookPreview } from "./daybookPreview";
 import { docketScenario, installDocketPreview } from "./docketPreview";
 import { insightsScenario, installInsightsPreview } from "./insights/insightsPreview";
+import { installPayrollPreview, payrollScenario } from "./payrollPreview";
 import { seedPayrollPreview } from "./payroll/preview";
 
 const PREVIEW_SESSION: SessionResponse = {
@@ -81,11 +81,9 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const directory = params.has("directory");
   const queue = params.has("queue");
-  const ledger = params.has("ledger");
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
   const [taskNavigation, setTaskNavigation] = useState(0);
-  const [ledgerRefresh, setLedgerRefresh] = useState(0);
   const docketPage = initialSection === "tasks" && !queue && !shellPreview && params.get("api") !== "stub";
   /* `&section=review` renders the shipped Daybook over a scripted backend (see
      daybookPreview.ts). */
@@ -94,7 +92,12 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
      whose totals and records are counted from the same rows (see
      insights/insightsPreview.ts). */
   const signal = initialSection === "insights" && !shellPreview && params.get("api") !== "stub" ? insightsScenario(params.get("state")) : null;
-  const dark = (directory || queue || daybook || ledger || signal || docketPage) && params.get("theme") === "dark";
+  const payrollRebuilding = params.get("payroll") === "rebuilding";
+  /* `&section=payroll` renders the shipped Register over a scripted backend
+     (see payrollPreview.ts). */
+  const payroll = initialSection === "payroll" && !shellPreview && params.get("api") !== "stub"
+    ? payrollScenario(payrollRebuilding ? "rebuilding" : params.get("state")) : null;
+  const dark = (directory || queue || daybook || payroll || signal || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -112,7 +115,6 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     setRevision(value => value + 1);
   }
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
-  const payrollRebuilding = params.get("payroll") === "rebuilding";
   const ottoState = params.get("otto") ?? "";
   const requestedSettings = params.get("settings");
   const settingsState: AdminOttoFollowFixtureScenario = ADMIN_OTTO_FOLLOW_SCENARIOS.find((state) => state === requestedSettings) ?? "all";
@@ -313,14 +315,15 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   // Install while rendering, before the page's first read; the effect owns removal.
   const deskBackend = useRef<(() => void) | null>(null);
   const install = () => {
-    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null, daybook ? installDaybookPreview(daybook) : null, signal ? installInsightsPreview(signal) : null];
+    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null, daybook ? installDaybookPreview(daybook) : null,
+      payroll ? installPayrollPreview(payroll) : null, signal ? installInsightsPreview(signal) : null];
     return () => { for (const remove of removers.reverse()) remove?.(); };
   };
-  if ((desk || docket || daybook || signal) && !deskBackend.current) deskBackend.current = install();
+  if ((desk || docket || daybook || payroll || signal) && !deskBackend.current) deskBackend.current = install();
   useEffect(() => {
-    if ((desk || docket || daybook || signal) && !deskBackend.current) deskBackend.current = install();
+    if ((desk || docket || daybook || payroll || signal) && !deskBackend.current) deskBackend.current = install();
     return () => { deskBackend.current?.(); deskBackend.current = null; };
-  }, [desk, docket, daybook, signal]);
+  }, [desk, docket, daybook, payroll, signal]);
   /** Reports answer from the scripted backend, never from a seed. */
   const releaseDaybookReads = () => {
     if (!daybook) return;
@@ -420,7 +423,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook && !signal) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook && !payroll && !signal) return;
     seedAdminFixtures(queryClient, state, directory);
     if (deskRecord) {
       seedOverviewRecords(queryClient, deskRecord);
@@ -431,7 +434,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     releaseDaybookReads();
     releaseSignalReads();
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
-    seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
+    if (!payroll) seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
   }, [directory, payrollRebuilding, queryClient, requestedState, revision, state, params, previewSnapshot, deskRecord]);
   useEffect(() => {
     if (!stubApi) return;
@@ -446,13 +449,6 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const startChat = () => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); };
   const page = (
     <>
-      {section === "payroll" && !ledger ? (
-        <p role="note" style={{
-          position: "fixed", right: 16, bottom: 16, zIndex: 40, margin: 0, padding: "6px 10px",
-          border: "1px solid var(--line)", borderRadius: 8, background: "var(--paper)",
-          color: "var(--muted)", font: "600 10.5px/1.3 Manrope, Inter, sans-serif",
-        }}>Synthetic payroll preview</p>
-      ) : null}
       <AdminWorkspace
         overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
         peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory, params.get("record")) : undefined}
@@ -463,18 +459,13 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
           openEvidence={personId => navigate("evidence", { personId, evidenceSource: "ghl" })}
         /> } : undefined}
         writesDisabled={!!daybook || !!signal}
-        payrollPreview={ledger ? {
-          page: <PayrollLedger scenario={requestedState} initialId={params.get("audit")} rebuilding={payrollRebuilding}
-            refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
-          refresh: () => { setRequestedState(current => current === "loading" || current === "error" ? null : current); setLedgerRefresh(value => value + 1); },
-        } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
         concernSummary={desk ? desk === "loading" ? null : previewConcerns(desk) : adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory || queue || daybook || (ledger && section === "payroll") || signal ? undefined : () => undefined}
+        onSwitchToEmployee={prototype || directory || queue || daybook || signal ? undefined : () => undefined}
         onNewChat={startChat}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
