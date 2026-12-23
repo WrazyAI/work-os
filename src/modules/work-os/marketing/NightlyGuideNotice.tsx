@@ -1,47 +1,51 @@
 "use client";
 
-import { useSyncExternalStore } from "react";
-import { checksumsHref, downloadGuide, downloadHref, type DownloadGuidePlatform } from "./download-guides";
-import styles from "./downloads.module.css";
-
-const subscribe = () => () => {};
-const serverIsNightly = () => false;
-function browserIsNightly() {
-  return new URLSearchParams(window.location.search).get("channel")?.trim().toLowerCase() === "nightly";
-}
-
-function useIsNightlyChannel(): boolean {
-  return useSyncExternalStore(subscribe, browserIsNightly, serverIsNightly);
-}
+import Link from "next/link";
+import {
+  checksumsHref,
+  DOWNLOAD_GUIDES,
+  downloadGuidePath,
+  downloadHref,
+  type DownloadGuidePlatform,
+} from "./download-guides";
+import { useGuideChannel } from "./guide-channel";
+import PlatformMark from "./PlatformMark";
+import styles from "./download-guide.module.css";
 
 export function ChannelDownloadAgainLink({ platform, defaultHref }: { platform: DownloadGuidePlatform; defaultHref: string }) {
-  const isNightly = useIsNightlyChannel();
+  const isNightly = useGuideChannel() === "nightly";
   return <a href={isNightly ? downloadHref(platform, "nightly") : defaultHref} download>Download again</a>;
 }
 
-export function ChannelChecksumsLink({ platform, defaultHref }: { platform: DownloadGuidePlatform; defaultHref: string }) {
-  const isNightly = useIsNightlyChannel();
-  return <a href={isNightly ? checksumsHref(platform, "nightly") : defaultHref}>published checksums</a>;
-}
-
-export function ChannelFileVerification({ platform, fileNameClassName }: { platform: DownloadGuidePlatform; fileNameClassName: string }) {
-  const isNightly = useIsNightlyChannel();
-  const guide = downloadGuide(platform, isNightly ? "nightly" : "stable");
-  if (!guide) return null;
-  return <><p className={fileNameClassName}>{guide.fileName}</p><code>{guide.checksumCommand}</code></>;
+/** Moves between the two guides without losing the Nightly channel. */
+export function GuidePlatformSwitch({ current }: { current: DownloadGuidePlatform }) {
+  const channel = useGuideChannel();
+  return (
+    <nav className={styles.platforms} aria-label="Install guides">
+      {DOWNLOAD_GUIDES.map((guide) => (
+        <Link
+          key={guide.platform}
+          href={downloadGuidePath(guide.platform, channel)}
+          aria-current={guide.platform === current ? "page" : undefined}
+        >
+          <PlatformMark platform={guide.platform} />{guide.label}
+        </Link>
+      ))}
+    </nav>
+  );
 }
 
 export default function NightlyGuideNotice({ platform, label }: { platform: DownloadGuidePlatform; label: string }) {
-  const isNightly = useIsNightlyChannel();
-  if (!isNightly) return null;
+  if (useGuideChannel() !== "nightly") return null;
 
   return (
     <aside className={styles.nightlyBanner} aria-label="Nightly channel instructions">
       <p>
-        <strong>Nightly developer build for {label}.</strong>{" "}
-        After installing, open <strong>Settings → General → Release channel</strong> and switch to <strong>Nightly</strong> to keep receiving automatic Nightly updates.{" "}
+        <strong>This is the Nightly developer build for {label}.</strong>{" "}
+        After installing, open <strong>Settings → General → Release channel</strong> and choose <strong>Nightly</strong>, or your next update will come from Stable.
+      </p>
+      <p className={styles.nightlyLinks}>
         <a href={downloadHref(platform, "nightly")} download>Download Nightly again</a>
-        {" · "}
         <a href={checksumsHref(platform, "nightly")}>Nightly checksums</a>
       </p>
     </aside>

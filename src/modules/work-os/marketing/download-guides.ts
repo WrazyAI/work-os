@@ -58,7 +58,7 @@ export const DOWNLOAD_GUIDES: readonly DownloadGuide[] = [
     fileName: macosInstallerAsset("stable"),
     securityNote: "This internal build is not notarized by Apple. Check the file before allowing it to open.",
     warnings: [
-      { title: "“Apple could not verify”", action: "Done → Privacy & Security → Open Anyway", body: "For a verified download, choose Done, not Move to Bin. Find Privacy & Security in System Settings." },
+      { title: "“Apple could not verify”", action: "Done → Privacy & Security → Open Anyway", body: "For a verified download, choose Done, not Move to Bin (Move to Trash on some Macs). Open Anyway is in System Settings, and asks for your Mac password." },
       { title: "Antivirus, malware or “damaged” alert?", body: "Stop and ask your IT admin. Do not restore a quarantined file or bypass a malware warning." },
     ],
     safety: "Do not disable Gatekeeper or antivirus protection.",
@@ -68,13 +68,26 @@ export const DOWNLOAD_GUIDES: readonly DownloadGuide[] = [
       { title: "Open Work OS and sign in", body: "Open it from Applications. Sign in through your browser and approve your workspace." },
     ],
     prompts: [
-      { title: "Open Anyway is not showing", body: "Try opening the file once, then return to System Settings → Privacy & Security. On a managed Mac, ask your IT admin." },
+      { title: "Open Anyway is not showing", body: "macOS shows it for about an hour after you try to open the file. Open the file again, then return to System Settings → Privacy & Security. On a managed Mac, ask your IT admin." },
       { title: "The app is damaged", body: "Download it again and compare the SHA-256. If it matches and the warning remains, stop and ask your admin." },
       { title: "Downloaded from the Internet", body: "Click Open only for the verified Work OS download. If unsure, stop and ask your admin." },
     ],
     checksumCommand: `shasum -a 256 ~/Downloads/${macosInstallerAsset("stable")}`,
   },
 ];
+
+/** The published SHA256SUMS line for one installer. Nightlies published before
+ * the channel-specific names are listed under the Stable file name. */
+export function publishedChecksum(sums: string, fileName: string): string | null {
+  const names = [fileName, fileName.replace("Work-OS-Companion-Nightly-", "Work-OS-Companion-")];
+  for (const name of names) {
+    for (const line of sums.split(/\r?\n/)) {
+      const match = line.match(/^([a-f0-9]{64})\s+\*?(.+?)\s*$/i);
+      if (match && match[2] === name) return match[1].toLowerCase();
+    }
+  }
+  return null;
+}
 
 export function downloadGuide(platform: string, channel: DownloadChannel = "stable"): DownloadGuide | null {
   const guide = DOWNLOAD_GUIDES.find((entry) => entry.platform === platform);

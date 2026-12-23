@@ -74,6 +74,23 @@ describe("Studio Otto", () => {
     }
   });
 
+  it.each(MASCOT_POSES)("dresses Otto for winter in %s, in employee and Administration views", (pose) => {
+    for (const mode of ["employee", "admin"] as const) {
+      for (const crop of ["full", "head"] as const) {
+        const html = renderToStaticMarkup(<StudioOtto pose={pose} crop={crop} mode={mode} winter />);
+        expect(html).toContain('data-winter="true"');
+        expect(html).toContain("studio-beanie");
+        expect(html).toContain("studio-scarf");
+        expect(html).toContain("studio-admin-specs");
+        // The scarf hangs over the pocket and must cover the collar.
+        expect(html).not.toContain("studio-admin-pocket");
+        if (crop === "head") expect(html.indexOf("studio-scarf")).toBeGreaterThan(html.indexOf("studio-admin-collar"));
+        expect(html).not.toMatch(/NaN|undefined|<image\b|<text\b/);
+        expect(renderToStaticMarkup(<StudioOtto pose={pose} crop={crop} mode={mode} />)).not.toMatch(/studio-winter|data-winter/);
+      }
+    }
+  });
+
   it("defaults to employee, forwards admin through shared seams and keeps marks static", () => {
     expect(render("idle")).toContain('data-mode="employee"');
     for (const component of [<MascotMark key="mark" mode="admin" />, <MascotPet key="pet" isolated mode="admin" animateAttire />]) {

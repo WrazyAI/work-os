@@ -1,6 +1,5 @@
-import type { QueryClient } from "@tanstack/react-query";
 import { reportsResponse } from "./adminFixtures";
-import { adminKeys, isoDaysAgo, todayIso } from "./data";
+import { isoDaysAgo, todayIso } from "./data";
 import type { WorkOsReportRow } from "./types";
 
 // A report's queue snippet, filed text, and structured reader share one record.
@@ -108,45 +107,32 @@ const recapSpecs: Record<string, RecapSpec[]> = {
   }],
 };
 
-/** Seeds coherent report-day recaps for the dense review sample without
- * touching any other administration preview state. */
-export function seedReviewRecaps(queryClient: QueryClient) {
-  for (const row of reviewSamples("dense")) {
-    const specs = recapSpecs[row.id];
-    if (!specs || !row.person_id) continue;
-    const day = row.report_date;
-    queryClient.setQueryData(adminKeys.reportIntervals(row.person_id, day), {
-      intervals: specs.map((spec) => ({
-        id: spec.id,
-        label: spec.label,
-        reviewStatus: spec.reviewStatus,
-        headline: spec.headline,
-        detail: spec.detail,
-        evidenceCount: spec.evidenceCount,
-        recordedActivity: spec.recordedActivity ?? [],
-        windowStart: stamp(day, ...spec.windowStart),
-        windowEnd: stamp(day, ...spec.windowEnd),
-        promptKind: "follow_up",
-        generationStatus: "ready",
-        employeeFeedback: spec.employeeFeedback ?? null,
-        failureReason: null,
-        generatedAt: stamp(day, ...spec.generatedAt),
-        reviewedAt: spec.reviewedAt ? stamp(day, ...spec.reviewedAt) : null,
-        reviewSource: spec.reviewSource ?? null,
-        evidenceExpired: false,
-        evidence: [],
-        personId: row.person_id,
-        personName: row.person?.display_name ?? "Unmapped person",
-      })),
-    });
-  }
+/** The recaps recorded on one sample report's day. */
+export function sampleRecaps(row: WorkOsReportRow) {
+  const day = row.report_date;
+  return (recapSpecs[row.id] ?? []).map((spec) => ({
+    ...spec,
+    recordedActivity: spec.recordedActivity ?? [],
+    windowStart: stamp(day, ...spec.windowStart),
+    windowEnd: stamp(day, ...spec.windowEnd),
+    promptKind: "follow_up",
+    generationStatus: "ready",
+    employeeFeedback: spec.employeeFeedback ?? null,
+    failureReason: null,
+    generatedAt: stamp(day, ...spec.generatedAt),
+    reviewedAt: spec.reviewedAt ? stamp(day, ...spec.reviewedAt) : null,
+    reviewSource: spec.reviewSource ?? null,
+    evidenceExpired: false,
+    evidence: [],
+    personId: row.person_id,
+    personName: row.person?.display_name ?? "Unmapped person",
+  }));
 }
 
 /** Rewrites the base sample into the richer review record: distinct content,
  * coherent timestamps, optional Loom, sourced evidence, and a late submission
  * that still sorts under newer report days. */
-export function reviewSamples(state: "dense" | "sparse" | "empty"): WorkOsReportRow[] {
-  if (state !== "dense") return [];
+export function reviewSamples(): WorkOsReportRow[] {
   const rows = reportsResponse("").reports;
   const today = todayIso();
   const extras = [
@@ -264,8 +250,8 @@ export function reviewSamples(state: "dense" | "sparse" | "empty"): WorkOsReport
         suggestions: { completed: [], inProgress: [], next: [] },
       },
       versions: [
-        { id: row.id + "-draft", version_kind: "generated", created_at: created },
-        ...(submitted ? [{ id: row.id + "-sent", version_kind: "submitted", created_at: submitted }] : []),
+        { id: row.id + "-draft", version_kind: "draft", created_at: created },
+        ...(submitted ? [{ id: row.id + "-sent", version_kind: "employee_submission", created_at: submitted }] : []),
       ],
     };
   });

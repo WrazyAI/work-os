@@ -770,26 +770,8 @@
   border-color: var(--pe-rule-strong);
   color: var(--pe-ink);
 }
-.paper-eod .eod-shot-modal-panel {
-  background: var(--pe-sheet);
-  color: var(--pe-ink);
-  border-color: var(--pe-rule-strong);
-  border-radius: 15px;
-  font-family: var(--pe-face);
-}
 .paper-eod .eod-shot-modal-panel > header strong {
-  color: var(--pe-ink);
   font-size: calc(13px * var(--text-scale, 1));
-}
-.paper-eod .eod-shot-modal-panel .icon {
-  border-color: var(--pe-rule);
-  background: var(--pe-paper);
-  color: var(--pe-ink);
-}
-.paper-eod .eod-shot-grid-image {
-  border-radius: 6px;
-  border-color: var(--pe-rule);
-  background: var(--pe-paper);
 }
 .paper-eod .eod-shot-lightbox figcaption {
   font-family: var(--pe-face);

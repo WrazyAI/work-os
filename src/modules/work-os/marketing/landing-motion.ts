@@ -12,12 +12,16 @@ export function startLandingMotion(root: HTMLElement): () => void {
         defaults: { ease: "power3.out" },
         onComplete: () => { root.dataset.motionEntered = "true"; },
       });
-      entrance
-        .from("[data-hero-intro]", { y: 12, opacity: 0, duration: 0.55 }, 0)
-        .from("[data-hero-line]", { yPercent: 112, stagger: 0.09, duration: 0.92 }, 0.04)
-        .from("[data-hero-details]", { y: 16, opacity: 0, duration: 0.72 }, 0.2)
-        .from("[data-hero-print]", { y: 26, opacity: 0, rotation: 1.4, duration: 0.98, clearProps: "transform,opacity" }, 0.14)
-        .from("[data-hero-control]", { y: 10, opacity: 0, duration: 0.6, clearProps: "transform,opacity" }, 0.46);
+      // Pages share this entrance but not every page has every part.
+      const enter = (selector: string, vars: gsap.TweenVars, at: number) => {
+        const targets = root.querySelectorAll(selector);
+        if (targets.length) entrance.from(targets, vars, at);
+      };
+      enter("[data-hero-intro]", { y: 12, opacity: 0, duration: 0.55 }, 0);
+      enter("[data-hero-line]", { yPercent: 112, stagger: 0.09, duration: 0.92 }, 0.04);
+      enter("[data-hero-details]", { y: 16, opacity: 0, duration: 0.72 }, 0.2);
+      enter("[data-hero-print]", { y: 26, opacity: 0, rotation: 1.4, duration: 0.98, clearProps: "transform,opacity" }, 0.14);
+      enter("[data-hero-control]", { y: 10, opacity: 0, duration: 0.6, clearProps: "transform,opacity" }, 0.46);
     }
 
     // Gentle scroll-linked travel for large illustrated layers. These are

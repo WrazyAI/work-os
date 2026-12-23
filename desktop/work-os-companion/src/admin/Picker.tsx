@@ -2,6 +2,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type R
 import { createPortal } from "react-dom";
 import { Check, ChevronDown, Search } from "lucide-react";
 import { useAnchoredMenu } from "../taskSurfaces";
+import { ExitMotion } from "./ExitMotion";
 
 export interface PickerOption<T extends string = string> {
   value: T;
@@ -72,19 +73,22 @@ export function Picker<T extends string>(props: PickerProps<T>) {
 
   useEffect(() => {
     if (!open) return;
-    // The popover is placed on its first frame; focusing without a scroll keeps
-    // the page still while it settles.
-    const frame = window.requestAnimationFrame(() => focusRef.current?.focus({ preventScroll: true }));
     const outside = (event: PointerEvent) => {
       const target = event.target as Node;
       if (!menuRef.current?.contains(target) && !triggerRef.current?.contains(target)) setOpen(false);
     };
     document.addEventListener("pointerdown", outside, true);
     return () => {
-      window.cancelAnimationFrame(frame);
       document.removeEventListener("pointerdown", outside, true);
     };
   }, [menuRef, open, triggerRef]);
+
+  // The popover stays hidden until it is placed, and a hidden field refuses
+  // focus. Focusing without a scroll keeps the page still while it settles.
+  const placed = Object.keys(style).length > 0;
+  useEffect(() => {
+    if (open && placed) focusRef.current?.focus({ preventScroll: true });
+  }, [open, placed]);
 
   useEffect(() => {
     if (open) document.getElementById(`${listId}-${active}`)?.scrollIntoView?.({ block: "nearest" });
@@ -173,6 +177,7 @@ export function Picker<T extends string>(props: PickerProps<T>) {
           ))}
         </ul>
         {shown.length ? null : <p>No match for “{query.trim()}”.</p>}
+        <ExitMotion layer=".dk-pop" duration={110} />
       </div>,
       document.body,
     ) : null}

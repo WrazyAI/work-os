@@ -50,7 +50,7 @@ export function internalReleaseUpdaterAsset(
   return platform === "windows-x86_64" ? windowsInstallerAsset(channel) : macosUpdaterAsset(channel);
 }
 
-interface GitHubAsset {
+export interface GitHubAsset {
   name: string;
   url: string;
   size: number;
@@ -58,7 +58,7 @@ interface GitHubAsset {
   digest?: string | null;
 }
 
-interface GitHubRelease {
+export interface GitHubRelease {
   draft: boolean;
   prerelease: boolean;
   tag_name: string;
@@ -107,7 +107,7 @@ export function canonicalInternalVersion(value: string) {
   return `${Number(match[1])}.${Number(match[2])}.${Number(match[3])}${match[4] ?? ""}`;
 }
 
-function tagChannelAndRawVersion(tag: string): { channel: ReleaseChannel; rawVersion: string } | null {
+export function tagChannelAndRawVersion(tag: string): { channel: ReleaseChannel; rawVersion: string } | null {
   if (tag.startsWith(INTERNAL_TAG_PREFIX)) {
     return { channel: "stable", rawVersion: tag.slice(INTERNAL_TAG_PREFIX.length) };
   }
@@ -241,7 +241,7 @@ export function verifyInternalReleaseDownloadGrant(
   return expected.length === received.length && timingSafeEqual(expected, received);
 }
 
-async function listApprovedInternalReleases(
+export async function listApprovedInternalReleases(
   token: string | undefined,
   fetchImpl: typeof fetch,
   channel: ReleaseChannel = "stable",
@@ -295,7 +295,7 @@ function assetNameCandidates(assetName: string, channel: ReleaseChannel): string
   return candidates;
 }
 
-function findRelease(
+export function findRelease(
   releases: GitHubRelease[],
   version?: string,
   requiredAssetName?: string,
@@ -333,7 +333,7 @@ function findRelease(
   return release;
 }
 
-function findAsset(release: GitHubRelease, assetName: string, channel: ReleaseChannel = "stable"): GitHubAsset {
+export function findAsset(release: GitHubRelease, assetName: string, channel: ReleaseChannel = "stable"): GitHubAsset {
   const exact = release.assets.filter((asset) => asset.name === assetName);
   if (exact.length === 1) return exact[0];
   if (exact.length > 1) {

@@ -162,7 +162,7 @@ test("the closing returns to the dusk landscape and keeps download, workspace an
   assert.match(closing, /WORK_OS_SITE\.downloads/);
   assert.match(closing, /WORK_OS_SITE\.workspace/);
   assert.match(closing, /SiteFooter/);
-  assert.match(closing, /tone="daylight"/);
+  assert.doesNotMatch(closing, /tone=/, "the site has one chrome, so there is no tone to choose");
   assert.doesNotMatch(landing, /Good work\.|Good company\./);
 });
 
