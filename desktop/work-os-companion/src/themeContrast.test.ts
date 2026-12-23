@@ -186,6 +186,11 @@ describe("screenshots panel and suggestion review", () => {
   it("wears the overhaul's sheet in both themes, wherever it opens", () => {
     expect(palette("light").get("paper")).toBe("#f3f1e9");
     expect(palette("dark").get("paper")).toBe("#232422");
+    // The EOD evidence drawer opens this panel too, and must not recolour it.
+    const letter = read("styles/eod-letter.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    for (const [, selector, body] of letter.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+      if (/eod-shot-(?:modal-panel|grid)/.test(selector!)) expect(body, selector!.trim()).not.toMatch(/(?:background|color|border)[\w-]*:/);
+    }
   });
 
   it.each(["light", "dark"] as const)("keeps every label at 4.5:1 or better in %s", (theme) => {
