@@ -12,7 +12,7 @@
 - Changing scheduled or flexible workday behavior: [Profile, connected accounts, and work arrangements](profile-and-schedule.md).
 - Changing end-of-day gates: [Employee EOD review](eod-review.md).
 
-**Implementation starting points:** [attendanceWatch.ts](../../../desktop/work-os-companion/src/attendanceWatch.ts), [planningGate.ts](../../../desktop/work-os-companion/src/planningGate.ts).
+**Implementation starting points:** [attendanceWatch.ts](../../../desktop/work-os-companion/src/attendanceWatch.ts), [planningGate.ts](../../../desktop/work-os-companion/src/planningGate.ts), [clockInTiming.ts](../../../desktop/work-os-companion/src/clockInTiming.ts), [AttendanceConfirmation.tsx](../../../desktop/work-os-companion/src/AttendanceConfirmation.tsx).
 
 ## Worktivity attendance controls
 
@@ -21,11 +21,16 @@ changes. Clock in, clock out, pause, and resume follow this sequence:
 
 1. Read fresh Worktivity status and check whether the requested state is already
    reached or whether the action is allowed.
-2. Preserve the late-start warning, required exception-start confirmation, and
-   extended-shift confirmation. A late start is a warning with a clear clock-in
-   action; never require the employee to enter a reason. An older build may
-   still replay a reason it queued offline, but no current surface asks for one.
-   Explain when Worktivity is unavailable, unconfigured, or cannot be controlled.
+2. A late start never stops the employee. Clock them in, then show one notice,
+   `You clocked in late today`, with the shift start and the clock-in time and a
+   single `Got it`. It asks for no reason and no confirmation, and it comes
+   before Plan your day. A start after today's shift has already ended is late
+   too: Work OS writes the note the server needs for that start. An older build
+   may still replay a reason it queued offline, but no current surface asks for
+   one. Keep the reason and confirmation for a start with no shift to clock in to
+   (a day off, or more than 30 minutes early), and the extended-shift
+   confirmation. Explain when Worktivity is unavailable, unconfigured, or cannot
+   be controlled.
 3. Open Worktivity when it is closed. If it is already running without a
    controllable page, restart it through the approved graceful-close and
    bounded force-close path, and show that Worktivity is being restarted.
