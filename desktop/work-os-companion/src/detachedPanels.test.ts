@@ -42,6 +42,15 @@ describe("detached panels", () => {
     for (const file of ["WhatsNewModal.tsx", "DashboardSurface.tsx"]) expect(read(file)).toContain("paper-sheet-backdrop");
   });
 
+  it("pins New task below the title bar and grows it downward", () => {
+    const backdrop = rule(paper, "body.paper-tasks-open .task-modal-backdrop:has(> .task-draft-modal)");
+    expect(backdrop).toContain("inset: var(--app-frame-top, 0px) 0 0");
+    expect(backdrop).toContain("align-items: flex-start");
+    expect(rule(paper, "body.paper-tasks-open .task-modal.task-draft-modal")).toContain("max-height: 100%");
+    // The generic boxed field style must not paint over the lime card.
+    expect(paper).not.toContain(".task-modal:not(.docket-modal) ");
+  });
+
   it("shows a loading task's title on the same card it lands on", () => {
     expect(read("taskSurfaces.tsx")).toMatch(/loading \? <><section className="task-detail-intro"><h2 className="task-detail-title"/);
   });

@@ -33,6 +33,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Task panels now float clear of the window edges, so the title bar no longer covers their buttons.
 - Opening a task on My Day shows the same panel as the Tasks page, with the details easier to read.
 - What's New and Your workday have the Paper Trail look, in light and dark.
+- Adding a task is simpler: type the title and notes on one card, and open the list of people only when you need it.
 
 ## 0.5.74 — 2026-12-22
 

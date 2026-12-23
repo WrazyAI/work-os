@@ -861,7 +861,7 @@ export default function App() {
   // One task panel everywhere: My Day, Tasks and Evidence open the same panel,
   // dialogs, menus and date pickers, and a task opened over any other employee
   // page brings the same material with it. Administration stays untouched.
-  const paperTaskSurface = view === "day" || view === "tasks" || view === "evidence" || taskDetails !== null;
+  const paperTaskSurface = view === "day" || view === "tasks" || view === "evidence" || taskDetails !== null || taskComposerOpen || editRequest !== null;
   useEffect(() => {
     const active = employeeWorkspaceBranch && paperTaskSurface;
     document.body.classList.toggle("paper-tasks-open", active);

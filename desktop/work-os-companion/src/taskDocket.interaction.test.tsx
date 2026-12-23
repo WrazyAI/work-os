@@ -42,21 +42,19 @@ function ComposerHarness({ onClose }: { onClose: () => void }) {
 }
 
 describe("task docket modals", () => {
-  it("submits a new task from the outcome field with Enter", () => {
+  it("submits a new task from the title with Enter", () => {
     const onSubmit = vi.fn();
     const onTitle = vi.fn();
     renderComposer({ title: "Draft launch brief", onSubmit, onTitle });
-    const input = document.querySelector<HTMLInputElement>(".docket-title-field input")!;
+    const input = document.querySelector<HTMLTextAreaElement>(".task-draft-title")!;
     act(() => { input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
     expect(onSubmit).toHaveBeenCalledOnce();
-    const search = document.querySelector<HTMLInputElement>("input.task-person-search");
-    expect(search).toBeNull();
   });
 
   it("guards a dirty draft before closing and lets the person keep editing", () => {
     const onClose = vi.fn();
     act(() => root.render(<ComposerHarness onClose={onClose} />));
-    const input = document.querySelector<HTMLInputElement>(".docket-title-field input")!;
+    const input = document.querySelector<HTMLTextAreaElement>(".task-draft-title")!;
     act(() => setInputValue(input, "Draft launch brief"));
     const close = document.querySelector<HTMLButtonElement>('button[aria-label="Close task composer"]')!;
     act(() => close.click());
@@ -81,7 +79,7 @@ describe("task docket modals", () => {
     act(() => root.render(<ComposerHarness onClose={onClose} />));
     document.addEventListener("keydown", bubble);
     try {
-      const input = document.querySelector<HTMLInputElement>(".docket-title-field input")!;
+      const input = document.querySelector<HTMLTextAreaElement>(".task-draft-title")!;
       act(() => setInputValue(input, "Keep me"));
       const event = new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
       act(() => { input.dispatchEvent(event); });
@@ -97,20 +95,53 @@ describe("task docket modals", () => {
     }
   });
 
-  it("opens the composer as one routing sheet with initialed people and no filler role copy", () => {
-    act(() => root.render(<ComposerHarness onClose={() => undefined} />));
-    const options = [...document.querySelectorAll<HTMLElement>(".assignee-option")];
-    expect(options).toHaveLength(2);
-    expect(options[0]!.textContent).toContain("DW");
-    expect(options[0]!.textContent).toContain("dana@example.com");
-    expect(options[1]!.textContent).toContain("AR");
-    expect(options[1]!.textContent).not.toContain("Organization member");
-    act(() => options[0]!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
-    expect(options[0]!.className).toContain("selected");
-    expect(options[0]!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.checked).toBe(true);
+  it("keeps Enter for new lines in the notes and submits them with Ctrl or Cmd", () => {
+    const onSubmit = vi.fn();
+    renderComposer({ title: "Draft launch brief", onSubmit, onTitle: () => undefined });
+    const notes = document.querySelector<HTMLTextAreaElement>(".task-draft-notes")!;
+    act(() => { notes.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
+    expect(onSubmit).not.toHaveBeenCalled();
+    act(() => { notes.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true })); });
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 
-  it("filters people by name or email, keeps the selection count, and clears without dropping focus", () => {
+  it("keeps a pasted multi-line title on one line of text", () => {
+    const onTitle = vi.fn();
+    renderComposer({ title: "", onSubmit: () => undefined, onTitle });
+    act(() => setInputValue(document.querySelector<HTMLTextAreaElement>(".task-draft-title")!, "Draft launch\n  brief"));
+    expect(onTitle).toHaveBeenCalledWith("Draft launch brief");
+  });
+
+  it("shows assignees as names and opens the people list only on request", () => {
+    act(() => root.render(<ComposerHarness onClose={() => undefined} />));
+    expect(document.querySelectorAll(".task-draft-option")).toHaveLength(0);
+    expect(document.querySelector(".task-draft-unassigned")?.textContent).toBe("No one yet");
+    const add = document.querySelector<HTMLButtonElement>(".task-draft-add")!;
+    expect(add.getAttribute("aria-expanded")).toBe("false");
+    act(() => add.click());
+    expect(add.getAttribute("aria-expanded")).toBe("true");
+    const options = [...document.querySelectorAll<HTMLElement>(".task-draft-option")];
+    expect(options.map((option) => option.textContent)).toEqual(["Dana Whitfielddana@example.com", "Alex Rivera"]);
+    act(() => options[0]!.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+    expect(document.querySelector(".task-draft-chip")?.textContent).toContain("DWDana Whitfield");
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Remove Dana Whitfield"]')!.click());
+    expect(document.querySelector(".task-draft-chip")).toBeNull();
+    expect(document.activeElement).toBe(add);
+  });
+
+  it("steps back from the people list with Escape before touching the draft", () => {
+    const onClose = vi.fn();
+    act(() => root.render(<ComposerHarness onClose={onClose} />));
+    const add = document.querySelector<HTMLButtonElement>(".task-draft-add")!;
+    act(() => add.click());
+    act(() => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
+    expect(document.querySelector(".task-draft-picker")).toBeNull();
+    expect(document.activeElement).toBe(add);
+    expect(onClose).not.toHaveBeenCalled();
+    expect(document.querySelector(".task-discard-note")).toBeNull();
+  });
+
+  it("filters people by name or email, says when nobody matches, and clears without dropping focus", () => {
     const onSubmit = vi.fn();
     const people = [
       { id: "p-1", displayName: "Dana Whitfield", email: "dana@example.com" },
@@ -118,7 +149,7 @@ describe("task docket modals", () => {
       { id: "p-3", displayName: "Priya Raman", email: null },
       { id: "p-4", displayName: "Sofia Diaz", email: null },
       { id: "p-5", displayName: "Owen Hill", email: null },
-      { id: "p-6", displayName: "Eli Martin", email: null },
+      { id: "p-6", displayName: "eli@example.com", email: "eli@example.com" },
     ];
     act(() => root.render(<TaskComposerModal
       busy={false} title="Draft launch brief" description="" assignees={["p-1"]}
@@ -126,34 +157,37 @@ describe("task docket modals", () => {
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
       onClose={() => undefined} onSubmit={onSubmit}
     />));
-    const search = document.querySelector<HTMLInputElement>("input.task-person-search")!;
+    act(() => document.querySelector<HTMLButtonElement>(".task-draft-add")!.click());
+    const names = () => [...document.querySelectorAll(".task-draft-option")].map((option) => option.textContent);
+    const search = document.querySelector<HTMLInputElement>(".task-draft-search input")!;
+    expect(document.activeElement).toBe(search);
+    // Someone known only by email is listed once, not twice.
+    expect(names()).toContain("eli@example.com");
     act(() => setInputValue(search, "priya"));
-    expect([...document.querySelectorAll(".assignee-option")].map((option) => option.textContent)).toEqual(["PRPriya Raman"]);
-    expect(document.querySelector(".docket-routing-title em")?.textContent).toBe("1 selected");
+    expect(names()).toEqual(["Priya Raman"]);
     act(() => { search.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })); });
     expect(onSubmit).not.toHaveBeenCalled();
-    act(() => document.querySelector<HTMLButtonElement>('.docket-person-search button[aria-label="Clear assignee search"]')!.click());
-    expect(document.querySelectorAll(".assignee-option")).toHaveLength(6);
-    expect(search.value).toBe("");
-    expect(document.activeElement).toBe(search);
     act(() => setInputValue(search, "zzz"));
-    expect(document.querySelector(".assignee-empty")?.textContent).toBe("No matching people.");
+    expect(document.querySelector('.task-draft-options [role="status"]')?.textContent).toBe("No one matches “zzz”.");
+    act(() => document.querySelector<HTMLButtonElement>('button[aria-label="Clear search"]')!.click());
+    expect(names()).toHaveLength(6);
+    expect(document.activeElement).toBe(search);
   });
 
-  it("shows loading and empty-people states inside the routing register", () => {
+  it("shows loading and empty-people states beside the assignees", () => {
     act(() => root.render(<TaskComposerModal
       busy={false} title="" description="" assignees={[]} options={[]} optionsLoading
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
       onClose={() => undefined} onSubmit={() => undefined}
     />));
-    expect(document.querySelectorAll(".skeleton-assignee")).toHaveLength(4);
-    expect(document.querySelector(".task-person-search")).toBeNull();
+    expect(document.querySelectorAll(".task-draft-chip-skeleton")).toHaveLength(1);
+    expect(document.querySelector(".task-draft-add")).toBeNull();
     act(() => root.render(<TaskComposerModal
       busy={false} title="" description="" assignees={[]} options={[]} optionsLoading={false}
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
       onClose={() => undefined} onSubmit={() => undefined}
     />));
-    expect(document.querySelector(".docket-empty")?.textContent).toContain("No active organization members were found.");
+    expect(document.querySelector(".task-draft-empty")?.textContent).toContain("No active organization members were found.");
   });
 
   it("renders the edit docket as a single column for subtasks and a schedule leaf for tasks", () => {

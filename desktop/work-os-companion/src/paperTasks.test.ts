@@ -30,8 +30,8 @@ describe("Paper Trail Tasks", () => {
     expect(app).toContain('${view === "tasks" ? " paper-tasks" : ""}');
     expect(app).toContain("document.body.classList.toggle(\"paper-tasks-open\", active)");
     // My Day and Evidence open the same task drawer as Tasks, so its portalled
-    // dialogs share these rules. Another page only takes them while a task is open.
-    expect(app).toContain('const paperTaskSurface = view === "day" || view === "tasks" || view === "evidence" || taskDetails !== null;');
+    // dialogs share these rules. Another page only takes them while a task is open, new or being edited.
+    expect(app).toContain('const paperTaskSurface = view === "day" || view === "tasks" || view === "evidence" || taskDetails !== null || taskComposerOpen || editRequest !== null;');
     expect(app).toContain("const active = employeeWorkspaceBranch && paperTaskSurface;");
     expect(read("entries/appEntry.tsx")).toContain('import "../styles/paper-tasks.css"');
     expect(read("TasksPreview.tsx")).toContain('document.body.classList.add("paper-tasks-open")');
@@ -85,9 +85,8 @@ describe("Paper Trail Tasks", () => {
     const surfaces = read("taskSurfaces.tsx");
     const completion = read("CompletionEvidence.tsx");
     expect(surfaces).toContain("docket-head");
-    expect(surfaces).toContain("docket-outcome-ticket");
-    expect(surfaces).toContain("docket-routing");
-    expect(surfaces).toContain("assignee-avatar");
+    expect(surfaces).toContain("task-draft-card");
+    expect(surfaces).toContain("task-draft-picker");
     expect(surfaces).toContain("due-leaf");
     expect(surfaces).toContain("Discard this task draft?");
     expect(completion).toContain("evidence-drop");

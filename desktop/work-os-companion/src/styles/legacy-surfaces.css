@@ -1742,46 +1742,6 @@ summary {
   line-height: 1.5;
   color: var(--muted);
   margin: 10px 0 0;
-}.assignee-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}.assignee-grid > label {
-  min-width: 0;
-  min-height: 54px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--inset);
-  padding: 9px 10px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  cursor: pointer;
-}.assignee-grid > label.selected {
-  border-color: var(--line-strong);
-  background: var(--tool-success-soft);
-}.assignee-grid input {
-  accent-color: var(--signal-deep);
-}.assignee-grid label > span {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}.assignee-grid strong {
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}.assignee-grid small {
-  font-size: 9px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}.assignee-grid svg {
-  opacity: 0;
-  color: var(--tool-success);
-}.assignee-grid .selected svg {
-  opacity: 1;
 }.task-description {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -2037,9 +1997,6 @@ summary {
   .task-modal > footer {
     padding-left: 18px;
     padding-right: 18px;
-  }
-  .assignee-grid {
-    grid-template-columns: 1fr;
   }
   .task-records article {
     grid-template-columns: 1fr;
