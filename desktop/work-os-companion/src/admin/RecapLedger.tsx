@@ -585,16 +585,19 @@ export default function RecapLedger({ layout = "list", initialRecapId = null, in
   const updateFilters = (patch: Partial<RecapLedgerFilters>) => {
     const next = { ...filters, ...patch };
     setFilters(next);
-    if (!selected) return;
+    if (!selectedId) return;
+    // A linked recap still being looked up cannot be checked, so it goes too.
+    if (!selected) { chooseRecap(null); return; }
     const key = adminRecapDayKey(selected);
     if (!adminRecapMatches(selected, next) || (!calendar && (key < rangeFrom(today, next.range) || key > today))) chooseRecap(null);
   };
+  const offDay = (next: string) => Boolean(selectedId && next && (!selected || adminRecapDayKey(selected) !== next));
   const pickDay = (next: string) => {
     setDay(next);
-    if (next && selected && adminRecapDayKey(selected) !== next) chooseRecap(null);
+    if (offDay(next)) chooseRecap(null);
   };
   const showWeek = (start: string, next = "") => {
-    if (start !== week) chooseRecap(null);
+    if (start !== week || offDay(next)) chooseRecap(null);
     setWeek(start);
     setDay(next);
   };

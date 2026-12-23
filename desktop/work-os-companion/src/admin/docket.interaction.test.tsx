@@ -69,7 +69,7 @@ afterEach(async () => {
 it("states whole-record totals and opens exactly the overdue tasks it counted", async () => {
   await mount();
   await until(() => rows() === 100);
-  expect(result()).toBe("100 of 270 open tasks");
+  expect(result()).toBe("100 of 276 open tasks");
   const hero = await until(() => host.querySelector<HTMLButtonElement>(".dk-hero-action"));
   const overdue = Number(/^(\d+) overdue/.exec(hero.textContent!)![1]);
   await act(async () => hero.click());
@@ -169,4 +169,56 @@ it("counts recaps over the whole period and filters to the ones awaiting review"
   expect([...statuses]).toEqual(["Awaiting review"]);
   // Read-only: the ledger offers no approval, confirmation or edit.
   expect([...host.querySelectorAll("button")].filter((entry) => /approve|confirm|correct|edit/i.test(entry.textContent ?? "") && !entry.matches(".admin-recap-row, .dk-hero-action, .dk-picker"))).toHaveLength(0);
+});
+
+it("locks the form while it saves, and keeps an unfinished task across a visit to Recaps", async () => {
+  await mount({}, "sparse");
+  await until(() => rows() === 2);
+  await click("Add task", host);
+  await type("Task name", "Half a thought");
+  await press("Escape");
+  await click("Recaps", host);
+  await until(() => host.querySelector(".admin-recap-row"));
+  await click("Tasks", host);
+  await until(() => rows() === 2);
+  await click("Add task", host);
+  const name = await until(() => document.querySelector<HTMLTextAreaElement>('[aria-label="Task name"]'));
+  expect(name.value).toBe("Half a thought");
+  // Enter that confirms composed text is not a save.
+  await act(async () => { name.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true, isComposing: true })); });
+  expect(button("Adding…")).toBeUndefined();
+  await click("Add task", document.querySelector(".admin-drawer-foot")!);
+  expect(document.querySelector<HTMLFieldSetElement>(".dk-form fieldset")!.disabled).toBe(true);
+  await until(() => rows() === 3);
+});
+
+it("a slow assignment save never closes the next task's assignee edit", async () => {
+  await mount({}, "sparse");
+  await until(() => rows() === 2);
+  const assign = async (row: number) => {
+    await act(async () => host.querySelectorAll<HTMLButtonElement>('button[aria-label^="Actions for "]')[row]!.click());
+    await click("Assign", await until(() => document.querySelector(".anchored-menu")));
+    const list = await until(() => document.querySelector('[role="group"][aria-label="Assignees"]'));
+    await act(async () => list.querySelectorAll<HTMLInputElement>("input[type=checkbox]")[3]!.click());
+  };
+  await assign(0);
+  await act(async () => button("Save assignees")!.click());
+  await click("Close");
+  await assign(1);
+  await until(() => text().includes("is assigned to"));
+  expect(button("Save assignees")?.disabled).toBe(false);
+});
+
+it("closes an open recap that the chosen day does not hold", async () => {
+  await mount({ initialRecapView: true });
+  await until(() => host.querySelector(".admin-recap-row"));
+  await click("Calendar");
+  await until(() => host.querySelectorAll(".admin-recap-day").length > 1);
+  const days = host.querySelectorAll(".admin-recap-day");
+  const older = [...host.querySelectorAll<HTMLButtonElement>(".admin-recap-row")].at(-1)!;
+  expect(days.length).toBeGreaterThan(1);
+  await act(async () => older.click());
+  await until(() => document.querySelector(".admin-recap-folio"));
+  await click("Today", host);
+  expect(document.querySelector(".admin-recap-folio")).toBeNull();
 });

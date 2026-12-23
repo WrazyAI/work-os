@@ -156,13 +156,14 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
           {caps.canAssign === true && !assigning ? <AdminButton variant="ghost" onClick={() => onAssigning(true)}>{people.length ? "Change" : "Assign"}</AdminButton> : null}
         </header>
         {caps.canAssign === true && assigning ? (
-          roster.assignable.length ? <>
+          // Shown even with no one to add: unavailable people can still be removed.
+          <>
             <AssigneeChecklist roster={roster} ids={ids} disabled={busy} onToggle={onToggleAssignee} />
             <div className="dk-foot">
               <AdminButton disabled={busy} onClick={() => onAssigning(false)}>Cancel</AdminButton>
               <AdminButton variant="primary" disabled={!changed || busy || unavailable} onClick={() => onAssign(ids)}>{busy ? "Saving…" : "Save assignees"}</AdminButton>
             </div>
-          </> : <p className="admin-quiet">No organization members are available to assign.</p>
+          </>
         ) : people.length
           ? <ul className="dk-people-list">{people.map((person, index) => <li key={person.id || index}><People people={[person]} /></li>)}</ul>
           : <p className="admin-quiet">No one is assigned.</p>}

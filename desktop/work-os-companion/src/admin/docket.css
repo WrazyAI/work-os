@@ -485,6 +485,8 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
 .dk-panel .task-detail-evidence p { font-size: 14px; }
 
 /* Forms ------------------------------------------------------------------ */
+.dk-form fieldset { display: contents; }
+.dk-form :is(input, textarea, .dk-date):disabled { opacity: 0.55; }
 .dk-form { display: grid; gap: 18px; padding-top: 2px; }
 .dk-form .admin-notice { margin: 0; }
 .dk-field { display: grid; gap: 7px; min-width: 0; align-content: start; }

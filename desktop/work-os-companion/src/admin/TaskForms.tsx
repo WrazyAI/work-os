@@ -57,6 +57,8 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
   const [touched, setTouched] = useState(false);
   const [discarding, setDiscarding] = useState(false);
   // A new task that opens with content is a draft kept from an earlier visit.
+  /** Where to put focus back when a save fails; the fields lock while it runs. */
+  const submittedFrom = useRef<HTMLElement | null>(null);
   const [restored] = useState(() => mode === "create" && !isTaskDraftEmpty(draft));
   const set = (patch: Partial<TaskDraft>) => { setDiscarding(false); onDraft({ ...draft, ...patch }); };
   const missingName = !draft.name.trim();
@@ -67,6 +69,12 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
     return () => window.cancelAnimationFrame(frame);
   }, []);
 
+  useEffect(() => {
+    if (saving) return;
+    submittedFrom.current?.focus({ preventScroll: true });
+    submittedFrom.current = null;
+  }, [saving]);
+
   const requestClose = () => {
     if (saving) return;
     if (mode === "edit" && !discarding && !sameDraft(draft, initial)) { setDiscarding(true); return; }
@@ -76,6 +84,7 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
     if (saving) return;
     setTouched(true);
     if (missingName) { nameRef.current?.focus(); return; }
+    submittedFrom.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     onSubmit();
   };
 
@@ -110,6 +119,7 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
       )}
     >
       <form className="dk-form" noValidate onSubmit={(event) => { event.preventDefault(); submit(); }}>
+        <fieldset disabled={saving}>
         {restored ? (
           <Notice tone="info" action={<AdminButton onClick={() => { onDraft(EMPTY_TASK_DRAFT); nameRef.current?.focus(); }}>Start over</AdminButton>}>Your unfinished task is still here.</Notice>
         ) : null}
@@ -127,7 +137,7 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
             aria-invalid={touched && missingName}
             aria-describedby={touched && missingName ? `${nameId}-error` : undefined}
             onChange={(event) => set({ name: event.target.value.replace(/\n/g, " ") })}
-            onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); submit(); } }}
+            onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); submit(); } }}
           />
           {touched && missingName ? <small id={`${nameId}-error`} className="is-error" role="alert">Give the task a name before saving it.</small> : null}
         </div>
@@ -162,6 +172,7 @@ export function TaskFormDrawer({ mode, task, draft, initial, onDraft, roster, mu
         <Field label="Labels" hint="Separate labels with commas.">
           <input value={draft.labels} aria-label="Task labels" placeholder="design, client work" onChange={(event) => set({ labels: event.target.value })} />
         </Field>
+        </fieldset>
       </form>
     </Drawer>
   );

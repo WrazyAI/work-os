@@ -97,7 +97,9 @@ export function Picker<T extends string>(props: PickerProps<T>) {
     else if (event.key === "Home" && !searchLabel) setActive(0);
     else if (event.key === "End" && !searchLabel) setActive(Math.max(0, last));
     else if (event.key === "Enter" || (event.key === " " && !searchLabel)) choose(shown[active]);
-    else if (event.key === "Escape" || event.key === "Tab") close();
+    else if (event.key === "Escape") close();
+    // Back to the trigger first, so the browser's own Tab carries on from there.
+    else if (event.key === "Tab") { close(); return; }
     else return;
     event.preventDefault();
     // An open popover owns these keys: Escape must not also close the drawer.

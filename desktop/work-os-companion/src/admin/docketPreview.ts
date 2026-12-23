@@ -72,7 +72,7 @@ function buildTasks(today: string, count: number): Row[] {
       labels: LABELS[index % LABELS.length],
       project: PROJECTS[index % PROJECTS.length],
       assignee_person_ids: people.map((person) => person.id),
-      assigned_by_person_id: "p-2",
+      assigned_by_person_id: ["p-2", null, "p-5", null, null, null, null][index % 7],
       created_at: `${created}T09:${String(59 - (index % 60)).padStart(2, "0")}:00.000Z`,
       updated_at: `${created}T11:00:00.000Z`,
       completion_evidence: index % 8 === 0 ? PREVIEW_ATTACHMENTS : [],
@@ -86,7 +86,7 @@ function buildSubtasks(today: string): Row[] {
   return [["task-1", 4], ["task-2", 2], ["task-7", 3]].flatMap(([parent, count]) => Array.from({ length: Number(count) }, (_, index) => ({
     id: `${parent}-sub-${index + 1}`,
     title: ["Send the draft for review", "Collect the missing signature", "File the final copy", "Tell the account lead"][index],
-    completed: index === 0, workflow_status: "pending", due_date: shiftDay(today, index), priority: null, labels: [], project: PROJECTS[0],
+    description: null, completed: index === 0, completed_at: index === 0 ? `${today}T07:30:00.000Z` : null, workflow_status: "pending", due_date: shiftDay(today, index), priority: null, labels: [], project: PROJECTS[0],
     assignee_person_ids: ["p-1"], assigned_by_person_id: "p-2", created_at: `${shiftDay(today, -3)}T09:00:00.000Z`, updated_at: `${today}T08:00:00.000Z`,
     completion_evidence: [], parent_task_id: parent,
   })));
@@ -151,8 +151,7 @@ export function installDocketPreview(scenario: DocketScenario) {
     const person = params.get("personId");
     const project = params.get("projectId");
     const query = (params.get("q") ?? "").toLowerCase();
-    return tasks.filter((task) => !task.parent_task_id
-      && (!person || task.assignee_person_ids.includes(person))
+    return tasks.filter((task) => (!person || task.assignee_person_ids.includes(person) || task.assigned_by_person_id === person)
       && (!project || task.project.id === project)
       && (!query || `${task.title}\n${task.project.name}`.toLowerCase().includes(query)));
   };

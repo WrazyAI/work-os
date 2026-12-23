@@ -1,4 +1,5 @@
 import { apiRequest } from "../api";
+import { shiftWorkOsDate } from "../dateFormat";
 import { workOsQueryClient } from "../queryClient";
 import { readinessQueryOptions, type AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
 import type {
@@ -1415,6 +1416,6 @@ export function todayIso(now = new Date()) {
 }
 
 export function isoDaysAgo(days: number, now = new Date()) {
-  const date = new Date(now.getTime() - days * 24 * 60 * 60_000);
-  return todayIso(date);
+  // Calendar days, not 24-hour steps: a day is 23 or 25 hours when clocks change.
+  return shiftWorkOsDate(todayIso(now), -days);
 }

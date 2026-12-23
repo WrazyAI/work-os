@@ -93,7 +93,7 @@ export function AssigneeChecklist({ roster, ids, disabled, onToggle }: {
       {shown.map((person) => (
         <CheckField key={person.id} label={person.name} checked={ids.includes(person.id)} disabled={disabled} onChange={() => onToggle(person.id)} />
       ))}
-      {shown.length ? null : <p className="admin-quiet">No one matches “{query.trim()}”.</p>}
+      {shown.length ? null : <p className="admin-quiet">{roster.assignable.length ? `No one matches “${query.trim()}”.` : "No organization members are available to assign."}</p>}
     </div>
     {unavailable.length ? <p className="admin-quiet">Remove unavailable assignees before saving changes.</p> : null}
     {roster.note ? <p className="admin-quiet">{roster.note}</p> : null}

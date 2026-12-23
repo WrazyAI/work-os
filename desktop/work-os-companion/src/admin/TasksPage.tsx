@@ -94,6 +94,8 @@ export default function TasksPage({ initialRecapId, initialRecapView = false, ..
   const recordView = useTaskRecordView(initialRecapView || initialRecapId ? "recaps" : "tasks");
   const [layout, setLayout] = useState<DocketLayout>("list");
   const [creating, setCreating] = useState(false);
+  // Held here so an unfinished task also survives a visit to Recaps.
+  const [draft, setDraft] = useState<TaskDraft>(EMPTY_TASK_DRAFT);
   const recaps = recordView.view === "recaps";
 
   // A form belongs to the view it was opened from.
@@ -108,15 +110,17 @@ export default function TasksPage({ initialRecapId, initialRecapView = false, ..
       </div>
       {recaps
         ? <RecapLedger layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} />
-        : <Tasks {...tasks} layout={layout} creating={creating} onCreating={setCreating} />}
+        : <Tasks {...tasks} layout={layout} creating={creating} onCreating={setCreating} draft={draft} onDraft={setDraft} />}
     </div>
   );
 }
 
-function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, initialFilter, initialSort = null, onOpenEvidence }: Omit<TasksPageProps, "initialRecapId" | "initialRecapView"> & {
+function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initialTaskId, initialPersonId, initialFilter, initialSort = null, onOpenEvidence }: Omit<TasksPageProps, "initialRecapId" | "initialRecapView"> & {
   layout: DocketLayout;
   creating: boolean;
   onCreating: (open: boolean) => void;
+  draft: TaskDraft;
+  onDraft: (draft: TaskDraft) => void;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
@@ -137,8 +141,10 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
   const [trail, setTrail] = useState<string[]>(initialTaskId ? [initialTaskId] : []);
   const [assigning, setAssigning] = useState(false);
   const [assigneeDraft, setAssigneeDraft] = useState<string[] | null>(null);
+  /** Changes whenever another assignee edit begins, so a slow save can only
+   * close the one it came from. */
+  const assignSession = useRef(0);
   const [menuTaskId, setMenuTaskId] = useState<string | null>(null);
-  const [draft, setDraft] = useState<TaskDraft>(EMPTY_TASK_DRAFT);
   const [edit, setEdit] = useState<{ task: AdminTaskRow; draft: TaskDraft; initial: TaskDraft } | null>(null);
   const [removal, setRemoval] = useState<{ task: AdminTaskRow; mode: "archive" | "delete" } | null>(null);
   const [busyIds, setBusyIds] = useState<ReadonlySet<string>>(new Set());
@@ -267,11 +273,13 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
   });
   const assigneeChange = useMutation({
     ...settle,
-    mutationFn: ({ id, personIds }: { id: string; personIds: string[] }) => updateAdminTask(id, { assignee_person_ids: personIds }),
+    mutationFn: ({ id, personIds }: { id: string; personIds: string[]; session: number }) => updateAdminTask(id, { assignee_person_ids: personIds }),
     onSuccess: (_result, variables) => {
       refreshTask(variables.id);
-      setAssigneeDraft(null);
-      setAssigning(false);
+      if (variables.session === assignSession.current) {
+        setAssigneeDraft(null);
+        setAssigning(false);
+      }
       const title = rowTitle(variables.id);
       const count = variables.personIds.length;
       notifications.success(count ? `“${title}” is assigned to ${count === 1 ? "1 person" : `${count} people`}.` : `“${title}” is unassigned.`, "Task assignment updated");
@@ -346,6 +354,7 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
 
   const openTask = useCallback((ids: string[], assign = false) => {
     setTrail(ids);
+    assignSession.current += 1;
     setAssigning(assign);
     setAssigneeDraft(null);
     setActionError(null);
@@ -410,7 +419,8 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
 
   const scoped = Boolean(personId || projectId || search.trim());
   const total = totals[filter];
-  const updating = tasks.isPlaceholderData || search.trim() !== query;
+  // The caption counts the rows beneath it, so it waits for them to be drawn.
+  const updating = tasks.isPlaceholderData || search.trim() !== query || shownRows !== rows;
   const offline = typeof navigator !== "undefined" && navigator.onLine === false;
   const unavailable = tasks.isLoadingError || (tasks.isPending && tasks.fetchStatus === "paused");
   const viewLabel = TASK_VIEWS.find((view) => view.value === filter)!.label.toLowerCase();
@@ -548,7 +558,7 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
     ) : tasks.isPending || (tasks.isPlaceholderData && !rows.length) ? (
       <div className="dk-sheet is-loading"><TaskListSkeleton /></div>
     ) : rows.length ? (
-      <div className="dk-sheet" aria-busy={updating || shownRows !== rows}>
+      <div className="dk-sheet" aria-busy={updating}>
         <table>
           <TaskTableHead sort={sort} onSort={(key) => setSort((current) => nextTaskSort(current, key))} />
           <tbody>
@@ -592,9 +602,9 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
         actionError={actionError?.id === selectedId ? actionError.message : null}
         assigning={assigning}
         assigneeDraft={assigneeDraft}
-        onAssigning={(open) => { setAssigning(open); setAssigneeDraft(null); setActionError(null); }}
+        onAssigning={(open) => { assignSession.current += 1; setAssigning(open); setAssigneeDraft(null); setActionError(null); }}
         onToggleAssignee={(id) => { if (selected) setAssigneeDraft((ids) => toggleAssigneeIds(ids ?? taskAssigneeIds(selected), id)); }}
-        onAssign={(personIds) => assigneeChange.mutate({ id: selectedId, personIds })}
+        onAssign={(personIds) => assigneeChange.mutate({ id: selectedId, personIds, session: assignSession.current })}
         onRetry={() => void detail.refetch()}
         onBack={trail.length > 1 ? () => openTask(trail.slice(0, -1)) : undefined}
         onClose={() => openTask([])}
