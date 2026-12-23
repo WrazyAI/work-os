@@ -6,9 +6,12 @@
  * My Day, Tasks or Evidence is on screen, or while the task panel is open over
  * any other employee page. Portalled dialogs, menus and date pickers inherit
  * the scope; Administration never does. The tokens also serve `.paper-sheet`,
- * the general dialogs that can open over any page (paper-sheets.css). */
+ * the general dialogs that can open over any page (paper-sheets.css), and to
+ * Suggestion review and the screenshots panel. */
 
 .paper-sheet,
+.suggestion-modal-panel,
+.eod-shot-modal-panel,
 body.paper-tasks-open {
   --pt-sheet: #f3f1e9;
   --pt-sheet-soft: #ebe8dd;
@@ -39,6 +42,8 @@ body.paper-tasks-open {
   background: var(--pt-sheet);
 }
 :root[data-theme="dark"] .paper-sheet,
+:root[data-theme="dark"] .suggestion-modal-panel,
+:root[data-theme="dark"] .eod-shot-modal-panel,
 :root[data-theme="dark"] body.paper-tasks-open {
   --pt-sheet: #232422;
   --pt-sheet-soft: #1d1e1c;
@@ -67,6 +72,8 @@ body.paper-tasks-open {
 
 /* Shared paper material for task panels and portalled task surfaces. */
 .paper-sheet,
+.suggestion-modal-panel,
+.eod-shot-modal-panel,
 body.paper-tasks-open :is(.task-modal, .task-focus-dialog, .task-finder-panel, .carry-flyout, .delete-confirmation, .evidence-preview-modal, .anchored-menu, .subtask-menu) {
   --paper: var(--pt-sheet);
   --white: var(--pt-raised);
