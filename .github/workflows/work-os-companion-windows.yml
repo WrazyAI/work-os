@@ -189,7 +189,7 @@ jobs:
           $headerPattern = "^##\s+" + [regex]::Escape($env:RELEASE_VERSION) + " — \d{4}-\d{2}-\d{2}$"
           $start = -1
           for ($i = 0; $i -lt $lines.Count; $i++) { if ($lines[$i].Trim() -match $headerPattern) { $start = $i; break } }
-          if ($start -lt 0) { throw "No dated ## $env:RELEASE_VERSION — <YYYY-MM-DD> section in $changelog. Move the Unreleased entries under the release version and record the ship date before publishing." }
+          if ($start -lt 0) { throw "No dated ## $env:RELEASE_VERSION — <YYYY-MM-DD> section in $changelog. Run npm run companion:release:prepare and commit the result before publishing." }
           $bullets = 0
           for ($i = $start + 1; $i -lt $lines.Count; $i++) {
             if ($lines[$i] -match '^\s*##?\s+') { break }
