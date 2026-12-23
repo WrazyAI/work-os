@@ -1,0 +1,93 @@
+.lost {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, .62fr);
+  gap: clamp(20px, 4svh, 44px) clamp(24px, 5vw, 90px);
+  align-items: end;
+  padding-top: clamp(22px, 5svh, 64px);
+}
+
+.copy {
+  display: grid;
+  gap: 24px;
+}
+
+.otto {
+  width: min(100%, 38svh, 340px);
+  justify-self: center;
+}
+
+.paths {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border-top: 2px solid var(--ink);
+}
+
+.paths a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px 12px;
+  padding: 20px 22px 22px 0;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.paths a + a {
+  padding-left: 22px;
+  border-left: 1px solid var(--rule);
+}
+
+.paths strong {
+  font-size: clamp(20px, 1.8vw, 28px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -.055em;
+}
+
+.paths span {
+  grid-column: 1;
+  color: var(--muted);
+  font-size: 15px;
+}
+
+.paths i {
+  grid-area: 1 / 2;
+  font-size: 20px;
+  font-style: normal;
+  transition: transform 200ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.paths a:hover {
+  color: var(--cobalt-print);
+}
+
+.paths a:hover i {
+  transform: translateX(5px);
+}
+
+@media (max-width: 720px) {
+  .lost {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .otto {
+    width: 170px;
+    justify-self: start;
+  }
+  .paths {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paths a,
+  .paths a + a {
+    padding: 17px 0;
+    border-left: 0;
+  }
+  .paths a + a {
+    border-top: 1px solid var(--rule);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paths a:hover i {
+    transform: none;
+  }
+}

@@ -43,7 +43,13 @@
   font-style: italic;
   font-weight: 400;
   line-height: .8;
-  letter-spacing: -.05em;
+  letter-spacing: -.035em;
+  word-spacing: .06em;
+}
+
+.title,
+.heading {
+  word-spacing: .05em;
 }
 
 .line {
@@ -129,11 +135,8 @@
 }
 
 .link {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0;
+  display: inline-block;
+  padding: 10px 0 12px;
   border: 0;
   background: none;
   color: var(--ink);
@@ -167,6 +170,7 @@
   width: 100%;
   height: clamp(150px, 16.7vw, 260px);
   margin-bottom: -1px;
+  background: linear-gradient(transparent 88%, var(--dusk-ink) 88%);
 }
 
 .night {

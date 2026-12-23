@@ -51,7 +51,7 @@ export default async function DownloadsPage() {
   return (
     <SitePage
       current="/downloads"
-      sunX={1080}
+      sunX={930}
       night={(
         <section className={`${page.shell} ${styles.nightly}`} aria-labelledby="developer-builds-title">
           <div className={styles.nightlyCopy}>

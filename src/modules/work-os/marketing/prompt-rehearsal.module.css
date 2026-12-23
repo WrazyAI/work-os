@@ -60,7 +60,7 @@
   letter-spacing: -.05em;
 }
 
-.stage .body {
+.stage p.body {
   margin: 10px 0 20px;
   font-size: 15px;
   line-height: 1.5;

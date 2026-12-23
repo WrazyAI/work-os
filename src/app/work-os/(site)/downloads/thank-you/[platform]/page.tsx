@@ -33,7 +33,7 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
   if (!guide) notFound();
 
   return (
-    <SitePage current="/downloads" sunX={360}>
+    <SitePage current="/downloads" sunX={520}>
       <div className={`${page.shell} ${styles.guide}`}>
         <div className={styles.head}>
           <p><Link className={page.crumbs} href="/downloads"><span aria-hidden="true">← </span>All downloads</Link></p>
@@ -43,7 +43,7 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
           <h1 className={page.title}>
             <span className={page.line}><span data-hero-line>Install on <em>{guide.label}.</em></span></span>
           </h1>
-          <p>Your download has started. No file yet? <ChannelDownloadAgainLink platform={guide.platform} defaultHref={downloadHref(guide.platform)} /></p>
+          <p>No file in your Downloads yet? <ChannelDownloadAgainLink platform={guide.platform} defaultHref={downloadHref(guide.platform)} /></p>
         </header>
 
         <section className={styles.warning} aria-labelledby="security-warning">

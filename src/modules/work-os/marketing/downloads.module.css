@@ -234,7 +234,7 @@
   60%, 100% { transform: translate(20px, 12px) rotate(7deg); }
 }
 
-.issue .aside {
+.issue p.aside {
   margin-top: 14px;
   color: var(--ink-soft);
   font-size: 14px;
@@ -319,6 +319,8 @@
   color: var(--ink);
   font-weight: 600;
   white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
 
@@ -412,7 +414,11 @@
   vertical-align: top;
 }
 
-.table td {
+.table thead td {
+  width: 22%;
+}
+
+.table tbody td {
   width: 39%;
   padding: 14px 24px 14px 0;
   vertical-align: top;
@@ -422,6 +428,7 @@
 .table a {
   color: var(--cobalt-print);
   font-weight: 560;
+  text-decoration: underline;
   text-decoration-thickness: 1px;
   text-underline-offset: 5px;
 }
@@ -496,7 +503,7 @@
   background: var(--orange);
 }
 
-.letter .letterMore {
+.letter p.letterMore {
   margin-top: 18px;
   color: var(--muted);
   font-size: 14px;
@@ -681,7 +688,7 @@
     padding: 0 0 4px;
     font-size: 13px;
   }
-  .table td {
+  .table tbody td {
     width: auto;
     padding: 0;
     font-size: 15px;
