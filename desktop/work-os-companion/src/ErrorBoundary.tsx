@@ -1,29 +1,34 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { diagnostics } from "./diagnostics";
-import { useNotifications } from "./NotificationFlyouts";
-import wordmark from "./assets/work-os-mark.png";
+import "./windowStop.css";
 
-class AppErrorBoundary extends Component<{ children: ReactNode; onError: (message: string) => void }, { failed: boolean }> {
-  state = { failed: false };
+type CrashFallback = (error: Error) => ReactNode;
 
-  static getDerivedStateFromError() {
-    return { failed: true };
+/** The last boundary in a window. The screen it draws carries the news itself: a
+ * pop-up would only cover it. `fallback` replaces the small reload note the
+ * companion and the debugger use. */
+export default class ErrorBoundary extends Component<{ children: ReactNode; fallback?: CrashFallback }, { error: Error | null }> {
+  state: { error: Error | null } = { error: null };
+
+  static getDerivedStateFromError(value: unknown) {
+    return { error: value instanceof Error ? value : new Error(String(value)) };
   }
 
-  componentDidCatch(error: Error, info: ErrorInfo) {
-    diagnostics.error("react.error_boundary", error.message, { componentStack: info.componentStack ?? "" });
-    this.props.onError(error.message || "An unexpected application error occurred.");
+  componentDidCatch(value: unknown, info: ErrorInfo) {
+    const message = value instanceof Error ? value.message : String(value);
+    diagnostics.error("react.error_boundary", message, { componentStack: info.componentStack ?? "" });
   }
 
   render() {
-    if (!this.state.failed) return this.props.children;
-    return <main className="loading"><img src={wordmark} alt="" /><h1>Work OS needs a restart</h1><p>The details are available in the notification and diagnostics log.</p></main>;
+    const { error } = this.state;
+    if (!error) return this.props.children;
+    if (this.props.fallback) return this.props.fallback(error);
+    return <main className="window-stop">
+      <h1>This window stopped</h1>
+      <p>Reload it to carry on. The details are in the diagnostics log.</p>
+      <button type="button" onClick={() => window.location.reload()}>Reload window</button>
+    </main>;
   }
-}
-
-export default function ErrorBoundary({ children }: { children: ReactNode }) {
-  const notifications = useNotifications();
-  return <AppErrorBoundary onError={(message) => notifications.error(message, "Application error")}>{children}</AppErrorBoundary>;
 }
 
 export function ChatErrorFallback({ onRetry }: { onRetry: () => void }) {

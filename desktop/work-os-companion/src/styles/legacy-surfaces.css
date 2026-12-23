@@ -1123,10 +1123,13 @@ summary {
 }
 /* Keep editing is the safe first action; the native dialog supplies the focus
    trap and Escape handling. */.profile-leave-dialog {
-  width: min(440px, calc(100vw - 32px));
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - var(--app-frame-top, 0px) - 32px);
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 30px 90px rgba(18, 20, 16, 0.4);

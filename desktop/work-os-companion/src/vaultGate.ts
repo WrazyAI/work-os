@@ -30,9 +30,23 @@ export const VAULT_GATE_TIMEOUT_MS = 30_000;
 /** Bound on the panic probe: a host that cannot answer it is itself a symptom. */
 export const VAULT_TROUBLE_PROBE_MS = 1_500;
 
+/** Which step of opening the vault stopped, as far as the app actually knows.
+ * The host reads the saved key first and opens the data with it second, so a
+ * data failure means the key was read. `unanswered` and `unknown` say neither. */
+export type VaultFailureCause =
+  | "key_waiting"
+  | "key_unreadable"
+  | "key_store_unavailable"
+  | "data_mismatch"
+  | "data_unreadable"
+  | "data_lost_open"
+  | "unanswered"
+  | "unknown";
+
 /** The bounded, employee-facing explanation of a gate failure, plus which
  * recovery the UI may offer. */
 export interface VaultGateFailure {
+  cause: VaultFailureCause;
   /** What went wrong, in the employee's words. */
   message: string;
   /** The OS is waiting for the employee to allow access (macOS Keychain). */
@@ -60,12 +74,14 @@ export interface VaultAttempt {
 }
 
 const GENERIC_FAILURE: VaultGateFailure = {
+  cause: "unknown",
   message: "Work OS couldn't open this device's saved data. Try again — nothing on the server was changed.",
   confirmationRequired: false,
   requiresReset: false,
 };
 
 const TIMEOUT_FAILURE: VaultGateFailure = {
+  cause: "unanswered",
   // Deliberately not a diagnosis: the credential store may have answered long
   // ago and something else is slow. Name the one cause the employee can act on
   // without asserting that it is the cause.
@@ -75,6 +91,7 @@ const TIMEOUT_FAILURE: VaultGateFailure = {
 };
 
 const TROUBLE_FAILURE: VaultGateFailure = {
+  cause: "data_lost_open",
   // A host panic lost the open outright (the Stronghold plugin panics instead
   // of returning an error when its salt or vault file cannot be written or
   // read), so retrying cannot help and the local copy has to be replaced.
@@ -100,6 +117,42 @@ function asRecord(value: unknown): Record<string, unknown> | null {
   return typeof value === "object" && value !== null ? value as Record<string, unknown> : null;
 }
 
+const CAUSE_BY_CODE: Record<string, VaultFailureCause> = {
+  confirmation_required: "key_waiting",
+  unlock_failed: "key_unreadable",
+  store_unavailable: "key_store_unavailable",
+  store_write_failed: "key_store_unavailable",
+  storage_failed: "data_unreadable",
+};
+
+export interface VaultCheck {
+  label: string;
+  result: string;
+  state: "ok" | "stopped" | "waiting" | "unknown";
+}
+
+const CHECKS: Record<VaultFailureCause, { key: [string, VaultCheck["state"]]; data: [string, VaultCheck["state"]] }> = {
+  key_waiting: { key: ["Waiting for you to allow it", "waiting"], data: ["Not opened yet", "unknown"] },
+  key_unreadable: { key: ["Can’t be read", "stopped"], data: ["Not opened", "unknown"] },
+  key_store_unavailable: { key: ["Password store unavailable", "stopped"], data: ["Not opened", "unknown"] },
+  data_mismatch: { key: ["Read", "ok"], data: ["Doesn’t open with this key", "stopped"] },
+  data_unreadable: { key: ["Read", "ok"], data: ["Can’t be read", "stopped"] },
+  data_lost_open: { key: ["Not confirmed", "unknown"], data: ["Couldn’t be opened", "stopped"] },
+  unanswered: { key: ["No answer yet", "unknown"], data: ["Not opened yet", "unknown"] },
+  unknown: { key: ["Not confirmed", "unknown"], data: ["Couldn’t be opened", "stopped"] },
+};
+
+/** The device check on the recovery screen, in the order the app does it. It
+ * reports only what the failure proves; anything else says it is not known. */
+export function vaultChecks(cause: VaultFailureCause): VaultCheck[] {
+  const { key, data } = CHECKS[cause];
+  return [
+    { label: "Saved key", result: key[0], state: key[1] },
+    { label: "This device’s data", result: data[0], state: data[1] },
+    { label: "Work already sent", result: "Safe on the server", state: "ok" },
+  ];
+}
+
 /** Normalizes whatever the host rejected with: the command's structured
  * `{ code, message, requiresReset }`, a plain string from an older build, or any
  * other thrown value. */
@@ -114,14 +167,17 @@ export function vaultFailureFrom(error: unknown): VaultGateFailure {
   // generic file/store/startup failures must keep the non-destructive retry.
   if (/\bBadFileKey\b/.test(message)) {
     return {
+      cause: "data_mismatch",
       message: "Work OS couldn't decrypt this device's saved data with the available key. Try again, or choose Start fresh to replace the local data. Starting fresh signs you out and removes any unsent queued updates; nothing already saved on the server is changed.",
       confirmationRequired: false,
       requiresReset: true,
     };
   }
   const requiresReset = record?.requiresReset === true || code === "unlock_failed";
-  if (!message) return { ...GENERIC_FAILURE, requiresReset };
+  const cause = CAUSE_BY_CODE[code] ?? "unknown";
+  if (!message) return { ...GENERIC_FAILURE, cause, requiresReset };
   return {
+    cause,
     message,
     confirmationRequired: code === "confirmation_required" || requiresReset,
     requiresReset,
