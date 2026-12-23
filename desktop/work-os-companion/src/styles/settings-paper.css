@@ -583,7 +583,7 @@
   scrollbar-color: var(--line) transparent;
 }
 .sp dialog::backdrop {
-  background: #1c1c165e;
+  background: var(--scrim);
 }
 .sp-search {
   position: sticky;
@@ -1120,9 +1120,6 @@
 .sp[data-dark="true"] dialog,
 .sp[data-dark="true"] .sp-search {
   background: var(--white);
-}
-.sp[data-dark="true"] dialog::backdrop {
-  background: #14141280;
 }
 .sp-Folio[data-dark="true"] .sp-switch[aria-checked="true"]:before {
   background: #1d1e1c;

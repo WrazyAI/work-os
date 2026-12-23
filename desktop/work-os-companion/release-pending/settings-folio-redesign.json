@@ -1,12 +1,14 @@
 {
   "id": "settings-folio-redesign",
   "type": "feature",
-  "summary": "Settings has a new design for employees and administrators, with quick search, a Profile split into sections, and clearer confirmations.",
-  "verification": "https://github.com/WrazyAI/work-os/pull/371, merged through https://github.com/WrazyAI/work-os/pull/382. 76 scripted browser checks; all 30 role pages at nine widths from 360 to 1440px, light and dark; text contrast at least 4.5:1. Full suites run in the pull request's GitHub checks. Not run in an installed Windows or Mac build, or against a live workspace.",
+  "summary": "Settings has the redesigned look for employees and administrators, with a finder, clearer sections and safer confirmations.",
+  "verification": "Ledger 652c10fe-4b56-492b-af81-bf7b620cdd78. Chromium over sample data: all 11 employee and 19 administrator pages at 1200, 820 and 420px in light and dark (180 views), plus the finder, sign-out, unsaved-changes, Memory and Suggestion review dialogs under a 40px title bar: text contrast at least 4.5:1, no sideways overflow, no blur. SettingsFolio.interaction, ProfileSettings.sections, themeContrast and scrims tests pass. Not run in an installed Windows or Mac build or against a live workspace.",
   "macosSpecific": false,
   "notes": [
-    "Settings has a new design that matches the redesigned pages, in light and dark.",
-    "Press Ctrl+K (Cmd+K on Mac) in Settings to find any setting by name.",
-    "Your Profile is split into sections with one Save, and a save that can't finish opens the part that needs fixing."
+    "Settings has a new look that matches the rest of the app, in light and dark.",
+    "Press Ctrl+K (Cmd+K on a Mac) in Settings to find any setting by name.",
+    "Your profile is split into short sections, with one Save for all of them.",
+    "Signing out and restarting setup now ask you to confirm first.",
+    "Admins: Personal and Workspace settings now sit behind one switch in the same place."
   ]
 }

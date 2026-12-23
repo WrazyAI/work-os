@@ -7,7 +7,7 @@
  *
  * TrailInter is already declared by entries/paperTrail.css. */
 
-:is(body.folio-settings-open, .memory-modal, .suggestion-modal) {
+body.folio-settings-open {
   --fs-canvas: #f3f1e9;
   --fs-raised: #fffef9;
   --fs-inset: #e9e7de;
@@ -30,10 +30,9 @@
   --fs-ok: #3f6212;
   --fs-ok-soft: #e6f3c8;
   --fs-focus: #5a63f2;
-  --fs-backdrop: rgba(28, 28, 22, .42);
   --fs-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
 }
-:root[data-theme="dark"] :is(body.folio-settings-open, .memory-modal, .suggestion-modal) {
+:root[data-theme="dark"] body.folio-settings-open {
   --fs-canvas: #232422;
   --fs-raised: #2c2d2b;
   --fs-inset: #30312f;
@@ -54,13 +53,11 @@
   --fs-ok: #c3ef58;
   --fs-ok-soft: #343c22;
   --fs-focus: #adadff;
-  --fs-backdrop: rgba(20, 20, 18, .62);
 }
 
 /* The shared component tokens, re-inked for Settings-owned surfaces only. The
    notification panel keeps its own material when it opens over Settings. */
-body.folio-settings-open :is(.settings-sidebar, .stage > :is(main, .masthead), .whats-new-modal, .profile-leave-dialog),
-:is(.memory-modal, .suggestion-modal) {
+body.folio-settings-open :is(.settings-sidebar, .stage > :is(main, .masthead), .profile-leave-dialog) {
   --paper: var(--fs-raised);
   --white: var(--fs-raised);
   --canvas: var(--fs-canvas);
@@ -174,15 +171,13 @@ body.folio-settings-open .stage > .masthead .admin-ask-otto {
 }
 
 /* ── Type and focus shared by everything on the sheet ───────────────── */
-body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .settings-finder, .settings-confirm, .profile-leave-dialog, .admin-confirm-dialog, .whats-new-modal),
-:is(.memory-modal, .suggestion-modal) {
+body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .settings-finder, .settings-confirm, .profile-leave-dialog, .admin-confirm-dialog) {
   font-family: var(--fs-face);
   letter-spacing: -.018em;
   scrollbar-width: thin;
   scrollbar-color: var(--fs-line-strong) transparent;
 }
-body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .stage > .masthead, .whats-new-modal, .profile-leave-dialog) :is(button, input, select, summary, a, [tabindex]:not(h2)):focus-visible,
-:is(.memory-modal, .suggestion-modal) button:focus-visible {
+body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .stage > .masthead, .profile-leave-dialog) :is(button, input, select, summary, a, [tabindex]:not(h2)):focus-visible {
   outline: 3px solid var(--fs-focus);
   outline-offset: 2px;
   box-shadow: none;
@@ -1066,7 +1061,7 @@ body.folio-settings-open .settings-content-body :is(.memory-summary, .suggestion
 body.folio-settings-open .settings-content-body .memory-summary:first-child { border-top: 0; }
 body.folio-settings-open :is(.memory-summary-identity, .suggestion-summary-identity) { flex: 1 1 320px; gap: 16px; }
 body.folio-settings-open :is(.memory-summary-figure, .suggestion-summary-figure) { border: 0; border-radius: 50%; background: var(--fs-inset); }
-:is(.memory-modal, .suggestion-modal, body.folio-settings-open) :is(.memory-summary-copy, .suggestion-summary-copy) h3 { font: 670 16px/1.3 var(--fs-face); letter-spacing: -.035em; }
+body.folio-settings-open :is(.memory-summary-copy, .suggestion-summary-copy) h3 { font: 670 16px/1.3 var(--fs-face); letter-spacing: -.035em; }
 body.folio-settings-open :is(.memory-summary-copy, .suggestion-summary-copy) p { font: 480 13px/1.5 var(--fs-face); }
 body.folio-settings-open :is(.memory-summary-stats, .suggestion-summary-stats) b { font: 690 22px/1 var(--fs-face); letter-spacing: -.04em; }
 body.folio-settings-open :is(.memory-summary-stats, .suggestion-summary-stats) small { font: 520 12px/1.4 var(--fs-face); letter-spacing: -.01em; text-transform: none; }
@@ -1074,22 +1069,24 @@ body.folio-settings-open :is(.memory-summary-loading, .suggestion-summary-loadin
 
 /* ── Dialogs: finder, confirmations, memory, suggestions, changelog ─── */
 body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog) {
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
   margin: auto;
   padding: 0;
   border: 1px solid var(--fs-line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--fs-raised);
   color: var(--fs-ink);
   box-shadow: 0 24px 60px rgba(20, 18, 12, .24);
   overscroll-behavior: contain;
 }
 body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog)::backdrop {
-  background: var(--fs-backdrop);
+  background: var(--scrim);
 }
 body.folio-settings-open dialog.settings-finder {
-  width: min(560px, calc(100vw - 28px));
-  --finder-top: min(12dvh, 104px);
-  max-height: min(640px, calc(100dvh - var(--finder-top) - 20px));
+  width: min(560px, calc(100% - 32px));
+  --finder-top: min(8dvh, 64px);
+  max-height: min(640px, calc(100% - var(--app-frame-top, 0px) - var(--finder-top) - 32px));
   /* Held from the top, so the search field stays put as results change. */
   margin-top: var(--finder-top);
   overflow: hidden;
@@ -1189,7 +1186,7 @@ body.folio-settings-open .settings-finder-empty { display: grid; justify-items: 
 body.folio-settings-open .settings-finder-empty strong { font: 670 17px/1.3 var(--fs-face); letter-spacing: -.035em; }
 body.folio-settings-open .settings-finder-empty p { margin: 0 0 10px; color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); }
 
-body.folio-settings-open :is(dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog) { width: min(480px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; }
+body.folio-settings-open :is(dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog) { width: min(480px, calc(100% - 32px)); max-height: calc(100% - var(--app-frame-top, 0px) - 32px); overflow: auto; }
 body.folio-settings-open :is(.settings-confirm-panel, .profile-leave-panel, .admin-confirm-dialog-body) { display: grid; gap: 12px; padding: 26px; }
 body.folio-settings-open :is(.settings-confirm-panel h2, .profile-leave-panel h2, .admin-confirm-dialog-body h1) {
   margin: 0;
@@ -1204,82 +1201,60 @@ body.folio-settings-open .admin-confirm-dialog-meta { border: 0; border-radius: 
 body.folio-settings-open .admin-confirm-dialog-meta :is(dt) { color: var(--fs-low); }
 body.folio-settings-open .admin-confirm-dialog-meta :is(dd) { color: var(--fs-ink); }
 
-:is(.memory-modal, .suggestion-modal) { background: var(--fs-backdrop); backdrop-filter: blur(4px); color: var(--fs-ink); }
-:is(.memory-modal-panel, .suggestion-modal-panel),
-body.folio-settings-open .task-modal.whats-new-modal {
-  border: 1px solid var(--fs-line);
-  border-radius: 20px;
-  background: var(--fs-raised);
-  color: var(--fs-ink);
-  box-shadow: 0 24px 60px rgba(20, 18, 12, .24);
-}
-.memory-modal :is(.memory-modal-head),
-.suggestion-modal :is(.suggestion-modal-head) { padding: 22px 16px 18px 24px; border-color: var(--fs-line); }
-.memory-modal .memory-modal-head h2,
-.suggestion-modal .suggestion-modal-head h2 { font: 700 24px/1.12 var(--fs-face); letter-spacing: -.052em; }
-.memory-modal .memory-modal-head p,
-.suggestion-modal .suggestion-modal-head p { margin-top: 8px; font: 480 13px/1.5 var(--fs-face); }
-.memory-modal .memory-modal-close,
-.suggestion-modal .suggestion-modal-close { width: 40px; height: 40px; }
-.memory-modal .memory-modal-close:hover,
-.suggestion-modal .suggestion-modal-close:hover { background: var(--fs-line); }
-.memory-modal .memory-tabs { padding: 10px 20px; }
-.memory-modal .memory-tab { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; font: 600 13px/1.2 var(--fs-face); }
-.memory-modal .memory-tab:not(.active):hover { background: var(--fs-line); }
-.memory-modal .memory-tab-count { background: var(--fs-canvas); font: 650 11px/1.5 var(--fs-face); }
-.memory-modal .memory-tab-count.attention { background: var(--fs-warning-soft); }
-.memory-modal .memory-modal-body,
-.suggestion-modal .suggestion-modal-body { padding: 18px 24px 24px; scrollbar-width: thin; scrollbar-color: var(--fs-line-strong) transparent; }
+/* Memory and Suggestion review take their colours from the shared paper sheet
+   (paper-tasks.css and paper-sheets.css); only size and layout are set here. */
+:is(.memory-modal-panel, .suggestion-modal-panel) { border-radius: 16px; letter-spacing: -.018em; }
+:is(.memory-modal-head, .suggestion-modal-head) { padding: 22px 16px 18px 24px; }
+:is(.memory-modal-head, .suggestion-modal-head) h2 { font: 700 24px/1.12 var(--pt-face); letter-spacing: -.052em; }
+:is(.memory-modal-head, .suggestion-modal-head) p { margin-top: 8px; font: 480 13px/1.5 var(--pt-face); }
+:is(.memory-modal-close, .suggestion-modal-close) { width: 40px; height: 40px; }
+:is(.memory-modal-body, .suggestion-modal-body) { padding: 18px 24px 24px; scrollbar-width: thin; scrollbar-color: var(--pt-rule-strong) transparent; }
 .memory-modal .memory-section-head h4,
-.suggestion-modal .suggestion-group-head h3 { color: var(--fs-low); font: 675 11px/1.4 var(--fs-face); letter-spacing: .085em; }
+.suggestion-modal .suggestion-group-head h3 { font: 675 11px/1.4 var(--pt-face); letter-spacing: .085em; }
 .memory-modal .memory-count,
-.suggestion-modal .suggestion-group-head span { background: var(--fs-inset); color: var(--fs-soft); font: 650 11px/1.5 var(--fs-face); }
-.memory-modal .memory-cards { grid-template-columns: minmax(0, 1fr); }
+.suggestion-modal .suggestion-group-head span { font: 650 11px/1.5 var(--pt-face); }
 .memory-modal .memory-card,
-.suggestion-modal .suggestion-card { align-items: center; flex-wrap: wrap; border-color: var(--fs-line); border-radius: 14px; background: var(--fs-canvas); box-shadow: none; }
+.suggestion-modal .suggestion-card { align-items: center; flex-wrap: wrap; border-radius: 14px; box-shadow: none; }
+.memory-modal .memory-tabs { padding: 10px 20px; }
+.memory-modal .memory-tab { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; font: 600 13px/1.2 var(--pt-face); }
+.memory-modal .memory-tab:not(.active):hover { background: var(--line); }
+.memory-modal .memory-tab-count { font: 650 11px/1.5 var(--pt-face); }
+.memory-modal .memory-tab.active .memory-tab-count:not(.attention) { background: var(--white); }
+.memory-modal .memory-cards { grid-template-columns: minmax(0, 1fr); }
 .memory-modal .memory-card { padding: 16px; }
 .memory-modal .memory-copy { flex: 1 1 220px; overflow-wrap: anywhere; }
-.memory-modal .memory-copy strong { font: 620 14px/1.45 var(--fs-face); letter-spacing: -.02em; }
-.memory-modal .memory-copy p { font: 510 14px/1.45 var(--fs-face); }
+.memory-modal .memory-copy strong { font: 620 14px/1.45 var(--pt-face); letter-spacing: -.02em; }
+.memory-modal .memory-copy p { font: 510 14px/1.45 var(--pt-face); }
 .memory-modal .memory-copy small,
-.memory-modal .memory-provenance { font: 480 12px/1.5 var(--fs-face); }
+.memory-modal .memory-provenance { font: 480 12px/1.5 var(--pt-face); }
 .memory-modal .memory-row { align-items: center; padding: 12px 0; }
-.memory-modal .memory-check { margin: 0; color: var(--fs-ok); }
-.memory-modal .memory-kind { align-self: center; margin: 0; font: 600 12px/1.4 var(--fs-face); letter-spacing: 0; text-transform: none; }
-.memory-modal :is(.memory-empty, .memory-error) { font: 480 14px/1.5 var(--fs-face); }
+.memory-modal .memory-check { margin: 0; color: var(--tool-success); }
+.memory-modal .memory-kind { align-self: center; margin: 0; font: 600 12px/1.4 var(--pt-face); letter-spacing: 0; text-transform: none; }
+.memory-modal :is(.memory-empty, .memory-error) { font: 480 14px/1.5 var(--pt-face); }
 .memory-modal :is(.memory-actions button, .memory-forget, .memory-show-all),
 .suggestion-modal .suggestion-card-actions button {
   min-height: 40px;
   gap: 7px;
   padding: 0 15px;
-  border: 1px solid var(--fs-line-strong);
+  border: 1px solid var(--line-strong);
   border-radius: 40px;
-  background: transparent;
-  color: var(--fs-ink);
-  font: 600 13px/1.1 var(--fs-face);
+  font: 600 13px/1.1 var(--pt-face);
   letter-spacing: -.02em;
 }
-.memory-modal .memory-forget { border-color: transparent; color: var(--fs-low); }
-.memory-modal :is(.memory-reject, .memory-forget, .memory-show-all):hover:not(:disabled),
-.suggestion-modal .suggestion-card-actions button:not(.primary):hover:not(:disabled) { border-color: var(--fs-line-strong); background: var(--fs-line); color: var(--fs-ink); }
-.memory-modal .memory-actions .memory-keep,
-.suggestion-modal .suggestion-card-actions button.primary { border-color: var(--fs-ink); background: var(--fs-ink); color: var(--fs-raised); }
-.memory-modal .memory-actions .memory-keep:hover:not(:disabled),
-.suggestion-modal .suggestion-card-actions button.primary:hover:not(:disabled) { border-color: var(--fs-soft); background: var(--fs-soft); color: var(--fs-raised); }
-.suggestion-modal .suggestion-card h4 { font: 640 14px/1.4 var(--fs-face); letter-spacing: -.025em; }
-.suggestion-modal .suggestion-card-kind { font: 600 12px/1.4 var(--fs-face); letter-spacing: 0; text-transform: none; }
-.suggestion-modal .suggestion-card-icon { background: var(--fs-lime); color: var(--fs-lime-ink); }
-.suggestion-modal .suggestion-status { font: 620 12px/1.3 var(--fs-face); letter-spacing: 0; text-transform: none; }
-.suggestion-modal .suggestion-status.waiting { background: var(--fs-warning-soft); color: var(--fs-warning); }
-.suggestion-modal .suggestion-status.failed { background: var(--fs-danger-soft); color: var(--fs-danger); }
-.suggestion-modal .suggestion-status.stale { background: var(--fs-inset); color: var(--fs-soft); }
-.suggestion-modal .suggestion-quote { border: 0; border-radius: 10px; background: var(--fs-inset); color: var(--fs-soft); font-size: 13px; }
-.suggestion-modal .suggestion-fields div { border-color: var(--fs-line); font-size: 13px; }
-.suggestion-modal .suggestion-reason { background: var(--fs-danger-soft); color: var(--fs-danger); font-size: 13px; }
+.memory-modal :is(.memory-reject, .memory-show-all) { background: transparent; color: var(--ink); }
+.memory-modal .memory-forget { border-color: transparent; }
+.memory-modal :is(.memory-reject, .memory-forget, .memory-show-all):hover:not(:disabled) { border-color: var(--line-strong); background: var(--line); color: var(--ink); }
+.memory-modal .memory-actions .memory-keep { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.memory-modal .memory-actions .memory-keep:hover:not(:disabled) { border-color: var(--ink-soft); background: var(--ink-soft); }
+.suggestion-modal .suggestion-card-actions button.primary { border-color: var(--ink); }
+.suggestion-modal .suggestion-card h4 { font: 640 14px/1.4 var(--pt-face); letter-spacing: -.025em; }
+.suggestion-modal .suggestion-card-kind { font: 600 12px/1.4 var(--pt-face); letter-spacing: 0; text-transform: none; }
+.suggestion-modal .suggestion-status { font: 620 12px/1.3 var(--pt-face); letter-spacing: 0; text-transform: none; }
+.suggestion-modal .suggestion-quote { border: 0; border-radius: 10px; font-size: 13px; }
+.suggestion-modal :is(.suggestion-fields div, .suggestion-reason, .suggestion-modal-error, .suggestion-modal-empty span) { font-size: 13px; }
 .suggestion-modal .suggestion-card-foot { flex-wrap: wrap; }
 .suggestion-modal .suggestion-card-foot small { font-size: 12px; }
-.suggestion-modal .suggestion-modal-empty :is(strong) { font-size: 16px; }
-.suggestion-modal .suggestion-modal-empty :is(span) { font-size: 13px; }
+.suggestion-modal .suggestion-modal-empty strong { font-size: 16px; }
 
 /* ── Agent access ───────────────────────────────────────────────────── */
 body.folio-settings-open .agent-access-view { max-width: none; gap: 0; }
@@ -1535,11 +1510,9 @@ body.folio-settings-open :is(.settings-content-body, .memory-modal) .skeleton { 
   body.folio-settings-open .stage > .masthead { margin-bottom: 14px; }
   body.folio-settings-open :is(.settings-confirm-panel, .profile-leave-panel, .admin-confirm-dialog-body) { padding: 22px 18px 18px; }
   body.folio-settings-open :is(.settings-confirm-actions, .profile-leave-actions, .admin-confirm-dialog-actions) { flex-direction: column-reverse; align-items: stretch; }
-  .memory-modal .memory-modal-head,
-  .suggestion-modal .suggestion-modal-head { padding: 18px 10px 14px 18px; }
+  :is(.memory-modal-head, .suggestion-modal-head) { padding: 18px 10px 14px 18px; }
   .memory-modal .memory-tabs { padding-inline: 12px; }
-  .memory-modal .memory-modal-body,
-  .suggestion-modal .suggestion-modal-body { padding-inline: 18px; }
+  :is(.memory-modal-body, .suggestion-modal-body) { padding-inline: 18px; }
   body.folio-settings-open .settings-result kbd { display: none; }
 }
 /* A short window gives the index's height to its pages. */

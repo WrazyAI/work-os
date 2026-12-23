@@ -35,7 +35,7 @@ opens, administration included.
   column that stays in view while its notes scroll, notes on the right. Forty
   pixels of space separate releases, and the version is the only bold text. On
   narrow windows the version sits above its notes and sticks to the top.
-- Suggestion review and the day's screenshots panel ask for input or show images,
+- Memory, Suggestion review, and the day's screenshots panel ask for input or show images,
   so they keep their own layout, but take the same tint, lettering, and focus ring
   wherever they open. Add a panel to the token lists in `paper-tasks.css` rather
   than giving it colours of its own.

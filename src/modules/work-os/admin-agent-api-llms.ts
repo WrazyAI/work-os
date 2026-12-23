@@ -4,6 +4,8 @@ import {
   ADMIN_AGENT_API_GUIDE_URL,
   ADMIN_AGENT_API_MCP_URL,
   ADMIN_AGENT_API_OPENAPI_URL,
+  ADMIN_AGENT_API_TOKEN_ENV,
+  ADMIN_AGENT_API_TOKEN_PREFIX,
 } from "./agent-api-docs";
 import {
   ADMIN_AGENT_API_AUTH,
@@ -28,6 +30,7 @@ export function buildAdminAgentInstructions() {
     `- Administrator guide: ${ADMIN_AGENT_API_GUIDE_URL}`,
     `- OpenAPI contract: ${ADMIN_AGENT_API_OPENAPI_URL}`,
     `- Setup prompt: ${ADMIN_AGENT_API_AGENT_PROMPT}`,
+    `- Token prefix: \`${ADMIN_AGENT_API_TOKEN_PREFIX}…\`; store the secret as \`${ADMIN_AGENT_API_TOKEN_ENV}\`.`,
     "",
     "## Authentication and token setup",
     ...[...ADMIN_AGENT_API_AUTH, ...ADMIN_AGENT_API_TOKEN_STEPS].map((text) => `- ${text}`),
@@ -58,6 +61,8 @@ export function buildAdminAgentInstructions() {
     "## MCP",
     ADMIN_AGENT_API_MCP_URL,
     ADMIN_AGENT_API_MCP_RULE,
+    "Transport: stateless Streamable HTTP with JSON responses; POST only (GET and DELETE answer 405). Admin MCP requires an explicit numeric Content-Length header at or below 12 MiB; a missing or invalid Content-Length answers 413 with a JSON-RPC error. Send Accept: application/json, text/event-stream and Content-Type: application/json.",
+    "preview_action stores one consequential action without executing it (scope = the action's write scope); show its summary, changes, and warnings to the administrator and call confirm_action only after explicit approval. confirm_action uses the stored action's write scope and returns { status, replayed, result }. log_progress and attach_evidence (tasks:write) write directly without a preview; attach_evidence sends one base64 file up to 8 MiB before encoding and never completes the task. preview_action, confirm_action, log_progress, and attach_evidence accept an optional idempotency_key (1-160 characters). Tool failures are isError: true results with the same REST error codes; the connection stays open.",
     ...ADMIN_AGENT_API_MCP_TOOLS.map(({ name, scope, purpose }) => `- \`${name}\` (${scope}): ${purpose}`),
     "",
   ].join("\n");

@@ -112,7 +112,11 @@ Evidence. Both roles use the same shell, page header, groups, and controls.
   `#1D1E1C`, text `#F6F4EC`, secondary `#B6B5A9`, lime `#C3EF58`, and dividers
   `rgba(246, 244, 236, .2)`. This holds for every Settings dialog and menu.
 - **Scope of the styles.** Rules live in `folio-settings.css` and apply only
-  while Settings is open, plus the memory and suggestion dialogs it owns.
+  while Settings is open. For the Memory and Suggestion review dialogs they set
+  size and layout only: their tint comes from the shared
+  [paper sheet](../patterns/paper-sheets.md). What's New keeps its own look.
+- **Dialogs.** Scrims are the shared plain tint, never a blur, and every dialog
+  keeps clear of the title bar.
 - **Controls.** Immediate settings are switches or segmented choices; settings
   that save explicitly show their Save action. Dropdown menus are printed
   where the engine supports it. A time is typed or picked from half hours.
