@@ -126,9 +126,10 @@ administrator who later opens on the other page gets that one then. Code:
   holds on every computer, and this computer keeps its own note as well.
 
 **No flash of the page.** While the account's record or the scene's code is still
-arriving, Paper Trail stays up. That wait is capped at 1.5 seconds
-(`HOLD_LIMIT_MS`) and happens only while this computer has no note. When it runs
-out, the page opens and the next launch tries again.
+arriving, Paper Trail stays up: at most 1.5 seconds for the record
+(`HOLD_LIMIT_MS`), then at most 3 for the scene, a local file that is late only
+on a busy computer (`SCENE_LIMIT_MS`). Someone whose computer has a note never
+waits. When the time runs out, the page opens and the next launch tries again.
 
 **Over the page, not instead of it.** The page is mounted and loading underneath,
 and `inert` until the welcome ends. The scene lies in two layers, one behind the

@@ -16,7 +16,8 @@ body { overflow: hidden; background: var(--paper); color: var(--ink); font: 450 
 .cap-win { display: flex; align-items: center; gap: 28px; padding: 0 16px 0 14px; }
 
 /* Simulated browser: deliberately plain, it is not part of the design */
-.sim { position: absolute; z-index: 40; right: 22px; bottom: 22px; width: min(366px, calc(100% - 44px)); overflow: hidden; border: 1px solid #0003; border-radius: 12px; background: #fff; color: #1b1c1f; font: 450 14px/1.5 "Segoe UI", system-ui, sans-serif; letter-spacing: 0; box-shadow: 0 30px 80px #0006, 0 4px 14px #0003; animation: sim-in 280ms var(--out); }
+/* Above the scenes, which use the app's own layers (base.css). */
+.sim { position: absolute; z-index: 9010; right: 22px; bottom: 22px; width: min(366px, calc(100% - 44px)); overflow: hidden; border: 1px solid #0003; border-radius: 12px; background: #fff; color: #1b1c1f; font: 450 14px/1.5 "Segoe UI", system-ui, sans-serif; letter-spacing: 0; box-shadow: 0 30px 80px #0006, 0 4px 14px #0003; animation: sim-in 280ms var(--out); }
 @keyframes sim-in { from { opacity: 0; transform: translateY(18px) scale(0.98); } }
 .sim header { display: flex; align-items: center; gap: 6px; padding: 9px 10px 9px 13px; background: #e7e8ec; }
 .sim header i { width: 9px; height: 9px; border-radius: 50%; background: #b4b7bf; }

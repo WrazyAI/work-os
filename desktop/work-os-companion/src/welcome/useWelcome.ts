@@ -12,8 +12,9 @@ const LAST_VERSION = readAnnouncedVersion();
 const asked = import.meta.env.DEV && typeof window !== "undefined" ? new URLSearchParams(window.location.search).get("welcome") : null;
 const FORCED: Welcome | null = asked === "day" ? "employee" : asked === "overview" ? "admin" : null;
 
-/** The longest the loading screen stays for an answer or for the scene's code. */
-export const HOLD_LIMIT_MS = 1500;
+/** The longest the loading screen stays for the account's answer, and then for
+ *  the scene, which is a file on this computer and late only when it is busy. */
+export const HOLD_LIMIT_MS = 1500, SCENE_LIMIT_MS = 3000;
 const scene = () => import("./RedesignWelcome");
 
 /**
@@ -32,6 +33,7 @@ export function useWelcome(input: {
   const { surface, home, available, accountId, account, submittedAt, record } = input;
   const [decision, setDecision] = useState<Decision>("wait");
   const [ready, setReady] = useState(false), [over, setOver] = useState(false);
+  const loaded = useRef(false);
   const onPage = surface === "admin" || surface === "workspace";
 
   // Decided while the loading screen is still up. An effect would be a frame late.
@@ -55,16 +57,18 @@ export function useWelcome(input: {
   useEffect(() => {
     if (!playing) return;
     let gone = false;
-    void scene().then(() => { if (!gone) setReady(true); }, () => { if (!gone) setOver(true); });
+    void scene().then(() => { if (!gone) { loaded.current = true; setReady(true); } }, () => { if (!gone) setOver(true); });
     return () => { gone = true; };
   }, [playing]);
+  const deciding = now === "wait";
   const holding = onPage && (now === "wait" || (playing !== null && !ready));
   useEffect(() => {
     if (!holding) return;
     // Late is the same as never: the page opens, and the next plain opening tries again.
-    const id = window.setTimeout(() => { setDecision("none"); setOver(true); }, HOLD_LIMIT_MS);
+    // A busy computer can run this after the scene has arrived, so it asks.
+    const id = window.setTimeout(() => { if (loaded.current) return; setDecision("none"); setOver(true); }, deciding ? HOLD_LIMIT_MS : SCENE_LIMIT_MS);
     return () => window.clearTimeout(id);
-  }, [holding]);
+  }, [deciding, holding]);
 
   const latest = useRef({ accountId, record, playing }); latest.current = { accountId, record, playing };
   const seen = useCallback(() => {
