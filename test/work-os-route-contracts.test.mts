@@ -592,6 +592,7 @@ test("evidence summary exposes kind counts, coverage, search, and unattributed s
   assert.match(summary, /personId: personKey === "__none__" \? null : personKey/);
   assert.match(evidence, /summarizeEvidence/);
   assert.match(evidence, /coverageRequested/);
+  assert.match(evidence, /sp\.get\("folders"\) === "1"/);
   assert.match(evidence, /unattributed/);
   assert.match(evidence, /unattributed && !canViewGhlOrganizationContext/);
   assert.match(evidence, /title\.ilike/);

@@ -185,7 +185,8 @@ export async function GET(req: Request) {
       })
       .slice(0, limit);
     // Optional summary for the Evidence page's lead visual: source mix, daily
-    // volume, exact kind counts, and (on request) the bounded coverage matrix.
+    // volume, exact kind counts, and (on request) the bounded coverage matrix
+    // and per-person folder counts.
     // The provider occurrence day is used for GHL context so an uncredited
     // inbound call is visible in the same pulse as a linked outbound call.
     if (sp.get("summary") === "1") {
@@ -242,7 +243,7 @@ export async function GET(req: Request) {
           });
         }
       }
-      const summary = summarizeEvidence([...linkedSummaryRows, ...contextSummaryRows], coverageRequested);
+      const summary = summarizeEvidence([...linkedSummaryRows, ...contextSummaryRows], coverageRequested, sp.get("folders") === "1");
       if (linkedSummaryRows.length >= SUMMARY_ROW_LIMIT || contextSummaryRows.length >= SUMMARY_ROW_LIMIT) summary.capped = true;
       return NextResponse.json({ evidence: merged, summary });
     }

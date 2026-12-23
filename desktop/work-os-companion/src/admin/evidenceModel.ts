@@ -1,6 +1,8 @@
 import {
   evidenceKind,
+  evidenceKindBucket,
   type EvidenceKind,
+  type EvidenceKindBucket,
 } from "@wrazy/work-os-shared/evidence-kinds";
 import { one, type EvidenceCoverage, type EvidenceRow, type EvidenceSummary } from "./types";
 
@@ -229,6 +231,22 @@ export function evidenceRelationLabel(row: EvidenceRow): string {
   return "Actor unknown";
 }
 
+/** How a record came to carry a name, in words that never claim more than the
+ * provider recorded. */
+export function evidenceAttribution(row: EvidenceRow): string {
+  if (row.source === "ghl") return evidenceRelationLabel(row);
+  if (!row.person?.id) return "No person mapping";
+  if (row.source === "github") return "Mapped GitHub account";
+  if (row.source === "worktivity") return "Observed device activity";
+  return "Linked to this person";
+}
+
+/** A correction worth showing, or null for an untouched record. */
+export function evidenceCorrection(row: EvidenceRow): string | null {
+  const value = row.event?.correction_status ?? "";
+  return !value || value === "none" || value === "original" ? null : capitalize(value.replaceAll("_", " "));
+}
+
 export function evidenceWhoNote(row: EvidenceRow): string {
   if (evidenceKindOf(row) === "call" && evidenceDirection(row) === "inbound" && evidenceActor(row) === "Actor unknown") {
     return "The provider recorded an inbound action but named no person. It is not credited to the contact owner.";
@@ -239,6 +257,7 @@ export function evidenceWhoNote(row: EvidenceRow): string {
   if (evidenceGhlRelation(row) === "automation") return "Automation is never credited to an employee.";
   if (row.source === "github") return "The GitHub account is mapped to this person. The event is attributed to that account, not to a task completion.";
   if (row.source === "worktivity") return "Observed device activity. A frame does not establish what the person was thinking, completing, or intending.";
+  if (row.source !== "ghl") return "The record is linked to this person. It is not proof that any task was completed.";
   return "The actor is who the provider says performed it. Ownership is context, never proof of an action.";
 }
 
@@ -297,6 +316,8 @@ function occurrenceMs(row: EvidenceRow) {
   return Number.isFinite(value) ? value : 0;
 }
 
+/** One day in the order the record reads: newest first, with repeated calls
+ * from the same hour and direction kept together. */
 export function groupEvidenceEntries(date: string, rows: EvidenceRow[]): EvidenceEntry[] {
   const groups = new Map<string, { hour: number; direction: EvidenceDirection; rows: EvidenceRow[] }>();
   const entries: EvidenceEntry[] = [];
@@ -314,10 +335,11 @@ export function groupEvidenceEntries(date: string, rows: EvidenceRow[]): Evidenc
     groups.set(key, group);
   }
   for (const [key, group] of groups) {
-    const sortMs = Math.min(...group.rows.map(occurrenceMs));
+    group.rows.sort((left, right) => occurrenceMs(right) - occurrenceMs(left));
+    const sortMs = occurrenceMs(group.rows[0]!);
     entries.push({ type: "group", key, hour: group.hour, direction: group.direction, rows: group.rows, sortMs });
   }
-  return entries.sort((left, right) => left.sortMs - right.sortMs);
+  return entries.sort((left, right) => right.sortMs - left.sortMs);
 }
 
 export function coverageLevel(count: number): 0 | 1 | 2 | 3 | 4 {
@@ -333,7 +355,7 @@ export function buildDateRange(from: string, to: string): string[] {
   const dates: string[] = [];
   const cursor = new Date(`${from}T12:00:00Z`);
   const end = new Date(`${to}T12:00:00Z`);
-  for (let guard = 0; guard < 92 && cursor <= end; guard += 1) {
+  for (let guard = 0; guard < COVERAGE_DAY_LIMIT && cursor <= end; guard += 1) {
     dates.push(cursor.toISOString().slice(0, 10));
     cursor.setUTCDate(cursor.getUTCDate() + 1);
   }
@@ -357,7 +379,7 @@ export function buildCoverageRows(
     return {
       key: entry.personId ?? "uncredited",
       personId: entry.personId,
-      name: entry.personId ? names.get(entry.personId) ?? "Unmapped person" : "Not employee work",
+      name: entry.personId ? names.get(entry.personId) ?? "Unmapped person" : "Not attributed",
       note: entry.personId ? "Person" : "Unknown, assigned, automation",
       days,
       total: values.reduce((sum, value) => sum + value.count, 0),
@@ -373,4 +395,175 @@ export function buildCoverageRows(
 
 export function coverageCell(row: CoverageRow, date: string) {
   return row.days.get(date) ?? { count: 0, emails: 0 };
+}
+
+/* Sources and filters ------------------------------------------------------ */
+
+export const EVIDENCE_SOURCES = [
+  { value: "worktivity", label: "Worktivity" },
+  { value: "github", label: "GitHub" },
+  { value: "ghl", label: "GoHighLevel" },
+  { value: "loom", label: "Loom" },
+  { value: "nifty", label: "Legacy import" },
+] as const;
+
+export function evidenceSourceLabel(source: string): string {
+  const known = EVIDENCE_SOURCES.find((option) => option.value === source)?.label;
+  if (known) return known;
+  const text = source.replaceAll("_", " ").replaceAll("-", " ").trim();
+  return text ? capitalize(text) : "Unknown source";
+}
+
+export type EvidenceKindFilter = "all" | EvidenceKindBucket;
+export type EvidenceCounts = Record<EvidenceKindFilter, number>;
+
+export const EVIDENCE_KIND_OPTIONS: Array<{ value: EvidenceKindFilter; label: string }> = [
+  { value: "all", label: "All" },
+  { value: "calls", label: "Calls" },
+  { value: "emails", label: "Emails" },
+  { value: "texts", label: "Texts" },
+  { value: "work", label: "Work" },
+  { value: "context", label: "Context" },
+];
+
+export type EvidenceFilters = {
+  /** Empty for everyone, or "unattributed" for records no employee is credited with. */
+  personId: string;
+  source: string;
+  from: string;
+  to: string;
+  search: string;
+  kind: EvidenceKindFilter;
+  disputed: boolean;
+};
+
+export const UNATTRIBUTED = "unattributed";
+
+/** Counts for the whole filtered range. Only when a server sends no summary do
+ * they fall back to the loaded rows. */
+export function evidenceCounts(summary: EvidenceSummary | undefined, rows: EvidenceRow[]): EvidenceCounts {
+  const counts: EvidenceCounts = { all: 0, calls: 0, emails: 0, texts: 0, work: 0, context: 0 };
+  const add = (kind: EvidenceKind, count: number) => { counts.all += count; counts[evidenceKindBucket(kind)] += count; };
+  if (summary?.kinds?.length) for (const entry of summary.kinds) add(entry.kind, entry.count);
+  else for (const row of rows) add(evidenceKindOf(row), 1);
+  return counts;
+}
+
+export function evidenceMatchesKind(row: EvidenceRow, kind: EvidenceKindFilter): boolean {
+  return kind === "all" || evidenceKindBucket(evidenceKindOf(row)) === kind;
+}
+
+/** What a record did, in one quiet line: direction, outcome and length for a
+ * call, and who a contextual record belongs to. */
+export function evidenceSubtitle(row: EvidenceRow): string {
+  const kind = evidenceKindOf(row);
+  const status = evidenceStatus(row);
+  if (kind === "call") {
+    const direction = evidenceDirection(row);
+    return [direction ? capitalize(direction) : null, status.label, evidenceDuration(row)].filter(Boolean).join(" · ");
+  }
+  return status.label;
+}
+
+/** Work OS files provider links as plain addresses. Anything else, or a link
+ * that carries a sign-in, is not offered. */
+export function evidenceLink(value: string | null | undefined): string | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return (url.protocol === "http:" || url.protocol === "https:") && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+export type ScreenshotState = "none" | "deleted" | "own" | "reviewable" | "restricted";
+
+/** Which screenshot rule a record falls under. The server decides again on
+ * every request; this only keeps the page from offering what it would refuse. */
+export function screenshotState(row: EvidenceRow, viewerPersonId: string): ScreenshotState {
+  const shot = evidenceScreenshot(row);
+  if (!shot?.id) return "none";
+  if (shot.deleted_at) return "deleted";
+  if (row.person?.id && viewerPersonId && String(row.person.id) === String(viewerPersonId)) return "own";
+  const metadata = row.event?.metadata as Record<string, unknown> | undefined;
+  return row.event?.correction_status === "disputed" || metadata?.needsReview === true ? "reviewable" : "restricted";
+}
+
+/** Provider accounts that belong to machines. They are never offered a person:
+ * mapping one would credit automated work to a teammate. */
+export function isAutomationLogin(login: string | null | undefined): boolean {
+  return !!login && (/\[bot\]$/i.test(login) || /^(dependabot|coderabbitai|github-actions|renovate)$/i.test(login));
+}
+
+/* Folders ------------------------------------------------------------------ */
+
+export type EvidenceFolder = {
+  key: string;
+  /** Null is the shared folder for records no employee is credited with. */
+  personId: string | null;
+  name: string;
+  role: string | null;
+  /** Null when the server cannot count this folder for the current filters. */
+  count: number | null;
+  sources: string[];
+  /** Position among the paper colours, fixed by the directory so a folder keeps
+   * its colour whatever is filtered. */
+  paper: number;
+};
+
+export type EvidencePerson = { id: string; name: string; role: string | null };
+
+/** One folder per person with matching records, filed by name, and the
+ * uncredited records last. Counts always cover the whole range. */
+export function buildEvidenceFolders(summary: EvidenceSummary | undefined, people: EvidencePerson[], kind: EvidenceKindFilter): EvidenceFolder[] {
+  const directory = [...people].sort((left, right) => left.name.localeCompare(right.name));
+  const position = new Map(directory.map((person, index) => [person.id, index]));
+  const counted: Array<{ personId: string | null; count: number | null; sources: string[] }> = summary?.folders
+    ? summary.folders.map((folder) => {
+        const sources = new Map<string, number>();
+        for (const entry of folder.counts) {
+          if (kind !== "all" && evidenceKindBucket(entry.kind) !== kind) continue;
+          sources.set(entry.source, (sources.get(entry.source) ?? 0) + entry.count);
+        }
+        const mix = [...sources].sort((left, right) => right[1] - left[1]);
+        return { personId: folder.personId, count: mix.reduce((sum, [, count]) => sum + count, 0), sources: mix.map(([source]) => source) };
+      })
+    // An older server only totals each person across every kind.
+    : (summary?.coverage?.people ?? []).map((entry) => ({
+        personId: entry.personId,
+        count: kind === "all" ? entry.days.reduce((sum, day) => sum + day.count, 0) : null,
+        sources: [],
+      }));
+  return counted.filter((entry) => entry.count !== 0).map((entry) => {
+    const person = entry.personId ? directory[position.get(entry.personId) ?? -1] : undefined;
+    return {
+      key: entry.personId ?? UNATTRIBUTED,
+      personId: entry.personId,
+      name: entry.personId ? person?.name ?? "Unmapped person" : "Not attributed",
+      role: entry.personId ? person?.role ?? null : "Automation, shared accounts and unknown actors",
+      count: entry.count,
+      sources: entry.sources,
+      paper: entry.personId ? (position.get(entry.personId) ?? 0) % 6 : -1,
+    };
+  }).sort((left, right) => {
+    if (left.personId === null) return 1;
+    if (right.personId === null) return -1;
+    return left.name.localeCompare(right.name) || left.key.localeCompare(right.key);
+  });
+}
+
+/* Dates -------------------------------------------------------------------- */
+
+export const COVERAGE_DAY_LIMIT = 92;
+
+/** Whole days between two ISO dates, counting both. */
+export function daySpan(from: string, to: string): number {
+  return Math.max(1, Math.round((Date.parse(`${to}T12:00:00Z`) - Date.parse(`${from}T12:00:00Z`)) / 86_400_000) + 1);
+}
+
+export function evidenceRangeLabel(from: string, to: string, today: string): string {
+  const year = (value: string) => value.slice(0, 4);
+  const short = (value: string) => `${evidenceShortDate(value)}${year(value) === year(today) ? "" : `, ${year(value)}`}`;
+  return from === to ? short(from) : `${year(from) === year(to) ? evidenceShortDate(from) : short(from)} – ${short(to)}`;
 }

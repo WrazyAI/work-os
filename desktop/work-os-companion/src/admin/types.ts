@@ -341,6 +341,11 @@ export interface EvidenceCoverage {
   people: EvidenceCoveragePerson[];
 }
 
+export interface EvidenceFolderCounts {
+  personId: string | null;
+  counts: Array<{ source: string; kind: EvidenceKind; count: number }>;
+}
+
 export interface EvidenceSummary {
   sources: Array<{ source: string; count: number }>;
   days: Array<{ date: string; count: number }>;
@@ -350,6 +355,9 @@ export interface EvidenceSummary {
   /** The summary read hit its server bound; counts are disclosed as capped. */
   capped?: boolean;
   coverage?: EvidenceCoverage;
+  /** Per-person counts for the folder view. Absent from servers that predate
+   * it; the folders then say less instead of counting the loaded page. */
+  folders?: EvidenceFolderCounts[];
 }
 
 export interface EvidenceResponse {

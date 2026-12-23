@@ -76,3 +76,21 @@ test("handles an empty record without inventing a coverage row", () => {
     coverage: { people: [] },
   });
 });
+
+test("counts each person's folder by source and kind, with uncredited rows on their own", () => {
+  const summary = summarizeEvidence(rows, false, true);
+  const byPerson = new Map((summary.folders ?? []).map((folder) => [folder.personId, folder.counts]));
+  assert.deepEqual(byPerson.get("p-1"), [
+    { source: "ghl", kind: "call", count: 2 },
+    { source: "ghl", kind: "email", count: 1 },
+  ]);
+  assert.deepEqual(byPerson.get("p-2"), [
+    { source: "github", kind: "github", count: 1 },
+    { source: "worktivity", kind: "worktivity", count: 1 },
+  ]);
+  // Automation, unknown actors and assigned-only context never join a person.
+  assert.equal(byPerson.get(null)?.reduce((sum, entry) => sum + entry.count, 0), 3);
+  const total = [...byPerson.values()].flat().reduce((sum, entry) => sum + entry.count, 0);
+  assert.equal(total, summary.sources.reduce((sum, entry) => sum + entry.count, 0));
+  assert.equal(summarizeEvidence(rows).folders, undefined);
+});
