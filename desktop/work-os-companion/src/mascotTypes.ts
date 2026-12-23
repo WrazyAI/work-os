@@ -26,6 +26,8 @@ export interface MascotRendererProps {
   moment?: MascotMoment | null;
   /** A head mark whose face may move: the turn being thought about or spoken. */
   live?: boolean;
+  /** The seasonal beanie and scarf. Employee Otto only. */
+  winter?: boolean;
 }
 
 export type MascotRenderer = ComponentType<MascotRendererProps>;
