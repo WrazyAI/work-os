@@ -274,8 +274,9 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskSort ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
             initialTaskId={focus.taskId}
             initialPersonId={focus.personId}
-            initialFilter={focus.taskView}
-            initialSort={focus.taskSort === "overdue" ? { key: "status", direction: "asc" } : null}
+            // The overview's overdue figure and the Overdue view read one
+            // server rule, so the link lands on exactly the tasks it counted.
+            initialFilter={focus.taskSort === "overdue" ? "overdue" : focus.taskView}
             initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
             initialRecapView={focus.taskRecordView === "recaps"}
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}

@@ -89,38 +89,20 @@ describe("administration page headers", () => {
     expect(controls).not.toContain(`>${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}<`);
   });
 
-  it("keeps the task record's Add task in the card title row and its views, search, and filters on one compact controls row", () => {
+  it("keeps the docket's views, search, filters and sort in one toolbar, with Add task beside the layout switch", () => {
     const markup = renderPage(createElement(TasksPage, {}));
-    const card = cardOf(markup, "Organization tasks");
-    const title = titleRow(card);
-    // The title row keeps the name and its summary; its one control is the
-    // primary Add task action trailing them at the row's right edge.
-    expect(title).toContain("Organization tasks");
-    expect(title).toContain("43 open · 5 overdue · 17 completed in the last 7 days");
-    expect(title).toContain('class="admin-task-add"');
-    expect(title).toContain("admin-button primary");
-    expect((title.match(/<button\b/g) ?? []).length).toBe(1);
-    expect(title.indexOf("43 open")).toBeLessThan(title.indexOf("Add task"));
-    expect(title).not.toContain("<input");
-    expect(title).not.toContain("<select");
-    expect(title).not.toContain('role="group"');
-    // The controls row keeps views, search, and both filters, with the action
-    // no longer riding the trailing edge of the filters.
-    const controls = controlsBand(card);
-    expect(controls).not.toContain("Add task");
-    const rows = controls.split(/class="admin-controls(?=[" ])/).slice(1);
-    expect(rows).toHaveLength(1);
-    const row = rows[0]!;
-    const positions = ['aria-label="Task filter"', 'aria-label="Search tasks"', 'aria-label="Filter by person"', 'aria-label="Filter by project"']
-      .map((needle) => row.indexOf(needle));
+    const toolbar = markup.slice(markup.indexOf('class="dk-toolbar"'), markup.indexOf('class="dk-result"'));
+    const positions = ['aria-label="Task views"', 'aria-label="Search tasks"', 'aria-label="Filter by person: All people"', 'aria-label="Filter by project: All projects"', 'aria-label="Sort tasks: Newest first"']
+      .map((needle) => toolbar.indexOf(needle));
     for (const position of positions) expect(position).toBeGreaterThan(-1);
     expect(positions).toEqual([...positions].sort((left, right) => left - right));
-    expect(row).not.toContain('class="admin-controls-group is-end"');
-    // The title-slot button restores the admin button contract that the
-    // shared .card-title reset strips, and keeps its 40px narrow target.
-    const adminStyles = readText(resolve(root, "src/admin/admin.css"));
-    expect(adminStyles).toMatch(/\.admin-card-title \.admin-task-add > \.admin-button\.primary \{[\s\S]{0,160}?background: var\(--ink\)/);
-    expect(adminStyles).toMatch(/\.admin-task-record-card \.admin-task-add > \.admin-button \{\s*min-height: 40px;\s*\}/);
+    expect(toolbar).not.toContain("Add task");
+    const tools = markup.slice(markup.indexOf('class="dk-tools"'), markup.indexOf('class="dk-hero"'));
+    expect(tools.indexOf('aria-label="Layout"')).toBeGreaterThan(-1);
+    expect(tools.indexOf('aria-label="Layout"')).toBeLessThan(tools.indexOf("Add task"));
+    // One summary: the calendar replaces it rather than joining it.
+    expect(markup.match(/class="dk-hero"/g)).toHaveLength(1);
+    expect(markup).not.toContain('class="dk-week"');
   });
 
   it("keeps the roster's search, role, and attendance filters grouped under the title", () => {
@@ -169,7 +151,7 @@ describe("administration page headers", () => {
   });
 
   it("keeps the card pages' controls out of the title action slot and the evidence controls in their own bar", () => {
-    for (const page of ["ReviewPage", "TasksPage", "PeoplePage"]) {
+    for (const page of ["ReviewPage", "PeoplePage"]) {
       const source = readText(resolve(root, `src/admin/${page}.tsx`));
       expect(source, page).toContain("controls={");
       expect(source, page).toMatch(/<AdminControls[\s>]/);

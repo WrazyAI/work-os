@@ -84,9 +84,7 @@ it("starts the Tasks & Recaps recaps ledger filtered to the focused person", asy
     </QueryClientProvider>,
   );
   try {
-    const select = await waitFor(() => host.querySelector<HTMLSelectElement>('select[aria-label="Filter recaps by person"]'));
-    expect(select.value).toBe("p-1");
-    expect(select.selectedOptions[0]?.textContent).toBe("Amara Okafor");
+    await waitFor(() => host.querySelector('button[aria-label="Filter recaps by person: Amara Okafor"]'));
     await waitFor(() => vi.mocked(apiRequest).mock.calls.find(([url]) => String(url).includes("personId=p-1")));
     expect(vi.mocked(apiRequest).mock.calls.some(([url]) => String(url).includes("/admin/activity-intervals") && String(url).includes("personId=p-1"))).toBe(true);
   } finally {

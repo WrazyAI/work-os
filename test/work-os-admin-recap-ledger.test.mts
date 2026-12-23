@@ -106,6 +106,16 @@ test("admin recaps group newest day first and newest window first inside a day",
   assert.deepEqual(groups[1]!.items.map((row) => row.id), ["prior"]);
 });
 
+test("one recorded day stays one group when people finish it in different timezones", () => {
+  // 02:30Z on the 18th is still the 17th in New York; 01:00Z is already the 18th in London.
+  const newYork = recap({ id: "ny", localDate: "2026-12-17", timezone: "America/New_York", windowStart: "2026-12-18T01:30:00.000Z", windowEnd: "2026-12-18T02:30:00.000Z" });
+  const london = recap({ id: "ldn", localDate: "2026-12-18", windowStart: "2026-12-18T00:00:00.000Z", windowEnd: "2026-12-18T01:00:00.000Z" });
+  const earlier = recap({ id: "early", localDate: "2026-12-17", windowStart: "2026-12-17T13:30:00.000Z", windowEnd: "2026-12-17T14:30:00.000Z" });
+  const groups = groupAdminRecaps([newYork, london, earlier]);
+  assert.deepEqual(groups.map((group) => group.date), ["2026-12-18", "2026-12-17"]);
+  assert.deepEqual(groups[1]!.items.map((row) => row.id), ["ny", "early"]);
+});
+
 test("admin recap day labels use calendar dates without timezone drift", () => {
   assert.equal(adminRecapDayLabel("2026-12-17", "2026-12-17"), "Today · Thursday, December 17");
   assert.equal(adminRecapDayLabel("2026-12-16", "2026-12-17"), "Yesterday · Wednesday, December 16");

@@ -1,7 +1,4 @@
 import { createElement, type ComponentType } from "react";
-import { readFileSync } from "node:fs";
-import { dirname, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { describe, expect, it } from "vitest";
@@ -9,13 +6,14 @@ import { taskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { seedAdminFixtures, seedAdminTaskPage } from "./adminFixtures";
 import { adminKeys, isoDaysAgo, shortDate, todayIso, type AdminTaskRow } from "./data";
+import { TaskDrawer } from "./TaskDrawer";
+import { taskRoster } from "./TaskPeople";
 import TasksPage, { AdminTaskMenuItems, adminTaskEditPatch, adminTaskStatusRecord } from "./TasksPage";
 
 const noop = () => undefined;
 const TODAY = todayIso();
 const ADMIN = { role: "admin" as const, personId: "p-1" };
 const EMPTY_FORM = { name: "", description: "", dueDate: "", priority: "", assignee: "" };
-const tasksPageSource = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), "TasksPage.tsx"), "utf8");
 
 type TasksPageProps = {
   initialTaskId?: string;
@@ -90,6 +88,20 @@ function seedSingleRow(client: QueryClient, row: AdminTaskRow) {
   client.setQueryData(adminKeys.taskDetails(String(row.id)), { task: row, subtasks: [] });
 }
 
+/** The drawer with its assignee set open for change, over a roster in which
+ *  p-6 (Farid Haddad) is deactivated. */
+function assigningDrawer(task: AdminTaskRow) {
+  const client = new QueryClient();
+  seedAdminFixtures(client, "dense");
+  const roster = taskRoster(client.getQueryData<{ people: Array<Record<string, unknown>> }>(adminKeys.people())!.people);
+  const markup = renderToStaticMarkup(createElement(TaskDrawer, {
+    detail: { task, subtasks: [], assignee_ghl: [] }, loading: false, refreshing: false, error: null, roster, today: TODAY, busy: false, actionError: null,
+    assigning: true, assigneeDraft: null, onAssigning: noop, onToggleAssignee: noop, onAssign: noop, onRetry: noop, onClose: noop, onOpenTask: noop,
+    onStatus: noop, onComplete: noop, onEdit: noop, onRemove: noop, loadEvidence: async () => new Blob(), onDownload: noop,
+  }));
+  return markup.slice(markup.search(/Assignees?<\/h3>/));
+}
+
 /** The rendered buttons whose visible text names one of the manual statuses,
  *  with the note that follows it in a menu item. */
 function statusButtons(markup: string) {
@@ -102,27 +114,21 @@ function statusButtons(markup: string) {
 }
 
 describe("administration task row actions", () => {
-  it("puts an actions trigger beside the completion control on every row", () => {
+  it("puts a completion control and an actions trigger on every row", () => {
     const markup = renderWith("dense");
     expect((markup.match(/aria-label="Actions for /g) ?? []).length).toBe(10);
     const at = markup.indexOf('aria-label="Actions for Retry handling for failed billing webhooks"');
     expect(at).toBeGreaterThan(-1);
     const row = markup.slice(markup.lastIndexOf("<tr", at), markup.indexOf("</tr>", at) + "</tr>".length);
-    // One trailing cell carries both controls, so the row keeps its height.
-    expect(row).toContain(">Complete<");
+    // Completion leads the row and says which task it acts on; the menu trails it.
+    expect(row).toMatch(/aria-label="Mark Retry handling for failed billing webhooks complete"[\s\S]*aria-label="Actions for /);
     expect(row.match(/<td[^>]*class="admin-row-actions"/g) ?? []).toHaveLength(1);
-    expect(row).toMatch(/admin-row-actions-inner[\s\S]*Complete[\s\S]*aria-label="Actions for /);
   });
 
   it("keeps a row without a capability payload free of a dead trigger", () => {
     const markup = renderWith("sparse");
     expect(markup).toContain("Design review for the admin surface");
     expect(markup).not.toContain("Actions for ");
-  });
-
-  it("opens the detail drawer for Assign instead of the edit drawer", () => {
-    expect(tasksPageSource).toContain("onAssign={() => setSelectedId(id)}");
-    expect(tasksPageSource).not.toContain("onAssign={() => openEdit(task)}");
   });
 });
 
@@ -165,19 +171,15 @@ describe("administration task drawer actions", () => {
   });
 
   it("excludes deactivated people from the assignment options", () => {
-    const markup = renderWith("dense", { initialTaskId: "t-1" });
-    const at = markup.indexOf("Assignee</h3>");
-    expect(at).toBeGreaterThan(-1);
-    const section = markup.slice(at);
+    const section = assigningDrawer(multiAssigneeRow());
     expect(section).toContain("Amara Okafor");
-    // p-6 (Farid Haddad) is deactivated in the roster fixture.
     expect(section).not.toContain("Farid Haddad");
     expect(section).toContain("Deactivated people are not available for new assignments.");
   });
 
   it("lets an administrator remove an unavailable existing assignee", () => {
     const task = adminRow({ id: "t-unavailable", assignee_person_ids: ["p-6"] });
-    const markup = renderWith("dense", { initialTaskId: "t-unavailable" }, (client) => seedSingleRow(client, task));
+    const markup = assigningDrawer(task);
     const label = markup.match(/<label class="admin-check">[^]*?Farid Haddad \(unavailable\)<\/label>/)?.[0] ?? "";
     expect(label).toContain('type="checkbox"');
     expect(label).toContain("checked");
@@ -205,11 +207,9 @@ describe("administration task drawer actions", () => {
     expect(item).toContain("Overdue");
   });
 
-  it("manages a multi-assignee task as one checkbox set", () => {    const task = multiAssigneeRow();
-    const markup = renderWith("dense", { initialTaskId: "t-pair" }, (client) => seedSingleRow(client, task));
-    const at = markup.indexOf("Assignee</h3>");
-    expect(at).toBeGreaterThan(-1);
-    const section = markup.slice(at);
+  it("manages a multi-assignee task as one checkbox set", () => {
+    const task = multiAssigneeRow();
+    const section = assigningDrawer(task);
     const boxes = [...section.matchAll(/<label class="admin-check">([\s\S]*?)<\/label>/g)]
       .map((match) => ({
         tag: match[0],
@@ -220,7 +220,7 @@ describe("administration task drawer actions", () => {
     expect(boxes.filter((entry) => /<input[^>]*checked/.test(entry.tag)).map((entry) => entry.text)).toEqual(["Amara Okafor", "Ben Sato"]);
     // The set is managed as checkboxes, never through a single select.
     expect(section).not.toContain("<select");
-    expect(section).toContain("Assign");
+    expect(section).toContain("Save assignees");
   });
 });
 
