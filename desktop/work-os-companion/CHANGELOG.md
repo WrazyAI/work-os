@@ -25,7 +25,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- More side panels and dialogs now stay clear of the title bar and window edges, so their close buttons are easy to reach.
+- Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
 
 ## 0.5.75 — 2026-12-23
 
