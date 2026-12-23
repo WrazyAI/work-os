@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollUsageView } from "@wrazy/work-os-shared/payroll/usage";
 import type { PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
+import { AdminButton } from "../ui";
 
 export function PayrollUseControl({ record, onAttest, busy }: {
   record: PayrollReview;
@@ -10,28 +11,36 @@ export function PayrollUseControl({ record, onAttest, busy }: {
 }) {
   const usage = record.usage;
   const [asking, setAsking] = useState<PayrollUsageStatus | null>(null);
+  const question = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement | null>(null);
   const view = payrollUsageView(record);
-  return <section className="payroll-use" aria-label="Payroll use">
-    <div className="payroll-use-summary">
-      <span className="payroll-label">Payroll use</span>
-      <span className="payroll-use-status" data-tone={view.tone}>{view.label}</span>
-      <span className="payroll-use-note">
-        {!usage ? "Confirm whether this report was used to pay."
-          : view.stale ? `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)} for an earlier version of this report. The report was re-analyzed, so confirm it again.`
-            : `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)}`}
-      </span>
-      {usage?.note ? <span className="payroll-use-note">Note: {usage.note}</span> : null}
+  useEffect(() => { if (asking) question.current?.focus(); }, [asking]);
+  const ask = (status: PayrollUsageStatus) => (event: { currentTarget: HTMLButtonElement }) => {
+    opener.current = event.currentTarget;
+    setAsking(status);
+  };
+  const close = () => { setAsking(null); opener.current?.focus(); };
+  return <section className="pr-use" aria-label="Payroll use">
+    <h3>Payroll use</h3>
+    <p className="pr-use-status" data-tone={view.tone}>{view.label}</p>
+    <p>
+      {!usage ? "Confirm whether this report was used to pay."
+        : view.stale ? `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)} for an earlier version of this report. The report was re-analyzed, so confirm it again.`
+          : `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)}`}
+    </p>
+    {usage?.note ? <p>Note: {usage.note}</p> : null}
+    <div className="pr-use-actions" role="group" aria-label="Payroll use confirmation">
+      <button type="button" aria-pressed={view.status === "used"} disabled={busy} onClick={ask("used")}>Used for payroll</button>
+      <button type="button" aria-pressed={view.status === "not_used"} disabled={busy} onClick={ask("not_used")}>Not used</button>
     </div>
-    <div className="payroll-use-actions" role="group" aria-label="Payroll use confirmation">
-      <button type="button" aria-pressed={view.status === "used"} disabled={busy} onClick={() => setAsking("used")}>Used for payroll</button>
-      <button type="button" aria-pressed={view.status === "not_used"} disabled={busy} onClick={() => setAsking("not_used")}>Not used</button>
-    </div>
-    {asking ? <div className="payroll-use-confirm" role="dialog" aria-label={asking === "used" ? "Confirm payroll use" : "Confirm not used for payroll"}>
-      <p><strong>{asking === "used" ? "Mark this report as used for payroll?" : "Mark this report as not used for payroll?"}</strong></p>
-      <p className="admin-quiet">This records your confirmation and does not change payable hours, findings, or an approval receipt.</p>
-      <div className="payroll-use-confirm-actions">
-        <button type="button" className="admin-button primary" disabled={busy} onClick={() => { onAttest(asking); setAsking(null); }}>{busy ? "Saving…" : asking === "used" ? "Confirm used" : "Confirm not used"}</button>
-        <button type="button" className="admin-button" disabled={busy} onClick={() => setAsking(null)}>Cancel</button>
+    {asking ? <div className="pr-use-confirm" ref={question} tabIndex={-1} role="group"
+      aria-label={asking === "used" ? "Confirm payroll use" : "Confirm not used for payroll"}
+      onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); close(); } }}>
+      <p><b>{asking === "used" ? "Mark this report as used for payroll?" : "Mark this report as not used for payroll?"}</b></p>
+      <p>This records your confirmation and does not change payable hours, findings, or an approval receipt.</p>
+      <div>
+        <AdminButton variant="primary" disabled={busy} onClick={() => { onAttest(asking); close(); }}>{asking === "used" ? "Confirm used" : "Confirm not used"}</AdminButton>
+        <AdminButton disabled={busy} onClick={close}>Cancel</AdminButton>
       </div>
     </div> : null}
   </section>;

@@ -68,7 +68,6 @@ describe("detached panels", () => {
 
   it.each([
     ["admin/insights-preview.css", ".insight-record"],
-    ["admin/payroll/ledger.css", ".pl-dialog"],
     ["styles/eod-guided.css", ".eod-evidence-drawer"],
     ["styles/eod-letter.css", ".paper-eod .eod-evidence-drawer"],
   ])("floats the native side panel in %s off every edge", (file, selector) => {
@@ -108,7 +107,7 @@ describe("detached panels", () => {
     ["task-finder.css", ".task-finder-dialog", ".task-finder-panel"],
     ["theme-prompt.css", ".theme-prompt-backdrop", ".theme-prompt"],
     ["admin/admin.css", ".admin-shot-modal", ".admin-shot-dialog"],
-    ["admin/payroll/payroll.css", ".payroll-frame-fullscreen", ".payroll-frame-fullscreen img"],
+    ["admin/payroll/payroll.css", ".pr-frame-fullscreen", ".pr-frame-fullscreen img"],
     ["insight-press.css", ".press-insights.ip-modal-layer", ".press-insights .ip-modal"],
     ["admin/dispatch.css", ".dispatch-layer", ".dispatch-layer .ip-modal"],
     ["styles/evidence-postmark.css", ".paper-evidence-layer", ".evidence-folio"],

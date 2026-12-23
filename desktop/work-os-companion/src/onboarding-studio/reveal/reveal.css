@@ -1,0 +1,42 @@
+/* The redesign reveal. Everything on the table is Assembly 2.0's; this is the
+   old page on top of it, the choice underneath, and the check. */
+.rv-poster { position: absolute; z-index: 10; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: none; transform-origin: 0 100%; }
+/* Until the picture arrives, the colour it is mostly made of. */
+.rv-poster:not([data-drawn]) { background: #edefe9; } :root[data-theme="dark"] .rv-poster:not([data-drawn]) { background: #232426; }
+.rv-poster[data-fading] { opacity: 0; transition: opacity 320ms linear; pointer-events: none; }
+.a2[data-dragging="page"] .a2-otto { pointer-events: none; }
+
+.a2-start.rv-choice h1 { max-width: 7.2ch; }
+.rv-choice h1 em { display: block; }
+.rv-go { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 6px; }
+.rv-go .b-quiet { min-height: 50px; padding: 0 22px; border-width: 1.5px; font-size: 16px; }
+.a2[data-level="0"] .rv-go .b-quiet { border-color: #f6f4ec; color: #f6f4ec; }
+@media (hover: hover) { .a2[data-level="0"] .rv-go .b-quiet:hover:not(:disabled) { background: #f6f4ec24; border-color: #f6f4ec; } }
+
+/* Said as each part lands, where the headline was. */
+.rv-say { position: absolute; z-index: 8; top: clamp(36px, 7cqh, 76px); left: max(40px, 5cqw); max-width: 6ch; font-size: clamp(42px, min(10.6cqw, 11.8cqh), 132px); font-weight: 800; line-height: 0.9; letter-spacing: -0.075em; pointer-events: none; animation: rv-say 260ms cubic-bezier(0.2, 1.5, 0.4, 1) backwards; }
+@keyframes rv-say { from { transform: translateY(0.3em) scale(0.92); opacity: 0; } }
+
+/* The check */
+.a2[data-returning][data-step="ready"]:not([data-ending]) .a2-part { pointer-events: auto; cursor: grab; }
+/* These pages have no list of parts above them. */
+.a2[data-returning] .a2-body { padding-top: clamp(28px, 6.5cqh, 64px); }
+.a2-page[data-part="review"] h1 { max-width: 9ch; font-size: clamp(34px, 10.4cqi, 54px); }
+.rv-rows { margin: 26px 0 0; padding: 0; border-top: 1.5px solid var(--ink); list-style: none; }
+.rv-rows li { border-bottom: 1px solid var(--rule); }
+.rv-rows button { display: grid; grid-template-columns: 92px minmax(0, 1fr) auto; gap: 3px 12px; align-items: baseline; width: 100%; min-height: clamp(68px, 10.5cqh, 100px); padding: 14px 0; align-content: center; border: 0; background: none; color: inherit; text-align: left; }
+.rv-rows button > span { grid-row: span 2; display: grid; justify-items: start; gap: 6px; color: var(--ink-2); font-size: 14px; }
+.rv-rows em { padding: 2px 7px; border-radius: 6px; background: var(--lime); color: #191b16; font-size: 12px; font-style: normal; font-weight: 660; letter-spacing: -0.02em; }
+.rv-rows b { font-size: 17px; font-weight: 660; letter-spacing: -0.03em; line-height: 1.25; overflow-wrap: anywhere; }
+.rv-rows small { grid-column: 2; color: var(--ink-2); font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; }
+.rv-rows i { grid-column: 3; grid-row: 1; font-size: 14px; font-style: normal; font-weight: 620; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (hover: hover) { .rv-rows button:hover:not(:disabled) i { text-decoration-thickness: 2px; } }
+.rv-hours { margin-top: 18px; font-size: 15px; font-weight: 540; line-height: 1.4; } .rv-hours:empty { display: none; }
+.rv-agreed { font-size: 15px; font-weight: 540; line-height: 1.4; }
+
+/* By the window, not the page: a page is always narrower than that. */
+.a2[data-narrow][data-returning] {
+  .rv-say { top: 44px; left: 22px; font-size: 46px; }
+  .a2-body { padding-top: 20px; } .a2-page[data-part="review"] h1 { max-width: none; font-size: 32px; }
+  .rv-rows { margin-top: 18px; } .rv-rows button { grid-template-columns: 76px minmax(0, 1fr) auto; min-height: 60px; padding: 11px 0; }
+}
