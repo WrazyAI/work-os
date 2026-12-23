@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DesktopSession, OfflineAction } from "./types";
 
 const mockState = vi.hoisted(() => ({
@@ -35,6 +35,37 @@ it("refuses a scoped payroll request after the desktop workspace changes", async
   } finally {
     vi.unstubAllGlobals();
   }
+});
+
+describe("a response cut off after its headers", () => {
+  const cutOff = (status: number, reason: unknown) => new Response(new ReadableStream({ start: (controller) => controller.error(reason) }), { status });
+  const timedOut = () => new DOMException("signal timed out", "TimeoutError");
+  const answer = (response: () => Response) => vi.stubGlobal("fetch", vi.fn(async () => response()));
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("fails a read instead of returning an empty record", async () => {
+    answer(() => cutOff(200, timedOut()));
+    await expect(apiRequest("/api/work-os/me/eod/reports")).rejects.toMatchObject({ name: "ApiRequestError", status: null, retryable: true });
+  });
+
+  it("passes on the caller's own cancellation", async () => {
+    const caller = new AbortController();
+    caller.abort();
+    answer(() => cutOff(200, caller.signal.reason));
+    await expect(apiRequest("/api/work-os/me/eod/reports", { signal: caller.signal })).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("does not report an accepted write as unsent, which would queue it twice", async () => {
+    answer(() => cutOff(200, timedOut()));
+    await expect(apiRequest("/api/work-os/me/plan", { method: "POST", body: "{}" })).resolves.toEqual({});
+  });
+
+  it("keeps the server's status when an error body is cut off, and accepts a body that is not JSON", async () => {
+    answer(() => cutOff(500, timedOut()));
+    await expect(apiRequest("/api/work-os/me/day")).rejects.toMatchObject({ status: 500 });
+    answer(() => new Response("ok"));
+    await expect(apiRequest("/api/work-os/me/day")).resolves.toEqual({});
+  });
 });
 
 it("queues a native audit only for the chosen employee and period with the supplied retry key", async () => {
