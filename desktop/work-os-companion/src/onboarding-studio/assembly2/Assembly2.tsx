@@ -96,7 +96,7 @@ export default function Assembly2({ j }: { j: Journey }) {
   const playing = ending === "raise" || ending === "live";
   useEffect(() => {
     if (!playing) return;
-    const skip = (event: Event) => { if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.key === "Shift")) return; if ((event.target as Element | null)?.closest?.(".cap, .dev")) return; event.preventDefault(); finish.current(); };
+    const skip = (event: Event) => { if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.key === "Shift")) return; if ((event.target as Element | null)?.closest?.(".a2-chrome, .dev")) return; event.preventDefault(); finish.current(); };
     const id = setTimeout(() => { window.addEventListener("keydown", skip); window.addEventListener("pointerdown", skip); }, 260);
     return () => { clearTimeout(id); window.removeEventListener("keydown", skip); window.removeEventListener("pointerdown", skip); };
   }, [playing]);

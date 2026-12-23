@@ -11,6 +11,7 @@ import Edition from "./edition/Edition";
 import Arrival from "./arrival/Arrival";
 import Assembly from "./assembly/Assembly";
 import Assembly2 from "./assembly2/Assembly2";
+import TitleBar from "./assembly2/TitleBar";
 
 const CONCEPTS = {
   edition: { title: "First Edition", path: "first-edition", Component: Edition },
@@ -133,10 +134,11 @@ function Studio() {
     const id = setTimeout(() => setGone(true), root.dataset.motion === "reduced" ? 160 : 1500);
     return () => clearTimeout(id);
   }, [j.step]);
+  const prototype = <button type="button" ref={opener} className="cap-dev" aria-label="Prototype" aria-expanded={controls} onClick={() => setControls(!controls)}><SlidersHorizontal size={13} aria-hidden="true" /><span>Prototype</span></button>;
   return <div className="studio" data-concept={concept} data-step={j.step}>
-    <div className="cap" data-chrome><span>Work OS <ChevronDown size={13} aria-hidden="true" /></span><b>{j.step === "connect" ? "Connect" : j.step === "myday" ? "My Day" : "Set up Work OS"}</b>
-      <button type="button" ref={opener} className="cap-dev" aria-expanded={controls} onClick={() => setControls(!controls)}><SlidersHorizontal size={13} aria-hidden="true" />Prototype</button>
-      <span className="cap-win" aria-hidden="true"><Minus size={14} /><Square size={11} /><X size={15} /></span></div>
+    {concept === "assembly2" ? <TitleBar j={j}>{prototype}</TitleBar> : <div className="cap"><span>Work OS <ChevronDown size={13} aria-hidden="true" /></span><b>{j.step === "connect" ? "Connect" : j.step === "myday" ? "My Day" : "Set up Work OS"}</b>
+      {prototype}
+      <span className="cap-win" aria-hidden="true"><Minus size={14} /><Square size={11} /><X size={15} /></span></div>}
     <div className="studio-stage">
       {/* Assembly 2.0 builds its ending out of My Day, so it keeps the page itself. */}
       {concept !== "assembly2" && <MyDay j={j} />}

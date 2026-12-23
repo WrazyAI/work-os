@@ -70,6 +70,13 @@ saves nothing outside this browser.
   and head through the rig's pose variables (`--left-upper`, `--left-fore` and so
   on). `FEET`, `CROWN` and the landing in `finale` use its measurements, and
   `InHand` repeats its two arm joints. If the drawing changes, change those too.
+- The title bar is the app's own `AppMenuBar` with `window-chrome.css`, so it
+  follows the app. `TitleBar.tsx` gives it the labels `App.tsx` uses: only Quit
+  in the menu until My Day opens, then every place and the shift. Menu items do
+  nothing here except Toggle sidebar. Its few borrowed colours are repeated in
+  `assembly2.css`, and `titleBar.test.ts` fails if they stop matching the app.
+  `platform=macos` in the address shows the Mac version. The Prototype button is
+  not part of the bar. The first three directions keep their drawn bar.
 - `Rail` in `parts.tsx` is a drawn copy of `SidebarNav`. The real one becomes a
   bottom bar in small windows and takes the keyboard, so it can't be used on the
   board. Change both together.

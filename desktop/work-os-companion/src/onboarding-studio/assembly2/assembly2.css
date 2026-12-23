@@ -220,3 +220,15 @@
   }
 @container (max-width: 400px) { .a2-dials { grid-template-columns: 1fr; } .a2-kinds { grid-template-columns: 1fr 1fr; } }
 @media (pointer: coarse) { .a2-listens li button { min-width: 44px; min-height: 44px; } }
+
+/* The app's title bar. window-chrome.css draws it; the colours it borrows from
+   sidebar.css and theme.css are repeated here because those files would also
+   restyle the page. titleBar.test.ts keeps them the same. */
+:root { --sidebar-active: #d2fb65; --sidebar-active-ink: #191b16; --sidebar-on: #44904b; }
+:root[data-theme="dark"] { --sidebar-on: #6fc477; --wc-bar: #232422; --wc-raised: #2c2d2b; --wc-ink: #f6f4ec; --wc-muted: #b6b5a9; --wc-hover: color-mix(in srgb, var(--wc-ink) 11%, transparent); --wc-shadow: 0 0 0 1px #fcfff11f, 0 18px 50px #00000080; }
+.studio[data-concept="assembly2"] { grid-template-rows: 40px minmax(0, 1fr); }
+.a2-chrome { position: relative; z-index: 60; }
+.studio[data-concept="assembly2"] > .dev { top: 40px; }
+/* Not part of the app's bar, so it sits in the space the bar leaves empty. */
+.a2-chrome > .cap-dev { position: absolute; z-index: 12001; top: 8px; left: 116px; margin: 0; } .a2-chrome[data-mac] > .cap-dev { left: 184px; }
+@media (max-width: 620px) { .a2-chrome > .cap-dev { width: 30px; padding: 0; justify-content: center; } .a2-chrome > .cap-dev span { display: none; } }
