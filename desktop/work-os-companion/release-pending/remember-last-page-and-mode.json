@@ -1,11 +1,12 @@
 {
   "id": "remember-last-page-and-mode",
   "type": "feature",
-  "summary": "Refreshing the app keeps the page on screen, reopening it starts on My Day or Overview in the last chosen mode, and a reminder opened from administration no longer changes that mode.",
-  "verification": "Ledger 6467d819-969d-457f-9229-c8d3356ec915. Companion typecheck and focused tests passed. Chromium run of the real app shell with simulated server replies: refresh in both modes, a reminder opened from administration, reopening after it, reopening after switching modes from the sidebar and the title-bar menu, a crashed page, and sign out. The full suites are left to the pull request's GitHub checks. Not run in an installed Windows or Mac build.",
+  "summary": "Refreshing the app keeps the page on screen, closing and reopening it starts on My Day or Overview in the last chosen mode unless something is unfinished, and a reminder opened from administration no longer changes that mode.",
+  "verification": "Ledger 6467d819-969d-457f-9229-c8d3356ec915. Companion typecheck and focused tests passed. Chromium run of the real app shell with simulated server replies: refresh in both modes, a reminder opened from administration, reopening after it, reopening after switching modes from the sidebar and the title-bar menu, closing the window with and without unfinished work, a crashed page, and sign out. The full suites are left to the pull request's GitHub checks. Not run in an installed Windows or Mac build.",
   "macosSpecific": false,
   "notes": [
     "Refreshing Work OS now keeps you on the page you were on, instead of sending you back to the first page.",
+    "Closing and reopening Work OS now starts on My Day or Overview, unless you left something unfinished.",
     "Work OS now opens in the mode you last chose, even after a reminder has taken you to your employee view."
   ]
 }

@@ -17,7 +17,11 @@ reopening starts on home instead of the last page.
   a reminder had moved the app to the other mode.
 - Quitting and reopening starts on that mode's home, My Day or Overview, in the
   last chosen mode.
-- Closing the window only hides it to the tray, so it comes back as it was.
+- Closing the window hides it to the tray and counts as closing the app: it
+  returns to home, in the last chosen mode, while out of sight. It keeps the
+  page when something is unfinished: an open panel or dialog, a changed field
+  that still holds its value, unsaved profile changes, work in progress, a
+  pending approval, or audio playing or recording. Minimizing changes nothing.
 - Only a deliberate switch (sidebar, title-bar menu, page header, Otto's view
   switch) changes the saved mode. Reminders and record links never do.
 - The page includes its tab: employee Tasks views, administration People

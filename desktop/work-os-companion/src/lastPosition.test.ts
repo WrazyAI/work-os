@@ -4,6 +4,7 @@ import { resolve } from "node:path";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   forgetLastPosition,
+  readChosenMode,
   readLastPosition,
   readWorkspaceMode,
   rememberAdminPage,
@@ -32,8 +33,9 @@ describe("workspace mode", () => {
   it("a reminder that opens an employee page never replaces a chosen admin mode", () => {
     rememberWorkspaceChoice("admin");
     rememberWorkspaceOnScreen("employee");
-    // A refresh stays on what was on screen.
+    // A refresh stays on what was on screen; closing returns to the choice.
     expect(readWorkspaceMode()).toBe("employee");
+    expect(readChosenMode()).toBe("admin");
     restartApp();
     expect(readWorkspaceMode()).toBe("admin");
   });

@@ -56,6 +56,15 @@ describe("Saved workspace mode", () => {
     expect(app.match(/requestProfileLeave\(\(\) => chooseWorkspaceMode\("admin"\)\)/g)).toHaveLength(2);
   });
 
+  it("closing the window returns home in the chosen mode unless something is unfinished", () => {
+    const rust = readFileSync(resolve(__dirname, "../src-tauri/src/lib.rs"), "utf8");
+    expect(rust).toMatch(/CloseRequested[\s\S]{0,600}emit_to\("main", "work-os:\/\/main-window-closed"/);
+    const home = app.slice(app.indexOf("returnHomeRef.current = () => {"), app.indexOf("listen(MAIN_WINDOW_CLOSED_EVENT"));
+    expect(home).toMatch(/if \(appWorking \|\| operationsAwaitAnswer \|\| profileDirty \|\| ottoAudioInUseRef\.current\(\) \|\| hasUnfinishedWork\(\)\) return;[\s\S]*navigateToView\("day"\)/);
+    expect(home).toContain('requestWorkspaceMode(readChosenMode() ?? (workSessionQuery.data?.role === "admin" ? "admin" : "employee"))');
+    expect(home).not.toContain("rememberWorkspaceChoice");
+  });
+
   it("signing out forgets the last page", () => {
     const logout = app.slice(app.indexOf("async function logout()"), app.indexOf("async function resetOnboarding()"));
     expect(logout).toContain("forgetLastPosition()");

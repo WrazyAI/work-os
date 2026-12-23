@@ -84,7 +84,8 @@ import { useSettingsNavigation } from "./settingsNavigation";
 import PageGuide from "./PageGuide";
 import GuideTour, { ADMIN_TOUR_PAGES } from "./GuideTour";
 import { usePageGuides } from "./usePageGuides";
-import { forgetLastPosition, readLastPosition, readWorkspaceMode, rememberAdminPage, rememberEmployeePage, rememberWorkspaceChoice, rememberWorkspaceOnScreen } from "./lastPosition";
+import { hasUnfinishedWork, MAIN_WINDOW_CLOSED_EVENT, trackEdits } from "./closeToHome";
+import { forgetLastPosition, readChosenMode, readLastPosition, readWorkspaceMode, rememberAdminPage, rememberEmployeePage, rememberWorkspaceChoice, rememberWorkspaceOnScreen } from "./lastPosition";
 import { adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
@@ -1921,6 +1922,30 @@ export default function App() {
     return result;
   });
 
+  /** Closing the window counts as closing the app: it reopens on home, in the
+   * mode the person chose. Anything unfinished keeps the page as it is. */
+  const ottoAudioInUseRef = useRef<() => boolean>(() => false);
+  const returnHomeRef = useRef<() => void>(() => undefined);
+  returnHomeRef.current = () => {
+    if (!employeeWorkspaceBranch && !adminWorkspaceBranch) return;
+    if (appWorking || operationsAwaitAnswer || profileDirty || ottoAudioInUseRef.current() || hasUnfinishedWork()) return;
+    navigateToView("day");
+    setTaskView("today");
+    navigateAdmin("overview");
+    // The same default a launch uses when no mode was ever chosen. Out of
+    // sight, so a switch that is not available stays silent.
+    void requestWorkspaceMode(readChosenMode() ?? (workSessionQuery.data?.role === "admin" ? "admin" : "employee"));
+  };
+  useEffect(() => {
+    const stopTracking = trackEdits();
+    let cancelled = false;
+    let off: (() => void) | undefined;
+    void listen(MAIN_WINDOW_CLOSED_EVENT, () => returnHomeRef.current()).then((cleanup) => {
+      if (cancelled) cleanup(); else off = cleanup;
+    }).catch(() => undefined);
+    return () => { cancelled = true; off?.(); stopTracking(); };
+  }, []);
+
   /** Publish one grounded administration arrival to every Otto surface.
    *
    * The persistent card is the main window's durable record; the cross-window
@@ -2231,6 +2256,7 @@ export default function App() {
   useEffect(() => {
     const local = createLocalAudioBus();
     const broker = createOttoAudioBroker({ local, remote: tauriAudioBus() });
+    ottoAudioInUseRef.current = () => broker.snapshot().owner !== null;
     const requester = createOttoAudioRequester({ windowId: "main", bus: local });
     void broker.start();
     const uninstall = installOttoAudioRequester(requester);
@@ -4321,17 +4347,19 @@ export default function App() {
   }, [debugScenario.enabled, visibleDay?.plan]);
   const workSession = visibleDay?.session;
   const gate = sessionGate(visibleDay);
+  const appWorking = !!composerThinking || interpretation?.status === "loading" || busy || eodRedrafting || !!eodPreparing
+    || !!interpretation?.results?.some((result) => result.status === "processing")
+    || completingTaskIds.size > 0 || pendingTasks.some((task) => task.status === "syncing");
+  const operationsAwaitAnswer = interpretation?.status === "ready" && hasPendingMascotApproval(interpretation.operations, interpretation.results);
   useMascotRuntime({
     window: "main",
     scope: debugScenario.enabled ? "debug:scenario" : visibleSession && visibleDay?.access?.personId
       ? `${visibleSession.organizationId}/${visibleDay.access.personId}/${visibleDay.shiftDate}` : "",
     facts: mascotFactsFromDay(visibleDay, !!visibleSession), scenario: debugScenario,
-    working: !!composerThinking || interpretation?.status === "loading" || busy || eodRedrafting || !!eodPreparing
-      || !!interpretation?.results?.some((result) => result.status === "processing")
-      || completingTaskIds.size > 0 || pendingTasks.some((task) => task.status === "syncing"),
+    working: appWorking,
     failed: !!error || (!!aiUnavailable && !syncBypass) || pendingTasks.some((task) => task.status === "failed")
       || !!interpretation?.results?.some((result) => result.status === "failed"),
-    needsInput: interpretation?.status === "ready" && hasPendingMascotApproval(interpretation.operations, interpretation.results),
+    needsInput: operationsAwaitAnswer,
     receipt: mascotReceipt,
   });
   const active = gate.active;

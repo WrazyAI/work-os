@@ -39,10 +39,14 @@ const sitting = () => window.sessionStorage;
 /** The mode to open in: the one on screen before a refresh, otherwise the one
  * last chosen on this device, otherwise null. */
 export function readWorkspaceMode(): WorkspaceMode | null {
-  for (const value of [read(sitting, WORKSPACE_MODE_KEY), read(device, WORKSPACE_MODE_KEY)]) {
-    if (value === "admin" || value === "employee") return value;
-  }
-  return null;
+  const value = read(sitting, WORKSPACE_MODE_KEY);
+  return value === "admin" || value === "employee" ? value : readChosenMode();
+}
+
+/** The mode the person last picked themselves, whatever is on screen now. */
+export function readChosenMode(): WorkspaceMode | null {
+  const value = read(device, WORKSPACE_MODE_KEY);
+  return value === "admin" || value === "employee" ? value : null;
 }
 
 /** Any mode change, including a reminder that opens the other workspace. Only

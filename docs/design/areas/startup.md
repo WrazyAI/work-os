@@ -98,7 +98,11 @@ here: React holds one on screen after the code has arrived.
 
 After a refresh the splash lifts onto the page and mode that were on screen,
 never My Day or Overview first. Quitting and reopening starts on My Day or
-Overview, in the mode last chosen. Only a deliberate switch changes that saved
+Overview, in the mode last chosen, and so does closing the window to the tray
+and opening it again. Closing keeps the page only when leaving it could lose
+something: an open panel or dialog, a changed field, work in progress, a
+pending approval, or audio in use
+([closeToHome.ts](../../../desktop/work-os-companion/src/closeToHome.ts)). Only a deliberate switch changes that saved
 mode: a reminder that opens the other workspace does not. A refresh restores
 the page and its tab, not the record, date, filter or draft. Signing out or a
 crash of the main window returns to home. [lastPosition.ts](../../../desktop/work-os-companion/src/lastPosition.ts)
