@@ -126,9 +126,18 @@ export function mountLook({art,scene,story,light}){
    end.style.visibility=s.end>0?'visible':'hidden';
    if(s.end>0){
     const up=smooth(0,1,s.end);
-    q(end,'.film-layer.film-far').style.transform=`translateY(${(1-up)*520}px)`;
-    q(end,'.film-layer.film-near').style.transform=`translateY(${(1-up)*330}px)`;
-    q(end,'.film-otto').style.transform=`translateY(${(1-smooth(.15,1,s.end))*520}px)`;
+    if(story.floating){
+     // The desk is this same landscape already, so its hills stay put: the
+     // window leaves and one Otto walks in along the ridge.
+     for(const layer of end.querySelectorAll('.film-layer'))layer.style.display='none';
+     document.querySelector('iframe').style.opacity=1-smooth(0,.4,s.end);
+     const left=1-smooth(.2,1,s.end);
+     q(end,'.film-otto').style.transform=`translate(${left*400}px,${left*-26-Math.abs(Math.sin(left*Math.PI*4))*12}px)`;
+    }else{
+     q(end,'.film-layer.film-far').style.transform=`translateY(${(1-up)*520}px)`;
+     q(end,'.film-layer.film-near').style.transform=`translateY(${(1-up)*330}px)`;
+     q(end,'.film-otto').style.transform=`translateY(${(1-smooth(.15,1,s.end))*520}px)`;
+    }
     q(end,'.words').style.cssText=`opacity:${smooth(.55,1,s.end)};transform:translateY(${(1-smooth(.45,1,s.end))*24}px)`;
     pose(end,s.t,s.endWave??0);
    }
@@ -157,5 +166,5 @@ export function mountPlayer({box,progress}){
 }
 
 export function lookData(story){
- return {art:ottoArt(),scene:landscape(story.moment),light:TITLE_LIGHT[story.moment],story:{label:story.label,headline:headline(story.title),promise:story.promise,end:story.end,next:story.next}};
+ return {art:ottoArt(),scene:landscape(story.moment),light:TITLE_LIGHT[story.moment],story:{label:story.label,headline:headline(story.title),promise:story.promise,end:story.end,next:story.next,floating:!!story.floating}};
 }
