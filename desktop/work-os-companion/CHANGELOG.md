@@ -28,6 +28,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
 - If Work OS stops working, the new screen has a Restart button and keeps the window controls, so you can always get back in.
 - Update history is easier to follow: each version and its date stay beside their notes, and scrolling is smooth.
+- Scrolling is smoother in task panels, search, your profile and other dialogs, because the page behind them is now dimmed instead of blurred.
 
 ## 0.5.75 — 2026-12-23
 

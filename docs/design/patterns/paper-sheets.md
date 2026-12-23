@@ -1,8 +1,8 @@
 # Paper sheets and detached panels
 
-**Use when:** Adding or changing a companion dialog that only informs, or the geometry of any side panel.
+**Use when:** Adding or changing a companion dialog that only informs, the geometry of any side panel, or the scrim behind any dialog or side panel.
 
-**Owns:** The general information dialog and the gap every side panel keeps from the window edges.
+**Owns:** The general information dialog, the gap every side panel keeps from the window edges, and the tint behind every dialog and side panel.
 
 **Requires:** [Shared foundations](../foundations.md) (read each once per task).
 
@@ -29,8 +29,6 @@ opens, administration included.
 - The title is the only heading above the content. No label sits above it.
 - Lime marks what is new or on the reader's plate, cobalt marks focus, and
   orange marks confirmed working time. Each keeps that one meaning.
-- The scrim is a plain tint. Never blur behind a sheet that scrolls: the window
-  is re-filtered for every scrolled frame.
 - Release notes lead with the clause that says what changed; the detail after it
   is quieter. A small mark and space separate notes, never a rule.
 - Update history gives each release its own row: version and date in a left
@@ -39,6 +37,22 @@ opens, administration included.
   narrow windows the version sits above its notes and sticks to the top.
 - Escape, the backdrop, and the close button all close it, and focus returns to
   what opened it. Reduced motion removes the entrance.
+
+## Scrims
+
+Every scrim behind a dialog or side panel is a plain tint, in employee pages and
+administration, in both themes. Never put `backdrop-filter` on one: the whole
+window is filtered again for every frame that scrolls or animates over it, which
+took scrolling from about 17ms a frame to between 60 and 110ms without a graphics
+card.
+
+- Use `background: var(--scrim)` for new scrims, native `::backdrop` included.
+  Do not add a dark-theme variant or a per-page override.
+- The screenshot viewer is the one darker tint, because its photo and caption sit
+  straight on the scrim. Existing drawers with a lighter plain tint may keep it.
+- The panel separates itself with its hairline border and shadow, not with blur.
+- Small surfaces that cover only themselves (a menu, the caption bar, a short fade
+  at a scroll edge) may keep a blur. `scrims.test.ts` checks every full-window layer.
 
 ## Detached side panels
 
