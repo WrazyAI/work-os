@@ -347,7 +347,7 @@
   place-items: center;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 8%, #eceee6);
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
   color: var(--ink);
   font-weight: 720;
 }

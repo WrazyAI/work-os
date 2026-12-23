@@ -467,13 +467,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
               <Camera size={14} /> Change photo
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || saving} onChange={selectAvatar} />
             </label>
-            {portrait && <small className="profile-portrait-note">Work OS shows the portrait your administrator made. Your photo is kept and returns if it is removed.</small>}
             {(avatar || data.profile.avatarUrl) && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove</button>}
           </div>
         </div>
         <div className="profile-identity-fields">
           <Field label="Display name" hint="Shown across Work OS."><input value={form.displayName} maxLength={120} onChange={(event) => patchForm({ displayName: event.target.value })} autoComplete="name" /></Field>
           <Field label="Account email" hint="Managed by your sign-in provider."><input value={data.profile.email} readOnly aria-readonly="true" /></Field>
+          {portrait && <small className="profile-portrait-note">Work OS shows the portrait your administrator made. Your photo is kept, and shows again if the portrait is removed.</small>}
         </div>
       </div>
     </Section>

@@ -605,8 +605,8 @@ summary {
   flex-wrap: wrap;
   gap: 5px;
 }.profile-portrait-note {
-  flex-basis: 100%;
-  max-width: 34ch;
+  grid-column: 1 / -1;
+  max-width: 62ch;
   color: var(--muted);
   font-size: 11px;
   line-height: 1.45;
