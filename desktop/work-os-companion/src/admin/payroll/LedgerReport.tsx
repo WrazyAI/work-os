@@ -15,9 +15,9 @@ export function ReviewState({ status }: { status: Status }) {
 
 const views = ["Hours", "Findings", "Excluded", "Evidence", "Daily", "Briefs", "Apps"];
 type Sheet = { title: string; body: ReactNode };
-type Props = { usage?: string; setUsage: (label: string) => void; row: Audit; back: () => void; choices: Decisions; change: (next: Decisions) => void };
+type Props = { portrait?: ReactNode; usage?: string; setUsage: (label: string) => void; row: Audit; back: () => void; choices: Decisions; change: (next: Decisions) => void };
 
-export function LedgerReport({ row, back, choices, change, usage, setUsage }: Props) {
+export function LedgerReport({ portrait, row, back, choices, change, usage, setUsage }: Props) {
   const [tab, setTab] = useState("Hours");
   const [sheet, show] = useState<Sheet | null>(null);
   const [action, setAction] = useState("");
@@ -58,7 +58,7 @@ export function LedgerReport({ row, back, choices, change, usage, setUsage }: Pr
       <small>Sample audit · No changes are saved</small></div>
     <div className="pl-sheet">
       <header className="pl-cover">
-        <Avatar name={row.name} size={44}/>
+        {portrait ?? <Avatar name={row.name} size={44}/>}
         <div><h2>{row.name}</h2><p>{periodText(row)} <span>·</span> <span className="pl-payday">Pay date {date(row.payDate)}</span></p></div>
         <ReviewState status={row.status}/>
         <small>{row.status === "Analyzing" ? "Building v" + (row.revision + 1) : row.revision ? "Revision " + row.revision : "No revision"}</small>

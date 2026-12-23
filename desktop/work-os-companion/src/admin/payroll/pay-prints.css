@@ -1,0 +1,1046 @@
+.admin-workspace:has(.pp) {
+  --ground: #f3f1e9;
+  --paper: #fffef7;
+  --ink: #191b15;
+  --muted: #606259;
+  --line: #191b1529;
+  --blue: #334ce2;
+  --lime: #d5fc6c;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: TrailInter, sans-serif;
+}
+[data-theme="dark"] .admin-workspace:has(.pp) {
+  --ground: #212320;
+  --paper: #2c2e2a;
+  --ink: #f7f5ee;
+  --muted: #c0c3ba;
+  --line: #fffef72e;
+  color-scheme: dark;
+}
+.admin-workspace .admin-stage:has(.pp) {
+  background: var(--ground);
+  padding-top: 24px;
+}
+.admin-stage:has(.pp) :is(.admin-masthead, .page.admin-page) {
+  width: 100%;
+  max-width: 1190px;
+  margin: 0 auto;
+}
+.admin-stage:has(.pp) .admin-masthead {
+  border: none;
+  padding: 0 0 18px;
+}
+.admin-stage:has(.pp) .admin-masthead h1 {
+  font:
+    740 clamp(36px, 3.7vw, 46px)/1.1 TrailInter,
+    sans-serif;
+  letter-spacing: -0.065em;
+}
+.admin-stage:has(.pp) .mast-actions button {
+  border-radius: 26px;
+}
+.admin-stage:has(.pp) .page.admin-page {
+  padding: 0 0 94px;
+}
+.pp,
+.pp :is(.pl, .pl-dialog, button:not(.payroll-delete), input, select) {
+  font-family: TrailInter, sans-serif;
+  letter-spacing: -0.015em;
+}
+.pp.pl,
+.pp .pl {
+  font-size: 14px;
+}
+.pp :is(.pl-tools button, .pl-tools input, .pl-tools select, .pl-primary, .pl-dialog footer button) {
+  border-radius: 28px;
+  min-height: 42px;
+  font-size: 13px;
+}
+.pp .pl-tools {
+  padding: 0;
+  gap: 9px;
+}
+.pp .pl-tools .pl-primary {
+  margin-left: auto;
+  background: var(--ink);
+  color: var(--paper);
+  padding-inline: 18px;
+}
+.pp .pl-count {
+  padding: 0 4px;
+  min-height: 39px;
+}
+.pp .pl-search {
+  max-width: 320px;
+}
+.pp .pp-switch,
+.pp-switch > div,
+.pp-tabs,
+.pp-walk,
+.pp-readout,
+.pp-total {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.pp-switch {
+  margin: 0 0 17px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line);
+}
+.pp-switch > div {
+  border: 1px solid var(--line);
+  border-radius: 26px;
+  padding: 3px;
+  gap: 0;
+}
+.pp .pp-switch button,
+.pp .pp-tabs button,
+.pp .pp-walk button {
+  background: transparent;
+  border: none;
+  padding-inline: 16px;
+  border-radius: 24px;
+  font-size: 13px;
+  font-weight: 570;
+  white-space: nowrap;
+}
+.pp .pp-switch > button,
+.pp .pp-walk button {
+  padding: 0;
+  width: 40px;
+}
+.pp .pp-switch > div [aria-pressed="true"],
+.pp .pp-tabs [aria-pressed="true"] {
+  color: var(--paper);
+  background: var(--ink);
+}
+.pp .pp-switch > button[aria-pressed] {
+  color: var(--ink);
+}
+.pp .pp-face {
+  width: 40px;
+  height: 40px;
+  overflow: hidden;
+  border-radius: 50%;
+  display: grid;
+  align-items: end;
+  flex: none;
+}
+.pp-face .pa-face {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.pp .pl-person b {
+  font-size: 14px;
+  letter-spacing: -0.035em;
+}
+.pp .pl-state {
+  letter-spacing: -0.01em;
+}
+.pp .pl-row {
+  border: 0;
+}
+.pp .pp-tabs {
+  gap: 3px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.pp .pp-tabs span {
+  opacity: 0.8;
+}
+.pp .pp-register {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 32% 29%;
+  align-items: center;
+  border-radius: 22px;
+  background: var(--lime);
+  color: #191b15;
+  min-height: 202px;
+}
+.pp-register > div {
+  padding: 22px clamp(16px, 3cqw, 38px);
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.pp-register b {
+  font-size: 17px;
+  letter-spacing: -0.045em;
+}
+.pp-register strong {
+  font-size: clamp(38px, 6.35cqw, 80px);
+  letter-spacing: -0.078em;
+  line-height: 1.05;
+  font-weight: 725;
+  white-space: nowrap;
+}
+.pp-machine {
+  width: 100%;
+  max-height: 202px;
+  justify-self: center;
+  padding-right: 8%;
+}
+.pp-register .pp-stub {
+  border-left: 1px dashed #191b1577;
+  background: #fffef7;
+  align-self: stretch;
+  border-radius: 0 22px 22px 0;
+  position: relative;
+  align-content: center;
+  gap: 6px;
+}
+.pp-stub:before,
+.pp-stub:after {
+  content: "";
+  width: 26px;
+  height: 26px;
+  left: -13px;
+  position: absolute;
+  border-radius: 50%;
+  background: var(--ground);
+}
+.pp-stub:before {
+  top: -13px;
+}
+.pp-stub:after {
+  bottom: -13px;
+}
+.pp .pp-stub button {
+  background: #191b15;
+  color: white;
+  border: 0;
+  padding-inline: 17px;
+  border-radius: 25px;
+}
+.pp[data-print="Register"] .pp-tabs {
+  margin: 17px 0 14px;
+}
+.pp[data-print="Register"] .pp-rows,
+.pp-ticket,
+.pp[data-print="Timecard"] .pp-rows {
+  background: var(--paper);
+  border-radius: 19px;
+  border: 1px solid var(--line);
+}
+.pp[data-print="Register"] .pl-head {
+  min-height: 46px;
+}
+.pp[data-print="Register"] .pl-row {
+  border-top: 1px solid var(--line);
+}
+.pp[data-print="Register"] .pl-open {
+  min-height: 73px;
+}
+.pp[data-print="Register"] .pl-state {
+  justify-self: start;
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  background: color-mix(in srgb, currentColor 6%, transparent);
+  padding: 5px 9px;
+  border-radius: 19px;
+}
+.pp:not([data-print="Register"]) .pl-head {
+  display: none;
+}
+.pp[data-print="Timecard"] .pp-body {
+  display: grid;
+  grid-template-columns: minmax(315px, 39%) minmax(0, 1fr);
+  gap: 18px;
+}
+.pp[data-print="Timecard"] .pp-rows {
+  padding: 7px;
+  overflow-y: auto;
+  max-height: 630px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pp[data-print="Timecard"] .pl-row {
+  border-radius: 13px;
+}
+.pp[data-print="Timecard"] button.pl-open {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 3px 6px;
+  padding: 14px 10px;
+  width: 100%;
+  border-radius: 13px;
+  color: var(--ink);
+  background: none;
+}
+.pp[data-print="Timecard"] .pl-person {
+  grid-area: 1/1/3/2;
+  align-items: start;
+}
+.pp[data-print="Timecard"] .pl-period {
+  grid-area: 2/1;
+  margin-left: 51px;
+  font-size: 12px;
+}
+.pp[data-print="Timecard"] .pl-state {
+  grid-area: 1/2/3/3;
+  justify-self: end;
+}
+.pp[data-print="Timecard"] .pl-open > :is(.pl-pay, .pl-hours, svg) {
+  display: none;
+}
+.pp[data-print="Timecard"] .pl-row:has([aria-pressed="true"]) {
+  background: var(--blue);
+}
+.pp[data-print="Timecard"] .pl-open[aria-pressed="true"] :is(.pl-period, b, .pl-state) {
+  color: white;
+}
+.pp[data-print="Timecard"] .pl-row .payroll-delete-slot {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: auto;
+}
+.pp[data-print="Timecard"] .pl-row:has(.payroll-delete-slot) .pl-state {
+  align-self: start;
+}
+.pp[data-print="Timecard"] .pl-row:has([aria-pressed="true"]) .payroll-delete {
+  color: white;
+}
+.pp .pp-ticket {
+  padding: 19px 22px;
+  min-width: 0;
+  align-self: start;
+}
+.pp-pass {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  background: #ff8355;
+  color: #191b15;
+  min-height: 165px;
+  overflow: hidden;
+  border-radius: 15px;
+  padding: 20px;
+  align-items: center;
+}
+.pp-pass:before {
+  content: "";
+  position: absolute;
+  inset: -100% -52% -90% 43%;
+  background: repeating-radial-gradient(ellipse, #191b15 0 1px, transparent 1.5px 6px);
+  transform: rotate(-22deg);
+  z-index: -1;
+}
+.pp-pass > div {
+  width: 58%;
+}
+.pp .pp-pass h2 {
+  font-size: clamp(29px, 4.2cqw, 53px);
+  letter-spacing: -0.065em;
+  line-height: 0.98;
+  margin: 10px 0;
+}
+.pp .pp-pass p {
+  color: inherit;
+  font-size: 13px;
+}
+.pp-pass span:first-child {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 13px;
+}
+.pp .pp-pass .pp-face {
+  position: absolute;
+  right: 0;
+  bottom: -4%;
+  width: 43%;
+  height: auto;
+  border-radius: 0;
+  background: none !important;
+  z-index: -1;
+}
+.pp-walk {
+  border-bottom: 1px dashed var(--line);
+  padding: 10px 0;
+  font-size: 13px;
+}
+.pp-walk b {
+  margin-right: auto;
+  font-weight: 570;
+}
+.pp .pp-walk button {
+  border: 1px solid var(--line);
+}
+.pp-walk button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.pp-total,
+.pp-readout {
+  justify-content: space-between;
+  align-items: baseline;
+}
+.pp-total {
+  margin: 20px 0 14px;
+  align-items: end;
+}
+.pp-total small {
+  display: block;
+  font-size: 13px;
+}
+.pp-total strong {
+  font-size: clamp(36px, 5cqw, 64px);
+  line-height: 1.15;
+  letter-spacing: -0.07em;
+}
+.pp-total > div + div {
+  text-align: right;
+  font-size: 19px;
+}
+.pp-bars {
+  display: flex;
+  align-items: end;
+  gap: 6px;
+}
+.pp .pp-bars button {
+  height: 115px;
+  flex: 1;
+  flex-direction: column;
+  background: transparent;
+  border: 0;
+  justify-content: end;
+  padding: 0;
+  font-size: 12px;
+  color: var(--muted);
+}
+.pp-bars i {
+  width: 100%;
+  background: repeating-linear-gradient(-50deg, var(--ink) 0 1px, transparent 1px 4px);
+  border-radius: 6px 6px 0 0;
+}
+.pp-bars [aria-pressed="true"] i {
+  background: var(--blue);
+}
+.pp .pp-readout {
+  font-size: 13px;
+  padding: 12px 0 18px;
+  color: var(--ink);
+}
+.pp .pp-unavailable {
+  padding: 38px 0;
+}
+.pp-ticket > .pl-primary {
+  width: 100%;
+}
+.pp[data-print="Folio"] {
+  display: flex;
+  flex-direction: column;
+}
+.pp[data-print="Folio"] .pp-switch {
+  order: -3;
+}
+.pp[data-print="Folio"] .pl-tools {
+  order: -2;
+}
+.pp[data-print="Folio"] .pl-count {
+  order: -1;
+}
+.pp[data-print="Folio"] .pp-tabs {
+  gap: 2px;
+  padding-bottom: 0;
+}
+.pp[data-print="Folio"] .pp-tabs button {
+  border-radius: 15px 15px 0 0;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-bottom: 0;
+  min-height: 49px;
+  flex: 1;
+}
+.pp[data-print="Folio"] .pp-tabs button[aria-pressed="true"] {
+  background: var(--blue);
+  color: white;
+}
+.pp[data-print="Folio"] :is(.pp-rows, .pl-empty) {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 263px), 1fr));
+  gap: 15px;
+  border-radius: 0 0 22px 22px;
+  background: var(--blue);
+  padding: 18px;
+}
+.pp[data-print="Folio"] .pl-empty {
+  display: block;
+  background: var(--paper);
+}
+.pp[data-print="Folio"] .pl-row {
+  border-radius: 15px;
+  overflow: hidden;
+  background: var(--paper);
+}
+.pp[data-print="Folio"] button.pl-open {
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 78px 41px 68px 53px;
+  gap: 0;
+  isolation: isolate;
+  position: relative;
+}
+.pp[data-print="Folio"] .pl-person {
+  grid-area: 1/1/2/3;
+  padding: 0 16px;
+  height: 100%;
+  background: #d5fc6c;
+  color: #191b15;
+  overflow: hidden;
+  position: relative;
+}
+.pp[data-print="Folio"] .pl-person:after {
+  content: "";
+  position: absolute;
+  inset: -120% -48% -150% 72%;
+  background: repeating-radial-gradient(ellipse, #191b15 0 0.8px, transparent 1px 4px);
+  transform: rotate(32deg);
+}
+.pp[data-print="Folio"] .pl-row:nth-child(4n + 2) .pl-person {
+  background: #ffb392;
+}
+.pp[data-print="Folio"] .pl-row:nth-child(4n + 3) .pl-person {
+  background: #d7ceff;
+}
+.pp[data-print="Folio"] .pl-row:nth-child(4n + 4) .pl-person {
+  background: #acdfff;
+}
+.pp[data-print="Folio"] .pl-person b {
+  font-size: 17px;
+  letter-spacing: -0.045em;
+  z-index: 1;
+}
+.pp[data-print="Folio"] .pp-face {
+  width: 46px;
+  height: 46px;
+}
+.pp[data-print="Folio"] .pl-period {
+  grid-area: 2/1/3/3;
+  padding: 8px 17px 0;
+  color: var(--ink);
+  font-weight: 600;
+}
+.pp[data-print="Folio"] .pl-hours {
+  grid-area: 3/1/4/3;
+  display: flex;
+  align-items: baseline;
+  text-align: left;
+  gap: 9px;
+  margin: 0;
+  padding: 0 17px;
+}
+.pp[data-print="Folio"] .pl-hours b {
+  font-size: clamp(24px, 3.3cqw, 36px);
+  letter-spacing: -0.065em;
+}
+.pp[data-print="Folio"] .pl-pay {
+  grid-area: 4/1/5/3;
+  font-size: 12px;
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  border-top: 1px dashed var(--line);
+  margin-inline: 16px;
+}
+.pp[data-print="Folio"] .pl-pay span {
+  display: inline;
+}
+.pp[data-print="Folio"] .pl-state {
+  grid-area: 4/2/5/3;
+  margin-right: 15px;
+  justify-self: end;
+}
+.pp[data-print="Folio"] .pl-open > svg {
+  display: block;
+  grid-area: 3/2/4/3;
+  justify-self: end;
+  margin: 0 17px 12px 0;
+  transform: rotate(-45deg);
+}
+.pp[data-print="Folio"] .pl-row .payroll-delete-slot {
+  position: absolute;
+  right: 4px;
+  top: 80px;
+  width: auto;
+  bottom: auto;
+}
+.pp[data-print="Folio"] .pl-row:before,
+.pp[data-print="Folio"] .pl-row:after {
+  content: "";
+  position: absolute;
+  background: var(--blue);
+  bottom: 44px;
+  left: -9px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+.pp[data-print="Folio"] .pl-row:after {
+  left: auto;
+  right: -9px;
+}
+.pp .pl-cover {
+  background: var(--lime);
+  color: #191b15;
+  border-radius: 17px 17px 0 0;
+}
+.pp .pl-cover :is(small, p, .pl-state) {
+  color: inherit;
+}
+.pp .pl-cover h2,
+.pp .pl-dialog h2 {
+  font-size: 26px;
+  letter-spacing: -0.05em;
+}
+.pp .pl-sheet,
+.pp .pl-dialog {
+  border-radius: 18px;
+}
+.pp .pl-dialog .pl-days button:is([data-start], [data-end]) {
+  background: var(--blue);
+  color: white;
+}
+.pp .pl-dialog .pl-days button[data-range]:not([data-start], [data-end]) {
+  background: color-mix(in srgb, var(--blue) 12%, var(--paper));
+}
+.pp .pl-dialog .pl-dates button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--blue);
+}
+.pp .pl-dialog {
+  scrollbar-color: var(--line) transparent;
+  scrollbar-width: thin;
+}
+.pp .pl-dialog::backdrop {
+  background: #14150f60;
+  backdrop-filter: blur(4px);
+}
+@media (hover: hover) {
+  .pp .pp-bars button:hover i {
+    background: #f86f43;
+  }
+  .pp[data-print="Folio"] .pl-row:hover {
+    transform: translateY(-3px);
+  }
+  .pp .pp-stub button:hover,
+  .pp .pl-primary:hover {
+    background: var(--blue);
+    color: white;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pp .pl-row,
+  .pp button {
+    transition:
+      background-color 0.13s ease-out,
+      transform 0.15s ease-out;
+  }
+  .pp button:active:not(.pl-open, .payroll-delete) {
+    transform: scale(0.97);
+  }
+  .pp .pl-dialog[data-pointer="true"][open],
+  .pp .pp-register,
+  .pp .pp-body {
+    animation: pay-in 0.16s ease-out;
+  }
+}
+@keyframes pay-in {
+  from {
+    opacity: 0.6;
+    transform: translateY(5px);
+  }
+}
+.pp .pp-tabs button {
+  flex-shrink: 0;
+}
+.pp .pp-pass .pp-face {
+  width: min(39%, 175px);
+  bottom: 0;
+  right: 2%;
+}
+.pp-pass:before {
+  left: 55%;
+  transform: none;
+}
+.pp .pp-pass h2 {
+  font-size: clamp(29px, 3.5cqw, 43px);
+}
+.pp .pp-pass > div {
+  width: 54%;
+}
+.pp .pp-pass {
+  min-height: 174px;
+}
+.pp[data-print="Timecard"] .pl-row:has(.payroll-delete-slot) .pl-open {
+  padding-bottom: 18px;
+}
+.pp[data-print="Timecard"] .pl-row .payroll-delete-slot {
+  bottom: -2px;
+}
+.pp[data-print="Timecard"] .pl-row .payroll-delete {
+  min-height: 36px;
+  height: 36px;
+}
+.pp[data-print="Timecard"] .pl-row .payroll-delete[data-stage="2"] {
+  background: var(--paper);
+  color: var(--pl-red);
+}
+.pp .pp-tabs button:focus-visible,
+.pp .pp-switch button:focus-visible,
+.pp .pp-bars button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+@media (min-width: 851px) {
+  .pp .pp-switch {
+    position: absolute;
+    top: 0;
+    right: 0;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  .pp.pl:has(.pp-switch) {
+    padding-top: 66px;
+    border-top: 1px solid var(--line);
+    position: relative;
+  }
+  .pp.pl .pp-switch {
+    top: 9px;
+  }
+  .pp[data-print="Register"] .pl-tools {
+    position: absolute;
+    left: 0;
+    top: 12px;
+    right: 345px;
+  }
+  .pp[data-print="Register"] .pl-tools .pl-primary {
+    margin-left: 0;
+  }
+  .pp[data-print="Register"] .pp-tabs {
+    margin: 12px 0 0;
+  }
+  .pp[data-print="Register"] .pl-count {
+    min-height: 34px;
+  }
+  .pp[data-print="Timecard"] .pl-tools,
+  .pp[data-print="Folio"] .pl-tools {
+    position: absolute;
+    left: 0;
+    top: 12px;
+    right: 345px;
+  }
+  .pp[data-print="Timecard"] .pl-tools select {
+    min-width: 95px;
+    width: 120px;
+  }
+  .pp .pl-search {
+    max-width: 260px;
+  }
+}
+@media (max-width: 1000px) {
+  .pp .pp-switch button,
+  .pp .pp-tabs button {
+    padding-inline: 10px;
+  }
+  .pp[data-print] .pl-tools {
+    right: 295px;
+  }
+  .pp .pl-tools {
+    gap: 5px;
+  }
+  .pp .pl-tools button,
+  .pp .pl-tools .pl-primary,
+  .pp .pl-tools select {
+    padding-inline: 10px;
+  }
+}
+@media (max-width: 850px) {
+  .pp[data-print="Timecard"] .pp-body {
+    display: flex;
+    flex-direction: column;
+    gap: 13px;
+  }
+  .pp[data-print="Timecard"] .pp-rows {
+    width: 100%;
+    max-height: 247px;
+  }
+  .pp .pp-ticket {
+    width: 100%;
+  }
+  .pp .pp-register {
+    grid-template-columns: 1fr 28% 32%;
+    min-height: 160px;
+  }
+  .pp .pp-switch {
+    margin-bottom: 10px;
+  }
+  .pp .pl-tools {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .pp .pl-search {
+    max-width: none;
+    min-width: 145px;
+  }
+  .pp .pp-tabs {
+    flex-wrap: wrap;
+    gap: 3px;
+  }
+  .pp .pp-tabs button {
+    flex: auto;
+    font-size: 12px;
+    gap: 4px;
+    padding: 0 9px;
+  }
+  .pp[data-print="Folio"] .pp-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+  }
+  .pp[data-print="Folio"] .pp-tabs button {
+    border-radius: 12px;
+    min-height: 40px;
+  }
+  .pp[data-print="Folio"] .pp-rows {
+    margin-top: 8px;
+    border-radius: 18px;
+    padding: 11px;
+  }
+  .pp .pl-count {
+    padding-block: 6px;
+  }
+  .pp .pp-walk {
+    flex-wrap: wrap;
+  }
+}
+@media (max-width: 620px) {
+  .pp .pp-register {
+    grid-template-columns: 1fr auto;
+    min-height: 0;
+  }
+  .pp .pp-machine {
+    width: 100px;
+    padding: 0 10px 0 0;
+  }
+  .pp .pp-register > div {
+    padding: 17px 12px 16px 16px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .pp .pp-register b {
+    font-size: 14px;
+  }
+  .pp .pp-register strong {
+    font-size: clamp(29px, 9cqw, 42px);
+  }
+  .pp .pp-register .pp-stub {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border-radius: 0 0 20px 20px;
+    border-left: none;
+    border-top: 1px dashed #191b1566;
+    padding: 12px 16px;
+  }
+  .pp-stub:before,
+  .pp-stub:after {
+    top: -10px;
+    width: 20px;
+    height: 20px;
+    left: -10px;
+  }
+  .pp-stub:after {
+    left: auto;
+    right: -10px;
+  }
+  .pp .pp-stub button {
+    margin-left: auto;
+    padding-inline: 11px;
+    white-space: nowrap;
+  }
+  .pp .pp-register .pp-stub strong {
+    font-size: 24px;
+    order: -1;
+  }
+  .pp .pp-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    margin: 10px 0;
+  }
+  .pp .pp-tabs button {
+    padding-inline: 2px;
+    font-size: 11.5px;
+  }
+  .pp .pp-switch {
+    justify-content: space-between;
+    gap: 1px;
+  }
+  .pp .pp-switch button {
+    font-size: 12px;
+    padding-inline: 10px;
+  }
+  .pp .pl-tools .pl-primary {
+    flex: auto;
+  }
+  .pp .pl-search {
+    min-width: 135px;
+  }
+  .pp .pl-tools input {
+    font-size: 12px;
+  }
+  .pp .pl-tools select {
+    min-width: 120px;
+  }
+  .pp .pp-ticket {
+    padding: 10px 12px;
+  }
+  .pp .pp-pass {
+    padding: 15px;
+    min-height: 148px;
+  }
+  .pp .pp-pass h2 {
+    font-size: 25px;
+  }
+  .pp .pp-pass p {
+    font-size: 12px;
+  }
+  .pp .pp-pass .pp-face {
+    width: 45%;
+  }
+  .pp-walk {
+    gap: 5px;
+    font-size: 12px;
+  }
+  .pp-walk b {
+    max-width: 45%;
+  }
+  .pp-bars {
+    gap: 3px;
+  }
+  .pp[data-print="Register"] .pl-person {
+    gap: 6px;
+  }
+  .pp[data-print="Register"] .pl-state {
+    padding: 4px 5px;
+    gap: 4px;
+    font-size: 11px;
+  }
+  .pp .pl-person b {
+    font-size: 13px;
+  }
+  .pp[data-print="Register"] .pl-open {
+    padding: 12px 10px;
+  }
+  .pp .pp-total strong {
+    font-size: 32px;
+  }
+}
+.pp[data-print="Folio"] .pl-pay {
+  grid-column: 1/2;
+  white-space: nowrap;
+  font-size: 11.5px;
+  margin-right: 0;
+}
+.pp[data-print="Folio"] .pl-state {
+  grid-column: 2/3;
+  align-self: stretch;
+  border-top: 1px dashed var(--line);
+  font-size: 11.5px;
+  padding-left: 4px;
+}
+.pp[data-print="Timecard"] .pl-person {
+  grid-area: 1/1;
+  position: relative;
+  padding-left: 51px;
+}
+.pp[data-print="Timecard"] .pl-person .pp-face {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pp[data-print="Timecard"] .pl-open .pl-period {
+  width: auto;
+  grid-area: 2/1;
+  font-size: 11.5px;
+  text-align: left;
+}
+.pp[data-print="Timecard"] .pl-row .payroll-delete {
+  height: 40px;
+}
+.pp[data-print="Timecard"] .pl-row:has(.payroll-delete-slot) .pl-open {
+  padding-bottom: 19px;
+}
+.pp[data-print="Timecard"] .pl-row .payroll-delete-slot {
+  bottom: 0;
+}
+.pp .pp-ticket:focus-visible {
+  outline: 2px solid var(--ink);
+}
+@media (min-width: 851px) and (max-width: 1030px) {
+  .pp.pl[data-print="Timecard"] .pl-tools {
+    position: static;
+    gap: 8px;
+  }
+  .pp[data-print="Timecard"] .pp-switch {
+    right: auto;
+    left: 0;
+  }
+  .pp[data-print="Timecard"] .pl-tools .pl-search {
+    max-width: 320px;
+  }
+}
+@media (max-width: 850px) {
+  .pp[data-print="Timecard"] .pl-tools {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .pp[data-print="Timecard"] .pl-tools :is(select, .pl-search, button) {
+    width: 100%;
+    min-width: 0;
+    margin: 0;
+  }
+}
+.pp .pl-cover .pp-face {
+  width: 60px;
+  height: 60px;
+}
+.pp[data-print="Timecard"] .pl-cover {
+  background: #ff885a;
+}
+.pp[data-print="Folio"] .pl-cover {
+  background: #d7ceff;
+}
+.pp .pl-dialog header button {
+  border-radius: 50%;
+}
+.pp .pl-dialog .pl-shortcuts button {
+  border-radius: 22px;
+}
+.pp .pl-dialog .pl-days button[data-start][data-end] {
+  border-radius: 12px;
+}
+.pp .pl-dialog :is(button, select, input):focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
+}
+.pp[data-print="Timecard"] .pl-row:has([aria-pressed="true"]) .pl-open:focus-visible {
+  outline-color: white;
+}
+.pp .pp-tabs button[aria-pressed="true"]:focus-visible {
+  outline-color: currentColor;
+}
+.pp .pl-cover .pp-face svg {
+  width: 100%;
+}

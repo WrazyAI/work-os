@@ -9,10 +9,14 @@ import { filterAudits, ledgerSamples, periodText, total, type Decisions } from "
 import { LedgerDialog, NewAudit } from "./LedgerDialog";
 import { LedgerReport, ReviewState } from "./LedgerReport";
 import "./ledger.css";
+import {EmployeePrint, PaySummary, PaySwitch, Timecard, payStyle} from "./PayPrints";
 
 export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry }: {
   scenario: string | null; initialId: string | null; rebuilding: boolean; refresh: number; retry: () => void;
 }) {
+  const [edition,changeEdition] = useState(payStyle);
+  const [pick,setPick] = useState("");
+  const card = edition==="Timecard";
   const [today] = useState(() => todayIso());
   const rows = useMemo(() => {
     const data = ledgerSamples(today, rebuilding);
@@ -34,6 +38,11 @@ export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry 
   const visible = rows.filter(row => !hidden.includes(row.id));
   const report = visible.find(row => row.id === selected);
   const filtered = filterAudits(visible, search, status, from, through);
+  const current = filtered.find(r=>r.id===pick) ?? filtered[0];
+  function step(id:string){
+    setPick(id);
+    list.current?.querySelector<HTMLButtonElement>('.pl-open[value="'+id+'"]')?.scrollIntoView({block:"nearest"});
+  }
   const active = !!(search || status || from || through);
   function reset() {
     setSearch(""); setStatus(""); setFrom(""); setThrough("");
@@ -58,19 +67,24 @@ export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry 
     <button onClick={() => { last.current = selected || "search"; retry(); }}>Retry</button></div>;
   if (selected && !report) return <div className="pl pl-empty" role="status">This audit isn’t in the sample.
     <button className="pl-back" onClick={() => navigate(null)}>View audits</button></div>;
-  if (report) return <LedgerReport key={report.id} row={report} back={() => navigate(null)}
+  if (report) {
+    const detail = <LedgerReport portrait={edition ? <EmployeePrint row={report}/> : undefined} key={report.id} row={report} back={() => navigate(null)}
     usage={usage[report.id]} setUsage={label => setUsage({ ...usage, [report.id]: label })}
     choices={drafts[report.id] ?? {}} change={choices => setDrafts({ ...drafts, [report.id]: choices })}/>;
+    return edition ? <div className="pp" data-print={edition}>{detail}</div> : detail;
+  }
 
-  return <div className="pl pl-sheet" ref={list} onClickCapture={event => { event.currentTarget.dataset.pointer = String(event.detail > 0); }}>
+  return <div className={edition?"pl pp":"pl pl-sheet"} data-print={edition} ref={list} onClickCapture={event => { event.currentTarget.dataset.pointer = String(event.detail > 0); }}>
+    {edition && <PaySwitch style={edition} change={changeEdition}/>}
+    {edition && !card && <PaySummary rows={filterAudits(visible,search,"",from,through)} status={status} change={setStatus} folio={edition==="Folio"}/>}
     <div className="pl-tools">
       <label className="pl-search"><Search size={16} aria-hidden/>
-        <input ref={searchRef} type="search" aria-label="Search employees" placeholder="Search employees"
+        <input ref={searchRef} type="search" aria-label="Search employees" placeholder={card?"Search":"Search employees"}
           value={search} onChange={e => setSearch(e.target.value)}/></label>
-      <select aria-label="Review status" value={status} onChange={e => setStatus(e.target.value)}>
+      {(!edition||card) && <select aria-label="Review status" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">All statuses</option>
         {["Needs review", "Ready", "Approved", "Analyzing", "Failed"].map(s => <option key={s}>{s}</option>)}
-      </select>
+      </select>}
       <button aria-haspopup="dialog" onClick={() => setDialog("dates")}><CalendarDays size={16} aria-hidden/>Period</button>
       <button className="pl-primary" onClick={() => setDialog("new")}><Plus size={16} aria-hidden/>New audit</button>
     </div>
@@ -83,17 +97,21 @@ export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry 
     {!filtered.length ? <section className="pl-empty">
       <h2>{active ? "No matching audits" : hidden.length ? "No visible audits" : "No audits yet"}</h2>
       <p>{active ? "Try another employee or clear the filters." : "Choose New audit to review an employee’s hours."}</p>
-    </section> : <>
+    </section> : <div className="pp-body"><div className="pp-rows">
       <div className="pl-head" aria-hidden><span>Employee</span><span>Audit period</span><span>Pay date</span>
         <span>Review status</span><span>Payable hours</span></div>
       {filtered.map((row, i) => {
         const published = !!row.days.length;
         const label = row.name + ", " + periodText(row);
         return <div key={row.id} className="pl-row">
-          <button className="pl-open" value={row.id} onClick={() => navigate(row.id)}>
-            <span className="pl-person"><Avatar name={row.name} size={34}/><b>{row.name}</b></span>
+          <button className="pl-open" value={row.id} aria-pressed={card?current===row:undefined} onClick={() => {
+            if(!card) return navigate(row.id);
+            setPick(row.id);
+            if(matchMedia("(max-width: 850px)").matches) requestAnimationFrame(()=>list.current?.querySelector<HTMLElement>(".pp-ticket")?.focus());
+          }}>
+            <span className="pl-person">{edition?<EmployeePrint row={row}/>:<Avatar name={row.name} size={34}/>}<b>{row.name}</b></span>
             <span className="pl-period"><span className="sr-only">Audit period </span>{periodText(row)}</span>
-            <span className="pl-pay"><span>Pay date </span>{payrollFullDate(row.payDate)}</span>
+            <span className="pl-pay"><span>Pay date </span>{edition==="Folio" ? new Date(row.payDate+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",year:"numeric",timeZone:"UTC"}) : payrollFullDate(row.payDate)}</span>
             <ReviewState status={row.status}/>
             <span className="pl-hours"><b>{published ? <><span className="sr-only">{row.status === "Approved" ? "Approved" : "Estimated"} payable </span>
               {formatMinutes(total(row.days, "recommended"))}</> : "—"}</b>
@@ -116,7 +134,9 @@ export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry 
               }}/>}
         </div>;
       })}
-    </>}
+    </div>
+    {card && current && <Timecard row={current} rows={filtered} step={step} open={()=>navigate(current.id)}/>}
+    </div>}
     {dialog === "new" && <NewAudit today={today} rows={rows} close={() => setDialog(null)}
       open={id => { hide(hidden.filter(key => key !== id)); navigate(id); }}/>}
     {dialog === "dates" && <PeriodFilter today={today} from={from} through={through} close={() => setDialog(null)}
