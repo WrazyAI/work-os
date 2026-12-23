@@ -28,16 +28,17 @@ export function ChannelChecksumsLink({ platform, defaultHref }: { platform: Down
 /** The command for the exact file this channel downloads. */
 export function ChannelFileVerification({ platform }: { platform: DownloadGuidePlatform }) {
   const channel = useGuideChannel();
-  const [copied, setCopied] = useState("");
+  // The note belongs to one command, so changing channel clears it.
+  const [copied, setCopied] = useState({ command: "", note: "" });
   const guide = downloadGuide(platform, channel);
   if (!guide) return null;
 
   async function copy(command: string) {
     try {
       await navigator.clipboard.writeText(command);
-      setCopied("Copied");
+      setCopied({ command, note: "Copied" });
     } catch {
-      setCopied("Select the command to copy it");
+      setCopied({ command, note: "Select the command to copy it" });
     }
   }
 
@@ -45,7 +46,7 @@ export function ChannelFileVerification({ platform }: { platform: DownloadGuideP
     <div className={styles.command}>
       <code>{guide.checksumCommand}</code>
       <button type="button" onClick={() => copy(guide.checksumCommand)}>Copy command</button>
-      <span role="status">{copied}</span>
+      <span role="status">{copied.command === guide.checksumCommand ? copied.note : ""}</span>
     </div>
   );
 }
