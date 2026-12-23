@@ -1,4 +1,4 @@
-import { brushDrift, createDrift, DRIFT_MAX, DRIFT_STEP, driftSeed, growDrift, landOnDrift, resizeDrift, type SnowDrift } from "./snowDrift";
+import { brushDrift, createDrift, crossing, DRIFT_MAX, DRIFT_STEP, driftSeed, growDrift, landOnDrift, resizeDrift, type SnowDrift } from "./snowDrift";
 
 /** The panels snow settles on, by page. Only calm, wide surfaces: never rows,
  * fields, menus or dialogs. A page with no panels lists its header line. */
@@ -38,6 +38,8 @@ interface Ledge {
   /** How far down the panel covers what is behind it; 0 for a header line. */
   depth: number;
   radius: number;
+  /** The snow has changed since it was last painted. */
+  stale: boolean;
 }
 
 interface Flake { x: number; y: number; size: number; fall: number; sway: number; phase: number; alpha: number; life: number }
@@ -102,6 +104,7 @@ function paintDrift(ledge: Ledge, theme: Theme): void {
     canvas.style.width = `${ledge.width}px`;
     canvas.style.height = `${height}px`;
   }
+  ledge.stale = false;
   context.setTransform(ratio, 0, 0, ratio, 0, 0);
   context.clearRect(0, 0, ledge.width, height);
   const base = DRIFT_MAX + HEADROOM;
@@ -218,6 +221,7 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
       const ledge: Ledge = {
         key, seed, element, host, canvas, drift, radius, width: rect.width,
         x: rect.left - origin.left, y: (isLine ? rect.bottom : rect.top) - origin.top, depth: isLine ? 0 : rect.height,
+        stale: existing?.stale ?? true,
       };
       if (!existing) {
         canvas.className = "winter-drift";
@@ -290,7 +294,7 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
         if (along < 0 || along > ledge.width) continue;
         const edge = origin.top + ledge.y;
         if (flake.y < edge - 2 || (before > edge + 6 && flake.y > edge + ledge.depth)) continue;
-        if (before <= edge + 6) landOnDrift(ledge.drift, along - ledge.radius * .3, flake.size);
+        if (before <= edge + 6) { landOnDrift(ledge.drift, along - ledge.radius * .3, flake.size); ledge.stale = true; }
         else if (ledge.depth === 0) continue;
         return false;
       }
@@ -299,6 +303,7 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
       skyContext.drawImage(stamp, x - box / 2, flake.y - box / 2, box, box);
       return true;
     });
+    if (!watched) puffs = [];
     puffs = puffs.filter((puff) => {
       puff.life -= seconds * 1.7;
       if (puff.life <= 0) return false;
@@ -339,15 +344,18 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
     const now = performance.now();
     const seconds = (now - settledAt) / 1000;
     settledAt = now;
-    if (document.hidden) { for (const ledge of ledges) growDrift(ledge.drift, seconds); return; }
+    for (const ledge of ledges) if (growDrift(ledge.drift, seconds)) ledge.stale = true;
+    // Unwatched snow still gathers; it is painted when someone is back.
+    if (!awake()) return;
     measure();
+    height = window.innerHeight;
     const places = origins();
     for (const ledge of ledges) {
-      if (!growDrift(ledge.drift, seconds)) continue;
+      if (!ledge.stale) continue;
       const y = (places.get(ledge.host)?.top ?? 0) + ledge.y;
       if (y > -40 && y < height + 40) paintDrift(ledge, theme);
     }
-    if (awake() && wanted(now)) wake();
+    if (wanted(now)) wake();
   };
   const onActive = () => { activeAt = performance.now(); };
 
@@ -356,25 +364,23 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
     if (event.pointerType === "touch") return;
     const from = pointer ?? { x: event.clientX, y: event.clientY };
     pointer = { x: event.clientX, y: event.clientY };
-    // Under a dialog the pointer is not on the page.
-    if (document.documentElement.classList.contains("modal-open")) return;
-    const top = Math.min(from.y, pointer.y);
-    const bottom = Math.max(from.y, pointer.y);
+    // Under a dialog, or in a window in the background, nothing is brushed.
+    if (!awake()) return;
     for (const ledge of ledges) {
       const origin = ledge.host.getBoundingClientRect();
       const edge = origin.top + ledge.y;
       const left = origin.left + ledge.x;
-      if (bottom < edge - DRIFT_MAX - 7 || top > edge + 7) continue;
-      if (Math.max(from.x, pointer.x) < left - 10 || Math.min(from.x, pointer.x) > left + ledge.width + 10) continue;
+      const swept = crossing(from, pointer, edge - DRIFT_MAX - 7, edge + 7);
+      if (!swept || Math.max(...swept) < left - 10 || Math.min(...swept) > left + ledge.width + 10) continue;
       const inset = left + ledge.radius * .3;
-      const removed = brushDrift(ledge.drift, from.x - inset, pointer.x - inset);
+      const removed = brushDrift(ledge.drift, swept[0] - inset, swept[1] - inset);
       if (removed < .4) continue;
       paintDrift(ledge, theme);
       if (still) continue;
       const push = Math.max(-60, Math.min(60, (pointer.x - from.x) * 2.4));
       for (let count = Math.min(5, Math.ceil(removed / 5)); count > 0 && puffs.length < 40; count -= 1) {
         puffs.push({
-          x: pointer.x + (Math.random() - .5) * 22, y: edge - 2 - Math.random() * 4,
+          x: swept[1] + (Math.random() - .5) * 22, y: edge - 2 - Math.random() * 4,
           vx: push * (.4 + Math.random() * .6) + (Math.random() - .5) * 34, vy: -18 - Math.random() * 34,
           life: .7 + Math.random() * .3, size: .8 + Math.random() * 1.2,
         });
@@ -382,7 +388,7 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
       wake();
     }
   };
-  const onFocus = () => { onActive(); wake(); };
+  const onFocus = () => { onActive(); settle(); wake(); };
   const onLeave = () => { pointer = null; };
   const onVisible = () => { if (document.hidden) sleep(); else { onActive(); settle(); wake(); } };
   const onResize = () => { fitSky(); measure(); };

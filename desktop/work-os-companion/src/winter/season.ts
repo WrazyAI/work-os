@@ -44,14 +44,15 @@ export function useWinterSeason(): boolean {
 }
 
 const choiceListeners = new Set<() => void>();
-/** Holds the choice for this session when storage is blocked. */
+/** The choice made in this session. It wins, so a failed save still applies. */
 let sessionChoice: boolean | null = null;
 
 function snowWanted(): boolean {
+  if (sessionChoice !== null) return sessionChoice;
   try {
-    return (localStorage.getItem(SNOW_CHOICE_KEY) ?? (sessionChoice === false ? "off" : "on")) !== "off";
+    return localStorage.getItem(SNOW_CHOICE_KEY) !== "off";
   } catch {
-    return sessionChoice ?? true;
+    return true;
   }
 }
 

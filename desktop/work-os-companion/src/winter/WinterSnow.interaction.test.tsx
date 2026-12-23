@@ -73,6 +73,47 @@ it("keeps settled snow but nothing falling under reduced motion", () => {
   expect(count(".winter-sky")).toBe(0);
 });
 
+/** Counts how often a drift is painted; the DOM here has no real canvas. */
+function countPaints() {
+  let paints = 0;
+  const nothing = () => undefined;
+  const context = new Proxy({}, { get: (_, name) => name === "clearRect" ? () => { paints += 1; } : String(name).endsWith("Gradient") ? () => ({ addColorStop: nothing }) : nothing, set: () => true });
+  vi.stubGlobal("Path2D", class { moveTo() {} lineTo() {} quadraticCurveTo() {} closePath() {} });
+  vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(context as never);
+  return () => paints;
+}
+
+it("keeps building the drift under reduced motion, low on the page too", () => {
+  still = true;
+  const paints = countPaints();
+  vi.spyOn(document, "hasFocus").mockReturnValue(true);
+  show();
+  const first = paints();
+  act(() => { vi.advanceTimersByTime(20_000); });
+  expect(paints()).toBeGreaterThan(first + 5);
+});
+
+it("paints nothing while unfocused, then catches up on return", () => {
+  still = true;
+  const paints = countPaints();
+  const focus = vi.spyOn(document, "hasFocus").mockReturnValue(false);
+  show();
+  const first = paints();
+  act(() => { vi.advanceTimersByTime(30 * 60_000); });
+  expect(paints()).toBe(first);
+  focus.mockReturnValue(true);
+  act(() => { window.dispatchEvent(new Event("focus")); });
+  expect(paints()).toBe(first + 1);
+});
+
+it("obeys the button even when the choice cannot be saved", () => {
+  show();
+  vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => { throw new Error("full"); });
+  act(() => button()?.click());
+  expect(count(".winter-snow")).toBe(0);
+  expect(button()?.getAttribute("aria-label")).toBe("Turn on snow");
+});
+
 it("starts and ends at midnight while the app stays open", () => {
   vi.setSystemTime(new Date(2026, 11, 14, 23, 59));
   show();

@@ -6,7 +6,7 @@ import "./studio-otto.css";
 const VIEWBOX = { full: "0 0 160 180", head: "-1 1 162 118" } as const;
 
 /** Same scale as the head crop, with room above for the pompom. */
-const WINTER_HEAD = "-1 -14 162 133";
+const WINTER_HEAD = "-1 -28 162 161";
 
 /** Ink cartoon paint: one outline, one flat body colour, one shadow tone. */
 const INK = "#191b16";

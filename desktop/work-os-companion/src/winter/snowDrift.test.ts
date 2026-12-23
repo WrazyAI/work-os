@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { brushDrift, createDrift, DRIFT_FILL_SECONDS, DRIFT_MAX, DRIFT_STEP, driftSeed, growDrift, landOnDrift, resizeDrift } from "./snowDrift";
+import { brushDrift, createDrift, crossing, DRIFT_FILL_SECONDS, DRIFT_MAX, DRIFT_STEP, driftSeed, growDrift, landOnDrift, resizeDrift } from "./snowDrift";
 
 const seed = driftSeed("day|.up-next|0");
 const total = (values: Float32Array) => values.reduce((sum, value) => sum + value, 0);
@@ -41,6 +41,13 @@ describe("snow drift", () => {
     const drift = createDrift(300, seed);
     expect(brushDrift(drift, -200, -100)).toBe(0);
     expect(brushDrift(drift, 900, 1000)).toBe(0);
+  });
+
+  it("limits a steep swipe to where it crosses the snow", () => {
+    expect(crossing({ x: 0, y: 0 }, { x: 400, y: 400 }, 190, 210)).toEqual([190, 210]);
+    expect(crossing({ x: 400, y: 400 }, { x: 0, y: 0 }, 190, 210)).toEqual([210, 190]);
+    expect(crossing({ x: 10, y: 200 }, { x: 300, y: 200 }, 190, 210)).toEqual([10, 300]);
+    expect(crossing({ x: 0, y: 0 }, { x: 400, y: 100 }, 190, 210)).toBeNull();
   });
 
   it("lets a landing flake add a little, never past the outline", () => {

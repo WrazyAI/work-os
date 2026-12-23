@@ -89,3 +89,13 @@ export function resizeDrift(drift: SnowDrift, width: number, seed: number): Snow
   });
   return { width, full, height };
 }
+
+/** The stretch of a pointer move that is inside a band of the page, or null when
+ * it never enters it. A steep swipe clears only where it crosses the snow. */
+export function crossing(from: { x: number; y: number }, to: { x: number; y: number }, top: number, bottom: number): [number, number] | null {
+  if (Math.max(from.y, to.y) < top || Math.min(from.y, to.y) > bottom) return null;
+  const rise = to.y - from.y;
+  if (rise === 0) return [from.x, to.x];
+  const at = (y: number) => from.x + (to.x - from.x) * Math.min(1, Math.max(0, (y - from.y) / rise));
+  return rise > 0 ? [at(top), at(bottom)] : [at(bottom), at(top)];
+}
