@@ -1,3 +1,4 @@
+import { QueueStudies, requestedEdition } from "./QueueStudies";
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, Search, X } from "lucide-react";
@@ -48,6 +49,13 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
   function clear() {
     setSearch(""); setPerson(""); setProject(""); setLimit(100);
   }
+  const edition = requestedEdition();
+  if (edition) return <QueueStudies edition={edition} state={state} retry={retry} tasks={tasks} today={today} roster={roster}
+    recaps={recordView.view === "recaps"} initialPerson={initialPerson} initialView={view} initialRecapId={initialRecapId}
+    show={(id, pointer) => setPanel({id, mode:id?"Details":"Add task",pointer})}>
+    {panel && <TaskPanel pointer={!!panel.pointer} panel={panel} task={tasks.find(t => t.id === panel.id)} today={today} roster={roster}
+      close={() => setPanel(null)} openEvidence={openEvidence}/>}
+  </QueueStudies>;
   if (recordView.view === "recaps") return <div className="tq tq-recaps"><RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
   if (state === "loading") return <TaskListSkeleton />;
   if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
