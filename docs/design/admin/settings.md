@@ -54,6 +54,10 @@ what every other page draws.
   first, the editor says so and the next save replaces theirs knowingly.
 - **Use initials** is also a draft; **Remove portrait** saves it. It never touches
   an uploaded photo.
+- **A picked photo stays.** When someone chose their own photo, the editor says
+  the portrait is saved but not showing. A save never changes their choice.
+- **Sheets.** The member list and the pass are sheets of their own, so the
+  Settings sheet steps back while the editor is open.
 - **Small and dark sizes.** Light hair, a cream shirt, gold earrings and dark
   glasses keep an outline so no feature disappears against its neighbour. Hair
   thumbnails stay on a light ground in dark mode.
@@ -62,15 +66,18 @@ what every other page draws.
 
 ## Portraits across the app
 
-Every avatar for a person resolves in one order: **saved portrait, uploaded
-photo, initials**. Use the shared `usePortrait`, `PortraitBadge`, or
-`PersonMark` from `@wrazy/work-os-shared/ui/Portrait`, or a surface's own
-`Avatar`, and always pass the employee id. Names never match a portrait. A row
+Every avatar for a person resolves in one order: **the photo they picked, the
+saved portrait, the photo a surface already holds, initials**. Use the shared
+`usePicture`, `PictureBadge`, or `PersonMark` from
+`@wrazy/work-os-shared/ui/Portrait`, or a surface's own `Avatar`, `PersonPrint`,
+or `PersonInk`, and always pass the employee id. Names never match a portrait. A row
 that only carries a name must gain the id at its source, not guess it. Otto,
 the companion mascot, and product or provider marks are not people.
 
 One read per account and organization feeds every avatar. It is never written
-to disk, and a save updates it in place. Portraits are optional: while they load,
+to disk, and a save updates it in place. Picked photos arrive as small copies in
+one more read, only when someone picked one; until then that person keeps
+initials, so the portrait they replaced never flashes. Portraits are optional: while they load,
 fail, or are unsupported by the server, photos and initials stand in without an
 error on the page.
 

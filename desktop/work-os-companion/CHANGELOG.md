@@ -32,6 +32,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - On EOD Review, the draft card and Earlier days stay in view while you scroll your reports.
 - Tasks & Recaps in administration has a new look, a week calendar, and an Overdue view that opens exactly the tasks it counts.
 - Admins can design an illustrated portrait for each teammate in Settings → Members. It then shows beside their name across Work OS.
+- If you have both a portrait and an uploaded photo, pick which one coworkers see in Settings → Profile.
 
 ## 0.5.74 — 2026-12-22
 

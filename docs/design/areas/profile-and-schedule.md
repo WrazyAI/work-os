@@ -26,9 +26,13 @@ contract below applies across surfaces.
 
 - **Portrait and photo.** An administrator can draw a portrait for each
   employee ([Portrait Studio](../admin/settings.md#members-and-portrait-studio)).
-  It replaces the uploaded photo wherever Work OS shows that person. The photo
-  controls stay here, the photo is never deleted, and a short note says why the
-  photo is not showing. Employees see their portrait but cannot edit it.
+  Without an uploaded photo, the preview and one line of copy show what Work OS
+  uses now: the portrait, or initials. With both, **Show in Work OS** offers
+  **Portrait** and **Photo** as radio cards with their real pictures. The
+  portrait stays the default until the person picks their photo. A new upload
+  preselects Photo in the draft; nothing changes until **Save changes**.
+  Removing the photo ends the pick. Coworkers see a photo only after this pick,
+  and the page says so. Employees see their portrait but cannot edit it.
 - **Work profile signals.** Responsibilities, Outputs, and Evidence sources are
   picked, never typed. Each group lists its picked signals as solid green pills
   with one remove control, the selected work scope's remaining suggestions as
