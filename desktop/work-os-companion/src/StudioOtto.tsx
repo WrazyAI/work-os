@@ -5,6 +5,9 @@ import "./studio-otto.css";
 
 const VIEWBOX = { full: "0 0 160 180", head: "-1 1 162 118" } as const;
 
+/** Same scale as the head crop, with room above for the pompom. */
+const WINTER_HEAD = "-1 -28 162 161";
+
 /** Ink cartoon paint: one outline, one flat body colour, one shadow tone. */
 const INK = "#191b16";
 const IVORY = "#fffdf4";
@@ -13,6 +16,8 @@ const COAL = "#4a5254";
 const CLOTH = "#4d5963";
 const CLOTH_LIGHT = "#7b8994";
 const BRASS = "#d9b765";
+const KNIT = "#b8323f";
+const KNIT_SHADE = "#8e2331";
 const outline = { stroke: INK, strokeWidth: 4, strokeLinejoin: "round" } as const;
 
 const HEAD = "M44 10Q80 4 116 10Q144 15 147 44Q149 64 146 82Q142 107 116 110Q80 115 44 110Q18 107 14 82Q11 64 13 44Q16 15 44 10Z";
@@ -121,15 +126,43 @@ function Prop({ className, fill, children }: { className: string; fill: string; 
   </g>;
 }
 
+/** Winter: a knitted beanie pulled down to the screen, clear of the headphones. */
+function Beanie() {
+  return <g className="studio-winter studio-beanie" aria-hidden="true">
+    <path d="M37 11Q40-14 80-15Q120-14 123 11Q80 2 37 11Z" fill={KNIT} />
+    <path d="M123 11Q120-14 80-15Q108-9 107 8Q116 9 123 11Z" fill={KNIT_SHADE} />
+    <path d="M57 4Q59-7 66-12M80 3V-12M103 4Q101-7 94-12" stroke={KNIT_SHADE} strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <path d="M37 11Q40-14 80-15Q120-14 123 11Q80 2 37 11Z" fill="none" {...outline} />
+    <path d="M27 21Q25 11 36 8.5Q80-1 124 8.5Q135 11 133 21Q132 27 125 25.5Q80 17 35 25.5Q28 27 27 21Z" fill={IVORY} {...outline} />
+    <path d="M42 12.5l1 7M54.5 10l.7 7M67 8.7l.4 7M80 8.3v7M93 8.7l-.4 7M105.5 10l-.7 7M118 12.5l-1 7" stroke="#bdb8a6" strokeWidth="2.6" strokeLinecap="round" fill="none" />
+    <circle cx="80" cy="-17" r="8" fill={IVORY} {...outline} strokeWidth="3.5" />
+    <path d="M77-20l2 2M83-18l-1 2.5" stroke="#bdb8a6" strokeWidth="2.2" strokeLinecap="round" />
+  </g>;
+}
+
+/** Winter: a scarf tucked under the chin. The full figure shows one short tail
+ * on his left, leaving the chest light clear. */
+function Scarf({ full }: { full: boolean }) {
+  if (!full) return <path className="studio-winter studio-scarf" d="M46 104Q80 120 114 104L120 117Q80 135 40 117Z" fill={KNIT} {...outline} aria-hidden="true" />;
+  return <g className="studio-winter studio-scarf" aria-hidden="true">
+    <path d="M62 117 76 120 75 147 60 145Z" fill={KNIT} {...outline} strokeWidth="3.5" />
+    <path d="m62.5 133 11.5 1.5" stroke={IVORY} strokeWidth="4.5" />
+    <path d="m64 146-.5 4.5M69.5 147v4.5M74 147.5v4" stroke={INK} strokeWidth="2.6" strokeLinecap="round" />
+    <path d="M55 105Q80 116 105 105Q111 111 106 118Q80 127 54 118Q49 111 55 105Z" fill={KNIT} {...outline} strokeWidth="3.5" />
+    <path d="m86 113.5 2 8M97 111l3 7" stroke={IVORY} strokeWidth="4" strokeLinecap="round" />
+  </g>;
+}
+
 /** Studio Otto: a big friendly monitor head on a small ink-outlined body.
  * Local SVG renderer; no network, random values, timers, or animation runtime.
  * Full/head crops share identity but the mark omits limbs, props and motion. */
 export function StudioOtto({
   pose = "idle", tone = "signal", crop = "full", mode = "employee", attireTransition = null,
-  className = "", style, ariaLabel, speaking = false, moment = null, live = false,
+  className = "", style, ariaLabel, speaking = false, moment = null, live = false, winter = false,
 }: MascotRendererProps) {
   const full = crop === "full";
   const shown = full ? moment : null;
+  const dressed = winter && mode === "employee";
   const palette = studioOttoPalette(pose);
   const colors = STUDIO_PALETTES[palette];
   const artStyle = {
@@ -144,7 +177,8 @@ export function StudioOtto({
     data-speaking={speaking ? "true" : undefined}
     data-moment={shown ?? undefined} data-live={live ? "true" : undefined}
     data-mode={mode} data-attire-transition={attireTransition ?? undefined}
-    viewBox={VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
+    data-winter={dressed ? "true" : undefined}
+    viewBox={dressed && !full ? WINTER_HEAD : VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
     aria-label={ariaLabel ?? `Studio Otto, ${pose === "rest" ? "on break" : pose}${tone === "late" ? ", late start" : ""}`}>
     {full && <ellipse className="studio-shadow" cx="80" cy="174" rx="38" ry="4.5" fill="#101510" fillOpacity=".2" />}
     <g className="studio-rig"><g className="studio-breath">
@@ -170,9 +204,11 @@ export function StudioOtto({
           </g>
         </g>
         <path d={BODY} fill="none" {...outline} />
+        {dressed && <Scarf full />}
       </g>}
 
       <g className="studio-head">
+        {!full && dressed && <Scarf full={false} />}
         {!full && <g className="studio-admin-accessory studio-admin-collar" aria-hidden="true">
           <path d="m52 107 28 11-19 8-14-14Zm56 0-28 11 19 8 14-14Z" fill={CLOTH} stroke={INK} strokeWidth="2" />
         </g>}
@@ -182,6 +218,7 @@ export function StudioOtto({
         <path d={HEAD} fill={IVORY} />
         <path d={HEAD_SHADE} fill={SHADE} />
         <path d={HEAD} fill="none" {...outline} />
+        {dressed && <Beanie />}
         <path d={SCREEN} fill={INK} />
         <path d="M39 46Q40 35 53 34" stroke="#fff" strokeOpacity=".28" strokeWidth="4" strokeLinecap="round" fill="none" />
         <g className="studio-glance"><g className="studio-gaze">

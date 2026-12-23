@@ -5,6 +5,7 @@ import { useMascotRuntimeSnapshot } from "./mascotRuntimeStore";
 import { cx } from "./chat/cx";
 import { useAttentionSequence } from "./attentionSequence";
 import { createMascotAttireController } from "./mascotAttire";
+import { useWinterSeason } from "./winter/season";
 import { mascotGaze } from "./mascotGaze";
 import type { MascotAttireTransition, MascotMode, MascotMoment } from "./mascotTypes";
 import "./mascot-runtime.css";
@@ -58,6 +59,7 @@ export function MascotPet({ agent = "idle", workday = "active", className, artCl
   isolated = false, reducedMotion = false, replayKey = 0, speaking = false,
   mode = "employee", animateAttire = false, ambient = false, moment = null }: MascotPetProps) {
   const snapshot = useMascotRuntimeSnapshot();
+  const winter = useWinterSeason();
   const runtime = isolated ? null : snapshot;
   const visual = runtime ?? deriveMascotVisualState({ agent, workday });
   const osReduced = useSyncExternalStore(subscribeMotion, osReducedMotion, serverReducedMotion);
@@ -113,7 +115,7 @@ export function MascotPet({ agent = "idle", workday = "active", className, artCl
     data-attention-cycle={attention.playing ? attention.cycle : undefined}
     data-attention={visual.attention ? "true" : "false"} data-transient={visual.transient ? "true" : "false"}
     aria-hidden="true" onPointerMove={updateGaze} onPointerLeave={resetGaze}>
-    <Pet key={replay} pose={visual.pose} tone={visual.tone} crop="full" speaking={speaking} moment={moment} mode={mode} attireTransition={attireTransition}
+    <Pet key={replay} pose={visual.pose} tone={visual.tone} crop="full" speaking={speaking} moment={moment} mode={mode} attireTransition={attireTransition} winter={winter}
       className={cx("mascot-pet-art", artClassName)} style={style}
       ariaLabel={`${MASCOT.name}, ${MASCOT.role}, ${visual.label}`} />
   </span>;

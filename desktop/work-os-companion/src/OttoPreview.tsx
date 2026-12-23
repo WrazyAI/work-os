@@ -4,6 +4,7 @@ import { MascotPet } from "./MascotPet";
 import { MASCOT } from "./mascot";
 import type { MascotAgentActivity, MascotWorkdayState } from "./mascotState";
 import { MASCOT_POSES, type MascotMode, type MascotMoment, type MascotPose } from "./mascotTypes";
+import { useWinterSeason } from "./winter/season";
 import SidebarNav from "./SidebarNav";
 
 const POSES: MascotPose[] = [...MASCOT_POSES];
@@ -26,6 +27,7 @@ export default function OttoPreview() {
   const [ambient, setAmbient] = useState(true);
   const [moment, setMoment] = useState<MascotMoment | null>(null);
   const [mode, setMode] = useState<MascotMode>("employee");
+  const winter = useWinterSeason();
   const timers = useRef<number[]>([]);
 
   /** Cancels any in-flight state sequence before a new preview starts. */
@@ -116,7 +118,7 @@ export default function OttoPreview() {
 
         <section className="panel otto-preview-panel">
           <div className="card-title"><span>Mark sizes</span><small>Studio Otto identity readability</small></div>
-          <div className="otto-preview-sizes">{SIZES.map((size) => <div className="otto-preview-cell" key={size}><MASCOT.Mark pose={MASCOT.idlePose} mode={mode} tone="signal" crop={MASCOT.chatCrop} style={{ width: size, height: size }} ariaLabel={`${MASCOT.name} mark`} /><small>{size}px</small></div>)}</div>
+          <div className="otto-preview-sizes">{SIZES.map((size) => <div className="otto-preview-cell" key={size}><MASCOT.Mark pose={MASCOT.idlePose} winter={winter} mode={mode} tone="signal" crop={MASCOT.chatCrop} style={{ width: size, height: size }} ariaLabel={`${MASCOT.name} mark`} /><small>{size}px</small></div>)}</div>
         </section>
 
         {(["light", "dark"] as const).flatMap((surface) => (["employee", "admin"] as const).map((view) => <section className="panel otto-preview-panel" key={`${surface}-${view}`}>
@@ -127,7 +129,7 @@ export default function OttoPreview() {
               {(["full", "head"] as const).map((crop) => <div className="studio-attire-crop" key={crop}>
                 <small>{titleCase(crop)}</small>
                 <div className="studio-attire-sizes">{SIZES.map((size) => <div className="studio-attire-size" key={size}>
-                  <MASCOT.Mark pose={pose} mode={view} crop={crop} style={{ width: size, height: crop === "full" ? size * 180 / 160 : size }} ariaLabel={`${MASCOT.name}, ${view}, ${pose}, ${crop}`} />
+                  <MASCOT.Mark pose={pose} winter={winter} mode={view} crop={crop} style={{ width: size, height: crop === "full" ? size * 180 / 160 : size }} ariaLabel={`${MASCOT.name}, ${view}, ${pose}, ${crop}`} />
                   <small>{size}px</small>
                 </div>)}</div>
               </div>)}
