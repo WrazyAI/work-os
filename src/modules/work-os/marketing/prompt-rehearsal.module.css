@@ -1,0 +1,138 @@
+.rehearsal {
+  display: grid;
+  gap: 14px;
+  max-width: 620px;
+  margin: 22px 0 0;
+}
+
+.rehearsal figcaption {
+  color: var(--ink-soft);
+  font-size: 14.5px;
+  line-height: 1.45;
+}
+
+.window {
+  position: relative;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--cobalt-print);
+  color: #fffdf6;
+  outline-offset: 4px;
+  transition: background-color 260ms ease;
+}
+
+.window:focus {
+  outline: none;
+}
+
+.window:focus-visible {
+  outline: 2px solid var(--ink);
+}
+
+.rehearsal[data-finished] .window {
+  background: var(--lime);
+  color: var(--lime-ink);
+}
+
+.window .where {
+  padding: 12px 20px;
+  border-bottom: 1px dashed currentColor;
+  font-size: 13px;
+  font-weight: 560;
+}
+
+.stage {
+  display: grid;
+  align-content: space-between;
+  min-height: 210px;
+  padding: 20px;
+  animation: arrive 320ms cubic-bezier(.2, .8, .2, 1);
+}
+
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(8px); }
+}
+
+.stage .title {
+  font-size: clamp(23px, 2vw, 30px);
+  font-weight: 690;
+  line-height: 1.08;
+  letter-spacing: -.05em;
+}
+
+.stage .body {
+  margin: 10px 0 20px;
+  font-size: 15px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.body b {
+  font-weight: 640;
+}
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.choices button {
+  min-height: 46px;
+  padding: 0 20px;
+  border: 1.5px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease;
+}
+
+.choices button:focus-visible {
+  outline-color: currentColor !important;
+}
+
+.choices button[data-right] {
+  border-color: transparent;
+  background: #fffdf6;
+  color: var(--ink);
+}
+
+.choices button[data-quiet] {
+  padding: 0 6px;
+  background: transparent;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 5px;
+}
+
+.choices button:hover {
+  background: rgba(255, 253, 246, .16);
+}
+
+.choices button[data-right]:not([data-quiet]):hover {
+  background: var(--lime);
+}
+
+.rehearsal[data-finished] .choices button {
+  border-color: currentColor;
+  background: transparent;
+}
+
+.rehearsal .advice {
+  min-height: 1.5em;
+  color: var(--ink);
+  font-size: 14.5px;
+  font-weight: 560;
+}
+
+.rehearsal .advice:empty {
+  display: none;
+}
+
+:global([data-motion-paused="true"]) .stage {
+  animation: none;
+}

@@ -2,9 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { DOWNLOAD_GUIDES, downloadGuide, downloadHref } from "@/modules/work-os/marketing/download-guides";
-import NightlyGuideNotice, { ChannelChecksumsLink, ChannelDownloadAgainLink, ChannelFileVerification } from "@/modules/work-os/marketing/NightlyGuideNotice";
-import { SiteFooter, SiteHeader } from "@/modules/work-os/marketing/SiteChrome";
+import FileCheck, { ChannelChecksumsLink, ChannelFileVerification } from "@/modules/work-os/marketing/FileCheck";
+import InstallSteps from "@/modules/work-os/marketing/InstallSteps";
+import NightlyGuideNotice, { ChannelDownloadAgainLink, GuidePlatformSwitch } from "@/modules/work-os/marketing/NightlyGuideNotice";
+import SitePage from "@/modules/work-os/marketing/SitePage";
 import WarningMark from "@/modules/work-os/marketing/WarningMark";
+import page from "@/modules/work-os/marketing/site-page.module.css";
 import styles from "@/modules/work-os/marketing/download-guide.module.css";
 
 export const dynamicParams = false;
@@ -30,20 +33,22 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
   if (!guide) notFound();
 
   return (
-    <>
-      <SiteHeader current="/downloads" />
-      <main id="main" className={styles.main}>
-        <p className={styles.back}><Link href="/downloads">← All downloads</Link></p>
-        <header className={styles.hero}>
-          <h1>Thanks for downloading.</h1>
-          <p>Installing on {guide.label}. No file yet? <ChannelDownloadAgainLink platform={guide.platform} defaultHref={downloadHref(guide.platform)} /></p>
+    <SitePage current="/downloads" sunX={360}>
+      <div className={`${page.shell} ${styles.guide}`}>
+        <div className={styles.head}>
+          <p><Link className={page.crumbs} href="/downloads"><span aria-hidden="true">← </span>All downloads</Link></p>
+          <GuidePlatformSwitch current={guide.platform} />
+        </div>
+        <header className={styles.title}>
+          <h1 className={page.title}>
+            <span className={page.line}><span data-hero-line>Install on <em>{guide.label}.</em></span></span>
+          </h1>
+          <p>Your download has started. No file yet? <ChannelDownloadAgainLink platform={guide.platform} defaultHref={downloadHref(guide.platform)} /></p>
         </header>
-
-        <NightlyGuideNotice platform={guide.platform} label={guide.label} />
 
         <section className={styles.warning} aria-labelledby="security-warning">
           <header className={styles.warningHead}>
-            <WarningMark />
+            <WarningMark size={40} />
             <div><h2 id="security-warning">Read this before installing</h2><p>{guide.securityNote}</p></div>
           </header>
           <div className={styles.warningList}>
@@ -58,36 +63,42 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
           <p className={styles.safety}><strong>{guide.safety}</strong></p>
         </section>
 
-        <details className={styles.help}>
-          <summary>Verify this download (SHA-256)</summary>
-          <div>
-            <p>Run this command in {guide.platform === "windows" ? "PowerShell" : "Terminal"}, then compare the result with the <ChannelChecksumsLink platform={guide.platform} defaultHref={`/downloads/work-os/${guide.platform}/checksums`} />. A match confirms the file, not that a malware alert is safe to ignore.</p>
-            <ChannelFileVerification platform={guide.platform} fileNameClassName={styles.fileName} />
-            <p>If it differs, do not install. Ask your admin.</p>
-          </div>
-        </details>
+        <NightlyGuideNotice platform={guide.platform} label={guide.label} />
 
-        <section className={styles.install} aria-labelledby="install-steps">
-          <h2 id="install-steps">Then install in three steps</h2>
-          <ol className={styles.steps}>
-            {guide.steps.map((step, index) => (
-              <li key={step.title}>
-                <span className={styles.stepNumber} aria-hidden="true">{index + 1}</span>
-                <div><h3>{step.title}</h3><p>{step.body}</p></div>
-              </li>
-            ))}
-          </ol>
+        <section className={styles.verify} aria-labelledby="verify-title">
+          <h2 id="verify-title" className={page.heading}>First, check <em>the file.</em></h2>
+          <div>
+            <FileCheck platform={guide.platform} />
+            <details className={styles.help}>
+              <summary>Verify this download (SHA-256) yourself</summary>
+              <div>
+                <p>Run this in {guide.platform === "windows" ? "PowerShell" : "Terminal"}, then compare the result with the <ChannelChecksumsLink platform={guide.platform} defaultHref={`/downloads/work-os/${guide.platform}/checksums`} />.</p>
+                <ChannelFileVerification platform={guide.platform} />
+                <p>If they differ, do not install. Ask your IT admin. A match confirms the file, not that a malware alert is safe to ignore.</p>
+              </div>
+            </details>
+          </div>
         </section>
 
-        <details className={styles.help}>
-          <summary>More help with security prompts</summary>
-          <div>{guide.prompts.map((prompt) => (
-            <article key={prompt.title}><h3>{prompt.title}</h3><p>{prompt.body}</p></article>
-          ))}</div>
-        </details>
-        <p className={styles.after}>Ready to connect? <Link href="/tutorials/getting-set-up">Watch the setup guide</Link></p>
-      </main>
-      <SiteFooter />
-    </>
+        <section className={styles.install} aria-labelledby="install-steps">
+          <h2 id="install-steps" className={page.heading}>Then install in three steps</h2>
+          <InstallSteps platform={guide.platform} steps={guide.steps} />
+        </section>
+
+        <section className={styles.stuck} aria-labelledby="stuck-title">
+          <h2 id="stuck-title" className={page.heading}>Stuck on <em>a prompt?</em></h2>
+          <div>
+            <p className={styles.stuckLead}>More help with security prompts</p>
+            {guide.prompts.map((prompt) => (
+              <details key={prompt.title} className={styles.help}>
+                <summary>{prompt.title}</summary>
+                <div><p>{prompt.body}</p></div>
+              </details>
+            ))}
+            <p className={styles.support}>Still stuck? Ask your IT admin, or write to <a href="mailto:info@wrazyhq.com">info@wrazyhq.com</a>.</p>
+          </div>
+        </section>
+      </div>
+    </SitePage>
   );
 }

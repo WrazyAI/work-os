@@ -1,6 +1,6 @@
 "use client";
 
-import type { AnchorHTMLAttributes, MouseEvent, ReactNode, Ref } from "react";
+import { useEffect, useRef, type AnchorHTMLAttributes, type MouseEvent, type ReactNode, type Ref } from "react";
 import { useRouter } from "next/navigation";
 import {
   downloadGuidePath,
@@ -14,13 +14,20 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "download"> 
   platform: DownloadGuidePlatform;
   channel?: DownloadChannel;
   children: ReactNode;
+  /** Called once the installer request has been made. Return the milliseconds
+   * the page needs before its guide opens; nothing waits on the download. */
+  onStarted?: () => number;
 };
 
 /** Starts the real installer download, then immediately opens its install
  * guide. A modified click keeps the browser's own behaviour so a visitor can
  * still open the file in a new tab. */
-export default function DownloadLink({ platform, channel = "stable", children, onClick, ...rest }: Props) {
+export default function DownloadLink({ platform, channel = "stable", children, onClick, onStarted, ...rest }: Props) {
   const router = useRouter();
+  const departure = useRef<number | null>(null);
+  useEffect(() => () => {
+    if (departure.current !== null) window.clearTimeout(departure.current);
+  }, []);
 
   function startGuidedDownload(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
@@ -43,7 +50,15 @@ export default function DownloadLink({ platform, channel = "stable", children, o
     document.body.append(link);
     link.click();
     link.remove();
-    router.push(downloadGuidePath(platform, channel));
+
+    const openGuide = () => router.push(downloadGuidePath(platform, channel));
+    const wait = onStarted?.() ?? 0;
+    if (wait <= 0) {
+      openGuide();
+      return;
+    }
+    if (departure.current !== null) window.clearTimeout(departure.current);
+    departure.current = window.setTimeout(openGuide, wait);
   }
 
   return (
