@@ -141,7 +141,7 @@ describe("administration page headers", () => {
   });
 
   it("keeps the card pages' controls out of the title action slot and the evidence controls in their own bar", () => {
-    for (const page of ["ReviewPage", "PeoplePage"]) {
+    for (const page of ["PeoplePage"]) {
       const source = readText(resolve(root, `src/admin/${page}.tsx`));
       expect(source, page).toContain("controls={");
       expect(source, page).toMatch(/<AdminControls[\s>]/);

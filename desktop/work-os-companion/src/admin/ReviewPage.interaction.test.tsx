@@ -132,6 +132,20 @@ describe("EOD Review", () => {
     expect(document.body.textContent).toContain("Ben Sato's EOD report was approved.");
   });
 
+  it("lets two decisions overlap without repeating either or moving to a decided report", async () => {
+    await mount();
+    await ready();
+    await click(button("Approve"));
+    await click(button("Approve report", dialog()));
+    await click(button("Cancel") ?? button("Close"));
+    await click(button("Next report"));
+    await click(button("Approve"));
+    await click(button("Approve report", dialog()));
+    await until(() => expect(names()).toEqual(["Hugo Berg", "Chloe Marin", "Daniel Osei"]));
+    expect(reader()).toBe("Hugo Berg");
+    expect(requests("PATCH", "/api/work-os/reports/").map((entry) => entry.status)).toEqual([200, 200]);
+  });
+
   it("keeps each report's unsent notes apart, through closing and a visit elsewhere", async () => {
     const notes: DecisionNotes = new Map();
     const view = await mount("dense", { notes });

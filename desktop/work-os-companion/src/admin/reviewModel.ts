@@ -94,7 +94,9 @@ export function managerVersion(report: WorkOsReportRow): string | null {
 
 export function reportExcerpt(report: WorkOsReportRow): string {
   const structured = eodStructuredFromReport(report);
-  const line = structured?.summary || structured?.completed[0] || structured?.inProgress[0] || eodSnippet(filedText(report));
+  const line = structured?.summary || structured?.completed[0] || structured?.inProgress[0] || eodSnippet(filedText(report))
+    // An unfamiliar format still has words worth showing.
+    || filedText(report).split("\n").find((text) => text.trim() && !text.startsWith("#"));
   return line?.replace(/\s+/g, " ").trim() || "No facts recorded";
 }
 

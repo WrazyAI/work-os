@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type SyntheticEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { FilePlus2 } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
@@ -98,7 +98,9 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   const [refusals, setRefusals] = useState<Record<string, { decision: Decision; message: string }>>({});
   const root = useRef<HTMLDivElement | null>(null);
   const rows = useRef<HTMLUListElement | null>(null);
-  const live = useRef({ dialog, currentId: null as string | null });
+  // What is on screen when a slow answer arrives, not when it was asked for.
+  const live = useRef({ dialog, currentId: null as string | null, status, visible: [] as WorkOsReportRow[] });
+  const inFlight = useRef(new Set<string>());
 
   const filters = useMemo(() => ({ status: status === "all" ? "" : status, personId, ...range }), [status, personId, range]);
   const reports = useQuery<ReportsResponse>({
@@ -128,7 +130,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   const loading = reports.isPending || (selection.pinned && !found && reports.isFetching);
   const counts = reports.data?.counts ?? cachedScope(queryClient, filters)?.counts;
   const total = status === "all" ? counts?.total : counts?.[status];
-  live.current = { dialog, currentId };
+  live.current = { dialog, currentId, status, visible };
 
   // The report that opened by itself stays open when a newer one arrives above it.
   useEffect(() => {
@@ -200,7 +202,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
       notes.delete(noteKey(report.id, "rejected"));
       // The queue moves on only for someone still looking at this report.
       if (live.current.currentId === report.id) {
-        const next = status === "pending_review" ? neighbourOf(visible, report.id) : report.id;
+        const next = live.current.status === "pending_review" ? neighbourOf(live.current.visible, report.id) : report.id;
         setSelection({ id: next, pinned: next !== null });
         if (next === null) setReading(false);
       }
@@ -215,16 +217,17 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
       window.requestAnimationFrame(() => { if (document.activeElement === document.body) focusReader(); });
     },
     onError: (error, { report, decision }) => setRefusals((value) => ({ ...value, [report.id]: { decision, message: (error as Error).message } })),
-    onSettled: (_result, _error, { report }) => setSaving(({ [report.id]: _, ...rest }) => rest),
+    onSettled: (_result, _error, { report }) => {
+      inFlight.current.delete(report.id);
+      setSaving(({ [report.id]: _, ...rest }) => rest);
+    },
   });
-  const inFlight = useRef(new Set<string>());
   const decide = (report: WorkOsReportRow, decision: Decision) => {
     // Two quick presses land before the button can render as disabled.
     if (inFlight.current.has(report.id)) return;
     inFlight.current.add(report.id);
     review.mutate({ report, decision, body: decisionBody(report, decision, notes.get(noteKey(report.id, decision))) });
   };
-  useEffect(() => { for (const id of inFlight.current) if (!saving[id]) inFlight.current.delete(id); }, [saving]);
 
   const drafting = useRef(false);
   const draft = useMutation({
@@ -253,6 +256,11 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   }, [list, people.data, personId]);
   const setNote = useCallback((key: string, note: Parameters<DecisionNotes["set"]>[1]) => { notes.set(key, note); showNotes((value) => value + 1); }, [notes]);
 
+  const rowOf = (event: SyntheticEvent) => {
+    const id = (event.target as Element).closest<HTMLElement>("[data-report]")?.dataset.report;
+    const index = visible.findIndex((report) => report.id === id);
+    return index < 0 ? null : { index, report: visible[index]! };
+  };
   const onRowKey = (event: KeyboardEvent, index: number) => {
     const last = visible.length - 1;
     const target = ({ ArrowUp: Math.max(0, index - 1), ArrowDown: Math.min(last, index + 1), Home: 0, End: last } as Record<string, number>)[event.key];
@@ -286,7 +294,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
       </div>
       <ReportDays
         days={days}
-        total={list.length}
+        total={reports.isPending ? null : capped ? total : list.length}
         value={activeDay}
         current={current ? reportDay(current) ?? NO_DAY : null}
         onChange={(next) => {
@@ -309,23 +317,15 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
             </div>
           </header>
           {reports.isPending ? <QueueSkeleton /> : visible.length ? (
-            <ul ref={rows}>
-              {visible.map((report, index) => {
-                const name = personNameOf(report);
-                const selected = report.id === currentId;
-                return (
-                  <li key={report.id}>
-                    <button type="button" aria-current={selected || undefined} tabIndex={selected || (!current && index === 0) ? 0 : -1} onClick={() => open(report.id)} onKeyDown={(event) => onRowKey(event, index)}>
-                      <PersonPrint personId={personIdOf(report) ?? ""} name={name} />
-                      <span>
-                        <span className="db-row-top"><b>{name}</b><small>{formatWorkOsFullDate(report.report_date, "No date")}</small></span>
-                        <span className="db-row-line">{reportExcerpt(report)}</span>
-                        <small>{status === "all" ? `${reportStatusText(report.status)} · ` : ""}{submittedLabel(report)}</small>
-                      </span>
-                    </button>
-                  </li>
-                );
-              })}
+            // One listener for the list, so moving through a long queue redraws two rows.
+            <ul
+              ref={rows}
+              onClick={(event) => { const row = rowOf(event); if (row) open(row.report.id); }}
+              onKeyDown={(event) => { const row = rowOf(event); if (row) onRowKey(event, row.index); }}
+            >
+              {visible.map((report, index) => (
+                <QueueRow key={report.id} report={report} selected={report.id === currentId} tabbable={report.id === currentId || (!current && index === 0)} named={status === "all"} />
+              ))}
             </ul>
           ) : <p className="db-quiet">{failed ? "Reports are unavailable." : "No reports in this view."}</p>}
         </section>
@@ -390,14 +390,36 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   );
 }
 
+const QueueRow = memo(function QueueRow({ report, selected, tabbable, named }: {
+  report: WorkOsReportRow;
+  selected: boolean;
+  tabbable: boolean;
+  /** The All view mixes statuses, so each row says its own. */
+  named: boolean;
+}) {
+  const name = personNameOf(report);
+  return (
+    <li>
+      <button type="button" data-report={report.id} aria-current={selected || undefined} tabIndex={tabbable ? 0 : -1}>
+        <PersonPrint personId={personIdOf(report) ?? ""} name={name} />
+        <span>
+          <span className="db-row-top"><b>{name}</b><small>{formatWorkOsFullDate(report.report_date, "No date")}</small></span>
+          <span className="db-row-line">{reportExcerpt(report)}</span>
+          <small>{named ? `${reportStatusText(report.status)} · ` : ""}{submittedLabel(report)}</small>
+        </span>
+      </button>
+    </li>
+  );
+});
+
 function Message({ title, body, children }: { title: string; body: string; children?: ReactNode }) {
   return <div className="db-message"><h2 tabIndex={-1}>{title}</h2><p>{body}</p><div>{children}</div></div>;
 }
 
 function QueueSkeleton() {
-  return <ul className="db-loading" aria-label="Loading EOD reports">{Array.from({ length: 5 }, (_, index) => <li key={index}><i /><span><i /><i /></span></li>)}</ul>;
+  return <ul className="db-loading" aria-label="Loading EOD reports">{Array.from({ length: 5 }, (_, index) => <li key={index}><i className="skeleton db-bone" /><span><i className="skeleton db-bone" /><i className="skeleton db-bone" /></span></li>)}</ul>;
 }
 
 function ReaderSkeleton() {
-  return <div className="db-page db-loading" role="status" aria-label="Loading the report"><i className="is-name" /><i /><i className="is-lead" /><i className="is-lead" /><i /><i /></div>;
+  return <div className="db-page db-loading" role="status" aria-label="Loading the report">{["is-name", "", "is-lead", "is-lead", "", ""].map((size, index) => <i key={index} className={`skeleton db-bone ${size}`} />)}</div>;
 }

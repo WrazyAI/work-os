@@ -2,6 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState, type KeyboardEvent
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpRight, Check, ChevronDown, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
+import EodSectionIcon from "../EodSectionIcon";
 import { eodStructuredFromReport } from "../eodStructured";
 import { EodEvidenceIcon } from "../EodEvidenceIcon";
 import { EodStructuredReadingView } from "../EodStructuredReadingView";
@@ -197,8 +198,8 @@ function ReportBody({ report }: { report: WorkOsReportRow }) {
     {structured ? <EodStructuredReadingView report={structured} variant="admin" part="report" /> : <>
       <Facts document={document} report={report} />
       {sections.length ? sections.map((section, index) => (
-        <section className="db-legacy" key={`${section.heading}-${index}`} data-kind={section.key}><h3>{section.heading}</h3><Lines section={section} /></section>
-      )) : <pre className="db-text">{text.trim() || "No report text was recorded."}</pre>}
+        <section className="db-legacy" key={`${section.heading}-${index}`} data-kind={section.key}><h3>{section.key === "summary" ? null : <EodSectionIcon heading={section.heading} size={15} />}{section.heading}</h3><Lines section={section} /></section>
+      )) : <pre className="db-text">{text.trim() ? <LinkedText text={text.trim()} /> : "No report text was recorded."}</pre>}
     </>}
     {(structured && hasFacts) || document.appendix.length ? (
       <div className="db-folds">
@@ -219,7 +220,7 @@ function ManagerNotes({ text }: { text: string }) {
 }
 
 function PanelSkeleton({ label }: { label: string }) {
-  return <div className="db-lines" role="group" aria-label={label} aria-busy="true"><i /><i /><i /></div>;
+  return <div className="db-lines" role="group" aria-label={label} aria-busy="true">{[0, 1, 2].map((line) => <i key={line} className="skeleton db-bone" />)}</div>;
 }
 
 function EvidenceBody({ report, personId, onOpenEvidence }: { report: WorkOsReportRow; personId: string | null; onOpenEvidence?: (personId: string) => void }) {

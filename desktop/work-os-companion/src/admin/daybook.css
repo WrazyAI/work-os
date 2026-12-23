@@ -46,9 +46,12 @@
 .db-days-strip button[aria-pressed="true"] { border-color: #191b15; background: var(--lime); color: var(--on-print); }
 .db .db-days-strip button[aria-pressed="true"]:focus-visible { outline-color: #191b15; }
 .db-days-strip button[data-open]:not([aria-pressed="true"])::after { content: ""; position: absolute; right: 14px; bottom: 5px; left: 14px; height: 2px; border-radius: 2px; background: var(--ink); }
-.db-days-more { position: absolute; top: 2px; display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
+.db-days-more { position: absolute; top: 1px; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--paper); color: var(--ink); cursor: pointer; }
 .db-days-more.is-start { left: 0; }
 .db-days-more.is-end { right: 0; }
+
+.db:has(> .admin-notice) { --db-above: 340px; }
+.db > .admin-notice { margin-bottom: 12px; }
 
 /* The notebook ----------------------------------------------------------- */
 .db-book {
@@ -57,7 +60,7 @@
   display: grid;
   grid-template: minmax(0, 1fr) / var(--db-left) minmax(0, 1fr);
   box-sizing: border-box;
-  height: clamp(540px, calc(100dvh - var(--app-frame-top, 0px) - 278px), 980px);
+  height: clamp(540px, calc(100dvh - var(--app-frame-top, 0px) - var(--db-above, 278px)), 980px);
   padding: 10px;
   border-radius: 24px;
   background: #324ce0;
@@ -132,7 +135,7 @@
 .db :is(.eod-reading-summary, .eod-reading-evidence) header span { font-size: 13px; }
 .db .eod-reading .eod-reading-body { grid-template-columns: minmax(0, 1fr); }
 .db .eod-reading-entries > h3 { margin-bottom: 10px; }
-.db .eod-reading-evidence { padding: 0; border: 0; }
+.db .eod-reading-evidence { padding: 0; border: 0; border-radius: 0; background: none; }
 .db .eod-reading .eod-reading-section { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 16px 0; border-top: 1px dashed var(--line-strong); }
 .db .eod-reading-section h4 { font: 620 14px/1.5 var(--dk-face); letter-spacing: -0.015em; }
 .db .eod-reading-section-icon { color: var(--ink); }
@@ -148,6 +151,7 @@
 .db-facts dd { margin-top: 2px; font-weight: 620; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
 .db-legacy { display: grid; gap: 10px; min-width: 0; }
 .db-legacy + .db-legacy { padding-top: 20px; border-top: 1px dashed var(--line-strong); }
+.db-legacy h3 { display: flex; align-items: center; gap: 8px; }
 .db-legacy h4 { font-size: 14px; font-weight: 620; }
 .db-legacy ul { display: grid; gap: 8px; padding-left: 1.3em; font-size: 15px; line-height: 1.5; list-style: disc; overflow-wrap: anywhere; }
 .db-legacy li::marker { color: var(--muted); font-size: 0.75em; }
@@ -223,7 +227,7 @@
 .db-message > div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 
 /* Loading keeps the notebook's own geometry, so nothing moves when it lands. */
-.db :is(.db-loading, .db-lines) i { display: block; height: 11px; border-radius: 6px; background: var(--line); }
+.db .db-bone { --skeleton-base: var(--line); --skeleton-beam: var(--inset); height: 11px; border-radius: 6px; }
 .db .db-queue .db-loading { overflow: hidden; }
 .db-queue .db-loading li { display: grid; grid-template-columns: 42px minmax(0, 1fr); gap: 12px; align-items: center; height: 88px; padding: 0 10px; }
 .db .db-queue .db-loading li > i { height: 42px; border-radius: 50%; }
@@ -237,6 +241,11 @@
 .db-lines { display: grid; gap: 14px; padding: 8px 0 14px; }
 .db-lines i:nth-child(2) { width: 72%; }
 .db-lines i:nth-child(3) { width: 46%; }
+
+/* The dialogs lock the page by hiding the body's overflow, which would turn the
+ * body into a scroller and drop the pinned decision bar. Clip keeps it still. */
+:root:has(body > .db-dialog:not([data-leaving])) { overflow: hidden; }
+body:has(.db):has(> .db-dialog) { overflow: clip !important; }
 
 /* Dialogs ---------------------------------------------------------------- */
 .db-dialog textarea { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
@@ -276,7 +285,7 @@
   .db :is(.db-fold, .eod-reading-source)::details-content { height: 0; opacity: 0; overflow: clip; transition: height 0.17s var(--dk-ease), opacity 0.17s ease-out, content-visibility 0.17s allow-discrete; }
   .db :is(.db-fold, .eod-reading-source)[open]::details-content { height: auto; opacity: 1; }
   /* A read that answers quickly never shows its placeholder. */
-  .db :is(.db-loading, .db-lines) i { animation: db-wait 0.2s ease-out 0.12s backwards; }
+  .db :is(.db-loading, .db-lines) { animation: db-wait 0.2s ease-out 0.12s backwards; }
 }
 @keyframes db-turn { from { opacity: 0.25; transform: translateY(3px); } }
 @keyframes db-fade { from { opacity: 0; } }
@@ -295,13 +304,15 @@
   /* Near a 1000px window: one toolbar row, and the date gets its own line. */
   .db-tools .dk-views { gap: 0; }
   .db-tools .dk-views button { padding: 0 10px; font-size: 13px; }
-  .db-filters .dk-picker { width: 128px; }
+  .db-filters .dk-picker { width: 130px; }
+  .db-tools { gap: 10px 8px; }
   .db-filters .dk-add span { display: none; }
-  .db-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 12px; padding: 20px 20px 10px 24px; }
+  /* The concern flag arrives a moment later; its row is already there. */
+  .db-head { display: grid; grid-template: auto minmax(40px, auto) / minmax(0, 1fr) auto; gap: 0 12px; padding: 18px 20px 8px 24px; }
   .db-who { display: contents; }
-  .db-who p { grid-area: 2 / 1 / auto / -1; margin: 0; }
-  .db .admin-concern-flag { grid-area: 1 / 2; }
-  .db-pager { grid-area: 1 / 3; }
+  .db-who p { grid-area: 2 / 1; margin: 0; }
+  .db .admin-concern-flag { grid-area: 2 / 2; justify-self: end; }
+  .db-pager { grid-area: 1 / 2; }
   .db-tabs { margin: 0 20px 0 24px; }
   .db-scroll { padding: 20px 20px 24px 24px; }
   .db-calendar { width: 88px; }
@@ -338,13 +349,14 @@
 @container docket (max-width: 620px) {
   .db-filters { width: 100%; }
   .db-filters .dk-add span { display: inline; }
-  .db-head { grid-template-columns: minmax(0, 1fr) auto; }
-  .db-who h2 { grid-column: 1 / -1; }
-  .db-head:has(.admin-concern-flag) { row-gap: 8px; }
+  .db-head { grid-template-rows: auto auto 40px; row-gap: 4px; }
+  .db-who h2,
+  .db-who p { grid-column: 1 / -1; }
   .db .admin-concern-flag { grid-area: 3 / 1; justify-self: start; }
-  .db-head .db-pager { grid-area: 3 / 2; }
-  .db-head:not(:has(.admin-concern-flag)) .db-who p { grid-column: 1; align-self: center; }
-  .db-head:not(:has(.admin-concern-flag)) .db-pager { grid-area: 2 / 2; }
+  .db-pager { grid-area: 3 / 2; }
+  .db-tabs { gap: 0; }
+  .db-tabs button { padding: 0 11px; }
+  .db-tabs button:first-child { margin-left: -11px; }
   .db-filters .dk-picker { flex: 1; width: auto; max-width: none; }
   .db-tools .dk-views { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); width: 100%; }
   .db-tools .dk-views button { grid-column: span 2; justify-content: center; padding: 0 4px; font-size: 13px; }

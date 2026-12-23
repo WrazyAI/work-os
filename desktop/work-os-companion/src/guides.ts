@@ -227,12 +227,12 @@ export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
       {
         icon: MessageSquareText,
         title: "Work the queue",
-        body: "Every submitted end-of-day waits in the queue until it is decided.",
+        body: "Every submitted end-of-day waits in the queue until it is decided. Pick a day to read only its reports.",
       },
       {
         icon: FileText,
         title: "Read the document",
-        body: "The report renders as sections beside its sourced evidence and interval recaps.",
+        body: "Report, Evidence, Recaps and History sit behind one row of tabs. Previous and Next move through the queue.",
       },
       {
         icon: ClipboardCheck,

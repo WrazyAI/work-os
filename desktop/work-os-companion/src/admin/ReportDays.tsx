@@ -6,7 +6,8 @@ import { dayLabel } from "./reviewModel";
  * reports already on screen, so it never waits for the network. */
 export function ReportDays({ days, total, value, current, onChange }: {
   days: Array<{ day: string; count: number }>;
-  total: number;
+  /** Null until the first answer. */
+  total: number | null;
   /** The chosen day, or null for all of them. */
   value: string | null;
   /** The open report's day, marked so the strip and the reader agree. */
@@ -61,7 +62,7 @@ export function ReportDays({ days, total, value, current, onChange }: {
   return (
     <div className="db-days" data-start={edges.start || undefined} data-end={edges.end || undefined}>
       <div className="db-days-strip" role="group" aria-label="Report day" ref={strip}>
-        <button type="button" aria-pressed={value === null} tabIndex={value === null ? 0 : -1} onClick={() => onChange(null)} onKeyDown={(event) => onKeyDown(event, 0)}>All days <b>{total}</b></button>
+        <button type="button" aria-pressed={value === null} tabIndex={value === null ? 0 : -1} onClick={() => onChange(null)} onKeyDown={(event) => onKeyDown(event, 0)}>All days{total === null ? null : <> <b>{total}</b></>}</button>
         {days.map(({ day, count }, index) => (
           <button key={day} type="button" data-day={day} data-open={current === day || undefined} aria-pressed={value === day} tabIndex={value === day ? 0 : -1} onClick={() => onChange(day)} onKeyDown={(event) => onKeyDown(event, index + 1)}>{dayLabel(day)} <b>{count}</b></button>
         ))}
