@@ -48,5 +48,19 @@ A side panel never touches the top, right, or bottom of the window.
 - As a bottom sheet it keeps the same gap and all four corners.
 
 Build new side panels from `.work-os-side-panel-layer` and `.work-os-side-panel`.
-Administration drawers, payroll dialogs, and the EOD evidence drawer predate this
-pattern and still use their own geometry; move them onto it when they next change.
+A panel that has to be a native `<dialog>` has no layer of its own, so it puts the
+same offsets in its `inset`, with `height: auto` and `max-height: 100%`:
+administration's insight record and payroll audit, and the EOD evidence drawer.
+They share this geometry and keep their own colours and content.
+
+## Centred dialogs
+
+Every centred dialog's backdrop starts at `--app-frame-top`, never `inset: 0`, and
+its single grid row is `minmax(0, 1fr)`. The panel can then use
+`max-height: min(<its cap>, 100%)` and scroll inside itself. Keep at least 8px
+between the panel and the window on narrow layouts, with all four corners round.
+
+Still on their own geometry: the Evidence record on phone-width windows
+(`.evidence-folio`) and the small native dialogs the browser centres in the
+whole window (submit EOD, today's focus, unsaved profile changes, and the
+confirmations in administration settings). Move them when they next change.
