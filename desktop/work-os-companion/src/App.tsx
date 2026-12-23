@@ -90,6 +90,9 @@ import { SnowToggle, WinterSnow } from "./winter/WinterSnow";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
+import type { PictureChoice } from "@wrazy/work-os-shared/portrait";
+import { ownPictureSaved, WorkOsPortraits } from "./portraits";
+import { portraitFixtureTransport } from "./portraitFixtures";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
@@ -717,6 +720,16 @@ export default function App() {
     enabled: (signedIn || ADMIN_SHELL_BOOT) && !syncBypass,
     staleTime: 5 * 60_000,
   });
+  // Portraits follow the connected workspace. A session read still answering
+  // for another one gives no scope, so no avatar can show the wrong person.
+  const portraitUserId = workSessionQuery.data?.userId;
+  const portraitOrganizationId = ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : session?.organizationId;
+  const portraitScope = useMemo(
+    () => portraitUserId && portraitOrganizationId && workSessionQuery.data?.organizationId === portraitOrganizationId
+      ? { organizationId: portraitOrganizationId, userId: portraitUserId }
+      : null,
+    [portraitOrganizationId, portraitUserId, workSessionQuery.data?.organizationId],
+  );
   /* Administration reads its own explicit context before any personal
      bootstrap. The POST is the first-use activation and recovery seam; its
      response stays in the non-persisted admin Otto query namespace. */
@@ -4040,7 +4053,7 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
-  async function saveProfileSettings(patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean) {
+  async function saveProfileSettings(patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean, picture?: PictureChoice) {
     if (debugRef.current.enabled) {
       setOnboarding((current) => current ? {
         ...current,
@@ -4065,13 +4078,18 @@ export default function App() {
       } : current);
       void avatar;
       void removeAvatar;
+      void picture;
       return;
     }
     const form = new FormData();
     form.append("settings", JSON.stringify(patch));
     if (avatar) form.append("avatar", avatar, avatar.name);
     if (removeAvatar) form.append("removeAvatar", "true");
+    if (picture) form.append("picture", picture);
     const next = await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", body: form });
+    if (portraitScope && (avatar || removeAvatar || picture)) {
+      await ownPictureSaved(queryClient, portraitScope, { picture, photoRemoved: removeAvatar });
+    }
     queryClient.setQueryData(workOsKeys.onboarding(), next);
     setOnboarding(next);
   }
@@ -6809,7 +6827,9 @@ export default function App() {
     onWhatsNew: openChangelogFromAdmin,
     onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
   }) : [];
-  return frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
+  return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
+    {frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel)}
+  </WorkOsPortraits>;
 }
 
 /** Attendance acknowledgements share one decision card: the change being

@@ -172,7 +172,7 @@ export default function AdminReviewPage() {
                       className={cx("flex w-full items-start gap-3 border-b px-3.5 py-3 text-left transition last:border-b-0", !active && "hover:bg-[var(--bg-secondary)]")}
                       style={{ borderColor: "var(--border-subtle)", background: active ? "var(--bg-secondary)" : "transparent" }}
                     >
-                      <Avatar name={report.person?.display_name ?? "?"} size={26} />
+                      <Avatar name={report.person?.display_name ?? "?"} personId={report.person_id} size={26} />
                       <span className="min-w-0 flex-1">
                         <span className="flex flex-wrap items-baseline gap-x-2">
                           <span className="truncate text-[12.5px] font-semibold text-[var(--text-primary)]">{report.person?.display_name ?? "Unmapped person"}</span>

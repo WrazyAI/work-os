@@ -1,0 +1,13 @@
+{
+  "id": "employee-portrait-studio",
+  "type": "feature",
+  "summary": "Employees design their own illustrated portrait, administrators can design anyone's, and each person shows a portrait, photo, or initials.",
+  "verification": "Ledger adf0b4ef-627f-4dd9-9b2f-2ab445a17390; https://github.com/WrazyAI/work-os/pull/382. Portrait server tests 31 of 31; browser checks as an employee, coworker and administrator at 1440 and 390px. Details and gaps: docs/verification/portrait-studio.md. Not checked in an installed app.",
+  "macosSpecific": false,
+  "notes": [
+    "Design your own illustrated portrait in Settings → Profile. It shows beside your name across Work OS.",
+    "Admins can design a portrait for any teammate in Settings → Members.",
+    "Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials.",
+    "If you uploaded a photo and have no portrait, coworkers now see your photo."
+  ]
+}

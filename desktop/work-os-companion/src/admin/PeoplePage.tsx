@@ -263,7 +263,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
                     <tr key={personId} onClick={() => setSelectedId(personId)}>
                       <td data-label="Person">
                         <span className="admin-person">
-                          <Avatar name={String(person.display_name ?? "Unknown")} size={30} />
+                          <Avatar name={String(person.display_name ?? "Unknown")} personId={personId} size={30} />
                           <span className="min-w-0">
                             <b><button type="button" className="admin-record-open" aria-label={`Open ${String(person.display_name ?? "person")} record`} onClick={(event) => { event.stopPropagation(); setSelectedId(personId); }}>{String(person.display_name ?? "Unknown")}</button></b>
                             <small>
@@ -308,6 +308,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
       <Drawer
         open={!!selectedId}
         onClose={() => { setSelectedId(null); setReceipt(null); }}
+        lead={selectedId ? <Avatar name={detail.data?.person?.display_name ?? selectedStatus?.displayName ?? "Person"} personId={selectedId} size={40} /> : null}
         title={detail.data?.person?.display_name ?? selectedStatus?.displayName ?? "Person"}
         subtitle={detail.data?.person?.email ?? selectedStatus?.email ?? undefined}
         actions={selectedId ? (

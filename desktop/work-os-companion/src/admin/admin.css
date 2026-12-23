@@ -320,10 +320,24 @@
   place-items: center;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 8%, #eceee6);
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
   color: var(--ink);
   font-weight: 720;
 }
+
+/* A small mark beside a written name, for lists that name a person. */
+.admin-name-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-name-mark > :not(.admin-avatar) { min-width: 0; }
+
+.admin-assignees { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.admin-assignees .admin-name-mark { gap: 6px; }
+
+.admin-drawer-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
 /* --- Buttons, fields, segmented ---------------------------------------- */
 
@@ -2978,6 +2992,45 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.admin-member-portrait {
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform 160ms ease-out;
+}
+
+.admin-member-edit {
+  align-self: flex-start;
+  /* A 34px target that keeps the 24px line, so rows stay the same height. */
+  min-height: 34px;
+  margin-block: -5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.admin-member-edit em { font-style: normal; color: var(--muted); }
+
+.admin-member-edit:hover { text-decoration-color: currentColor; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-member-portrait:active { transform: scale(.97); }
 }
 
 .admin-member-identity b {

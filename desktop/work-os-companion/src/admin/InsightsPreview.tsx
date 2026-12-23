@@ -183,7 +183,7 @@ function People({ data, open }: Content) {
       const t = person.totals;
       const last = [...person.days].reverse().find(day => day.updates || day.observedMinutes);
       return <button className="insight-person" key={person.id} onClick={() => open(person)}>
-        <span className="insight-name"><Avatar name={person.name} size={32}/><span>{person.name}<small>{person.role}</small></span></span>
+        <span className="insight-name"><Avatar name={person.name} personId={person.id} size={32}/><span>{person.name}<small>{person.role}</small></span></span>
         <span><small>Tasks completed</small>{t.outcomesCompleted} · {t.outcomesLate} late</span>
         <span><small>Plan completed</small>{ratio(t.plannedCompleted, t.planned)}</span>
         <span><small>Check-ins</small>{t.updates}</span>
@@ -215,7 +215,7 @@ function Apps({ data }: { data: InsightSample }) {
         const top = apps.slice(0, 2).map(item => item.label).join(" · ");
         return <details key={person.id} open={single}>
           <summary>
-            <Avatar name={person.name} size={32}/>
+            <Avatar name={person.name} personId={person.id} size={32}/>
             <span>{person.name}<small>{data.sparse ? "Tracking unavailable" : top || "No usage recorded"}</small></span>
             <b>{data.sparse ? "—" : time(person.totals.trackedMinutes)}</b>
             <ChevronDown size={16} aria-hidden/>

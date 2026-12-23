@@ -1626,6 +1626,7 @@ body.paper-tasks-open .task-draft-chip > i {
   color: var(--pt-sheet);
   font: 680 calc(10px * var(--text-scale, 1))/1 var(--pt-face);
 }
+body.paper-tasks-open .task-draft-chip > i.has-portrait { border-radius: 50%; background: none; }
 body.paper-tasks-open .task-draft-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 body.paper-tasks-open .task-draft-chip > button,
 body.paper-tasks-open .task-draft-search > button {

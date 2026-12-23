@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { ScreenshotImage } from "../ScreenshotGallery";
 import { formatWorkOsFullDate } from "../dateFormat";
-import { AdminRowsSkeleton, Notice } from "./ui";
+import { AdminRowsSkeleton, Avatar, Notice } from "./ui";
 import {
   evidenceAssignee,
   evidenceContentLabel,
@@ -162,7 +162,7 @@ export default function EvidenceLedger({
                       <span className="evidence-title">{entry.rows.length} {direction} call{entry.rows.length === 1 ? "" : "s"}</span>
                       <span className="evidence-sub">{evidenceStatusMix(entry.rows)}</span>
                     </span>
-                    <span className="evidence-person"><b>{person.name}</b><small className={person.tone === "context" ? "is-context" : person.tone === "unknown" ? "is-unknown" : ""}>{person.note}</small></span>
+                    <span className="evidence-person"><EvidenceIdentity row={entry.rows[0]} person={person} /></span>
                     <span className={`evidence-status is-${groupStatus.tone}`}><i />{groupStatus.label} {groupStatus.count}</span>
                     <span className="evidence-source">{sourceLabel(entry.rows[0].source)}</span>
                     <ChevronRight size={13} className={open ? "evidence-chevron is-open" : "evidence-chevron"} aria-hidden />
@@ -211,10 +211,19 @@ function EvidenceRowButton({
         <span className="evidence-title">{row.title}</span>
         <span className="evidence-sub">{subtitleFor(row)}</span>
       </span>
-      <span className="evidence-person"><b>{person.name}</b><small className={person.tone === "context" ? "is-context" : person.tone === "unknown" ? "is-unknown" : ""}>{person.note}</small></span>
+      <span className="evidence-person"><EvidenceIdentity row={row} person={person} /></span>
       <span className={`evidence-status is-${status.tone}`}><i />{status.label}</span>
       <span className="evidence-source">{sourceLabel(row.source)}</span>
       <ChevronRight size={13} className="evidence-chevron" aria-hidden />
     </button>
   );
+}
+
+function EvidenceIdentity({ row, person }: { row: EvidenceRow; person: ReturnType<typeof evidencePerson> }) {
+  return <span className="admin-name-mark">
+    {/* Only a mapped actor is a person: automation, shared accounts, and
+        assigned-only context keep their words without a face. */}
+    {person.tone === "actor" && row.person?.id ? <Avatar name={person.name} personId={row.person.id} size={22} /> : null}
+    <span><b>{person.name}</b><small className={person.tone === "context" ? "is-context" : person.tone === "unknown" ? "is-unknown" : ""}>{person.note}</small></span>
+  </span>;
 }

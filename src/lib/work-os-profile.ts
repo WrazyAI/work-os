@@ -2,11 +2,13 @@ import sharp from "sharp";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getStorageBackend } from "@/lib/db/storage";
 import { getEmployeeOnboarding, saveEmployeeAccountSettings } from "@/lib/work-os-onboarding";
-import type { WorkOsAccess } from "@/lib/work-os-api";
+import { WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
+import { chooseOwnPicture, forgetPickedPhoto } from "@/lib/work-os-portraits";
+import { profileAvatarObjectPath, profileAvatarUrl, PROFILE_AVATAR_BUCKET } from "@/lib/work-os-profile-photo";
+import { isPictureChoice } from "@wrazy/work-os-shared/portrait";
 
 type Json = Record<string, unknown>;
 
-export const PROFILE_AVATAR_BUCKET = "avatars";
 export const PROFILE_AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 const PROFILE_AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 
@@ -25,22 +27,15 @@ export function validateAvatarUpload(contentType: unknown, size: number) {
   if (size > PROFILE_AVATAR_MAX_BYTES) throw new Error("avatar must be 5MB or smaller");
 }
 
-export function profileAvatarObjectPath(userId: string) {
-  if (!userId || userId.includes("/") || userId.includes("\\") || userId.includes("..")) {
-    throw new Error("invalid profile avatar owner");
-  }
-  return `${userId}/avatar.webp`;
-}
-
-export function profileAvatarUrl(version: string | number = Date.now()) {
-  return `/api/work-os/me/profile/avatar?v=${encodeURIComponent(String(version))}`;
-}
+export { profileAvatarObjectPath, profileAvatarUrl, PROFILE_AVATAR_BUCKET };
 
 export type WorkOsProfileUpdate = {
   displayName?: unknown;
   removeAvatar?: boolean;
   avatarBytes?: Uint8Array;
   avatarContentType?: string;
+  /** What Work OS shows for the employee: "portrait", "photo" or "initials". */
+  picture?: unknown;
   settings?: Json;
 };
 
@@ -99,11 +94,14 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
   const hasAvatar = input.avatarBytes !== undefined;
   const shouldRemoveAvatar = input.removeAvatar === true;
   const settings = input.settings ?? {};
-  const hasSettings = Object.keys(settings).some((key) => !["displayName", "avatar", "removeAvatar"].includes(key));
-  if (!hasDisplayName && !hasAvatar && !shouldRemoveAvatar && !hasSettings) {
+  const hasSettings = Object.keys(settings).some((key) => !["displayName", "avatar", "removeAvatar", "picture"].includes(key));
+  if (!hasDisplayName && !hasAvatar && !shouldRemoveAvatar && !hasSettings && input.picture === undefined) {
     throw new Error("at least one profile setting is required");
   }
   if (hasAvatar && shouldRemoveAvatar) throw new Error("choose an avatar or remove the current avatar, not both");
+  const { picture } = input;
+  if (picture !== undefined && !isPictureChoice(picture)) throw new WorkOsValidationError("Choose the portrait, the photo, or initials.");
+  if (picture === "photo" && shouldRemoveAvatar) throw new WorkOsValidationError("Choose the photo or remove it, not both.");
 
   if (hasSettings) await saveEmployeeAccountSettings(access, settings);
 
@@ -137,6 +135,9 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
       throw new Error(`save profile: ${error.message}`);
     }
   }
+
+  if (shouldRemoveAvatar) await forgetPickedPhoto(access.ctx.user.id);
+  if (picture !== undefined) await chooseOwnPicture(access, picture);
 
   return getEmployeeOnboarding(access);
 }

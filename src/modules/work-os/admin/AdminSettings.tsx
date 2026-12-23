@@ -18,6 +18,7 @@ import {
   StatusPill,
   Switch,
   TextField,
+  Avatar,
 } from "./ui";
 
 type AnyRow = Record<string, any>;
@@ -276,11 +277,14 @@ export default function AdminSettingsPage() {
             const isSendingThis = passwordReset.isPending && String(passwordReset.variables?.id) === String(member.id);
             return (
               <li key={String(member.id)} className="grid gap-x-3 gap-y-2 border-b py-2.5 last:border-b-0 md:grid-cols-[minmax(0,1fr)_108px_72px_60px_52px_124px] md:items-center" style={{ borderColor: "var(--border-subtle)" }}>
-                <span className="min-w-0">
-                  <span className="block truncate text-[12.5px] font-semibold text-[var(--text-primary)]">
-                    {member.person?.display_name || loginEmail || String(member.user_id)}
+                <span className="flex min-w-0 items-center gap-2.5">
+                  <Avatar name={String(label)} personId={member.person_id} membershipId={String(member.id)} size={28} />
+                  <span className="min-w-0">
+                    <span className="block truncate text-[12.5px] font-semibold text-[var(--text-primary)]">
+                      {member.person?.display_name || loginEmail || String(member.user_id)}
+                    </span>
+                    <span className="block truncate text-[10.5px] text-[var(--text-tertiary)]">{loginEmail ?? "No mapped person"}</span>
                   </span>
-                  <span className="block truncate text-[10.5px] text-[var(--text-tertiary)]">{loginEmail ?? "No mapped person"}</span>
                 </span>
                 <select
                   aria-label={`Role for ${label}`}

@@ -9,6 +9,8 @@
 import { useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { PORTRAIT_STARTER } from "@wrazy/work-os-shared/portrait";
+import WebPortraits from "@/modules/work-os/WebPortraits";
 import AdminShell, { type AdminSection } from "@/modules/work-os/admin/AdminShell";
 import AdminOverviewPage from "@/modules/work-os/admin/AdminOverview";
 import AdminPeoplePage from "@/modules/work-os/admin/AdminPeople";
@@ -22,6 +24,15 @@ type PreviewState = "dense" | "empty" | "loading" | "error";
 
 const TODAY = "2026-09-30";
 const NOW = `${TODAY}T15:20:00.000Z`;
+
+// Made-up portraits for made-up people; the last two keep initials.
+const PORTRAITS = {
+  scope: { organizationId: "preview", userId: "preview" }, available: true, self: null, selfSubject: null, selfPicture: "portrait", choices: {}, photos: {}, members: {},
+  people: {
+    "p-ada": { config: { ...PORTRAIT_STARTER, hair: "Coils", skin: "chestnut", paper: "lime" }, revision: 1 },
+    "p-luis": { config: { ...PORTRAIT_STARTER, hair: "Sweep", skin: "honey", beard: "Full", paper: "sky" }, revision: 1 },
+  },
+};
 
 const PEOPLE = [
   { id: "p-ada", name: "Ada Okafor", role: "Engineering", timezone: "Europe/London" },
@@ -620,6 +631,7 @@ function installAdminFetchStub(state: PreviewState) {
     if (url.includes("/api/work-os/admin/people/")) return json(personDetailFixture());
     if (url.includes("/api/work-os/reports")) return json(reportsFixture(state));
     if (url.includes("/api/work-os/evidence")) return json(evidenceFixture(state));
+    if (url.includes("/api/work-os/portraits")) return json(PORTRAITS);
     if (url.includes("/api/work-os/people")) return json(peopleFixture(state));
     if (url.includes("/api/work-os/tasks")) return json(tasksFixture(state));
     if (url.includes("/api/work-os/projects")) return json(projectsFixture());
@@ -664,6 +676,7 @@ export default function AdminPreview({ section }: { section: string }) {
   const entry = SECTIONS[active] ?? SECTIONS.overview;
   return (
     <QueryClientProvider client={client}>
+      <WebPortraits scope={{ organizationId: "preview", userId: "preview" }}>
       <div data-work-os-workspace="" style={{ minHeight: "100vh", background: "var(--bg-primary)" }}>
         {/* The deployed shell carries the section destinations; this preview
             nav stands in for it so every admin page is reachable here. */}
@@ -691,6 +704,7 @@ export default function AdminPreview({ section }: { section: string }) {
         </nav>
         <AdminShell section={entry.section}>{entry.render()}</AdminShell>
       </div>
+      </WebPortraits>
     </QueryClientProvider>
   );
 }
