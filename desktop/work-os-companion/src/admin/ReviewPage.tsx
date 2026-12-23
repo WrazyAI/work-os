@@ -63,10 +63,11 @@ type DecisionRequest = { report: WorkOsReportRow; decision: Decision; body: Retu
 
 /** EOD review: a daybook. The left page is the queue for a day, the right page
  * is the open report with its evidence, recaps, history and decision. */
-export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, notes: keptNotes, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
+export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, initialTo, notes: keptNotes, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
   initialReportId?: string;
   initialPersonId?: string;
   initialFrom?: string;
+  initialTo?: string;
   /** Unsent decision notes, held by the workspace so they survive a visit to
    * another section. */
   notes?: DecisionNotes;
@@ -78,13 +79,14 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   const notifications = useNotifications();
   // A deep link (a report opened from a person's record) starts on the full
   // list so the requested record is present whatever its status; the queue
-  // keeps its awaiting-review default otherwise.
+  // keeps its awaiting-review default otherwise. A closed period does the same:
+  // it is opened from a count that includes approved and returned reports.
   const deepLinked = Boolean(initialReportId || initialPersonId);
-  const [status, setStatus] = useState<StatusFilter>(deepLinked ? "all" : "pending_review");
+  const [status, setStatus] = useState<StatusFilter>(deepLinked || initialTo ? "all" : "pending_review");
   const [personId, setPersonId] = useState(initialPersonId ?? "");
   // A person's "View all reports" action reaches past the queue's default
   // thirty-day window so it can show every report the drawer listed.
-  const [range, setRange] = useState(() => ({ from: initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30), to: todayIso() }));
+  const [range, setRange] = useState(() => ({ from: initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30), to: initialTo ?? todayIso() }));
   const [day, setDay] = useState<string | null>(null);
   // A pinned report was asked for by name. If it leaves the view the page says
   // so instead of quietly showing someone else's.

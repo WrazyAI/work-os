@@ -93,13 +93,15 @@ function countsFromSummary(summary: EvidenceSummary | undefined, rows: EvidenceR
 /** Evidence keeps observation, output artifacts, and activity recaps visibly
  * apart. The record is the default reading; coverage is the same record seen
  * as a team-by-day matrix. */
-export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", viewerPersonId = "" }: {
+export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", initialThrough = "", viewerPersonId = "" }: {
   initialTab?: EvidenceTab;
   initialPersonId?: string;
   initialSource?: string;
   initialDisputed?: boolean;
   /** One workday to open on, instead of the default two weeks. */
   initialDate?: string;
+  /** The last day, when a link opens a longer range than one workday. */
+  initialThrough?: string;
   viewerPersonId?: string;
 } = {}) {
   const queryClient = useQueryClient();
@@ -113,7 +115,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [filterNotice, setFilterNotice] = useState<string | null>(null);
   const filterNoticeTimer = useRef<number | null>(null);
   const [from, setFrom] = useState(() => initialDate || isoDaysAgo(13));
-  const [to, setTo] = useState(() => initialDate || todayIso());
+  const [to, setTo] = useState(() => initialThrough || initialDate || todayIso());
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [kind, setKind] = useState<EvidenceKindFilter>("all");

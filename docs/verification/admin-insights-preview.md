@@ -1,5 +1,8 @@
 # Admin Insights design review
 
+> Superseded. This study informed the shipped page and its code is gone. See
+> [Admin Insights: Signal](admin-insights-signal.md).
+
 Run from the Work OS root.
 
 ```sh
