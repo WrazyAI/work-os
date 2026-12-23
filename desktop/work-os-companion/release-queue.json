@@ -1190,6 +1190,13 @@
       "summary": "Update history keeps each version and date beside its notes, drops the dividing lines, and scrolls smoothly.",
       "verification": "Ledger 812e08a9-4431-4ced-b5c9-0c1008879ba5. Chromium preview at 760 and 400px, light and dark; median scroll frame fell from about 70ms to 17ms in software rendering at 1400x900. Companion typecheck and build passed; full companion Vitest passed (2,832 of 2,832). CodeRabbit: one finding, addressed. The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "title-bar-and-menu",
+      "type": "feature",
+      "summary": "The bar at the top and its Work OS menu have a new look on Windows and Mac, with pages on one side, everything else beside them, and a different mark for on and off shift.",
+      "verification": "Ledger ab25799d-56d6-4e74-a2af-5fb0d9af7df6; https://github.com/WrazyAI/work-os/pull/393. Chromium previews of the Windows and macOS variants, light and dark, at 1000, 720 and 420px with the menu open; the administration shell with the update strip and with a dialog. Lowest text contrast 5.7:1. Keyboard walk, focus return, reduced motion, long names and 115% text checked. Companion typecheck and build passed; full companion Vitest passed (2,886 of 2,886); the full Work OS suite passed in the pull request's checks. Not run in an installed Windows or Mac build, so the macOS traffic-light position is calculated, not seen.",
+      "macosSpecific": true
     }
   ],
   "emergency": null,
