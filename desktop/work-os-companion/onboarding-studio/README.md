@@ -64,6 +64,10 @@ saves nothing outside this browser.
 - `geometry.ts` holds My Day's measured positions and the folded sidebar's rows,
   for windows from 900 to 1920 wide and both sidebar densities. Measure them
   again when that layout changes, or the parts will land beside their regions.
+- Otto is the app's own `StudioOtto`. `stage.ts` springs his shoulders, elbows
+  and head through the rig's pose variables (`--left-upper`, `--left-fore` and so
+  on). `FEET`, `CROWN` and the landing in `finale` use its measurements, and
+  `InHand` repeats its two arm joints. If the drawing changes, change those too.
 - `Rail` in `parts.tsx` is a drawn copy of `SidebarNav`. The real one becomes a
   bottom bar in small windows and takes the keyboard, so it can't be used on the
   board. Change both together.
