@@ -72,9 +72,10 @@ describe("companion artwork", () => {
     expect(avatar).toContain("chat.some((entry) => hasPendingMascotApproval");
     expect(avatarCss).toMatch(/animation: avatarAttention 550ms cubic-bezier\(0\.2, 0\.8, 0\.2, 1\) infinite;/);
     expect(avatarCss).toContain('.avatar-orb:has(.mascot-pet[data-attention-playing="true"]) { animation: none; }');
-    expect(studioCss).toMatch(/studio-attention-rig 520ms steps\(5, end\) infinite;/);
-    expect(studioCss).toMatch(/studio-attention-head 520ms steps\(5, end\) infinite;/);
-    expect(studioCss).toMatch(/studio-attention-wave 520ms steps\(5, end\) infinite;/);
+    expect(studioCss).toMatch(/studio-attention-rig 1120ms ease-in-out infinite;/);
+    expect(studioCss).toMatch(/studio-attention-wave 560ms ease-in-out infinite;/);
+    // steps() on a multi-keyframe animation applies per interval and reads as jitter.
+    expect(studioCss).not.toContain("steps(5");
   });
 });
 
@@ -215,14 +216,14 @@ describe("floating companion integration", () => {
     expect(avatarCommands).toContain('"show_avatar"');
 
     const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
-    expect(app).toContain("ottoVisibilityMenuItem(avatarWindowVisible");
+    expect(app).toContain("visible: avatarWindowVisible");
     expect(app).toContain('await invoke("show_avatar")');
     expect(app).toContain('await invoke("hide_avatar")');
     expect(app).not.toContain('invoke(nextVisible ? "show_avatar" : "hide_avatar")');
     expect(app).toContain("listen<boolean>(COMPANION_VISIBILITY_EVENT");
     expect(app).toContain('from "./ottoVisibility"');
     // The browser preview must not render a dead desktop-only command.
-    expect(app).toMatch(/if \(isTauri\(\)\) viewItems\.push\(ottoVisibilityMenuItem/);
+    expect(app).toMatch(/otto: isTauri\(\) \? \{ visible: avatarWindowVisible/);
     // Command completion is not visibility truth: the event and poll own the
     // label, so a slow invoke cannot overwrite a newer tray/avatar transition.
     expect(app).not.toContain("setAvatarWindowVisible(nextVisible)");
@@ -267,10 +268,8 @@ describe("floating companion integration", () => {
 
   it("celebrates a confirmed outcome twice as long and returns alert-opened recaps to the orb", () => {
     const studioStyles = readFileSync(resolve(root, "src/studio-otto.css"), "utf8");
-    expect(studioStyles).toContain("studio-celebrate-rig 520ms steps(5, end) 4 both");
-    expect(studioStyles).toContain("studio-celebrate-head 520ms steps(5, end) 4 both");
-    expect(studioStyles).toContain("studio-celebrate-left 520ms steps(5, end) 4 both");
-    expect(studioStyles).toContain("studio-celebrate-right 520ms steps(5, end) 4 both");
+    // Three 720ms hops keep the doubled, two-second celebration.
+    expect(studioStyles).toContain("studio-celebrate-rig 720ms cubic-bezier(.3, .1, .4, 1) 3");
     const runtime = readFileSync(resolve(root, "src/useMascotRuntime.ts"), "utf8");
     expect(runtime).toContain("const READY_MS = 3_600;");
     const avatar = readFileSync(resolve(root, "src/AvatarApp.tsx"), "utf8");

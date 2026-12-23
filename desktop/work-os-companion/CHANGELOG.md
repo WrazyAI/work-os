@@ -25,6 +25,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Otto has a new hand-drawn look, moves smoothly between moods, and breathes and glances around while he floats on your screen.
+- Otto reacts to you: he dangles when you move him, waves when your shift starts and ends, and holds up a recap that is ready.
+- The bar at the top and its Work OS menu have a new look on Windows and Mac, with your pages on one side and everything else beside them.
 - Design your own illustrated portrait in Settings → Profile. It shows beside your name across Work OS.
 - Admins can design a portrait for any teammate in Settings → Members.
 - Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials.

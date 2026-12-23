@@ -1,7 +1,6 @@
 .wrap {
   --rest-tilt: 0deg;
   --otto-accent: #cbd9d3;
-  --otto-wash: #eeeae1;
   position: relative;
   width: 100%;
   isolation: isolate;
@@ -10,19 +9,16 @@
 .wrap[data-mood="morning"] {
   --rest-tilt: -1.2deg;
   --otto-accent: #d2fc64;
-  --otto-wash: #f5efe0;
 }
 
 .wrap[data-mood="afternoon"] {
   --rest-tilt: 0.4deg;
   --otto-accent: #a9bdff;
-  --otto-wash: #f3f1e8;
 }
 
 .wrap[data-mood="evening"] {
   --rest-tilt: 2.2deg;
   --otto-accent: #9a98f2;
-  --otto-wash: #dedcf0;
 }
 
 .pet,
@@ -71,7 +67,6 @@
 .wrap :global(.studio-otto) {
   --studio-phosphor: #f7f8ea !important;
   --studio-accent: var(--otto-accent) !important;
-  --studio-wash: var(--otto-wash) !important;
 }
 
 .art :global(.studio-rig),
@@ -85,8 +80,8 @@
 .art :global(.studio-rig) { transform-origin: 80px 163px; }
 .art :global(.studio-head) { transform-origin: 80px 109px; }
 .art :global(.studio-chassis) { transform-origin: 80px 148px; }
-.art :global(.studio-arm-left) { transform-origin: 50px 116px; }
-.art :global(.studio-arm-right) { transform-origin: 110px 118px; }
+.art :global(.studio-arm-left) { transform-origin: 55px 121px; }
+.art :global(.studio-arm-right) { transform-origin: 105px 121px; }
 .art :global(.studio-eye) {
   transform-box: fill-box;
   transform-origin: center;
@@ -139,7 +134,7 @@
   animation: otto-happy-nod 2.8s cubic-bezier(.22, 1, .36, 1) 1 both;
 }
 .wrap[data-state="celebrate"] :global(.studio-arm-right) {
-  transform: rotate(-48deg);
+  transform: rotate(-86deg);
   animation: otto-wave 2.8s cubic-bezier(.22, 1, .36, 1) 1 both;
 }
 .wrap[data-state="celebrate"] :global(.studio-arm-left) {
@@ -262,13 +257,13 @@
 
 @keyframes otto-wave {
   0%, 100% { transform: rotate(0); }
-  18% { transform: rotate(-60deg); }
-  28% { transform: rotate(-45deg); }
-  39% { transform: rotate(-67deg); }
-  50% { transform: rotate(-47deg); }
-  61% { transform: rotate(-59deg); }
-  76% { transform: rotate(-42deg); }
-  89% { transform: rotate(-13deg); }
+  18% { transform: rotate(-104deg); }
+  28% { transform: rotate(-84deg); }
+  39% { transform: rotate(-110deg); }
+  50% { transform: rotate(-86deg); }
+  61% { transform: rotate(-102deg); }
+  76% { transform: rotate(-78deg); }
+  89% { transform: rotate(-22deg); }
 }
 
 @keyframes otto-happy-arm {
