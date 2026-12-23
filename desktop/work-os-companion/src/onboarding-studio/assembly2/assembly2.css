@@ -95,7 +95,7 @@
 .a2-part[data-now] .a2-shift li { cursor: pointer; }
 /* On shift, My Day gives this card less height. */
 .a2-part[data-part="week"] { container-type: size; }
-@container (max-height: 200px) { .a2-part > .a2-shift { padding-block: 12px 11px; } .a2-shift header svg:first-child { width: 22px; } .a2-shift strong { font-size: 31px; } .a2-shift .a2-bar { margin-top: 8px; } .a2-bar > i:not(.a2-grip) { height: 24px; } .a2-bar > .a2-grip { top: -4px; height: 32px; } .a2-shift p { margin-top: 5px; font-size: 13px; } .a2-shift li { height: 24px; } .a2-shift small { display: none; } }
+@container (max-height: 224px) { .a2-part > .a2-shift { padding-block: 12px 11px; } .a2-shift header svg:first-child { width: 22px; } .a2-shift strong { font-size: 31px; } .a2-shift .a2-bar { margin-top: 8px; } .a2-bar > i:not(.a2-grip) { height: 24px; } .a2-bar > .a2-grip { top: -4px; height: 32px; } .a2-shift p { margin-top: 5px; font-size: 13px; } .a2-shift li { height: 24px; } .a2-shift small { display: none; } }
 .a2-shift small { margin-top: 5px; color: #55584c; font-size: 13px; } .a2-shift[data-flex] .a2-bar i { background: repeating-linear-gradient(-45deg, #191b1633 0 3px, transparent 3px 6px); }
 .a2-part > .a2-corner { position: relative; border-radius: 18px; }
 .a2-launch { position: relative; display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 100%; padding: 0 11px; border-radius: 18px; } .a2-launch > span { flex: none; box-sizing: border-box; width: 42px; height: 42px; border: 1px solid #d9dad2; border-radius: 12px; background: #f7f4ec; } .a2-launch svg { display: block; } .a2-launch > span > * { opacity: 0.14; } .a2-launch div { flex: 1; min-width: 0; } .a2-launch b { display: block; font-size: 13px; font-weight: 630; line-height: 16px; letter-spacing: -0.01em; } .a2-launch small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; line-height: 14.85px; color: #5b6054; } .a2-launch > i { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #191b16; color: #f6f4ec; }
@@ -107,15 +107,16 @@
 .a2-slip header { display: flex; justify-content: space-between; font-size: 13px; } .a2-slip header b { font-size: 15px; } .a2-slip > div { display: flex; gap: 9px; margin-top: 9px; } .a2-slip figure { flex: 1; min-width: 0; margin: 0; } .a2-slip svg { display: block; width: 100%; border-radius: 6px; } .a2-slip .a { fill: #c9d2ff; } .a2-slip .b { fill: #344fe4; filter: blur(3px); }
 .a2-slip figcaption { overflow: hidden; margin-top: 4px; font-size: 11.5px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; } .a2-slip [data-out] svg { background: repeating-linear-gradient(-45deg, #191b16 0 9px, #ff643a 9px 18px); } .a2-slip [data-out] path { opacity: 0; } .a2-slip [data-out] figcaption { text-decoration: line-through; }
 
-/* Otto. The director sets --al, --ar, --hr and --hy; the rig stays the approved one. */
-.a2-otto { position: absolute; z-index: 6; top: 0; left: 0; aspect-ratio: 160 / 180; transform-origin: 50% 94%; cursor: grab; touch-action: none; will-change: transform; }
+/* Otto. The director springs his shoulders, elbows and head through the rig's own
+   pose targets, so the rig's transitions and hops stand down here. */
+.a2-otto { position: absolute; z-index: 6; top: 0; left: 0; aspect-ratio: 160 / 180; transform-origin: 50% 96.1%; cursor: grab; touch-action: none; will-change: transform; }
 .a2[data-ending] .a2-otto { z-index: 12; pointer-events: none; }
 .a2-otto .otto { width: 100%; }
 .a2-otto .studio-otto .studio-shadow { display: none; }
-.a2-otto .studio-otto[data-pose] .studio-arm-left { transform: rotate(var(--al, 0deg)); animation: none; transition: none; }
-.a2-otto .studio-otto[data-pose] .studio-arm-right { transform: rotate(var(--ar, 0deg)); animation: none; transition: none; }
-.a2-otto .studio-otto[data-pose] .studio-head { transform: translateY(var(--hy, 0px)) rotate(var(--hr, 0deg)); animation: none; transition: none; }
-.a2-hand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .a2-hand > g { transform: rotate(var(--ar, 0deg)); transform-origin: 110px 118px; } .a2-catch { transform-origin: 123px 150px; animation: a2-tool 460ms cubic-bezier(0.4, 0, 0.7, 1); }
+.a2-otto .studio-otto[data-pose] { --left-upper: var(--al, 30deg); --left-fore: var(--fl, -14deg); --right-upper: var(--ar, -30deg); --right-fore: var(--fr, 14deg); --head-y: var(--hy, 0px); --head-r: var(--hr, 0deg); }
+.a2-otto .studio-otto[data-pose] :is(.studio-head, .studio-upper, .studio-fore) { animation: none; transition: none; }
+.a2-otto .studio-otto[data-pose]:not([data-moment]) .studio-rig { animation: none; transition: none; }
+.a2-hand { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .a2-hand > g { transform: rotate(var(--ar, -30deg)); transform-origin: 105px 121px; } .a2-hand > g > g { transform: rotate(var(--fr, 14deg)); transform-origin: 105px 133px; } .a2-wrist { transform: rotate(calc((var(--ar, -30deg) + var(--fr, 14deg)) * -0.7 + 104deg)); transform-origin: 105px 147px; } .a2-catch { transform-origin: 105px 147px; animation: a2-tool 460ms cubic-bezier(0.4, 0, 0.7, 1); }
 @keyframes a2-tool { from { transform: translateY(-190px) rotate(-300deg); } 62% { transform: translateY(7px) rotate(8deg); } }
 .a2-otto-shadow { position: absolute; top: 0; left: 0; border-radius: 50%; background: #14163c; opacity: 0.2; pointer-events: none; }
 .a2-bits { position: absolute; z-index: 13; inset: 0; overflow: clip; pointer-events: none; } .a2-bits i { position: absolute; border-radius: 1.5px; } .a2-bits .is-ring { border: 5px solid var(--stock); border-radius: 14px; }

@@ -4,7 +4,7 @@ import { ArrowUp } from "lucide-react";
 import "./assembly2.css";
 import { AdvancedConnection, ConnectActions, SignInSteps, useDeparting, useSize, useStepFocus } from "../fields";
 import { FAILURE_COPY, firstName, initials, minutes, type Journey, type SetupStep } from "../journey";
-import type { MascotPose } from "../../mascotTypes";
+import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import { Otto } from "../otto";
 import { PART_IDS, clamp, hole, plan, type PartId, type Rect } from "./geometry";
 import { Drawing, PART_NAME, PartFace, Printed, Rail } from "./parts";
@@ -34,7 +34,7 @@ export default function Assembly2({ j }: { j: Journey }) {
 
   const [landed, setLanded] = useState<PartId[]>([]);
   const [near, setNear] = useState<PartId | null>(null);
-  const [mood, setMood] = useState<MascotPose | null>(null);
+  const [mood, setMood] = useState<MascotPose | MascotMoment | null>(null);
   const [ending, setEnding] = useState<"" | "lift" | "raise" | "live">("");
   const [over, setOver] = useState(j.step === "myday");
   const [dragging, setDragging] = useState<"" | "part" | "otto" | "tab">("");
@@ -53,7 +53,7 @@ export default function Assembly2({ j }: { j: Journey }) {
     mood: (pose, ms = 700) => { window.clearTimeout(moodTimer.current); setMood(pose); moodTimer.current = window.setTimeout(() => setMood(null), ms); },
     settle: (at) => {
       if (at === "live") setEnding("live");
-      if (at === "home") { seat(true); const launcher = frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher"); launcher?.animate([{ transform: "scale(.7)" }, { transform: "scale(1.09, .93)", offset: 0.35 }, { transform: "scale(.98, 1.03)", offset: 0.65 }, { transform: "none" }], { duration: 460, easing: "ease-out" }); }
+      if (at === "home") { seat(true); const launcher = frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher"); launcher?.animate([{ transform: "none" }, { transform: "translateY(7px) scale(1.02, .94)", offset: 0.24 }, { transform: "translateY(-3px) scale(.99, 1.03)", offset: 0.58 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); }
       if (at === "done") finish.current();
     },
   }, reduced));
@@ -67,9 +67,11 @@ export default function Assembly2({ j }: { j: Journey }) {
 
   /* The ending */
   finish.current = () => {
-    stage.end(); seat(true);
-    setEnding(""); setOver(true); if (j.step !== "myday") j.move("myday");
-    requestAnimationFrame(() => frame.current?.focus());
+    // The finished page takes over first. Clearing the stage before that would
+    // show the drawn board again for one frame.
+    flushSync(() => { setEnding(""); setOver(true); if (j.step !== "myday") j.move("myday"); });
+    stage.end(); nodes.current.day?.removeAttribute("style"); seat(true);
+    frame.current?.focus();
   };
   const isOpen = j.step === "myday";
   useEffect(() => {
@@ -83,7 +85,7 @@ export default function Assembly2({ j }: { j: Journey }) {
     setEnding("raise");
     const doc = frame.current?.contentDocument;
     const box = (query: string): Rect | null => { const r = doc?.querySelector(query)?.getBoundingClientRect(); return r?.width ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; };
-    const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), mark = box(".conversation-launcher-mark"), next = box(".up-next");
+    const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), mark = box(".conversation-launcher .chat-mascot-art"), next = box(".up-next");
     const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
     // The board is the page only when both were laid out at this window's size.
     const match = Boolean(band && focus && corner) && rects.width === w && rects.height === h;
@@ -156,7 +158,8 @@ export default function Assembly2({ j }: { j: Journey }) {
 
   // Nothing about the person is known, or shown, before the workspace answers.
   const kit: Journey = j.step === "connect" ? { ...j, archetype: null, workspace: { ...j.workspace, role: "Your role" }, form: { ...j.form, name: "", archetypeId: "", specialtyIds: [], days: [], start: "", end: "" } } : j;
-  const pose: MascotPose = mood ?? (j.step === "connect" && phase === "failed" ? "recover" : active === "week" && !days.length ? "sleep" : "idle");
+  const moment = mood === "lift" || mood === "greet" || mood === "farewell" || mood === "recap" ? mood : null;
+  const pose: MascotPose = (moment ? null : mood as MascotPose | null) ?? (j.step === "connect" && phase === "failed" ? "recover" : active === "week" && !days.length ? "sleep" : "idle");
   const inHand = j.step === "connect" ? (phase === "connected" ? null : "pencil") : active === "work" && archetypeId ? archetypeId : null;
   const page = active && <Sheet key={active} j={j} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
   const leaving = useDeparting(j.step, page, 460);
@@ -186,7 +189,7 @@ export default function Assembly2({ j }: { j: Journey }) {
     <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: dayTheme, who: initials(j.form.name), name: j.form.name })}`} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
     {!over && <>
       <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
-      <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} watch={!reduced} /><InHand item={inHand} /></div>
+      <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} moment={moment} watch={!reduced} /><InHand item={inHand} /></div>
       <div className="a2-bits" aria-hidden="true" ref={keep("bits")} />
       {j.step === "connect" && <Start j={j} />}
       {leaving?.node && <div className="a2-sheet is-leaving" data-part={leaving.step} inert>{leaving.node}</div>}

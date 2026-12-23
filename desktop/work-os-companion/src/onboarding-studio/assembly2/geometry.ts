@@ -26,7 +26,7 @@ export function layout(width: number, height: number, onShift: boolean) {
   const edge = Math.round(Math.max(Math.min(width * 0.04, height * 0.07, 56), (page - 1260) / 2));
   const top = Math.round(52 + head), mainX = RAIL.w + edge, rightW = Math.round(Math.min(width * 0.25, 316));
   const rightX = width - edge - rightW, mainW = rightX - Math.round(Math.min(width * 0.023, 36)) - mainX;
-  const focus = { x: rightX, y: top + across(width, onShift ? [[1000, 193], [1200, 196], [1440, 201], [1600, 202]] : [[1030, 300], [1060, 281], [1100, 282], [1280, 286], [1440, 289], [1600, 291]]), w: rightW, h: across(width, [[1200, 178], [1280, 174], [1366, 174], [1440, 190], [1600, 193]]) };
+  const focus = { x: rightX, y: top + across(width, onShift ? [[1000, 229], [1200, 232], [1440, 237], [1600, 238]] : [[919, 337], [920, 319], [1029, 319], [1030, 300], [1169, 302], [1170, 284], [1280, 286], [1440, 289], [1600, 291]]), w: rightW, h: across(width, [[1200, 178], [1280, 174], [1366, 174], [1440, 190], [1600, 193]]) };
   const corner = width > 1000 ? 24 : 12;
   return {
     width, height, top, mainX, mainW, rightX, rightW, focus, onShift, rail: height <= 785 ? TIGHT : ROOMY,

@@ -24,12 +24,15 @@ const TOOLS: Record<string, ReactNode> = {
 export const tool = (id: string) => TOOLS[id] ?? TOOLS.engineering;
 export function ToolIcon({ id }: { id: string }) { return <svg viewBox="0 0 40 40" aria-hidden="true">{tool(id)}</svg>; }
 
-/** What is in Otto's right hand. Drawn in his own 160 x 180 space so it turns
- *  with the arm the director is moving. */
+/** What is in Otto's right hand. Drawn in his own 160 x 180 space and turned by
+ *  the same shoulder and elbow. The mitt is drawn again on top, so he grips it. */
 export function InHand({ item }: { item: string | null }) {
   if (!item) return null;
-  return <svg className="a2-hand" viewBox="0 0 160 180" aria-hidden="true"><g><g key={item} className={item === "pencil" ? undefined : "a2-catch"}>
-    {item === "pencil" ? <g transform="translate(123 150) rotate(28)"><path d="M0-34V30" stroke={orange} strokeWidth="9.500" /><path d="M-4.750-34h9.500" stroke={ink} strokeWidth="2" /><path d="M-4.750-42h9.500v8h-9.500Z" fill={paper} stroke={ink} strokeWidth="1.500" /><path d="M-4.750 30h9.500L0 43Z" fill={paper} stroke={ink} strokeWidth="1.500" strokeLinejoin="round" /><path d="m-1.700 38.500h3.400L0 43Z" fill={ink} /></g>
-      : <g transform="translate(123 150) rotate(180) scale(1.180) translate(-20 -36)">{tool(item)}</g>}
+  return <svg className="a2-hand" viewBox="0 0 160 180" aria-hidden="true"><g><g>
+    <g key={item} className={item === "pencil" ? undefined : "a2-catch"}>
+      {item === "pencil" ? <g transform="translate(105 147) rotate(34)" stroke={ink} strokeWidth="3.5" strokeLinejoin="round"><path d="M-5.500-34h11V28h-11Z" fill={orange} /><path d="M-5.500-43h11v9h-11Z" fill={paper} /><path d="M-5.500 28h11L0 43Z" fill={paper} /><path d="m-1.800 38h3.600L0 43Z" fill={ink} /></g>
+        : <g className="a2-wrist"><g transform="translate(105 147) scale(1.550) translate(-20 -33)">{tool(item)}</g></g>}
+    </g>
+    <circle cx="105" cy="147" r="8" fill="#4a5254" stroke={ink} strokeWidth="4" />
   </g></g></svg>;
 }

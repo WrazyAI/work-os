@@ -4,7 +4,7 @@
  * or interrupted midway and simply carries on from where it is. It never holds
  * up an answer: the next form is live before a single part has landed.
  */
-import type { MascotPose } from "../../mascotTypes";
+import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import type { AuthPhase, SetupStep, StepId } from "../journey";
 import { DOCK, PART_IDS, clamp, ground, hole, lerp, middle, project, unproject, type PartId, type Plan, type Point, type Rect, type View } from "./geometry";
 import { sound } from "./sound";
@@ -29,7 +29,13 @@ class Part {
 const DEPTH = 430;
 const ease = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const out = (t: number) => 1 - (1 - t) ** 3;
-const ARMS = { rest: [0, 0], balance: [66, -66], up: [118, -118], wide: [92, -92], tuck: [18, -18], wave: [0, -128], droop: [-8, 8] } as const;
+/** Left shoulder, left elbow, right shoulder, right elbow, in the rig's own degrees. */
+const ARMS = {
+  rest: [30, -14, -30, 14], balance: [104, 52, -104, -52], up: [124, 38, -124, -38], wide: [94, 6, -94, -6], tuck: [44, -96, -44, 96],
+  wave: [30, -14, -112, -44], droop: [12, -6, -12, 6], draw: [40, -60, -62, -18], dangle: [70, 20, -70, -20], show: [104, 52, -70, -16],
+} as const;
+/** Where his boots and the top of his head sit, as a share of his width. */
+const FEET = 173 / 160, CROWN = 168 / 160;
 const POP: Record<PartId, number> = { you: 210, work: 120, week: 170, privacy: 260 };
 
 export interface Cue { step: StepId; phase: AuthPhase; done: SetupStep[]; submitting: boolean; plan: Plan }
@@ -37,11 +43,11 @@ export interface Nodes {
   scene: HTMLElement; board: HTMLElement; otto: HTMLElement; ottoShadow: HTMLElement; bits: HTMLElement; tab: HTMLElement; light: HTMLElement; lamp: HTMLElement; ribbon: SVGSVGElement; day: HTMLElement;
   parts: Record<PartId, HTMLElement>; shadows: Record<PartId, HTMLElement>; strokes: SVGPathElement[];
 }
-export interface Hooks { land: (id: PartId) => void; mood: (pose: MascotPose, ms?: number) => void; near: (id: PartId | null) => void; settle: (stage: "live" | "home" | "done") => void }
+export interface Hooks { land: (id: PartId) => void; mood: (pose: MascotPose | MascotMoment, ms?: number) => void; near: (id: PartId | null) => void; settle: (stage: "live" | "home" | "done") => void }
 
 export class Stage {
   cam = { cx: new Spring(0, 62, 15), cy: new Spring(0, 62, 15), k: new Spring(1, 62, 15, 0.0005), tilt: new Spring(54, 62, 15), spin: new Spring(45, 62, 15), dip: new Spring(0, 420, 15) };
-  otto = { x: new Spring(0, 150, 20), y: new Spring(0, 150, 20), h: new Spring(0, 300, 22), size: new Spring(130, 110, 19), rot: new Spring(0, 190, 12), q: new Spring(1, 430, 15, 0.002), al: new Spring(0, 210, 13), ar: new Spring(0, 210, 13), hr: new Spring(0, 170, 9), hy: new Spring(0, 260, 12) };
+  otto = { x: new Spring(0, 150, 20), y: new Spring(0, 150, 20), h: new Spring(0, 300, 22), size: new Spring(130, 110, 19), rot: new Spring(0, 190, 12), q: new Spring(1, 430, 15, 0.002), al: new Spring(30, 210, 13), ar: new Spring(-30, 210, 13), fl: new Spring(-14, 150, 9), fr: new Spring(14, 150, 9), hr: new Spring(0, 170, 9), hy: new Spring(0, 260, 12) };
   parts: Record<PartId, Part> = { you: new Part(), work: new Part(), week: new Part(), privacy: new Part() };
   sun = new Spring(0, 40, 12, 0.002); night = new Spring(0, 40, 12, 0.002); lift = new Spring(0, 130, 19, 0.001);
   /** Where the last thing landed: new light spreads from there. */
@@ -54,7 +60,7 @@ export class Stage {
   private hand: { id: PartId; x: number; y: number; dx: number; dy: number; near: number } | null = null;
   private held: { x: number; y: number } | null = null;
   private perch: (() => Point) | null = null;
-  private trail: Point[] | null = null;
+  private trail: Point[] | null = null; private laid: number[] = []; private landedAt = 0;
   private lifting = false; private sketching = false;
   private fin: { match: boolean; live: Record<PartId, number>; open: number; zones: Record<PartId, Rect>; fade: number } | null = null;
 
@@ -118,7 +124,7 @@ export class Stage {
     this.aimView(plan.view);
     PART_IDS.forEach((id) => { this.mode(id, this.modeOf(id, cue)); if (this.modeOf(id, cue) === "seat") this.hooks.land(id); });
     this.aimOtto(at.x, at.y, at.size); this.otto.h.to = 0; this.otto.rot.to = 0;
-    this.arms(PART_IDS.includes(cue.step as PartId) ? "balance" : cue.step === "ready" ? "wave" : cue.phase === "failed" ? "droop" : "rest");
+    this.arms(cue.step === "work" ? "show" : PART_IDS.includes(cue.step as PartId) ? "balance" : cue.step === "ready" ? "wave" : cue.phase === "failed" ? "droop" : "rest");
     this.strokes(1);
     if (snap) { this.springs.forEach((spring) => spring.rest()); this.couple(); this.springs.forEach((spring) => spring.rest()); }
     this.wake();
@@ -126,7 +132,7 @@ export class Stage {
   private aimView(view: View) { for (const key of ["cx", "cy", "k", "tilt", "spin"] as const) this.cam[key].to = view[key]; }
   private get view(): View { const { cx, cy, k, tilt, spin, dip } = this.cam; return { cx: cx.v, cy: cy.v + dip.v, k: k.v, tilt: tilt.v, spin: spin.v }; }
   private aimOtto(x: number, y: number, size: number) { this.otto.x.to = x; this.otto.y.to = y; this.otto.size.to = size; }
-  private arms(name: keyof typeof ARMS) { [this.otto.al.to, this.otto.ar.to] = ARMS[name]; }
+  private arms(name: keyof typeof ARMS) { [this.otto.al.to, this.otto.fl.to, this.otto.ar.to, this.otto.fr.to] = ARMS[name]; }
 
   /** Changes how a part is held without moving it: the same spot, in the other frame. */
   private frameOf(id: PartId, space: Space) {
@@ -157,7 +163,7 @@ export class Stage {
       const part = this.parts[id];
       if (part.mode === "head") {
         const tall = plan.rects.parts[id].h * part.ss.v;
-        part.sx.to = otto.x.v; part.sy.to = otto.y.v - otto.h.v - otto.size.v * 0.988 * otto.q.v - tall / 2 - 3;
+        part.sx.to = otto.x.v; part.sy.to = otto.y.v - otto.h.v - otto.size.v * CROWN * otto.q.v - tall / 2 - 3;
         part.sr.to = clamp((otto.x.v - part.sx.v) * 0.09, -9, 9);
         otto.hr.to = clamp(part.sr.v * 0.7 + (part.sx.v - otto.x.v) * 0.05, -12, 12);
       } else if (part.mode === "drag" && this.hand) {
@@ -198,9 +204,9 @@ export class Stage {
     }
     const size = otto.size.v, q = clamp(otto.q.v, 0.45, 1.4);
     nodes.otto.style.width = `${size}px`;
-    nodes.otto.style.transform = `translate3d(${otto.x.v - size / 2}px, ${otto.y.v - otto.h.v - size * 1.0625}px, 0) rotate(${otto.rot.v}deg) scale(${1 / Math.sqrt(q)}, ${q})`;
+    nodes.otto.style.transform = `translate3d(${otto.x.v - size / 2}px, ${otto.y.v - otto.h.v - size * FEET}px, 0) rotate(${otto.rot.v}deg) scale(${1 / Math.sqrt(q)}, ${q})`;
     const put = (name: string, value: number, unit: string) => nodes.otto.style.setProperty(name, `${value.toFixed(2)}${unit}`);
-    put("--al", otto.al.v, "deg"); put("--ar", otto.ar.v, "deg"); put("--hr", otto.hr.v, "deg"); put("--hy", otto.hy.v, "px");
+    put("--al", otto.al.v, "deg"); put("--fl", otto.fl.v, "deg"); put("--ar", otto.ar.v, "deg"); put("--fr", otto.fr.v, "deg"); put("--hr", otto.hr.v, "deg"); put("--hy", otto.hy.v, "px");
     const air = clamp(1 - otto.h.v / 260, 0.25, 1) * (this.held ? 0.35 : 1);
     nodes.ottoShadow.style.transform = `translate3d(${otto.x.v - size * 0.3}px, ${otto.y.v - size * 0.055}px, 0) scale(${air})`;
     nodes.ottoShadow.style.width = `${size * 0.6}px`; nodes.ottoShadow.style.height = `${size * 0.11}px`; nodes.ottoShadow.style.opacity = this.fin ? "0" : String(air * 0.26);
@@ -259,7 +265,7 @@ export class Stage {
     this.play(async () => {
       this.sketching = true;
       const { otto } = this, { plan } = this.now!, home = plan.otto.connect, strokes = this.nodes?.strokes ?? [], lengths = strokes.map((path) => path.getTotalLength()), total = lengths.reduce((a, b) => a + b, 0);
-      otto.size.put(home.size * 0.72); otto.ar.to = -34;
+      otto.size.put(home.size * 0.72); this.arms("draw");
       await this.tween(3600, (t) => {
         const at = lerp(t, ease(t), 0.6) * total; let left = at, i = 0;
         while (i < lengths.length - 1 && left > lengths[i]!) { left -= lengths[i]!; i += 1; }
@@ -325,7 +331,7 @@ export class Stage {
         await this.hop([at.x, at.y], 620, 170, at.size); this.arms("wave"); return;
       }
       const id = next.step as PartId, at = next.plan.otto[id];
-      this.mode(id, "head"); sound.lift(); this.arms("balance");
+      this.mode(id, "head"); sound.lift(); this.arms(id === "work" ? "show" : "balance");
       await this.hop([at.x, at.y], 400, 64, at.size);
       this.parts[id].sr.d += 60; otto.q.v = 0.78;
     });
@@ -343,7 +349,7 @@ export class Stage {
   private release(next: Cue) {
     const id = next.step as PartId, at = next.plan.otto[id];
     this.pressed = null; this.dropped = null;
-    this.play(async () => { sound.no(); this.mode(id, "head"); this.arms("balance"); this.hooks.mood("recover", 1500); await this.hop([at.x, at.y], 420, 60, at.size); });
+    this.play(async () => { sound.no(); this.mode(id, "head"); this.arms(id === "work" ? "show" : "balance"); this.hooks.mood("recover", 1500); await this.hop([at.x, at.y], 420, 60, at.size); });
   }
 
   /** After an interruption, everything not in hand carries on to where it belongs. */
@@ -382,7 +388,7 @@ export class Stage {
   }
   /** Back onto Otto's head, with a shake of it when the part did not belong. */
   putBack(id: PartId, no: boolean) {
-    this.pressed = null; this.dropped = null; this.mode(id, "head"); this.arms("balance");
+    this.pressed = null; this.dropped = null; this.mode(id, "head"); this.arms(id === "work" ? "show" : "balance");
     if (no) { sound.no(); this.hooks.mood("recover", 900); this.play(async () => { for (const turn of [15, -15, 11, -7]) { this.otto.hr.v += turn; await this.sleep(110); } }); }
     this.wake();
   }
@@ -406,12 +412,12 @@ export class Stage {
     this.sun.to = clamp((at - 13) / 7, -1.2, 1.2); this.night.to = at < 5 || at > 21 ? 1 : at < 7 ? (7 - at) / 2 : at > 18 ? (at - 18) / 3 : 0;
     if (this.reduced) { this.sun.rest(); this.night.rest(); } this.wake();
   }
-  pickUp(x: number, y: number) { if (this.reduced || this.fin || this.lifting || this.now?.submitting) return; this.stop(); this.tidy(null); this.strokes(1); this.held = { x, y: y + this.otto.size.v * 0.75 }; this.otto.h.to = 0; this.arms("up"); this.hooks.mood("alert", 60_000); this.wake(); }
+  pickUp(x: number, y: number) { if (this.reduced || this.fin || this.lifting || this.now?.submitting) return; this.stop(); this.tidy(null); this.strokes(1); this.held = { x, y: y + this.otto.size.v * 0.75 }; this.otto.h.to = 0; this.arms("dangle"); this.hooks.mood("lift", 60_000); this.wake(); }
   carry(x: number, y: number) { if (this.held) { this.held.x = x; this.held.y = y + this.otto.size.v * 0.75; this.wake(); } }
   putDown(moved: boolean) {
     if (!this.held || !this.now) return;
     this.held = null; const { step, plan } = this.now, at = plan.otto[step === "myday" ? "ready" : step];
-    this.arms(PART_IDS.includes(step as PartId) ? "balance" : "rest"); this.otto.rot.to = 0;
+    this.arms(step === "work" ? "show" : PART_IDS.includes(step as PartId) ? "balance" : "rest"); this.otto.rot.to = 0;
     this.play(async () => {
       if (moved) { this.hooks.mood("alert", 500); await this.hop([at.x, at.y], 420, 20, at.size); this.thud(null, at.x, at.y, 0.45); this.otto.hr.d += 420; this.hooks.mood("idle", 10); }
       else { this.hooks.mood("celebrate", 900); await this.hop([at.x, at.y], 340, 52); }
@@ -489,9 +495,10 @@ export class Stage {
         this.snap(id, i);
       }
       await this.sleep(90); this.snap("privacy", 3); await this.sleep(110);
-      // The page opens to the window while he leaps for his corner.
-      this.trail = [[otto.x.v, otto.y.v - size * 0.3]]; this.hooks.settle("live"); otto.q.v = 0.7;
-      const { upright } = plan, start: Point = [otto.x.v, otto.y.v], goal: Point = [home.x + home.w / 2, home.y + home.h * 0.98];
+      // The page opens to the window while he leaps for his corner. He lands with
+      // his head exactly on the launcher's: its crop is 162 units wide, centred on 80, 60.
+      this.trail = [[otto.x.v, otto.y.v - size * 0.3]]; this.laid = [performance.now()]; this.landedAt = 0; this.hooks.settle("live"); otto.q.v = 0.7;
+      const { upright } = plan, start: Point = [otto.x.v, otto.y.v], unit = home.w / 162, goal: Point = [home.x + home.w / 2, home.y + home.h / 2 + 113 * unit];
       this.lifting = false; this.perch = null;
       const zoom = this.tween(820, (t) => {
         const e = ease(t); this.fin!.open = clamp(e * 1.15); this.fin!.fade = e;
@@ -502,14 +509,16 @@ export class Stage {
         const e = lerp(t, ease(t), 0.5), u = 1 - e;
         const c1: Point = [start[0] + plan.w * 0.04, start[1] - plan.h * 0.14], c2: Point = [goal[0] - swing, plan.h * 0.42];
         const at = (n: 0 | 1) => u ** 3 * start[n] + 3 * u * u * e * c1[n] + 3 * u * e * e * c2[n] + e ** 3 * goal[n];
-        otto.x.put(at(0)); otto.y.put(at(1)); otto.rot.put(-360 * ease(e)); otto.size.put(lerp(size, home.w * 1.02, e * e));
+        otto.x.put(at(0)); otto.y.put(at(1)); otto.rot.put(-360 * ease(e)); otto.size.put(lerp(size, 160 * unit, e * e));
       });
       otto.rot.put(0); otto.q.v = 0.55; this.arms("rest");
       await zoom;
       this.puff(goal[0], goal[1] - 14, 0.9, ["#ff643a", "#344fe4", "#d2fc64"]); sound.thud(); PART_IDS.forEach((_, i) => sound.note(i, i * 0.05));
-      this.hooks.settle("home");
-      void this.tween(140, (t) => { if (this.nodes) this.nodes.otto.style.opacity = String(1 - t); });
-      await this.sleep(420);
+      this.landedAt = performance.now(); this.hooks.settle("home");
+      // He stays in front of the streamers until they are in, then becomes the mark.
+      await this.sleep(200);
+      await this.tween(120, (t) => { if (this.nodes) this.nodes.otto.style.opacity = String(1 - t); });
+      await this.sleep(110);
       this.hooks.settle("done");
     });
   }
@@ -540,15 +549,17 @@ export class Stage {
   /** Three paper streamers follow the last jump, then reel themselves in. */
   private drawTrail(svg: SVGSVGElement) {
     const { trail, otto } = this; if (!trail) return;
-    const size = otto.size.v, here: Point = [otto.x.v, otto.y.v - size * 0.5], last = trail[trail.length - 1]!;
-    if (Math.hypot(here[0] - last[0], here[1] - last[1]) > 2) trail.push(here); else trail.shift();
-    if (trail.length > 34) trail.splice(0, trail.length - 34);
+    const size = otto.size.v, here: Point = [otto.x.v, otto.y.v - size * 0.5], last = trail[trail.length - 1] ?? here;
+    // By the clock, not by the frame, so a slow machine reels in just as fast.
+    const now = performance.now(), life = this.landedAt ? Math.max(0, 420 - (now - this.landedAt) * 2) : 560;
+    if (!this.landedAt && Math.hypot(here[0] - last[0], here[1] - last[1]) > 2) { trail.push(here); this.laid.push(now); }
+    while (trail.length && now - this.laid[0]! > life) { trail.shift(); this.laid.shift(); }
     [...svg.children].forEach((path, i) => {
       const side = trail.map(([x, y], n): Point => { const a = trail[Math.max(0, n - 1)]!, b = trail[Math.min(trail.length - 1, n + 1)]!, dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy) || 1, off = (i - 1) * size * 0.17 * (0.55 + 0.45 * Math.cos((trail.length - n) * 0.3)); return [x - (dy / len) * off, y + (dx / len) * off]; });
       // Through the midpoints, so the paper curls instead of folding.
       const line = side.map(([x, y], n) => { const next = side[n + 1]; return !n ? `M${x} ${y}` : next ? `Q${x} ${y} ${(x + next[0]) / 2} ${(y + next[1]) / 2}` : `L${x} ${y}`; }).join("");
       path.setAttribute("d", trail.length > 1 ? line : ""); path.setAttribute("stroke-width", String(Math.max(3, size * 0.13)));
     });
-    if (trail.length < 2 && Math.abs(otto.x.d) < 1) { this.trail = null; [...svg.children].forEach((path) => path.setAttribute("d", "")); }
+    if (trail.length < 2 && this.landedAt) { this.trail = null; [...svg.children].forEach((path) => path.setAttribute("d", "")); }
   }
 }
