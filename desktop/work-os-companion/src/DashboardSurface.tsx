@@ -260,6 +260,13 @@ function DashboardTaskQueue({ tasks, currentDate, emptyTitle, emptyBody, busy, t
     : <div className="dashboard-empty-state"><span className="dashboard-empty-icon"><CheckCircle2 size={18} /></span><strong>{emptyTitle}</strong><p>{emptyBody}</p></div>;
 }
 
+/** Label-and-value pairs under the window. Only readings that mean something in
+ * the current state are passed in, so nothing here renders as an empty dash. */
+function WorkdayReadings({ readings }: { readings: Array<[label: string, value: string]> }) {
+  if (!readings.length) return null;
+  return <div className="workday-details-readings">{readings.map(([label, value]) => <div key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>;
+}
+
 function PulseTimeline({ model, showPosition = true, expanded = false }: { model: WorkdayDashboardModel; showPosition?: boolean; expanded?: boolean }) {
   const progress = Math.max(0, Math.min(100, model.pulse.progressPercent));
   const localTime = Number.isFinite(model.asOf) ? new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" }).format(new Date(model.asOf)) : "Unavailable";
@@ -273,7 +280,6 @@ function PulseTimeline({ model, showPosition = true, expanded = false }: { model
       <i style={{ width: `${progress}%` }} />{showPosition && <b style={{ left: `clamp(8px, ${progress}%, calc(100% - 8px))` }} />}
       <span className="dashboard-pulse-time" aria-hidden="true" style={{ left: `clamp(75px, ${progress}%, calc(100% - 75px))` }}>{expanded ? <><small>Local time</small><strong>{localTime}</strong></> : <><small>Scheduled window</small><strong>{start} – {end}</strong></>}</span>
     </div>
-    {expanded && <div className="dashboard-pulse-labels"><span><small>Start</small><strong>{start}</strong></span><span><small>End</small><strong>{end}</strong></span></div>}
   </div>;
 }
 
@@ -398,28 +404,40 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
     return () => document.removeEventListener("keydown", handleKey);
   }, [open]);
   const active = model.state === "active" || model.state === "paused" || model.state === "observed";
+  const phase = model.schedule.phase;
+  // Before the window opens there is no share of it to report.
+  const windowOpened = phase !== "unavailable" && phase !== "upcoming";
+  const elapsed = elapsedDuration(observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel);
+  const away = elapsedDuration(observedOnly ? model.pulse.observedBreakLabel : model.pulse.breakLabel);
+  const remaining = dashboardRemainingLabel(model).replace(" remaining", "");
   return <>
     <section className="workday-band" onClick={(event) => { if (!(event.target as Element).closest("button, a, input, select, textarea, summary, details")) setOpen(true); }}>
       {children}
       <button ref={trigger} type="button" className="workday-details-trigger" aria-label="Open workday details" aria-haspopup="dialog" onClick={() => setOpen(true)}>Workday details <ChevronRight size={14} aria-hidden="true" /></button>
     </section>
-    {open && createPortal(<div className={`workday-details-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
-      <div ref={dialog} className="workday-details-dialog" role="dialog" aria-modal="true" aria-labelledby="workday-details-title">
-        <header className="workday-details-header"><div><p>{formatWorkOsDate(currentDate)}</p><h2 id="workday-details-title">Your workday</h2></div><button ref={close} type="button" aria-label="Close workday details" onClick={dismiss}><X size={18} aria-hidden="true" /></button></header>
-        <div className="workday-details-body">
+    {open && createPortal(<div className={`paper-sheet-backdrop workday-details-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.target === event.currentTarget) dismiss(); }}>
+      <div ref={dialog} className="paper-sheet workday-details-dialog" role="dialog" aria-modal="true" aria-labelledby="workday-details-title">
+        <header className="workday-details-header"><div><h2 id="workday-details-title">Your workday</h2><p>{formatWorkOsDate(currentDate)}</p></div><button ref={close} type="button" className="paper-sheet-close" aria-label="Close workday details" onClick={dismiss}><X size={18} aria-hidden="true" /></button></header>
+        <div className="paper-sheet-body workday-details-body">
           <div className="workday-details-status"><span className={`dashboard-status-dot ${syncClass(model.stateTone)}`} aria-hidden="true" /><strong>{model.stateLabel}</strong>{model.attendance?.source === "worktivity" && !model.attendance.stale && (model.state === "active" || model.state === "paused" || model.state === "observed") && <span className="workday-provider"><img src={worktivityMark} alt="" /> From Worktivity</span>}</div>
           {model.stateTone !== "signal" && <p className="workday-details-explanation">{model.stateDetail}</p>}
           {model.flexible ? <section className="workday-details-window" aria-label="Flexible work arrangement">
             <div className="workday-details-window-heading"><div><span>Flexible hours</span><strong>{model.flexible.daysOfWeek.map((day) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]).join(", ")} · {model.flexible.timezone}</strong></div></div>
-            <div className="workday-details-readings"><div><span>{active ? "Elapsed" : "Start"}</span><strong>{active ? elapsedDuration(observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel) : "When you choose"}</strong></div><div><span>Break + inactive</span><strong>{active ? elapsedDuration(observedOnly ? model.pulse.observedBreakLabel : model.pulse.breakLabel) : "—"}</strong></div></div>
+            <WorkdayReadings readings={active ? [["Elapsed", elapsed], ["Break + inactive", away]] : [["Start", "When you choose"]]} />
             <p>No required start, end, or number of hours is set.</p>
           </section> : <section className="workday-details-window" aria-label="Scheduled work window">
-            <div className="workday-details-window-heading"><div><span>Scheduled window</span><strong>{formatWorkOsTime(model.schedule.startsAt ?? undefined, model.schedule.timezone ?? undefined)} <i>to</i> {formatWorkOsTime(model.schedule.endsAt ?? undefined, model.schedule.timezone ?? undefined)}</strong></div>{model.schedule.phase !== "unavailable" && <span className="workday-details-percent">{Math.round(Math.max(0, Math.min(100, model.pulse.progressPercent)))}% of window</span>}</div>
-            <PulseTimeline model={model} showPosition={model.schedule.phase !== "upcoming"} expanded />
-            <div className="workday-details-readings"><div><span>{active ? "Elapsed" : "Schedule"}</span><strong>{active ? elapsedDuration(observedOnly ? model.pulse.observedElapsedLabel : model.pulse.elapsedLabel) : !model.schedule.startsAt ? "Not set" : model.schedule.phase === "complete" ? "Ended" : model.schedule.phase === "upcoming" ? "Upcoming" : "Ready"}</strong></div><div><span>Break + inactive</span><strong>{active ? elapsedDuration(observedOnly ? model.pulse.observedBreakLabel : model.pulse.breakLabel) : "—"}</strong></div><div><span>{model.schedule.phase === "upcoming" ? "Starts in" : "Remaining"}</span><strong>{dashboardRemainingLabel(model).replace(" remaining", "")}</strong></div></div>
+            <div className="workday-details-window-heading"><div><span>Scheduled window</span><strong>{model.schedule.startsAt && model.schedule.endsAt ? <>{formatWorkOsTime(model.schedule.startsAt, model.schedule.timezone ?? undefined)} <i>to</i> {formatWorkOsTime(model.schedule.endsAt, model.schedule.timezone ?? undefined)}</> : "Not set"}</strong></div>{windowOpened && <span className="workday-details-percent">{Math.round(Math.max(0, Math.min(100, model.pulse.progressPercent)))}% of window</span>}</div>
+            {phase !== "unavailable" && <PulseTimeline model={model} showPosition={windowOpened} expanded />}
+            <WorkdayReadings readings={active
+              ? [["Elapsed", elapsed], ["Break + inactive", away], [phase === "upcoming" ? "Starts in" : "Remaining", remaining]]
+              : phase === "upcoming" ? [["Starts in", remaining]]
+                : phase === "complete" ? [["Schedule", "Ended"]]
+                  : phase === "unavailable" ? [] : [["Schedule", "Ready"], ["Remaining", remaining]]} />
           </section>}
-          <section className="workday-details-work"><div><h3>Work on your plate</h3></div><dl><div><dt>Completed</dt><dd>{model.metrics.completed}</dd></div><div><dt>Open today</dt><dd>{model.metrics.open}</dd></div><div><dt>Overdue</dt><dd>{model.metrics.overdue}</dd></div><div><dt>Carried over</dt><dd>{model.metrics.carryover}</dd></div></dl></section>
-          <div className="workday-details-focus"><span>Today’s focus</span><p>{model.focus.text}</p><small>{model.focus.source}</small></div>
+          <div className="workday-details-cards">
+            <section className="workday-details-work" aria-labelledby="workday-details-work-title"><h3 id="workday-details-work-title">Work on your plate</h3><dl><div><dt>Completed</dt><dd>{model.metrics.completed}</dd></div><div><dt>Open today</dt><dd>{model.metrics.open}</dd></div><div className={model.metrics.overdue > 0 ? "is-overdue" : undefined}><dt>Overdue</dt><dd>{model.metrics.overdue}</dd></div><div><dt>Carried over</dt><dd>{model.metrics.carryover}</dd></div></dl></section>
+            <section className="workday-details-focus" aria-labelledby="workday-details-focus-title"><h3 id="workday-details-focus-title">Today’s focus</h3><p>{model.focus.text}</p><small>{model.focus.source}</small></section>
+          </div>
         </div>
       </div>
     </div>, document.body)}
