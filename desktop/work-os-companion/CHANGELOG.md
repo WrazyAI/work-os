@@ -25,8 +25,11 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- Design your own illustrated portrait in Settings → Profile. It then shows beside your name across Work OS. Admins can also make one for each teammate in Settings → Members.
-- Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials. If you uploaded a photo and have no portrait, coworkers now see your photo.
+- Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
+- Design your own illustrated portrait in Settings → Profile. It shows beside your name across Work OS.
+- Admins can design a portrait for any teammate in Settings → Members.
+- Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials.
+- If you uploaded a photo and have no portrait, coworkers now see your photo.
 
 ## 0.5.75 — 2026-12-23
 

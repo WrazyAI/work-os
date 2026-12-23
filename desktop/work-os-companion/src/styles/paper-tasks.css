@@ -1330,7 +1330,7 @@ body.paper-tasks-open .task-modal-backdrop {
 }
 body.paper-tasks-open .task-modal {
   width: min(600px, 100%);
-  max-height: min(780px, calc(100dvh - 48px));
+  max-height: min(780px, 100%);
   border: 1px solid var(--pt-rule-strong);
   border-radius: 18px;
   background: var(--pt-sheet);
@@ -2985,7 +2985,7 @@ body.paper-tasks-open .task-finder-dialog::backdrop {
 }
 body.paper-tasks-open .task-finder-panel {
   width: min(680px, 100%);
-  max-height: calc(100dvh - clamp(22px, 9vh, 84px) - 24px);
+  max-height: 100%;
   border: 1px solid var(--pt-rule-strong);
   border-radius: 18px;
   background: var(--pt-sheet);
@@ -3613,7 +3613,7 @@ body.paper-tasks-open .completion-evidence-modal.is-done .docket-stamp { backgro
 body.paper-tasks-open .evidence-preview-backdrop { background: rgba(18, 20, 14, .42); backdrop-filter: blur(8px); }
 body.paper-tasks-open .evidence-preview-modal {
   width: min(920px, 100%);
-  max-height: min(88dvh, 880px);
+  max-height: min(88dvh, 880px, 100%);
   border: 1px solid var(--pt-rule-strong);
   border-radius: 16px;
   background: var(--pt-sheet);
@@ -3835,7 +3835,7 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
   body.paper-tasks-open .paper-ticket { border-radius: 14px; }
   body.paper-tasks-open .paper-tasks .tasks-workspace .task-agenda-strip { border-radius: 14px; }
   body.paper-tasks-open .task-modal-backdrop { padding: 12px; align-items: flex-end; }
-  body.paper-tasks-open .task-modal { width: 100%; max-height: calc(100dvh - 24px); border-radius: 18px; }
+  body.paper-tasks-open .task-modal { width: 100%; border-radius: 18px; }
   body.paper-tasks-open .task-modal.docket-modal > header.docket-head { padding: 13px 14px 13px 16px; }
   body.paper-tasks-open .docket-title { gap: 10px; }
   body.paper-tasks-open .docket-stamp { width: 36px; height: 36px; border-radius: 10px; }
@@ -3881,7 +3881,7 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
   body.paper-tasks-open .carry-over-layer .carry-flyout article { grid-template-columns: minmax(0, 1fr); }
   body.paper-tasks-open .carry-over-layer .carry-row-actions { justify-content: flex-start; flex-wrap: wrap; }
   body.paper-tasks-open .task-finder-dialog { padding: 10px; }
-  body.paper-tasks-open .task-finder-panel { max-height: calc(100dvh - 20px); border-radius: 16px; }
+  body.paper-tasks-open .task-finder-panel { border-radius: 16px; }
   body.paper-tasks-open .task-finder-heading { padding: 16px 16px 12px; }
   body.paper-tasks-open .task-finder-controls { padding: 0 16px 12px; }
   body.paper-tasks-open .task-finder-count { padding-inline: 16px; }
@@ -3901,8 +3901,8 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
   body.paper-tasks-open .task-focus-dialog footer { padding: 12px 16px 14px; }
   body.paper-tasks-open .completion-evidence-modal { width: 100%; }
   body.paper-tasks-open .completion-evidence-modal > footer button { flex: 1 1 auto; }
-  body.paper-tasks-open .evidence-preview-backdrop { padding: 0; align-items: stretch; }
-  body.paper-tasks-open .evidence-preview-modal { width: 100%; height: 100dvh; max-height: 100dvh; border: 0; border-radius: 0; }
+  body.paper-tasks-open .evidence-preview-backdrop { padding: 8px; align-items: stretch; }
+  body.paper-tasks-open .evidence-preview-modal { width: 100%; height: 100%; max-height: 100%; }
   body.paper-tasks-open .evidence-preview-body { padding: 12px; }
   body.paper-tasks-open .evidence-preview-modal > footer { flex-wrap: wrap; padding: 10px 14px; }
   body.paper-tasks-open .evidence-preview-modal > footer .primary { width: 100%; }

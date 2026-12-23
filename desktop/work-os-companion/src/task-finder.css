@@ -7,9 +7,9 @@
 .task-list-controls .task-toolbar-icon:focus-visible { outline: 2px solid #4a7d22; outline-offset: 2px; }
 .task-finder-dialog {
   position: fixed;
-  inset: 0;
+  inset: var(--app-frame-top, 0px) 0 0;
   width: 100%;
-  height: 100%;
+  height: auto;
   max-width: none;
   max-height: none;
   margin: 0;
@@ -34,7 +34,7 @@
   display: flex;
   flex-direction: column;
   width: min(680px, 100%);
-  max-height: calc(100dvh - clamp(24px, 10vh, 96px) - 24px);
+  max-height: 100%;
   min-height: 0;
   border: 1px solid var(--line);
   border-radius: 18px;
@@ -120,7 +120,6 @@
 @media (max-width: 560px) {
   .task-list-controls .task-toolbar-icon { flex-basis: 44px; width: 44px; height: 44px; }
   .task-finder-dialog { padding: 12px; }
-  .task-finder-panel { max-height: calc(100dvh - 24px); }
   .task-finder-heading { padding: 18px 16px 14px; }
   .task-finder-controls { padding: 0 16px 12px; }
   .task-finder-search input { font-size: 16px; }
@@ -139,8 +138,9 @@
 }
 @media (max-height: 680px) {
   .task-finder-dialog { padding-top: 12px; }
-  .task-finder-panel { max-height: none; }
-  .task-finder-results { max-height: 45dvh; }
+  /* Too short for the filters and a useful list: the whole panel scrolls. */
+  .task-finder-panel { overflow-y: auto; }
+  .task-finder-panel::before { content: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .task-finder-panel, .task-finder-dialog.is-closing .task-finder-panel,
