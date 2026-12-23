@@ -12,13 +12,14 @@ const VIEWS = [
   { id: "all", label: "Every build" },
 ] as const;
 
-export default function ReleaseLog({ entries }: { entries: readonly ReleaseEntry[] }) {
+/** `current` is the build the Stable download serves, which the notes alone
+ * cannot tell us. */
+export default function ReleaseLog({ entries, current }: { entries: readonly ReleaseEntry[]; current: string | null }) {
   const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("stable");
   const [shown, setShown] = useState(PAGE);
   const listed = view === "stable" ? entries.filter((entry) => entry.channel === "stable") : entries;
   const visible = listed.slice(0, shown);
   const ownEntry = new Set(entries.map((entry) => entry.version));
-  const current = entries.find((entry) => entry.channel === "stable")?.version;
 
   return (
     <div className={styles.log}>

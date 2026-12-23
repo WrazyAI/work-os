@@ -82,7 +82,7 @@ function ChannelFileCheck({ platform, channel }: { platform: DownloadGuidePlatfo
     settle({ kind: "checking", name: file.name });
     try {
       const [sums, bytes] = await Promise.all([
-        fetch(checksumsHref(platform, channel)).then((response) => {
+        fetch(checksumsHref(platform, channel), { cache: "no-store" }).then((response) => {
           if (!response.ok) throw new Error("checksums unavailable");
           return response.text();
         }),

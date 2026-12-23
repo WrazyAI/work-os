@@ -46,7 +46,7 @@ const COVERS = {
 const seconds = (stamp) => stamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);
 
 function notesFrom(vtt) {
-  return vtt.split(/\n\n+/).slice(1).filter((block) => block.includes("-->")).map((block) => {
+  return vtt.replace(/\r\n?/g, "\n").split(/\n\n+/).slice(1).filter((block) => block.includes("-->")).map((block) => {
     const lines = block.trim().split("\n");
     const at = lines.findIndex((line) => line.includes("-->"));
     const [start, rest] = lines[at].split(" --> ");

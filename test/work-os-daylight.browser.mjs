@@ -202,6 +202,8 @@ try {
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#finish-with-a-report dialog")?.open);
     assert.match(await page.evaluate(() => document.activeElement?.textContent || ""), /Preview the letter/);
+    // Let any celebration earned by the steps above finish, so the check below is only about reset.
+    await page.waitForFunction(() => ["#start-with-a-plan", "#keep-the-thread"].every((id) => document.querySelector(`${id} [data-mood]`)?.getAttribute("data-state") === "idle"));
     await report.getByRole("button", { name: /Reset sample day/ }).click();
     await page.waitForFunction(() => document.querySelector("[data-task-count]")?.textContent === "1 / 3 done");
     assert.match(await summary.inputValue(), /Finished Outline the launch guide\./);

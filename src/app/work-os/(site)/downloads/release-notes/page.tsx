@@ -38,7 +38,7 @@ export default async function ReleaseNotesPage() {
           <p className={page.lede} data-hero-details>Stable updates reach everyone. Nightly builds get the same work a few days earlier, for testing.</p>
         </header>
         {catalog?.entries.length ? (
-          <ReleaseLog entries={catalog.entries} />
+          <ReleaseLog entries={catalog.entries} current={catalog.files.stable.windows?.version ?? null} />
         ) : (
           <p className={styles.unavailable} role="status">
             The release notes aren’t loading right now. Try again in a few minutes. Work OS also shows what changed after each update.

@@ -143,6 +143,10 @@
   color: var(--lime-ink);
 }
 
+.panel li[data-current] button:focus-visible {
+  outline-color: var(--lime-ink);
+}
+
 .panel li[data-current] .time {
   color: var(--lime-muted);
 }
