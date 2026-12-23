@@ -67,26 +67,16 @@ function expectCleanTitleRow(card: string, title: string) {
 }
 
 describe("administration page headers", () => {
-  it("keeps the review queue's title row text-only and its tabs, range cone, and people on one controls row", () => {
+  it("keeps the review queue's views, range, people and drafting in one toolbar above its days", () => {
     const markup = renderPage(createElement(ReviewPage, {}));
-    const card = cardOf(markup, "Review queue");
-    expectCleanTitleRow(card, "Review queue");
-    const controls = controlsBand(card);
-    expect(controls).toContain('aria-label="Report status"');
-    expect(controls).toContain('aria-label="Filter by person"');
-    // One controls row now: the status views first, the range filter cone
-    // next to them, the person filter after (right-aligned while there is
-    // room). The range names itself on the icon button and in the popup the
-    // button opens; no visible range text rides the row.
-    const rows = controls.split('class="admin-controls"').slice(1);
-    expect(rows).toHaveLength(1);
-    expect(rows[0].indexOf('aria-label="Report status"')).toBeLessThan(rows[0].indexOf("admin-range-button"));
-    expect(rows[0].indexOf("admin-range-button")).toBeLessThan(rows[0].indexOf('aria-label="Filter by person"'));
-    expect(rows[0]).toContain('class="admin-controls-group is-range"');
-    expect(rows[0]).toContain('class="admin-controls-group is-end"');
-    expect(rows[0]).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
-    expect(controls).not.toContain('aria-label="Reports from date"');
-    expect(controls).not.toContain(`>${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}<`);
+    const toolbar = markup.slice(markup.indexOf('class="db-tools"'), markup.indexOf('class="db-book"'));
+    const positions = ['aria-label="Report status"', "admin-range-button", 'aria-label="Filter by person: All people"', 'aria-label="Draft report"', 'aria-label="Report day"']
+      .map((needle) => toolbar.indexOf(needle));
+    for (const position of positions) expect(position).toBeGreaterThan(-1);
+    expect(positions).toEqual([...positions].sort((left, right) => left - right));
+    expect(toolbar).toContain(`aria-label="Filter reports by date range: ${formatWorkOsFullDate(isoDaysAgo(30))} – ${formatWorkOsFullDate(todayIso())}"`);
+    // The range opens in its own popup; its calendars never sit in the row.
+    expect(toolbar).not.toContain('aria-label="Reports from date"');
   });
 
   it("keeps the docket's views, search, filters and sort in one toolbar, with Add task beside the layout switch", () => {
