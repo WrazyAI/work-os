@@ -270,11 +270,6 @@ export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
       "detail": "Open it if something looks off."
     },
     {
-      "start": 16.3,
-      "title": "Check the evidence",
-      "detail": "Open it if something looks off."
-    },
-    {
       "start": 21.417,
       "title": "Submit for review",
       "detail": "You get one more look before it goes."

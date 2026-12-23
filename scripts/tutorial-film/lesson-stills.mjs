@@ -51,7 +51,13 @@ function notesFrom(vtt) {
     const at = lines.findIndex((line) => line.includes("-->"));
     const [start, rest] = lines[at].split(" --> ");
     return { start: seconds(start), end: seconds(rest.split(" ")[0]), title: lines[at + 1], detail: lines.slice(at + 2).join(" ") };
-  });
+  }).reduce((notes, note) => {
+    // A caption that only moves on screen is still one note.
+    const last = notes.at(-1);
+    if (last?.title === note.title && last.detail === note.detail) last.end = note.end;
+    else notes.push(note);
+    return notes;
+  }, []);
 }
 
 async function frame(video, at, crop, file) {

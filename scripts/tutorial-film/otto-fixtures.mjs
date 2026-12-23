@@ -46,6 +46,8 @@ export function createOttoFilmApi({phase='workday',seed={},now=FILM_NOW}={}) {
  const quiet=phase.startsWith('lesson')||phase==='agenda'||(reporting&&!overdueReport);
  let tasks=copy(baseTasks),recaps=quiet?[]:[filmRecap(),filmRecap('film-earlier')];
  if(phase==='next-steps')recaps[0].reviewStatus='confirmed';
+ // The report counts the recovery review as finished, so the saved task agrees.
+ if(reporting)tasks=tasks.map(task=>task.id==='film-recovery'?{...task,completed:true,workflow_status:'completed',completed_at:'2026-11-04T19:40:00Z'}:task);
  // By the time the report is due, the day's recaps have been reviewed.
  if(phase==='eod')for(const recap of recaps)recap.reviewStatus='confirmed';
  const proposalStates=Object.fromEntries(suggestions.map(i=>[i.proposalId,'pending']));

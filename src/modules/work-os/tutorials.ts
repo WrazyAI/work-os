@@ -161,7 +161,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "otto-extended", title: "A workday with Otto",
     summary: "An extended look at one day: ask about your work, plan with Otto, confirm recaps, decide next steps and submit your EOD.",
-    status: "published", duration: 244.654,
+    status: "published", duration: 242.271,
     poster: `${BASE}/posters/otto-extended.jpg`, video: `${BASE}/otto-extended.mp4`, captions: `${BASE}/otto-extended.vtt`,
     chapters: [
       { title: "Ask about your workday", start: 0 },

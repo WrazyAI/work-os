@@ -79,10 +79,12 @@ anything that is not 60 frames per second.
 ## Before publishing
 
 Watch every film. Check that each promised action really happened, that captions
-do not cover what they describe, and that the sound is right. Then:
+do not cover what they describe, and that the sound is right. Then name the
+films you recorded. With no names, it expects all eleven. If a file is missing it
+stops before changing anything.
 
 ```sh
-node --import tsx scripts/tutorial-film/publish.mjs
+node --import tsx scripts/tutorial-film/publish.mjs tasks insights otto-extended
 node --import tsx scripts/tutorial-film/lesson-stills.mjs
 ```
 
