@@ -49,7 +49,7 @@ have an audit.
 
 ## What ran
 
-- Browser: 81 scripted checks over eleven flows, including totals against row sums,
+- Browser: 82 scripted checks over eleven flows, including totals against row sums,
   counts against rows, decisions, approval, reopen, payroll use, delete, rebuild,
   refused writes, failed and empty reads, keyboard only, and reduced motion. No page
   errors.
@@ -60,6 +60,10 @@ have an audit.
 Faults found this way and fixed: a fast double press sent New audit twice (and could
 have for four other writes), a phone section heading landed under the sticky tabs, and
 the existing-audit warning sat below the fold.
+
+Code review then found, and tests now cover, a page still loading that could reopen a
+report after the reader left it, and an existing-audit check that read only the first
+page. Returning after walking to another page now also brings that audit into view.
 
 ## Not checked
 

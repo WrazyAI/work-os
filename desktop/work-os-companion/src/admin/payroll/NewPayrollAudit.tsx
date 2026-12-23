@@ -65,10 +65,7 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
   // The list endpoint is the only place an exact window can be looked up.
   const existing = useQuery({
     queryKey: [...keys, "audits", "existing", personId, from, through],
-    queryFn: async ({ signal }) => {
-      const page = await api.audits({ q: selected!.displayName.trim().slice(0, 80), from, through }, null, signal);
-      return page.items.find((row) => row.personId === personId && row.window.from === from && row.window.through === through) ?? null;
-    },
+    queryFn: ({ signal }) => api.existing(selected!, from, through, signal),
     enabled: Boolean(selected) && !problem,
     staleTime: 0,
     retry: false,

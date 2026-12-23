@@ -113,6 +113,19 @@ it("walks past the end of a page, keeps the section, and returns to the audit re
   await until(() => document.activeElement?.matches(".pr-open"));
 });
 
+it("stays on the list when the reader leaves while the next page is loading", async () => {
+  await mount("large");
+  await until(() => rows().length === 50);
+  const last = [...host.querySelectorAll<HTMLButtonElement>(".pr-open")][49]!;
+  await act(async () => last.click());
+  await click("Next audit");
+  await click("All audits");
+  await until(() => rows().length === 50);
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 500)); });
+  expect(host.querySelector(".pr-walk")).toBeNull();
+  expect(host.querySelector(".pr-pages > span")!.textContent).toBe("1–50 of 128");
+});
+
 it("moves through every calendar day by keyboard without changing the period total", async () => {
   await mount();
   await open("Amara Okafor");

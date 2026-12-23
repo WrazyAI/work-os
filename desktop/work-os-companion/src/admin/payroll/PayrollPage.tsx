@@ -53,7 +53,7 @@ export default function PayrollPage({ organizationId, userId }: {
   const [announcement, setAnnouncement] = useState("");
   const [walking, setWalking] = useState(false);
   const [walkError, setWalkError] = useState<string | null>(null);
-  const place = useRef<{ top: number; reviewId: string } | null>(null);
+  const place = useRef<{ top: number; reviewId: string; moved?: boolean } | null>(null);
   const cursor = cursors.at(-1) ?? null;
   const api = desktopPayroll(organizationId);
   const keys = desktopPayrollKey(organizationId, userId);
@@ -109,13 +109,18 @@ export default function PayrollPage({ organizationId, userId }: {
     if (!back) return;
     place.current = null;
     pageScroller().scrollTop = back.top;
-    document.querySelector<HTMLElement>(`[data-audit-open="${CSS.escape(back.reviewId)}"]`)?.focus({ preventScroll: true });
+    const opener = document.querySelector<HTMLElement>(`[data-audit-open="${CSS.escape(back.reviewId)}"]`);
+    // The remembered offset belongs to the audit first opened, not to one walked to.
+    if (back.moved) opener?.closest("tr")?.scrollIntoView({ block: "center" });
+    opener?.focus({ preventScroll: true });
   }, [reading]);
 
   const found = selection ? rows.findIndex((row) => row.reviewId === selection.reviewId) : -1;
   const slot = found >= 0 ? found : selection?.at ?? 0;
   const settled = Boolean(page) && !audits.isPlaceholderData && !walking;
   const after = found >= 0 ? slot + 1 : slot;
+  // Leaving the report abandons a page still loading, so it cannot reopen one.
+  const walkTurn = useRef(0);
   async function walk(step: 1 | -1) {
     if (!page || !settled) return;
     setWalkError(null);
@@ -124,17 +129,19 @@ export default function PayrollPage({ organizationId, userId }: {
     if (inPage) { openAudit(inPage, target, step === 1 ? "next" : "previous"); return; }
     const next = step === 1 ? page.nextCursor ? [...cursors, page.nextCursor] : null : cursors.length > 1 ? cursors.slice(0, -1) : null;
     if (!next) return;
+    const turn = ++walkTurn.current;
     setWalking(true);
     try {
       const list = await cache.fetchQuery(pageQuery(next.at(-1) ?? null));
+      if (turn !== walkTurn.current) return;
       const at = step === 1 ? 0 : list.items.length - 1;
       const row = list.items[at];
       if (!row) return;
       setCursors(next);
       openAudit(row, at, step === 1 ? "next" : "previous");
     } catch (issue) {
-      setWalkError((issue as Error).message || "The next audits could not be loaded.");
-    } finally { setWalking(false); }
+      if (turn === walkTurn.current) setWalkError((issue as Error).message || "The next audits could not be loaded.");
+    } finally { if (turn === walkTurn.current) setWalking(false); }
   }
 
   async function removeAudit(row: PayrollAuditRow) {
@@ -205,7 +212,9 @@ export default function PayrollPage({ organizationId, userId }: {
     } : null}
     onBack={() => {
       // Walking may have moved on: come back to the audit just read.
-      place.current = place.current && { ...place.current, reviewId: selection.reviewId };
+      place.current = place.current && { ...place.current, reviewId: selection.reviewId, moved: place.current.moved || place.current.reviewId !== selection.reviewId };
+      walkTurn.current += 1;
+      setWalking(false);
       setWalkError(null);
       setSelection(null);
     }} />;

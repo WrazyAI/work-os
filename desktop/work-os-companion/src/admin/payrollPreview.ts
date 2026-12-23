@@ -222,7 +222,9 @@ export function installPayrollPreview(scenario: PayrollScenario) {
       const name = params.get("q")?.toLowerCase() ?? "";
       const [from, through] = [params.get("from"), params.get("through")];
       const scope = live().map(row).filter((entry) => entry.displayName.toLowerCase().includes(name)
-        && (!from || entry.window.through >= from) && (!through || entry.window.from <= through));
+        && (!from || entry.window.through >= from) && (!through || entry.window.from <= through))
+        // Newest window first, as the server lists them; a new audit may be for an older one.
+        .sort((a, b) => b.payDate.localeCompare(a.payDate) || b.window.through.localeCompare(a.window.through) || b.window.from.localeCompare(a.window.from));
       const matching = scope.filter((entry) => !params.get("status") || entry.status === params.get("status"));
       const limit = Number(params.get("limit") ?? 50);
       const start = Number(params.get("cursor") ?? 0);

@@ -33,6 +33,21 @@ async function everyPage<T extends Page<unknown>>(read: (cursor: string | null) 
   return { ...page, items } as T;
 }
 
+/** The first match on any page, reading no further than it has to. */
+export async function findOnAnyPage<Row>(read: (cursor: string | null) => Promise<Page<Row>>, matches: (row: Row) => boolean, failure: string): Promise<Row | null> {
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  for (;;) {
+    const page: Page<Row> = await read(cursor);
+    const match = page.items.find(matches);
+    if (match) return match;
+    cursor = page.nextCursor;
+    if (!cursor) return null;
+    if (seen.has(cursor)) throw new Error(failure);
+    seen.add(cursor);
+  }
+}
+
 export function desktopPayroll(organizationId: string) {
   const get = <T>(path: string, signal?: AbortSignal) => apiRequest<T>(path,
     { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : undefined }, { organizationId });
@@ -55,6 +70,11 @@ export function desktopPayroll(organizationId: string) {
         "The employee list could not be fully loaded. Try again."),
     /** Every retained audit across pay periods, newest first. */
     audits,
+    /** The retained audit for exactly this person and window, if there is one. */
+    existing: (person: { personId: string; displayName: string }, from: string, through: string, signal?: AbortSignal) =>
+      findOnAnyPage((cursor) => audits({ q: person.displayName.trim().slice(0, 80), from, through }, cursor, signal),
+        (row) => row.personId === person.personId && row.window.from === from && row.window.through === through,
+        "Existing audits could not be fully checked."),
     /** Approved minutes for servers that do not report the total themselves. */
     approvedMinutes: async (filters: PayrollAuditFilters, signal?: AbortSignal) => {
       const { items } = await everyPage((cursor) => audits({ ...filters, status: "approved" }, cursor, signal),
