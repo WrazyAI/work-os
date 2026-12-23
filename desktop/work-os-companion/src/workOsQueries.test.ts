@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ACTIVITY_INTERVAL_ENSURE_TIMEOUT_MS, ACTIVITY_INTERVALS_PAGE_SIZE, activityIntervalDecisionBody, activityIntervalsUrl, dashboardInsightsUrl, latestActivityIntervalUrl, notificationKeysUrl, openTaskCountUrl, pendingTaskCountUrl, taskHistoryUrl } from "./workOsQueries";
-import { deliverActivityIntervalPrompt, taskFinderQueryOptions, updateTaskHistoryPages } from "./workOsQueries";
+import { deliverActivityIntervalPrompt, fetchEodReports, taskFinderQueryOptions, updateTaskHistoryPages } from "./workOsQueries";
 import { workOsKeys } from "./queryClient";
 import { InfiniteQueryObserver, QueryClient } from "@tanstack/react-query";
 vi.mock("./vault", () => ({ secureState: { session: async () => ({ token: "fixture", apiBase: "https://fixture.invalid", organizationId: "org", expiresAt: "2099-01-01" }) } }));
@@ -44,6 +44,27 @@ it("builds the overdue history view through the finder status", () => {
   expect(url.searchParams.get("sortDate")).toBe("2026-12-10");
   expect(url.searchParams.get("search")).toBe("needle");
   expect(url.searchParams.has("excludeToday")).toBe(false);
+});
+
+describe("EOD report archive read", () => {
+  it("gives up on a request that never answers instead of loading forever", async () => {
+    const deadline = new AbortController();
+    const timeout = vi.spyOn(AbortSignal, "timeout").mockReturnValue(deadline.signal);
+    vi.stubGlobal("fetch", (_url: unknown, init: RequestInit) => new Promise((_resolve, reject) => {
+      const stop = () => reject(init.signal?.reason);
+      if (init.signal?.aborted) stop();
+      else init.signal?.addEventListener("abort", stop);
+    }));
+    try {
+      const read = fetchEodReports(0, new AbortController().signal);
+      const outcome = expect(read).rejects.toMatchObject({ name: "ApiRequestError", status: null });
+      deadline.abort(new DOMException("signal timed out", "TimeoutError"));
+      await outcome;
+      expect(timeout).toHaveBeenCalledWith(35_000);
+    } finally {
+      timeout.mockRestore();
+    }
+  });
 });
 
 describe("task finder query", () => {

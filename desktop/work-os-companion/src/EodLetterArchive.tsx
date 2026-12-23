@@ -1,3 +1,5 @@
+import { WaitElapsed, WaitNoteLine } from "./EodWait";
+import { archiveLoadNotes } from "./eodLoadingProgress";
 import { useMemo } from "react";
 import { AlertCircle, ArrowLeft, ArrowRight, CalendarClock, ChevronRight, FileCheck2, Plus, RefreshCw } from "lucide-react";
 import { formatWorkOsDate, formatWorkOsLetterDate } from "./dateFormat";
@@ -51,6 +53,7 @@ export type EodLetterArchiveProps = {
   history: EodReportsData | null;
   historyLoading: boolean;
   historyError: boolean;
+  historyRetrying?: boolean;
   historyHasMore?: boolean;
   historyMoreLoading?: boolean;
   onLoadMoreHistory?: () => void;
@@ -82,6 +85,7 @@ export function EodLetterArchive({
   history,
   historyLoading,
   historyError,
+  historyRetrying = false,
   historyHasMore = false,
   historyMoreLoading = false,
   onLoadMoreHistory = () => undefined,
@@ -151,6 +155,8 @@ export function EodLetterArchive({
           </div> : null}
           {historyLoading && !history ? <div className="eod-letter-archive-loading" role="status">
             <p>Loading your reports…</p>
+            <WaitNoteLine key={historyRetrying ? "retry" : "first"} notes={archiveLoadNotes(historyRetrying)} />
+            <WaitElapsed />
             <div aria-hidden><i /><i /><i /></div>
           </div> : reports.length === 0 ? <div className="eod-letter-archive-empty">
             <FileCheck2 size={22} aria-hidden />

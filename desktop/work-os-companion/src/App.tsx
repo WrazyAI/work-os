@@ -6586,6 +6586,8 @@ export default function App() {
         detailsReady={reviewDetailsReady}
         reportDayLoading={reportDayQuery.isLoading}
         reportDayError={Boolean(reportDayQuery.error)}
+        reportDayRetrying={reportDayQuery.failureCount > 0}
+        reportDayFailureStatus={reportDayQuery.error instanceof ApiRequestError ? reportDayQuery.error.status : null}
         eodGate={eodGate}
         eodPreparing={eodPreparing}
         eodDraft={eodDraft}
@@ -6606,6 +6608,7 @@ export default function App() {
         eodReportsMoreLoading={eodReportsQuery.isFetchingNextPage}
         eodReportsHasMore={Boolean(eodReportsQuery.hasNextPage)}
         eodReportsError={Boolean(eodReportsQuery.error)}
+        eodReportsRetrying={eodReportsQuery.failureCount > 0}
         authorName={visibleDay?.access?.displayName ?? onboarding?.profile.displayName ?? null}
         onRetryOutstanding={() => void outstandingQuery.refetch()}
         onRetryEodReports={() => void eodReportsQuery.refetch()}
