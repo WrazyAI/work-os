@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
+import { createRequire } from "node:module";
 import { join } from "node:path";
 import sharp from "sharp";
 import { after, test, type TestContext } from "node:test";
@@ -9,6 +10,7 @@ import {
   normalizePortraitConfig,
   normalizePortraitDirectory,
   parsePortraitConfig,
+  photoRetryDelay,
   portraitChoices,
   PORTRAIT_FIELDS,
   PORTRAIT_STARTER,
@@ -19,8 +21,9 @@ import {
 import { bearer, closePortraitDatabase, members, org, otherOrg, people, portraitFixture, users, type PortraitUser } from "./helpers/work-os-portraits-fixture.mts";
 import { GET, PUT } from "../src/app/api/work-os/portraits/route";
 import { PATCH as SAVE_PROFILE } from "../src/app/api/work-os/me/profile/route";
+import { GET as GET_AVATAR } from "../src/app/api/work-os/me/profile/avatar/route";
 import { GET as GET_PHOTOS } from "../src/app/api/work-os/portraits/photos/route";
-import { getStorageBackend } from "../src/lib/db/storage";
+import { getStorageBackend, type StorageBackend } from "../src/lib/db/storage";
 import { requireWorkOsAccess } from "../src/lib/work-os-api";
 import { chooseOwnPicture, forgetPickedPhoto } from "../src/lib/work-os-portraits";
 import { profileAvatarObjectPath, profileAvatarUrl, PROFILE_AVATAR_BUCKET } from "../src/lib/work-os-profile-photo";
@@ -324,6 +327,7 @@ const withPhotos = async (t: TestContext, db: Awaited<ReturnType<typeof open>>["
   const driver = process.env.OBJECT_STORAGE_DRIVER;
   const home = process.cwd();
   storageRoot ??= await mkdtemp(join(tmpdir(), "work-os-photos-"));
+  await rm(join(storageRoot, ".storage-data"), { recursive: true, force: true });
   process.env.OBJECT_STORAGE_DRIVER = "local";
   process.chdir(storageRoot);
   t.after(() => {
@@ -332,7 +336,7 @@ const withPhotos = async (t: TestContext, db: Awaited<ReturnType<typeof open>>["
   });
   const image = await sharp({ create: { width: 512, height: 512, channels: 3, background: "#3366cc" } }).webp().toBuffer();
   for (const name of names) {
-    const stored = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(users[name]), image);
+    const stored = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(users[name], "7"), image);
     assert.equal(stored.error, null);
     await db.query(`update profiles set avatar_url = $2 where id = $1`, [users[name], profileAvatarUrl("7")]);
   }
@@ -555,23 +559,30 @@ test("a missing photo file leaves initials instead of failing everyone's", async
   assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
 });
 
+/** What the profile page reads beyond portraits, with its settings write. */
+const PROFILE_TABLES = `
+  create table work_role_profiles (id uuid primary key, slug text, name text);
+  alter table work_people add column role_profile_id uuid references work_role_profiles(id), add column nifty_member_id text,
+    add column worktivity_employee_id text, add column github_username text, add column work_profile jsonb, add column raw jsonb;
+  alter table work_teams add column active boolean not null default true;
+  alter table work_team_members add foreign key (team_id) references work_teams(id);
+  create table work_employee_onboarding (organization_id uuid, person_id uuid, draft_revision int, draft_client_mutation_key text, timezone text);
+  create table work_consent_records (organization_id uuid, person_id uuid, purpose text, policy_version text, decision text, occurred_at timestamptz);
+  create table work_schedules (organization_id uuid, person_id uuid, active boolean, effective_from date);
+  create table work_source_accounts (organization_id uuid, person_id uuid, provider text, external_account_id text, verified boolean, metadata jsonb);
+  create table work_provider_connections (organization_id uuid, provider text, status text, enabled boolean, metadata jsonb, config jsonb);
+  update work_organizations set feature_flags = '{"employee_companion": true}'::jsonb;
+  create function work_save_employee_account_settings(p_organization_id uuid, p_person_id uuid, p_expected_revision integer,
+    p_mutation_key text, p_onboarding_patch jsonb, p_person_patch jsonb) returns work_employee_onboarding language sql as $$
+    update work_employee_onboarding set draft_revision = draft_revision + 1, draft_client_mutation_key = p_mutation_key,
+      timezone = p_onboarding_patch->>'timezone'
+     where organization_id = p_organization_id and person_id = p_person_id and draft_revision = p_expected_revision returning * $$;
+`;
+
 test("the profile page's save uploads a photo and the pick together, and removing it ends the pick", async (t) => {
   const { db } = await open(t);
   await withPhotos(t, db, []);
-  await db.exec(`
-    create table work_role_profiles (id uuid primary key, slug text, name text);
-    alter table work_people add column role_profile_id uuid references work_role_profiles(id), add column nifty_member_id text,
-      add column worktivity_employee_id text, add column github_username text, add column work_profile jsonb, add column raw jsonb;
-    alter table work_teams add column active boolean not null default true;
-    alter table work_team_members add foreign key (team_id) references work_teams(id);
-    alter table profiles add column updated_at timestamptz;
-    create table work_employee_onboarding (organization_id uuid, person_id uuid, draft_revision int);
-    create table work_consent_records (organization_id uuid, person_id uuid, purpose text, policy_version text, decision text, occurred_at timestamptz);
-    create table work_schedules (organization_id uuid, person_id uuid, active boolean, effective_from date);
-    create table work_source_accounts (organization_id uuid, person_id uuid, provider text, external_account_id text, verified boolean, metadata jsonb);
-    create table work_provider_connections (organization_id uuid, provider text, status text, enabled boolean, metadata jsonb, config jsonb);
-    update work_organizations set feature_flags = '{"employee_companion": true}'::jsonb;
-  `);
+  await db.exec(PROFILE_TABLES);
   await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   const profile = async (fields: Record<string, string | File>) => {
     const form = new FormData();
@@ -588,11 +599,130 @@ test("the profile page's save uploads a photo and the pick together, and removin
   assert.equal((await read("report")).body.selfPicture, "photo");
   assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
 
+  // A new photo is a new file, and the one it replaced is gone.
+  const files = () => readdir(join(storageRoot!, ".storage-data", PROFILE_AVATAR_BUCKET, users.report));
+  const [first] = await files();
+  assert.equal((await profile({ avatar: new File([new Uint8Array(image)], "me.png", { type: "image/png" }) })).status, 200);
+  const replaced = await files();
+  assert.equal(replaced.length, 1);
+  assert.notEqual(replaced[0], first);
+
   assert.equal((await profile({ picture: "banner" })).status, 400);
   assert.equal((await read("report")).body.selfPicture, "photo");
   assert.equal((await profile({ removeAvatar: "true" })).status, 200);
   const after = (await read("report")).body;
   assert.deepEqual([after.selfPicture, after.photos, after.self], ["portrait", {}, curls]);
+  assert.deepEqual(await files(), []);
+});
+
+/* --- A save that fails partway ------------------------------------------- */
+
+const swatch = (background: string) => sharp({ create: { width: 64, height: 64, channels: 3, background } }).png().toBuffer();
+const redness = async (bytes: Buffer) => (await sharp(bytes).stats()).channels[0]!.mean;
+/** The report's photo as its owner and as a coworker see it: blue is what was
+ * there before, red is the replacement. */
+const photoSeen = async () => {
+  const own = await GET_AVATAR(new Request("https://work.example.test/api/work-os/me/profile/avatar", { headers: { authorization: bearer("report") } }));
+  const coworker = (await photosFor("admin"))[people.report];
+  const colour = async (bytes: Buffer) => await redness(bytes) > 150 ? "red" : "blue";
+  return {
+    own: own.status === 200 ? await colour(Buffer.from(await own.arrayBuffer())) : own.status,
+    coworker: coworker ? await colour(Buffer.from(coworker.split(",")[1]!, "base64")) : null,
+  };
+};
+/** The storage the app itself uses: under the test loader this file's own import
+ * is a second copy, and changing that one would change nothing. */
+const appStorage = () => (createRequire(import.meta.url)("../src/lib/db/storage.ts") as { getStorageBackend(): StorageBackend }).getStorageBackend();
+const profileRow = async (db: Awaited<ReturnType<typeof open>>["db"]) =>
+  (await db.query<{ display_name: string; avatar_url: string | null }>(`select display_name, avatar_url from profiles where id = $1`, [users.report])).rows[0]!;
+/** A photo with a version no other test uses: thumbnails are cached by version. */
+const startWithPhoto = async (t: TestContext, version: string) => {
+  const fixture = await open(t);
+  await withPhotos(t, fixture.db, ["report"]);
+  await fixture.db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, profileAvatarUrl(version)]);
+  await fixture.db.exec(`update work_organizations set feature_flags = '{"employee_companion": true}'::jsonb`);
+  return fixture.db;
+};
+
+test("a save whose picture choice fails keeps the old name and photo", async (t) => {
+  const db = await startWithPhoto(t, "401");
+  const report = await accessOf("report");
+  const before = await profileRow(db);
+  await db.exec("drop table work_portraits");
+  await assert.rejects(updateWorkOsProfile(report, {
+    displayName: "New name", avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png", picture: "photo",
+  }), /not available on this server/);
+  assert.deepEqual(await profileRow(db), before);
+  assert.equal((await photoSeen()).own, "blue");
+});
+
+test("a save that failed at the last step can simply be sent again", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, []);
+  await db.exec(PROFILE_TABLES);
+  await db.query(`insert into work_employee_onboarding (organization_id, person_id, draft_revision, timezone) values ($1, $2, 3, 'UTC')`, [org, people.report]);
+  await db.exec(`
+    create function refuse_choice() returns trigger language plpgsql as $$ begin raise exception 'choice refused'; end $$;
+    create trigger refuse_choice before insert on work_portraits for each row execute function refuse_choice();
+  `);
+  const report = await accessOf("report");
+  const settings = async () => (await db.query(`select draft_revision, timezone from work_employee_onboarding`)).rows[0];
+  const send = async () => updateWorkOsProfile(report, {
+    displayName: "New name", picture: "initials", settings: { timezone: "Africa/Accra", revision: 3, clientMutationKey: crypto.randomUUID() },
+  });
+  await assert.rejects(send(), /choice refused/);
+  assert.deepEqual(await settings(), { draft_revision: 3, timezone: "UTC" });
+  assert.equal((await profileRow(db)).display_name, "report");
+  await db.exec("drop trigger refuse_choice on work_portraits");
+  await send();
+  assert.deepEqual(await settings(), { draft_revision: 4, timezone: "Africa/Accra" });
+  assert.equal((await profileRow(db)).display_name, "New name");
+  assert.equal((await read("report")).body.selfPicture, "initials");
+});
+
+test("a coworker who looks during a failed replacement never keeps the rejected photo", async (t) => {
+  const db = await startWithPhoto(t, "402");
+  const report = await accessOf("report");
+  await db.exec(`
+    create function refuse_profile() returns trigger language plpgsql as $$ begin raise exception 'profile refused'; end $$;
+    create trigger refuse_profile before update on profiles for each row execute function refuse_profile();
+  `);
+  const storage = appStorage();
+  const upload = storage.upload;
+  t.after(() => { storage.upload = upload; });
+  let during: Awaited<ReturnType<typeof photoSeen>> | null = null;
+  storage.upload = async (...args) => {
+    const result = await upload(...args);
+    during ??= await photoSeen();
+    return result;
+  };
+  await assert.rejects(updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" }), /profile refused/);
+  assert.deepEqual(during, { own: "blue", coworker: "blue" });
+  assert.deepEqual(await photoSeen(), { own: "blue", coworker: "blue" });
+});
+
+test("a photo that cannot be deleted is not reported as removed", async (t) => {
+  const db = await startWithPhoto(t, "403");
+  const report = await accessOf("report");
+  await chooseOwnPicture(report, "photo");
+  const before = await profileRow(db);
+  const storage = appStorage();
+  const remove = storage.remove;
+  t.after(() => { storage.remove = remove; });
+  storage.remove = async () => ({ data: null, error: { message: "storage offline" } });
+  await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true }), /storage offline/);
+  assert.deepEqual(await profileRow(db), before);
+  assert.equal((await read("report")).body.selfPicture, "photo");
+});
+
+test("a photo that did not load is read again, ever less often, and a complete read never is", () => {
+  const expected = { a: "1", b: "2" };
+  const image = "data:image/webp;base64,AAAA";
+  assert.equal(photoRetryDelay(expected, { a: image, b: image }, 1), false);
+  assert.ok(Number(photoRetryDelay(expected, { a: image }, 1)) > 0);
+  assert.ok(Number(photoRetryDelay(expected, undefined, 1)) > 0);
+  assert.ok(Number(photoRetryDelay(expected, { a: image }, 3)) > Number(photoRetryDelay(expected, { a: image }, 1)));
+  assert.equal(photoRetryDelay(expected, { a: image }, 500), 30 * 60_000);
 });
 
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {

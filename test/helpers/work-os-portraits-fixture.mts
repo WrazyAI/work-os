@@ -78,7 +78,7 @@ export async function portraitFixture({ migrate = true } = {}) {
       id uuid primary key, name text, slug text, feature_flags jsonb not null default '{}'::jsonb,
       legacy_owner_id uuid, created_by uuid, created_at timestamptz default now()
     );
-    create table profiles (id uuid primary key, email text, display_name text, avatar_url text, role text, created_at timestamptz default now());
+    create table profiles (id uuid primary key, email text, display_name text, avatar_url text, role text, created_at timestamptz default now(), updated_at timestamptz);
     create table work_people (
       id uuid primary key, organization_id uuid not null references work_organizations(id) on delete cascade,
       display_name text, email text, active boolean not null default true

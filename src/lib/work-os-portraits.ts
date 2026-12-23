@@ -11,7 +11,7 @@ import {
   type WorkOsAccess,
 } from "@/lib/work-os-api";
 import { workOsActorUserId } from "@/lib/work-os-internal";
-import { profileAvatarObjectPath, PROFILE_AVATAR_BUCKET, PROFILE_AVATAR_PATH } from "@/lib/work-os-profile-photo";
+import { profileAvatarObjectPath, profileAvatarVersion, PROFILE_AVATAR_BUCKET, PROFILE_AVATAR_PATH } from "@/lib/work-os-profile-photo";
 import {
   normalizePortraitConfig,
   parsePortraitConfig,
@@ -140,7 +140,7 @@ async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ dir
      where account.organization_id = $1 and account.active and profile.avatar_url like $2
      order by account.id
   `, [access.organizationId, `${PROFILE_AVATAR_PATH}?%`])) {
-    const photo = { userId: row.user_id, version: photoVersion(row.avatar_url) };
+    const photo = { userId: row.user_id, version: profileAvatarVersion(row.avatar_url)! };
     accountUploads.set(row.account_id, photo);
     if (!uploads.has(row.id)) uploads.set(row.id, photo);
   }
@@ -208,11 +208,11 @@ async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ dir
 
 /* --- Uploaded photos ------------------------------------------------------- */
 
-const photoVersion = (url: string | null) => new URLSearchParams(url?.split("?")[1] ?? "").get("v") || "1";
 /** Sharp in a list on a dense screen, and still clean on a large cover. */
 const PHOTO_PIXELS = 192;
 const PHOTO_CACHE_LIMIT = 500;
-/** Keyed by account and photo version, so a new upload never reuses the old one. */
+/** Keyed by account and photo version. A version is one file that never changes,
+ * so what is kept here can never be another upload. */
 const photoCache = new Map<string, string>();
 
 async function thumbnail({ userId, version }: UploadedPhoto): Promise<string | null> {
@@ -221,7 +221,7 @@ async function thumbnail({ userId, version }: UploadedPhoto): Promise<string | n
   if (cached) return cached;
   // One missing or damaged photo leaves that person's initials, not everyone's.
   try {
-    const stored = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId));
+    const stored = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId, version));
     if (stored.error) return null;
     const bytes = await sharp(Buffer.from(stored.data!.arrayBuffer))
       .resize({ width: PHOTO_PIXELS, height: PHOTO_PIXELS, fit: "cover" }).webp({ quality: 80 }).toBuffer();
@@ -273,20 +273,19 @@ async function storeChoice(access: WorkOsAccess, picture: PictureChoice, db: Que
 /** A removed photo ends every choice that showed it, so a later upload does not
  * replace a portrait without being chosen again. */
 export async function forgetPickedPhoto(userId: string, db: Queryable = getPool()): Promise<void> {
-  try {
-    await execSql(db, `
-      update work_portraits p
-         set picture = 'portrait'
-       where p.picture = 'photo'
-         and exists (
-           select 1 from work_org_members m
-            where m.organization_id = p.organization_id and m.user_id = $1
-              and m.id = p.member_id
-         )
-    `, [userId]);
-  } catch (error) {
-    if (pgCode(error) !== "42P01") throw error;
-  }
+  // Asked first: a failed statement would end the transaction this runs in.
+  const table = await queryOne<{ present: boolean }>(db, "select to_regclass('work_portraits') is not null as present");
+  if (!table?.present) return;
+  await execSql(db, `
+    update work_portraits p
+       set picture = 'portrait'
+     where p.picture = 'photo'
+       and exists (
+         select 1 from work_org_members m
+          where m.organization_id = p.organization_id and m.user_id = $1
+            and m.id = p.member_id
+       )
+  `, [userId]);
 }
 
 async function lockSubject(db: Queryable, organizationId: string, subject: PortraitSubject): Promise<EffectiveRow | null> {

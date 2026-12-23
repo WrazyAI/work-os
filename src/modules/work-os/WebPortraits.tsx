@@ -2,7 +2,7 @@
 
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { normalizePersonPhotos, normalizePortraitDirectory, type PersonPhotos } from "@wrazy/work-os-shared/portrait";
+import { normalizePersonPhotos, normalizePortraitDirectory, photoRetryDelay, type PersonPhotos } from "@wrazy/work-os-shared/portrait";
 import { PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait";
 
 export type WebPortraitScope = { organizationId: string; userId: string };
@@ -27,12 +27,13 @@ export default function WebPortraits({ scope, children }: { scope: WebPortraitSc
     queryFn: async ({ signal }) => normalizePortraitDirectory(await read("/api/work-os/portraits", scope!, signal), scope!),
   });
   // The photos people show. Their versions are in the key, so
-  // an unchanged photo is read once.
+  // an unchanged photo is read once. One that did not load is asked for again.
   const versions = JSON.stringify(Object.entries(directory.data?.photos ?? {}).sort(([left], [right]) => left < right ? -1 : 1));
   const photos = useQuery<PersonPhotos>({
     queryKey: ["work-os", "portrait-photos", scope?.organizationId, scope?.userId, versions],
     enabled: !!scope && versions !== "[]",
     staleTime: Infinity,
+    refetchInterval: ({ state }) => photoRetryDelay(directory.data?.photos ?? {}, state.data, state.dataUpdateCount + state.errorUpdateCount),
     retry: 1,
     placeholderData: (previous, last) => last?.queryKey[2] === scope?.organizationId && last?.queryKey[3] === scope?.userId ? previous : undefined,
     queryFn: async ({ signal }) =>
