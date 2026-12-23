@@ -176,7 +176,9 @@ function indexed(records: InsightRecords): (range: "7d" | "30d" | "90d", personI
   };
 }
 
-export function installInsightsPreview(scenario: InsightsScenario) {
+export function installInsightsPreview(scenario: InsightsScenario): () => void {
+  // Everything below, and the records it scripts, is dropped from a release.
+  if (!import.meta.env.DEV) return () => undefined;
   const passthrough = window.fetch;
   const log: PreviewRequest[] = window.__insightsRequests = [];
   const records = insightRecords(scenario);

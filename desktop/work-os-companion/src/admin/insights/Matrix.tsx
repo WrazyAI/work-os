@@ -175,7 +175,7 @@ export function Matrix({ data, team, measure, onMeasure, openRecord }: {
   return <section className="sg-panel sg-matrix" aria-labelledby="sg-matrix-title">
     <header>
       <h2 id="sg-matrix-title">{team.length === 1 ? "Activity" : "Team activity"}</h2>
-      <div className="sg-tabs" role="group" aria-label="Matrix measure">
+      <div className="sg-tabs" role="group" aria-label="Team activity measure">
         {MEASURES.map(({ id, label }) => <button key={id} type="button" aria-pressed={id === measure} onClick={() => onMeasure(id)}>{label}</button>)}
       </div>
     </header>

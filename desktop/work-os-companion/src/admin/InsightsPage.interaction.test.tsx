@@ -138,7 +138,7 @@ it("comes back from another page to the same record, days and control", async ()
 
 it("keeps figures through a failed refresh and offers another try", async () => {
   await show();
-  gate = () => { throw new ApiRequestError("Unavailable", 503); };
+  gate = () => { throw new ApiRequestError("Unavailable", 503, true); };
   await act(async () => { await client.refetchQueries(); });
   await settle();
   expect(host.textContent).toContain("Insights couldn’t refresh.");
@@ -149,7 +149,7 @@ it("keeps figures through a failed refresh and offers another try", async () => 
 });
 
 it("explains a first read that fails", async () => {
-  gate = () => { throw new ApiRequestError("Unavailable", 503); };
+  gate = () => { throw new ApiRequestError("Unavailable", 503, true); };
   await show();
   expect(one('[role="alert"]').textContent).toContain("Insights could not be loaded.");
   expect(all(".sg-headline")).toHaveLength(0);

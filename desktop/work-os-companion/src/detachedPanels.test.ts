@@ -67,7 +67,6 @@ describe("detached panels", () => {
   const windowHeight = /(?:^|[^-\w])(?:max-)?height: (?:calc\(\s*)?100d?vh/;
 
   it.each([
-    ["admin/insights-preview.css", ".insight-record"],
     ["admin/payroll/ledger.css", ".pl-dialog"],
     ["styles/eod-guided.css", ".eod-evidence-drawer"],
     ["styles/eod-letter.css", ".paper-eod .eod-evidence-drawer"],
@@ -90,6 +89,9 @@ describe("detached panels", () => {
     expect(drawer).toContain("max-height: 100%");
     expect(drawer).toContain("border-radius: 16px");
     expect(drawer).toContain("border: 1px solid var(--line)");
+    // The Insights employee record is this drawer, and may only dress it.
+    const record = blocks(read("admin/insights/insights.css"), ".sg-panel-drawer .admin-drawer").join(";");
+    expect(record).not.toMatch(/(?:^|[ ;])(?:inset|height|max-height|border-radius|position|border): /);
   });
 
   // One gap value for every panel, the ones outside .work-os-side-panel-layer included.
