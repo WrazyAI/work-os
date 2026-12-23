@@ -372,78 +372,6 @@
   border-radius: 7px;
 }
 
-/* Pre-app loading surface --------------------------------------------------- */
-
-.loading {
-  background: #171914;
-}
-
-/* First Light glow breathes while the boot surface is up; the radial lives on
-   the ::before so a moving background never repaints the whole canvas. */
-main.loading::before {
-  content: "";
-  position: fixed;
-  inset: -20%;
-  background: radial-gradient(circle at 50% 27%, rgba(168, 241, 91, 0.1), transparent 23rem);
-  animation: boot-glow-breath 6s ease-in-out infinite;
-  pointer-events: none;
-}
-
-@keyframes boot-glow-breath {
-  0%, 100% { opacity: 0.85; }
-  50% { opacity: 1; }
-}
-
-.loading-shell {
-  display: grid;
-  justify-items: center;
-  gap: 4px;
-  padding: 32px;
-  animation: loading-shell-enter 320ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
-}
-
-@keyframes loading-shell-enter {
-  from {
-    opacity: 0;
-    transform: translateY(6px);
-  }
-
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-
-/* Otto carries the wait: the same presence the employee just met in setup, in
-   his real working state. One identity on this screen, not a logo plus a
-   mascot. */
-.mascot-loading {
-  width: clamp(118px, 15vw, 166px);
-  margin-bottom: 24px;
-}
-
-.mascot-loading-art {
-  display: block;
-  width: 100%;
-  height: auto;
-  filter: drop-shadow(0 22px 44px rgba(0, 0, 0, 0.45));
-}
-
-.loading-shell h1 {
-  margin: 0 0 6px;
-  font: 600 26px/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  letter-spacing: -0.02em;
-}
-
-.loading-shell p {
-  margin: 0;
-  max-width: 520px;
-  color: #8d9187;
-  font-size: 13px;
-  line-height: 1.55;
-  text-align: center;
-}
-
 .loading-wave-large {
   width: 128px;
   height: 38px;
@@ -452,12 +380,6 @@ main.loading::before {
 
 .loading-wave-large .loading-wave-bar {
   width: 6px;
-}
-
-.loading-stage {
-  margin-top: 22px;
-  color: #b9beb4;
-  font-size: 11px;
 }
 
 .quiet {
@@ -508,9 +430,7 @@ main.loading::before {
 @media (prefers-reduced-motion: reduce) {
   .loading-wave-bar,
   .loading-arc,
-  main.loading::before,
   .skeleton,
-  .loading-shell,
   .workspace {
     animation: none !important;
   }
