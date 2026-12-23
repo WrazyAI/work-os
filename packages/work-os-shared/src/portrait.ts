@@ -221,11 +221,10 @@ export function normalizePersonPhotos(value: unknown): PersonPhotos {
 
 /** How long to wait before reading photos again, or false once every one is
  * here. A photo the server could not load is only absent from a successful
- * read, so nothing else would ask for it again. The waits grow to half an hour,
- * because a file can also be gone for good. */
-export function photoRetryDelay(expected: Record<string, string>, photos: PersonPhotos | undefined, reads: number): number | false {
-  if (Object.keys(expected).every((id) => photos?.[id])) return false;
-  return Math.min(15_000 * 2 ** reads, 30 * 60_000);
+ * read, so nothing else would ask for it again. Each read carries everyone's
+ * photo, and a file can be gone for good, so the wait is not short. */
+export function photoRetryDelay(expected: Record<string, string>, photos: PersonPhotos | undefined): number | false {
+  return Object.keys(expected).every((id) => photos?.[id]) ? false : 5 * 60_000;
 }
 
 /** The directory after one confirmed save, so every avatar updates at once. */
