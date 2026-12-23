@@ -22,13 +22,16 @@ const appRoot=resolve(process.env.FILM_APP||'desktop/work-os-companion/dist-otto
 const out=resolve(process.env.FILM_OUT||'/tmp/opencode/otto-film',dry?'preflight':'capture');mkdirSync(out,{recursive:true});
 const seed=JSON.parse(readFileSync(process.env.FILM_SEED||'/tmp/opencode/otto-seed.json','utf8'));
 const buildFingerprint=fingerprintBuild(appRoot);
+// The filming build always calls FILM_API_PORT. FILM_PORT moves the real server,
+// and the browser is told where it went, so two parts can record side by side.
+const PORT=Number(process.env.FILM_PORT||FILM_API_PORT);
 let api=createOttoFilmApi({phase:'workday',seed});
 /** How much slower than life the take runs while the camera is on. The page's
  * clocks, timers, animations and voice all slow down together, so a busy
  * computer still paints every frame of the finished film. */
 const SLOW=dry?1:Number(process.env.FILM_SLOW||4);let slow=1;
 let evidence,sceneEvidence,recordingStart=0,activeSpeech=null;
-const server=await startFilmServer({appRoot,api:()=>api,port:FILM_API_PORT,slow:()=>slow,onRequest:request=>evidence?.fixtureRequests.push(request),onError:message=>evidence?.errors.push(message)});
+const server=await startFilmServer({appRoot,api:()=>api,port:PORT,slow:()=>slow,onRequest:request=>evidence?.fixtureRequests.push(request),onError:message=>evidence?.errors.push(message)});
 if(serve){console.log(`Otto offline film fixture: ${server.base}/?token=demonstration-only`);await new Promise(()=>{});}
 /** Record what the browser paints, then lay the frames on an exact 60 fps
  * timeline at normal speed. No display server is needed, and encoding waits
@@ -49,7 +52,7 @@ async function startCapture(page,file){
 }
 let browser,capture;
 try{
- browser=await chromium.launch({headless:true,executablePath:process.env.FILM_CHROMIUM||undefined,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.FILM_CHROMIUM||undefined,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required',...(PORT===FILM_API_PORT?[]:[`--host-resolver-rules=MAP 127.0.0.1:${FILM_API_PORT} 127.0.0.1:${PORT}`])]});
  for(const part of ottoParts.filter(p=>!only||p.id===only)){
   const dir=resolve(out,part.id);mkdirSync(dir,{recursive:true});
   evidence={id:part.id,title:part.title,preflight:dry,buildFingerprint,fixtureRequests:[],backendCalls:[],errors:[],scenes:[]};

@@ -23,7 +23,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "getting-set-up", title: "Get set up with your companion",
     summary: "Walk through your profile, work scope, schedule and privacy choices.",
-    status: "published", duration: 54.517,
+    status: "published", duration: 54.267,
     poster: `${BASE}/posters/getting-set-up.jpg`, video: `${BASE}/getting-set-up.mp4`, captions: `${BASE}/getting-set-up.vtt`,
     steps: [
       "Open the installed companion, choose Connect workspace and sign in through your browser. The film starts right after that.",
@@ -38,7 +38,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "settings", title: "Make Work OS yours",
     summary: "Check your profile, then choose the text and mascot sizes that suit you.",
-    status: "published", duration: 40.15,
+    status: "published", duration: 41.95,
     poster: `${BASE}/posters/settings.jpg`, video: `${BASE}/settings.mp4`, captions: `${BASE}/settings.vtt`,
     steps: [
       "Open Settings from the bottom of the sidebar, then choose your name to see your profile.",
@@ -51,7 +51,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "clock-in-out", title: "Clock in, pause, and clock out",
     summary: "Start a shift, answer the late-start check, take a break and clock out.",
-    status: "published", duration: 40.384,
+    status: "published", duration: 35.033,
     poster: `${BASE}/posters/clock-in-out.jpg`, video: `${BASE}/clock-in-out.mp4`, captions: `${BASE}/clock-in-out.vtt`,
     steps: [
       "Check the schedule on My Day, then choose Clock in in the Windows companion.",
@@ -64,7 +64,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "plan-your-day", title: "Plan your day",
     summary: "Write a focus, build a draft, review the commitments and confirm your plan.",
-    status: "published", duration: 37.084,
+    status: "published", duration: 40.833,
     poster: `${BASE}/posters/plan-your-day.jpg`, video: `${BASE}/plan-your-day.mp4`, captions: `${BASE}/plan-your-day.vtt`,
     steps: [
       "On My Day, press your focus line to open Plan your day.",
@@ -77,7 +77,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "tasks", title: "Add and complete work",
     summary: "Create a task with context, find it with search and record completion.",
-    status: "published", duration: 49.55,
+    status: "published", duration: 43.983,
     poster: `${BASE}/posters/tasks.jpg`, video: `${BASE}/tasks.mp4`, captions: `${BASE}/tasks.vtt`,
     steps: [
       "Choose Tasks from the sidebar. My day shows today, and All tasks shows everything.",
@@ -91,7 +91,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "companion-chat", title: "Use Otto, the floating companion",
     summary: "Tuck Otto away, bring it back, and check your tasks beside your work.",
-    status: "published", duration: 43.95,
+    status: "published", duration: 42.45,
     poster: `${BASE}/posters/companion-chat.jpg`, video: `${BASE}/companion-chat.mp4`, captions: `${BASE}/companion-chat.vtt`,
     steps: [
       "Choose Collapse companion to leave only Otto on your desktop. You stay signed in.",
@@ -105,7 +105,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "activity-recaps", title: "Review your activity",
     summary: "Read a recap, check what it is based on, then have the last word.",
-    status: "published", duration: 50.417,
+    status: "published", duration: 45.05,
     poster: `${BASE}/posters/activity-recaps.jpg`, video: `${BASE}/activity-recaps.mp4`, captions: `${BASE}/activity-recaps.vtt`,
     steps: [
       "Choose View on Otto’s recap bubble.",
@@ -120,7 +120,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "eod-draft", title: "Draft an EOD report",
     summary: "Start from what Work OS recorded, correct each part and let Otto write the summary.",
-    status: "published", duration: 34.684,
+    status: "published", duration: 44.35,
     poster: `${BASE}/posters/eod-draft.jpg`, video: `${BASE}/eod-draft.mp4`, captions: `${BASE}/eod-draft.vtt`,
     steps: [
       "Choose EOD Review from the sidebar. Your report is ready near the end of your shift.",
@@ -134,7 +134,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "eod-submit", title: "Submit your EOD report",
     summary: "Read the summary once more, check the evidence and send your day.",
-    status: "published", duration: 30.517,
+    status: "published", duration: 39.433,
     poster: `${BASE}/posters/eod-submit.jpg`, video: `${BASE}/eod-submit.mp4`, captions: `${BASE}/eod-submit.vtt`,
     steps: [
       "Open EOD Review and go to the Review step.",
@@ -148,7 +148,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "insights", title: "Read your insights",
     summary: "Compare a day, a week and a month, then open the exact numbers for each day.",
-    status: "published", duration: 47.517,
+    status: "published", duration: 40.95,
     poster: `${BASE}/posters/insights.jpg`, video: `${BASE}/insights.mp4`, captions: `${BASE}/insights.vtt`,
     steps: [
       "Choose Insights from the sidebar.",
