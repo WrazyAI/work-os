@@ -1,3 +1,4 @@
+import {EvidencePrints, evidenceEdition} from "./EvidencePrints";
 import { TaskPreview } from "./TaskPreview";
 import { PayrollLedger } from "./payroll/PayrollLedger";
 import { sources, type SourceScope } from "./insightSources";
@@ -82,6 +83,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const directory = params.has("directory");
   const queue = params.has("queue");
+  const print = evidenceEdition(params.get("edition"));
   const ledger = params.has("ledger");
   const pulse = params.has("pulse");
   const [requestedState, setRequestedState] = useState(params.get("state"));
@@ -97,7 +99,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   /* `&section=review` renders the shipped Daybook over a scripted backend (see
      daybookPreview.ts). */
   const daybook = initialSection === "review" && !shellPreview && params.get("api") !== "stub" ? daybookScenario(params.get("state")) : null;
-  const dark = (directory || queue || daybook || ledger || pulse || docketPage) && params.get("theme") === "dark";
+  const dark = (directory || queue || daybook || ledger || pulse || print || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -458,6 +460,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
           openEvidence={personId => navigate("evidence", { personId, evidenceSource: "ghl" })}
         /> } : undefined}
         writesDisabled={!!daybook}
+        evidencePreview={print && section==="evidence" ? {refresh: refreshSnapshot, page:<EvidencePrints initial={print} snapshot={snapshot} retry={refreshSnapshot} initialPerson={focus.personId ?? params.get("person")} />} : undefined}
         payrollPreview={ledger ? {
           page: <PayrollLedger scenario={requestedState} initialId={params.get("audit")} rebuilding={payrollRebuilding}
             refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
@@ -475,7 +478,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
         section={source ? sources[source.metric][1] : section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory || queue || daybook || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
+        onSwitchToEmployee={(print && section==="evidence") || prototype || directory || queue || daybook || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
         onNewChat={startChat}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}

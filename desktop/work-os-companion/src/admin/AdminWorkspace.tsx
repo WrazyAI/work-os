@@ -75,12 +75,13 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, evidencePreview, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
   /** The development preview keeps people records read-only. */
   writesDisabled?: boolean;
+  evidencePreview?: {page:ReactNode; refresh:()=>void};
   payrollPreview?: { page: ReactNode; refresh: () => void };
   insightsPreview?: { showSource?: boolean; page: ReactNode; refresh: () => void };
   session: SessionResponse;
@@ -291,7 +292,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
           : section === "insights"
             ? insightsPreview?.page ?? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
             : section === "evidence"
-              ? <EvidencePage
+              ? evidencePreview?.page ?? <EvidencePage
                   key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}`}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
@@ -401,7 +402,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
+                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "evidence" && evidencePreview ? evidencePreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
                 {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>
