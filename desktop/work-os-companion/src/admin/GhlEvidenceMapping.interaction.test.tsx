@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, it, vi } from "vitest";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { seedAdminFixtures } from "./adminFixtures";
+import { adminKeys } from "./data";
 import EvidencePage from "./EvidencePage";
 
 vi.mock("../api", async (original) => ({
@@ -37,6 +38,8 @@ it("opens Connections, loads GHL names, and maps an unmapped GHL actor", async (
 
   const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
   seedAdminFixtures(client, "dense");
+  // Names are read from GHL only when someone asks for them.
+  client.removeQueries({ queryKey: adminKeys.ghlUsers() });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);

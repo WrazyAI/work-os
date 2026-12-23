@@ -269,12 +269,12 @@ export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
       {
         icon: Images,
         title: "Filter the record",
-        body: "Filter by date, person, source, and disputed state; rows group by day.",
+        body: "Read records by day, or open an employee’s folder. Search, person, source, and dates follow you between them.",
       },
       {
         icon: Plug,
         title: "Check the integrations",
-        body: "Provider cards, unmapped account queues, and repositories show where rows come from.",
+        body: "Connections shows each provider, its repositories, and the accounts still waiting for a person.",
       },
       {
         icon: Flag,

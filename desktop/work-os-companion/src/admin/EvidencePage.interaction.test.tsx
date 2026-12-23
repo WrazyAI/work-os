@@ -4,6 +4,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { NotificationProvider } from "../NotificationFlyouts";
+import { ActivityDetailDrawer } from "./ActivityDetail";
 import EvidencePage from "./EvidencePage";
 import { installEvidencePreview, type EvidenceScenario } from "./evidencePreview";
 
@@ -129,6 +130,17 @@ describe("evidence casefile", () => {
     for (const part of [`personId=${person}`, `from=${day}`, `to=${day}`]) expect(asked).toContain(part);
     await click(button("Back to Coverage"));
     expect((document.activeElement as HTMLElement).dataset.cell).toBe(`${person}:${day}`);
+  });
+});
+
+describe("links into evidence", () => {
+  it("takes one person's activity to that person's evidence", async () => {
+    const opened = vi.fn();
+    await act(async () => {
+      root.render(<QueryClientProvider client={client}><ActivityDetailDrawer record={{ id: "a1", kind: "evidence", title: "Evidence recorded", at: new Date().toISOString(), personId: "p-4", personName: "Daniel Osei" } as never} onClose={() => undefined} onOpenSection={opened} /></QueryClientProvider>);
+    });
+    await click(button("Open evidence"));
+    expect(opened).toHaveBeenCalledWith("evidence", { personId: "p-4" });
   });
 });
 
