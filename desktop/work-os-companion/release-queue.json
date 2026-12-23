@@ -1155,6 +1155,13 @@
       "summary": "Adding a task is one short card: the title and notes are typed where they will appear, assignees read as names, and the list of people opens only when asked for.",
       "verification": "Ledger 274718f1-e7de-4f71-b4a8-ab577348b608; https://github.com/WrazyAI/work-os/pull/380. Companion typecheck and build passed; full companion Vitest passed (2,807 of 2,807). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium preview at 1000 and 420px, light and dark: empty, long title, people list and discard states, keyboard order, Escape order, short window, reduced motion, and creating a task. CodeRabbit: two findings fixed. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "detached-overlays",
+      "type": "fix",
+      "summary": "More side panels and dialogs, including administration drawers, payroll, evidence, screenshots and profile, stay clear of the title bar and window edges.",
+      "verification": "Ledger 17da9635-f55e-4c4b-bbed-0f7d707c6663; https://github.com/WrazyAI/work-os/pull/384. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,829 of 2,829). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium previews with a simulated 34px title bar at 1000 and 420px, light and dark, with a 44px update strip and in a 480px-tall window: side panels keep 12px or 8px on every edge and centred dialogs at least 8px. Tab, Escape and focus return passed where the preview runs the app's focus handling; completion evidence, New task, delete draft and theme choice were mounted without it. CodeRabbit: two questions tested, no change needed. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

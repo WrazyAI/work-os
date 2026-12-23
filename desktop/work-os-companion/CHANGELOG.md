@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
+
 ## 0.5.75 — 2026-12-23
 
 - Switching to administration has a new opening screen with People, Payroll, and Insights cards. It leaves as soon as administration is ready.
