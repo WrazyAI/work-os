@@ -87,6 +87,17 @@ it("moves off an issue that was handled, without announcing or animating it", as
   expect(text(".dp-lead .dp-sr[aria-live]")).toBe("");
 });
 
+it("does not replay the operator's move when a refresh removes that issue", async () => {
+  await open("resolved");
+  await click("Reports to review", host.querySelector(".dp-queue")!);
+  expect(document.querySelector(".dp-issue")!.hasAttribute("data-moved")).toBe(true);
+  expect(text(".dp-lead .dp-sr[aria-live]")).toContain("Reports to review");
+  await refresh();
+  await until(() => text(".dp-issue h3") !== "Reports to review");
+  expect(document.querySelector(".dp-issue")!.hasAttribute("data-moved")).toBe(false);
+  expect(text(".dp-lead .dp-sr[aria-live]")).toBe("");
+});
+
 it("comes back to the issue the operator left", async () => {
   await open("dense");
   await click("Overdue tasks", host.querySelector(".dp-queue")!);
@@ -161,11 +172,14 @@ it("filters, searches and pages a large team", async () => {
   await click("Show 24 more", dialog()!);
   expect(dialog()!.querySelectorAll(".dp-pass")).toHaveLength(48);
   const search = dialog()!.querySelector("input")!;
+  const name = dialog()!.querySelectorAll(".dp-pass-main b")[30]!.textContent!;
   await act(async () => {
-    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, "Noor Adeyemi");
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(search, name);
     search.dispatchEvent(new Event("input", { bubbles: true }));
   });
-  expect([...dialog()!.querySelectorAll(".dp-pass-main b")].every((node) => node.textContent === "Noor Adeyemi")).toBe(true);
+  const names = [...dialog()!.querySelectorAll(".dp-pass-main b")].map((node) => node.textContent);
+  expect(names.length).toBeGreaterThan(0);
+  expect(new Set(names)).toEqual(new Set([name]));
 });
 
 it("reads the chart by keyboard and keeps the period total still", async () => {
@@ -184,6 +198,9 @@ it("reads the chart by keyboard and keeps the period total still", async () => {
   const second = chart.querySelectorAll("button")[1]!;
   expect(second.getAttribute("aria-pressed")).toBe("true");
   expect(second.getAttribute("aria-label")).toContain(text(".dp-receipt h3"));
+  await act(async () => { chart.querySelectorAll("button")[9]!.dispatchEvent(new PointerEvent("pointerover", { bubbles: true, pointerType: "mouse" })); });
+  await press("ArrowRight");
+  expect(document.activeElement).toBe(chart.querySelectorAll("button")[2]);
   expect(text(".dp-chart-head strong")).toBe(total);
   expect(dialog()!.querySelectorAll(".dp-table tbody tr")).toHaveLength(14);
 });

@@ -59,17 +59,19 @@ describe("decision queue", () => {
     const target = (kind: string) => buildDecisions(data, data.attention, { concerns: adminPreviewConcernSummary("dense") }).find((item) => item.kind === kind)!.target;
     expect(target("evidence")).toEqual({ section: "evidence", focus: { evidenceCorrection: "disputed", evidenceDate: data.date } });
     expect(target("tasks")).toEqual({ section: "tasks", focus: { taskView: "open", taskSort: "overdue" } });
-    expect(target("reports")).toEqual({ section: "review" });
+    expect(target("reports")).toEqual({ section: "review", focus: { reportsFrom: reportsFrom(data) } });
     expect(target("missing")).toBeNull();
     expect(target("concerns")!.focus!.peopleView).toBe("concerns");
   });
 
-  it("widens the review window when a report has waited past the page's default", () => {
+  it("opens Review on a window that holds every waiting report", () => {
     const data = previewOverview("dense");
-    expect(reportsFrom(data)).toBeNull();
+    const days = (from: string) => (Date.parse(data.date) - Date.parse(from)) / 86_400_000;
+    // Submitted an hour ago, but possibly for a workday months back.
+    expect(days(reportsFrom(data))).toBeGreaterThanOrEqual(365);
     data.counts.pendingReviewOldestAt = new Date(Date.parse(data.generatedAt) - 45 * 86_400_000).toISOString();
-    const from = reportsFrom(data)!;
-    expect(from < data.counts.pendingReviewOldestAt.slice(0, 10)).toBe(true);
+    expect(days(reportsFrom(data))).toBeGreaterThanOrEqual(410);
+    expect(buildDecisions(data, data.attention).find((item) => item.kind === "reports")!.target!.focus).toEqual({ reportsFrom: reportsFrom(data) });
   });
 
   it("opens the settings page that owns the blocker", () => {

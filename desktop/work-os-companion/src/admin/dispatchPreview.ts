@@ -39,7 +39,7 @@ export type DispatchScenario = keyof typeof DISPATCH_SCENARIOS;
 
 export function dispatchScenario(value: string | null): DispatchScenario | null {
   if (value === null) return "dense";
-  return value in DISPATCH_SCENARIOS ? value as DispatchScenario : null;
+  return Object.hasOwn(DISPATCH_SCENARIOS, value) ? value as DispatchScenario : null;
 }
 
 const NOTHING: AdminConcernSummary = adminPreviewConcernSummary("empty");

@@ -44,7 +44,7 @@ export function useDecisionRecords(decision: Decision | null, data: AdminOvervie
     personId: "", unattributed: "", source: "", from: data.date, to: data.date,
     correction: "disputed", q: "", kind: "all", summary: "1", limit: "500",
   };
-  const reportFilters = { status: "pending_review", personId: "", from: reportsFrom(data) ?? isoDaysAgo(30), to: isoDaysAgo(0) };
+  const reportFilters = { status: "pending_review", personId: "", from: reportsFrom(data), to: isoDaysAgo(0) };
   const evidence = useQuery({
     queryKey: adminKeys.evidence(evidenceFilters),
     queryFn: () => fetchAdminEvidence(evidenceFilters),

@@ -187,7 +187,7 @@ export function buildDecisions(
         reason: "A submitted report stays open until an administrator approves it or asks for changes.",
         scope: "Every submitted report still waiting, whatever its date",
         action: "Review reports",
-        target: { section: "review", ...(reportsFrom(data) ? { focus: { reportsFrom: reportsFrom(data)! } } : {}) },
+        target: { section: "review", focus: { reportsFrom: reportsFrom(data) } },
       };
     }
     if (kind === "missing") {
@@ -272,14 +272,15 @@ export function buildDecisions(
     || left.code.localeCompare(right.code));
 }
 
-/** Review normally looks back thirty days. A report that has waited longer
- * would be counted here and missing there, so the link widens the window; two
- * extra weeks cover a report submitted late for an earlier workday. */
+/** Review normally looks back thirty days of report dates. The count here has no
+ * such limit, and the snapshot says only when the oldest report was submitted,
+ * not which workday it is for. A year before that covers a report submitted
+ * late, so nothing counted here is missing there. */
 export function reportsFrom(data: AdminOverview) {
-  const oldest = Date.parse(data.counts.pendingReviewOldestAt ?? "");
   const today = Date.parse(`${data.date}T00:00:00Z`);
-  if (!Number.isFinite(oldest) || !Number.isFinite(today) || today - oldest < 28 * 86_400_000) return null;
-  return new Date(oldest - 14 * 86_400_000).toISOString().slice(0, 10);
+  const oldest = Date.parse(data.counts.pendingReviewOldestAt ?? "");
+  const start = Number.isFinite(oldest) ? Math.min(oldest, today) : today;
+  return new Date(start - 365 * 86_400_000).toISOString().slice(0, 10);
 }
 
 /** Names the people behind a count, but only when the records account for all

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, Search } from "lucide-react";
 import { InsightDialog } from "../InsightDialog";
 import { formatWorkOsDateTime, formatWorkOsTime } from "../dateFormat";
@@ -155,14 +155,15 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
   const needle = query.trim().toLocaleLowerCase();
   const matches = team.people.filter((person) => inTeamFilter(person.attendance.state, filter)
     && (!needle || `${person.displayName} ${person.roleProfile ?? ""}`.toLocaleLowerCase().includes(needle)));
+  const paused = matches.filter((person) => person.attendance.state === "paused").length;
   return <>
     <div className="dp-filters" role="group" aria-label="Attendance">
       {TEAM_FILTERS.map((item) => (
         <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => onPanel({ kind: "team", filter: item.id })}>{item.label} <b>{team.counts[item.id]}</b></button>
       ))}
     </div>
-    {team.total > 12 ? <label className="dp-search"><Search aria-hidden /><input type="search" value={query} placeholder="Find by name or role" aria-label="Find a teammate" onChange={(event) => setQuery(event.target.value)} /></label> : null}
-    <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}{filter === "on_shift" && team.counts.paused ? `, including ${team.counts.paused} paused` : ""}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
+    {team.total > 12 || query ? <label className="dp-search"><Search aria-hidden /><input type="search" value={query} placeholder="Find by name or role" aria-label="Find a teammate" onChange={(event) => setQuery(event.target.value)} /></label> : null}
+    <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}{filter === "on_shift" && paused ? `, including ${paused} paused` : ""}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
     {matches.length ? <ul className="dp-passes">
       {matches.slice(0, limit).map((person) => (
         <li key={person.personId}>
@@ -198,7 +199,6 @@ export function WorkdayChart({ trends, metric }: { trends: WorkdayTrends; metric
   const trend = trends.metrics[metric];
   const days = trends.days.slice(-(trends.prior.length + trends.recent.length));
   const [selected, select] = useState<string | null>(null);
-  const plot = useRef<HTMLDivElement>(null);
   if (!days.length) return <p className="dp-none">No workdays are recorded yet.</p>;
   const found = days.findIndex((day) => day.date === selected);
   const current = found >= 0 ? found : days.length - 1;
@@ -215,17 +215,18 @@ export function WorkdayChart({ trends, metric }: { trends: WorkdayTrends; metric
       </div>
       <p className="dp-chart-change">{changeLabel(trend, trends.prior.length)}</p>
       <div
-        ref={plot}
         className="dp-plot"
         role="group"
         aria-label="Choose a workday. Use the arrow keys, Home and End."
         style={{ gridTemplateColumns: `repeat(${days.length}, minmax(0, 1fr))` }}
         onKeyDown={(event) => {
-          const next = KEYS[event.key]?.(current, days.length - 1);
+          // Move from the focused bar: the pointer may be resting on another.
+          const bars = [...event.currentTarget.querySelectorAll("button")];
+          const next = KEYS[event.key]?.(bars.indexOf(event.target as HTMLButtonElement), days.length - 1);
           if (next === undefined) return;
           event.preventDefault();
           select(days[next]!.date);
-          plot.current?.querySelectorAll("button")[next]?.focus();
+          bars[next]?.focus();
         }}
       >
         <span className="dp-scale" aria-hidden><i>{high.toLocaleString("en-US")}</i><i>0</i></span>
@@ -374,7 +375,7 @@ function ClosePanel({ data, onOpenPerson, onOpenSection, onOpenRecaps, photoFor 
     </div>
     <Facts>
       <Fact label="Drafts today">{counts.reportsDraftedToday}</Fact>
-      <Fact label="Waiting for review"><button type="button" className="dp-value" onClick={() => onOpenSection("review", from ? { reportsFrom: from } : undefined)}>{plural(counts.reportsPendingReview, "report")}</button>{waiting ? `, oldest ${waiting}` : ""}</Fact>
+      <Fact label="Waiting for review"><button type="button" className="dp-value" onClick={() => onOpenSection("review", { reportsFrom: from })}>{plural(counts.reportsPendingReview, "report")}</button>{waiting ? `, oldest ${waiting}` : ""}</Fact>
       <Fact label="Earlier days missing">{counts.eodOutstandingDays ? `${plural(counts.eodOutstandingDays, "workday")} from ${plural(counts.eodOutstandingPeople, "person", "people")}` : "None in the last seven days"}</Fact>
       <Fact label="Recaps reviewed"><button type="button" className="dp-value" onClick={onOpenRecaps}>{counts.recapsReviewedToday} of {counts.recapsToday}</button>, by the employees they belong to</Fact>
       <Fact label="Disputed evidence"><button type="button" className="dp-value" onClick={() => onOpenSection("evidence", { evidenceCorrection: "disputed", evidenceDate: data.date })}>{plural(counts.disputedEvidence, "record")}</button> today</Fact>

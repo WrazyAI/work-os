@@ -131,9 +131,9 @@ export default function Dispatch(props: DispatchProps) {
   const { data, attention, readiness, concerns, failed, refreshing, onRefresh } = props;
   const client = useQueryClient();
   const [selection, setSelection] = useState<Selection>(() => PLACE.get(client)?.selection ?? { code: null, index: 0 });
-  // Counts the operator's own moves. The inbox animates on those and stays
-  // still when a refresh changes the record beneath it.
-  const [moves, setMoves] = useState(0);
+  // The issue the operator last moved to. The inbox animates and announces that
+  // one, and stays still when a refresh puts another in its place.
+  const [moved, setMoved] = useState<{ code: string; text: string } | null>(null);
   const [panel, setPanel] = useState<DispatchPanel | null>(null);
   const lead = useRef<HTMLElement>(null);
   const photo = useProfileAvatar(props.viewer?.avatarUrl);
@@ -190,8 +190,9 @@ export default function Dispatch(props: DispatchProps) {
   const coverage = queueCoverage(readiness, failed, concerns);
 
   const choose = (next: number) => {
-    setSelection({ code: decisions[next]!.code, index: next });
-    setMoves((value) => value + 1);
+    const issue = decisions[next]!;
+    setSelection({ code: issue.code, index: next });
+    setMoved({ code: issue.code, text: `Issue ${next + 1} of ${decisions.length}: ${issue.title}, ${issue.countLabel}.` });
   };
   const step = (by: 1 | -1) => choose((index + by + decisions.length) % decisions.length);
   const act = (decision: Decision) => {
@@ -230,7 +231,7 @@ export default function Dispatch(props: DispatchProps) {
             <Pager index={index} total={decisions.length} onStep={step} />
           </div>
           {active ? (
-            <div className="dp-issue" key={active.code} data-moved={moves > 0 || undefined}>
+            <div className="dp-issue" key={active.code} data-moved={moved?.code === active.code || undefined}>
               <div className="dp-issue-copy">
                 <h3>{active.title}</h3>
                 <p>{summary}</p>
@@ -254,7 +255,7 @@ export default function Dispatch(props: DispatchProps) {
             </div>
           )}
           <p className="dp-sr" aria-live="polite" aria-atomic="true">
-            {moves > 0 && active ? `Issue ${index + 1} of ${decisions.length}: ${active.title}, ${active.countLabel}.` : ""}
+            {moved && moved.code === active?.code ? moved.text : ""}
           </p>
         </section>
 

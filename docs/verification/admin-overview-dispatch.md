@@ -10,7 +10,7 @@ browser evidence uses synthetic records unless a line says otherwise.
 | --- | --- | --- | --- |
 | Ranked decisions | Overview `attention`, readiness | Inbox and Decision queue | The filtered record for each kind |
 | Disputed evidence | `attention`, `counts.disputedEvidence` | Inbox, details with records | Evidence, disputed only, on that date |
-| Reports awaiting review | `reportsPendingReview`, `pendingReviewOldestAt` | Inbox, Today's reports | EOD Review; the date window widens for an old report |
+| Reports awaiting review | `reportsPendingReview`, `pendingReviewOldestAt` | Inbox, Today's reports | EOD Review, on a window that reaches back a year so late reports are included |
 | Missing EODs | `people[].eodOutstanding` | Inbox, details by person | Person record |
 | Employee concerns | Shell concern summary (no new read) | Inbox and queue | People, Concerns |
 | Overdue tasks | `tasksOverdue`, `tasksOpen` | Inbox and queue | Tasks, open, overdue first |
