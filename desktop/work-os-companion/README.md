@@ -28,7 +28,7 @@ The version must match `package.json`, `src-tauri/tauri.conf.json`, and `src-tau
 
 ### Changelog
 
-`CHANGELOG.md` is the employee-facing release notes file, and keeping it current is a hard release requirement: CI fails the release when the released version has no matching `## ` section with at least one bullet, and the GitHub release notes are built from that section. Write every entry for the employee who just installed the update — one short, plain bullet per change, no jargon, details only for complex changes that cannot fit one line. Collect entries under `## Unreleased` while work is in flight; move them under the new `## <version>` heading when cutting the release.
+`CHANGELOG.md` is the employee-facing release notes file, and keeping it current is a hard release requirement: CI fails the release when the released version has no matching `## ` section with at least one bullet, and the GitHub release notes are built from that section. Write every entry for the employee who just installed the update — one short, plain bullet per change, no jargon, details only for complex changes that cannot fit one line. While work is in flight, each update keeps its notes in its own file under [`release-pending/`](./release-pending/README.md); after the version bump, `npm run companion:release:prepare` (from the repository root) assembles them into the new dated section.
 
 The release job produces fixed asset names so website and updater links do not change between versions:
 

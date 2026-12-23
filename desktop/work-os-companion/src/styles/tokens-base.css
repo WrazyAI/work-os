@@ -12,6 +12,11 @@
   /* Text-safe danger: the blueprint's #c94e43 measures 4.3:1 on paper and
      4.0:1 on canvas, and it is used as status text at 8–12px. */
   --danger: #b84035;
+}/* The one tint behind every dialog and side panel, in both themes. Declared on
+   ::backdrop too: older WebKit does not inherit custom properties there. */
+:root,
+::backdrop {
+  --scrim: rgba(20, 22, 16, .58);
 }* {
   box-sizing: border-box;
 }.skip-link {

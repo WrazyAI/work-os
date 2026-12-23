@@ -62,8 +62,8 @@ Completed) intersect with text and an inclusive task-attributed date range
 before server pagination. All is default; dates use the existing workday
 attribution, not a new due-date-only interpretation. Presets are Today,
 Monday-based This week, Last week and Custom range, with a removable range chip.
-The finder is a crisp paper surface with a feathered outer edge over a blurred
-backdrop; no text or control is blurred. Results page in 50s and open the
+The finder is a crisp paper surface with a feathered outer edge over the plain
+[scrim](../patterns/paper-sheets.md#scrims); no text or control is blurred. Results page in 50s and open the
 existing task drawer after closing the finder. Escape or dismissal restores its
 originating toolbar control; closing never filters or navigates the page behind
 it. The native modal owns inert background and focus, the result area scrolls,
