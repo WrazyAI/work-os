@@ -356,6 +356,8 @@ export function startSnow({ stage, layer, view, still }: SnowOptions): () => voi
     if (event.pointerType === "touch") return;
     const from = pointer ?? { x: event.clientX, y: event.clientY };
     pointer = { x: event.clientX, y: event.clientY };
+    // Under a dialog the pointer is not on the page.
+    if (document.documentElement.classList.contains("modal-open")) return;
     const top = Math.min(from.y, pointer.y);
     const bottom = Math.max(from.y, pointer.y);
     for (const ledge of ledges) {
