@@ -140,6 +140,7 @@ export const adminKeys = {
    * engagement read with the rest of that person's record. */
   engagement: (personId: string, from: string, to: string) => ["work-os", "admin", "person", personId, "engagement", from, to] as const,
   tasks: (filters: Record<string, string>) => ["work-os", "admin", "tasks", filters] as const,
+  taskCalendar: (filters: Record<string, string>) => ["work-os", "admin", "tasks", "calendar", filters] as const,
   taskDetails: (taskId: string) => ["work-os", "admin", "task", taskId] as const,
   reports: (filters: Record<string, string>) => ["work-os", "admin", "reports", filters] as const,
   reportEvidence: (personId: string, date: string) => ["work-os", "admin", "report-evidence", personId, date] as const,
@@ -213,6 +214,7 @@ export const fetchPersonDetail = (personId: string) => getNormalized(`/api/work-
 export const fetchPersonEngagement = (personId: string, from: string, to: string) =>
   getNormalized(`/api/work-os/admin/people/${encodeURIComponent(personId)}/engagement${buildQuery({ from, to })}`, normalizePersonEngagement);
 export const fetchAdminTasks = (filters: Record<string, string>) => getNormalized(`/api/work-os/tasks${buildQuery(filters)}`, normalizeAdminTaskList);
+export const fetchAdminTaskCalendar = (filters: Record<string, string>) => getNormalized(`/api/work-os/admin/tasks/calendar${buildQuery(filters)}`, normalizeAdminTaskCalendar);
 export const fetchAdminTaskDetails = (taskId: string) => getNormalized(`/api/work-os/tasks/${encodeURIComponent(taskId)}`, normalizeAdminTaskDetails);
 export const fetchAdminReports = (filters: Record<string, string>) => getNormalized(`/api/work-os/reports${buildQuery({ ...filters, limit: filters.limit ?? "200" })}`, normalizeReports);
 export const fetchReportEvidence = (personId: string, date: string) => getNormalized(`/api/work-os/evidence${buildQuery({ personId, date, limit: "100" })}`, normalizeEvidence);
@@ -1038,7 +1040,28 @@ export function normalizeIntervals(raw: unknown): AdminIntervalListResponse {
 export interface AdminTaskListResponse {
   tasks: AdminTaskRow[];
   nextOffset: number | null;
-  summary?: { open: number; overdue: number; completedWeek: number };
+  /** Counts for the whole person/project/search scope, never for the loaded
+   * page. The last two are absent from servers that predate them; the page then
+   * leaves the figure out instead of inferring one from the rows it holds. */
+  summary?: { open: number; overdue: number; completedWeek: number; overdueRecorded?: number; completed?: number };
+}
+
+export interface AdminTaskCalendarDay { date: string; open: number; overdue: number; completed: number }
+export interface AdminTaskCalendarResponse { from: string; to: string; days: AdminTaskCalendarDay[] }
+
+export function normalizeAdminTaskCalendar(raw: unknown): AdminTaskCalendarResponse {
+  const source = asRecord(raw);
+  if (!Array.isArray(source.days)) throw new Error("The calendar counts could not be read.");
+  return {
+    from: asText(source.from),
+    to: asText(source.to),
+    days: asRows(source.days).map((day) => ({
+      date: asText(day.date).slice(0, 10),
+      open: asNumber(day.open),
+      overdue: asNumber(day.overdue),
+      completed: asNumber(day.completed),
+    })),
+  };
 }
 
 function normalizeTaskEvidence(row: Loose): TaskEvidenceRecord {
@@ -1108,7 +1131,13 @@ export function normalizeAdminTaskList(raw: unknown): AdminTaskListResponse {
     tasks: asRows(source.tasks).map(normalizeTaskRow),
     nextOffset: source.nextOffset == null ? null : asNumber(source.nextOffset),
     summary: summary
-      ? { open: asNumber(summary.open), overdue: asNumber(summary.overdue), completedWeek: asNumber(summary.completedWeek) }
+      ? {
+        open: asNumber(summary.open),
+        overdue: asNumber(summary.overdue),
+        completedWeek: asNumber(summary.completedWeek),
+        ...(summary.overdueRecorded == null ? {} : { overdueRecorded: asNumber(summary.overdueRecorded) }),
+        ...(summary.completed == null ? {} : { completed: asNumber(summary.completed) }),
+      }
       : undefined,
   };
 }

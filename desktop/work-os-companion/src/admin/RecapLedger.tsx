@@ -1,19 +1,10 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { useQuery } from "@tanstack/react-query";
-import {
-  Cable,
-  CalendarDays,
-  Camera,
-  ChevronLeft,
-  ChevronRight,
-  ExternalLink,
-  GitBranch,
-  RefreshCw,
-  Search,
-  X,
-} from "lucide-react";
+import { ArrowUpRight, Cable, Camera, ChevronLeft, ChevronRight, ExternalLink, GitBranch, Search, X } from "lucide-react";
 import {
   adminRecapCoverageLabel,
+  adminRecapDayKey,
   adminRecapDayLabel,
   adminRecapEvidenceCounts,
   adminRecapMatches,
@@ -25,7 +16,14 @@ import {
   type AdminRecapStatusFilter,
 } from "@wrazy/work-os-shared/admin-recap-ledger";
 import { adminKeys, fetchAdminIntervals, fetchPeople, normalizePeople, todayIso, type AdminIntervalListResponse } from "./data";
+import { ClearPrint, LedgerPrint } from "./DocketArt";
+import { formatDay, shiftDay, weekLabel, weekStart } from "./docketDates";
+import { WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
+import { PersonPrint } from "./DispatchArt";
+import { Picker } from "./Picker";
 import type { ActivityIntervalView } from "./types";
+import { AdminButton, cycleFocus, Notice } from "./ui";
+import "./docket.css";
 import "./recap-ledger.css";
 
 export type RecapRange = "30" | "7" | "today";
@@ -45,15 +43,30 @@ const STATUS_OPTIONS: Array<{ value: AdminRecapStatusFilter; label: string }> = 
   { value: "auto", label: "Auto-approved" },
 ];
 
-function addDaysIso(iso: string, delta: number): string {
-  const date = new Date(`${iso}T12:00:00Z`);
-  date.setUTCDate(date.getUTCDate() + delta);
-  return date.toISOString().slice(0, 10);
-}
+const RANGE_OPTIONS: Array<{ value: RecapRange; label: string }> = [
+  { value: "30", label: "Last 30 days" },
+  { value: "7", label: "Last 7 days" },
+  { value: "today", label: "Today" },
+];
 
 function rangeFrom(today: string, range: RecapRange): string {
-  if (range === "today") return today;
-  return addDaysIso(today, -(Number(range) - 1));
+  return range === "today" ? today : shiftDay(today, 1 - Number(range));
+}
+
+const NARROW = "(max-width: 1180px)";
+
+/** Whether the reading panel opens over the ledger instead of beside it. */
+function useNarrow() {
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia?.(NARROW).matches === true);
+  useEffect(() => {
+    const media = window.matchMedia?.(NARROW);
+    if (!media) return;
+    const update = () => setNarrow(media.matches);
+    update();
+    media.addEventListener("change", update);
+    return () => media.removeEventListener("change", update);
+  }, []);
+  return narrow;
 }
 
 function safeHttpUrl(value: string | null | undefined): string | null {
@@ -163,201 +176,172 @@ function Disclosure({ title, count, defaultOpen = false, children }: {
 }
 
 export type RecapLedgerViewProps = {
+  /** Every recap in the period on screen, before search, person and status. */
   rows: AdminRecapRow[];
   selected: AdminRecapRow | null;
   today: string;
   filters: RecapLedgerFilters;
   people: Array<{ id: string; name: string }>;
+  /** The summary or week calendar above the ledger. */
+  banner?: ReactNode;
+  /** The calendar chooses the period itself, so the range control steps aside. */
+  hideRange?: boolean;
+  period?: string;
+  day?: string;
   loading?: boolean;
   error?: string | null;
+  stale?: string | null;
   selectedLoading?: boolean;
   selectedId?: string | null;
-  refreshing?: boolean;
   onFilters: (patch: Partial<RecapLedgerFilters>) => void;
   onSelect: (recapId: string) => void;
   onClose: () => void;
+  onDay?: (day: string) => void;
   onPrev?: () => void;
   onNext?: () => void;
-  onRefresh?: () => void;
+  onRetry?: () => void;
 };
 
-/** Pure ledger/detail view. The data wrapper below owns fetching and selection. */
-export function RecapLedgerView({
-  rows,
-  selected,
-  today,
-  filters,
-  people,
-  loading = false,
-  error = null,
-  selectedLoading = false,
-  selectedId = null,
-  refreshing = false,
-  onFilters,
-  onSelect,
-  onClose,
-  onPrev,
-  onNext,
-  onRefresh,
-}: RecapLedgerViewProps) {
-  const visible = useMemo(
-    () => rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)),
-    [rows, filters],
-  );
-  const awaitingCount = useMemo(() => {
-    if (filters.status === "awaiting") return visible.length;
-    return rows.filter((row) => adminRecapStatusKey(row) === "awaiting"
-      && adminRecapMatches(row, { search: filters.search, personId: filters.personId, status: "all" })).length;
-  }, [filters.personId, filters.search, filters.status, rows, visible.length]);
+/** Pure ledger and reading panel. The wrapper below owns fetching and selection. */
+export function RecapLedgerView({ rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
+  const visible = useMemo(() => rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)), [rows, filters]);
   const groups = useMemo(() => groupAdminRecaps(visible), [visible]);
-  const filtersActive = Boolean(filters.search.trim() || filters.personId || filters.status !== "all" || filters.range !== "30");
-  const countText = loading
-    ? ""
-    : `${visible.length} ${visible.length === 1 ? "recap" : "recaps"}${filters.status === "all" && awaitingCount > 0 ? ` · ${awaitingCount} awaiting review` : ""}`;
+  const narrow = useNarrow();
+  const panelRef = useRef<HTMLElement>(null);
+  const over = narrow && !!selectedId;
+  const filtersActive = Boolean(filters.search.trim() || filters.personId || filters.status !== "all" || (!hideRange && filters.range !== "30"));
+  const clearFilters = () => onFilters({ search: "", personId: "", status: "all", range: hideRange ? filters.range : "30" });
 
-  const clearFilters = () => onFilters({ search: "", personId: "", status: "all", range: "30" });
+  // Over the ledger the panel is modal, so it takes focus; beside it, the
+  // reader keeps their place in the list. A new recap starts at its top.
+  useEffect(() => {
+    if (!selectedId) return;
+    panelRef.current?.scrollTo?.(0, 0);
+    if (over) panelRef.current?.focus({ preventScroll: true });
+  }, [over, selectedId]);
 
-  return (
-    <div>
-      <div className="admin-recap-toolbar" role="search" aria-label="Filter recaps">
-        <label className="admin-recap-search">
-          <Search size={14} aria-hidden />
-          <input
-            type="search"
-            value={filters.search}
-            onChange={(event) => onFilters({ search: event.target.value })}
-            placeholder="Search recaps"
-            aria-label="Search recaps"
-            autoComplete="off"
-          />
-        </label>
-        <select
-          className={`admin-recap-select${filters.personId ? " is-active" : ""}`}
-          value={filters.personId}
-          onChange={(event) => onFilters({ personId: event.target.value })}
-          aria-label="Filter recaps by person"
-        >
-          <option value="">All people</option>
-          {people.map((person) => <option key={person.id} value={person.id}>{person.name}</option>)}
-        </select>
-        <select
-          className={`admin-recap-select${filters.status !== "all" ? " is-active" : ""}`}
-          value={filters.status}
-          onChange={(event) => onFilters({ status: event.target.value as AdminRecapStatusFilter })}
-          aria-label="Filter recaps by status"
-        >
-          {STATUS_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-        </select>
-        <select
-          className={`admin-recap-select${filters.range !== "30" ? " is-active" : ""}`}
-          value={filters.range}
-          onChange={(event) => onFilters({ range: event.target.value as RecapRange })}
-          aria-label="Recap date range"
-        >
-          <option value="30">Last 30 days</option>
-          <option value="7">Last 7 days</option>
-          <option value="today">Today</option>
-        </select>
-        {filtersActive ? <button type="button" className="admin-recap-clear" onClick={clearFilters}>Clear</button> : null}
-        <span style={{ flex: "1 1 12px" }} />
-        <span className="admin-recap-count" role="status">{countText}</span>
-        <button
-          type="button"
-          className="admin-recap-icon-button"
-          aria-label="Refresh recaps"
-          title="Refresh recaps"
-          disabled={refreshing || !onRefresh}
-          onClick={onRefresh}
-        >
-          <RefreshCw size={15} className={refreshing ? "admin-recap-spin" : undefined} aria-hidden />
-        </button>
-      </div>
-
-      <div className="admin-recap-split">
-        <div>
-          {error ? (
-            <p className="admin-recap-notice" role="alert">{error}</p>
-          ) : loading ? (
-            <div className="admin-recap-ledger" aria-busy="true">
-              <div className="admin-recap-loading" aria-hidden="true">
-                {Array.from({ length: 6 }).map((_, index) => <div key={index} className="admin-recap-skeleton" />)}
-              </div>
-            </div>
-          ) : !visible.length ? (
-            <div className="admin-recap-empty">
-              <h3>{filtersActive ? "No recaps match these filters" : "No recaps in this range"}</h3>
-              <p>{filtersActive ? "Try another person, status, or date range." : "Activity recaps appear here after a work interval is summarized."}</p>
-              {filtersActive ? <button type="button" className="admin-recap-clear" onClick={clearFilters}>Clear filters</button> : null}
-            </div>
-          ) : (
-            <div className="admin-recap-ledger">
-              {groups.map((group) => (
-                <section key={group.date || "unknown"}>
-                  <h3 className="admin-recap-day">
-                    <span>{adminRecapDayLabel(group.date, today)}</span>
-                    <span>{group.items.length} {group.items.length === 1 ? "recap" : "recaps"}</span>
-                  </h3>
-                  <ul className="admin-recap-list">
-                    {group.items.map((recap) => (
-                      <li key={recap.id}>
-                        <button
-                          type="button"
-                          className="admin-recap-row"
-                          aria-current={selectedId === recap.id ? "true" : undefined}
-                          data-admin-recap-row={recap.id}
-                          aria-label={`Open recap for ${recap.personName ?? "Unmapped person"}: ${recap.headline ?? recap.label}`}
-                          onClick={() => onSelect(recap.id)}
-                        >
-                          <span className="admin-recap-row-time">{recap.label}</span>
-                          <span className="admin-recap-row-main">
-                            <span className="admin-recap-row-top">
-                              <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>
-                              <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
-                            </span>
-                            <span className="admin-recap-headline">{recap.headline ?? "No headline recorded"}</span>
-                            {recap.detail ? <span className="admin-recap-row-detail">{recap.detail}</span> : null}
-                            <EvidenceLine recap={recap} />
-                          </span>
-                          <ChevronRight size={16} className="admin-recap-row-chevron" aria-hidden />
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {selectedId && selected ? (
-          <button type="button" className="admin-recap-scrim" aria-label="Close recap details" onClick={onClose} />
-        ) : null}
-        {selectedId ? (
-          <aside className="admin-recap-folio" aria-label={selected ? `Recap for ${selected.personName ?? "Unmapped person"}` : "Recap"} tabIndex={-1}>
-            {selected ? (
-              <RecapFolio recap={selected} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
-            ) : selectedLoading ? (
-              <div className="admin-recap-folio-loading" aria-busy="true" aria-hidden="true">
-                <div className="admin-recap-skeleton" />
-                <div className="admin-recap-skeleton" />
-                <div className="admin-recap-skeleton" />
-              </div>
-            ) : (
-              <div className="admin-recap-folio-loading">
-                <p className="admin-recap-provenance-note" style={{ borderTop: 0, paddingTop: 0, marginTop: 0 }}>This recap is not available in this workspace.</p>
-                <button type="button" className="admin-recap-icon-button is-quiet" aria-label="Close recap details" onClick={onClose}><X size={15} aria-hidden /></button>
-              </div>
-            )}
-          </aside>
+  const panel = selectedId ? (
+    <aside
+      ref={panelRef}
+      className="admin-recap-folio"
+      aria-label={selected ? `Recap for ${selected.personName ?? "Unmapped person"}` : "Recap"}
+      role={over ? "dialog" : undefined}
+      aria-modal={over || undefined}
+      tabIndex={-1}
+      onKeyDown={(event) => { if (over && event.key === "Tab") cycleFocus(event.nativeEvent, panelRef.current); }}
+    >
+      {selected ? (
+        <RecapFolio recap={selected} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
+      ) : <>
+        <header className="admin-recap-folio-head">
+          <span />
+          <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+        </header>
+        {selectedLoading ? (
+          <div className="admin-recap-loading" role="status" aria-label="Loading recap"><i /><i /><i /></div>
         ) : (
-          <aside className="admin-recap-empty-panel" aria-label="Recap details">
-            <h2>Select a recap</h2>
-            <p>Choose a recap from the ledger to see its evidence.</p>
-          </aside>
+          <div className="admin-recap-folio-body">
+            <h2 className="admin-recap-folio-headline">This recap isn’t available</h2>
+            <p className="admin-recap-folio-detail">It may have been removed, or it belongs to another workspace.</p>
+          </div>
         )}
-      </div>
-    </div>
+      </>}
+    </aside>
+  ) : narrow ? null : (
+    <aside className="admin-recap-empty-panel" aria-label="Recap details">
+      <h2>Select a recap</h2>
+      <p>Choose a recap from the ledger to see its evidence.</p>
+    </aside>
   );
+
+  return <>
+    {banner}
+    <div className="dk-toolbar is-recaps" role="search" aria-label="Filter recaps">
+      <label className="dk-search">
+        <Search size={16} aria-hidden />
+        <input type="search" value={filters.search} onChange={(event) => onFilters({ search: event.target.value })} placeholder="Search recaps" aria-label="Search recaps" autoComplete="off" />
+      </label>
+      <Picker
+        ariaLabel="Filter recaps by person"
+        searchLabel="Find a person"
+        value={filters.personId}
+        options={[{ value: "", label: "All people" }, ...people.map((person) => ({ value: person.id, label: person.name, lead: <PersonPrint personId={person.id} name={person.name} /> }))]}
+        onChange={(personId) => onFilters({ personId })}
+      />
+      <Picker ariaLabel="Filter recaps by status" value={filters.status} className={filters.status === "all" ? "is-default" : undefined} options={STATUS_OPTIONS} onChange={(status) => onFilters({ status })} />
+      {hideRange ? null : <Picker ariaLabel="Recap date range" align="right" value={filters.range} className={filters.range === "30" ? "is-default" : undefined} options={RANGE_OPTIONS} onChange={(range) => onFilters({ range })} />}
+    </div>
+
+    {loading || error ? null : (
+      <div className="dk-result">
+        <span role="status">{visible.length.toLocaleString("en-US")} {visible.length === 1 ? "recap" : "recaps"}{period ? ` · ${period}` : ""}</span>
+        {day && onDay ? <button type="button" onClick={() => onDay("")}>Whole week <X size={14} aria-hidden /></button> : null}
+        {filtersActive ? <button type="button" onClick={clearFilters}>Clear filters <X size={14} aria-hidden /></button> : null}
+      </div>
+    )}
+    {stale ? <Notice tone="warn" action={<AdminButton onClick={onRetry}>Refresh</AdminButton>}>{stale}</Notice> : null}
+
+    <div className="admin-recap-split">
+      {error ? (
+        <div className="dk-empty" role="alert">
+          <h3>Couldn’t load recaps.</h3>
+          <p>{error}</p>
+          <AdminButton onClick={onRetry}>Retry</AdminButton>
+        </div>
+      ) : loading ? (
+        <div className="admin-recap-ledger"><div className="admin-recap-loading" role="status" aria-label="Loading recaps">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div></div>
+      ) : !visible.length ? (
+        <div className="dk-empty">
+          <ClearPrint />
+          <h3>{filtersActive ? "No recaps match these filters." : day ? `No recaps on ${formatDay(day, { weekday: "long", month: "long", day: "numeric" })}.` : hideRange ? "No recaps this week." : "No recaps in this range."}</h3>
+          <p>{filtersActive ? "Try another person, status, or period." : "A recap appears here after a work interval is summarized."}</p>
+          {filtersActive ? <AdminButton onClick={clearFilters}>Clear filters</AdminButton> : null}
+        </div>
+      ) : (
+        <div className="admin-recap-ledger">
+          {groups.map((group) => (
+            <section key={group.date || "unknown"}>
+              <h3 className="admin-recap-day">
+                <span>{adminRecapDayLabel(group.date, today)}</span>
+                <span>{group.items.length} {group.items.length === 1 ? "recap" : "recaps"}</span>
+              </h3>
+              <ul className="admin-recap-entries">
+                {group.items.map((recap) => (
+                  <li key={recap.id}>
+                    <button
+                      type="button"
+                      className="admin-recap-row"
+                      aria-current={selectedId === recap.id ? "true" : undefined}
+                      data-admin-recap-row={recap.id}
+                      aria-label={`Open recap for ${recap.personName ?? "Unmapped person"}: ${recap.headline ?? recap.label}`}
+                      onClick={() => onSelect(recap.id)}
+                    >
+                      <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
+                      <span className="admin-recap-row-main">
+                        <span className="admin-recap-row-top">
+                          <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>
+                          <span className="admin-recap-row-time">{recap.label}</span>
+                          <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
+                        </span>
+                        <span className="admin-recap-headline">{recap.headline ?? "No headline recorded"}</span>
+                        {recap.detail ? <span className="admin-recap-row-detail">{recap.detail}</span> : null}
+                        <EvidenceLine recap={recap} />
+                      </span>
+                      <ChevronRight size={16} className="admin-recap-row-chevron" aria-hidden />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ))}
+        </div>
+      )}
+      {over && typeof document !== "undefined" ? createPortal(
+        <div className="dk-panel dk-folio-layer" data-layout={hideRange ? "calendar" : "list"} onPointerDown={(event) => { if (event.target === event.currentTarget) { event.preventDefault(); onClose(); } }}>{panel}</div>,
+        document.body,
+      ) : panel}
+    </div>
+  </>;
 }
 
 function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
@@ -394,28 +378,25 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
   if (coverage) provenance.push(["Coverage", coverage]);
   if (recap.reviewSource === "payroll_auto" && recap.payrollDate) provenance.push(["Payroll approval", dateOnlyLabel(recap.payrollDate)]);
   if (recap.evidenceExpired) provenance.push(["Retention", "Screenshots expired after 30 days; the recap text is kept."]);
-  const canStep = Boolean(onPrev && onNext);
 
   return (
     <>
       <header className="admin-recap-folio-head">
-        <div style={{ display: "inline-flex", alignItems: "center", gap: 2 }}>
-          <button type="button" className="admin-recap-icon-button is-quiet" aria-label="Previous recap" title="Previous recap" disabled={!canStep} onClick={onPrev}><ChevronLeft size={15} aria-hidden /></button>
-          <button type="button" className="admin-recap-icon-button is-quiet" aria-label="Next recap" title="Next recap" disabled={!canStep} onClick={onNext}><ChevronRight size={15} aria-hidden /></button>
+        <div>
+          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
+          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
         </div>
-        <button type="button" className="admin-recap-icon-button is-quiet" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={15} aria-hidden /></button>
+        <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
+        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
       </header>
       <div className="admin-recap-folio-body">
         <div className="admin-recap-folio-person">
-          <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>
+          <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
+          <span><b className="admin-recap-person">{recap.personName ?? "Unmapped person"}</b><small>{recap.label}{recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}</small></span>
           <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
         </div>
-        <p className="admin-recap-window">
-          <CalendarDays size={13} aria-hidden />
-          <span>{adminRecapDayLabel(recap.localDate ?? recap.windowStart.slice(0, 10), today)} · {recap.label}</span>
-        </p>
         {notReady ? (
-          <p className="admin-recap-notice" style={{ marginTop: 12 }}>
+          <p className="admin-recap-folio-detail" role="status">
             {recap.failureReason || (recap.generationStatus === "preparing" ? "This recap is still being prepared." : "This recap is not ready yet.")}
           </p>
         ) : (
@@ -435,10 +416,10 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
               </div>
             ) : null}
             {uncertainties.length ? (
-              <ul className="admin-recap-gaps" aria-label="Gaps noted in this recap">
+              <div className="admin-recap-gaps">
                 <strong>Gaps noted</strong>
-                {uncertainties.map((note) => <li key={note}>· {note}</li>)}
-              </ul>
+                <ul>{uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
+              </div>
             ) : null}
             {frames.length ? (
               <Disclosure title="Screenshots" count={frames.length} defaultOpen>
@@ -527,14 +508,19 @@ async function fetchAllAdminIntervals(filters: Record<string, string>): Promise<
   }
 }
 
-/** Fetching wrapper for the Tasks & Recaps ledger. */
-export default function RecapLedger({ initialRecapId = null, initialPersonId = "", onRecapChange }: {
+/** Fetching wrapper for the Tasks & Recaps ledger. Every figure it shows counts
+ * the whole period: the read above pages until the period is complete. */
+export default function RecapLedger({ layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange }: {
+  layout?: DocketLayout;
   initialRecapId?: string | null;
   initialPersonId?: string;
   onRecapChange?: (recapId: string | null) => void;
 }) {
-  const [today] = useState(todayIso);
+  const today = todayIso();
+  const calendar = layout === "calendar";
   const [filters, setFilters] = useState<RecapLedgerFilters>({ search: "", personId: initialPersonId, status: "all", range: "30" });
+  const [week, setWeek] = useState(() => weekStart(today));
+  const [day, setDay] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(initialRecapId);
   const [previousRecapProp, setPreviousRecapProp] = useState(initialRecapId);
   if (initialRecapId !== previousRecapProp) {
@@ -544,28 +530,23 @@ export default function RecapLedger({ initialRecapId = null, initialPersonId = "
   useEffect(() => {
     setFilters((current) => current.personId === initialPersonId ? current : { ...current, personId: initialPersonId });
   }, [initialPersonId]);
-  const restoreRowId = useRef<string | null>(null);
 
-  const people = useQuery({
-    queryKey: adminKeys.people(),
-    queryFn: fetchPeople,
-    select: normalizePeople,
-    staleTime: 60_000,
-  });
-  const from = rangeFrom(today, filters.range);
-  const queryFilters: Record<string, string> = { from, to: today, limit: "200" };
+  const people = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, select: normalizePeople, staleTime: 60_000 });
+  const from = calendar ? week : rangeFrom(today, filters.range);
+  const to = calendar ? shiftDay(week, 6) : today;
+  const queryFilters: Record<string, string> = { from, to, limit: String(RECAP_PAGE_SIZE) };
   if (filters.personId) queryFilters.personId = filters.personId;
-  if (filters.status === "awaiting") queryFilters.review_status = "inferred";
   const intervals = useQuery({
     queryKey: adminKeys.intervals(queryFilters),
     queryFn: () => fetchAllAdminIntervals(queryFilters),
     staleTime: 30_000,
   });
-
   const loaded = useMemo(
-    () => (intervals.data?.intervals ?? []).filter((row) => row.generationStatus === "ready"),
+    () => sortAdminRecaps((intervals.data?.intervals ?? []).filter((row) => row.generationStatus === "ready").map(toRecapRow)),
     [intervals.data],
   );
+  // A linked recap can sit outside the period, or still be generating. It
+  // opens in the panel without joining the ledger's list or its counts.
   const needsRecap = Boolean(selectedId && !loaded.some((row) => row.id === selectedId));
   const selectedLookup = useQuery({
     queryKey: adminKeys.recap(selectedId ?? ""),
@@ -573,81 +554,108 @@ export default function RecapLedger({ initialRecapId = null, initialPersonId = "
     enabled: needsRecap && !intervals.isPending,
     staleTime: 60_000,
   });
+  const looked = selectedLookup.data?.intervals.find((row) => row.id === selectedId);
+  const selected = loaded.find((row) => row.id === selectedId) ?? (looked ? toRecapRow(looked) : null);
 
-  useEffect(() => {
-    if (restoreRowId.current) {
-      const id = restoreRowId.current;
-      restoreRowId.current = null;
-      window.requestAnimationFrame(() => {
-        document.querySelector<HTMLElement>(`[data-admin-recap-row="${id}"]`)?.focus();
-      });
+  const rows = useMemo(() => (calendar && day ? loaded.filter((row) => adminRecapDayKey(row) === day) : loaded), [calendar, day, loaded]);
+  // In the order the ledger reads, so Previous and Next follow the page.
+  const visible = useMemo(() => groupAdminRecaps(rows.filter((row) => adminRecapMatches(row, filters))).flatMap((group) => group.items), [filters, rows]);
+  const awaiting = useMemo(() => rows.filter((row) => adminRecapStatusKey(row) === "awaiting" && adminRecapMatches(row, { ...filters, status: "all" })).length, [filters, rows]);
+  const dayCounts = useMemo(() => {
+    if (!intervals.data) return null;
+    const counts = new Map<string, DayCount>();
+    for (const row of loaded) {
+      if (!adminRecapMatches(row, filters)) continue;
+      const key = adminRecapDayKey(row);
+      counts.set(key, { total: (counts.get(key)?.total ?? 0) + 1 });
     }
-  }, [selectedId]);
-
-  const rows = useMemo(() => {
-    const byId = new Map<string, AdminRecapRow>();
-    for (const row of loaded) byId.set(row.id, toRecapRow(row));
-    for (const row of selectedLookup.data?.intervals ?? []) {
-      if (!byId.has(row.id)) byId.set(row.id, toRecapRow(row));
-    }
-    return sortAdminRecaps([...byId.values()]);
-  }, [loaded, selectedLookup.data]);
-
-  const selected = useMemo(() => rows.find((row) => row.id === selectedId) ?? null, [rows, selectedId]);
-  const selectedLoading = Boolean(selectedId && !selected && (intervals.isPending || selectedLookup.isPending));
+    return counts;
+  }, [filters, intervals.data, loaded]);
 
   const chooseRecap = (id: string | null) => {
     setSelectedId(id);
     onRecapChange?.(id);
   };
-
   const closeRecap = () => {
-    if (selectedId) restoreRowId.current = selectedId;
+    const id = selectedId;
     chooseRecap(null);
+    if (id) window.requestAnimationFrame(() => document.querySelector<HTMLElement>(`[data-admin-recap-row="${CSS.escape(id)}"]`)?.focus({ preventScroll: true }));
   };
-
-  const filteredRows = useMemo(() => {
-    const matchIndex = rows.findIndex((row) => row.id === selectedId && adminRecapMatches(row, filters));
-    return matchIndex >= 0 ? rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)) : rows.filter((row) => row.generationStatus === "ready");
-  }, [filters, rows, selectedId]);
-
+  // The panel never reads out a recap the filters have just hidden.
   const updateFilters = (patch: Partial<RecapLedgerFilters>) => {
     const next = { ...filters, ...patch };
     setFilters(next);
-    if (selectedId) {
-      const current = rows.find((row) => row.id === selectedId);
-      const selectedDay = current ? (current.localDate ?? current.windowStart.slice(0, 10)) : null;
-      const nextFrom = rangeFrom(today, next.range);
-      const inRange = !selectedDay || (selectedDay >= nextFrom && selectedDay <= today);
-      if (current && (!adminRecapMatches(current, next) || !inRange)) {
-        setSelectedId(null);
-        onRecapChange?.(null);
-      }
-    }
+    if (!selected) return;
+    const key = adminRecapDayKey(selected);
+    if (!adminRecapMatches(selected, next) || (!calendar && (key < rangeFrom(today, next.range) || key > today))) chooseRecap(null);
+  };
+  const pickDay = (next: string) => {
+    setDay(next);
+    if (next && selected && adminRecapDayKey(selected) !== next) chooseRecap(null);
+  };
+  const showWeek = (start: string, next = "") => {
+    if (start !== week) chooseRecap(null);
+    setWeek(start);
+    setDay(next);
+  };
+  const priorLayout = useRef(layout);
+  useEffect(() => {
+    if (priorLayout.current !== layout) { priorLayout.current = layout; setDay(""); }
+  }, [layout]);
+
+  const index = visible.findIndex((row) => row.id === selectedId);
+  const step = (direction: -1 | 1) => {
+    const next = visible[index + direction];
+    return index >= 0 && next ? () => chooseRecap(next.id) : undefined;
   };
 
-  const stepRecap = (direction: -1 | 1) => {
-    const currentIndex = filteredRows.findIndex((row) => row.id === selectedId);
-    if (filteredRows.length < 2 || currentIndex < 0) return;
-    const next = filteredRows[(currentIndex + direction + filteredRows.length) % filteredRows.length];
-    if (next) chooseRecap(next.id);
-  };
-
+  const closeRef = useRef(closeRecap);
+  closeRef.current = closeRecap;
   useEffect(() => {
     if (!selectedId) return undefined;
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || event.defaultPrevented) return;
       event.preventDefault();
-      closeRecap();
+      closeRef.current();
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- closeRecap reads current selection each render
   }, [selectedId]);
 
-  const peopleOptions = (people.data?.people ?? [])
-    .map((person) => ({ id: String(person.id), name: String(person.display_name ?? "Unnamed") }))
-    .sort((left, right) => left.name.localeCompare(right.name));
+  const paused = intervals.isPending && intervals.fetchStatus === "paused";
+  const offline = "You’re offline. Recaps will load when the connection returns.";
+  const rangeLabel = RANGE_OPTIONS.find((option) => option.value === filters.range)!.label;
+  const banner = calendar ? (
+    <WeekCalendar
+      title="Recaps"
+      unit={["recap", "recaps"]}
+      start={week}
+      today={today}
+      day={day}
+      counts={dayCounts}
+      loading={intervals.isFetching && !intervals.data}
+      onStart={(direction) => showWeek(shiftDay(week, direction * 7))}
+      onPick={pickDay}
+      onToday={() => showWeek(weekStart(today), today)}
+    />
+  ) : (
+    <section className="dk-hero" aria-label="Activity recaps" aria-busy={intervals.isPending}>
+      <LedgerPrint recaps />
+      <div className="dk-hero-count">
+        <strong>{intervals.data ? visible.length.toLocaleString("en-US") : "–"}</strong>
+        <span>{visible.length === 1 && intervals.data ? "Activity recap" : "Activity recaps"}<small>{rangeLabel}</small></span>
+      </div>
+      {intervals.data ? (
+        <button type="button" className="dk-hero-action" aria-pressed={filters.status === "awaiting"} onClick={() => updateFilters({ status: filters.status === "awaiting" ? "all" : "awaiting" })}>
+          <span>
+            <b>{awaiting.toLocaleString("en-US")} awaiting review</b>
+            <small>{filters.status === "awaiting" ? "Back to every status" : awaiting ? "Not yet confirmed by the employee" : "Everyone has answered theirs"}</small>
+          </span>
+          <ArrowUpRight size={20} aria-hidden />
+        </button>
+      ) : null}
+    </section>
+  );
 
   return (
     <RecapLedgerView
@@ -655,21 +663,23 @@ export default function RecapLedger({ initialRecapId = null, initialPersonId = "
       selected={selected}
       today={today}
       filters={filters}
-      people={peopleOptions}
-      loading={intervals.isPending && !intervals.data}
-      error={intervals.error ? (intervals.error as Error).message : null}
-      selectedLoading={selectedLoading}
+      people={(people.data?.people ?? []).map((person) => ({ id: String(person.id), name: String(person.display_name ?? "Unnamed") })).sort((left, right) => left.name.localeCompare(right.name))}
+      banner={banner}
+      hideRange={calendar}
+      period={calendar ? (day ? formatDay(day, { weekday: "long", month: "long", day: "numeric" }) : weekLabel(week, today)) : rangeLabel.toLowerCase()}
+      day={day}
+      onDay={pickDay}
+      loading={intervals.isPending && !paused}
+      error={paused ? offline : intervals.isLoadingError ? intervals.error.message : null}
+      stale={intervals.isRefetchError ? "Couldn’t refresh the recaps. You’re seeing the last ones that loaded." : null}
+      selectedLoading={Boolean(selectedId && !selected && (intervals.isPending || selectedLookup.isFetching))}
       selectedId={selectedId}
-      refreshing={intervals.isFetching || selectedLookup.isFetching}
       onFilters={updateFilters}
       onSelect={chooseRecap}
       onClose={closeRecap}
-      onPrev={() => stepRecap(-1)}
-      onNext={() => stepRecap(1)}
-      onRefresh={() => {
-        void intervals.refetch();
-        if (selectedId && needsRecap) void selectedLookup.refetch();
-      }}
+      onPrev={step(-1)}
+      onNext={step(1)}
+      onRetry={() => void intervals.refetch()}
     />
   );
 }
