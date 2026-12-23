@@ -1,4 +1,5 @@
 import { unstable_cache } from "next/cache";
+import { PHASE_PRODUCTION_BUILD } from "next/constants";
 import {
   parseReleaseNotes,
   type ReleaseCatalog,
@@ -97,14 +98,49 @@ const cachedCatalog = unstable_cache(
   { revalidate: 300 },
 );
 
-/** Release details decorate the download pages; they never gate them. When the
- * catalogue is unreachable the pages render without versions and the download
- * route still resolves the newest build itself. */
-export async function getReleaseCatalog(): Promise<ReleaseCatalog | null> {
-  try {
-    return await cachedCatalog();
-  } catch (error) {
-    console.warn("[work-os-site] release catalogue unavailable:", error instanceof Error ? error.message : "unknown error");
-    return null;
-  }
+type CatalogReaderOptions = {
+  /** The longest a page may wait for details it has never seen. */
+  waitMs?: number;
+  /** After a failure, pages stop asking for this long. */
+  retryMs?: number;
+  now?: () => number;
+};
+
+/** Reads the catalogue without ever holding a page up for it. Requests share
+ * one lookup, a slow lookup finishes in the background for the next visitor,
+ * and a failed one leaves the last good details in place. */
+export function createCatalogReader(
+  load: () => Promise<ReleaseCatalog>,
+  { waitMs = 600, retryMs = 30_000, now = Date.now }: CatalogReaderOptions = {},
+): () => Promise<ReleaseCatalog | null> {
+  let latest: ReleaseCatalog | null = null;
+  let lookup: Promise<void> | null = null;
+  let retryAt = 0;
+
+  return async () => {
+    if (!lookup && now() >= retryAt) {
+      lookup = load()
+        .then((catalog) => { latest = catalog; })
+        .catch((error: unknown) => {
+          retryAt = now() + retryMs;
+          console.warn("[work-os-site] release catalogue unavailable:", error instanceof Error ? error.message : "unknown error");
+        })
+        .finally(() => { lookup = null; });
+    }
+    if (lookup) {
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      await Promise.race([lookup, new Promise<void>((resolve) => { timer = setTimeout(resolve, waitMs); })]);
+      clearTimeout(timer);
+    }
+    return latest;
+  };
 }
+
+/** Release details decorate the download pages; they never gate them. Without
+ * them the pages render with no versions and the download route still resolves
+ * the newest build itself. The deployed host renders these pages per request,
+ * so the wait is a visitor's; a build has no visitor and can wait it out. */
+export const getReleaseCatalog = createCatalogReader(
+  cachedCatalog,
+  process.env.NEXT_PHASE === PHASE_PRODUCTION_BUILD ? { waitMs: 10_000 } : {},
+);

@@ -22,6 +22,8 @@ type Props = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "download"> 
 /** The one guide waiting to open, shared so that a click on any download link
  * replaces whatever an earlier one had planned. */
 let departure: number | null = null;
+/** A guide is already opening, so this page can go away at any moment. */
+let leaving = false;
 function cancelDeparture() {
   if (departure !== null) window.clearTimeout(departure);
   departure = null;
@@ -32,7 +34,10 @@ function cancelDeparture() {
  * still open the file in a new tab. */
 export default function DownloadLink({ platform, channel = "stable", children, onClick, onStarted, ...rest }: Props) {
   const router = useRouter();
-  useEffect(() => cancelDeparture, []);
+  useEffect(() => () => {
+    cancelDeparture();
+    leaving = false;
+  }, []);
 
   function startGuidedDownload(event: MouseEvent<HTMLAnchorElement>) {
     onClick?.(event);
@@ -56,11 +61,15 @@ export default function DownloadLink({ platform, channel = "stable", children, o
     link.click();
     link.remove();
 
-    const openGuide = () => router.push(downloadGuidePath(platform, channel));
+    const openGuide = () => {
+      leaving = true;
+      router.push(downloadGuidePath(platform, channel));
+    };
     const wait = onStarted?.() ?? 0;
-    // The latest click decides which guide opens.
+    // The latest click decides which guide opens. Once an earlier click has
+    // started one, waiting would let that page arrive first and win.
     cancelDeparture();
-    if (wait <= 0) {
+    if (wait <= 0 || leaving) {
       openGuide();
       return;
     }

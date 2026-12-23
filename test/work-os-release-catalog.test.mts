@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { formatFileSize, formatReleaseDate, parseReleaseNotes } from "../src/modules/work-os/marketing/release-info.ts";
-import { readReleaseCatalog } from "../src/lib/work-os-release-catalog.ts";
+import { createCatalogReader, readReleaseCatalog } from "../src/lib/work-os-release-catalog.ts";
 
 const WINDOWS = "Work-OS-Companion-Setup-UNSIGNED.exe";
 const MACOS = "Work-OS-Companion-macOS-Universal-UNSIGNED.dmg";
@@ -83,4 +83,41 @@ test("dates and sizes read the same for every visitor", () => {
   assert.equal(formatReleaseDate(null), null);
   assert.equal(formatFileSize(14_211_094), "14.2 MB");
   assert.equal(formatFileSize(0), null);
+});
+
+const emptyCatalog = (version: string) => ({
+  files: { stable: { windows: { version, channel: "stable" as const, publishedAt: null, bytes: 1 }, macos: null }, nightly: { windows: null, macos: null } },
+  entries: [],
+});
+
+test("a slow release lookup never holds the page up, and serves the next visitor", async () => {
+  let finish: (catalog: ReturnType<typeof emptyCatalog>) => void = () => {};
+  let calls = 0;
+  const read = createCatalogReader(() => { calls += 1; return new Promise((resolve) => { finish = resolve; }); }, { waitMs: 20 });
+  const started = Date.now();
+  assert.deepEqual(await Promise.all([read(), read(), read()]), [null, null, null]);
+  assert.ok(Date.now() - started < 1000, "the page moved on without the details");
+  assert.equal(calls, 1, "visitors share one lookup");
+  finish(emptyCatalog("0.5.72"));
+  assert.equal((await read())?.files.stable.windows?.version, "0.5.72");
+});
+
+test("an outage keeps the last good details and is not retried on every visit", async (t) => {
+  t.mock.method(console, "warn", () => {});
+  let clock = 0;
+  let calls = 0;
+  let down = false;
+  const read = createCatalogReader(async () => {
+    calls += 1;
+    if (down) throw new Error("unavailable");
+    return emptyCatalog("0.5.72");
+  }, { retryMs: 30_000, now: () => clock });
+  assert.equal((await read())?.files.stable.windows?.version, "0.5.72");
+  down = true;
+  for (let visit = 0; visit < 5; visit += 1) assert.equal((await read())?.files.stable.windows?.version, "0.5.72");
+  assert.equal(calls, 2, "one failed lookup, then quiet");
+  clock = 30_000;
+  down = false;
+  await read();
+  assert.equal(calls, 3, "asks again once the pause is over");
 });

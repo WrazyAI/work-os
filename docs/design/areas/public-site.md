@@ -103,7 +103,9 @@ day a lesson belongs to. Shared type and spacing live in
   Phones offer to send the link to a computer. **Developer builds (Nightly)**
   sits in the night section after a full comparison table, never beside the
   main ticket. When no Mac Nightly exists the page says that button gives the
-  current Stable build.
+  current Stable build. The deployed host
+  renders these pages per request, so a page never waits more than about half a
+  second for the listing; a slow lookup finishes in the background.
 - **Otto:** always the companion's exported artwork through `DaylightOtto`, never
   redrawn here. Each page gives him a `greeting` that fits it, and sets
   `--bubble-x` and `--bubble-y` so his speech never covers his face.
