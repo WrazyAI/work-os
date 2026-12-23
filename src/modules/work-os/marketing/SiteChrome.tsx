@@ -20,7 +20,7 @@ export function SiteHeader({
       <a className={styles.skip} href="#main">Skip to content</a>
       <header className={styles.header} data-site-header>
         <Link className={styles.brand} href={WORK_OS_SITE.home} aria-label="Work OS by Wrazy — home">
-          <Image className={styles.mark} src="/site/work-os/work-os-mark.png" alt="" width={34} height={34} unoptimized />
+          <Image className={styles.mark} src="/site/work-os/work-os-mark.png" alt="" width={34} height={34} loading="eager" unoptimized />
           <span>{WORK_OS_SITE.product}</span>
           <span className={styles.byline}>{WORK_OS_SITE.byline}</span>
         </Link>

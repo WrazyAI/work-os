@@ -117,14 +117,14 @@ try {
     await page.getByRole("link", { name: "Tutorials", exact: true }).first().click();
     await page.waitForURL(`${base}/tutorials`);
     await page.getByRole("heading", { level: 1, name: /See it\./ }).waitFor();
-    await page.getByRole("link", { name: /Work OS by Wrazy/ }).click();
+    await page.locator("header").getByRole("link", { name: /Work OS by Wrazy/ }).click();
     await page.waitForURL(`${base}/`);
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
     await page.getByRole("link", { name: "Downloads", exact: true }).first().click();
     await page.waitForURL(`${base}/downloads`);
     await page.getByRole("heading", { level: 1, name: /Get\s+Work OS\./ }).waitFor();
     assert.match(await page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first().getAttribute("href"), /^\/downloads\/work-os\/(windows|macos)/);
-    await page.getByRole("link", { name: /Work OS by Wrazy/ }).click();
+    await page.locator("header").getByRole("link", { name: /Work OS by Wrazy/ }).click();
     await page.waitForURL(`${base}/`);
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
 
@@ -250,9 +250,14 @@ try {
 
     // Every public destination stays present in the landing chrome.
     const hrefs = await page.locator("a").evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")));
-    for (const href of ["/downloads", "/tutorials", "https://app.wrazyhq.com/work-os/workspace", "https://app.wrazyhq.com/privacy", "https://app.wrazyhq.com/terms", "#top", "#inside-work-os"]) {
+    for (const href of ["/downloads", "/tutorials", "https://app.wrazyhq.com/work-os/workspace", "https://app.wrazyhq.com/privacy", "https://app.wrazyhq.com/terms", "/#top", "#inside-work-os"]) {
       assert.ok(hrefs.includes(href), `landing links to ${href}`);
     }
+    // The rooted footer link still returns to the top without reloading the landing.
+    await page.evaluate(() => { window.stayed = true; });
+    await page.locator("footer").getByRole("link", { name: "A day with Otto" }).click();
+    await page.waitForFunction(() => window.scrollY < 40);
+    assert.equal(await page.evaluate(() => window.stayed), true, "the top link does not reload the page");
     assert.deepEqual(errors, [], "no browser errors during landing interactions");
 
     await page.evaluate(async () => {
@@ -338,7 +343,7 @@ try {
     await context.close();
   }
 
-  // The existing downloads and tutorials routes keep their light treatments and playback contracts.
+  // Downloads and tutorials share the landing's paper and keep their playback contracts.
   {
     const context = await browser.newContext({ viewport: { width: 1366, height: 768 }, reducedMotion: "reduce" });
     const page = await context.newPage();
@@ -346,7 +351,7 @@ try {
       const response = await page.goto(`${base}${route}`, { waitUntil: "domcontentloaded" });
       assert.equal(response?.status(), 200, `${route} remains reachable`);
       const background = await page.locator("[data-work-os-site]").evaluate((node) => getComputedStyle(node).backgroundColor);
-      assert.match(background, /rgb\((25[0-5]|24\d), (25[0-5]|24\d), (25[0-5]|24\d)\)/, `${route} stays light, got ${background}`);
+      assert.equal(background, "rgb(243, 241, 233)", `${route} shares the landing's paper`);
     }
     await page.getByRole("region", { name: "Read this before installing" }).waitFor();
     await page.goto(`${base}/tutorials/eod-draft`);
