@@ -3404,7 +3404,9 @@
 
 .admin-member-edit {
   align-self: flex-start;
-  min-height: 24px;
+  /* A 34px target that keeps the 24px line, so rows stay the same height. */
+  min-height: 34px;
+  margin-block: -5px;
   padding: 0;
   border: 0;
   background: none;

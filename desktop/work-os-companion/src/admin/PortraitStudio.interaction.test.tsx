@@ -191,6 +191,29 @@ it("drops portraits and drafts when the workspace or account changes", async () 
   expect(faces()).toEqual(["AO", "LM"]);
 });
 
+it.each(["confirmed", "refused"])("leaves a new draft alone when a save from before a workspace switch is %s", async (outcome) => {
+  await render();
+  await until(() => find("Create portrait"));
+  await choose("person:p-2");
+  await click("Long");
+  let finish = () => {};
+  save.mockImplementationOnce((scope, request) => new Promise((resolve, reject) => {
+    finish = () => outcome === "confirmed" ? resolve(accept(scope, request)) : reject(new ApiRequestError("Failed to fetch", null, true));
+  }));
+  await click("Save portrait");
+  await render({ organizationId: "org-2", userId: "admin-1" });
+  await render();
+  await until(() => pressed("Bob") === "true");
+  await click("Crop");
+  await act(async () => finish());
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+  expect(pressed("Crop")).toBe("true");
+  expect(status()).toBe("Unsaved changes");
+  expect(host.querySelector('[role="alert"]')).toBeNull();
+  // Nor does it announce someone from the workspace that was left.
+  expect(document.body.textContent).not.toMatch(/now shows across Work OS|still in the portrait editor/);
+});
+
 it("ignores a directory that answers for another workspace", async () => {
   load.mockImplementation(async () => ({ scope: { organizationId: "org-2", userId: "admin-1" }, available: true, self: null, members: {}, people: server["org-1"] }));
   await render();

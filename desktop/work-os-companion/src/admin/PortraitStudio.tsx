@@ -185,14 +185,14 @@ export function PortraitStudio({ members, initialKey, onClose }: {
   const save = async () => {
     if (idle) return;
     const removed = edit.config === null;
-    const done = await editor.save(subject);
-    if (done) {
+    const outcome = await editor.save(subject);
+    if (outcome === "saved") {
       const receipt = removed ? `${name} now appears with their profile photo or initials.` : `${name}’s portrait now shows across Work OS.`;
       // The editor confirms beside its own buttons. A flyout would cover them,
       // so it is only for a save that lands after the administrator moved on.
       if (shown.current === member.key) setConfirmed(removed ? "Portrait removed" : "Portrait saved");
       else notifications.success(receipt, removed ? "Portrait removed" : "Portrait saved");
-    } else if (shown.current !== member.key) {
+    } else if (outcome === "failed" && shown.current !== member.key) {
       notifications.error(`${name}’s changes are still in the portrait editor.`, "Portrait not saved");
     }
   };

@@ -86,7 +86,7 @@
 
 .mp-notice { margin: 8px 0 0; padding: 11px 14px; border-radius: 12px; background: var(--tint); font-size: 13px; line-height: 1.45; }
 .mp-notice.is-problem { background: #ffd9cc; color: #4a1503; }
-.mp-notice button { min-height: 28px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
+.mp-notice button { min-height: 36px; padding: 0 4px; text-decoration: underline; text-underline-offset: 3px; }
 
 /* --- Options ------------------------------------------------------------- */
 

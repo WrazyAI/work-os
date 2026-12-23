@@ -52,8 +52,9 @@ export type PortraitEditor = {
   edit: (subject: PortraitSubject) => PortraitEdit | null;
   change: (subject: PortraitSubject, config: PortraitConfig | null) => void;
   revert: (subject: PortraitSubject) => void;
-  /** Resolves true only when the server confirmed the save. */
-  save: (subject: PortraitSubject) => Promise<boolean>;
+  /** "saved" only when the server confirmed it. "left" when the account or
+   * workspace changed meanwhile, so nothing here should mention the outcome. */
+  save: (subject: PortraitSubject) => Promise<"saved" | "failed" | "left">;
 };
 
 const NONE: PortraitRecord = { config: null, revision: 0 };
@@ -107,7 +108,10 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
   const edits = store.scopeKey === scopeKey ? store.edits : NO_EDITS;
   const latest = useRef({ scopeKey, edits, directory });
   useEffect(() => { latest.current = { scopeKey, edits, directory }; });
+  /** Counts every arrival in a workspace, including a return to the same one. */
+  const entry = useRef(0);
   useEffect(() => {
+    entry.current += 1;
     setStore((current) => current.scopeKey === scopeKey ? current : { scopeKey, edits: NO_EDITS });
   }, [scopeKey]);
   const update = useCallback((forScope: string | null, change: (edits: Edits) => Edits) => {
@@ -136,12 +140,21 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
     const id = portraitSubjectKey(subject);
     const { scopeKey: savedScope, edits: current } = latest.current;
     const edit = current[id];
-    if (!savedScope || !edit || edit.saving) return false;
+    if (!savedScope || !edit || edit.saving) return "failed";
+    const startedIn = entry.current;
     const target = { organizationId, userId };
     const directoryKey = portraitKeys.directory(target);
     const patch = (change: (directory: PortraitDirectory) => PortraitDirectory) => client.setQueryData<PortraitDirectory>(
       directoryKey, (value) => value && change(value),
     );
+    // Leaving a workspace drops its drafts, and coming back can start a new one
+    // for the same person. A draft is locked while saving, so within one entry
+    // it is still the one this save began with.
+    const settle = (next: (edits: Edits) => Edits) => {
+      const owned = entry.current === startedIn;
+      if (owned) update(savedScope, next);
+      return owned;
+    };
     update(savedScope, (all) => ({ ...all, [id]: { config: edit.config, revision: edit.revision, saving: true } }));
     try {
       const result = await transport.save(target, { subject, expectedRevision: edit.revision, config: edit.config });
@@ -150,9 +163,9 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
       // A read already in flight predates this save and must not undo it.
       await client.cancelQueries({ queryKey: directoryKey });
       patch((value) => withSavedPortrait(value, { subject, portrait, own: result.own === true }));
-      update(savedScope, (all) => without(all, id));
+      const owned = settle((all) => without(all, id));
       void client.invalidateQueries({ queryKey: directoryKey });
-      return true;
+      return owned ? "saved" : "left";
     } catch (error) {
       const theirs = conflictRecord(error);
       if (theirs) {
@@ -161,7 +174,7 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
         patch((value) => withSavedPortrait(value, { subject, portrait: theirs, own: false }));
         void client.invalidateQueries({ queryKey: directoryKey });
       }
-      update(savedScope, (all) => ({
+      const owned = settle((all) => ({
         ...all,
         [id]: {
           config: edit.config,
@@ -171,7 +184,7 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
             : { kind: "failed", message: `Your changes are not saved. ${failureReason(error)}` },
         },
       }));
-      return false;
+      return owned ? "failed" : "left";
     }
   }, [client, organizationId, transport, update, userId]);
 

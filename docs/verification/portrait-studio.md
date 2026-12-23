@@ -72,6 +72,12 @@ Fixed on the way: Tasks dropped assignee ids, so no portrait could match; the sa
 flyout covered the Save button; administration initials were unreadable in dark
 mode.
 
+CodeRabbit reviewed the branch and raised five points. Three were fixed: a slow
+save could remove a newer draft after leaving a workspace and coming back (now
+covered by two tests), and two small click targets are now 34 and 36px. Two
+needed no change: migrations 0065 and 0078 already create the keys that 0096
+refers to, and a task with no assignees still says "Unassigned".
+
 ## Not checked
 
 - An installed Windows or macOS build, and a live organization.
