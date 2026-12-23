@@ -30,7 +30,7 @@ import { Choice, LANDS, Poster as PosterSheet, Review, type Goal } from "../reve
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
 /** My Day is `behind` it, between two layers: the table, and Otto with what he throws. */
-export default function Assembly2({ j, behind, page: myDay, returning = false, onSeen, onEnd }: { j: Journey; behind: Behind; page?: (seen: boolean) => ReactNode; returning?: boolean; onSeen?: () => void; onEnd?: () => void }) {
+export default function Assembly2({ j, behind, page: myDay, returning = false, leaving: going = false, onSeen, onEnd }: { j: Journey; behind: Behind; page?: (seen: boolean) => ReactNode; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; onSeen?: () => void; onEnd?: () => void }) {
   const [root, { width: w, height: h }] = useSize<HTMLDivElement>();
   useStepFocus(j, root);
   const reduced = isReduced();
@@ -139,9 +139,12 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, o
     if (!isOpen) { setOver(false); return; }
     if (!ending) { setOver(true); const id = setTimeout(() => behind.focus(), 60); return () => clearTimeout(id); }
   }, [behind, isOpen, ending]);
+  // The page it ends on may still be loading. Pressed early, it goes when that is there.
+  const [asked, setAsked] = useState(false), waits = j.dayReady === false;
   const open = () => {
     if (j.entering || playing) return;
-    j.enter();
+    if (waits) { j.enter(); setAsked(true); return; }
+    setAsked(false); j.enter();
     if (reduced) return;
     setEnding("raise");
     const box = (query: string): Rect | null => behind.box(query);
@@ -154,6 +157,9 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, o
     const day = behind.node(); if (day) day.style.clipPath = "inset(50%)"; behind.raise("page");
     stage.finale(zones, match, mark ?? { x: w - 58, y: h - 76, w: 42, h: 42 });
   };
+  const go = useRef(open); go.current = open;
+  useEffect(() => { if (asked && !waits) go.current(); }, [asked, waits]);
+  useEffect(() => { if (j.submitError) setAsked(false); }, [j.submitError]);
   // Anything that plays by itself stops at a key or a click.
   const showing = playing || goal !== "", skipTo = useRef(finish.current); skipTo.current = up ? hurry : finish.current;
   useEffect(() => {
@@ -236,7 +242,7 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, o
   // He leaves the table for the last scene, which is played over the real page.
   const actor = <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} moment={moment} watch={!reduced} /><InHand item={inHand} /></div>;
 
-  return <div className="wl">
+  return <div className="wl" data-leaving={going || undefined}>
     <div className="a2 wl-base" ref={root} {...layer}>{!over && <>
       <div className="a2-table" aria-hidden="true">{washes.map((wash) => <i key={wash.id} className="a2-wash" data-level={wash.level} style={{ "--x": `${wash.x}px`, "--y": `${wash.y}px` } as CSSProperties} />)}
         <i className="a2-grid" /><div className="a2-light" ref={keep("light")}>{[0, 1, 2, 3, 4, 5].map((pane) => <i key={pane} />)}</div></div>
@@ -252,7 +258,7 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, o
         </div>
       </div>
       <div className="a2-lamp" aria-hidden="true" ref={keep("lamp")} />
-      <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing || returning}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
+      <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing || returning || waits}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
       {!playing && actor}
       {up && <PosterSheet canvas={sheetRef} fading={up === "fading"} onPointerDown={holdPage} />}
@@ -261,7 +267,7 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, o
       {j.step === "connect" && !returning && <Start j={j} />}
       {leaving?.node && <div className="a2-sheet is-leaving" data-part={leaving.step} inert>{leaving.node}</div>}
       {(active || (returning && ready && !playing)) && <div className="a2-sheet" key={active ?? "review"} data-part={active ?? "review"} data-left={returning ? 0 : 4 - j.done.length}>{page}</div>}
-      {ready && !returning && <Built j={j} open={open} away={ending !== ""} />}
+      {ready && !returning && <Built j={j} open={open} asked={asked} away={ending !== ""} />}
     </>}</div>
     {myDay?.(over)}
     <div className="a2 wl-top" {...layer}>{!over && <>
@@ -280,21 +286,23 @@ function Start({ j }: { j: Journey }) {
     : phase === "connected" ? { title: `All here${who ? `, ${who}` : ""}.`, body: "This computer is connected. Your parts are on the table." }
     : waiting ? { title: "Fetching your parts.", body: "Sign in and approve this computer in your browser." }
     : j.notice ? { title: "Came loose.", body: j.notice }
+    : j.known ? { title: "Welcome back.", body: "Connect this computer to your workspace to pick up where you left off." }
     : { title: "", body: "Your workday is still a drawing. Connect your workspace, and Otto will help you build it in four parts. Most of them arrive filled in." };
   return <main className="a2-start">
     <h1 data-step-heading tabIndex={-1} key={copy.title}>{copy.title || <>Some <em>assembly</em> required.</>}</h1>
     <p role={phase === "idle" ? undefined : "status"}>{copy.body}</p>
     {waiting && <SignInSteps j={j} />}
     <ConnectActions j={j} />
-    {(phase === "idle" || phase === "failed") && <AdvancedConnection />}
+    {(phase === "idle" || phase === "failed") && <AdvancedConnection j={j} />}
   </main>;
 }
 
-function Built({ j, open, away }: { j: Journey; open: () => void; away: boolean }) {
+function Built({ j, open, asked, away }: { j: Journey; open: () => void; asked: boolean; away: boolean }) {
   return <main className="a2-built" inert={away} data-away={away || undefined}>
     <h1 data-step-heading tabIndex={-1}>That’s your day, built.</h1>
     <div role="status"><b>{j.attendance.title}</b><p>{j.attendance.body}</p></div>
-    <button type="button" className="b-main" disabled={j.entering} onClick={open}>{j.entering && <i className="f-busy" aria-hidden="true" />}{j.entering ? "Opening your workspace" : "Open My Day"}</button>
+    {j.submitError && <p role="alert">{j.submitError}</p>}
+    <button type="button" className="b-main" disabled={j.entering || asked} onClick={open}>{(j.entering || asked) && <i className="f-busy" aria-hidden="true" />}{j.entering || asked ? "Opening your workspace" : "Open My Day"}</button>
   </main>;
 }
 export type { SetupStep };

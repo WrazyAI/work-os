@@ -1,0 +1,12 @@
+{
+  "id": "first-run-assembly",
+  "type": "feature",
+  "summary": "Signing in and setting up Work OS is one scene: Otto and the person build My Day from four parts, and it becomes the real page. Described roles get live suggestions.",
+  "verification": "Companion suite, type-check and related server tests; 29 sign-in, saving, submission, role and fallback routes driven in the real app over a faked server, in light, dark, narrow and reduced motion.",
+  "macosSpecific": false,
+  "notes": [
+    "Setting up Work OS is new: you and Otto put your name, work, week and privacy choices in place, and they become My Day.",
+    "If your role isn’t listed, describe it and get suggestions for what you focus on and produce.",
+    "Setup picks up where you left it, and tells you plainly what happened when signing in doesn’t finish."
+  ]
+}

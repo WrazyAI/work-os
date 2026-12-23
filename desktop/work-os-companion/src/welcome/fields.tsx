@@ -147,10 +147,10 @@ export function Slip({ label, trigger, children, className = "", wide = false, .
 }
 
 /** Says it copied only once it has. */
-function CopyButton({ text, label, done }: { text: string; label: string; done: string }) {
+function CopyButton({ text, label, done }: { text: string | (() => Promise<string>); label: string; done: string }) {
   const [state, setState] = useState<"" | "copied" | "failed">("");
   const copy = async () => {
-    try { await navigator.clipboard.writeText(text); setState("copied"); } catch { setState("failed"); }
+    try { await navigator.clipboard.writeText(typeof text === "string" ? text : await text()); setState("copied"); } catch { setState("failed"); }
   };
   return <><button type="button" className="b-quiet" onClick={() => void copy()}>{state === "copied" ? <Check size={15} /> : <Copy size={15} />}{state === "copied" ? done : label}</button>
     {state === "failed" && <span role="alert">That didn’t copy. Try again.</span>}</>;
@@ -180,9 +180,9 @@ export function SignInSteps({ j }: { j: Journey }) {
  *  same recovery. */
 export function ConnectActions({ j }: { j: Journey }) {
   const { phase, failure, slow } = j.auth;
-  const copy = <CopyButton text="https://app.wrazyhq.com/work-os/desktop/connect?challenge=sample&state=sample" label="Copy sign-in link" done="Link copied" />;
+  const copy = <CopyButton text={j.signInLink} label="Copy sign-in link" done="Link copied" />;
   if (phase === "waiting") return <div className="f-actions">
-    <button type="button" className="b-main" onClick={() => window.dispatchEvent(new Event("studio:reopen-browser"))}>Reopen browser</button>
+    <button type="button" className="b-main" onClick={j.reopen}>Reopen browser</button>
     <button type="button" className="b-quiet" onClick={j.stopWaiting}>Stop connecting</button>
     {slow && <div className="f-slow" role="status"><p><b>Still waiting.</b> Check that the Work OS tab is open and that you chose Authorize device.</p>{copy}</div>}
   </div>;
@@ -191,19 +191,26 @@ export function ConnectActions({ j }: { j: Journey }) {
   return <div className="f-actions">
     <button type="button" className="b-main" disabled={busy} onClick={j.connect}>{busy && <i className="f-busy" aria-hidden="true" />}{phase === "opening" ? "Opening your browser" : phase === "finishing" ? "Finishing up" : phase === "failed" ? FAILURE_COPY[failure!].action : j.notice ? "Reconnect" : "Connect workspace"}</button>
     {phase === "failed" && failure === "browser" && copy}
+    {phase === "finishing" && slow && <div className="f-slow" role="status"><p><b>You’re signed in.</b> Your workspace is taking longer than usual to answer.</p><button type="button" className="b-quiet" onClick={j.connect}>Try again</button></div>}
   </div>;
 }
 
-export function AdvancedConnection() {
+export function AdvancedConnection({ j }: { j: Pick<Journey, "server"> }) {
   const id = useId();
-  const [value, setValue] = useState("https://app.wrazyhq.com");
-  const [state, setState] = useState<"" | "saved" | "bad">("");
+  const [value, setValue] = useState(j.server.address);
+  const [state, setState] = useState<{ bad: boolean; text: string } | null>(null);
+  // It is read from this computer, so it can arrive after the page.
+  useEffect(() => setValue(j.server.address), [j.server.address]);
+  const save = async () => {
+    try { if (new URL(value).protocol !== "https:") throw new Error(); } catch { return setState({ bad: true, text: "Use a full address that starts with https://" }); }
+    try { setState({ bad: false, text: await j.server.save(value.trim()) }); } catch { setState({ bad: true, text: "That address couldn’t be saved. Try again." }); }
+  };
   return <details className="f-advanced">
     <summary>Advanced settings <ChevronDown size={14} aria-hidden="true" /></summary>
-    <form onSubmit={(event) => { event.preventDefault(); let ok = false; try { ok = new URL(value).protocol === "https:"; } catch { /* reported below */ } setState(ok ? "saved" : "bad"); }}>
+    <form onSubmit={(event) => { event.preventDefault(); void save(); }}>
       <label htmlFor={id}>Workspace server URL</label>
-      <div><input id={id} value={value} aria-invalid={state === "bad" || undefined} aria-describedby={`${id}-help`} onChange={(event) => { setValue(event.target.value); setState(""); }} /><button type="submit" className="b-quiet">Save</button></div>
-      <small id={`${id}-help`} role={state ? "status" : undefined}>{state === "bad" ? "Use a full address that starts with https://" : state === "saved" ? "That address works. This prototype doesn’t connect to it." : "Leave this alone unless your administrator gave you an address."}</small>
+      <div><input id={id} value={value} aria-invalid={state?.bad || undefined} aria-describedby={`${id}-help`} onChange={(event) => { setValue(event.target.value); setState(null); }} /><button type="submit" className="b-quiet">Save</button></div>
+      <small id={`${id}-help`} role={state ? "status" : undefined}>{state?.text ?? "Leave this alone unless your administrator gave you an address."}</small>
     </form>
   </details>;
 }

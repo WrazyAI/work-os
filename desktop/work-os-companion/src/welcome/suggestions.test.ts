@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { validateArchetypeSelection } from "@wrazy/work-os-shared/onboarding";
 import { issuesFor, PERSONAS, type Form } from "../onboarding-studio/journey";
-import { addSpecialty, detailsKey, draft, draftFromAnswers, drafting, offer, picksOf, promptFor, readDetails, readRequest, readSpecialties } from "./suggestions";
+import { addSpecialty, detailsKey, draft, draftFromAnswers, drafting, offer, picksOf, promptFor, readDetails, readRequest, readSpecialties, recalled } from "./suggestions";
 
 const base: Form = { ...PERSONAS.new.form, archetypeId: "custom", customRole: "Event production", specialtyIds: [], items: [], removed: [] };
 const week = { responsibility: ["Run the door", "Book crew"], deliverable: ["Run sheets"], evidence: ["Shared calendars"] };
@@ -64,8 +64,10 @@ describe("role suggestions", () => {
     expect(issuesFor("work", base).map((issue) => issue.field)).toEqual(["items"]);
   });
 
-  it("needs the server to accept specialties outside the catalogue before launch", () => {
-    // Remove this when production learns to store them.
-    expect(() => validateArchetypeSelection("custom", ["custom:staging"])).toThrow();
+  it("picks specialties the server keeps, and reads them back", () => {
+    const form = addSpecialty(offer(base, base.customRole, ["Rigging"]), "Stage plots");
+    const saved = { ...form, specialtyIds: ["custom:Rigging", "custom:Stage plots"], offered: [], offeredFor: "", draftedFor: "" };
+    expect(validateArchetypeSelection("custom", saved.specialtyIds).specialtyIds).toEqual(saved.specialtyIds);
+    expect(picksOf(recalled(saved))).toEqual(["Rigging", "Stage plots"]);
   });
 });

@@ -1,8 +1,8 @@
 # First run and setup
 
-**Use when:** Changing the connect screen, welcome stage, setup steps, or completion handoff.
+**Use when:** Changing sign-in, the setup scene, its steps, its ending, or the plain screens behind it.
 
-**Owns:** First-run composition, spoken copy, journey rail, controls, and motion.
+**Owns:** First-run composition, copy, saving, custom-role suggestions, the hand-off to My Day, and motion.
 
 **Requires:** [Shared foundations](../foundations.md) (read each once per task).
 
@@ -11,8 +11,67 @@
 - Changing workspace choice or device connection: [Workspace identity and device connection](workspace-identity.md).
 - Changing profile or arrangement setup: [Profile, connected accounts, and work arrangements](profile-and-schedule.md).
 - Changing first-login theme sequencing: [Appearance and first-login theme choice](appearance.md).
+- Changing what plays over the page at start-up: [Start-up](startup.md).
 
-**Implementation starting points:** [Onboarding.tsx](../../../desktop/work-os-companion/src/Onboarding.tsx), [OnboardingStage.tsx](../../../desktop/work-os-companion/src/OnboardingStage.tsx), [OnboardingSetupModal.tsx](../../../src/modules/work-os/employee/OnboardingSetupModal.tsx).
+**Implementation starting points:** [FirstRun.tsx](../../../desktop/work-os-companion/src/welcome/FirstRun.tsx), [useFirstRunGate.ts](../../../desktop/work-os-companion/src/welcome/useFirstRunGate.ts), [useFirstRun.ts](../../../desktop/work-os-companion/src/welcome/useFirstRun.ts), [firstRunDraft.ts](../../../desktop/work-os-companion/src/welcome/firstRunDraft.ts), [Assembly2.tsx](../../../desktop/work-os-companion/src/welcome/assembly2/Assembly2.tsx), [Onboarding.tsx](../../../desktop/work-os-companion/src/Onboarding.tsx) (plain screens), [OnboardingSetupModal.tsx](../../../src/modules/work-os/employee/OnboardingSetupModal.tsx).
+
+## The scene
+
+Signing in and setting up are one scene. My Day is a blueprint on a table, and
+the person and Otto put four parts into it: name tag, work, week and privacy.
+The finished board then becomes the real My Day.
+
+- **One scene, one gate.** `useFirstRunGate` puts it up wherever someone has to
+  sign in or set up, and keeps it up through the loading in between, so the
+  start-up cards don't return halfway. It covers the page and never the title
+  bar, which offers only Diagnostics and Quit until setup ends. Nothing else opens by itself
+  while it is up.
+- **Before connecting.** "Some assembly required." to someone new, "Welcome
+  back." on a computer that has opened a workspace before, and "Came loose."
+  with the reason when a session ended. Waiting, slow, stopped and each kind of
+  failure say what happened and what to do next. A sign-in link can be copied
+  when the browser doesn't open.
+- **Someone already set up** only signs in. The scene fades to their page.
+- **Four pages.** Each asks only what is missing or theirs to choose, can be
+  taken in any order, and has an ordinary control for everything that can be
+  dragged. Workspace facts are shown, not asked. Hours are always "a proposal"
+  an administrator reviews. Breaks appear only where Worktivity isn't the record.
+- **Agreement.** Policy wording comes from the server unchanged. The box is never
+  ticked for anyone, and an agreement is sent only with the finished setup.
+- **The ending.** "Open My Day" waits for the real page before it plays. Any key
+  or click ends it, and focus lands on the page. An administrator whose app opens
+  on Administration goes there without it.
+
+## Saving
+
+- Nothing is written until an answer changes or a page is finished. Drafts are
+  sent 700ms after the last change, one at a time. Half an answer (hours without
+  an end, a role without a name) is left out so the rest is still kept.
+- The draft remembers the first unfinished page. Coming back opens it.
+- Offline, failed and changed elsewhere are different states with different
+  words. "Load latest" is the only thing that replaces what someone typed.
+- A finished setup whose reply was lost is looked up before it is called failed.
+
+## A role described by hand
+
+"Something else" asks `POST /api/work-os/me/onboarding/suggest` for six
+specialties, then for daily details from the ones picked. Only the description
+and the picks are sent. What someone picked, typed or removed survives a new
+suggestion. If nothing comes, their own words become the list, so no page waits
+on the service. A server that doesn't offer this (`catalog.customSpecialties`)
+gets the description alone.
+
+## Motion
+
+The board, parts and Otto are moved by `stage.ts`. Answers never wait for them.
+Reduced motion places everything at once and fades to My Day.
+
+## The plain screens
+
+`ConnectScreen` and `Onboarding` do the same work with the same draft. They are
+used when the scene can't load, stops working, or the window has no Work OS title
+bar. Setup must never depend on an animation, so keep them complete. The rest of
+this guide describes them.
 
 The employee has not met the product yet, so first run is the one surface where
 the companion carries the experience instead of annotating it. Otto is on stage
@@ -84,7 +143,7 @@ product language: personality on the stage, discipline in the panel.
 
 ## Step motion
 
-First run adds exactly one entrance per step and nothing else: the step
+The plain screens add exactly one entrance per step and nothing else: the step
 statement and the spoken bubble each arrive over at most 260ms with a 6px
 translation, and the spoken line resolves word by word at 26ms per word, capped
 at 48 words, then stops. The reveal is CSS with no timer, so it cannot outlive

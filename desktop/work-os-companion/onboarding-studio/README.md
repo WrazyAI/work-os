@@ -44,18 +44,12 @@ Required and optional fields, line-of-work suggestions
 version, the five-minute single-use approval, administrator review of hours,
 and which facts come from the workspace.
 
-## What a production version needs
+## In the app
 
-| Prototype | Existing piece | Gap |
-|---|---|---|
-| Connect | `ConnectScreen.tsx`, `auth.ts` | Copying the sign-in link is new |
-| Stop connecting | `discardPendingAuthentication` | Refusing in the browser is not reported to the app |
-| You | `Onboarding.tsx` | The onboarding response has no workspace name |
-| Work | `onboarding.ts` | Reordering listed work is left out of first run |
-| Work, own role | `validateArchetypeSelection` | It rejects specialties outside the catalogue, and suggestions need an authenticated, rate-limited route |
-| Week | `WorkArrangementFields.tsx` | None |
-| Privacy | `Onboarding.tsx` | None. Keep the wording verbatim |
-| Done | Paper Trail My Day | Assembly's model must follow My Day's layout |
+Assembly 2.0 is the app's first run (`docs/design/areas/onboarding.md`). The
+other three directions stay here for reference. `src/welcome/useFirstRun.ts`
+answers the same `Journey` with real sign-in, saving and submission, and
+`journey.ts` simulates it. A change to a scene changes both.
 
 ## Assembly 2.0
 
@@ -65,8 +59,8 @@ saves nothing outside this browser.
 
 - Every hand interaction (parts, hours, picking Otto up, the Lift tab) has an
   ordinary control that does the same thing. Any key or click skips the ending.
-- The ending opens the companion's fixture My Day in a same-origin frame. A
-  production version would render the real page instead.
+- The ending opens the companion's fixture My Day in a same-origin frame. The
+  app plays it over the real page.
 - `geometry.ts` holds My Day's measured positions and the folded sidebar's rows,
   for windows from 900 to 1920 wide and both sidebar densities. Measure them
   again when that layout changes, or the parts will land beside their regions.
@@ -97,8 +91,8 @@ saves nothing outside this browser.
 
 ## What the app shares
 
-Both reveals run in the app (`docs/design/areas/startup.md`, "Redesign
-welcomes"). Their scenes live in `src/welcome/` and are used by both. Here a
+Assembly 2.0 and both reveals run in the app (`docs/design/areas/onboarding.md`
+and `startup.md`, "Redesign welcomes"). Their scenes live in `src/welcome/` and are used by both. Here a
 sample page stands behind them in a frame and `journey.ts` simulates every
 answer; nothing in the studio signs in, saves or completes anything. The app
 never imports from `src/onboarding-studio/`.
@@ -143,7 +137,3 @@ later switches to My Day and starts the app there gets that reveal then.
   cut-outs in `moves.ts` are positions on the 1280 picture.
 - If Overview is slow, the scene plays anyway and the button waits for it.
 - Here it plays on every load. What's new in the Work OS menu plays it again.
-
-A production version also needs: a record of which views a person has been
-welcomed to; the start-up rule from https://github.com/WrazyAI/work-os/pull/394;
-and the real Overview in place of the frame.
