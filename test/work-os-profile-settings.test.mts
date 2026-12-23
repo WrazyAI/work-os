@@ -5,6 +5,7 @@ import { providerAccountsFor } from "../src/lib/work-os-onboarding";
 import {
   profileAvatarObjectPath,
   profileAvatarUrl,
+  profileAvatarVersion,
   validateAvatarUpload,
   validateProfileDisplayName,
 } from "../src/lib/work-os-profile";
@@ -19,7 +20,14 @@ test("profile values have bounded, user-owned storage contracts", () => {
   assert.equal(validateProfileDisplayName("  Ada Lovelace  "), "Ada Lovelace");
   assert.throws(() => validateProfileDisplayName("   "), /display name is required/);
   assert.throws(() => validateProfileDisplayName("a".repeat(121)), /120 characters/);
-  assert.equal(profileAvatarObjectPath("user-123"), "user-123/avatar.webp");
+  const upload = "0b61bd46-ecb2-45ec-aa3c-6b6d72a1db8b";
+  assert.equal(profileAvatarObjectPath("user-123", upload), `user-123/avatar-${upload}.webp`);
+  // Photos from before each upload had its own file, and nothing else, share one.
+  for (const version of ["1798066225678", "../other", ""]) assert.equal(profileAvatarObjectPath("user-123", version), "user-123/avatar.webp");
+  assert.throws(() => profileAvatarObjectPath("../user", upload), /invalid profile avatar owner/);
+  assert.equal(profileAvatarVersion(profileAvatarUrl(upload)), upload);
+  assert.equal(profileAvatarVersion("https://example.test/me.png?v=1"), null);
+  assert.equal(profileAvatarVersion(null), null);
   assert.equal(profileAvatarUrl("2026-09-20T12:00:00.000Z"), "/api/work-os/me/profile/avatar?v=2026-09-20T12%3A00%3A00.000Z");
   assert.doesNotThrow(() => validateAvatarUpload("image/webp", 5 * 1024 * 1024));
   assert.throws(() => validateAvatarUpload("image/svg+xml", 12), /JPEG, PNG, or WebP/);
@@ -42,12 +50,11 @@ test("profile routes require Work OS access and expose only authenticated media"
   assert.match(profileRoute, /export async function GET/);
   assert.match(profileRoute, /export async function PATCH/);
   assert.match(profileRoute, /updateWorkOsProfile/);
-  assert.match(profileService, /saveEmployeeAccountSettings/);
-  assert.match(profileService, /restoreAvatar/);
+  assert.match(profileService, /prepareEmployeeAccountSettings/);
+  assert.match(profileService, /withTransaction/);
   assert.match(avatarRoute, /requireWorkOsAccess/);
-  assert.match(avatarRoute, /getStorageBackend/);
-  assert.match(avatarRoute, /profileAvatarObjectPath/);
-  assert.match(onboarding, /export async function saveEmployeeAccountSettings/);
+  assert.match(avatarRoute, /readProfileAvatar/);
+  assert.match(onboarding, /export async function prepareEmployeeAccountSettings/);
   assert.match(onboarding, /draft_revision/);
   assert.match(onboarding, /work_employee_onboarding/);
   assert.match(onboarding, /mutationKey[\s\S]*currentRevision/);

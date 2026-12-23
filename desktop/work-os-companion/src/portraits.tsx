@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
-  normalizePersonPhotos, normalizePortraitDirectory, normalizePortraitRecord, portraitSubjectKey, samePortrait, withOwnPicture, withSavedPortrait,
+  normalizePersonPhotos, normalizePortraitDirectory, normalizePortraitRecord, photoRetryDelay, portraitSubjectKey, samePortrait, withOwnPicture, withSavedPortrait,
   type PersonPhotos, type PictureChoice, type PortraitConfig, type PortraitDirectory, type PortraitRecord, type PortraitSaveRequest,
   type PortraitSaveResponse, type PortraitSubject,
 } from "@wrazy/work-os-shared/portrait";
@@ -123,12 +123,14 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
   const directory = scopeKey !== null && query.data ? query.data : null;
 
   // The photos people show, in one read. The versions are part of the key, so
-  // a new upload is fetched once and an unchanged one never again.
+  // a new upload is fetched once and an unchanged one never again. One that did
+  // not load is asked for again.
   const versions = JSON.stringify(Object.entries(directory?.photos ?? {}).sort(([left], [right]) => left < right ? -1 : 1));
   const photos = useQuery<PersonPhotos>({
     queryKey: portraitKeys.photos({ organizationId, userId }, versions),
     enabled: versions !== "[]",
     staleTime: Infinity,
+    refetchInterval: ({ state }) => photoRetryDelay(directory?.photos ?? {}, state.data, state.dataUpdateCount + state.errorUpdateCount),
     // Everyone else's photo stays up while one person's new photo loads.
     placeholderData: (previous, last) => last?.queryKey[2] === organizationId && last.queryKey[3] === userId ? previous : undefined,
     queryFn: async () => normalizePersonPhotos(await transport.photos({ organizationId, userId })),
