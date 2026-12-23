@@ -1,3 +1,4 @@
+import { PortraitStudio } from "./PortraitStudio";
 import { TaskPreview } from "./TaskPreview";
 import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
 import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
@@ -94,7 +95,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     scenario: ["loading", "stale", "error"].includes(current.scenario ?? "") ? null : current.scenario,
     at: new Date(),
   }));
-  const dark = (directory || queue || reading || ledger || pulse) && params.get("theme") === "dark";
+  const dark = (params.has("portraits") || directory || queue || reading || ledger || pulse) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -442,7 +443,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
         onSignOut={() => undefined}
-        personalSettings={(
+        personalSettings={params.has("portraits") ? <PortraitStudio /> : (
           <AdminOttoSettings
             key={`preview-follows:${followScope.userId}`}
             scope={followScope}
