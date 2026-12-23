@@ -39,8 +39,8 @@
   right: 24px;
   bottom: 24px;
   width: min(480px, calc(100vw - 48px));
-  height: min(680px, calc(100dvh - 48px));
-  max-height: calc(100dvh - 48px);
+  height: min(680px, calc(100dvh - var(--app-frame-top, 0px) - 48px));
+  max-height: calc(100dvh - var(--app-frame-top, 0px) - 48px);
 }
 
 /* The dashboard entry point stays out of document flow. The page owns its

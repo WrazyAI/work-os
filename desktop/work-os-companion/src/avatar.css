@@ -991,7 +991,6 @@ body.avatar-window {
 .avatar-pet .avatar-pet-art {
   width: 100%;
   height: 100%;
-  filter: drop-shadow(0 8px 12px rgba(13, 18, 12, .18));
 }
 .avatar-pet .signal-spirit {
   --spirit-signal: #8fd648;

@@ -75,7 +75,8 @@ active day, so the page does not change its shape when the shift starts:
    overdue, and completed — each opening the view it measures. A zero is a quiet
    fact, not a control. The focus line is the surface's last row: today's focus,
    its provenance, and the next check-in, under the shared pan contract ([task rows and readable overflow](../patterns/task-rows.md#clipped-text)).
-   Otto is a restrained mark in the surface, never the reason it is tall.
+   Otto stands at 64×72 beside the shift state, just large enough to read his
+   pose, and leaves at narrow widths. He is never a hero illustration.
 2. Margin instruments. This week's completed-task chart and plan reliability,
    set as labels on hairlines rather than cards. On wide windows they sit beside
    the queue; at narrow widths they move below it. They read the same seven-day

@@ -1,11 +1,12 @@
-import { useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
+import { useEffect, useEffectEvent, useLayoutEffect, useRef, useState, useSyncExternalStore, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import { MASCOT } from "./mascot";
 import { deriveMascotVisualState, type MascotAgentActivity, type MascotWorkdayState } from "./mascotState";
 import { useMascotRuntimeSnapshot } from "./mascotRuntimeStore";
 import { cx } from "./chat/cx";
 import { useAttentionSequence } from "./attentionSequence";
 import { createMascotAttireController } from "./mascotAttire";
-import type { MascotAttireTransition, MascotMode } from "./mascotTypes";
+import { mascotGaze } from "./mascotGaze";
+import type { MascotAttireTransition, MascotMode, MascotMoment } from "./mascotTypes";
 import "./mascot-runtime.css";
 
 export interface MascotPetProps {
@@ -23,6 +24,10 @@ export interface MascotPetProps {
   mode?: MascotMode;
   /** Only the still-mounted collapsed orb (and explicit lab replay) opts in. */
   animateAttire?: boolean;
+  /** Quiet life at rest: breathing, a glance, and a gaze that follows the
+   * pointer across this window. Only the floating companion opts in. */
+  ambient?: boolean;
+  moment?: MascotMoment | null;
 }
 
 const motionQuery = "(prefers-reduced-motion: reduce)";
@@ -34,12 +39,24 @@ const subscribeMotion = (onChange: () => void) => {
   query.addEventListener("change", onChange);
   return () => query.removeEventListener("change", onChange);
 };
+const documentHidden = () => document.hidden;
+const subscribeHidden = (onChange: () => void) => {
+  document.addEventListener("visibilitychange", onChange);
+  return () => document.removeEventListener("visibilitychange", onChange);
+};
+
+function applyGaze(node: HTMLElement, point: { x: number; y: number } | null) {
+  const gaze = point ? mascotGaze(point, node.getBoundingClientRect()) : { x: 0, y: 0, lean: 0 };
+  node.style.setProperty("--mascot-look-x", `${gaze.x}px`);
+  node.style.setProperty("--mascot-look-y", `${gaze.y}px`);
+  node.style.setProperty("--mascot-lean", `${gaze.lean}deg`);
+}
 
 /** All live full-size surfaces consume one resolved presentation per window.
  * The isolated path also keeps server rendering and fixture tests deterministic. */
 export function MascotPet({ agent = "idle", workday = "active", className, artClassName, style,
   isolated = false, reducedMotion = false, replayKey = 0, speaking = false,
-  mode = "employee", animateAttire = false }: MascotPetProps) {
+  mode = "employee", animateAttire = false, ambient = false, moment = null }: MascotPetProps) {
   const snapshot = useMascotRuntimeSnapshot();
   const runtime = isolated ? null : snapshot;
   const visual = runtime ?? deriveMascotVisualState({ agent, workday });
@@ -60,26 +77,43 @@ export function MascotPet({ agent = "idle", workday = "active", className, artCl
   const attireTransition = animateAttire && !reduced && attire?.mode === mode && attire.replay === replay ? attire.transition : null;
   const attention = useAttentionSequence(visual.pose === "alert", reduced, replayKey);
   const Pet = MASCOT.Pet;
+  const figure = useRef<HTMLSpanElement>(null);
+  const alive = ambient && !reduced;
+  const hidden = useSyncExternalStore(subscribeHidden, documentHidden, serverReducedMotion);
+  useEffect(() => {
+    if (!alive) return;
+    const node = figure.current;
+    if (!node) return;
+    let frame = 0;
+    const follow = (event: PointerEvent) => {
+      const point = { x: event.clientX, y: event.clientY };
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => applyGaze(node, point));
+    };
+    const rest = () => { cancelAnimationFrame(frame); applyGaze(node, null); };
+    window.addEventListener("pointermove", follow, { passive: true });
+    document.documentElement.addEventListener("pointerleave", rest);
+    return () => {
+      window.removeEventListener("pointermove", follow);
+      document.documentElement.removeEventListener("pointerleave", rest);
+      rest();
+    };
+  }, [alive]);
   const updateGaze = (event: ReactPointerEvent<HTMLSpanElement>) => {
-    if (reduced) return;
-    const rect = event.currentTarget.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
-    const y = ((event.clientY - rect.top) / Math.max(rect.height, 1)) * 2 - 1;
-    event.currentTarget.style.setProperty("--mascot-look-x", `${Math.max(-1, Math.min(1, x)) * 2}px`);
-    event.currentTarget.style.setProperty("--mascot-look-y", `${Math.max(-1, Math.min(1, y)) * 1.4}px`);
+    if (!reduced && !ambient) applyGaze(event.currentTarget, { x: event.clientX, y: event.clientY });
   };
   const resetGaze = (event: ReactPointerEvent<HTMLSpanElement>) => {
-    event.currentTarget.style.setProperty("--mascot-look-x", "0px");
-    event.currentTarget.style.setProperty("--mascot-look-y", "0px");
+    if (!ambient) applyGaze(event.currentTarget, null);
   };
-  return <span className={cx("mascot-pet", className)} data-motion="renderer"
+  return <span ref={figure} className={cx("mascot-pet", className)} data-motion="renderer"
     data-activity={visual.activity} data-workday={visual.workday}
     data-source={runtime?.source ?? "isolated"} data-reduced-motion={reduced ? "true" : "false"}
+    data-ambient={alive ? "true" : undefined} data-hidden={alive && hidden ? "true" : undefined}
     data-attention-playing={attention.playing ? "true" : undefined}
     data-attention-cycle={attention.playing ? attention.cycle : undefined}
     data-attention={visual.attention ? "true" : "false"} data-transient={visual.transient ? "true" : "false"}
     aria-hidden="true" onPointerMove={updateGaze} onPointerLeave={resetGaze}>
-    <Pet key={replay} pose={visual.pose} tone={visual.tone} crop="full" speaking={speaking} mode={mode} attireTransition={attireTransition}
+    <Pet key={replay} pose={visual.pose} tone={visual.tone} crop="full" speaking={speaking} moment={moment} mode={mode} attireTransition={attireTransition}
       className={cx("mascot-pet-art", artClassName)} style={style}
       ariaLabel={`${MASCOT.name}, ${MASCOT.role}, ${visual.label}`} />
   </span>;
