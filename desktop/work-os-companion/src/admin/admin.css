@@ -2534,8 +2534,7 @@
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
-  background: rgba(18, 20, 16, 0.68);
-  backdrop-filter: blur(8px);
+  background: var(--scrim);
 }
 
 .admin-shot-dialog {

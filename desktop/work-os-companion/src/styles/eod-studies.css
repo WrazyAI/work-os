@@ -94,7 +94,7 @@
 .eh-question .eh-orbit {height:100%;width:44%;right:3%}
 .eh-main footer {border-top:1px solid var(--rule);padding:20px 0;justify-content:space-between}
 .eh-dialog {color:var(--type);width:min(555px,95vw);max-height:88dvh;padding:0;border:0;position:fixed;margin:auto;box-shadow:0 16px 70px #0003}
-.eh-dialog::backdrop {background:#17191668;backdrop-filter:blur(4px)}
+.eh-dialog::backdrop {background:var(--scrim)}
 .eh-dialog article {padding:26px}
 .eh-dialog header {margin-bottom:16px}
 .eh-dialog h2 {font-size:27px}

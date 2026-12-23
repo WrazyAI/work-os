@@ -37,7 +37,7 @@ summary {
 }.masthead {
   position: relative;
   z-index: 2;
-}.provider { backdrop-filter: blur(12px); }.hero-card,
+}.hero-card,
 .pulse-card,
 .capture-card,
 .focus-card,
@@ -488,8 +488,6 @@ summary {
   grid-template-rows: auto minmax(0, 1fr);
 }.task-modal-backdrop.profile-backdrop {
   z-index: 1300;
-  background: rgba(18, 20, 16, 0.62);
-  backdrop-filter: blur(12px);
 }.task-modal.profile-modal > header {
   align-items: flex-start;
   padding: 20px 24px 17px;
@@ -1131,8 +1129,7 @@ summary {
   color: var(--ink);
   box-shadow: 0 30px 90px rgba(18, 20, 16, 0.4);
 }.profile-leave-dialog::backdrop {
-  background: rgba(18, 20, 16, 0.62);
-  backdrop-filter: blur(10px);
+  background: var(--scrim);
 }.profile-leave-panel {
   display: grid;
   gap: 10px;
@@ -1650,8 +1647,7 @@ summary {
   position: fixed;
   inset: var(--app-frame-top, 0px) 0 0;
   z-index: 1100;
-  background: rgba(18, 20, 16, 0.68);
-  backdrop-filter: blur(9px);
+  background: var(--scrim);
   display: grid;
   grid-template-rows: minmax(0, 1fr);
   place-items: center;
