@@ -520,6 +520,12 @@ export default function App() {
     session, apiBase, notifications, showError, fixture: UPDATE_FIXTURE,
     onDeferredInstall: (version) => requestInstallRef.current(version),
   });
+  // The changelog holds every release ever logged, so read it when the sheet
+  // opens, not on each render of the app behind it.
+  const whatsNewNotes = useMemo(() => whatsNew ? {
+    bullets: changelogBulletsFor(CHANGELOG_RAW, whatsNew.version),
+    history: changelogHistory(CHANGELOG_RAW, whatsNew.version),
+  } : null, [whatsNew]);
   const [updateNoticeReopened, setUpdateNoticeReopened] = useState(0);
   const [vaultGate, setVaultGate] = useState<VaultGateState>({ status: "pending" });
   const vaultAttemptRef = useRef<VaultAttempt | null>(null);
@@ -5912,7 +5918,7 @@ export default function App() {
       onUse={() => void useThemePrompt()}
       onDismiss={dismissThemePrompt}
     />}
-    {whatsNew && <WhatsNewModal displayVersion={displayUpdateVersion(whatsNew.version)} bullets={changelogBulletsFor(CHANGELOG_RAW, whatsNew.version)} history={changelogHistory(CHANGELOG_RAW, whatsNew.version)} onClose={() => setWhatsNew(null)} />}
+    {whatsNew && whatsNewNotes && <WhatsNewModal displayVersion={displayUpdateVersion(whatsNew.version)} bullets={whatsNewNotes.bullets} history={whatsNewNotes.history} onClose={() => setWhatsNew(null)} />}
     {debugPageGuide && <PageGuide view={debugPageGuide} autoOpen={pageGuideAutoOpen} developerPreview onClose={() => setDebugPageGuide(null)} onDisableAutoOpen={() => undefined} />}
     {!debugPageGuide && openPageGuide && <PageGuide view={openPageGuide} autoOpen={pageGuideAutoOpen} onClose={closeGuide} onDisableAutoOpen={disableAutoOpen} onStartTour={offerWorkspaceTour ? () => { const scope = isAdminGuideView(openPageGuide) ? "admin" : "employee"; closeGuide(); setTourScope(scope); } : undefined} />}
     {/* The tour walks the pages of the branch that offered it: the employee

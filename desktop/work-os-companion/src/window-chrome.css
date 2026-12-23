@@ -46,11 +46,6 @@ html.window-chrome-active body {
   min-height: calc(100vh - var(--app-frame-top));
 }
 
-.window-chrome-content .loading {
-  height: calc(100vh - var(--app-frame-top));
-  min-height: calc(100vh - var(--app-frame-top));
-}
-
 .window-chrome-content .guided-onboarding {
   height: calc(100vh - var(--app-frame-top));
 }

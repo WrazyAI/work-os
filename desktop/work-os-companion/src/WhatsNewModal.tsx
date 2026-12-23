@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { memo, useCallback, useEffect, useRef, useState } from "react";
 import { ArrowLeft, Clock, X } from "lucide-react";
 import { displayUpdateVersion } from "./updater";
 import { useModalScrollLock } from "./modalScrollLock";
@@ -6,10 +6,11 @@ import { formatReleaseDate, type ChangelogHistoryEntry } from "./whatsNew";
 
 const HISTORY_PAGE_SIZE = 20;
 
-/** Read-only changelog history: every logged release, newest first, with the
- * running version tagged and the date it shipped. Twenty releases render per
- * page; Show more appends the next page until the end of the list. */
-export function ChangelogHistory({ entries, visibleCount, onShowMore }: {
+/** Read-only changelog history: every logged release, newest first. The version
+ * and its date stand in their own column and stay in view while that release's
+ * notes scroll past. Twenty releases render per page; Show more appends the next
+ * page. Memoized: the app behind the sheet re-renders on its own clock. */
+export const ChangelogHistory = memo(function ChangelogHistory({ entries, visibleCount, onShowMore }: {
   entries: ChangelogHistoryEntry[];
   visibleCount: number;
   onShowMore: () => void;
@@ -21,7 +22,7 @@ export function ChangelogHistory({ entries, visibleCount, onShowMore }: {
       {visible.map((entry) => (
         <section className="whats-new-release" key={entry.version}>
           <header>
-            <h3>Version {displayUpdateVersion(entry.version)}</h3>
+            <h3><span className="sr-only">Version </span>{displayUpdateVersion(entry.version)}</h3>
             {entry.date ? <time className="whats-new-date" dateTime={entry.date}>{formatReleaseDate(entry.date)}</time> : null}
             {entry.installed && <span className="whats-new-installed">This version</span>}
           </header>
@@ -35,14 +36,14 @@ export function ChangelogHistory({ entries, visibleCount, onShowMore }: {
       )}
     </div>
   );
-}
+});
 
 /** A note's opening sentence, or the clause before its colon, says what changed;
- * the rest is detail. Splitting them lets a long release be scanned. Both parts
- * stay plain text. */
+ * the rest is detail. Splitting them lets a long release be scanned. A note with
+ * no detail has nothing to stand out from, so it stays plain. */
 function ReleaseNote({ text }: { text: string }) {
   const parts = /^(.+?(?::|[.!?](?=\s+[\p{Lu}“"])))\s+(.+)$/su.exec(text);
-  return parts ? <><strong>{parts[1]}</strong> <span>{parts[2]}</span></> : <strong>{text}</strong>;
+  return parts ? <><strong>{parts[1]}</strong> <span>{parts[2]}</span></> : <>{text}</>;
 }
 
 /* Read-only post-install changelog modal (docs/design/patterns/paper-sheets.md):
@@ -56,6 +57,7 @@ export function WhatsNewModal({ displayVersion, bullets, history = [], onClose }
 }) {
   const [view, setView] = useState<"latest" | "history">("latest");
   const [visibleCount, setVisibleCount] = useState(HISTORY_PAGE_SIZE);
+  const showMore = useCallback(() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE), []);
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const shipped = history.find((entry) => entry.installed)?.date ?? null;
   const olderCount = history.filter((entry) => !entry.installed).length;
@@ -80,7 +82,7 @@ export function WhatsNewModal({ displayVersion, bullets, history = [], onClose }
       </header>
       <div className="paper-sheet-body" key={view}>
         {view === "history"
-          ? <ChangelogHistory entries={history} visibleCount={visibleCount} onShowMore={() => setVisibleCount((count) => count + HISTORY_PAGE_SIZE)} />
+          ? <ChangelogHistory entries={history} visibleCount={visibleCount} onShowMore={showMore} />
           : bullets.length > 0
             ? <ul className="whats-new-list">{bullets.map((bullet, index) => <li key={index}><ReleaseNote text={bullet} /></li>)}</ul>
             : <p className="whats-new-empty">No changelog notes shipped with this build.</p>}
