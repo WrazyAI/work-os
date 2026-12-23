@@ -125,6 +125,9 @@ structured report contract and API as the web composer.
   approved states, manager feedback and legacy markdown workflow share the
   same Paper Trail material without eyebrow labels in production. The archive
   reads a self-scoped paged `GET /api/work-os/me/eod/reports` projection.
+  Beside the list, the draft ticket and Earlier days stay in view as one panel
+  while the reports scroll; a panel taller than the window scrolls by itself.
+  At 800px and below the two stack and nothing sticks.
 - **The finished day report.** Submitted structured reports and legacy
   deterministic documents share one editorial reading system in
   `EodReportDocument` and `EodLetterReadingView` under `eod-report.css`. In

@@ -1120,6 +1120,13 @@
       "summary": "Opening an EOD shows what is being read, frames analyzed so far, time waited, and second tries, and the EOD list stops and offers Try again instead of loading for minutes.",
       "verification": "Ledger 8484a125-1a99-47fa-bfdf-ea64a30a3dc1. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,761 of 2,761). Root Work OS suite passed (1,960 passed, 16 opt-in skipped). Chromium preview checks of the loading, retry, archive and failed states, sampled across light, dark, 1280 and 390px. CodeRabbit PR review: four findings fixed with regression tests. Not run against live EOD data or in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-side-panel-stays-in-view",
+      "type": "fix",
+      "summary": "On EOD Review, the draft card and Earlier days stay in view while the report list scrolls.",
+      "verification": "Ledger 7be6befa-1075-4830-bb1b-829e825065db. Companion typecheck and build passed. Companion Vitest: 2,762 tests passed; one unrelated administration test timed out under load on the first run and its whole shard passed on rerun. Chromium measurements at eight sizes from 390 to 1440px in light and dark, including the Windows frame layout and a window shorter than the panel; the operator approved it in a local preview. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
