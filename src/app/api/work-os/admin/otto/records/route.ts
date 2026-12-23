@@ -14,15 +14,21 @@ async function wired(response: NextResponse) {
   });
 }
 
-/** Read-only record projection for explicit local windows or person ids. */
+type RecordSource = NonNullable<Parameters<typeof listAdminOttoRecords>[1]["sources"]>[number];
+
+/** Read-only record projection for explicit local windows or person ids. An
+ * optional repeated `source` narrows it before paging. */
 export async function GET(req: Request) {
   try {
     const auth = await requireAdminOttoAccess(req);
     if (auth.response) return wired(auth.response);
     const sp = new URL(req.url).searchParams;
     const windows = await adminOttoWindowsFromQuery(auth.access, sp);
+    const sources = sp.getAll("source") as RecordSource[];
     const page = await listAdminOttoRecords(auth.access, {
       windows,
+      // The read validates every name and refuses one it does not know.
+      ...(sources.length ? { sources } : {}),
       cursor: sp.get("cursor") ?? undefined,
     });
     return NextResponse.json({ schemaVersion: 1, ...page }, {

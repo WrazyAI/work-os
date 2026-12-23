@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
 import SidebarNav from "../SidebarNav";
@@ -16,6 +16,7 @@ import type { DecisionNotes } from "./ReviewDialogs";
 import ReviewPage from "./ReviewPage";
 import PayrollPage from "./payroll/PayrollPage";
 import InsightsPage from "./InsightsPage";
+import { newMemory } from "./insights/view";
 import EvidencePage from "./EvidencePage";
 import SettingsPage from "./SettingsPage";
 import { AdminSettingsContent, adminSettingsPages, type AdminSettingsPageId } from "../AdminSettingsWorkspace";
@@ -75,14 +76,13 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, payrollPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
   /** The development preview keeps people records read-only. */
   writesDisabled?: boolean;
   payrollPreview?: { page: ReactNode; refresh: () => void };
-  insightsPreview?: { showSource?: boolean; page: ReactNode; refresh: () => void };
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
    * there is no employee record for it to report. */
@@ -134,6 +134,9 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   // Unsent review notes outlive a visit to another section, but never the
   // account that typed them.
   const reviewNotes = useMemo<DecisionNotes>(() => new Map(), [session.organizationId, session.userId]);
+  // Where the reader was in Insights, for the way back from a record it opened.
+  const insightsMemory = useMemo(newMemory, [session.organizationId, session.userId]);
+  const [insightsTrip, setInsightsTrip] = useState<AdminSectionFocus | null>(null);
   const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(() => taskRecordViewFromFocus(focus));
   if (taskFocusNavigation.focus !== focus) {
     setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
@@ -247,8 +250,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     };
   }, [section, session.role, meta.title, guideView]);
 
-  const content = insightsPreview?.showSource ? insightsPreview.page
-    : section === "overview"
+  const content = section === "overview"
     ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
     : section === "people"
       ? <PeoplePage
@@ -277,10 +279,11 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
           />)
         : section === "review"
           ? <ReviewPage
-              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}`}
+              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}-${focus.reportsTo ?? ""}`}
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
               initialFrom={focus.reportsFrom}
+              initialTo={focus.reportsTo}
               notes={reviewNotes}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
@@ -289,15 +292,19 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
           : section === "payroll"
             ? payrollPreview?.page ?? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
           : section === "insights"
-            ? insightsPreview?.page ?? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
+            ? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} memory={insightsMemory} onOpenSection={(next, nextFocus = {}) => {
+                setInsightsTrip(nextFocus);
+                navigate(next, nextFocus);
+              }} />
             : section === "evidence"
               ? <EvidencePage
-                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}`}
+                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}:${focus.evidenceThrough ?? ""}`}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
                   initialSource={focus.evidenceSource}
                   initialDisputed={focus.evidenceCorrection === "disputed"}
                   initialDate={focus.evidenceDate}
+                  initialThrough={focus.evidenceThrough}
                   viewerPersonId={session.personId ?? ""}
                 />
               : section === "settings" && personalSettingsProps
@@ -366,6 +373,11 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             ) : null}
           </div>
           <div className="mast-actions">
+            {section !== "insights" && insightsTrip && insightsTrip === focus ? (
+              <button type="button" className="admin-switch" onClick={() => { insightsMemory.resume = true; navigate("insights"); }}>
+                <ArrowLeft size={14} aria-hidden /> Back to Insights
+              </button>
+            ) : null}
             {section === "people" && concernSummary ? (
               <button
                 type="button"
@@ -394,14 +406,14 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
               <span className="admin-quiet">No personal workday is mapped to this account</span>
             )}
             {railReplaced ? notificationsBell("masthead") : null}
-            {session.role === "admin" && section !== "settings" && !insightsPreview?.showSource ? (
+            {session.role === "admin" && section !== "settings" ? (
               <button
                 type="button"
                 className="icon"
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
+                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
                 {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>

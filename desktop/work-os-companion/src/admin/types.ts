@@ -26,6 +26,8 @@ export interface AdminSectionFocus {
   /** Widens the review queue's thirty-day window back to this date, for a
    * report that has waited longer than the queue normally looks. */
   reportsFrom?: string;
+  /** The last day of that window; today when absent. */
+  reportsTo?: string;
   taskId?: string;
   /** The task view a person measure opens. Completed is the Completed tasks target. */
   taskView?: "open" | "completed" | "all";
@@ -40,6 +42,8 @@ export interface AdminSectionFocus {
   evidenceCorrection?: "disputed";
   /** Limits the evidence record to one workday. */
   evidenceDate?: string;
+  /** The last day to show when `evidenceDate` starts a longer range. */
+  evidenceThrough?: string;
   /** A reviewed recap opened from an administration record link. This is a
    * real recap target, deliberately distinct from an EOD `reportId`. */
   recapId?: string;

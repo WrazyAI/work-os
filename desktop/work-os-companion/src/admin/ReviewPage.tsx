@@ -63,10 +63,11 @@ type DecisionRequest = { report: WorkOsReportRow; decision: Decision; body: Retu
 
 /** EOD review: a daybook. The left page is the queue for a day, the right page
  * is the open report with its evidence, recaps, history and decision. */
-export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, notes: keptNotes, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
+export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, initialTo, notes: keptNotes, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
   initialReportId?: string;
   initialPersonId?: string;
   initialFrom?: string;
+  initialTo?: string;
   /** Unsent decision notes, held by the workspace so they survive a visit to
    * another section. */
   notes?: DecisionNotes;
@@ -84,7 +85,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   const [personId, setPersonId] = useState(initialPersonId ?? "");
   // A person's "View all reports" action reaches past the queue's default
   // thirty-day window so it can show every report the drawer listed.
-  const [range, setRange] = useState(() => ({ from: initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30), to: todayIso() }));
+  const [range, setRange] = useState(() => ({ from: initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30), to: initialTo ?? todayIso() }));
   const [day, setDay] = useState<string | null>(null);
   // A pinned report was asked for by name. If it leaves the view the page says
   // so instead of quietly showing someone else's.

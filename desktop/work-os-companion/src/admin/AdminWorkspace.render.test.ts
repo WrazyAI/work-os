@@ -303,8 +303,7 @@ describe("administration masthead copy and floating notices", () => {
   });
 });
 
-it("keeps the Insights prototype inside the admin role gate", () => {
-  const insightsPreview = { page: "Sample insights", refresh: noop };
-  expect(render({ section: "insights", insightsPreview })).toContain("Sample insights");
-  expect(render({ section: "insights", insightsPreview, session: { ...session, role: "employee" } })).not.toContain("Sample insights");
+it("keeps Insights inside the admin role gate", () => {
+  expect(render({ section: "insights" })).toContain("Loading insights");
+  expect(render({ section: "insights", session: { ...session, role: "employee" } })).not.toContain("Loading insights");
 });
