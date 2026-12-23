@@ -1204,6 +1204,13 @@
       "summary": "The bar at the top and its Work OS menu have a new look on Windows and Mac, with pages on one side, everything else beside them, and a different mark for on and off shift.",
       "verification": "Ledger ab25799d-56d6-4e74-a2af-5fb0d9af7df6; https://github.com/WrazyAI/work-os/pull/393. Chromium previews of the Windows and macOS variants, light and dark, at 1000, 720 and 420px with the menu open; the administration shell with the update strip and with a dialog. Lowest text contrast 5.7:1. Keyboard walk, focus return, reduced motion, long names and 115% text checked. Companion typecheck and build passed; full companion Vitest passed (2,886 of 2,886); the full Work OS suite passed in the pull request's checks. Not run in an installed Windows or Mac build, so the macOS traffic-light position is calculated, not seen.",
       "macosSpecific": true
+    },
+    {
+      "id": "plain-scrims-smooth-scrolling",
+      "type": "fix",
+      "summary": "Dialogs and side panels dim the page behind them instead of blurring it, so their contents scroll smoothly.",
+      "verification": "Ledger c2324e40-c745-4cd3-a23c-3734e69a83ad. Chromium software rendering at 1400x900 with an animation behind the scrim, median scroll frame before and after: task panel 78ms to 17-22ms, task finder 108 to 17, profile 68 to 18, administration decision dialog 61 to 17, Insights day record 76 to 17. The EOD evidence and administration report drawers had no blur and stayed at 17ms. Changed scrims rendered at 1280 and 420px, light and dark. Companion typecheck and build passed; full companion Vitest passed (2,857 of 2,857). The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
