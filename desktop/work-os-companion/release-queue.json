@@ -1164,6 +1164,13 @@
       "macosSpecific": false
     },
     {
+      "id": "tasks-summary-caption-overlap",
+      "type": "fix",
+      "summary": "On administration Tasks & Recaps, the summary card's caption no longer runs under the overdue or awaiting-review box in narrower windows.",
+      "verification": "Ledger b6631d2d-df8f-44a2-966e-cea8f7dceb98. Chromium layout check of the summary card's real stylesheet and font with sample counts, before and after, at eight widths from 370 to 1300px: the caption overlapped the box by up to 54px before and keeps at least 20px after, or stacks above it, for both tasks and recaps and for four-digit counts. Release gate tests passed. Styles only; not checked in the full page or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
       "id": "employee-portrait-studio",
       "type": "feature",
       "summary": "Employees design their own illustrated portrait in Settings, Profile, and administrators can design anyone's in Settings, Members. It replaces initials across the companion and the web app, an uploaded photo shows when there is no portrait, and each person chooses portrait, photo, or initials.",

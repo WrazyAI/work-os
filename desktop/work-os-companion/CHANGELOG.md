@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
+- In administration Tasks & Recaps, the weekly completed count no longer runs under the overdue box in smaller windows.
 - Design your own illustrated portrait in Settings → Profile. It shows beside your name across Work OS.
 - Admins can design a portrait for any teammate in Settings → Members.
 - Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials.
