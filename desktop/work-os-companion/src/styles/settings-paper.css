@@ -584,7 +584,6 @@
 }
 .sp dialog::backdrop {
   background: #1c1c165e;
-  backdrop-filter: blur(4px);
 }
 .sp-search {
   position: sticky;

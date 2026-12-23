@@ -1085,7 +1085,6 @@ body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, di
 }
 body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog)::backdrop {
   background: var(--fs-backdrop);
-  backdrop-filter: blur(4px);
 }
 body.folio-settings-open dialog.settings-finder {
   width: min(560px, calc(100vw - 28px));
