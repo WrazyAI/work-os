@@ -12,7 +12,7 @@
 - Changing keyboard shortcuts or detached menus: [Actions, forms, menus, and keyboard behavior](../patterns/controls.md).
 - Changing layout breakpoints: [Responsive layouts and viewport matrix](../patterns/responsive.md).
 
-**Implementation starting points:** [SidebarNav.tsx](../../../desktop/work-os-companion/src/SidebarNav.tsx), [RailTooltip.tsx](../../../desktop/work-os-companion/src/RailTooltip.tsx), [AppMenuBar.tsx](../../../desktop/work-os-companion/src/AppMenuBar.tsx), [windowChrome.ts](../../../desktop/work-os-companion/src/windowChrome.ts).
+**Implementation starting points:** [SidebarNav.tsx](../../../desktop/work-os-companion/src/SidebarNav.tsx), [RailTooltip.tsx](../../../desktop/work-os-companion/src/RailTooltip.tsx), [AppMenuBar.tsx](../../../desktop/work-os-companion/src/AppMenuBar.tsx), [appMenu.ts](../../../desktop/work-os-companion/src/appMenu.ts), [windowChrome.ts](../../../desktop/work-os-companion/src/windowChrome.ts).
 
 ## Desktop shell
 
@@ -51,28 +51,45 @@ The masthead is context, not a second hero. The title appears once. Utility
 actions (sync, notifications, refresh, identity) stay compact and aligned to
 the title baseline.
 
-The Windows companion replaces the native title bar with one 34px caption bar.
-Its leading edge is the Work OS menu; the current page and on/off-shift state
-sit at the centre; minimize, maximize/restore, and close sit at the trailing
-edge in the platform's order. The bar is the drag region and a double-click
-maximizes. The menu carries Workspace, Go, View, and Help, then a separated
-`Quit Work OS` (`Ctrl + Q`; `Cmd + Q` on macOS). Close hides the window to the
-tray; Quit exits the app. The bar stays above modal surfaces, and every
-overlay that portals to the document body — drawers, sheets, and dialogs —
-starts below it, so its header and close control never sit under the caption.
-Side panels also keep a gap on the right and bottom; see
+Windows and macOS share one 40px title bar cut from the page's own paper
+(`--wc-bar`), with no rule under it and no blur. The Work OS menu leads, the
+page name sits at the window's true centre, and the state closes the trailing
+edge. When space runs short, the page name shortens first. The state never rests
+on colour alone: on shift is a filled dot, off shift an empty ring, and
+Administration a square that reads `Admin mode`, because attendance is not the
+administrator's current context. An update put off with Later waits beside it.
+The bar is the drag region and a double-click maximizes.
+
+- **Windows** adds minimize, maximize/restore, and close at the trailing edge,
+  in the platform's order; close hovers red.
+- **macOS** keeps its native traffic lights and reserves their track. Their
+  inset in `tauri.conf.json` (`trafficLightPosition.y`) centres them in
+  `--window-chrome-height`; change the two together, a test holds them.
+
+The menu is one raised sheet with two panes and no rules or group captions.
+Places are on the left, under the organization's name, with the rail's icons,
+order, and current-row colour: lime for the employee, blue in Administration.
+Actions are on a tinted leaf beside them: the workspace switch, view, and help
+in groups set apart by space, then `Quit Work OS` (`Ctrl + Q`; `Cmd + Q` on
+macOS) on the last line. Every action is one press away, so nothing waits behind
+a hover submenu. Below 580px the leaf stacks under the places. The menu opens on
+the current page; choosing that page only closes it. ↑/↓ walk every row, ←/→
+cross between the panes, Home/End jump to the ends, and Escape or Tab returns
+focus to the menu's button. Close hides the window to the tray; Quit exits.
+
+`appMenu.ts` builds the Workspace, Go, View, and Help groups once. macOS also
+gets them in the system menu bar in that order, with the standard app and Edit
+menus around them; there, `Quit Work OS` lives at the bottom of the app menu.
+The system menu is a mirror, not a second source of navigation: item ids are the
+contract its clicks map back by. `?preview-chrome` shows every state in a
+browser; its options are listed in `ChromePreview.tsx`.
+
+The bar stays above modal surfaces, and every overlay that portals to the
+document body — drawers, sheets, and dialogs — starts below it, so its header
+and close control never sit under the caption. Side panels also keep a gap on
+the right and bottom; see
 [detached side panels](../patterns/paper-sheets.md#detached-side-panels).
 The webview's browser context menu is suppressed outside text fields.
-
-macOS uses the same 34px bar with its native traffic lights at the leading
-edge, so the bar reserves that track and drops its own window buttons; the
-trailing edge carries the shift state instead. The administration workspace
-replaces that state with `Admin mode`, because attendance is not the
-administrator's current context. macOS also gets the same Work OS menu in the
-system menu bar, in the same Workspace, Go, View, Help order, with the standard
-app and Edit menus around it; `Quit Work OS` lives at the bottom of the app
-menu. The system menu is a mirror, not a second source of navigation: both it
-and the caption menu run the same actions.
 
 ## Navigation states
 
