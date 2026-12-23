@@ -27,6 +27,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - Otto has a new hand-drawn look, moves smoothly between moods, and breathes and glances around while he floats on your screen.
 - Otto reacts to you: he dangles when you move him, waves when your shift starts and ends, and holds up a recap that is ready.
+- The bar at the top and its Work OS menu have a new look on Windows and Mac, with your pages on one side and everything else beside them.
 - Refreshing or reopening Work OS now brings you back to the page you were on, instead of the first page.
 - Work OS now opens in the mode you last chose. Opening a reminder from administration no longer changes it to your employee view.
 

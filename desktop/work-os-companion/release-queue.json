@@ -1199,6 +1199,13 @@
       "macosSpecific": false
     },
     {
+      "id": "title-bar-and-menu",
+      "type": "feature",
+      "summary": "The bar at the top and its Work OS menu have a new look on Windows and Mac, with pages on one side, everything else beside them, and a different mark for on and off shift.",
+      "verification": "Ledger ab25799d-56d6-4e74-a2af-5fb0d9af7df6; https://github.com/WrazyAI/work-os/pull/393. Chromium previews of the Windows and macOS variants, light and dark, at 1000, 720 and 420px with the menu open; the administration shell with the update strip and with a dialog. Lowest text contrast 5.7:1. Keyboard walk, focus return, reduced motion, long names and 115% text checked. Companion typecheck and build passed; full companion Vitest passed (2,886 of 2,886); the full Work OS suite passed in the pull request's checks. Not run in an installed Windows or Mac build, so the macOS traffic-light position is calculated, not seen.",
+      "macosSpecific": true
+    },
+    {
       "id": "remember-last-page-and-mode",
       "type": "feature",
       "summary": "Refreshing or reopening the app returns to the last page and the last chosen mode, and a reminder opened from administration no longer changes that mode.",

@@ -52,8 +52,7 @@ describe("Saved workspace mode", () => {
   it("is written by every switch control", () => {
     expect(app).toContain("onSwitch={(next) => requestProfileLeave(() => { void chooseWorkspaceMode(next); })}");
     expect(app).toContain('switchToEmployeeAvailable ? () => chooseWorkspaceMode("employee")');
-    expect(app).toContain('label: "Switch to my workspace", onSelect: () => requestProfileLeave(() => { void chooseWorkspaceMode("employee"); })');
-    expect(app).toContain('label: "Switch to Administration", onSelect: () => requestProfileLeave(() => { void chooseWorkspaceMode("admin"); })');
+    expect(app).toContain('onSwitchWorkspace: canSwitchWorkspace ? () => requestProfileLeave(() => { void chooseWorkspaceMode(adminWorkspaceBranch ? "employee" : "admin"); })');
     expect(app.match(/requestProfileLeave\(\(\) => chooseWorkspaceMode\("admin"\)\)/g)).toHaveLength(2);
   });
 

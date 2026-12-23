@@ -230,17 +230,13 @@
   --avatar-console: #1b1c1e;
   --avatar-console-edge: #5c6655;
 
-  /* Caption bar (used by window-chrome.css) */
-  --wc-bar: rgba(41, 42, 44, 0.96);
-  --wc-hover: rgba(255, 255, 255, 0.08);
-  --wc-menu: var(--raised);
-  --wc-menu-hover: var(--inset);
-  --wc-border: var(--line);
-  --wc-menu-border: var(--line);
-  --wc-shadow: 0 22px 60px rgba(0, 0, 0, 0.5), 0 0 0 0.5px rgba(255, 255, 255, 0.06);
-  --wc-destructive: var(--danger);
-  --wc-destructive-soft: var(--danger-soft);
-  --wc-focus: var(--focus);
+  /* Title bar (used by window-chrome.css) */
+  --wc-bar: #232422;
+  --wc-raised: #2c2d2b;
+  --wc-ink: #f6f4ec;
+  --wc-muted: #b6b5a9;
+  --wc-hover: color-mix(in srgb, var(--wc-ink) 11%, transparent);
+  --wc-shadow: 0 0 0 1px #fcfff11f, 0 18px 50px #00000080;
 
   /* Components that redeclare their light group tokens locally. */
   .onboarding-workspace {

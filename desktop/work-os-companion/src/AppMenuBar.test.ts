@@ -8,7 +8,7 @@ const groups: AppMenuGroup[] = [{ label: "Go", items: [{ label: "Tasks", onSelec
 describe("app menu bar", () => {
   it("appends one separate quit action with the platform shortcut", () => {
     const windows = withQuitGroup(groups, () => undefined, false);
-    expect(windows.at(-1)?.items.at(-1)).toMatchObject({ label: "Quit Work OS", shortcut: "Ctrl Q", destructive: true });
+    expect(windows.at(-1)?.items.at(-1)).toMatchObject({ label: "Quit Work OS", shortcut: "Ctrl Q" });
     expect(windows).toHaveLength(2);
     const mac = withQuitGroup(groups, () => undefined, true);
     expect(mac.at(-1)?.items.at(-1)?.shortcut).toBe("⌘Q");
@@ -68,7 +68,7 @@ describe("app menu bar", () => {
       showTrafficLights: false,
     }));
     expect(markup).toContain("Admin mode");
-    expect(markup).toContain("wc-mac-state is-admin");
+    expect(markup).toContain("wc-status is-admin");
     expect(markup).not.toContain("On shift");
   });
 
