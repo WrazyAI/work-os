@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { countAdminTaskRecord } from "@/lib/work-os-admin-otto-reads";
+import { listAdminTaskDocketIds, parseAdminTaskDocketParams } from "@/lib/work-os-admin-task-docket";
 import { getTaskByLocalOrProviderId, listPersonTasks, listTasks } from "@/lib/work-os";
 import { createLocalWorkOsTask, defaultWorkOsTaskProjectId } from "@/lib/work-os-local-tasks";
 import { loadTaskCompletionEvidence } from "@/lib/work-os-task-evidence";
@@ -32,9 +33,37 @@ export async function GET(req: Request) {
       organizationId: auth.access.organizationId,
     };
     const personId = sp.get("personId")?.trim() || null;
-    const tasks = (personId
-      ? await listPersonTasks(ownerId, personId, options)
-      : await listTasks(ownerId, options)) ?? [];
+    // Exact workload counts share the row attribution and effective-due rule:
+    // a task with no recorded due date is due one day after it was created, and
+    // the same stated day drives the visible overdue status.
+    const requestedDate = sp.get("date");
+    const today = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
+      ? requestedDate
+      : await employeeTaskToday(auth.access);
+    const query = sp.get("q")?.trim() || null;
+    const scope = { ownerId, personId, projectId: options.projectId || null, query };
+    // Overdue, due-range and text requests are selected by the shared scope
+    // before paging, so a later page can never hold a match the operator was
+    // told does not exist. Every other request keeps its established read.
+    const docket = parseAdminTaskDocketParams(sp, today);
+    let tasks: Awaited<ReturnType<typeof listTasks>>;
+    let nextOffset: number | null;
+    if (docket) {
+      const completed = options.completed === "true" || options.completed === "false" ? options.completed : null;
+      const page = await listAdminTaskDocketIds(auth.access, scope, { ...docket, completed, offset: options.offset, limit: options.limit });
+      const selected = { ...options, taskIds: page.ids, offset: 0, limit: page.ids.length };
+      const loaded = page.ids.length
+        ? (personId ? await listPersonTasks(ownerId, personId, selected) : await listTasks(ownerId, selected)) ?? []
+        : [];
+      const byId = new Map(loaded.map((task) => [String(task.id), task]));
+      tasks = page.ids.flatMap((id) => byId.get(id) ?? []);
+      nextOffset = page.hasMore ? options.offset + page.ids.length : null;
+    } else {
+      tasks = (personId
+        ? await listPersonTasks(ownerId, personId, options)
+        : await listTasks(ownerId, options)) ?? [];
+      nextOffset = tasks.length === options.limit ? options.offset + tasks.length : null;
+    }
     // The row's attachment indicator and the drawer's evidence list read the
     // same employee-attached records. One bounded query groups them by task so
     // a busy record never fans out one request per row.
@@ -49,17 +78,10 @@ export async function GET(req: Request) {
       ...task,
       completion_evidence: evidenceByTask.get(String(task.id)) ?? [],
     }));
-    // Exact workload counts share the row attribution and effective-due rule:
-    // a task with no recorded due date is due one day after it was created, and
-    // the same stated day drives the visible overdue status.
-    const requestedDate = sp.get("date");
-    const today = requestedDate && /^\d{4}-\d{2}-\d{2}$/.test(requestedDate)
-      ? requestedDate
-      : await employeeTaskToday(auth.access);
-    const summary = await countAdminTaskRecord(auth.access, { ownerId, personId, today });
+    const summary = await countAdminTaskRecord(auth.access, { ...scope, today });
     return NextResponse.json({
       tasks: withTaskCapabilities(tasksWithEvidence, { role: auth.access.role, personId: auth.access.personId }, today),
-      nextOffset: tasks.length === Math.min(200, Math.max(1, Number(sp.get("limit") ?? 50) || 50)) ? Math.max(0, Number(sp.get("offset") ?? 0) || 0) + tasks.length : null,
+      nextOffset,
       summary,
     });
   } catch (err) {

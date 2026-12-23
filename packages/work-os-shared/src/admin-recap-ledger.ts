@@ -144,15 +144,18 @@ export function sortAdminRecaps<T extends AdminRecapRow>(recaps: readonly T[]): 
   });
 }
 
+/** One group per recorded day, newest day first. People in different timezones
+ * can finish on different local days at the same moment, so days are collected
+ * by key rather than by neighbouring rows; no day ever appears twice. */
 export function groupAdminRecaps<T extends AdminRecapRow>(recaps: readonly T[]): AdminRecapDayGroup<T>[] {
-  const groups: AdminRecapDayGroup<T>[] = [];
+  const groups = new Map<string, T[]>();
   for (const recap of sortAdminRecaps(recaps)) {
     const date = adminRecapDayKey(recap);
-    const current = groups[groups.length - 1];
-    if (current && current.date === date) current.items.push(recap);
-    else groups.push({ date, items: [recap] });
+    const items = groups.get(date);
+    if (items) items.push(recap);
+    else groups.set(date, [recap]);
   }
-  return groups;
+  return [...groups].map(([date, items]) => ({ date, items })).sort((left, right) => right.date.localeCompare(left.date));
 }
 
 export function adminRecapDayLabel(date: string, today: string): string {

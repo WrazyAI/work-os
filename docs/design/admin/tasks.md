@@ -18,16 +18,41 @@ the Tasks & Recaps view switch, and the read-only recap ledger with deep links.
 
 ## Tasks & Recaps views
 
-The administration destination is **Tasks & Recaps**. A quiet two-tab switch
-opens either the organization task record or the activity-recap ledger. It
-sits in the masthead title row while there is room for its labels, matches the
-height of the masthead action controls, and leaves a clear gap after the page
-title. When the title row runs out of horizontal space it returns to the top
-of the page content as an icon-only control; its accessible names and titles
-stay intact. The switch writes `?view=recaps` (plus `?recap=<id>` when a recap
-detail is open) to the URL; the task view keeps the page's existing search,
-filters, sorting, completion, creation, and detail actions. The Tasks tab
-stays the default when no recap query is present.
+The administration destination is **Tasks & Recaps**. A two-tab switch opens
+either the organization task record or the activity-recap ledger. It sits in the
+masthead title row while there is room, and returns to the top of the page
+content when there is not. On this page the compact switch keeps its words. The
+switch writes `?view=recaps` (plus `?recap=<id>` while a recap is open) to the
+URL. Tasks stays the default when no recap query is present.
+
+The companion page is the **Docket**. One control row under the masthead holds
+the **List | Calendar** switch and Add task. The two layouts show the same
+records and never stack:
+
+- **List** (default) opens with a lime summary: the open count for the whole
+  record in the current scope, and one button that opens the overdue tasks it
+  counts. Recaps use the same summary for the period's total and the recaps
+  awaiting review.
+- **Calendar** replaces that summary with a cobalt week, Monday to Sunday. Each
+  day states its exact count in words, with dots for its load and orange for
+  overdue. Choosing a day narrows the list below; choosing it again returns the
+  whole week. Tasks sit on their effective due date, recaps on their recorded
+  local date.
+
+Search, person, project, status, and sort belong to the page and survive a
+layout change. A day filter does not: it is cleared on leaving the calendar.
+
+**Meaning of color.** Lime is the summary and finished work, cobalt is the
+calendar and work in progress, orange is only ever overdue. Faces are the shared
+`PersonPrint`; this page never chooses, stores, or guesses an appearance.
+Styles live in [docket.css](../../../desktop/work-os-companion/src/admin/docket.css),
+scoped to the page and the layers it opens.
+
+**Counts.** Every total comes from the server: `summary` on the list endpoint
+and `GET /api/work-os/admin/tasks/calendar` for the week. The client never
+presents loaded rows as a total. When a figure is missing, from an older server
+or a failed read, it is left out, and the ledger still says how many rows it
+shows.
 
 ## Recap ledger
 
@@ -53,8 +78,9 @@ one quiet line, provider activity keeps its Performed / Triggered relation and
 safe external link, and Provenance carries reviewed/generated times, coverage,
 payroll auto-approval, retention, and the context-not-completion note.
 Unnecessary section chrome is omitted. Previous/next and close controls are
-icon-only with accessible names; the panel closes on Escape and returns focus
-to its ledger row.
+icon-only with accessible names and follow the ledger's order; the panel closes
+on Escape and returns focus to its ledger row. At 1180px and below it opens over
+the ledger as a focus-trapped layer.
 
 Recap details are read-only and never add employee review or admin decision
 controls. The floating companion's `View in app` action opens this ledger on
@@ -66,35 +92,43 @@ filtering, evidence tallies, grouping, and day labels for both surfaces.
 
 ## Task record
 
-**Tasks** is the organization task record with the primary Add task action in
-the card title row, bounded filters on one compact controls row beneath it,
-and the local add-task flow: one flat table, never grouped or ordered by
-project, which stays a small per-task detail beside the task's priority and
-labels. Columns carry the record's sort (Task, Assignees, Created, Due,
-Status), the first activation applies the natural order, rows missing a value
-stay last in both directions. The required paging contract is 100 rows at a
-time with an explicit Show more control. Each row shows the task's description on its own line
-beneath the title — clipped with the shared fade and never a pan — and the
-assignee cell resolves the recorded assignee ids through the roster, so a task
-with a real assignee is never displayed as Unassigned. A row with
-employee-attached completion evidence carries a small stack of slanted file
-and image cards beside its status pill; hover or focus lifts the cards and
-reveals one sentence naming the file and image counts. The task drawer lists
-the actual files under Completion evidence with preview and download. A task
-without evidence shows no indicator, and the indicator never substitutes for
-the employee-attached provenance in the drawer.
-Each row carries the same trailing ellipsis action menu as the companion task
-lists ([task rows and readable overflow](../patterns/task-rows.md)): its status actions, Edit task, Assign, Archive (reversible), and
-Delete permanently, each present only when the task's capability payload
-allows it. The task drawer carries the status control, the assignee control,
-and the lifecycle buttons — Mark complete or Reopen task, Edit task, Archive
-task, Delete task — under the same gate, and archiving or deleting waits for
-an explicit confirmation.
+**Tasks** is one flat table, never grouped by project, which stays a small
+per-task detail beside priority and labels. Four views cover the record: Open,
+Overdue, Completed, and All, each with its exact size in the current scope. One
+toolbar holds the views, search, the person and project pickers, and the sort.
 
-**Desktop paging.** The companion requests 100 rows at a time and appends
-each page with **Show more**, without replacing rows already loaded. Search
-and column sorting apply to the loaded rows. A failed continuation keeps those
-rows visible and provides a retry.
+Each row reads: completion mark and title, assignees, due date, status, and the
+trailing ellipsis menu. The mark completes or reopens the task under the same
+capability as the menu. Titles stay on one line and reveal the rest on hover or
+focus; below 700px each task becomes a stacked entry whose title takes a second
+line, because touch has no hover. The description, labels, priority, creation
+date, assigner, subtasks, and evidence are in the task drawer. Assignee ids
+resolve through the roster, so a task with a real assignee never reads as
+Unassigned. Employee-attached evidence shows the small stack of file and image
+cards beside the row's details; a task without evidence shows no indicator.
+
+The row menu is the companion's shared one
+([task rows and readable overflow](../patterns/task-rows.md)): status, completion,
+Edit task, Assign, Archive (reversible), and Delete permanently, each present
+only when the capability payload allows it.
+
+The **task drawer** has Details, Subtasks, and Evidence tabs. It carries the
+status control, the assignee set, and the lifecycle actions under the same gate.
+Archiving or deleting waits for confirmation. A subtask opens in the same drawer
+with a way back to its parent. A task that records an expected outcome says it
+needs evidence before completion, and the server's refusal is shown in place.
+
+**Forms.** Add and Edit share one drawer. An unfinished new task is kept when the
+form closes and offered again; closing a changed edit asks first. A failed save
+keeps every field and states the server's reason. No action reports success
+before the server has answered, and an offline change fails at once instead of
+queueing.
+
+**Desktop paging.** The companion requests 100 rows at a time and appends each
+page with **Show more**, without replacing rows already loaded. Search runs
+against the whole record on the server; loaded rows answer the keystroke first.
+Column sorting applies to the loaded rows and the page says so while more
+remain. A failed continuation keeps those rows and offers a retry.
 
 **Remaining web paging gap.** [AdminTasks](../../../src/modules/work-os/admin/AdminTasks.tsx)
 increases the requested limit with Load more, but does not advance an offset;
@@ -103,17 +137,15 @@ at 200.
 
 ## Task dates and overdue counts
 
-**Task dates.** Every task row shows when the task was created — the provider's
-own creation stamp when recorded, then the local record's — in the same
-letter-month form as its due date and immediately ahead of it, so the two dates
-read together. A task with no recorded due date reads against the default it
-implies: one day after it was created. The derived value is the row's effective
-due date everywhere the row is read — the overdue warning and the
-Overdue/Pending/Done pill, the Due column's sorting, and the status lock —
-exactly as a recorded date would; the Due cell itself says `No due date` rather
-than printing the derived date as if someone had chosen it. Only a task whose
-created date is also missing shows a dash and claims no overdue state, so a
-task past its derived date does read Overdue.
+**Task dates.** The Due column states the near days by name (Yesterday, Today,
+Tomorrow) and the rest as a letter-month date, with the year only when it is not
+the current one. A task with no recorded due date reads against the default it
+implies, one day after it was created, and carries a small **Default** tag so
+the date never passes for one someone chose. The derived value is the effective
+due date everywhere: the status pill, the Due sort, the calendar, and the status
+lock. The creation date is on the due date's title, in the drawer, and in the
+sort menu. A task whose created date is also missing reads **No date** and
+claims no overdue state.
 
 The effective due date drives both the Overdue pill and the status lock in this
 record: an open task past its effective date cannot change workflow status
@@ -133,14 +165,11 @@ UTC fallback. Around calendar boundaries, row warnings, status locks, and list
 counts can disagree with the required rule above. Device-local time does not
 replace that approved rule.
 
-**Recorded versus default overdue.** The task summary separates the two counts.
-The headline says how many tasks are past a **recorded** due date; a quiet second
-line names how many more are past the default (creation plus one day) with no
-date recorded. Both stay in the record and both still read Overdue on the row:
-the distinction is honesty about the number, not a change to its meaning. The
-shared `countAdminTaskRecord` returns `overdue`, `overdueRecorded`, `open`, and
-`completedWeek`; the admin table uses the recorded count in its headline and
-keeps `overdue` available to the agent reads that already rely on it.
+**Recorded versus default overdue.** The summary button leads with every overdue
+task, because that is the list it opens, and its second line splits the figure:
+how many are past a recorded date and how many are past the default. Both read
+Overdue on the row. The shared `countAdminTaskRecord` returns `overdue`,
+`overdueRecorded`, `open`, `completed`, and `completedWeek`.
 
 ## Sortable tables
 
@@ -148,7 +177,8 @@ keeps `overdue` available to the agent reads that already rely on it.
 — the created date the row shows, the provider's stamp before the local record
 — with the most recently updated row as the tiebreak, then the effective due
 date; a row missing a value in any step stays after the rows that record one.
-Every labeled column header is a button: the first activation applies
+The sort menu offers every order, Created included; the table head offers the
+same ones for its four labeled columns. Every labeled column header is a button: the first activation applies
 that column's natural order — A→Z for Task and Assignees, newest first for
 Created, earliest first for Due (which orders by the row's effective due date,
 the derived default included), attention order (Overdue → Pending/In progress →
@@ -158,8 +188,3 @@ directions, and ties break by title then id so the list never jitters. The
 sorted column's `th` carries `aria-sort` with an always-visible direction
 indicator, inactive columns reveal a quiet affordance on hover or keyboard
 focus, and the empty actions column is never sortable.
-
-The task record's title column takes the remaining measure: the card keeps its
-outer inset while the middle gutters tighten, the header rule alone separates
-the column labels, and the body dividers stay faint so the row content — not
-the rules — carries the structure.
