@@ -104,6 +104,9 @@ day a lesson belongs to. Shared type and spacing live in
   sits in the night section after a full comparison table, never beside the
   main ticket. When no Mac Nightly exists the page says that button gives the
   current Stable build.
+- **Otto:** always the companion's exported artwork through `DaylightOtto`, never
+  redrawn here. Each page gives him a `greeting` that fits it, and sets
+  `--bubble-x` and `--bubble-y` so his speech never covers his face.
 - **Operating system logos:** `PlatformMark` puts the Windows or Apple logo
   beside the name wherever a visitor chooses or confirms a platform: switch,
   guides, table, Nightly, release notes and footer. `LinuxMark` appears only
