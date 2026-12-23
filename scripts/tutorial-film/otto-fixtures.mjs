@@ -46,6 +46,8 @@ export function createOttoFilmApi({phase='workday',seed={},now=FILM_NOW}={}) {
  const quiet=phase.startsWith('lesson')||phase==='agenda'||(reporting&&!overdueReport);
  let tasks=copy(baseTasks),recaps=quiet?[]:[filmRecap(),filmRecap('film-earlier')];
  if(phase==='next-steps')recaps[0].reviewStatus='confirmed';
+ // By the time the report is due, the day's recaps have been reviewed.
+ if(phase==='eod')for(const recap of recaps)recap.reviewStatus='confirmed';
  const proposalStates=Object.fromEntries(suggestions.map(i=>[i.proposalId,'pending']));
  let plan={id:'film-plan',status:'confirmed',shift_date:FILM_DATE,revision:1,freeform_intent:'Review recovery states and publish the employee checklist.',focus_summary:'Review recovery states and publish the employee checklist.',goal_provenance:'employee',items:tasks.filter(t=>!t.completed).map((t,i)=>({id:'film-plan-'+i,task_id:t.id,title_snapshot:t.title,item_kind:'local_task',source:'due_today',disposition:'selected',completion_state:'open',rank:i,blocker:null}))};
  if(phase==='agenda')plan={...plan,status:'draft',freeform_intent:null,focus_summary:null,items:[]};

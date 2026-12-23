@@ -40,7 +40,7 @@ const COVERS = {
   insights: { at: 19, x: 262, y: 153, w: 800 },
   settings: { at: 23, x: 270, y: 150, w: 830 },
   "companion-chat": { at: 26, x: 763, y: 357, w: 534 },
-  "otto-extended": { at: 96, x: 560, y: 340, w: 860 },
+  "otto-extended": { at: 100, x: 770, y: 446, w: 640 },
 };
 
 const seconds = (stamp) => stamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);

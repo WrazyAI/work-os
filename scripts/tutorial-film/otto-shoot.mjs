@@ -77,17 +77,19 @@ try{
      const ActualDate=Date,base=clock();class FilmDate extends ActualDate{constructor(...args){super(...(args.length?args:[Date.parse(now)+clock()-base]))}static now(){return Date.parse(now)+clock()-base}}window.Date=FilmDate;
      const audioBegan=new WeakMap();
      Object.defineProperty(BaseAudioContext.prototype,'currentTime',{configurable:true,get(){if(!audioBegan.has(this))audioBegan.set(this,clock());return (clock()-audioBegan.get(this))/1000;}});
+     // Voice events use the wall clock, the one the video frames are stamped with.
+     // The page's own time origin can sit seconds away from it.
      // The native vault is supplied by a filming-build-only adapter. It seeds
      // a genuine stored conversation card, not a product DOM or approval state.
      if(seedNextSteps)localStorage.setItem('otto-film:seed-chat',JSON.stringify([{id:'next-steps-film-recap',role:'assistant',text:'Recap confirmed — here is what could come next:',createdAt:now,nextSteps:seedNextSteps}]));
      const originalPlay=HTMLMediaElement.prototype.play;
-     HTMLMediaElement.prototype.play=function(){if(!this.dataset.filmObserved){this.dataset.filmObserved='1';for(const name of ['playing','pause','ended'])this.addEventListener(name,()=>{if(this.duration>1){window.__filmAudioPlaying=name==='playing';void window.filmMediaEvent({event:name,at:performance.timeOrigin+real(),currentTime:this.currentTime,duration:this.duration})}})}return originalPlay.call(this)};
+     HTMLMediaElement.prototype.play=function(){if(!this.dataset.filmObserved){this.dataset.filmObserved='1';for(const name of ['playing','pause','ended'])this.addEventListener(name,()=>{if(this.duration>1){window.__filmAudioPlaying=name==='playing';void window.filmMediaEvent({event:name,at:ActualDate.now(),currentTime:this.currentTime,duration:this.duration})}})}return originalPlay.call(this)};
      // The real recap player uses Web Audio, not a media element. Observe its
      // actual start/stop clock without replacing playback or changing UI state.
      const nativeStart=AudioBufferSourceNode.prototype.start,nativeStop=AudioBufferSourceNode.prototype.stop;
      const audioStarts=new WeakMap();
-     const finish=node=>{const s=audioStarts.get(node);if(!s)return;audioStarts.delete(node);window.__filmAudioPlaying=false;void window.filmMediaEvent({event:'ended',at:performance.timeOrigin+real(),currentTime:Math.min(s.duration,s.offset+node.context.currentTime-s.started),duration:s.duration});};
-     AudioBufferSourceNode.prototype.start=function(...args){this.playbackRate.value/=rate;const result=nativeStart.apply(this,args);if(this.buffer?.duration>1){audioStarts.set(this,{duration:this.buffer.duration,started:this.context.currentTime,offset:args[1]??0});window.__filmAudioPlaying=true;void window.filmMediaEvent({event:'playing',at:performance.timeOrigin+real(),currentTime:args[1]??0,duration:this.buffer.duration});this.addEventListener('ended',()=>finish(this),{once:true});}return result;};
+     const finish=node=>{const s=audioStarts.get(node);if(!s)return;audioStarts.delete(node);window.__filmAudioPlaying=false;void window.filmMediaEvent({event:'ended',at:ActualDate.now(),currentTime:Math.min(s.duration,s.offset+node.context.currentTime-s.started),duration:s.duration});};
+     AudioBufferSourceNode.prototype.start=function(...args){this.playbackRate.value/=rate;const result=nativeStart.apply(this,args);if(this.buffer?.duration>1){audioStarts.set(this,{duration:this.buffer.duration,started:this.context.currentTime,offset:args[1]??0});window.__filmAudioPlaying=true;void window.filmMediaEvent({event:'playing',at:ActualDate.now(),currentTime:args[1]??0,duration:this.buffer.duration});this.addEventListener('ended',()=>finish(this),{once:true});}return result;};
      AudioBufferSourceNode.prototype.stop=function(...args){finish(this);return nativeStop.apply(this,args);};
     },{now:part.now??FILM_NOW,seedNextSteps:scene.seedNextSteps?{...api.handle('GET','/api/work-os/me/activity-intervals/film-recap/next-steps'),states:{},failures:{},error:null}:null});
     await context.exposeBinding('filmMediaEvent',(_source,event)=>{
