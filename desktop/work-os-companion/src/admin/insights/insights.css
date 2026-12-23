@@ -195,7 +195,8 @@
 
 /* Period totals */
 .sg .sg-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 18px 0; padding: 18px 0; border: 1px solid var(--line); border-radius: 19px; }
-.sg-summary > div { min-width: 0; padding: 0 2cqw; }
+/* The names share a row, so the figures stay level when one of them wraps. */
+.sg-summary > div { display: grid; grid-row: span 2; grid-template-rows: subgrid; row-gap: 0; min-width: 0; padding: 0 2cqw; }
 .sg-summary > div + div { border-left: 1px dashed var(--line-strong); }
 .sg-summary dt { display: flex; align-items: center; gap: 8px; font-weight: 640; letter-spacing: -0.03em; }
 .sg-summary dt .lucide { color: var(--blue); }
@@ -552,6 +553,3 @@ summary.sg-use { cursor: pointer; list-style: none; }
 /* An underlined "1" is seven pixels wide. Its press area is not. */
 :is(.sg, .sg-panel-drawer) .sg-link { position: relative; }
 :is(.sg, .sg-panel-drawer) .sg-link::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 36px; translate: -50% -50%; }
-
-/* Four names on one line keep the four figures level. */
-@container docket (max-width: 885px) { .sg-summary dt .lucide { display: none; } }
