@@ -4,10 +4,9 @@ import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { OverflowPanText } from "../OverflowPan";
 import { displayTaskState, hasTaskMenu } from "../taskActions";
 import { EllipsisMenu, TaskActionMenuItems } from "../taskSurfaces";
-import { formatWorkOsFullDate } from "../dateFormat";
 import { adminTaskStatusRecord, currentWorkflowStatus, TASK_SORT_COLUMNS, taskCreatedDate, taskEffectiveDueDate, taskTitle, trimmedText, type TaskSortDirection, type TaskSortKey, type TaskSortState } from "./adminTaskModel";
 import { statusLabel, type AdminTaskRow } from "./data";
-import { dueLabel } from "./docketDates";
+import { dueLabel, formatDay, FULL_DATE } from "./docketDates";
 import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { StatusPill } from "./TaskDrawer";
 import { People, taskPeople, type TaskRoster } from "./TaskPeople";
@@ -94,6 +93,7 @@ export const TaskRow = memo(function TaskRow({ task, today, roster, busy, menuOp
   const title = taskTitle(task);
   const due = taskEffectiveDueDate(task);
   const recorded = Boolean(trimmedText(task.due_date));
+  const created = taskCreatedDate(task);
   // One status record drives the pill, the row menu and the drawer.
   const statusTask = adminTaskStatusRecord(task, today);
   const state = typeof task.completed === "boolean" ? displayTaskState(statusTask, today) : undefined;
@@ -134,7 +134,7 @@ export const TaskRow = memo(function TaskRow({ task, today, roster, busy, menuOp
       </td>
       <td data-label="Assignees"><People people={taskPeople(task, roster)} /></td>
       <td data-label="Due" className="dk-due">
-        <time dateTime={due ?? undefined} title={due ? `${formatWorkOsFullDate(due)}. Created ${formatWorkOsFullDate(taskCreatedDate(task))}.` : undefined}>{dueLabel(due, today)}</time>
+        <time dateTime={due ?? undefined} title={due ? `${formatDay(due, FULL_DATE)}.${created ? ` Created ${formatDay(created, FULL_DATE)}.` : ""}` : undefined}>{dueLabel(due, today)}</time>
         {due && !recorded ? <small title="No due date was recorded, so this is one day after the task was created.">Default</small> : null}
       </td>
       <td data-label="Status"><StatusPill task={task} today={today} /></td>

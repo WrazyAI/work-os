@@ -548,7 +548,7 @@ function Tasks({ layout, creating, onCreating, initialTaskId, initialPersonId, i
     ) : tasks.isPending || (tasks.isPlaceholderData && !rows.length) ? (
       <div className="dk-sheet is-loading"><TaskListSkeleton /></div>
     ) : rows.length ? (
-      <div className="dk-sheet" aria-busy={updating}>
+      <div className="dk-sheet" aria-busy={updating || shownRows !== rows}>
         <table>
           <TaskTableHead sort={sort} onSort={(key) => setSort((current) => nextTaskSort(current, key))} />
           <tbody>

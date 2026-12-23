@@ -1134,6 +1134,13 @@
       "summary": "On EOD Review, the draft card and Earlier days stay in view while the report list scrolls.",
       "verification": "Ledger 7be6befa-1075-4830-bb1b-829e825065db. Companion typecheck and build passed. Companion Vitest: 2,762 tests passed; one unrelated administration test timed out under load on the first run and its whole shard passed on rerun. Chromium measurements at eight sizes from 390 to 1440px in light and dark, including the Windows frame layout and a window shorter than the panel; the operator approved it in a local preview. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-tasks-docket-calendar",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Tasks & Recaps: whole-record counts, an Overdue view that matches its number, an optional week calendar, and forms that keep what was typed when a save fails.",
+      "verification": "docs/verification/admin-tasks-docket.md; Ledger bce07e08-a550-407e-9f15-6d2ff44affb9; companion and Work OS suites; scripted browser scenarios at seven widths in light and dark. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

@@ -18,9 +18,19 @@ export function weekDays(start: string): string[] {
   return Array.from({ length: 7 }, (_, index) => shiftDay(start, index));
 }
 
+/** Building a formatter costs far more than using one, and a full ledger asks
+ * for several hundred dates at once. */
+const formatters = new Map<string, Intl.DateTimeFormat>();
+
+export const FULL_DATE: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" };
+
 export function formatDay(day: string, options: Intl.DateTimeFormatOptions = { month: "short", day: "numeric" }): string {
   const at = new Date(`${day}T12:00:00Z`);
-  return Number.isFinite(at.getTime()) ? at.toLocaleDateString("en-US", { ...options, timeZone: "UTC" }) : "—";
+  if (!Number.isFinite(at.getTime())) return "—";
+  const key = JSON.stringify(options);
+  let formatter = formatters.get(key);
+  if (!formatter) formatters.set(key, formatter = new Intl.DateTimeFormat("en-US", { ...options, timeZone: "UTC" }));
+  return formatter.format(at);
 }
 
 /** "December 21 – 27", "Dec 28 – Jan 3" across months, and both years when the
@@ -29,8 +39,7 @@ export function weekLabel(start: string, today: string): string {
   const end = shiftDay(start, 6);
   const year = (day: string) => day.slice(0, 4);
   if (year(start) !== year(end)) {
-    const full: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", year: "numeric" };
-    return `${formatDay(start, full)} – ${formatDay(end, full)}`;
+    return `${formatDay(start, FULL_DATE)} – ${formatDay(end, FULL_DATE)}`;
   }
   const suffix = year(start) === year(today) ? "" : `, ${year(start)}`;
   if (start.slice(0, 7) === end.slice(0, 7)) {
@@ -48,5 +57,5 @@ export function dueLabel(day: string | null, today: string): string {
   if (day === shiftDay(today, -1)) return "Yesterday";
   return formatDay(day, day.slice(0, 4) === today.slice(0, 4)
     ? { month: "short", day: "numeric" }
-    : { month: "short", day: "numeric", year: "numeric" });
+    : FULL_DATE);
 }

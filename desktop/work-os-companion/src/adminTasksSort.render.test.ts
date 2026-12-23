@@ -6,7 +6,7 @@ import { NotificationProvider } from "./NotificationFlyouts";
 import { seedAdminFixtures } from "./admin/adminFixtures";
 import { isoDaysAgo } from "./admin/data";
 import { formatWorkOsFullDate, shiftWorkOsDate } from "./dateFormat";
-import TasksPage, { TaskTableHead, type TaskSortState } from "./admin/TasksPage";
+import TasksPage, { sortTaskRows, TASK_SORT_COLUMNS, TaskTableHead, type TaskSortState } from "./admin/TasksPage";
 import { attachAdminAssigneeNames } from "./admin/data";
 
 function renderPageWithState(state: "dense" | "sparse") {
@@ -69,15 +69,16 @@ function thFor(head: string, label: string) {
 describe("administration task table sorting affordances", () => {
   it("renders every labeled column as a sort button with an idle indicator, unsorted by default", () => {
     const head = headOf(renderPage());
-    expect((head.match(/admin-sort-button/g) ?? []).length).toBe(5);
-    expect((head.match(/<button type="button"/g) ?? []).length).toBe(5);
+    expect((head.match(/admin-sort-button/g) ?? []).length).toBe(4);
+    expect((head.match(/<button type="button"/g) ?? []).length).toBe(4);
     // The default order is recency, not a column, so no header claims aria-sort.
     expect(head).not.toContain("aria-sort=");
     // A stable indicator slot exists on every column before any hover.
-    expect((head.match(/lucide-chevrons-up-down/g) ?? []).length).toBe(5);
+    expect((head.match(/lucide-chevrons-up-down/g) ?? []).length).toBe(4);
     expect(head.indexOf(">Task<")).toBeLessThan(head.indexOf(">Assignees<"));
-    expect(head.indexOf(">Assignees<")).toBeLessThan(head.indexOf(">Created<"));
-    expect(head.indexOf(">Created<")).toBeLessThan(head.indexOf(">Due<"));
+    expect(head.indexOf(">Assignees<")).toBeLessThan(head.indexOf(">Due<"));
+    // Created is ordered from the sort menu; the row states it on its due date.
+    expect(head).not.toContain(">Created<");
     expect(head.indexOf(">Due<")).toBeLessThan(head.indexOf(">Status<"));
     // The empty actions column stays non-sortable.
     const actionsTh = head.slice(head.lastIndexOf("<th"));
@@ -93,22 +94,23 @@ describe("administration task table sorting affordances", () => {
     expect(due).toContain("lucide-arrow-up");
     expect(due).not.toContain("lucide-chevrons-up-down");
     // The other columns keep their quiet affordance and no aria-sort.
-    for (const label of ["Task", "Assignees", "Created", "Status"]) {
+    for (const label of ["Task", "Assignees", "Status"]) {
       const th = thFor(head, label);
       expect(th).not.toContain("aria-sort=");
       expect(th).toContain("lucide-chevrons-up-down");
     }
   });
 
-  it("gives Created a newest-first natural order with its own aria-sort wording", () => {
-    const head = headOf(renderHead({ key: "created", direction: "desc" }));
-    const created = thFor(head, "Created");
-    expect(created).toContain('aria-sort="descending"');
-    expect(created).toContain("Created, sorted newest first. Activate to sort oldest first.");
-    expect(created).toContain("lucide-arrow-down");
-    // Another column's next activation starts at its own natural direction.
-    expect(thFor(head, "Due")).toContain("Sort by Due, earliest first.");
-    expect(thFor(head, "Due")).toContain("lucide-chevrons-up-down");
+  it("orders Created newest first by default and oldest first from the sort menu", () => {
+    const rows = [
+      { id: "old", title: "Old", completed: false, created_at: "2026-09-01T09:00:00.000Z" },
+      { id: "new", title: "New", completed: false, created_at: "2026-11-01T09:00:00.000Z" },
+      { id: "mid", title: "Mid", completed: false, created_at: "2026-10-01T09:00:00.000Z" },
+    ];
+    const order = (direction: "asc" | "desc") => sortTaskRows(rows, { key: "created", direction }, "2026-12-01").map((row) => row.id);
+    expect(order("desc")).toEqual(["new", "mid", "old"]);
+    expect(order("asc")).toEqual(["old", "mid", "new"]);
+    expect(TASK_SORT_COLUMNS.find((column) => column.key === "created")).toMatchObject({ firstDirection: "desc", directions: { desc: "newest first", asc: "oldest first" } });
   });
 
   it("names the attention order and reverse action when Status is sorted descending", () => {
@@ -122,7 +124,7 @@ describe("administration task table sorting affordances", () => {
     expect(thFor(head, "Task")).toContain("lucide-chevrons-up-down");
   });
 
-  it("resolves assignee ids through the roster and shows the description", () => {
+  it("resolves assignee ids through the roster", () => {
     const [resolved] = attachAdminAssigneeNames(
       [{ id: "t-1", title: "Fix it", assignee_person_ids: ["p-1"], assignees: [] }],
       [{ id: "p-1", display_name: "Amara Okafor" }],
@@ -134,15 +136,12 @@ describe("administration task table sorting affordances", () => {
       [{ id: "p-1", display_name: "Amara Okafor" }],
     );
     expect(kept.assignees).toEqual([{ displayName: "Daniel Osei" }]);
-    // The record shows the task's description beneath its title.
-    expect(renderPage()).toContain("Add bounded retries with backoff for failed billing webhook deliveries.");
   });
 
   it("keeps the record in the default newest-created order until a column is activated", () => {
     const markup = renderPage();
     const body = markup.slice(markup.indexOf("<tbody>"), markup.indexOf("</tbody>"));
-    // The title cell may wrap its text in the reveal line; strip tags and keep the text.
-    const titles = [...body.matchAll(/<b(?:\s[^>]*)?>([\s\S]*?)<\/b>/g)].map((match) => match[1].replace(/<[^>]+>/g, ""));
+    const titles = [...body.matchAll(/aria-label="Open task ([^"]*)"/g)].map((match) => match[1]);
     // Newest created first — matching the Created column the operator reads —
     // with the one row that records no created date last.
     expect(titles).toEqual([
@@ -160,79 +159,38 @@ describe("administration task table sorting affordances", () => {
   });
 });
 
-describe("administration task controls band", () => {
-  it("keeps Add task in the card title row and the views, search, and both record filters on one compact toolbar", () => {
-    const markup = renderPage();
-    const title = markup.slice(markup.indexOf("admin-card-title"), markup.indexOf("admin-card-controls"));
-    const controls = markup.slice(markup.indexOf("admin-card-controls"), markup.indexOf("admin-card-body"));
-    // The title row keeps the name and its summary, and its one control is the
-    // primary Add task action trailing the detail on the right edge.
-    expect(title).toContain("Organization tasks");
-    expect(title).toContain("43 open · 5 overdue · 17 completed in the last 7 days");
-    expect(title).toContain('class="admin-task-add"');
-    expect(title).toContain("Add task");
-    expect(title).toContain("admin-button primary");
-    expect((title.match(/<button\b/g) ?? []).length).toBe(1);
-    expect(title.indexOf("43 open")).toBeLessThan(title.indexOf("Add task"));
-    // The action is gone from the controls row, which stays one compact
-    // toolbar: views on the left, then search, then the two record filters.
-    expect(controls).not.toContain("Add task");
-    expect((controls.match(/class="admin-controls(?: admin-task-controls)?"/g) ?? []).length).toBe(1);
-    const groups = [...controls.matchAll(/class="admin-controls-group(?: (is-end|is-range))?"/g)].map((match) => match[1] ?? "");
-    expect(groups).toEqual(["", "", ""]);
-    const needles = ["admin-seg", "admin-search", 'aria-label="Filter by person"', 'aria-label="Filter by project"'];
-    const positions = needles.map((needle) => controls.indexOf(needle));
-    for (const [index, position] of positions.entries()) expect(position, needles[index]).toBeGreaterThan(-1);
-    expect(positions).toEqual([...positions].sort((left, right) => left - right));
-    // The band still follows the title row.
-    expect(markup.indexOf("admin-card-controls")).toBeGreaterThan(markup.indexOf("admin-card-title"));
-  });
-});
-
 describe("administration task table dates and details", () => {
-  it("shows each task's created date beside its due date, deriving an unrecorded due date from it", () => {
+  it("states each due date, tags the ones nobody recorded, and keeps the created date with it", () => {
     const body = bodyOf(renderPage());
-    // The fixture row created yesterday has no recorded due date; it reads one
-    // day after creation, in the same letter-month form as a recorded date.
-    const derived = cellsOf(rowFor(body, "Quarterly retention policy review"));
-    expect(derived[2].trim()).toBe(formatWorkOsFullDate(isoDaysAgo(1)));
-    expect(derived[3].trim()).toBe(formatWorkOsFullDate(shiftWorkOsDate(isoDaysAgo(1), 1)));
-    // A recorded due date still wins over the default.
-    const recorded = cellsOf(rowFor(body, "Retry handling for failed billing webhooks"));
-    expect(recorded[2].trim()).toBe("Sep 28, 2026");
-    expect(recorded[3].trim()).toBe("Oct 12, 2026");
-    // Every created date renders as a letter month, and no row with a created
-    // date keeps a dash in Due.
+    // Created yesterday with no recorded due date: due today, by default.
+    const derived = cellsOf(rowFor(body, "Quarterly retention policy review"))[2];
+    expect(derived).toContain(">Today</time>");
+    expect(derived).toContain(">Default<");
+    expect(derived).toContain(`Created ${formatWorkOsFullDate(isoDaysAgo(1))}.`);
+    // A recorded due date still wins over the default, and carries no tag.
+    const recorded = cellsOf(rowFor(body, "Retry handling for failed billing webhooks"))[2];
+    expect(recorded).toContain('dateTime="2026-10-12"');
+    expect(recorded).toContain("Created Sep 28, 2026.");
+    expect(recorded).not.toContain("Default");
+    // The one row that records no created date says nothing about it.
     const rows = body.match(/<tr[\s\S]*?<\/tr>/g) ?? [];
     expect(rows).toHaveLength(10);
-    for (const row of rows) {
-      const cells = cellsOf(row);
-      expect(cells[2], cells[2]).toMatch(/^([A-Z][a-z]{2} \d{1,2}, \d{4}|—)$/);
-      if (!cells[2].includes("—")) expect(cells[3]).not.toContain("—");
-    }
-    // Exactly one dense row records no created date: its Created cell is the
-    // only dash (it keeps its recorded due date).
-    const dashed = rows.filter((row) => cellsOf(row)[2].includes("—"));
-    expect(dashed).toHaveLength(1);
-    expect(cellsOf(dashed[0])[2].trim()).toBe("—");
-    expect(cellsOf(dashed[0])[3].trim()).toBe("Oct 13, 2026");
+    expect(rows.filter((row) => !row.includes(". Created "))).toHaveLength(1);
+    expect(body).not.toContain("Created —");
   });
 
   it("reads a task past its derived due date as Overdue", () => {
     const row = rowFor(bodyOf(renderPage()), "Vendor comparison matrix");
-    const cells = cellsOf(row);
-    expect(cells[3].trim()).toBe(formatWorkOsFullDate(shiftWorkOsDate(isoDaysAgo(4), 1)));
+    expect(cellsOf(row)[2]).toContain(`dateTime="${shiftWorkOsDate(isoDaysAgo(4), 1)}"`);
+    expect(row).toContain('data-state="overdue"');
     expect(row).toContain(">Overdue<");
-    expect(row).toContain("admin-numeric warn");
   });
 
-  it("keeps both date cells a plain dash when the record states no dates, with no overdue claim", () => {
+  it("says when a record states no dates, with no overdue claim", () => {
     const row = rowFor(bodyOf(renderPageWithState("sparse")), "Design review for the admin surface");
-    const cells = cellsOf(row);
-    expect(cells[2].trim()).toBe("—");
-    expect(cells[3].trim()).toBe("—");
+    expect(cellsOf(row)[2]).toContain(">No date</time>");
+    expect(cellsOf(row)[2]).not.toContain("Default");
     expect(row).not.toContain("Overdue");
-    expect(row).not.toContain("admin-numeric warn");
     expect(row).toContain(">Pending<");
   });
 

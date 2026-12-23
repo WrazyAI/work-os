@@ -16,7 +16,7 @@ const SCENARIOS = {
   sparse: "A small team",
   empty: "Nothing recorded",
   loading: "Reads that never answer",
-  error: "The first read of each record fails",
+  error: "The first read of each record fails, with its automatic retry",
   stale: "Every read after the first fails",
   readonly: "The server refuses every write",
 } as const;
@@ -53,8 +53,9 @@ const HEADLINES = [
 function buildTasks(today: string, count: number): Row[] {
   return Array.from({ length: count }, (_, index) => {
     const completed = index % 4 === 3;
-    // Creation days run back over the past ten weeks, newest first.
-    const created = shiftDay(today, -Math.floor(index / Math.max(1, count / 70)));
+    // Creation days run back over the past ten weeks, newest first, from
+    // yesterday, so a task added here is always the newest.
+    const created = shiftDay(today, -1 - Math.floor(index / Math.max(1, count / 70)));
     // Every sixth task has no recorded date, so its deadline is a default.
     const due = index % 6 === 5 ? null : shiftDay(today, ((index * 7) % 31) - 8);
     const people = index % 11 === 10 ? [] : index % 9 === 4 ? [PEOPLE[index % 8]!, PEOPLE[(index + 3) % 8]!, PEOPLE[(index + 5) % 8]!] : index % 5 === 2 ? [PEOPLE[index % 8]!, PEOPLE[(index + 1) % 8]!] : [PEOPLE[(index * 5) % 8]!];
@@ -259,7 +260,7 @@ export function installDocketPreview(scenario: DocketScenario) {
       const load = reads.get(url.pathname) ?? 0;
       reads.set(url.pathname, load + 1);
       if (scenario === "loading" && !support) return new Promise<Response>(() => undefined);
-      answer = !support && ((scenario === "error" && load === 0) || (scenario === "stale" && load > 0))
+      answer = !support && ((scenario === "error" && load < 2) || (scenario === "stale" && load > 0))
         ? refuse(503, "The record did not answer.")
         : read(url);
     }

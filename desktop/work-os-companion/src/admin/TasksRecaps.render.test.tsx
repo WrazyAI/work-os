@@ -34,14 +34,12 @@ describe("desktop Tasks & Recaps page", () => {
 
   it("keeps the organization task record as the default view", () => {
     const markup = render();
-    expect(markup).toContain("Organization tasks");
+    expect(markup).toContain('aria-label="Organization tasks"');
     expect(markup).not.toContain("Search recaps");
   });
 
   it("opens the recap ledger filtered to the focused person", () => {
     const markup = render({ initialRecapView: true, initialPersonId: "p-1" });
-    expect(markup).toContain('aria-label="Filter recaps by person"');
-    expect(markup).toContain('<option value="p-1" selected="">Amara Okafor</option>');
-    expect(markup).toContain("Clear");
+    expect(markup).toContain('aria-label="Filter recaps by person: Amara Okafor"');
   });
 });
