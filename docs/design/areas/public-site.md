@@ -22,9 +22,8 @@ the Open Graph image by serving it from `src/app/work-os/opengraph-image.tsx`
 at the stable public URL.
 
 The authenticated workspace, login, APIs and adjacent employee/admin routes
-stay on **https://app.wrazyhq.com** (`app.wrazyos.com` is retained as an app
-host alias). Session cookies remain app-origin-scoped; the public site's
-workspace links point to `https://app.wrazyhq.com/work-os/workspace`, and
+stay on **https://app.wrazyhq.com**. Session cookies remain app-origin-scoped;
+the public site's workspace links point to `https://app.wrazyhq.com/work-os/workspace`, and
 privacy, terms and Wrazy HQ links stay on the app origin. Legacy public
 `app.wrazyhq.com/work-os`, `/work-os/downloads*`, `/work-os/tutorials*`,
 `/work-os/welcome*` and `/work-os/opengraph-image` links permanently redirect
