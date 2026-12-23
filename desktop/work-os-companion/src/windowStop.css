@@ -1,0 +1,30 @@
+/* A small window that crashed: the companion's bubble, or the debugger. */
+.window-stop {
+  box-sizing: border-box;
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+  max-width: 340px;
+  margin: 12px;
+  padding: 16px 18px;
+  border: 1px solid var(--line-strong, #686b70);
+  border-radius: 16px;
+  background: var(--paper, #303133);
+  color: var(--ink, #f0f0ef);
+  font-family: Inter, "Segoe UI", sans-serif;
+}
+.window-stop h1 { margin: 0; font-size: 17px; font-weight: 680; letter-spacing: -0.02em; }
+.window-stop p { margin: 0; color: var(--muted, #bfc0c3); font-size: 13px; line-height: 1.45; }
+.window-stop button {
+  min-height: 36px;
+  margin-top: 8px;
+  padding: 0 14px;
+  border: 1px solid #161915;
+  border-radius: 10px;
+  background: #d2fc64;
+  color: #161915;
+  font: 680 13px/1.2 Inter, "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+.window-stop button:focus-visible { outline: 2px solid var(--ink, #f0f0ef); outline-offset: 2px; }
