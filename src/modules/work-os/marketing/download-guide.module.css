@@ -102,7 +102,7 @@
   font-size: clamp(23px, 2.3vw, 36px);
   font-weight: 720;
   line-height: 1.04;
-  letter-spacing: -.055em;
+  letter-spacing: -.046em;
 }
 
 .warningHead div {
@@ -462,7 +462,7 @@
   font-size: clamp(25px, 2.5vw, 39px);
   font-weight: 710;
   line-height: 1.05;
-  letter-spacing: -.06em;
+  letter-spacing: -.05em;
   text-wrap: balance;
 }
 
@@ -547,7 +547,7 @@
   color: var(--ink);
   font-size: 23px;
   font-weight: 700;
-  letter-spacing: -.055em;
+  letter-spacing: -.046em;
 }
 
 .progress > a {

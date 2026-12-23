@@ -2,8 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adjacentTutorials, tutorialBySlug, TUTORIALS } from "@/modules/work-os/tutorials";
-import { SiteFooter, SiteHeader } from "@/modules/work-os/marketing/SiteChrome";
+import LessonCover from "@/modules/work-os/marketing/LessonCover";
+import { lessonsIn, momentOf, sinceFilmed } from "@/modules/work-os/marketing/lessons";
+import SitePage from "@/modules/work-os/marketing/SitePage";
 import TutorialPlayer from "@/modules/work-os/marketing/TutorialPlayer";
+import page from "@/modules/work-os/marketing/site-page.module.css";
 import styles from "@/modules/work-os/marketing/tutorials.module.css";
 
 export function generateStaticParams() {
@@ -26,20 +29,20 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
   if (!tutorial) notFound();
   const published = tutorial.status === "published";
   const { previous, next } = adjacentTutorials(tutorial.slug);
+  const moment = momentOf(tutorial.slug);
+  const changes = sinceFilmed(tutorial.slug);
 
   return (
-    <>
-      <SiteHeader current="/tutorials" />
-      <main id="main" className={styles.lesson}>
-        <p className={styles.back}><Link href="/tutorials">← All tutorials</Link></p>
+    <SitePage current="/tutorials" sunX={860}>
+      <div className={page.shell}>
+        <p className={styles.crumbLine}><Link className={page.crumbs} href="/tutorials"><span aria-hidden="true">← </span>All tutorials</Link></p>
         <header className={styles.lessonHead}>
-          <p className={styles.eyebrow}><span aria-hidden="true" />{published ? "Desktop walkthrough" : "In production"}</p>
-          <h1>{tutorial.title}</h1>
-          <p>{tutorial.summary}</p>
+          <h1 data-hero-intro>{tutorial.title}</h1>
+          <p data-hero-details>{tutorial.summary}</p>
         </header>
 
         {published ? (
-          <TutorialPlayer tutorial={tutorial} />
+          <TutorialPlayer key={tutorial.slug} tutorial={tutorial} next={next ? { slug: next.slug, title: next.title } : null} />
         ) : (
           <div className={styles.pendingPanel} role="status">
             <strong>This film is in production.</strong>
@@ -47,40 +50,74 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
           </div>
         )}
 
-        <section className={styles.steps} aria-labelledby="steps-title">
-          <h2 id="steps-title">The walkthrough</h2>
-          <ol>
-            {tutorial.steps.map((step) => <li key={step}>{step}</li>)}
-          </ol>
-          <p className={styles.platformNote}><strong>Platform note.</strong> {tutorial.platformNote}</p>
-        </section>
+        <div className={styles.written}>
+          <section aria-labelledby="steps-title">
+            <h2 id="steps-title" className={page.heading}>Now <em>you try.</em></h2>
+            <ol className={styles.steps}>
+              {tutorial.steps.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+          </section>
+          <aside className={styles.margin} aria-label="About this lesson">
+            <div className={styles.filmed}>
+              <h3>Since this was filmed</h3>
+              {changes.length ? (
+                <>
+                  <ul>{changes.map((change) => <li key={change}>{change}</li>)}</ul>
+                  <p>The app also looks different now. The written steps match it.</p>
+                </>
+              ) : (
+                <p>The app has a newer look. The steps are the same.</p>
+              )}
+            </div>
+            <div className={styles.platformNote}>
+              <h3>Good to know</h3>
+              <p>{tutorial.platformNote}</p>
+            </div>
+          </aside>
+        </div>
 
-        <p className={styles.provenance}>Actual desktop app · Demonstration data. Nothing here uses a live employee record.</p>
-
-        <nav className={styles.lessonNav} aria-label="More tutorials">
-          {previous ? (
-            <Link
-              className={styles.lessonLink}
-              href={`/tutorials/${previous.slug}`}
-              aria-label={`Previous tutorial: ${previous.title}`}
-            >
-              <span>Previous</span>
-              <strong>{previous.title}</strong>
-            </Link>
-          ) : <span aria-hidden="true" />}
+        <nav className={styles.onward} aria-label="More tutorials">
           {next ? (
-            <Link
-              className={`${styles.lessonLink} ${styles.next}`}
-              href={`/tutorials/${next.slug}`}
-              aria-label={`Next tutorial: ${next.title}`}
-            >
-              <span>Next</span>
-              <strong>{next.title}</strong>
+            <Link className={styles.next} href={`/tutorials/${next.slug}`} aria-label={`Next tutorial: ${next.title}`}>
+              <span className={styles.nextText}>
+                <span>Next</span>
+                <strong>{next.title}</strong>
+                <span className={styles.nextSummary}>{next.summary}</span>
+              </span>
+              <span className={styles.nextCover}><LessonCover tutorial={next} /></span>
             </Link>
-          ) : <span aria-hidden="true" />}
+          ) : (
+            <Link className={styles.next} href="/downloads">
+              <span className={styles.nextText}>
+                <span>That’s all eleven</span>
+                <strong>Take Otto with you</strong>
+                <span className={styles.nextSummary}>Get Work OS for Windows or macOS.</span>
+              </span>
+              <span className={styles.nextCover}><LessonCover tutorial={TUTORIALS[0]} /></span>
+            </Link>
+          )}
+          <div className={styles.elsewhere}>
+            {previous ? (
+              <Link href={`/tutorials/${previous.slug}`} aria-label={`Previous tutorial: ${previous.title}`}>
+                <span>Previous</span>
+                <strong>{previous.title}</strong>
+              </Link>
+            ) : null}
+            {lessonsIn(moment.id).filter((lesson) => ![tutorial.slug, previous?.slug, next?.slug].includes(lesson.slug)).map((lesson) => (
+              <Link key={lesson.slug} href={`/tutorials/${lesson.slug}`}>
+                <span>Also {moment.title.toLowerCase()}</span>
+                <strong>{lesson.title}</strong>
+              </Link>
+            ))}
+            {tutorial.slug !== "otto-extended" && next?.slug !== "otto-extended" ? (
+              <Link href="/tutorials/otto-extended">
+                <span>The whole day</span>
+                <strong>A workday with Otto</strong>
+              </Link>
+            ) : null}
+          </div>
         </nav>
-      </main>
-      <SiteFooter />
-    </>
+      </div>
+    </SitePage>
   );
 }

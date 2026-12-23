@@ -1,0 +1,65 @@
+.cover {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border-radius: 12px;
+}
+
+.cover .scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.light {
+  transition: transform 520ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.still {
+  position: absolute;
+  overflow: hidden;
+  border-radius: 2.2% / 3.5%;
+  background: #f4f3ea;
+  box-shadow: 0 18px 30px -18px rgba(17, 16, 38, .75);
+  transition: transform 420ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.still img,
+.strip {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover:hover .still {
+  transform: translateY(-1.6%);
+}
+
+.caption {
+  position: absolute;
+  right: 4%;
+  bottom: 4%;
+  left: 4%;
+  width: fit-content;
+  max-width: 92%;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: #191b16;
+  color: #fffdf6;
+  font-size: 13px;
+  font-weight: 560;
+  line-height: 1.3;
+}
+
+:global([data-motion-paused="true"]) .cover :is(.light, .still) {
+  transition: none;
+}
+
+:global([data-motion-paused="true"]) .cover:hover .still {
+  transform: none;
+}

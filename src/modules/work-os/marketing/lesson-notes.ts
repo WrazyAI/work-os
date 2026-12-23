@@ -44,6 +44,65 @@ export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
       "detail": "This demonstration consents locally. No employee account is changed."
     }
   ],
+  "settings": [
+    {
+      "start": 2.767,
+      "title": "Open Settings.",
+      "detail": "The sidebar footer keeps account and device preferences together."
+    },
+    {
+      "start": 9.133,
+      "title": "Review your profile.",
+      "detail": "Profile settings separates personal preferences from mapped accounts."
+    },
+    {
+      "start": 15.4,
+      "title": "Return to device preferences.",
+      "detail": "Close the profile without changing its saved information."
+    },
+    {
+      "start": 18.467,
+      "title": "Make the text easier to read.",
+      "detail": "Medium increases companion text by 15%. Watch the labels change."
+    },
+    {
+      "start": 24.733,
+      "title": "Choose the mascot size.",
+      "detail": "Small scales the companion art, not your task text."
+    },
+    {
+      "start": 30.5,
+      "title": "Keep the size that suits you.",
+      "detail": "These display preferences apply immediately and are remembered locally."
+    }
+  ],
+  "clock-in-out": [
+    {
+      "start": 2.767,
+      "title": "Begin from the dashboard.",
+      "detail": "Read the schedule, then choose Clock in when you are ready."
+    },
+    {
+      "start": 8.133,
+      "title": "Acknowledge a late start.",
+      "detail": "If prompted, add the reason and confirm the clock-in explicitly."
+    },
+    {
+      "start": 18.2,
+      "title": "Pause when you take a break.",
+      "detail": "Choose Pause. In a connected app, wait for Worktivity to confirm it."
+    },
+    {
+      "start": 23.967,
+      "title": "Resume when you return.",
+      "detail": "The companion shows the active shift again after confirmation."
+    },
+    {
+      "start": 29.733,
+      "title": "Finish your shift deliberately.",
+      "detail": "Clock out asks for confirmation. Your tasks and EOD remain separate."
+    }
+  ],
   "plan-your-day": [
     {
       "start": 2.767,
@@ -103,6 +162,38 @@ export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
       "detail": "Clear the search. Your unfinished tasks stay ready for the next action."
     }
   ],
+  "companion-chat": [
+    {
+      "start": 2.767,
+      "title": "Keep the window out of your way.",
+      "detail": "Collapse companion returns to the mascot without signing you out."
+    },
+    {
+      "start": 8.033,
+      "title": "Open it when you need context.",
+      "detail": "Click the mascot to return to the same conversation."
+    },
+    {
+      "start": 14.5,
+      "title": "Read the task card.",
+      "detail": "A task card collapses to a summary and opens when you need the list."
+    },
+    {
+      "start": 22.467,
+      "title": "Choose work for review.",
+      "detail": "Selecting a task does not complete it. Review is a separate step."
+    },
+    {
+      "start": 28.733,
+      "title": "Review before a change.",
+      "detail": "Mark selected done opens the proposed action for your decision."
+    },
+    {
+      "start": 35,
+      "title": "Keep it within reach.",
+      "detail": "Collapse companion returns to the compact mascot. It does not sign you out."
+    }
+  ],
   "activity-recaps": [
     {
       "start": 2.767,
@@ -138,33 +229,6 @@ export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
       "start": 40.467,
       "title": "Confirm the recap yourself.",
       "detail": "Looks good records your review. It does not complete a task automatically."
-    }
-  ],
-  "clock-in-out": [
-    {
-      "start": 2.767,
-      "title": "Begin from the dashboard.",
-      "detail": "Read the schedule, then choose Clock in when you are ready."
-    },
-    {
-      "start": 8.133,
-      "title": "Acknowledge a late start.",
-      "detail": "If prompted, add the reason and confirm the clock-in explicitly."
-    },
-    {
-      "start": 18.2,
-      "title": "Pause when you take a break.",
-      "detail": "Choose Pause. In a connected app, wait for Worktivity to confirm it."
-    },
-    {
-      "start": 23.967,
-      "title": "Resume when you return.",
-      "detail": "The companion shows the active shift again after confirmation."
-    },
-    {
-      "start": 29.733,
-      "title": "Finish your shift deliberately.",
-      "detail": "Clock out asks for confirmation. Your tasks and EOD remain separate."
     }
   ],
   "eod-draft": [
@@ -251,70 +315,6 @@ export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
       "start": 37.567,
       "title": "Inspect the daily record.",
       "detail": "Open the breakdown for exact values and linked records."
-    }
-  ],
-  "settings": [
-    {
-      "start": 2.767,
-      "title": "Open Settings.",
-      "detail": "The sidebar footer keeps account and device preferences together."
-    },
-    {
-      "start": 9.133,
-      "title": "Review your profile.",
-      "detail": "Profile settings separates personal preferences from mapped accounts."
-    },
-    {
-      "start": 15.4,
-      "title": "Return to device preferences.",
-      "detail": "Close the profile without changing its saved information."
-    },
-    {
-      "start": 18.467,
-      "title": "Make the text easier to read.",
-      "detail": "Medium increases companion text by 15%. Watch the labels change."
-    },
-    {
-      "start": 24.733,
-      "title": "Choose the mascot size.",
-      "detail": "Small scales the companion art, not your task text."
-    },
-    {
-      "start": 30.5,
-      "title": "Keep the size that suits you.",
-      "detail": "These display preferences apply immediately and are remembered locally."
-    }
-  ],
-  "companion-chat": [
-    {
-      "start": 2.767,
-      "title": "Keep the window out of your way.",
-      "detail": "Collapse companion returns to the mascot without signing you out."
-    },
-    {
-      "start": 8.033,
-      "title": "Open it when you need context.",
-      "detail": "Click the mascot to return to the same conversation."
-    },
-    {
-      "start": 14.5,
-      "title": "Read the task card.",
-      "detail": "A task card collapses to a summary and opens when you need the list."
-    },
-    {
-      "start": 22.467,
-      "title": "Choose work for review.",
-      "detail": "Selecting a task does not complete it. Review is a separate step."
-    },
-    {
-      "start": 28.733,
-      "title": "Review before a change.",
-      "detail": "Mark selected done opens the proposed action for your decision."
-    },
-    {
-      "start": 35,
-      "title": "Keep it within reach.",
-      "detail": "Collapse companion returns to the compact mascot. It does not sign you out."
     }
   ]
 };

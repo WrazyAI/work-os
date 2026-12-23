@@ -13,7 +13,8 @@
   font-size: clamp(54px, min(9.2vw, 15.5svh), 156px);
   font-weight: 730;
   line-height: .9;
-  letter-spacing: -.074em;
+  letter-spacing: -.066em;
+  word-spacing: .07em;
 }
 
 .title {
@@ -21,7 +22,8 @@
   font-size: clamp(42px, min(6.4vw, 11.5svh), 104px);
   font-weight: 730;
   line-height: .92;
-  letter-spacing: -.07em;
+  letter-spacing: -.056em;
+  word-spacing: .05em;
 }
 
 .heading {
@@ -29,7 +31,7 @@
   font-size: clamp(36px, 4.5vw, 72px);
   font-weight: 730;
   line-height: .95;
-  letter-spacing: -.066em;
+  letter-spacing: -.058em;
 }
 
 /* Two classes so the accent wins over the platform's plain `h1 em` rule. */
