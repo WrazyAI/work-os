@@ -5,6 +5,7 @@ import type {
 } from "@wrazy/work-os-shared/payroll/contracts";
 
 const base = "/api/work-os/admin/payroll";
+export const AUDIT_PAGE_SIZE = 50;
 export const desktopPayrollKey = (organizationId: string, userId: string) => ["work-os", "admin", "payroll", organizationId, userId] as const;
 
 function pathWith(path: string, fields: Record<string, string | null>) {
@@ -15,26 +16,71 @@ function pathWith(path: string, fields: Record<string, string | null>) {
 
 const reviewPath = (id: string) => `${base}/reviews/${encodeURIComponent(id)}`;
 
+/** Read every page of a cursor list. A cursor that repeats means the list is
+ * not advancing: fail instead of returning a total that looks complete. */
+async function everyPage<T extends Page<unknown>>(read: (cursor: string | null) => Promise<T>, failure: string) {
+  const items: T["items"] = [];
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  let page: T;
+  do {
+    page = await read(cursor);
+    items.push(...page.items);
+    cursor = page.nextCursor;
+    if (cursor && seen.has(cursor)) throw new Error(failure);
+    if (cursor) seen.add(cursor);
+  } while (cursor);
+  return { ...page, items } as T;
+}
+
+/** The first match on any page, reading no further than it has to. */
+export async function findOnAnyPage<Row>(read: (cursor: string | null) => Promise<Page<Row>>, matches: (row: Row) => boolean, failure: string): Promise<Row | null> {
+  const seen = new Set<string>();
+  let cursor: string | null = null;
+  for (;;) {
+    const page: Page<Row> = await read(cursor);
+    const match = page.items.find(matches);
+    if (match) return match;
+    cursor = page.nextCursor;
+    if (!cursor) return null;
+    if (seen.has(cursor)) throw new Error(failure);
+    seen.add(cursor);
+  }
+}
+
 export function desktopPayroll(organizationId: string) {
   const get = <T>(path: string, signal?: AbortSignal) => apiRequest<T>(path,
     { signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(20_000)]) : undefined }, { organizationId });
   const post = <T>(path: string, body: object, timeoutMs = 20_000) => apiRequest<T>(path,
     { method: "POST", body: JSON.stringify(body), signal: AbortSignal.timeout(timeoutMs) }, { organizationId });
+  const audits = (filters: PayrollAuditFilters, cursor: string | null, signal?: AbortSignal) =>
+    get<PayrollAuditPage>(pathWith(base, {
+      view: "audits", limit: String(AUDIT_PAGE_SIZE), q: filters.q ?? null, status: filters.status ?? null,
+      from: filters.from ?? null, through: filters.through ?? null, payDate: filters.payDate ?? null, cursor,
+    }), signal);
   const findingsPage = (id: string, status: string, cursor: string | null, signal?: AbortSignal, revision?: number) =>
     get<Page<PayrollFinding>>(pathWith(`${reviewPath(id)}/findings`, {
       status, cursor, limit: "100", revision: revision === undefined ? null : String(revision),
     }), signal);
   return {
-    /** `records`: one review per employee. `audits`: every audit for the pay
-     * date. `null`: every eligible employee, for choosing who to audit. */
-    roster: (payDate: string, cursor: string | null, view: "records" | "audits" | null, signal?: AbortSignal) =>
-      get<PayrollRosterPage>(pathWith(base, { payDate, cursor, view }), signal),
+    /** Every person who can be audited for the pay date, across all pages, so
+     * the employee search never answers from a partial list. */
+    candidates: (payDate: string, signal?: AbortSignal) =>
+      everyPage((cursor) => get<PayrollRosterPage>(pathWith(base, { payDate, cursor }), signal),
+        "The employee list could not be fully loaded. Try again."),
     /** Every retained audit across pay periods, newest first. */
-    audits: (filters: PayrollAuditFilters, cursor: string | null, signal?: AbortSignal) =>
-      get<PayrollAuditPage>(pathWith(base, {
-        view: "audits", limit: "50", q: filters.q ?? null, status: filters.status ?? null,
-        from: filters.from ?? null, through: filters.through ?? null, payDate: filters.payDate ?? null, cursor,
-      }), signal),
+    audits,
+    /** The retained audit for exactly this person and window, if there is one. */
+    existing: (person: { personId: string; displayName: string }, from: string, through: string, signal?: AbortSignal) =>
+      findOnAnyPage((cursor) => audits({ q: person.displayName.trim().slice(0, 80), from, through }, cursor, signal),
+        (row) => row.personId === person.personId && row.window.from === from && row.window.through === through,
+        "Existing audits could not be fully checked."),
+    /** Approved minutes for servers that do not report the total themselves. */
+    approvedMinutes: async (filters: PayrollAuditFilters, signal?: AbortSignal) => {
+      const { items } = await everyPage((cursor) => audits({ ...filters, status: "approved" }, cursor, signal),
+        "Approved hours could not be fully loaded. Try again.");
+      return items.reduce((sum, row) => sum + row.totals.approved, 0);
+    },
     review: (id: string, signal?: AbortSignal) => get<PayrollReview>(reviewPath(id), signal),
     deleteAudit: (id: string, requestKey: string) =>
       post<PayrollDeleteResult>(`${reviewPath(id)}/delete`, { requestKey }),
@@ -44,21 +90,8 @@ export function desktopPayroll(organizationId: string) {
       get<PayrollEvidenceCard>(pathWith(`${reviewPath(id)}/citations`, {
         type: citation.type, id: citation.id, revision: String(citation.revision),
       }), signal),
-    findingsAll: async (id: string, signal?: AbortSignal, revision?: number) => {
-      const items: PayrollFinding[] = [];
-      let cursor: string | null = null;
-      let total = 0;
-      const seen = new Set<string>();
-      do {
-        const result = await findingsPage(id, "", cursor, signal, revision);
-        items.push(...result.items);
-        total = result.total;
-        cursor = result.nextCursor;
-        if (cursor && seen.has(cursor)) throw new Error("Findings could not be fully loaded. Retry the review.");
-        if (cursor) seen.add(cursor);
-      } while (cursor);
-      return { items, total, nextCursor: cursor };
-    },
+    findingsAll: (id: string, signal?: AbortSignal, revision?: number) =>
+      everyPage((cursor) => findingsPage(id, "", cursor, signal, revision), "Findings could not be fully loaded. Retry the review."),
     start: (input: { personId: string; payDate: string; requestKey: string; from?: string; through?: string }) => post<PayrollRun>(base, input),
     advance: (runId: string) => post(`${base}/runs/${encodeURIComponent(runId)}`, { action: "advance" }, 60_000),
     cancel: (runId: string, rowVersion: string) => post(`${base}/runs/${encodeURIComponent(runId)}`, { action: "cancel", rowVersion }),

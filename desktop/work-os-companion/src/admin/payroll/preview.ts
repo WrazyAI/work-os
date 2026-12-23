@@ -245,8 +245,8 @@ export function seedPayrollPreview(client: QueryClient, session: { organizationI
       auditRow(luis, luis.reviewId!, { from, through }),
       auditRow(mei, mei.reviewId!, { from, through }),
     ],
-    total: 4,
+    total: 4, counts: { needs_review: 2, approved: 1, failed: 1 }, approvedMinutes: approvedTotals.approved,
   };
   client.setQueryData([...keys, "audits", "", "", "", "", null], audits);
-  client.setQueryData([...keys, "candidates", payDate, null], roster);
+  client.setQueryData([...keys, "candidates", payDate], roster);
 }

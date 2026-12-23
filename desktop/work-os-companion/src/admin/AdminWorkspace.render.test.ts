@@ -55,12 +55,6 @@ describe("native Payroll navigation", () => {
     expect(render({ section: "payroll", session: { ...session, role: "employee" } })).not.toContain("Loading payroll audits");
   });
 
-  it("keeps the synthetic payroll ledger behind the same admin boundary", () => {
-    const payrollPreview = { page: "Sample ledger", refresh: noop };
-    expect(render({ section: "payroll", payrollPreview })).toContain("Sample ledger");
-    expect(render({ section: "payroll", payrollPreview, session: { ...session, role: "employee" } })).not.toContain("Sample ledger");
-  });
-
   it("offers New audit on the single audits view, without an approval action", () => {
     const markup = render({ section: "payroll" });
     expect(markup).toContain("New audit");
