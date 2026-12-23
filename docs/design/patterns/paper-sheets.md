@@ -53,6 +53,10 @@ same offsets in its `inset`, with `height: auto` and `max-height: 100%`:
 administration's insight record and payroll audit, and the EOD evidence drawer.
 They share this geometry and keep their own colours and content.
 
+The administration recap folio sits in the page beside its ledger where there is
+room and opens as a detached side panel (`.dk-folio-layer`) where there is not. In
+both it leaves room for the title bar and update strip.
+
 ## Centred dialogs
 
 Every centred dialog's backdrop starts at `--app-frame-top`, never `inset: 0`, and
@@ -60,7 +64,14 @@ its single grid row is `minmax(0, 1fr)`. The panel can then use
 `max-height: min(<its cap>, 100%)` and scroll inside itself. Keep at least 8px
 between the panel and the window on narrow layouts, with all four corners round.
 
-Still on their own geometry: the Evidence record on phone-width windows
-(`.evidence-folio`) and the small native dialogs the browser centres in the
-whole window (submit EOD, today's focus, unsaved profile changes, and the
-confirmations in administration settings). Move them when they next change.
+A small native `<dialog>` has no backdrop element to pad: the browser centres it
+in the whole window, title bar included. Give it the offsets itself, with
+`margin: auto` and these three:
+
+- `inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px`
+- `width: min(<its width>, calc(100% - 32px))`
+- `max-height: min(<its cap>, calc(100% - var(--app-frame-top, 0px) - 32px))`
+
+A rule that restates the cap, for a theme or a narrow window, restates the last
+part too. Submit EOD, today's focus, unsaved profile changes, and administration
+confirmations work this way.
