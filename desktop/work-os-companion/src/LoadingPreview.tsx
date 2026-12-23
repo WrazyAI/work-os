@@ -36,6 +36,11 @@ function HandoffPreview({ from = "data_loading" }: { from?: "data_loading" | "ad
   </BootOverlay>;
 }
 
+/** Throws while rendering, so the real error boundary draws the crash screen. */
+function Crash({ message }: { message: string }): never {
+  throw new Error(message);
+}
+
 /** Visual review states for the pre-app surfaces: loader, connect, failed, and
  * the two local-vault recovery screens. The vault screens are the ones an
  * in-place macOS update can land on — the Keychain item no longer matches the
@@ -90,6 +95,8 @@ export default function LoadingPreview() {
       onDebug={() => undefined}
     />;
   }
+  if (state === "crashed") return <Crash message="Cannot read properties of undefined (reading 'title')" />;
+  if (state === "crashed-chunk") return <Crash message="Failed to fetch dynamically imported module: http://127.0.0.1:5341/src/admin/AdminWorkspace.tsx?t=1798016584790" />;
   if (state === "failed") {
     return <LoadingScreen failed retry={() => undefined} onDebug={() => undefined} onOffline={() => undefined} />;
   }

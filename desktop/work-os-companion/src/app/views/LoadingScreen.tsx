@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
-import { Bug } from "lucide-react";
-import { MascotPet } from "../../MascotPet";
+import { StopScreen } from "../../StopScreen";
 
 export function LoadingScreen({ failed, retry, note, stage, onReset, onDebug, onOffline }: {
   failed: boolean;
@@ -32,26 +31,25 @@ export function LoadingScreen({ failed, retry, note, stage, onReset, onDebug, on
       : "Start fresh only if the saved data can't be opened — it replaces this device's local copy."
     : onOffline
       ? "Offline mode uses local fixtures only — nothing reaches the server."
-      : "Retry re-checks this device's saved key.";
-  return <main className="loading"><div className="loading-shell">
-    <MascotPet isolated agent="blocked" workday="active" className="mascot-loading" artClassName="mascot-loading-art" />
-    <h1>Work OS needs another try</h1>
-    <p>{note ?? "The details are in the notification above."}</p>
-    <button className="primary" onClick={retry} disabled={resetting}>Retry</button>
-    <div className="loading-alternatives">
-      {onOffline && <button onClick={onOffline} disabled={resetting}>Continue offline</button>}
+      : "Trying again re-checks this device's saved key.";
+  return <StopScreen
+    title="Work OS needs another try"
+    note={note ?? "Work OS couldn’t open. Try again in a moment."}
+    hint={hint}
+    actions={<>
+      <button type="button" className="stop-primary" onClick={retry} disabled={resetting}>Try again</button>
+      {onOffline && <button type="button" onClick={onOffline} disabled={resetting}>Continue offline</button>}
       {onReset && <button
-        className={resetArmed ? "danger" : ""}
+        type="button"
+        className={resetArmed ? "stop-danger" : undefined}
         disabled={resetting}
-        title={resetArmed ? "This deletes this device's saved Work OS data" : "Replace this device's unreadable local data"}
         onClick={async () => {
           if (!resetArmed) { setResetArmed(true); return; }
           setResetting(true);
           try { await onReset(); } finally { setResetting(false); setResetArmed(false); }
         }}
       >{resetting ? "Starting fresh…" : resetArmed ? "Delete local data and start fresh" : "Start fresh on this device"}</button>}
-      <button className="quiet" onClick={onDebug} disabled={resetting}><Bug size={14} /> Scenario debugger</button>
-    </div>
-    <small>{hint}</small>
-  </div></main>;
+      <button type="button" className="stop-quiet" onClick={onDebug} disabled={resetting}>Diagnostics</button>
+    </>}
+  />;
 }

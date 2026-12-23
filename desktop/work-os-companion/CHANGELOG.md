@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- If Work OS stops working, the new screen has a Restart button and keeps the window controls, so you can always get back in.
+
 ## 0.5.75 — 2026-12-23
 
 - Switching to administration has a new opening screen with People, Payroll, and Insights cards. It leaves as soon as administration is ready.
