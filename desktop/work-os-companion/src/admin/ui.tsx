@@ -220,6 +220,18 @@ export function KeyValue({ label, value, mono = false }: { label: string; value:
   );
 }
 
+/** Wraps Tab from the last control of a modal panel to its first, and back. */
+export function cycleFocus(event: KeyboardEvent, panel: HTMLElement | null) {
+  const active = document.activeElement;
+  if (!panel || !(active instanceof HTMLElement) || !panel.contains(active)) return;
+  const items = Array.from(panel.querySelectorAll<HTMLElement>("button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], summary, [tabindex]"))
+    .filter((node) => node.tabIndex >= 0 && node.getClientRects().length > 0);
+  const edge = event.shiftKey ? items[0] : items.at(-1);
+  if (!items.length || (active !== edge && active !== panel)) return;
+  event.preventDefault();
+  (event.shiftKey ? items.at(-1) : items[0])?.focus();
+}
+
 /** Right-side drawer for one record. Keeps the list behind it in place, holds
  * the shared page scroll lock while any drawer is open, closes on Escape and
  * backdrop press, and returns focus to the opener. Drawers layer in the order
@@ -241,6 +253,7 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
   backdropClassName?: string;
 }) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
+  const panelRef = useRef<HTMLElement | null>(null);
   const lastFocus = useRef<Element | null>(null);
   // Callers pass inline closures, so the effect must not depend on onClose:
   // a parent re-render (a typed note, a filter change) would otherwise re-run
@@ -259,6 +272,9 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
         event.stopPropagation();
         onCloseRef.current();
       }
+      // A modal panel keeps Tab inside itself. Popovers portal outside it and
+      // own their own keys, so only focus within this panel is cycled.
+      if (event.key === "Tab" && !event.defaultPrevented && isTopDrawerLayer(layer)) cycleFocus(event, panelRef.current);
     };
     document.addEventListener("keydown", onKeyDown);
     // Reference-counted: two drawers open at once share one lock, and the last
@@ -285,7 +301,7 @@ export function Drawer({ open, onClose, lead, title, subtitle, actions, children
         onClose();
       }}
     >
-      <aside className="admin-drawer" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
+      <aside ref={panelRef} className="admin-drawer" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
         <header className="admin-drawer-head">
           <div className={lead ? "admin-drawer-identity" : "min-w-0"}>
             {lead}

@@ -30,6 +30,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - If Work OS stops answering, your EOD list says so and offers Try again instead of loading for minutes.
 - Admins get a redesigned Overview. It shows the next decision with a button that opens the right records, and who is on shift beside it.
 - On EOD Review, the draft card and Earlier days stay in view while you scroll your reports.
+- Tasks & Recaps in administration has a new look, a week calendar, and an Overdue view that opens exactly the tasks it counts.
 - Admins can design an illustrated portrait for each teammate in Settings → Members. It then shows beside their name across Work OS.
 
 ## 0.5.74 — 2026-12-22

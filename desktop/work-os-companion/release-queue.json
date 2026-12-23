@@ -1136,6 +1136,13 @@
       "macosSpecific": false
     },
     {
+      "id": "admin-tasks-docket-calendar",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Tasks & Recaps: whole-record counts, an Overdue view that matches its number, an optional week calendar, and forms that keep what was typed when a save fails.",
+      "verification": "docs/verification/admin-tasks-docket.md; Ledger bce07e08-a550-407e-9f15-6d2ff44affb9; companion and Work OS suites; scripted browser scenarios at seven widths in light and dark. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
       "id": "employee-portrait-studio",
       "type": "feature",
       "summary": "Administrators design an illustrated portrait for each employee in Settings, Members, and it replaces photos or initials for that person across the companion and the web app.",

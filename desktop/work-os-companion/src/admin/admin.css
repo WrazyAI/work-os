@@ -198,34 +198,7 @@
   margin-left: auto;
 }
 
-/* A card's own action can trail its name and detail on the title row. The
-   shared `.card-title button` reset in styles.css strips an admin button's
-   border, background, and type, so the title slot restores the admin button
-   contract for that one action (design.md §8.1: one primary action per local
-   decision area, in the admin material language). */
-.admin-card-title .admin-task-add {
-  display: inline-flex;
-  flex: 0 0 auto;
-  margin-left: auto;
-}
-
-.admin-card-title .admin-task-add > .admin-button {
-  display: inline-flex;
-  min-height: 32px;
-  gap: 6px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  font: 650 11.5px/1 Manrope, Inter, sans-serif;
-}
-
-.admin-card-title .admin-task-add > .admin-button.primary {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--paper);
-}.admin-card-title .admin-card-help {
+.admin-card-title .admin-card-help {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -599,62 +572,18 @@
   margin-left: auto;
 }
 
-/* The task record's one compact toolbar: views lead on the left, and search
-   plus the record filters trail as one cluster while the card has room. Below
-   the compact desktop class the views take their own first row and search and
-   the filters follow, so the wrap is deliberate instead of accidental
-   (design.md §8.2, §11). */
-.admin-task-controls > .admin-controls-group:nth-child(2) {
-  margin-left: auto;
-}
-
 @media (max-width: 900px) {
-  .admin-task-controls > .admin-controls-group:first-child {
-    flex: 1 1 100%;
-  }
-
-  .admin-task-controls > .admin-controls-group:nth-child(2) {
-    flex: 1 1 220px;
-    margin-left: 0;
-  }
 
   /* The search field grows into the row it leads instead of leaving a gap
      beside the filters it shares the line with. */
-  .admin-task-controls > .admin-controls-group:nth-child(2) .admin-search {
-    flex: 1 1 auto;
-  }
-
-  .admin-task-controls > .admin-controls-group:nth-child(2) .admin-search input {
-    flex: 1;
-    min-width: 0;
-  }
 }
 
 /* The title action follows the same touch-size step as the old controls-row
    button once the compact desktop class ends (design.md §11, §12). */
-@media (max-width: 720px) {
-  .admin-task-record-card .admin-task-add > .admin-button {
-    min-height: 40px;
-  }
-}
 
 /* At the small class the name and primary action share the title's first line
    and the summary takes the next, so the header stays compact instead of
    stacking three rows (design.md §11, §12). */
-@media (max-width: 560px) {
-  .admin-task-record-card > .admin-card-title > .admin-card-meta {
-    display: contents;
-  }
-
-  .admin-task-record-card > .admin-card-title > .admin-card-meta > small {
-    order: 2;
-    flex: 1 1 100%;
-  }
-
-  .admin-task-record-card > .admin-card-title > .admin-card-meta > .admin-task-add {
-    order: 1;
-  }
-}
 
 /* A status chip beside the fields centres on them instead of hanging on their
    baseline. */
@@ -713,13 +642,6 @@
    desktop class; once it wraps, every control keeps a 40px target (design.md
    §11, §12). Scoped to that row so other sections keep their own band
    breakpoints. */
-@media (max-width: 720px) {
-  .admin-task-controls .admin-seg button,
-  .admin-task-controls .admin-search,
-  .admin-task-controls .admin-field select {
-    min-height: 40px;
-  }
-}
 
 /* --- Compact date-range filter (EOD Review) --------------------------------
    One icon-only filter-cone button sits on the controls row beside the status
@@ -970,100 +892,11 @@
   font-weight: 560;
 }
 
-/* The tasks record is the one dense table: tighten the middle gutters so the
-   title keeps its measure, keep the card's outer inset, and let the header rule
-   carry the structure instead of competing with every row. */
-.admin-task-record-card .admin-table thead th,
-.admin-task-record-card .admin-table tbody td {
-  padding-left: 12px;
-  padding-right: 12px;
-}
-
-.admin-task-record-card .admin-table thead th:first-child,
-.admin-task-record-card .admin-table tbody td:first-child {
-  padding-left: 18px;
-}
-
-.admin-task-record-card .admin-table thead th:last-child,
-.admin-task-record-card .admin-table tbody td:last-child {
-  padding-right: 18px;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head {
-  padding: 0;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head .admin-sort-button {
-  padding-left: 12px;
-  padding-right: 12px;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head:first-child .admin-sort-button {
-  padding-left: 18px;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head:last-child .admin-sort-button {
-  padding-right: 18px;
-}
-
-.admin-task-record-card .admin-table thead th {
-  border-top: 0;
-}
-
-.admin-task-record-card .admin-table tbody td {
-  border-bottom-color: color-mix(in srgb, var(--line) 42%, transparent);
-}
-
-.admin-task-record-card .admin-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-/* The task cell carries a title, description, and project/priority line; give
-   the three levels a little air without changing the row's table rhythm. */
-.admin-task-record-card .admin-record {
-  gap: 3px;
-}
-
-.admin-task-record-card .admin-record b {
-  line-height: 1.35;
-}
-
-.admin-task-record-card .admin-record small {
-  line-height: 1.4;
-}
-
 /* The sortable header takes the same vertical air as the record rows. */
-.admin-task-record-card .admin-table thead th.admin-sort-head .admin-sort-button {
-  min-height: 38px;
-  padding-top: 11px;
-  padding-bottom: 11px;
-}
 
 /* The task record is the one dense table. Below the wide class, fixed columns
    keep the title measure instead of letting the date and status cells squeeze
    it; sort labels and status pills wrap rather than overflow. */
-@media (max-width: 1200px) {
-  .admin-tasks-table {
-    table-layout: fixed;
-  }
-
-  .admin-tasks-table th:nth-child(1) { width: 34%; }
-  .admin-tasks-table th:nth-child(2) { width: 12%; }
-  .admin-tasks-table th:nth-child(3) { width: 12%; }
-  .admin-tasks-table th:nth-child(4) { width: 12%; }
-  .admin-tasks-table th:nth-child(5) { width: 12%; }
-  .admin-tasks-table th:nth-child(6) { width: 18%; }
-
-  .admin-tasks-table .admin-sort-button {
-    white-space: normal;
-  }
-
-  .admin-tasks-table .admin-pill {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.25;
-  }
-}
 
 /* The EOD queue is five columns. Below the wide class, fixed tracks keep the
    report date on one line and give the report excerpt the remaining measure. */
