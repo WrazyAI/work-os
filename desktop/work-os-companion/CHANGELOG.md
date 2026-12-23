@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
+- Sending an EOD, opening today's focus, and leaving unsaved profile changes now show their pop-ups fully on screen, even in a short window.
 
 ## 0.5.75 — 2026-12-23
 
