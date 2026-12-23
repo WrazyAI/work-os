@@ -251,6 +251,7 @@ export interface PayrollRosterQueryRow {
 export interface PayrollStatusCountRow {
   status: PayrollReviewStatus;
   n: number;
+  approved_minutes: number;
 }
 
 export interface PayrollDayProjectionRow {

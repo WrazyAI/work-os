@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { auditRequestKey } from "./PayrollPage";
+import { findOnAnyPage } from "./api";
+import { auditRequestKey } from "./NewPayrollAudit";
 
 const window = { personId: "person-a", from: "2026-11-01", through: "2026-11-10" };
 
@@ -22,5 +23,23 @@ describe("native audit submission", () => {
       expect(next).toMatchObject(changed);
     }
     expect(auditRequestKey(null, window).key).not.toBe(previous.key);
+  });
+});
+
+describe("finding an existing audit", () => {
+  const pages: Record<string, { items: string[]; nextCursor: string | null; total: number }> = {
+    start: { items: ["a", "b"], nextCursor: "2", total: 4 }, 2: { items: ["c", "d"], nextCursor: null, total: 4 },
+  };
+  it("looks past the first page and stops at the match", async () => {
+    const asked: Array<string | null> = [];
+    const read = async (cursor: string | null) => { asked.push(cursor); return pages[cursor ?? "start"]!; };
+    expect(await findOnAnyPage(read, (row) => row === "c", "stuck")).toBe("c");
+    expect(await findOnAnyPage(read, (row) => row === "z", "stuck")).toBeNull();
+    asked.length = 0;
+    await findOnAnyPage(read, (row) => row === "a", "stuck");
+    expect(asked).toEqual([null]);
+  });
+  it("stops with an error when the server repeats a page", async () => {
+    await expect(findOnAnyPage(async () => ({ items: ["a"], nextCursor: "same", total: 9 }), () => false, "stuck")).rejects.toThrow("stuck");
   });
 });
