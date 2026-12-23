@@ -19,7 +19,7 @@ import EvidencePage from "./EvidencePage";
 import SettingsPage from "./SettingsPage";
 import { AdminSettingsContent, adminSettingsPages, type AdminSettingsPageId } from "../AdminSettingsWorkspace";
 import { SettingsSidebar } from "../SettingsSidebar";
-import { filterSettingsPages } from "../settingsNavigation";
+import { useSettingsScopeMemory } from "../settingsNavigation";
 import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
 import { TaskRecordViewProvider, TaskRecordViewSwitch, taskRecordViewFits, type TaskRecordView } from "./TaskRecordView";
@@ -125,7 +125,6 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
-  const [settingsQuery, setSettingsQuery] = useState("");
   // A fresh navigation focus remounts Tasks & Recaps even when it repeats the
   // same recap target, so Otto's View in App cannot inherit a locally
   // switched tab or another selected recap.
@@ -146,19 +145,15 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   useEffect(() => {
     if (section !== "settings" || !focus.settingsPage) return;
     setSettingsPage(focus.settingsPage as AdminSettingsPageId);
-    setSettingsQuery("");
   }, [focus.settingsPage, section]);
   const settingsPages = useMemo(
     () => adminSettingsPages(!!personalSettingsProps?.hasPersonalRecord, !!personalSettingsProps?.adminOttoSettings),
     [personalSettingsProps?.adminOttoSettings, personalSettingsProps?.hasPersonalRecord],
   );
-  const visibleSettingsPages = useMemo(
-    () => filterSettingsPages(settingsPages, settingsQuery),
-    [settingsPages, settingsQuery],
-  );
-  const activeSettingsPage = visibleSettingsPages.some((page) => page.id === settingsPage)
+  const activeSettingsPage = settingsPages.some((page) => page.id === settingsPage)
     ? settingsPage
-    : visibleSettingsPages[0]?.id ?? "workspace-status";
+    : settingsPages[0]?.id ?? "workspace-status";
+  const { pageForScope } = useSettingsScopeMemory(settingsPages, activeSettingsPage);
   const navigate = (next: AdminSection, nextFocus?: Focus) => {
     const run = () => {
       if (next !== "settings") lastNonSettingsSection.current = next;
@@ -168,14 +163,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     else run();
   };
   const selectSettingsPage = (page: AdminSettingsPageId) => {
-    if (page === activeSettingsPage) {
-      setSettingsQuery("");
-      return;
-    }
-    const run = () => {
-      setSettingsPage(page);
-      setSettingsQuery("");
-    };
+    if (page === activeSettingsPage) return;
+    const run = () => setSettingsPage(page);
     if (requestNavigation) requestNavigation(run);
     else run();
   };
@@ -308,10 +297,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
               : section === "settings" && personalSettingsProps
                 ? <AdminSettingsContent
                     active={activeSettingsPage}
-                    visiblePages={visibleSettingsPages}
-                    query={settingsQuery}
-                    onSelect={selectSettingsPage}
-                    onQuery={setSettingsQuery}
+                    pages={settingsPages}
                     personalSettingsProps={personalSettingsProps}
                   />
                 : <SettingsPage personalSettings={personalSettings} />;
@@ -322,9 +308,9 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
       <a className="skip-link" href="#work-os-main">Skip to content</a>
       {railReplaced && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
         active={activeSettingsPage}
-        visiblePages={visibleSettingsPages}
-        query={settingsQuery}
-        onQuery={setSettingsQuery}
+        pages={settingsPages}
+        role="admin"
+        pageForScope={pageForScope}
         onSelect={selectSettingsPage}
         onBack={() => navigate(lastNonSettingsSection.current)}
         hasPersonalRecord={personalSettingsProps.hasPersonalRecord}

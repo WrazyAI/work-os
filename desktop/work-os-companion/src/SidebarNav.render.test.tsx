@@ -88,9 +88,7 @@ describe("settings sidebar pending counts", () => {
   it("shows the review count on the Otto memory page", () => {
     const markup = renderToStaticMarkup(createElement(SettingsSidebar, {
       active: "otto",
-      visiblePages: SETTINGS_PAGES,
-      query: "",
-      onQuery: () => undefined,
+      pages: SETTINGS_PAGES,
       onSelect: () => undefined,
       onBack: () => undefined,
       hasPersonalRecord: true,
@@ -102,9 +100,7 @@ describe("settings sidebar pending counts", () => {
 
     const quiet = renderToStaticMarkup(createElement(SettingsSidebar, {
       active: "otto",
-      visiblePages: SETTINGS_PAGES,
-      query: "",
-      onQuery: () => undefined,
+      pages: SETTINGS_PAGES,
       onSelect: () => undefined,
       onBack: () => undefined,
       hasPersonalRecord: true,

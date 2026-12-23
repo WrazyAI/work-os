@@ -15,18 +15,20 @@
 
 ## Settings groups
 
-**Settings** leads with the account's own settings — the same groups the
-employee Settings page carries (profile, this device, page guides, reading
-& display, workday, sync & session, memory, suggestions, diagnostics, and
-reset), rendered by the one shared component so the two surfaces can never
-drift — then groups the workspace's system status, features, Insights exclusions,
-memberships, teams, provider connections, and blueprints into sections with one
-action per decision area. Feature and membership states are switches,
-not native checkboxes. Admin agent access is a summary band with Active and
-Inactive counts that opens a token-management modal, the same pattern as the
-employee surface. The record-dependent groups appear only
-for accounts with a personal workday; the device, display, guides, and
-diagnostics half always shows.
+**Settings** uses the shared [category workspace](../areas/settings.md#settings-as-a-category-workspace)
+with two scopes. **Personal** carries the same pages as the employee's own
+Settings, rendered by the one shared component so the two can never drift,
+plus Recap follows. **Workspace** gives system status, features, Insights
+exclusions, members, teams, provider connections, and blueprints a page each.
+A workspace page says **Workspace settings** above its title and notes that its
+changes apply to everyone. Feature and membership states are switches, not
+native checkboxes. Agent access opens from Session as its own view with a way
+back, the same pattern as the employee surface. Pages that need an employee
+record appear only for accounts that have one.
+
+A workspace change made offline is held and says it is not saved yet; it is
+sent once on reconnect. A failed change restores the recorded value and keeps
+the error on the page that owns it.
 
 ## Members and Portrait Studio
 

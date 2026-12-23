@@ -269,7 +269,9 @@ assert.match(app, /onOpenTask\(task, historical\)/);
 assert.match(taskSurfaces, /Saving…/);
 const queries = read("src/workOsQueries.ts");
 assert.match(queries, /\/api\/work-os\/me\/insights\?range=/);
-assert.match(app, /Restart onboarding/);
+// The reset is destructive, so Settings may only reach it through a confirmation.
+assert.match(settingsSections, /<SettingsConfirmAction[^>]*title="Restart onboarding\?"[\s\S]*?onConfirm=\{props\.onResetOnboarding\}/);
+assert.doesNotMatch(settingsSections, /onClick=\{props\.onResetOnboarding\}/);
 assert.match(app, /\/api\/work-os\/me\/onboarding[\s\S]*method: "DELETE"/);
 // Sign-out waits for any in-flight cache save, clears reads/cache, then erases
 // every account store. The ordered helper owns the secureState.clearAccount call.
@@ -529,7 +531,7 @@ assert.match(app, /shouldPlayRecordedOutcomeCue/);
 assert.match(avatarAppSource, /shouldPlayRecordedOutcomeCue/);
 assert.match(app, /work-os:\/\/sound-feedback-setting/);
 assert.match(avatarAppSource, /work-os:\/\/sound-feedback-setting/);
-assert.match(settingsSections, /<Setting title="Sound feedback" detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives\.">[\s\S]*?<SettingsSwitch label="Sound feedback" checked=\{props\.soundFeedbackEnabled\} onChange=\{props\.onSoundFeedback\} \/>/);
+assert.match(settingsSections, /<Setting title="Sound feedback" (?:icon=\{[^}]*\} )?detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives\.">[\s\S]*?<SettingsSwitch label="Sound feedback" checked=\{props\.soundFeedbackEnabled\} onChange=\{props\.onSoundFeedback\} \/>/);
 assert.match(settingsSections, /aria-label="Preview sound feedback" disabled=\{!props\.soundFeedbackEnabled\} onClick=\{props\.onPreviewSoundFeedback\}/);
 assert.match(app, /soundFeedback\.preview\(\)/);
 assert.match(app, /if \(completed\) soundFeedback\.play\("success"/);

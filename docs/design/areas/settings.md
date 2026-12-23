@@ -2,7 +2,7 @@
 
 **Use when:** Changing personal Settings navigation, category pages, group layout, or shared admin personal settings.
 
-**Owns:** The label/content layout and one-category-at-a-time Settings workspace.
+**Owns:** The Folio design, label/content layout, and one-category-at-a-time Settings workspace.
 
 **Requires:** [Shared foundations](../foundations.md) (read each once per task).
 
@@ -15,7 +15,7 @@
 - Changing page guides: [Page guides and workspace tour](page-guides.md).
 - Changing workspace configuration or recap follows: [Administration settings and recap follows](../admin/settings.md).
 
-**Implementation starting points:** [SettingsContent.tsx](../../../desktop/work-os-companion/src/SettingsContent.tsx), [SettingsSidebar.tsx](../../../desktop/work-os-companion/src/SettingsSidebar.tsx), [settingsSections.tsx](../../../desktop/work-os-companion/src/settingsSections.tsx).
+**Implementation starting points:** [SettingsContent.tsx](../../../desktop/work-os-companion/src/SettingsContent.tsx), [SettingsSidebar.tsx](../../../desktop/work-os-companion/src/SettingsSidebar.tsx), [settingsSections.tsx](../../../desktop/work-os-companion/src/settingsSections.tsx), [folio-settings.css](../../../desktop/work-os-companion/src/styles/folio-settings.css).
 
 ## Settings groups: one label column, one content column
 
@@ -67,27 +67,65 @@ notifications, navigation, optimistic states, reconnects, and restored history
 ## Settings as a category workspace
 
 Settings is a category workspace, not one long page. While Settings is on
-screen, the Work OS sidebar becomes the Settings rail; **Back to app** returns
-to the previous workspace and restores the app rail. The rail carries one
-search field, the signed-in account's profile row, and grouped destinations:
-Account (Profile, Workday, Session, and administration's Recap follows), App
-(General, Appearance, Voice, Otto memory, Page guides), Workspace (Workspace
-status, Features, Members, Teams), Integrations (Connections, Blueprints),
-Data & privacy (Diagnostics, Reset), and About. Otto memory carries the same
-pending-review count the app rail shows on Settings when proposed memories are
-waiting; the count is part of the row's accessible name and disappears at zero.
+screen the Settings index replaces the Work OS sidebar — there are never two
+sidebars — and **Back to app** returns to the previous workspace. Top to
+bottom the index holds the Wrazy mark and title, the finder, the scope switch
+for administrators, the grouped destinations, and the signed-in account.
 
-Choosing a destination reveals one page in the stage: one title, one purpose
-line, and the existing label/detail/control group rows. Settings groups keep
-their one-label/one-content shape inside the page; the page title replaces the
-duplicated group heading. Search filters the destinations and offers matching
-pages as results. Arrow keys move through the rail with roving focus, and at
-narrow widths the rail becomes a top Back/search/section picker rather than a
-second column.
+- **Personal** holds Account (Profile, Workday, Session, and administration's
+  Recap follows), App (General, Appearance, Voice, Otto memory, Page guides,
+  About), and Data & privacy (Diagnostics, Reset).
+- **Workspace** holds Workspace (Workspace status, Features, Insights
+  exclusions, Members, Teams) and Integrations (Connections, Blueprints).
+- Only administrators see the Personal/Workspace switch. It returns to the
+  page last open in each scope. Employees are never offered a workspace page,
+  including as a search result. An administrator without an employee record
+  is not offered Profile, Workday, Otto memory, or Reset.
+- Otto memory carries the pending-review count; it is part of the row's
+  accessible name and disappears at zero.
+- The current row is lime and stays lime while hovered. Arrow keys, Home, and
+  End move through the rows with roving focus. At narrow widths the index
+  becomes a compact top bar with Back, the finder, the scope switch, and a
+  section picker holding the same grouped pages.
 
-The Profile page renders the profile form inline — Identity, Region & time,
-Workday, Privacy, and Work profile — using the same two-column section layout
-as the former modal. The masthead avatar opens Settings → Profile; the modal is
-not the entry point. Administration's workspace configuration is split the
-same way: Workspace status, Features, Members, Teams, Connections, and
-Blueprints are separate destination pages, each rendering its own card. Personal settings pages are shared by both workspaces.
+**The finder** (`Ctrl/Cmd + K`) searches titles, descriptions, categories, and
+keywords from the start of a word. An exact title ranks first. Enter opens the
+best match and the finder stays closed, Escape returns focus to where it was,
+and administrators see which scope each result belongs to. It never opens
+over another dialog. Every exit from an edited Profile, including a finder
+result, goes through the unsaved-changes dialog.
+
+## Folio: the printed settings page
+
+Settings belongs to the Paper Trail family with My Day, Tasks, EOD Letter, and
+Evidence. Both roles use the same shell, page header, groups, and controls.
+
+- **Header.** A scope label, one large title, one description, and the engraved
+  rosette. The rosette's centre is lime for personal and device pages and
+  peach for workspace pages; it is decorative and hidden from assistive
+  technology, and the scope is always written out. Nothing below the header
+  repeats the title or description; a group's heading names the group.
+- **Paper.** One printed sheet per page, with groups split by a dashed rule.
+  Add no card inside a card.
+- **Dark palette.** Settings uses the greys of My Day and Tasks, not the
+  theme canvas: canvas `#232422`, raised `#2C2D2B`, inset `#30312F`, deep
+  `#1D1E1C`, text `#F6F4EC`, secondary `#B6B5A9`, lime `#C3EF58`, and dividers
+  `rgba(246, 244, 236, .2)`. This holds for every Settings dialog and menu.
+- **Scope of the styles.** Rules live in `folio-settings.css` and apply only
+  while Settings is open, plus the memory and suggestion dialogs it owns.
+- **Controls.** Immediate settings are switches or segmented choices; settings
+  that save explicitly show their Save action. Dropdown menus are printed
+  where the engine supports it. A time is typed or picked from half hours.
+  Press areas are at least 40px.
+- **Consequences.** Signing out and restarting setup confirm in a dialog that
+  names the effect and focuses Cancel first. A change made offline says it is
+  not saved yet; a failed one keeps the person's input beside the error.
+- **Voice samples.** Playing a sample never selects the voice. One plays at a
+  time, and it stops on leaving the page.
+- **Motion.** Moving between pages is immediate, with no entrance animation.
+
+The Profile page splits its form into Identity, Region & time, Workday,
+Privacy, and Work profile tabs sharing one draft and one Save. A blocked save
+opens the section that holds the problem and focuses the field. The masthead
+avatar opens Settings → Profile. Each workspace page renders its own card, and
+personal pages are shared by both workspaces.
