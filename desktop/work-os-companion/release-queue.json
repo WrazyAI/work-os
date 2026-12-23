@@ -1141,6 +1141,13 @@
       "summary": "Task panels float clear of the title bar and window edges, My Day opens the same task panel as Tasks, and What's New and Your workday have the Paper Trail look.",
       "verification": "Ledger 1ba06fbe-9049-48ff-a0f9-01e39ce92720; https://github.com/WrazyAI/work-os/pull/380. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,801 of 2,801). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium preview with a simulated 34px title bar at 1000 and 420px, light and dark: 12px measured gaps, no checked panel text under 4.5:1, focus trapped, Escape closes and focus returns. CodeRabbit: two findings fixed. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "new-task-draft-card",
+      "type": "feature",
+      "summary": "Adding a task is one short card: the title and notes are typed where they will appear, assignees read as names, and the list of people opens only when asked for.",
+      "verification": "Ledger 274718f1-e7de-4f71-b4a8-ab577348b608; https://github.com/WrazyAI/work-os/pull/380. Companion typecheck and build passed; full companion Vitest passed (2,807 of 2,807). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium preview at 1000 and 420px, light and dark: empty, long title, people list and discard states, keyboard order, Escape order, short window, reduced motion, and creating a task. CodeRabbit: two findings fixed. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

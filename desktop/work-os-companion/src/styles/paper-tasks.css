@@ -1597,11 +1597,11 @@ body.paper-tasks-open .task-draft-chosen { display: flex; flex-wrap: wrap; align
 body.paper-tasks-open .task-draft-chip {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 7px;
   min-width: 0;
   max-width: 100%;
   height: 36px;
-  padding: 0 4px 0 5px;
+  padding: 0 0 0 5px;
   border: 1px solid var(--pt-rule-strong);
   border-radius: 10px;
   background: var(--pt-raised);
@@ -1625,8 +1625,8 @@ body.paper-tasks-open .task-draft-search > button {
   display: grid;
   flex: none;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: 34px;
+  height: 34px;
   margin: 0;
   padding: 0;
   border: 0;
@@ -1668,7 +1668,7 @@ body.paper-tasks-open .task-draft-search {
   align-items: center;
   gap: 9px;
   height: 42px;
-  padding: 0 7px 0 13px;
+  padding: 0 4px 0 13px;
   border-bottom: 1px solid var(--pt-rule);
   color: var(--pt-muted);
 }
@@ -3850,6 +3850,8 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
   body.paper-tasks-open .task-draft-modal > header { padding: 10px 8px 4px 18px; }
   body.paper-tasks-open .task-modal-body.task-draft-body { padding: 4px 12px 16px; }
   body.paper-tasks-open .task-draft-card { padding: 16px 16px 12px; }
+  body.paper-tasks-open :is(.task-draft-chip, .task-draft-add) { height: 40px; }
+  body.paper-tasks-open :is(.task-draft-chip, .task-draft-search) > button { width: 40px; height: 38px; }
   body.paper-tasks-open .task-draft-modal > footer .task-discard-note { flex: 1 0 100%; }
   body.paper-tasks-open .task-draft-modal .task-draft-card .task-draft-title { font-size: calc(22px * var(--text-scale, 1)); }
     body.paper-tasks-open .task-modal-body { padding: 16px; }

@@ -105,6 +105,16 @@ describe("task docket modals", () => {
     expect(onSubmit).toHaveBeenCalledOnce();
   });
 
+  it("never creates the task from the people search or the discard question", () => {
+    const onSubmit = vi.fn();
+    renderComposer({ title: "Draft launch brief", onSubmit, onTitle: () => undefined });
+    const modal = document.querySelector<HTMLElement>(".task-draft-modal")!;
+    for (const control of modal.querySelectorAll<HTMLElement>("button")) {
+      act(() => { control.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", ctrlKey: true, bubbles: true })); });
+    }
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
+
   it("keeps a pasted multi-line title on one line of text", () => {
     const onTitle = vi.fn();
     renderComposer({ title: "", onSubmit: () => undefined, onTitle });

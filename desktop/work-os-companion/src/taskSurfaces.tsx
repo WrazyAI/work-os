@@ -306,10 +306,11 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   return <div className={`task-modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.currentTarget === event.target) requestClose(); }}>
     <section className="task-modal task-draft-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" onKeyDown={(event) => {
       if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
-      const inTitle = event.target === titleRef.current;
       // The title is one line of text that may wrap, so Enter creates the task.
-      // Notes keep Enter for new lines and submit with Ctrl or Cmd.
-      if (!inTitle && !event.ctrlKey && !event.metaKey) return;
+      // Notes keep Enter for new lines and submit with Ctrl or Cmd. Every other
+      // control, the discard question included, keeps its own Enter.
+      const inNotes = (event.target as HTMLElement).classList.contains("task-draft-notes");
+      if (event.target !== titleRef.current && !(inNotes && (event.ctrlKey || event.metaKey))) return;
       event.preventDefault();
       if (canSubmit) onSubmit();
     }}>
