@@ -10,11 +10,13 @@ import { PERSONAS, initials, useJourney, type AuthFailure, type Form, type Journ
 import Edition from "./edition/Edition";
 import Arrival from "./arrival/Arrival";
 import Assembly from "./assembly/Assembly";
+import Assembly2 from "./assembly2/Assembly2";
 
 const CONCEPTS = {
   edition: { title: "First Edition", path: "first-edition", Component: Edition },
   arrival: { title: "Arrival", path: "arrival", Component: Arrival },
   assembly: { title: "Assembly", path: "assembly", Component: Assembly },
+  assembly2: { title: "Assembly 2.0", path: "assembly-2", Component: Assembly2 },
 } as const;
 type ConceptId = keyof typeof CONCEPTS;
 const concept = (document.body.dataset.concept as ConceptId) in CONCEPTS ? (document.body.dataset.concept as ConceptId) : "edition";
@@ -135,8 +137,9 @@ function Studio() {
       <button type="button" ref={opener} className="cap-dev" aria-expanded={controls} onClick={() => setControls(!controls)}><SlidersHorizontal size={13} aria-hidden="true" />Prototype</button>
       <span className="cap-win" aria-hidden="true"><Minus size={14} /><Square size={11} /><X size={15} /></span></div>
     <div className="studio-stage">
-      <MyDay j={j} />
-      {!gone && <Component j={j} />}
+      {/* Assembly 2.0 builds its ending out of My Day, so it keeps the page itself. */}
+      {concept !== "assembly2" && <MyDay j={j} />}
+      {(!gone || concept === "assembly2") && <Component j={j} />}
       <SimulatedBrowser j={j} />
     </div>
     {controls && <Controls j={j} close={closeControls} redraw={() => setDressed((count) => count + 1)} />}
