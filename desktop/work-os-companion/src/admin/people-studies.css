@@ -52,7 +52,7 @@
 .ps-info .ps-presence {margin:9px 0 13px}
 .ps-pass .ps-numbers {margin-top:auto;border-top:1px dashed var(--line);padding-top:10px;font-size:12px}
 .ps-index,.ps-round {display:grid;gap:16px;grid-template-columns:39% 1fr}
-.ps-index .ps-roster {padding:8px;display:grid;grid-auto-rows:1fr}
+.ps-index .ps-roster {padding:8px;display:grid}
 .ps-index .ps-roster button {border-radius:13px;text-align:left;gap:12px;padding:8px 12px;min-height:69px}
 .ps-index .ps-roster button[aria-pressed=true] {background:#324ce0;color:white}
 .ps-index button[aria-pressed=true] small {color:white}
@@ -186,6 +186,11 @@ body:has(.ps) .pd-drawer .pd-nav button[aria-pressed=true] {background:#324ce0;c
  body:has(.ps) .pd-drawer .admin-drawer {margin:14px;height:calc(100% - 28px);border-radius:22px;overflow:hidden}
 }
 @container (min-width:581px) {
- .ps-index .ps-roster {max-height:620px;overflow-y:auto;scrollbar-width:thin;scroll-padding:7px}
+ .ps-index .ps-roster {
+  --row-height:70.55px;
+  grid-auto-rows:var(--row-height);
+  height:calc(8 * var(--row-height) + 18px); /* Eight rows plus padding and borders. */
+  overflow-y:auto;scrollbar-width:thin;scroll-padding:7px;
+ }
  .ps-index .ps-file {align-self:start;min-height:580px}
 }
