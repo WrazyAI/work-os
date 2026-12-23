@@ -14,7 +14,7 @@ production database, a real employee record, or an installed build.
 | Value | A versioned set of ten option keys. No image, markup, or free text. The server refuses unknown keys, unknown options and extra fields. |
 | Clearing | Stores an empty value and keeps the revision. The uploaded photo is separate and is never changed. |
 | What shows | The person's own choice of `portrait`, `photo` or `initials`. The default, `portrait`, falls back to their uploaded photo, then initials. It never changes the portrait or its revision, an administrator cannot set it, removing the photo ends a photo choice, and saving your own portrait shows it. |
-| Choice without a portrait | Stored as a row with no portrait at revision 0, so it never conflicts with an open editor. |
+| Where the choice lives | On the account's own row, at revision 0 when it holds no portrait, so it never conflicts with an open editor. It follows the account when an administrator maps it to another employee. If two accounts share an employee, the latest choice wins, with that account's photo. |
 | Concurrency | Each save names the revision it read. An older one gets 409 with the current portrait. |
 | Audit | The existing audit log records who changed whose portrait and the revision, never the chosen appearance. |
 
@@ -96,6 +96,15 @@ save could remove a newer draft after leaving a workspace and coming back (now
 covered by two tests), and two small click targets are now 34 and 36px. Two
 needed no change: migrations 0065 and 0078 already create the keys that 0096
 refers to, and a task with no assignees still says "Unassigned".
+
+An independent review of permissions, privacy and simultaneous edits on
+2026-12-23 found no way to change someone else's portrait or reach another
+organization. It reproduced five smaller problems, all fixed with a test each:
+mapping an account to another employee lost its choice, two accounts on one
+employee changed each other's choice, a photo could be chosen while it was being
+removed, a first save could report a conflict that was only a choice, and an id
+in capitals was not recognized. Locking was not tested with several real
+database connections.
 
 ## Not checked
 

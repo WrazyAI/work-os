@@ -385,7 +385,8 @@ test("someone can choose initials over a portrait and a photo, and coworkers are
   await chooseOwnPicture(report, "initials");
   await chooseOwnPicture(report, "initials");
   assert.deepEqual((await read("colleague")).body.photos, {}, "with only a photo");
-  assert.deepEqual((await read("admin")).body.people, { [people.report]: { config: null, revision: 0 } });
+  const chosen = (await read("admin")).body;
+  assert.deepEqual([chosen.people, chosen.choices], [{}, { [people.report]: "initials" }], "a choice is not a portrait record");
   // A choice alone is not a change to the portrait an editor has open.
   assert.equal((await save("admin", { personId: people.report, expectedRevision: 0, config: curls })).body.portrait.revision, 1);
   const coworker = (await read("colleague")).body;
@@ -425,7 +426,7 @@ test("a picked photo reaches only the people who already see that person", async
   assert.equal(anonymous.status, 401);
 });
 
-test("a photo choice belongs to the person, and ends with the photo", async (t) => {
+test("a photo choice needs a photo, and ends with it", async (t) => {
   const { db } = await open(t);
   await withPhotos(t, db, ["report"]);
   const report = await accessOf("report");
@@ -433,8 +434,7 @@ test("a photo choice belongs to the person, and ends with the photo", async (t) 
   await save("admin", { personId: people.colleague, expectedRevision: 0, config: curls });
   await chooseOwnPicture(report, "photo");
   await chooseOwnPicture(await accessOf("colleague"), "photo");
-  const picks = async () => (await db.query<{ person_id: string; picture: string }>(`select person_id, picture from work_portraits order by person_id`)).rows.map((row) => row.picture);
-  assert.deepEqual(await picks(), ["photo", "portrait"], "only the person's own row changes, and only with a photo to show");
+  assert.deepEqual((await read("admin")).body.choices, { [people.report]: "photo" }, "only their own choice changes, and only with a photo to show");
 
   await db.query(`update profiles set avatar_url = 'https://elsewhere.example/me.png' where id = $1`, [users.report]);
   assert.deepEqual((await read("admin")).body.photos, {}, "only a photo uploaded here can be shown");
@@ -444,6 +444,104 @@ test("a photo choice belongs to the person, and ends with the photo", async (t) 
   await forgetPickedPhoto(users.report);
   assert.deepEqual((await read("admin")).body.photos, {}, "the portrait returns, and stays over a later upload");
   await assert.rejects(db.query(`update work_portraits set picture = 'other'`), /picture_check/);
+});
+
+const employee = async (db: Awaited<ReturnType<typeof open>>["db"], name: string) => (await db.query<{ id: string }>(
+  `insert into work_people (id, organization_id, display_name) values (gen_random_uuid(), $1, $2) returning id`, [org, name],
+)).rows[0].id;
+const mapAccount = (db: Awaited<ReturnType<typeof open>>["db"], membershipId: string, personId: string | null) =>
+  db.query(`update work_org_members set person_id = $1 where id = $2`, [personId, membershipId]);
+
+test("a choice stays with the account that made it when the account is mapped elsewhere", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report", "unmapped"]);
+  await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
+  await chooseOwnPicture(await accessOf("report"), "initials");
+  const next = await employee(db, "New record");
+  await mapAccount(db, members.report, next);
+  const moved = (await read("admin")).body;
+  assert.deepEqual([moved.choices, moved.photos[next]], [{ [next]: "initials" }, undefined], "their photo stays set aside");
+  assert.equal((await read("report")).body.selfPicture, "initials");
+  assert.equal(moved.choices[people.report], undefined, "and the old record keeps no choice for whoever is mapped next");
+
+  // The same from an account that had no employee record, through the first save.
+  await save("admin", { membershipId: members.unmapped, expectedRevision: 0, config: curls });
+  await chooseOwnPicture(await accessOf("unmapped"), "initials");
+  const first = await employee(db, "First record");
+  await mapAccount(db, members.unmapped, first);
+  assert.equal((await save("admin", { personId: first, expectedRevision: 1, config: { ...curls, hair: "Bun" } })).body.portrait.revision, 2);
+  const after = (await read("admin")).body;
+  assert.deepEqual([after.people[first].config.hair, after.choices[first], after.photos[first]], ["Bun", "initials", undefined]);
+});
+
+test("two accounts on one employee record show the latest choice, with that account's own photo", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report", "unmapped"]);
+  await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.unmapped, profileAvatarUrl("9")]);
+  await mapAccount(db, members.unmapped, people.report);
+  const shown = async () => { const { choices, photos } = (await read("admin")).body; return [choices[people.report], photos[people.report]]; };
+  for (const [user, version] of [["report", "7"], ["unmapped", "9"]] as const) {
+    await chooseOwnPicture(await accessOf(user), "photo");
+    assert.deepEqual(await shown(), ["photo", version]);
+  }
+  await forgetPickedPhoto(users.report);
+  assert.deepEqual(await shown(), ["photo", "9"], "removing one account's photo leaves the other's choice");
+  await chooseOwnPicture(await accessOf("report"), "initials");
+  assert.deepEqual(await shown(), ["initials", undefined]);
+  await chooseOwnPicture(await accessOf("unmapped"), "portrait");
+  assert.equal((await shown())[0], undefined, "going back to the default is a choice too");
+});
+
+test("a photo removed while it is being chosen is not chosen", async (t) => {
+  const { db, pool } = await open(t);
+  await withPhotos(t, db, ["report"]);
+  const report = await accessOf("report");
+  const query = pool.query.bind(pool) as (sql: string, params?: unknown[]) => Promise<unknown>;
+  let raced = false;
+  pool.query = (async (sql: string, params?: unknown[]) => {
+    // Another tab removes the photo just before the choice is written.
+    if (!raced && /^\s*(insert into|update) work_portraits/.test(sql)) {
+      raced = true;
+      await query(`update profiles set avatar_url = null where id = $1`, [users.report]);
+    }
+    return query(sql, params);
+  }) as unknown as typeof pool.query;
+  await chooseOwnPicture(report, "photo");
+  assert.ok(raced);
+  await query(`update profiles set avatar_url = $2 where id = $1`, [users.report, profileAvatarUrl("8")]);
+  assert.deepEqual((await read("admin")).body.choices, {}, "so a later upload does not replace a portrait by itself");
+});
+
+test("a first save that meets a first choice is not reported as someone else's change", async (t) => {
+  const { db, pool } = await open(t);
+  await chooseOwnPicture(await accessOf("unmapped"), "initials");
+  const connect = pool.connect.bind(pool) as () => Promise<{ query: (sql: string, params?: unknown[]) => Promise<unknown>; release: () => void }>;
+  let blind = 1;
+  pool.connect = (async () => {
+    const client = await connect();
+    return { ...client, query: (sql: string, params?: unknown[]) => /from work_portraits/.test(sql) && blind-- > 0 ? Promise.resolve({ rows: [] }) : client.query(sql, params) };
+  }) as unknown as typeof pool.connect;
+  const saved = await save("admin", { membershipId: members.unmapped, expectedRevision: 0, config: curls });
+  assert.equal(saved.status, 200);
+  assert.equal((await read("admin")).body.choices[members.unmapped], "initials");
+  assert.equal((await db.query(`select 1 from work_portraits`)).rows.length, 1);
+});
+
+test("an id is the same person in any letter case", async (t) => {
+  const { db } = await open(t);
+  const lettered = "abcdef00-0000-4000-8000-00000000abcd";
+  await db.query(`insert into work_people (id, organization_id, display_name) values ($1, $2, 'Lettered')`, [lettered, org]);
+  await mapAccount(db, members.report, lettered);
+  const saved = await save("report", { personId: lettered.toUpperCase(), expectedRevision: 0, config: curls });
+  assert.deepEqual([saved.status, saved.body.own, saved.body.subject], [200, true, { personId: lettered }]);
+});
+
+test("a deactivated account's photo is not shown", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report"]);
+  await db.query(`update work_org_members set active = false where id = $1`, [members.report]);
+  assert.deepEqual((await read("admin")).body.photos, {});
+  assert.deepEqual(await photosFor("admin"), {});
 });
 
 test("a missing photo file leaves initials instead of failing everyone's", async (t) => {

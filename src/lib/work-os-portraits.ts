@@ -19,7 +19,6 @@ import {
   type PersonPhotos,
   type PictureChoice,
   type PictureOverride,
-  type PortraitConfig,
   type PortraitDirectory,
   type PortraitRecord,
   type PortraitSaveRequest,
@@ -32,7 +31,7 @@ type PortraitRow = {
   picture: PictureChoice;
 };
 type UploadedPhoto = { userId: string; version: string };
-type EffectiveRow = { id: string; person_id: string | null; config: unknown; revision: number };
+type EffectiveRow = { id: string; member_id: string | null; config: unknown; revision: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -65,8 +64,9 @@ export function parsePortraitSave(body: unknown): PortraitSaveRequest {
   if ((personId === undefined) === (membershipId === undefined)) {
     throw new WorkOsValidationError("Name one employee or one membership.");
   }
-  const id = personId ?? membershipId;
-  if (typeof id !== "string" || !UUID.test(id)) throw new WorkOsValidationError("That employee is not valid.");
+  const named = personId ?? membershipId;
+  if (typeof named !== "string" || !UUID.test(named)) throw new WorkOsValidationError("That employee is not valid.");
+  const id = named.toLowerCase();
   if (typeof expectedRevision !== "number" || !Number.isInteger(expectedRevision) || expectedRevision < 0) {
     throw new WorkOsValidationError("expectedRevision must be the revision you loaded.");
   }
@@ -132,33 +132,45 @@ async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ dir
   // Only photos uploaded on the profile page count. An avatar address from
   // anywhere else is not one the employee added here.
   const uploads = new Map<string, UploadedPhoto>();
-  for (const row of await queryRows<{ id: string; user_id: string; avatar_url: string }>(db, `
-    select coalesce(account.person_id, account.id) as id, account.user_id, profile.avatar_url
+  const accountUploads = new Map<string, UploadedPhoto>();
+  for (const row of await queryRows<{ id: string; account_id: string; user_id: string; avatar_url: string }>(db, `
+    select coalesce(account.person_id, account.id) as id, account.id as account_id, account.user_id, profile.avatar_url
       from work_org_members account
       join profiles profile on profile.id = account.user_id
      where account.organization_id = $1 and account.active and profile.avatar_url like $2
      order by account.id
   `, [access.organizationId, `${PROFILE_AVATAR_PATH}?%`])) {
-    if (!uploads.has(row.id)) uploads.set(row.id, { userId: row.user_id, version: photoVersion(row.avatar_url) });
+    const photo = { userId: row.user_id, version: photoVersion(row.avatar_url) };
+    accountUploads.set(row.account_id, photo);
+    if (!uploads.has(row.id)) uploads.set(row.id, photo);
   }
 
   const people: Record<string, PortraitRecord> = {};
   const members: Record<string, PortraitRecord> = {};
   const choices: Record<string, PictureOverride> = {};
-  const add = (into: Record<string, PortraitRecord>, id: string, row: PortraitRow) => {
-    into[id] = record(row);
-    // A chosen photo that is gone leaves the default, not a blank.
-    if (row.picture === "initials" || (row.picture === "photo" && uploads.has(id))) choices[id] = row.picture;
-    else delete choices[id];
-  };
   // An account's portrait follows it to the employee it is mapped to, until
-  // that employee has a record of its own.
+  // that employee has a record of its own. Revision 0 is a choice, not a portrait.
+  for (const row of rows) {
+    if (!row.member_id || !Number(row.revision)) continue;
+    if (row.mapped_person_id) people[row.mapped_person_id] = record(row);
+    else members[row.member_id] = record(row);
+  }
+  for (const row of rows) if (row.person_id) people[row.person_id] = record(row);
+
+  // What shows is the account's choice, so it follows the account, not the
+  // employee record. Rows come oldest first: when two accounts share an
+  // employee, the latest choice wins, with that account's own photo.
   for (const row of rows) {
     if (!row.member_id) continue;
-    if (row.mapped_person_id) add(people, row.mapped_person_id, row);
-    else add(members, row.member_id, row);
+    const id = row.mapped_person_id ?? row.member_id;
+    const photo = accountUploads.get(row.member_id);
+    if (row.picture === "initials") choices[id] = "initials";
+    // A chosen photo that is gone leaves the default, not a blank.
+    else if (row.picture === "photo" && photo) {
+      choices[id] = "photo";
+      uploads.set(id, photo);
+    } else if (!row.config) delete choices[id];
   }
-  for (const row of rows) if (row.person_id) add(people, row.person_id, row);
 
   const shown: Record<string, UploadedPhoto> = {};
   for (const [id, photo] of uploads) {
@@ -233,35 +245,29 @@ export async function loadPersonPhotos(access: WorkOsAccess, db: Queryable = get
 /** What the signed-in account shows: its portrait, its photo, or initials.
  * Nobody can choose for someone else, and a photo needs an upload to show. */
 export async function chooseOwnPicture(access: WorkOsAccess, picture: PictureChoice, db: Queryable = getPool()): Promise<void> {
-  const own = [access.organizationId, access.personId, access.personId ? null : access.membershipId];
   try {
-    if (picture === "photo" && !await queryOne(db, `select 1 from profiles where id = $1 and avatar_url like $2`,
-      [access.ctx.user.id, `${PROFILE_AVATAR_PATH}?%`])) return;
-    const updated = await queryOne(db, `
-      update work_portraits
-         set picture = $4
-       where id = (
-         select p.id
-           from work_portraits p
-           left join work_org_members m on m.organization_id = p.organization_id and m.id = p.member_id
-          where p.organization_id = $1 and (p.person_id = $2::uuid or m.person_id = $2::uuid or p.member_id = $3::uuid)
-          order by (p.person_id is not null) desc, p.updated_at desc
-          limit 1
-       )
-      returning id
-    `, [...own, picture]);
-    if (updated || picture === "portrait") return;
-    // Nobody drew them a portrait yet. Revision 0 is what an editor that found
-    // no portrait names, so this never looks like someone else's change.
-    await execSql(db, `
-      insert into work_portraits (organization_id, person_id, member_id, picture, revision)
-      values ($1, $2, $3, $4, 0)
-      on conflict (organization_id, ${access.personId ? "person_id" : "member_id"}) do update set picture = excluded.picture
-    `, [...own, picture]);
+    await storeChoice(access, picture, db);
   } catch (error) {
     if (pgCode(error) === "42P01") throw new PortraitsUnavailableError();
     throw error;
   }
+}
+
+/** The choice lives on the account's own row, beside its portrait only while it
+ * has no employee record. Revision 0 is what an editor that found no portrait
+ * names, so a choice never looks like someone else's change. */
+async function storeChoice(access: WorkOsAccess, picture: PictureChoice, db: Queryable): Promise<void> {
+  const own = [access.organizationId, access.membershipId, picture];
+  const photo = picture === "photo";
+  // Locking the profile settles a photo being removed at the same moment:
+  // either it is already gone here, or its removal ends this choice.
+  await execSql(db, `
+    insert into work_portraits (organization_id, member_id, picture, revision)
+    ${photo
+      ? "select $1, $2, $3, 0 from profiles where id = $4 and avatar_url like $5 for share"
+      : "values ($1, $2, $3, 0)"}
+    on conflict (organization_id, member_id) do update set picture = excluded.picture, updated_at = now()
+  `, photo ? [...own, access.ctx.user.id, `${PROFILE_AVATAR_PATH}?%`] : own);
 }
 
 /** A removed photo ends every choice that showed it, so a later upload does not
@@ -275,7 +281,7 @@ export async function forgetPickedPhoto(userId: string, db: Queryable = getPool(
          and exists (
            select 1 from work_org_members m
             where m.organization_id = p.organization_id and m.user_id = $1
-              and (m.id = p.member_id or m.person_id = p.person_id)
+              and m.id = p.member_id
          )
     `, [userId]);
   } catch (error) {
@@ -293,7 +299,7 @@ async function lockSubject(db: Queryable, organizationId: string, subject: Portr
       throw new WorkOsConflictError("This account now has an employee record. Reload members, then try again.", "member_mapped");
     }
     return queryOne<EffectiveRow>(db, `
-      select id, person_id, config, revision from work_portraits
+      select id, member_id, config, revision from work_portraits
        where organization_id = $1 and member_id = $2 for update
     `, [organizationId, subject.membershipId]);
   }
@@ -302,13 +308,13 @@ async function lockSubject(db: Queryable, organizationId: string, subject: Portr
   `, [organizationId, subject.personId]);
   if (!person) throw new WorkOsNotFoundError("That employee is not in this workspace.");
   return await queryOne<EffectiveRow>(db, `
-    select id, person_id, config, revision from work_portraits
+    select id, member_id, config, revision from work_portraits
      where organization_id = $1 and person_id = $2 for update
   `, [organizationId, subject.personId]) ?? await queryOne<EffectiveRow>(db, `
-    select p.id, p.person_id, p.config, p.revision
+    select p.id, p.member_id, p.config, p.revision
       from work_portraits p
       join work_org_members m on m.organization_id = p.organization_id and m.id = p.member_id
-     where p.organization_id = $1 and m.person_id = $2
+     where p.organization_id = $1 and m.person_id = $2 and p.revision > 0
      order by p.updated_at desc
      limit 1
        for update of p
@@ -320,57 +326,64 @@ async function lockSubject(db: Queryable, organizationId: string, subject: Portr
  * themselves. */
 export async function savePortrait(access: WorkOsAccess, request: PortraitSaveRequest): Promise<PortraitSaveResponse> {
   const { subject, expectedRevision } = request;
+  if (!isOwnSubject(access, subject) && access.role !== "admin") throw new WorkOsForbiddenError("You can only edit your own portrait.");
+  for (let attempt = 0; ; attempt += 1) {
+    try {
+      return await writePortrait(access, request);
+    } catch (error) {
+      if (pgCode(error) === "42P01") throw new PortraitsUnavailableError();
+      if (pgCode(error) !== "23505") throw error;
+      // Another first write landed in between. A portrait is a real conflict;
+      // a choice alone is not, so the save goes through on top of it.
+      const current = await readSubject(access.organizationId, subject);
+      if (attempt || current.revision !== expectedRevision) throw new PortraitConflictError(current);
+    }
+  }
+}
+
+async function writePortrait(access: WorkOsAccess, { subject, expectedRevision, config }: PortraitSaveRequest): Promise<PortraitSaveResponse> {
   const personId = "personId" in subject ? subject.personId : null;
   const memberId = "membershipId" in subject ? subject.membershipId : null;
-  const config: PortraitConfig | null = request.config;
   const own = isOwnSubject(access, subject);
-  if (!own && access.role !== "admin") throw new WorkOsForbiddenError("You can only edit your own portrait.");
   const stored = config ? JSON.stringify(config) : null;
   const actor = workOsActorUserId(access);
-  try {
-    return await withTransaction(async (client) => {
-      const current = await lockSubject(client, access.organizationId, subject);
-      if ((current?.revision ?? 0) !== expectedRevision) {
-        throw new PortraitConflictError(current ? record(current) : { config: null, revision: 0 });
-      }
-      const saved = current
-        ? await queryOne<{ id: string; revision: number }>(client, `
-            update work_portraits
-               set person_id = $2, member_id = $3, config = $4::jsonb,
-                   picture = case when $6 then 'portrait' else picture end,
-                   revision = revision + 1, updated_by = $5, updated_at = now()
-             where id = $1
-             returning id, revision
-          `, [current.id, personId, memberId, stored, actor, own && config !== null])
-        : await queryOne<{ id: string; revision: number }>(client, `
-            insert into work_portraits (organization_id, person_id, member_id, config, updated_by)
-            values ($1, $2, $3, $4::jsonb, $5)
-            returning id, revision
-          `, [access.organizationId, personId, memberId, stored, actor]);
-      // The audit trail names who changed whose portrait and which revision,
-      // never what the person looks like.
-      await execSql(client, `
-        insert into work_audit_log (organization_id, actor_user_id, action, target_type, target_id, metadata)
-        values ($1, $2, $3, $4, $5, $6::jsonb)
-      `, [
-        access.organizationId, actor, config ? "member.portrait_saved" : "member.portrait_cleared",
-        personId ? "person" : "membership", personId ?? memberId, JSON.stringify({ revision: Number(saved!.revision) }),
-      ]);
-      return {
-        subject,
-        portrait: { config, revision: Number(saved!.revision) },
-        own,
-      };
-    });
-  } catch (error) {
-    if (pgCode(error) === "42P01") throw new PortraitsUnavailableError();
-    // Two first saves raced; the other one is now the portrait.
-    if (pgCode(error) === "23505") {
-      const current = await readSubject(access.organizationId, subject);
-      throw new PortraitConflictError(current);
+  return withTransaction(async (client) => {
+    const current = await lockSubject(client, access.organizationId, subject);
+    if ((current?.revision ?? 0) !== expectedRevision) {
+      throw new PortraitConflictError(current ? record(current) : { config: null, revision: 0 });
     }
-    throw error;
-  }
+    // The first save after mapping moves the portrait to the employee. The
+    // account keeps its choice, so only a row with nothing left to say goes.
+    const moving = personId !== null && current?.member_id ? current : null;
+    if (moving) {
+      await execSql(client, `delete from work_portraits where id = $1 and picture = 'portrait'`, [moving.id]);
+      await execSql(client, `update work_portraits set config = null, revision = 0 where id = $1`, [moving.id]);
+    }
+    const saved = current && !moving
+      ? await queryOne<{ revision: number }>(client, `
+          update work_portraits
+             set config = $2::jsonb, revision = revision + 1, updated_by = $3, updated_at = now()
+           where id = $1
+           returning revision
+        `, [current.id, stored, actor])
+      : await queryOne<{ revision: number }>(client, `
+          insert into work_portraits (organization_id, person_id, member_id, config, revision, updated_by)
+          values ($1, $2, $3, $4::jsonb, $5, $6)
+          returning revision
+        `, [access.organizationId, personId, memberId, stored, expectedRevision + 1, actor]);
+    // Saving your own portrait also shows it.
+    if (own && config) await storeChoice(access, "portrait", client);
+    // The audit trail names who changed whose portrait and which revision,
+    // never what the person looks like.
+    await execSql(client, `
+      insert into work_audit_log (organization_id, actor_user_id, action, target_type, target_id, metadata)
+      values ($1, $2, $3, $4, $5, $6::jsonb)
+    `, [
+      access.organizationId, actor, config ? "member.portrait_saved" : "member.portrait_cleared",
+      personId ? "person" : "membership", personId ?? memberId, JSON.stringify({ revision: Number(saved!.revision) }),
+    ]);
+    return { subject, portrait: { config, revision: Number(saved!.revision) }, own };
+  });
 }
 
 async function readSubject(organizationId: string, subject: PortraitSubject): Promise<PortraitRecord> {
