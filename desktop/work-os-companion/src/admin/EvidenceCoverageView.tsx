@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef } from "react";
 import { ChevronLeft, ChevronRight, Files, Mail } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { PersonPrint } from "./DispatchArt";
@@ -24,6 +24,9 @@ export default function EvidenceCoverageView({ summary, people, dates, today, li
   const last = dates[dates.length - 1] ?? today;
   const dayTotals = useMemo(() => new Map(dates.map((date) => [date, rows.reduce((sum, row) => sum + coverageCell(row, date).count, 0)])), [rows, dates]);
   const total = rows.reduce((sum, row) => sum + row.total, 0);
+  const scroll = useRef<HTMLDivElement>(null);
+  // The newest day is the one people come for, so a long sheet opens on it.
+  useLayoutEffect(() => { if (scroll.current) scroll.current.scrollLeft = scroll.current.scrollWidth; }, [dates]);
   const plus = summary?.capped ? "+" : "";
   return (
     <section className="cf-sheet" aria-label="Evidence coverage">
@@ -40,12 +43,12 @@ export default function EvidenceCoverageView({ summary, people, dates, today, li
       </header>
       {limited ? <p className="cf-partial">The sheet holds {dates.length} days, so it shows the latest part of your range.</p> : null}
       {summary?.capped ? <p className="cf-partial">Counts stop at 20,000 records. Choose fewer days for exact totals.</p> : null}
-      <div className="cf-scroll" tabIndex={0} role="region" aria-label="Coverage by employee and day">
+      <div className="cf-scroll" ref={scroll} tabIndex={0} role="region" aria-label="Coverage by employee and day">
         <table>
           <thead>
             <tr>
               <th scope="col">Employee</th>
-              {dates.map((date) => <th scope="col" key={date} aria-label={formatWorkOsFullDate(date)}><span>{new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}</span>{evidenceShortDate(date)}</th>)}
+              {dates.map((date, index) => <th scope="col" key={date} aria-label={formatWorkOsFullDate(date)}><span>{new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", timeZone: "UTC" })}</span>{!index || date.endsWith("-01") ? evidenceShortDate(date) : Number(date.slice(8))}</th>)}
               <th scope="col">Total</th>
             </tr>
           </thead>

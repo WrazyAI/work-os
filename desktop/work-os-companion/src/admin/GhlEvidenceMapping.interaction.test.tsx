@@ -16,7 +16,7 @@ import { apiRequest } from "../api";
 
 afterEach(() => vi.unstubAllGlobals());
 
-it("opens the connections drawer, loads GHL names, and maps an unmapped GHL actor", async () => {
+it("opens Connections, loads GHL names, and maps an unmapped GHL actor", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   const connectionsCalls: Array<{ path: string; init?: RequestInit }> = [];
   vi.mocked(apiRequest).mockImplementation(async (path, init) => {
@@ -59,19 +59,21 @@ it("opens the connections drawer, loads GHL names, and maps an unmapped GHL acto
         </QueryClientProvider>,
       );
     });
-    await settleUntil(() => !!document.querySelector(".evidence-connections-button"));
-    await act(async () => { document.querySelector<HTMLButtonElement>(".evidence-connections-button")!.click(); });
+    const connections = () => [...document.querySelectorAll<HTMLButtonElement>('nav[aria-label="Evidence sections"] button')].find((entry) => entry.textContent?.includes("Connections"));
+    await settleUntil(() => !!connections());
+    await act(async () => { connections()!.click(); });
     await settleUntil(() => text().includes("Unmapped GHL accounts"));
 
+    await settleUntil(() => !!button("Load GHL names"));
     await act(async () => { button("Load GHL names")!.click(); });
     await settleUntil(() => text().includes("Marcus Reed"));
 
-    const select = document.querySelector<HTMLSelectElement>('select[aria-label="Map u-ghl-199 to a person"]');
-    expect(select).not.toBeNull();
-    await act(async () => {
-      select!.value = "p-1";
-      select!.dispatchEvent(new Event("change", { bubbles: true }));
-    });
+    const picker = document.querySelector<HTMLButtonElement>('button[aria-label^="Map u-ghl-199 to a person"]');
+    expect(picker).not.toBeNull();
+    await act(async () => { picker!.click(); });
+    const option = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((entry) => entry.textContent?.includes("Amara Okafor"));
+    expect(option).toBeDefined();
+    await act(async () => { option!.click(); });
     const row = [...document.querySelectorAll("li")].find((entry) => entry.textContent?.includes("Marcus Reed"));
     expect(row).toBeDefined();
     const mapButton = [...row!.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Map & backfill");

@@ -1,6 +1,7 @@
 import { memo, useCallback, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ArrowUpRight, ChevronDown, ChevronLeft, ChevronRight, ExternalLink, Flag, Phone, PhoneIncoming } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
+import { Skeleton } from "../LoadingUi";
 import EvidenceDetailDrawer from "./EvidenceDetailDrawer";
 import { EvidencePrint } from "./EvidenceArt";
 import { EvidenceGlyph, EvidenceWho, FrameNote, useQueueSelection } from "./EvidenceParts";
@@ -17,6 +18,7 @@ import {
   evidenceStatusMix,
   evidenceSubtitle,
   evidenceTime,
+  UNTITLED,
   groupEvidenceDays,
   groupEvidenceEntries,
   type EvidenceEntry,
@@ -185,7 +187,7 @@ const QueueRow = memo(function QueueRow({ row, current, nested = false, onOpen }
     <button type="button" className="cf-row" data-key={rowKey(row.id)} aria-current={current || undefined} tabIndex={current ? 0 : -1} onClick={() => onOpen(row)}>
       <EvidenceGlyph row={row} />
       <span>
-        <b>{row.title}</b>
+        <b>{row.title || UNTITLED}</b>
         <small>{nested ? evidenceSubtitle(row) : `${person.tone === "context" ? `Assigned to ${person.name}` : person.name} · ${evidenceSourceLabel(row.source)}`}</small>
       </span>
       <span className="cf-when">
@@ -228,7 +230,7 @@ function Reading({ row, role, viewerPersonId }: { row: EvidenceRow; role?: strin
       <div className="cf-cover">
         <div>
           <span>{evidenceSourceLabel(row.source)}</span>
-          <h2 data-length={length > 90 ? "long" : length > 38 ? "medium" : undefined}>{row.title}</h2>
+          <h2 data-length={length > 90 ? "long" : length > 38 ? "medium" : undefined}>{row.title || UNTITLED}</h2>
         </div>
         <EvidencePrint />
       </div>
@@ -243,9 +245,9 @@ function Reading({ row, role, viewerPersonId }: { row: EvidenceRow; role?: strin
 /** What stands in for the queue and the open record while they load. */
 export function CasefileSkeleton({ label }: { label: string }) {
   return (
-    <div className="cf-case is-loading" role="status" aria-label={label}>
-      <div className="cf-queue">{Array.from({ length: 7 }, (_, index) => <i key={index} />)}</div>
-      <div className="cf-file"><i className="is-cover" /><i /><i /><i /></div>
+    <div className="cf-case is-loading" role="status" aria-busy="true" aria-label={label}>
+      <div className="cf-queue">{Array.from({ length: 7 }, (_, index) => <Skeleton key={index} />)}</div>
+      <div className="cf-file"><Skeleton className="is-cover" /><Skeleton /><Skeleton /><Skeleton /></div>
     </div>
   );
 }

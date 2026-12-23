@@ -27,6 +27,7 @@ import { dispatchScenario, installDispatchPreview, previewConcerns, previewOverv
 import { daybookReports, daybookScenario, installDaybookPreview } from "./daybookPreview";
 import { docketScenario, installDocketPreview } from "./docketPreview";
 import { installPayrollPreview, payrollScenario } from "./payrollPreview";
+import { evidenceScenario, installEvidencePreview } from "./evidencePreview";
 import { seedPayrollPreview } from "./payroll/preview";
 
 const PREVIEW_SESSION: SessionResponse = {
@@ -100,7 +101,10 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
      (see payrollPreview.ts). */
   const payroll = initialSection === "payroll" && !shellPreview && params.get("api") !== "stub"
     ? payrollScenario(payrollRebuilding ? "rebuilding" : params.get("state")) : null;
-  const dark = (directory || queue || daybook || payroll || pulse || docketPage) && params.get("theme") === "dark";
+  /* `&section=evidence` renders the shipped Casefile over a scripted backend
+     (see evidencePreview.ts). */
+  const casefile = initialSection === "evidence" && !shellPreview && params.get("api") !== "stub" ? evidenceScenario(params.get("state")) : null;
+  const dark = (directory || queue || daybook || payroll || casefile || pulse || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -150,6 +154,13 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     if (initialSection === "tasks" && (recapId || params.get("view") === "recaps")) {
       return { taskRecordView: "recaps", ...(recapId ? { recapId } : {}) };
     }
+    if (initialSection === "evidence") return {
+      ...(personId ? { personId } : {}),
+      ...(params.get("source") ? { evidenceSource: params.get("source")! } : {}),
+      ...(params.has("disputed") ? { evidenceCorrection: "disputed" as const } : {}),
+      ...(params.get("date") ? { evidenceDate: params.get("date")! } : {}),
+      ...(params.get("view") === "recaps" ? { evidenceTab: "recaps" as const } : {}),
+    };
     if (initialSection !== "review") return {};
     return {
       ...(reportId ? { reportId } : {}),
@@ -323,14 +334,14 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const deskBackend = useRef<(() => void) | null>(null);
   const install = () => {
     const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null, daybook ? installDaybookPreview(daybook) : null,
-      payroll ? installPayrollPreview(payroll) : null];
+      payroll ? installPayrollPreview(payroll) : null, casefile ? installEvidencePreview(casefile) : null];
     return () => { for (const remove of removers.reverse()) remove?.(); };
   };
-  if ((desk || docket || daybook || payroll) && !deskBackend.current) deskBackend.current = install();
+  if ((desk || docket || daybook || payroll || casefile) && !deskBackend.current) deskBackend.current = install();
   useEffect(() => {
-    if ((desk || docket || daybook || payroll) && !deskBackend.current) deskBackend.current = install();
+    if ((desk || docket || daybook || payroll || casefile) && !deskBackend.current) deskBackend.current = install();
     return () => { deskBackend.current?.(); deskBackend.current = null; };
-  }, [desk, docket, daybook, payroll]);
+  }, [desk, docket, daybook, payroll, casefile]);
   /** Reports answer from the scripted backend, never from a seed. */
   const releaseDaybookReads = () => {
     if (!daybook) return;
@@ -340,6 +351,11 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const releaseDocketReads = () => {
     if (!docket) return;
     for (const key of ["tasks", "task", "people", "projects", "intervals"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+  };
+  /** Evidence answers from the scripted backend, never from a seed. */
+  const releaseEvidenceReads = () => {
+    if (!casefile) return;
+    for (const key of ["evidence", "intervals", "people", "connections", "github", "ghl"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
   };
   const refreshDirectory = () => {
     setRequestedState(current => current === "loading" || current === "error" ? "dense" : current);
@@ -364,6 +380,8 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       seedAdminFixtures(queryClient, state);
       releaseDaybookReads();
     }
+    if (casefile && next !== section && next !== "evidence") seedAdminFixtures(queryClient, state);
+    if (casefile && next !== section) releaseEvidenceReads();
     setSection(next);
     setFocus(target ?? {});
     if (queue && next === "tasks") setTaskNavigation(value => value + 1);
@@ -419,7 +437,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook && !payroll) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook && !payroll && !casefile) return;
     seedAdminFixtures(queryClient, state, directory);
     if (deskRecord) {
       seedOverviewRecords(queryClient, deskRecord);
@@ -428,6 +446,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     }
     releaseDocketReads();
     releaseDaybookReads();
+    releaseEvidenceReads();
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     if (!payroll) seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
   }, [directory, payrollRebuilding, queryClient, requestedState, revision, state, params, previewSnapshot, deskRecord]);

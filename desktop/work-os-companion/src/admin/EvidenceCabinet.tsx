@@ -1,9 +1,10 @@
-import { useState } from "react";
 import { ArrowUpRight, Files } from "lucide-react";
 import { PersonPrint } from "./DispatchArt";
 import { evidenceSourceLabel, type EvidenceFolder } from "./evidenceModel";
 
-const PAGE = 48;
+/** Folders drawn at once. The page keeps the number, so coming back from a
+ * later folder still finds it. */
+export const FOLDER_PAGE = 48;
 
 export const folderCount = (folder: Pick<EvidenceFolder, "count">, capped: boolean) => folder.count === null ? null
   : `${folder.count.toLocaleString("en-US")}${capped ? "+" : ""} ${folder.count === 1 && !capped ? "record" : "records"}`;
@@ -16,8 +17,7 @@ export function FolderFace({ folder }: { folder: Pick<EvidenceFolder, "personId"
 
 /** The same record, filed by person. Nothing uncredited sits in a person's
  * folder: automation and unknown actors have one of their own. */
-export default function EvidenceCabinet({ folders, capped, onOpen }: { folders: EvidenceFolder[]; capped: boolean; onOpen: (folder: EvidenceFolder) => void }) {
-  const [limit, setLimit] = useState(PAGE);
+export default function EvidenceCabinet({ folders, capped, limit, onMore, onOpen }: { folders: EvidenceFolder[]; capped: boolean; limit: number; onMore: () => void; onOpen: (folder: EvidenceFolder) => void }) {
   const people = folders.filter((folder) => folder.personId);
   // The shared folder closes the drawer, but never hides behind Show more.
   const shown = [...people.slice(0, limit), ...folders.filter((folder) => !folder.personId)];
@@ -39,6 +39,6 @@ export default function EvidenceCabinet({ folders, capped, onOpen }: { folders: 
         </li>
       ))}
     </ul>
-    {people.length > limit ? <button type="button" className="cf-more" onClick={() => setLimit((now) => now + PAGE)}>Show more folders</button> : null}
+    {people.length > limit ? <button type="button" className="cf-more" onClick={onMore}>Show {Math.min(FOLDER_PAGE, people.length - limit)} more of {people.length} folders</button> : null}
   </>;
 }

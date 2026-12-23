@@ -88,26 +88,26 @@ export function EvidenceToolbar({ filters, people, active, placeholder = "Search
 }
 
 /** Kinds with their counts for everything the other filters match. */
-export function EvidenceKinds({ kind, counts, capped, disputed, kinds = true, onKind, onDisputed }: {
+export function EvidenceKinds({ kind, counts, capped, disputed, children, onKind, onDisputed }: {
   kind: EvidenceKindFilter;
   /** Null while the counts are still being read. */
   counts: EvidenceCounts | null;
   capped: boolean;
   disputed: boolean;
-  /** Coverage counts every kind together, so it offers none to choose. */
-  kinds?: boolean;
+  children?: ReactNode;
   onKind: (kind: EvidenceKindFilter) => void;
   onDisputed: (disputed: boolean) => void;
 }) {
   return (
     <div className="cf-kinds">
-      {kinds ? <div role="group" aria-label="Evidence kind">
+      <div role="group" aria-label="Evidence kind">
         {EVIDENCE_KIND_OPTIONS.map((option) => (
           <button key={option.value} type="button" aria-pressed={kind === option.value} onClick={() => onKind(option.value)}>
             {option.label} <span>{counts ? `${counts[option.value].toLocaleString("en-US")}${capped ? "+" : ""}` : "–"}</span>
           </button>
         ))}
-      </div> : null}
+      </div>
+      {children}
       <button type="button" className="cf-disputed" aria-pressed={disputed} onClick={() => onDisputed(!disputed)}><Flag size={14} aria-hidden /> Disputed only</button>
     </div>
   );

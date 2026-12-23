@@ -41,10 +41,10 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
   evidence: [
     ["work-os", "admin", "people"], // EvidencePage: people() person filter
     ["work-os", "admin", "evidence"], // EvidencePage: evidence(filters)
-    ["work-os", "admin", "intervals"], // EvidencePage: intervals(filters)
-    ["work-os", "admin", "connections"], // EvidencePage: connections() provider band
-    ["work-os", "admin", "github"], // EvidencePage: githubActors()/githubRepos()
-    ["work-os", "admin", "ghl"], // EvidencePage: ghlActors()/ghlUsers()/ghlStatus()
+    ["work-os", "admin", "intervals"], // EvidenceRecaps: intervals(filters)
+    ["work-os", "admin", "connections"], // EvidenceConnections: connections()
+    ["work-os", "admin", "github"], // EvidenceConnections: githubActors()/githubRepos()
+    ["work-os", "admin", "ghl"], // EvidenceConnections: ghlActors()/ghlUsers()/ghlStatus()
   ],
 };
 

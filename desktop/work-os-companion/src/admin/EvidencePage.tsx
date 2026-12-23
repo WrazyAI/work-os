@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChevronDown, Files, FolderOpen, Grid2X2, NotebookText, Plug, Rows3 } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn, Files, Flag, FolderOpen, Grid2X2, NotebookText, Plug, Rows3 } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
+import { Skeleton } from "../LoadingUi";
 import type { AdminRecapStatusFilter } from "@wrazy/work-os-shared/admin-recap-ledger";
 import { adminRecapDayKey } from "@wrazy/work-os-shared/admin-recap-ledger";
 import { adminKeys, ADMIN_STALE_MS, fetchAdminEvidence, fetchPeople, normalizeEvidence, normalizePeople, todayIso } from "./data";
-import EvidenceCabinet, { FolderFace, folderCount } from "./EvidenceCabinet";
+import EvidenceCabinet, { FOLDER_PAGE, FolderFace, folderCount } from "./EvidenceCabinet";
 import EvidenceCasefile, { CasefileSkeleton, EvidenceEmpty } from "./EvidenceCasefile";
 import EvidenceConnections, { useUnmappedAccounts } from "./EvidenceConnections";
 import EvidenceCoverageView from "./EvidenceCoverageView";
@@ -92,6 +93,8 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [scope, setScope] = useState<Scope | null>(null);
   const [recapStatus, setRecapStatus] = useState<AdminRecapStatusFilter>("all");
   const [recapId, setRecapId] = useState<string | null>(null);
+  const [folderLimit, setFolderLimit] = useState(FOLDER_PAGE);
+  const [activity, setActivity] = useState(false);
   const [search, setSearch] = useState("");
   useEffect(() => {
     // Clearing answers at once; typing waits for a pause.
@@ -201,7 +204,9 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     const from = origin.current;
     if (!returning || !from) return;
     origin.current = null;
-    root.current?.querySelector<HTMLElement>(from.selector)?.focus({ preventScroll: true });
+    const opener = root.current?.querySelector<HTMLElement>(from.selector);
+    opener?.focus({ preventScroll: true });
+    opener?.scrollIntoView?.({ block: "nearest", inline: "center" });
     if (from.scroller) from.scroller.scrollTop = from.top;
   }, [returning]);
   const go = (next: Section) => { setSection(next); setScope(null); };
@@ -258,21 +263,24 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
           onFilters={patch}
           onClear={clear}
         >
-          {section === "recaps" ? <Picker ariaLabel="Recap status" value={recapStatus} options={RECAP_STATUS_OPTIONS} onChange={setRecapStatus} /> : null}
+          {section === "recaps" ? <Picker ariaLabel="Recap status" value={recapStatus} className={recapStatus === "all" ? "is-default" : undefined} options={RECAP_STATUS_OPTIONS} onChange={setRecapStatus} /> : null}
+          {section === "coverage" ? <button type="button" className="dk-picker cf-disputed" aria-pressed={filters.disputed} onClick={() => patch({ disputed: !filters.disputed })}><Flag size={14} aria-hidden /> Disputed only</button> : null}
         </EvidenceToolbar>
       )}
 
-      {section === "records" || section === "coverage" ? (
+      {section === "records" ? (
         <EvidenceKinds
           kind={view.kind}
-          counts={section === "coverage" ? null : counts}
+          counts={counts}
           capped={capped}
           disputed={view.disputed}
-          kinds={section === "records"}
           onKind={(kind) => patch({ kind })}
           onDisputed={(disputed) => patch({ disputed })}
-        />
+        >
+          {reading ? <button type="button" aria-expanded={activity} aria-controls="evidence-activity" onClick={() => setActivity((open) => !open)}><ChartNoAxesColumn size={15} aria-hidden /> Activity</button> : null}
+        </EvidenceKinds>
       ) : null}
+      {reading && activity && summary ? <Activity summary={summary} counts={counts} source={view.source} onDay={(date) => patch({ from: date, to: date })} onSource={(source) => patch({ source })} /> : null}
 
       {scope && reading ? (
         <div className="cf-scope" data-paper={scopeFolder?.paper}>
@@ -285,7 +293,6 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
 
       {reading ? (paused(evidence) ?? (evidence.isPending ? <CasefileSkeleton label="Loading evidence" /> : evidence.isLoadingError ? failed(evidence) : <>
         {stale(evidence)}
-        {!scope && summary && total ? <Activity summary={summary} counts={counts} source={view.source} onDay={(date) => patch({ from: date, to: date })} onSource={(source) => patch({ source })} /> : null}
         <EvidenceCasefile
           key={JSON.stringify([recordFilters, scopeKey])}
           rows={rows}
@@ -300,13 +307,13 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
         />
       </>)) : null}
 
-      {folders ? (paused(totals) ?? (totals.isPending || people.isPending ? <div className="cf-cabinet is-loading" role="status" aria-label="Loading employee folders">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div> : totals.isLoadingError ? failed(totals) : <>
+      {folders ? (paused(totals) ?? (totals.isPending || people.isPending ? <div className="cf-cabinet is-loading" role="status" aria-busy="true" aria-label="Loading employee folders">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} />)}</div> : totals.isLoadingError ? failed(totals) : <>
         {stale(totals)}
-        {drawer.length ? <EvidenceCabinet folders={drawer} capped={capped} onOpen={(folder) => enter({ from: "employees", personId: folder.personId ?? UNATTRIBUTED, name: folder.name }, `[data-folder="${CSS.escape(folder.key)}"]`)} /> : empty}
+        {drawer.length ? <EvidenceCabinet folders={drawer} capped={capped} limit={folderLimit} onMore={() => setFolderLimit((now) => now + FOLDER_PAGE)} onOpen={(folder) => enter({ from: "employees", personId: folder.personId ?? UNATTRIBUTED, name: folder.name }, `[data-folder="${CSS.escape(folder.key)}"]`)} /> : empty}
         {capped ? <p className="cf-partial">Counts stop at 20,000 records. Choose fewer days for exact totals.</p> : null}
       </>)) : null}
 
-      {section === "coverage" ? (paused(totals) ?? (totals.isPending || people.isPending ? <div className="cf-sheet is-loading" role="status" aria-label="Loading evidence coverage">{Array.from({ length: 8 }, (_, index) => <i key={index} />)}</div> : totals.isLoadingError ? failed(totals) : <>
+      {section === "coverage" ? (paused(totals) ?? (totals.isPending || people.isPending ? <div className="cf-sheet is-loading" role="status" aria-busy="true" aria-label="Loading evidence coverage">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} />)}</div> : totals.isLoadingError ? failed(totals) : <>
         {stale(totals)}
         {totals.data?.summary?.coverage?.people.length || !filtered ? <EvidenceCoverageView
           summary={totals.data?.summary}
@@ -347,17 +354,17 @@ function Activity({ summary, counts, source, onDay, onSource }: { summary: Evide
   const peak = days.reduce((best, day) => day.count > best.count ? day : best, days[0] ?? { date: "", count: 0 });
   const plus = summary.capped ? "+" : "";
   return (
-    <details className="cf-activity">
-      <summary><b>Activity</b><span>{counts?.all.toLocaleString("en-US")}{plus} {counts?.all === 1 ? "record" : "records"}{summary.peopleCount !== undefined ? ` · ${summary.peopleCount} ${summary.peopleCount === 1 ? "person" : "people"}` : ""} · {days.length} active {days.length === 1 ? "day" : "days"}</span><ChevronDown size={16} aria-hidden /></summary>
-      <div>
-        <ul className="cf-sources" aria-label="Records by source">
-          {summary.sources.map((entry) => <li key={entry.source}><button type="button" aria-pressed={source === entry.source} onClick={() => onSource(source === entry.source ? "" : entry.source)}><i data-source={entry.source} aria-hidden />{evidenceSourceLabel(entry.source)} <span>{entry.count.toLocaleString("en-US")}{plus}</span></button></li>)}
-        </ul>
+    <section className="cf-activity" id="evidence-activity" aria-label="Activity">
+      <p>{counts?.all.toLocaleString("en-US")}{plus} {counts?.all === 1 ? "record" : "records"}{summary.peopleCount !== undefined ? ` · ${summary.peopleCount} ${summary.peopleCount === 1 ? "person" : "people"}` : ""} · {days.length} active {days.length === 1 ? "day" : "days"}</p>
+      <ul className="cf-sources" aria-label="Records by source">
+        {summary.sources.map((entry) => <li key={entry.source}><button type="button" aria-pressed={source === entry.source} onClick={() => onSource(source === entry.source ? "" : entry.source)}><i data-source={entry.source} aria-hidden />{evidenceSourceLabel(entry.source)} <span>{entry.count.toLocaleString("en-US")}{plus}</span></button></li>)}
+      </ul>
+      {days.length ? <>
         <div className="cf-bars" role="group" aria-label="Records by day">
           {days.map((day) => <button key={day.date} type="button" title={`${evidenceShortDate(day.date)} · ${day.count.toLocaleString("en-US")}`} aria-label={`${formatWorkOsFullDate(day.date)}, ${day.count} records`} onClick={() => onDay(day.date)}><i style={{ height: `${Math.max(4, (day.count / Math.max(1, peak.count)) * 100)}%` }} /></button>)}
         </div>
-        <p>{days.length ? `${evidenceShortDate(days[0]!.date)} – ${evidenceShortDate(days[days.length - 1]!.date)} · busiest ${evidenceShortDate(peak.date)} with ${peak.count.toLocaleString("en-US")}` : "No dated records"}</p>
-      </div>
-    </details>
+        <p>{evidenceShortDate(days[0]!.date)} – {evidenceShortDate(days[days.length - 1]!.date)} · busiest {evidenceShortDate(peak.date)} with {peak.count.toLocaleString("en-US")}</p>
+      </> : null}
+    </section>
   );
 }

@@ -20,6 +20,8 @@ const PAGE_SECTIONS: Array<{ file: string; section: AdminRefreshSection }> = [
   { file: "ReviewDialogs.tsx", section: "review" },
   { file: "InsightsPage.tsx", section: "insights" },
   { file: "EvidencePage.tsx", section: "evidence" },
+  { file: "EvidenceRecaps.tsx", section: "evidence" },
+  { file: "EvidenceConnections.tsx", section: "evidence" },
 ];
 
 function adminKeyBuildersIn(file: string): string[] {

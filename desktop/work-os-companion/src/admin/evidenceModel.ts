@@ -437,6 +437,7 @@ export type EvidenceFilters = {
   disputed: boolean;
 };
 
+export const UNTITLED = "Untitled record";
 export const UNATTRIBUTED = "unattributed";
 
 /** Counts for the whole filtered range. Only when a server sends no summary do

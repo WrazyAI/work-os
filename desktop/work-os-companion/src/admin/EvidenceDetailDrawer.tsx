@@ -23,6 +23,7 @@ import {
   evidenceStatus,
   evidenceWhoNote,
   screenshotState,
+  UNTITLED,
 } from "./evidenceModel";
 import type { EvidenceRow } from "./types";
 
@@ -77,7 +78,7 @@ export default function EvidenceDetailDrawer({ row, role, viewerPersonId = "", o
       open={!!row}
       onClose={onClose}
       lead={row ? <EvidenceGlyph row={row} size={20} /> : undefined}
-      title={row?.title ?? "Evidence"}
+      title={row ? row.title || UNTITLED : "Evidence"}
       subtitle={row ? `${evidenceSourceLabel(row.source)} · ${personHeading} · ${formatWorkOsFullDate(evidenceDate(row))}` : undefined}
       actions={onPrev || onNext ? <>
         <button type="button" className="icon" aria-label="Previous record" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={18} aria-hidden /></button>
