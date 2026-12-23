@@ -152,6 +152,20 @@ try {
     assert.deepEqual(errors, []);
     await context.close();
   }
+  // A checksum answer that never arrives ends the check and allows another try.
+  const stalled = await browser.newContext();
+  const waiting = await stalled.newPage();
+  await waiting.addInitScript(() => {
+    const timeout = AbortSignal.timeout.bind(AbortSignal);
+    AbortSignal.timeout = (ms) => timeout(ms >= 10_000 && ms <= 30_000 ? 400 : ms);
+  });
+  await waiting.route("**/downloads/work-os/windows/checksums", () => {});
+  await waiting.goto(`${base}/downloads/thank-you/windows`);
+  const slowPicker = waiting.locator("input[type='file']");
+  await slowPicker.setInputFiles({ name: "Work-OS-Companion-Setup-UNSIGNED.exe", mimeType: "application/octet-stream", buffer: Buffer.from("sample") });
+  await waiting.getByText(/The check couldn’t finish/).waitFor({ timeout: 10000 });
+  assert.equal(await slowPicker.isEnabled(), true, "the visitor can try again");
+  await stalled.close();
   const fallback = await browser.newContext({ userAgent: "Unknown device" });
   const page = await fallback.newPage();
   // Chromium fills in a "Windows" client hint for an unrecognised user agent,

@@ -16,6 +16,9 @@ type Result =
  * reading it would only stall the browser. */
 const LARGEST_INSTALLER = 300_000_000;
 
+/** A stalled connection ends the check, so the visitor can try again. */
+const CHECKSUMS_WAIT_MS = 20_000;
+
 function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -83,7 +86,7 @@ function ChannelFileCheck({ platform, channel }: { platform: DownloadGuidePlatfo
     settle({ kind: "checking", name: file.name });
     try {
       const [sums, bytes] = await Promise.all([
-        fetch(checksumsHref(platform, channel), { cache: "no-store" }).then((response) => {
+        fetch(checksumsHref(platform, channel), { cache: "no-store", signal: AbortSignal.timeout(CHECKSUMS_WAIT_MS) }).then((response) => {
           if (!response.ok) throw new Error("checksums unavailable");
           return response.text();
         }),
