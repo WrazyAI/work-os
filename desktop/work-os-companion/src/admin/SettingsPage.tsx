@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cable, CircleHelp, Gauge, KeyRound, PlugZap, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
+import { PersonInk } from "../PersonInk";
 import { ADMIN_STATUS_DEGRADED_KEY, adminRoleLabel, workspaceDegradedNotice } from "./adminNotifications";
 import {
   adminKeys,
@@ -63,6 +64,9 @@ export function selectSettingsCardError(
 
 /** Mutation failures stay separate: a failed Add member must not hide behind
  * an earlier role-change failure that has not been cleared. */
+/** A save made while offline is held by the query client and sent on reconnect. */
+export const WAITING_FOR_CONNECTION = "You’re offline. This change isn’t saved yet; it will be sent when you reconnect.";
+
 export function SettingsErrorNotices({ errors }: { errors: unknown[] }) {
   return <>{errors.filter(Boolean).map((error, index) => (
     <Notice key={index} tone="err">{(error as Error).message}</Notice>
@@ -225,17 +229,25 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
   const personOptions = (people.data?.people ?? []).map((person) => ({ value: String(person.id), label: String(person.display_name ?? "Unnamed") }));
   const teamOptions = teams.map((team) => ({ value: String(team.id), label: String(team.name ?? "Team") }));
 
+  /* A card with its own page already has that page's title and description
+     above it, so its heading names the group instead of repeating them. */
+  const own = activeCard !== undefined;
+  /* A change made offline is held, not failed: say so, or its control just
+     looks stuck. */
+  const waitingForConnection = [features, exclusion, membership, action, passwordReset].some((mutation) => mutation.isPaused);
+
   return (
     <div className="admin-grid admin-settings-page" data-active-card={activeCard ?? "all"}>
-      <h2 className="sr-only">Workspace settings</h2>
+      {own ? null : <h2 className="sr-only">Workspace settings</h2>}
       {personalSettings ? <div className="admin-personal-settings">{personalSettings}</div> : null}
       {error ? <Notice tone="err">{(error as Error).message}</Notice> : null}
+      {waitingForConnection ? <Notice tone="warn">{WAITING_FOR_CONNECTION}</Notice> : null}
 
       <AdminCard
         className="admin-card-status"
         icon={ShieldCheck}
-        title="Workspace status"
-        detail="Schema readiness and the workspace database"
+        title={own ? "System health" : "Workspace status"}
+        detail={own ? undefined : "Schema readiness and the workspace database"}
       >
         {status.isLoading || organization.isLoading ? (
           <AdminRowsSkeleton label="Loading workspace status" rows={1} />
@@ -248,7 +260,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         )}
       </AdminCard>
 
-      <AdminCard className="admin-card-features" icon={PlugZap} title="Features" detail="One switch per workspace capability; changes apply to every member">
+      <AdminCard className="admin-card-features" icon={PlugZap} title={own ? "All members" : "Features"} detail={own ? undefined : "One switch per workspace capability; changes apply to every member"}>
         {organization.isLoading ? <AdminRowsSkeleton label="Loading workspace features" /> : <ul className="admin-feature-list">
           {FEATURES.map((feature) => (
             <li key={feature.key}>
@@ -268,7 +280,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         </ul>}
       </AdminCard>
 
-      <AdminCard className="admin-card-insights" icon={Gauge} title="Insights exclusions" detail="People left out of Insights and its totals; they stay in the roster and can still sign in">
+      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Excluded from totals" : "Insights exclusions"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
         <p className="admin-quiet">Use this for test accounts, shared inboxes, or owners who should not be counted in team analytics. Excluded people are omitted from the Insights person list, its matrix, and its totals.</p>
         {people.isLoading ? (
           <AdminRowsSkeleton label="Loading Insights exclusions" rows={3} leading />
@@ -280,6 +292,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
               const excluded = person.excluded_from_insights === true;
               return (
                 <li key={id}>
+                  <PersonInk name={name} />
                   <span>
                     <b>{name}</b>
                     <small>{person.email ? String(person.email) : "No email"}</small>
@@ -305,7 +318,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         <SettingsErrorNotices errors={[exclusion.error]} />
       </AdminCard>
 
-      <AdminCard className="admin-card-members" icon={Users} title="Members" detail={`${memberships.length} member${memberships.length === 1 ? "" : "s"} · roles decide which workspace each person can open`}>
+      <AdminCard className="admin-card-members" icon={Users} title={own ? "Workspace access" : "Members"} detail={`${memberships.length} member${memberships.length === 1 ? "" : "s"}${own ? "" : " · roles decide which workspace each person can open"}`}>
         <div className="admin-inline-fields">
           <TextField label="Email" value={memberEmail} onChange={setMemberEmail} ariaLabel="New member email" placeholder="teammate@company.com" />
           <SelectField
@@ -337,6 +350,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                   <tr key={member.id} className="static">
                     <td data-label="Member">
                       <span className="admin-member-identity">
+                        <PersonInk name={displayName} />
                         <b>{displayName}</b>
                         <small>{loginEmail ?? member.user_id}</small>
                       </span>
@@ -476,7 +490,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         </dialog>
       ) : null}
 
-      <AdminCard className="admin-card-teams" icon={UsersRound} title="Teams" detail="Teams scope what managers can review and what the planning surfaces group">
+      <AdminCard className="admin-card-teams" icon={UsersRound} title={own ? "Team directory" : "Teams"} detail={own ? undefined : "Teams scope what managers can review and what the planning surfaces group"}>
         <div className="admin-inline-fields">
           <TextField label="New team" value={teamName} onChange={setTeamName} ariaLabel="New team name" placeholder="Team name" />
           <AdminButton
@@ -518,7 +532,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         <SettingsErrorNotices errors={[actionCard === "teams" ? action.error : null]} />
       </AdminCard>
 
-      <AdminCard className="admin-card-connections" icon={Cable} title="Provider connections" detail="Account mapping is in Evidence → Connections; tokens and webhooks stay in the web console">
+      <AdminCard className="admin-card-connections" icon={Cable} title={own ? "Evidence providers" : "Provider connections"} detail="Account mapping is in Evidence → Connections; tokens and webhooks stay in the web console">
         {connections.isLoading ? (
           <AdminRowsSkeleton label="Loading provider connections" rows={2} />
         ) : (connections.data?.connections ?? []).length ? (
@@ -539,8 +553,8 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
       <AdminCard
         className="admin-card-blueprints"
         icon={PlugZap}
-        title="Blueprints"
-        detail="Reusable task templates. One seeded starter is included."
+        title={own ? "Starter templates" : "Blueprints"}
+        detail={own ? "One seeded starter is included" : "Reusable task templates. One seeded starter is included."}
         padded={false}
         action={<button
           type="button"

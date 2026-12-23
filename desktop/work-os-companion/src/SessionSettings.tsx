@@ -1,6 +1,7 @@
 import { LogOut } from "lucide-react";
 import { AgentAccessSummary } from "./AgentAccessSettings";
 import { Setting } from "./Setting";
+import { SettingsConfirmAction } from "./SettingsConfirmAction";
 
 /** The Session page's default view. It owns the sync rows and the one summary
  * band that enters the inline agent-access view; the settings stage swaps this
@@ -31,7 +32,13 @@ export function SessionSettings({ queueCount, queueAttentionCount, sessionApiBas
             <span className={`status-chip${queueAttentionCount ? " attention" : ""}`}>{queueAttentionCount ? "Needs attention" : "Ready"}</span>
           </Setting>
           <Setting title="Account session" detail={`Signed in through ${sessionApiBase}`}>
-            <button type="button" className="quiet-action danger" disabled={busy} onClick={onSignOut}><LogOut size={15} /> Sign out</button>
+            <SettingsConfirmAction
+              disabled={busy}
+              title="Sign out of Work OS?"
+              detail="You will need to sign in again to file updates and reach your workspace."
+              confirmLabel="Sign out"
+              onConfirm={onSignOut}
+            ><LogOut size={15} /> Sign out</SettingsConfirmAction>
           </Setting>
         </section>
       </section>
