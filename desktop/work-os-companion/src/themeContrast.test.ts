@@ -125,10 +125,25 @@ describe("soft ash theme tokens", () => {
 describe("screenshots panel and suggestion review", () => {
   const read = (file: string) => readFileSync(resolve(root, file), "utf8").replace(/\r\n/g, "\n");
   const surfaces = read("styles/workspace-surfaces.css").replace(/\/\*[\s\S]*?\*\//g, "");
-  // The light palette is layered: each sheet's :root overrides the one before.
-  const light = new Map(["styles/tokens-base.css", "styles/workspace-shell.css", "theme.css"].flatMap((file) => [
-    ...tokens(read(file).match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? ""),
-  ]));
+  const paper = read("styles/paper-tasks.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const sheets = read("styles/paper-sheets.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  const panels = [".suggestion-modal-panel", ".eod-shot-modal-panel"];
+  const darkRoot = ':root[data-theme="dark"] ';
+
+  /** Every declaration from rules whose selector list names both panels. */
+  function shared(source: string, prefix = ""): string {
+    return [...source.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+      .filter((rule) => panels.every((panel) => rule[1]!.split(",").some((selector) => selector.trim() === `${prefix}${panel}`)))
+      .map((rule) => rule[2]!).join("\n");
+  }
+  /** The overhaul's tint: each token the panels use, resolved to its paper colour. */
+  function palette(theme: "light" | "dark"): Map<string, string> {
+    const colours = new Map([...tokens(shared(paper)), ...(theme === "dark" ? tokens(shared(paper, darkRoot)) : [])]);
+    for (const [, name, target] of (shared(paper) + shared(sheets)).matchAll(/--([\w-]+):\s*var\(--(pt-[\w-]+)\)/g)) {
+      if (colours.has(target!)) colours.set(name!, colours.get(target!)!);
+    }
+    return colours;
+  }
   const rules = [...surfaces.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
     selectors: match[1]!.split(",").map((selector) => selector.trim()),
     body: match[2]!,
@@ -154,6 +169,7 @@ describe("screenshots panel and suggestion review", () => {
     [".suggestion-group-head h3", ".suggestion-modal-panel"],
     [".suggestion-group-head span", ".suggestion-group-head span"],
     [".suggestion-card h4", ".suggestion-card"],
+    [".suggestion-card-icon", ".suggestion-card-icon"],
     [".suggestion-card-kind", ".suggestion-card"],
     [".suggestion-fields dt", ".suggestion-card"],
     [".suggestion-fields dd", ".suggestion-card"],
@@ -167,13 +183,19 @@ describe("screenshots panel and suggestion review", () => {
     [".suggestion-card-actions button.primary", ".suggestion-card-actions button.primary"],
   ];
 
-  it.each([["light", light], ["dark", dark]] as const)("keeps every label at 4.5:1 or better in %s", (_, palette) => {
+  it("wears the overhaul's sheet in both themes, wherever it opens", () => {
+    expect(palette("light").get("paper")).toBe("#f3f1e9");
+    expect(palette("dark").get("paper")).toBe("#232422");
+  });
+
+  it.each(["light", "dark"] as const)("keeps every label at 4.5:1 or better in %s", (theme) => {
+    const colours = palette(theme);
     for (const [label, surface] of text) {
       const foreground = label ? token(label, "color") : "ink";
       const background = token(surface, "background");
-      expect(palette.get(foreground), `--${foreground} has no value`).toBeDefined();
-      expect(palette.get(background), `--${background} has no value`).toBeDefined();
-      expect(contrast(palette.get(foreground)!, palette.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+      expect(colours.get(foreground), `--${foreground} has no value`).toBeDefined();
+      expect(colours.get(background), `--${background} has no value`).toBeDefined();
+      expect(contrast(colours.get(foreground)!, colours.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
     }
   });
 
