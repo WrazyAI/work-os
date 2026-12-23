@@ -9,7 +9,8 @@ import type { AdminConcernSummary, AdminOverview, EvidenceRow, WorkOsReportRow }
  * `?preview-admin&section=overview` mounts the shipped component unchanged and
  * answers its real reads from here, so loading, polling, failure and recovery
  * run through the same query code an installed companion uses. Every write is
- * refused. Nothing in this file is imported by a production build. */
+ * refused. Only the development preview route loads this file; a packaged
+ * build cannot reach that route. */
 
 export const DISPATCH_SCENARIOS = {
   dense: "Several decisions waiting",

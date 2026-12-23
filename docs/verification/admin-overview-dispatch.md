@@ -45,8 +45,8 @@ averages and says "3 workdays before".
 
 `/?preview-admin&section=overview` renders the shipped page over a scripted
 backend. Reads go through the real query code; every write is refused with 403
-and the request log is `window.__dispatchRequests`. Nothing here is in a
-production build.
+and the request log is `window.__dispatchRequests`. A production build ignores
+the preview address, and the shipped page carries no sample records.
 
 | Add to the URL | State |
 | --- | --- |
