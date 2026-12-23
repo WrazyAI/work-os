@@ -62,12 +62,15 @@ export default function DaylightOtto({
   mood = "morning",
   interactive = true,
   celebrateSignal,
+  greeting,
   className,
   label = "Say hello to Otto, the Work OS companion",
 }: {
   mood?: DaylightTime;
   interactive?: boolean;
   celebrateSignal?: number;
+  /** What he says when greeted, for pages that are not a time of day. */
+  greeting?: string;
   className?: string;
   label?: string;
 }) {
@@ -107,14 +110,14 @@ export default function DaylightOtto({
       celebrateTimer.current = null;
     }, 2800);
     if (greet) {
-      setBubble(GREETINGS[mood]);
+      setBubble(greeting ?? GREETINGS[mood]);
       if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
       bubbleTimer.current = window.setTimeout(() => {
         setBubble("");
         bubbleTimer.current = null;
       }, 2400);
     }
-  }, [mood]);
+  }, [greeting, mood]);
 
   useEffect(() => {
     if (celebrateSignal === undefined) return;

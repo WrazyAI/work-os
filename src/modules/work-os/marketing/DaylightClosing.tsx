@@ -140,7 +140,7 @@ export default function DaylightClosing() {
           <DaylightOtto mood="evening" label="Say good evening to Otto" />
         </div>
       </section>
-      <SiteFooter tone="daylight" />
+      <SiteFooter />
     </div>
   );
 }

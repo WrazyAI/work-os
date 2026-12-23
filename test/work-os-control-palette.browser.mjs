@@ -45,51 +45,61 @@ async function colors(locator) {
     return { foreground: style.color, background: style.backgroundColor, contrast: (Math.max(a, b) + .05) / (Math.min(a, b) + .05) };
   });
 }
+const LIME = "rgb(210, 252, 100)";
+const INK = "rgb(25, 27, 22)";
+const PAPER = "rgb(243, 241, 233)";
+const PATHS = ["/", "/downloads", "/downloads/release-notes", "/downloads/thank-you/windows", "/downloads/thank-you/macos", "/tutorials", "/tutorials/eod-draft"];
+
 try {
   for (const width of [1440, 390]) {
     const page = await browser.newPage({ viewport: { width, height: 900 }, reducedMotion: "reduce" });
     page.setDefaultNavigationTimeout(120000);
-    await page.goto(`${base}/downloads`, { waitUntil: "domcontentloaded", timeout: 120000 });
-    const download = page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first();
-    await download.waitFor();
-    const normal = await colors(download);
-    assert.equal(normal.background, "rgb(212, 232, 190)", "download button uses the landing's pale green, not purple");
-    assert.ok(normal.contrast >= 4.5, "button text remains readable on pale green");
-    const iconColor = await download.locator("svg").evaluate((node) => getComputedStyle(node).color);
-    assert.equal(iconColor, "rgb(34, 44, 38)", "download icon uses dark green on the pale green button");
-    await download.hover();
-    const hover = await colors(download);
-    assert.equal(hover.background, "rgb(225, 243, 207)");
-    assert.ok(hover.contrast >= 4.5);
-    await download.focus();
-    assert.equal(await download.evaluate((node) => getComputedStyle(node).outlineColor), "rgb(74, 125, 34)");
-    await page.screenshot({ path: `${evidence}/downloads-${width}.png`, fullPage: true });
-    await page.goto(`${base}/tutorials`);
-    const plays = page.locator('main a[href^="/tutorials/"] span[aria-hidden="true"]').filter({ hasText: "▶" });
-    assert.equal(await plays.count(), 11, "every published lesson has a play icon");
-    for (const play of await plays.all()) {
-      const tutorial = await colors(play);
-      assert.equal(tutorial.background, "rgb(212, 232, 190)", "every tutorial play icon uses the same pale green");
-      assert.equal(tutorial.foreground, "rgb(34, 44, 38)");
-      assert.ok(tutorial.contrast >= 4.5);
+
+    // One site: every public page shares the landing's paper, header and type.
+    let header = null;
+    for (const path of PATHS) {
+      await page.goto(`${base}${path}`, { waitUntil: "domcontentloaded" });
+      const ground = page.locator("[data-landing]");
+      await ground.waitFor();
+      const shared = await ground.evaluate((node) => ({ background: getComputedStyle(node).backgroundColor, color: getComputedStyle(node).color }));
+      assert.equal(shared.background, PAPER, `${path} uses the landing's warm stationery`);
+      const bar = await page.locator("header nav a").first().evaluate((node) => {
+        const style = getComputedStyle(node);
+        return [style.fontFamily, style.fontSize, style.fontWeight, style.color].join("|");
+      });
+      header ??= bar;
+      assert.equal(bar, header, `${path} has the same navigation as the landing`);
+      assert.equal(await page.locator("h1").count(), 1, `${path} has one h1`);
+      assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, `${path} does not scroll sideways at ${width}`);
     }
-    const lesson = page.locator('main a[href="/tutorials/eod-draft"]');
+
+    await page.goto(`${base}/downloads`);
+    const download = page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first();
+    const stub = await colors(download);
+    assert.equal(stub.background, INK, "the ticket stub is ink");
+    assert.ok(stub.contrast >= 7);
+    assert.equal(await download.evaluate((node) => getComputedStyle(node.parentElement.firstElementChild).backgroundColor), LIME, "the ticket is the landing's lime");
+    await download.focus();
+    assert.notEqual(await download.evaluate((node) => getComputedStyle(node).outlineStyle), "none", "keyboard focus is visible");
+    await page.screenshot({ path: `${evidence}/downloads-${width}.png`, fullPage: true });
+
+    await page.goto(`${base}/tutorials`);
+    assert.equal(await page.locator("main section[aria-label='All lessons'] li > a").count(), 11, "every published lesson is in the library");
+    const lesson = page.locator("main li > a[href='/tutorials/eod-draft']");
     await lesson.focus();
-    assert.equal(await lesson.evaluate((node) => getComputedStyle(node).outlineColor), "rgb(74, 125, 34)");
-    assert.equal(await page.locator('nav a[aria-current="page"]').evaluate((node) => getComputedStyle(node).color), "rgb(74, 125, 34)", "selected nav uses readable green rather than purple");
+    assert.notEqual(await lesson.evaluate((node) => getComputedStyle(node).outlineStyle), "none");
+    assert.equal(await page.locator('header nav a[aria-current="page"]').evaluate((node) => getComputedStyle(node).color), INK, "the current page stays readable ink");
     await page.screenshot({ path: `${evidence}/tutorials-${width}.png`, fullPage: true });
     await lesson.press("Enter");
     await page.waitForURL("**/tutorials/eod-draft");
-    assert.equal(await page.locator("video").count(), 1, "green tutorial links still open the existing film player");
+    assert.equal(await page.locator("video").count(), 1, "library links open the film player");
     assert.equal(await page.locator("video").getAttribute("autoplay"), null);
+
     await page.goto(`${base}/downloads/thank-you/windows`);
     const warning = page.getByRole("region", { name: "Read this before installing" });
-    assert.equal(await warning.evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(255, 241, 239)", "security warnings stay red");
-    await page.goto(`${base}/`);
-    assert.equal(await page.locator("[data-landing]").evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(243, 241, 233)", "the Daylight landing uses warm stationery");
-    assert.equal(await page.locator("#top a[href=\"/downloads\"]").count(), 1, "the landing download action points at the clean downloads route");
-    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
+    assert.equal(await warning.locator("header").evaluate((node) => getComputedStyle(node).backgroundColor), "rgb(179, 36, 11)", "security warnings stay red");
+    assert.ok((await colors(warning.locator("header"))).contrast >= 4.5);
     await page.close();
   }
-  console.log("PASS: pale-green buttons/icons, readable hover/focus/selected colors, unchanged purple landing and red warnings, desktop/mobile.");
+  console.log("PASS: one palette, header and type across every public page; lime ticket, visible focus, red warnings, desktop/mobile.");
 } finally { await browser.close(); }

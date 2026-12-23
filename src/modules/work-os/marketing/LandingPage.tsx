@@ -17,7 +17,7 @@ const DAYLIGHT_NAV = [
 export default function LandingPage() {
   return (
     <LandingMotion>
-      <SiteHeader current="/" tone="daylight" items={DAYLIGHT_NAV} />
+      <SiteHeader current="/" items={DAYLIGHT_NAV} />
       <main id="main" className={styles.main}>
         <DaylightHero />
         <DaylightDemo />
