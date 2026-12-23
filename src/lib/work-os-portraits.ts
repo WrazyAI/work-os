@@ -230,8 +230,11 @@ export async function chooseOwnPicture(access: WorkOsAccess, picture: PictureCho
           order by (p.person_id is not null) desc, p.updated_at desc
           limit 1
        )
-         and ($3 = 'portrait' or config is not null)
-    `, [access.organizationId, access.personId, picture]);
+         and ($3 = 'portrait' or (
+           config is not null
+           and exists (select 1 from profiles where id = $4 and avatar_url like $5)
+         ))
+    `, [access.organizationId, access.personId, picture, access.ctx.user.id, `${PROFILE_AVATAR_PATH}?%`]);
   } catch (error) {
     if (pgCode(error) === "42P01") throw new PortraitsUnavailableError();
     throw error;

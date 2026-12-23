@@ -12,7 +12,8 @@ production database, a real employee record, or an installed build.
 | Table | `work_portraits`, migration `0096_work_portraits.sql`, additive. **Not applied to any shared database.** |
 | Subject | One employee, or one membership while that account has no employee record. The first save after mapping moves the row to the employee. |
 | Value | A versioned set of ten option keys. No image, markup, or free text. The server refuses unknown keys, unknown options and extra fields. |
-| Clearing | Stores an empty value and keeps the revision. The uploaded photo is separate and is never read or changed. |
+| Clearing | Stores an empty value and keeps the revision. The uploaded photo is separate and is never changed. |
+| Portrait or photo | The person's own pick, `portrait` until they choose `photo`. It never changes the portrait or its revision, an administrator cannot set it, and removing the photo ends it. |
 | Concurrency | Each save names the revision it read. An older one gets 409 with the current portrait. |
 | Audit | The existing audit log records who changed whose portrait and the revision, never the chosen appearance. |
 
@@ -26,6 +27,14 @@ on the server with the organization and subject on every write. 400 invalid, 403
 not an administrator, 404 not in this organization, 409 changed elsewhere, 503
 migration missing.
 
+`GET /api/work-os/portraits/photos` returns 192px copies of the photos people
+picked, for the same people the portrait read lists and nobody else. A photo
+nobody picked is never sent to a coworker.
+
+`PATCH /api/work-os/me/profile` takes an optional `picture` of `portrait` or
+`photo` beside the existing photo upload and removal, for the signed-in employee
+only.
+
 An unmigrated server, a newer version, or an unreadable hair, hair color, skin or
 face shape reads as "no portrait", so people keep their photo or initials. An
 unreadable decorative choice, such as a shirt or background, falls back to a
@@ -33,7 +42,8 @@ neutral one.
 
 ## Order of avatars
 
-Saved portrait, then uploaded photo, then initials. Matching uses the employee or
+The photo someone picked, then their saved portrait, then a photo the surface
+already holds, then initials. Matching uses the employee or
 membership id only, never a name. Otto, the mascot, and product or provider marks
 are not part of this.
 
@@ -66,6 +76,10 @@ in-memory Postgres, unless a line says "sample data".
 | F. Widths | 1440, 1250, 1043, 981, 768, 390 and 360px: no page overflow, every target at least 24px, stepping keeps the row in view and the editor still |
 | F. Scale | 68 people with long names: filtered rows keep their height |
 | F. Keyboard, reduced motion | 26 stops, all with a visible ring; Escape returns to the opening row; nothing animates with reduced motion |
+| G. Picture in Profile settings | At 1440px light and 390px dark: portrait by default with no photo, a new photo preselected, arrow keys switch back, removing the photo returns the portrait, no overflow |
+| G. Real profile save | Through the real route, storage and migration: upload and pick saved together, coworkers read the copy, removal ends the pick |
+| H. Redesigned Settings | Members and the editor inside the Settings redesign (#371) at 1440px light and 390px dark |
+| I. People layouts | Passes, Index and Roundtable (#376) at 1440 and 390px, Index in dark: saved portraits, one picked photo, initials for everyone else |
 | Web admin | Sample data: People, Overview, EOD Review, Insights and Settings at 1440px, Settings at 390px |
 
 Fixed on the way: Tasks dropped assignee ids, so no portrait could match; the save
@@ -87,9 +101,8 @@ refers to, and a task with no assignees still says "Unassigned".
 
 ## Integration notes
 
-- Apply migration 0096 before or after the server deploy. Until it is applied,
-  portraits stay off and saving explains why.
-- #371 rewrites the Settings page. Keep the Members avatar, **Edit portrait** and
-  the editor mount from this branch when merging.
-- #376 (People) should pass `personId` to its Pass and Index avatars.
-- #380 and #381 touch task files that gained `personId` or `AssigneeNames`.
+- This branch contains #371 (Settings) and #376 (People). Merge those first and
+  its diff shrinks to the portrait work. Nothing of theirs was replaced: Members
+  keeps the redesign's row, and the editor uses its own sheets inside the page.
+- The People layouts drew a sample face for everyone. They now draw only saved
+  portraits or picked photos.

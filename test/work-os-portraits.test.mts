@@ -373,8 +373,9 @@ test("a pick needs a portrait, belongs to the person, and ends with the photo", 
   await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   await save("admin", { personId: people.colleague, expectedRevision: 0, config: curls });
   await chooseOwnPicture(report, "photo");
+  await chooseOwnPicture(await accessOf("colleague"), "photo");
   const picks = async () => (await db.query<{ person_id: string; picture: string }>(`select person_id, picture from work_portraits order by person_id`)).rows.map((row) => row.picture);
-  assert.deepEqual(await picks(), ["photo", "portrait"], "only the person's own row changes");
+  assert.deepEqual(await picks(), ["photo", "portrait"], "only the person's own row changes, and only with a photo to show");
 
   await db.query(`update profiles set avatar_url = 'https://elsewhere.example/me.png' where id = $1`, [users.report]);
   assert.deepEqual((await read("admin")).body.photos, {}, "only a photo uploaded here can be shown");
