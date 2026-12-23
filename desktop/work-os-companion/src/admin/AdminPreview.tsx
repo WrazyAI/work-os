@@ -443,7 +443,8 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
         onSignOut={() => undefined}
-        personalSettings={params.has("portraits") ? <PortraitStudio /> : (
+        personalSettings={(
+          params.has("portraits") ? <PortraitStudio /> :
           <AdminOttoSettings
             key={`preview-follows:${followScope.userId}`}
             scope={followScope}
