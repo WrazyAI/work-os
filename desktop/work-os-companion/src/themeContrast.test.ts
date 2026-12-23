@@ -193,6 +193,19 @@ describe("screenshots panel and suggestion review", () => {
     }
   });
 
+  it("gives Memory the same sheet, and lets Settings add only size and layout", () => {
+    for (const source of [paper, sheets]) {
+      const lists = [...source.matchAll(/([^{}]+)\{/g)].map((rule) => rule[1]!).filter((list) => panels.every((panel) => list.includes(panel)));
+      expect(lists.length).toBeGreaterThan(0);
+      for (const list of lists) expect(list).toContain(".memory-modal-panel");
+    }
+    const folio = read("styles/folio-settings.css").replace(/\/\*[\s\S]*?\*\//g, "");
+    const owned = [...folio.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((rule) => !rule[1]!.includes("folio-settings-open") && /\.(?:memory|suggestion)-modal/.test(rule[1]!));
+    expect(owned.length).toBeGreaterThan(20);
+    for (const [, selector, body] of owned) expect(body, selector!.trim()).not.toMatch(/--fs-|#[0-9a-f]{3,8}\b|rgba?\(/i);
+    expect(folio).not.toContain("whats-new-modal");
+  });
+
   it.each(["light", "dark"] as const)("keeps every label at 4.5:1 or better in %s", (theme) => {
     const colours = palette(theme);
     for (const [label, surface] of text) {

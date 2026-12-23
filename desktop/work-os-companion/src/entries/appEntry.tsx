@@ -15,6 +15,7 @@ const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
 // Dev-only: the constant condition lets the production build drop these chunks.
+const SettingsPaper = import.meta.env.DEV ? lazy(() => import("../SettingsPaper")) : App;
 // `?preview-evidence` is the production page; adding `paper=` opens the prototype.
 const EvidencePaper = import.meta.env.DEV ? lazy(() => import("../EvidencePaper")) : App;
 const EvidencePreviewPage = import.meta.env.DEV ? lazy(() => import("../EvidencePreviewPage")) : App;
@@ -67,6 +68,7 @@ import "../styles/my-day.css";
 import "../styles/paper-tasks.css";
 import "../styles/paper-sheets.css";
 import "../styles/eod-letter.css";
+import "../styles/folio-settings.css";
 
 /** The main window: the employee/admin workspace stays eager inside this entry
  * (docs/performance-implementation.md §G), and only the floating companion's
@@ -86,6 +88,7 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-skeletons") ? SkeletonsPreview
     : import.meta.env.DEV && (params.has("preview-otto") || params.has("preview-mascot") || params.has("preview-signal-spirit")) ? OttoPreview
     : import.meta.env.DEV && params.has("preview-memory") ? MemoryPreview
+    : import.meta.env.DEV && params.has("preview-settings-paper") ? SettingsPaper
     : import.meta.env.DEV && params.has("preview-settings-workspace") ? SettingsWorkspacePreview
     : import.meta.env.DEV && params.has("preview-settings") ? SettingsPreview
     : import.meta.env.DEV && params.has("preview-profile") ? ProfilePreview
