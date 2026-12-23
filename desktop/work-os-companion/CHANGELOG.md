@@ -27,6 +27,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
 - In administration Tasks & Recaps, the weekly completed count no longer runs under the overdue box in smaller windows.
+- If Work OS stops working, the new screen has a Restart button and keeps the window controls, so you can always get back in.
+- If Work OS can't open this device's saved data, a short device check shows which step stopped.
+- Update history is easier to follow: each version and its date stay beside their notes, and scrolling is smooth.
 
 ## 0.5.75 — 2026-12-23
 

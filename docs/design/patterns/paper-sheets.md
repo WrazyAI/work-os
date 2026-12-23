@@ -29,8 +29,14 @@ opens, administration included.
 - The title is the only heading above the content. No label sits above it.
 - Lime marks what is new or on the reader's plate, cobalt marks focus, and
   orange marks confirmed working time. Each keeps that one meaning.
+- The scrim is a plain tint. Never blur behind a sheet that scrolls: the window
+  is re-filtered for every scrolled frame.
 - Release notes lead with the clause that says what changed; the detail after it
-  is quieter, so a long release can be scanned.
+  is quieter. A small mark and space separate notes, never a rule.
+- Update history gives each release its own row: version and date in a left
+  column that stays in view while its notes scroll, notes on the right. Forty
+  pixels of space separate releases, and the version is the only bold text. On
+  narrow windows the version sits above its notes and sticks to the top.
 - Escape, the backdrop, and the close button all close it, and focus returns to
   what opened it. Reduced motion removes the entrance.
 
