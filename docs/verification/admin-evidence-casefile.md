@@ -31,8 +31,8 @@ page over a scripted backend with invented records.
 | 16 | GoHighLevel state, sync coverage, load names, map and backfill | Connections | T, B |
 | 17 | Read-only and failed writes explained | Connections | B |
 | 18 | Loading, empty, failed and stale reads; page refresh | Every section, with Retry | T, B |
-| 19 | Links from Overview (disputed and day), People (person, and person with GoHighLevel) and EOD Review (person) | Same focus contract, followed by clicking the real buttons | B |
-| 20 | Links from Insights (person and date range), Tasks, notifications and activity | Same focus contract | T for Insights, activity and notifications; C for Tasks, whose sample tasks have no provider activity |
+| 19 | Links from Overview (disputed and day), People (person with GoHighLevel), EOD Review (person) and Insights (person and date range) | Same focus contract, followed by clicking the real buttons | B |
+| 20 | Links from Tasks, notifications and activity | Same focus contract | T for activity and notifications; C for Tasks, whose sample tasks have no provider activity |
 
 ## What changed on purpose
 
