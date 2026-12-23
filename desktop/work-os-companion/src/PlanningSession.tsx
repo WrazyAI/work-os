@@ -22,22 +22,13 @@ import {
 } from "./planningAnnotations";
 import { PLAN_SAVE_FALLBACK, type PlanningConfirmResult } from "./planningSave";
 
-/** The date rail at the left of the brief. Work OS dates are calendar dates,
- * so a stored shift date is formatted in UTC and never shifts with the
- * viewer's timezone; a missing date falls back to the local day. */
-function planningDateParts(value?: string | null) {
+/** Work OS dates are calendar dates, so a stored shift date is formatted in UTC
+ * and never shifts with the viewer's timezone; a missing date is the local day. */
+function planningDateLabel(value?: string | null) {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? "");
   const date = match ? new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3]), 12)) : new Date();
-  if (Number.isNaN(date.getTime())) return { label: "Today", day: "", month: "" };
-  const format = (options: Intl.DateTimeFormatOptions) => new Intl.DateTimeFormat("en-US", {
-    ...options,
-    ...(match ? { timeZone: "UTC" as const } : {}),
-  }).format(date);
-  return {
-    label: format({ weekday: "long", month: "long", day: "numeric" }),
-    day: format({ day: "numeric" }),
-    month: format({ month: "long" }),
-  };
+  if (Number.isNaN(date.getTime())) return "Today";
+  return new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", ...(match ? { timeZone: "UTC" as const } : {}) }).format(date);
 }
 
 export type PlanningSessionState = "idle" | "drafting" | "interpreting" | "refining" | "clarifying" | "reviewing" | "saving" | "saved" | "confirmed" | "offline_fallback" | "ai_unavailable" | "save_error" | "conflict";
@@ -241,13 +232,13 @@ export function PlanningConfirmation({ title, body, onClose }: { title: string; 
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
-  return <div className="task-modal-backdrop planning-confirmation-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-    <section className="checked-confirmation" role="dialog" aria-modal="true" aria-labelledby="planning-confirmation-title">
+  return <div className="paper-sheet-backdrop planning-confirmation-backdrop" role="presentation" onClick={(event) => { if (event.target === event.currentTarget) onClose(); }}>
+    <section className="paper-sheet checked-confirmation" role="dialog" aria-modal="true" aria-labelledby="planning-confirmation-title">
       <CheckedMoment />
       <h2 id="planning-confirmation-title">{title}</h2>
       <p>{body}</p>
-      <div className="checked-confirmation-actions">
-        <button type="button" autoFocus onClick={onClose}>OK</button>
+      <div className="paper-sheet-actions">
+        <button type="button" className="primary" autoFocus onClick={onClose}>OK</button>
       </div>
     </section>
   </div>;
@@ -314,7 +305,7 @@ export function PlanningSession({
   useDocumentLayoutEffect(() => {
     if (!open) return;
     if (bodyRef.current) bodyRef.current.scrollTop = 0;
-    if (view === "review") reviewRef.current?.focus();
+    if (view === "review") reviewRef.current?.focus({ preventScroll: true });
   }, [open, view]);
 
   // The brief is one writing surface: let the field grow with the goal so a
@@ -639,8 +630,7 @@ export function PlanningSession({
   };
 
   const effectiveSummary = interpretation && editedSummary !== null ? editedSummary : interpretation?.summary ?? "";
-  const dateParts = planningDateParts(plan?.shift_date);
-  const commitmentCount = interpretation?.commitments.length ?? 0;
+  const dateLabel = planningDateLabel(plan?.shift_date);
   const materializeCopy = (() => {
     if (!interpretation) return "";
     const newGoals = interpretation.commitments.filter((commitment) => !commitment.linkedTaskId).length;
@@ -668,108 +658,95 @@ export function PlanningSession({
     setLoomOpen(true);
   };
 
-  return <div className="task-modal-backdrop planning-backdrop" role="presentation">
-    <section className="planning-session planning-session--brief" role="dialog" aria-modal="true" aria-labelledby="planning-session-title">
+  return <div className="paper-sheet-backdrop planning-backdrop" role="presentation">
+    <section className="paper-sheet planning-session" role="dialog" aria-modal="true" aria-labelledby="planning-session-title">
       <header>
-        {view === "review" && <button type="button" className="planning-back" aria-label="Back to plan input" title="Back" onClick={goToCompose} disabled={busy || state === "saving"}><ArrowLeft size={16} /></button>}
-        <div className="planning-brief-heading">
-          <small><span className="planning-brief-dot" aria-hidden="true" />{view === "review" ? `Draft · ${dateParts.label}` : dateParts.label}</small>
+        {view === "review" && <button type="button" className="paper-sheet-close planning-back" aria-label="Back to plan input" title="Back" onClick={goToCompose} disabled={busy || state === "saving"}><ArrowLeft size={18} /></button>}
+        <div>
           <h2 id="planning-session-title">Plan your day</h2>
+          <p>{view === "review" ? `Draft for ${dateLabel}` : dateLabel}</p>
         </div>
-        <button aria-label="Close planning session" onClick={onClose} disabled={busy || state === "saving"}><X size={16} /></button>
+        <button type="button" className="paper-sheet-close" aria-label="Close planning session" onClick={onClose} disabled={busy || state === "saving"}><X size={18} /></button>
       </header>
-      <div className={`planning-session-body is-${view} planning-brief-body`} ref={bodyRef}>
-        <aside className="planning-brief-margin" aria-hidden="true">
-          <span className="planning-brief-margin-label">{view === "review" ? "Draft" : "The day"}</span>
-          <span className="planning-brief-day">{view === "review" ? String(commitmentCount).padStart(2, "0") : dateParts.day}</span>
-          <span className="planning-brief-month">{view === "review" ? (commitmentCount === 1 ? "commitment" : "commitments") : dateParts.month}</span>
-          <span className="planning-brief-rule" />
-        </aside>
-        <div className="planning-brief-content">
-          {view === "compose" ? <>
+      <div className={`paper-sheet-body planning-session-body is-${view}`} ref={bodyRef}>
+        {view === "compose" ? <>
+          <div className="planning-focus">
             <label className="planning-brief-prompt" htmlFor="planning-intent">What is today for?</label>
-            <div className="planning-brief-field">
-              <textarea ref={intentRef} id="planning-intent" autoFocus maxLength={4000} value={input} disabled={busy || state === "saving" || state === "interpreting" || state === "refining"} onChange={(event) => { setInput(event.target.value); resetDraftState(); if (state !== "drafting") setState("drafting"); }} placeholder={loomEnabled ? "Add a direction, or build directly from your Loom below." : "Fix the failing integration test, then get the migration ready for review."} />
-            </div>
-            {loomEnabled && <div className="planning-loom">
-              <button type="button" className={`planning-loom-toggle${loomOpen ? " active" : ""}`} aria-expanded={loomOpen} onClick={toggleLoom} disabled={working}>
-                <span className="planning-loom-toggle-label"><Video size={15} /><span><strong>{loomOpen ? "Loom source attached" : "Plan from a Loom recording"}</strong><small>{loomOpen ? "Recording details and transcript" : "Use the recording instead of writing a brief"}</small></span></span>
-                <span className="planning-loom-toggle-action">{loomOpen ? <><Trash2 size={13} aria-hidden="true" /><span className="sr-only">Remove the Loom source</span></> : "Add"}</span>
-              </button>
-              {loomOpen ? <div className="planning-loom-panel">
-                <div className="planning-loom-heading"><div><strong>Recording link</strong></div><span className="planning-loom-badge">Optional</span></div>
-                <div className="planning-loom-row">
-                  <input value={loomUrl} onChange={(event) => { setLoomUrl(event.target.value); setLoomReadback(null); setLoomError(""); }} placeholder="https://www.loom.com/share/…" maxLength={500} aria-label="Loom share link" />
-                  <button type="button" className="secondary" disabled={!loomUrl.trim() || loomReading || working} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</button>
-                </div>
-                {loomError ? <p className="planning-loom-message is-error" role="alert"><AlertTriangle size={14} />{loomError}</p> : null}
-                {loomReadback ? <div className={`planning-loom-readback${loomReadback.usableForDay ? "" : " is-warning"}`} role="status"><CheckCircle2 size={15} /><span><strong>{loomReadback.title ?? "Loom recording"}</strong><small>Recorded {loomReadback.createdLocalDate ? formatWorkOsDate(loomReadback.createdLocalDate) : "on an unverified date"}{loomReadback.durationSeconds ? ` - ${Math.round(loomReadback.durationSeconds / 60)} min` : ""}</small>{loomReadback.usableForDay ? <em>Ready for today's plan</em> : <em>Not usable for today's plan</em>}</span></div> : null}
-                <details className="planning-loom-transcript"><summary>{loomTranscript.trim() ? "Transcript attached" : "Paste a transcript instead"}</summary><textarea value={loomTranscript} onChange={(event) => setLoomTranscript(event.target.value)} rows={3} maxLength={50000} placeholder="Paste the recording's transcript to build from it without the link." aria-label="Loom transcript" /></details>
-                {hasLoomSource && input.trim() ? <button type="button" className="planning-loom-use" onClick={() => void build(true)} disabled={working || loomReading || loomReadback?.usableForDay === false}>Use Loom only <span>Build without the text above</span></button> : null}
-              </div> : null}
-            </div>}
-            {state === "interpreting" && <div className="planning-loading" role="status"><Wave className="planning-wave" /><span>Building a reviewable plan…</span></div>}
-          </> : <>
-            {state === "refining" && <div className="planning-loading" role="status"><FadeArc size={16} /><span>Refining your plan with your feedback…</span></div>}
-            {interpretation && <section className={`planning-review${feedbackMode ? " is-editing" : ""}`} ref={reviewRef} tabIndex={-1} onMouseUp={captureDocumentSelection} onKeyUp={captureDocumentSelection}>
-              <div className="planning-review-head">
-                <div className="planning-brief-review-heading">
-                  <h3 className="planning-brief-review-title">Here is the day, shaped.</h3>
-                </div>
-                <div className="planning-review-actions">
-                  <button type="button" className={`planning-icon-button${feedbackMode ? " is-active" : ""}`} aria-pressed={feedbackMode} aria-label={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} title={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} onClick={toggleFeedback} disabled={working}>{feedbackMode ? <Check size={15} /> : <Pencil size={15} />}</button>
-                  <button type="button" className={`planning-icon-button${deleteArmed ? " is-armed has-label" : ""}`} aria-label={deleteArmed ? "Confirm deletion of this draft" : "Delete this draft and start over"} title={deleteArmed ? "Click again to delete this draft" : "Delete this draft and start over"} onClick={() => { if (deleteArmed) discardDraft(); else setDeleteArmed(true); }} disabled={working}><Trash2 size={15} />{deleteArmed && <span>Delete?</span>}</button>
-                </div>
+            <textarea ref={intentRef} id="planning-intent" autoFocus maxLength={4000} value={input} disabled={busy || state === "saving" || state === "interpreting" || state === "refining"} onChange={(event) => { setInput(event.target.value); resetDraftState(); if (state !== "drafting") setState("drafting"); }} placeholder={loomEnabled ? "Add a direction, or build directly from your Loom below." : "Fix the failing integration test, then get the migration ready for review."} />
+          </div>
+          {loomEnabled && <div className="planning-loom">
+            <button type="button" className={`planning-loom-toggle${loomOpen ? " active" : ""}`} aria-expanded={loomOpen} onClick={toggleLoom} disabled={working}>
+              <span className="planning-loom-toggle-label"><Video size={17} aria-hidden="true" /><span><strong>{loomOpen ? "Loom source attached" : "Plan from a Loom recording"}</strong><small>{loomOpen ? "Recording details and transcript" : "Use the recording instead of writing a brief"}</small></span></span>
+              <span className="planning-loom-toggle-action">{loomOpen ? <><Trash2 size={13} aria-hidden="true" /><span className="sr-only">Remove the Loom source</span></> : "Add"}</span>
+            </button>
+            {loomOpen ? <div className="planning-loom-panel">
+              <div className="planning-loom-row">
+                <input value={loomUrl} onChange={(event) => { setLoomUrl(event.target.value); setLoomReadback(null); setLoomError(""); }} placeholder="https://www.loom.com/share/…" maxLength={500} aria-label="Loom share link" />
+                <button type="button" disabled={!loomUrl.trim() || loomReading || working} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</button>
               </div>
-              {deleteArmed && <p className="planning-notice planning-delete-notice" role="status"><Trash2 size={15} /><span>Delete this draft and start over? Click the trash button again to confirm.</span></p>}
-              {hasDraft && <p className="planning-status planning-feedback-hint" role="status"><Pencil size={15} /><span>{feedbackMode ? "Editing the draft — select text to attach feedback, or keep typing." : "Select text to attach feedback, or switch to Edit to change the wording."}</span></p>}
-              {pendingSelection && <SelectionAnnotator quote={pendingSelection.quote} anchor={pendingSelection.rect} value={pendingComment} canSave={pendingValid} disabled={working} autoFocus={!feedbackMode} onChange={(value) => { setPendingComment(value); setFeedbackDirty(true); }} onSave={() => { flushPendingAnnotation(annotations); }} onCancel={() => { setPendingSelection(null); setPendingComment(""); }} />}
-              {openAnnotation && (() => {
-                const annotationsForCard = annotations.filter((annotation) => openAnnotation.ids.includes(annotation.id));
-                return annotationsForCard.length ? <AnnotationPopover annotations={annotationsForCard} anchor={openAnnotation.rect} onEdit={updateAnnotation} onDelete={deleteAnnotation} onClose={() => setOpenAnnotation(null)} /> : null;
-              })()}
-              <div className="planning-document-summary-row"><PlanningDocumentText className="planning-document-summary" target="summary" value={effectiveSummary} annotations={annotations} editing={feedbackMode} label="Plan summary" maxLength={500} onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => { setEditedSummary(value); setFeedbackDirty(true); }} />{!feedbackMode && annotationsForTarget(annotations, "summary").length > 0 && <span className="planning-annotation-bubble" aria-label={`${annotationsForTarget(annotations, "summary").length} annotations on the summary`}>{annotationsForTarget(annotations, "summary").length}</span>}</div>
-              {interpretation.commitments.map((commitment, index) => {
-                const targetTitle = `title:${commitment.clientId}`;
-                const targetObjective = `objective:${commitment.clientId}`;
-                const targetCriteria = `criteria:${commitment.clientId}`;
-                const fields = editFor(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria });
-                const bubbleCount = countAnnotationsForCommitment(annotations, commitment.clientId);
-                const editable = feedbackMode;
-                return <article key={commitment.clientId}>
-                  <b><span className="planning-review-index">{String(index + 1).padStart(2, "0")}</span>{!feedbackMode && bubbleCount > 0 && <span className="planning-annotation-bubble" aria-label={`${bubbleCount} annotations on this commitment`}>{bubbleCount}</span>}</b>
-                  <div>
-                    <PlanningDocumentText className="planning-document-title" target={targetTitle} value={fields.title} annotations={annotations} editing={editable} label={`Commitment ${index + 1} title`} maxLength={240} onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => updateEdit(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria }, { title: value })} />
-                    <PlanningDocumentText className="planning-document-objective" target={targetObjective} value={fields.objective} annotations={annotations} editing={editable} label={`Commitment ${index + 1} objective`} maxLength={1000} onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => updateEdit(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria }, { objective: value })} />
-                    {(editable || fields.successCriteria.length > 0) && <>
-                      <small>Done when</small>
-                      <PlanningDocumentText className="planning-document-criteria" target={targetCriteria} value={fields.successCriteria.join("\n")} annotations={annotations} editing={editable} label={`Commitment ${index + 1} success criteria, one per line`} maxLength={1500} lines onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => updateEdit(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria }, { successCriteria: parseCriteriaLines(value) })} />
-                    </>}
-                  </div>
-                </article>;
-              })}
-              {interpretation.clarifications.length > 0 && <div className="planning-clarifications"><strong>{interpretation.clarifications.length === 1 ? "One thing to clarify" : `${interpretation.clarifications.length} things to clarify`}</strong>{interpretation.clarifications.map((question) => <label key={question.id} htmlFor={`planning-clarification-${question.id}`}><span>{question.question}</span><textarea id={`planning-clarification-${question.id}`} maxLength={1000} value={clarificationAnswers[question.id] ?? ""} disabled={busy || state === "saving" || state === "refining"} onChange={(event) => setClarificationAnswers((current) => ({ ...current, [question.id]: event.target.value }))} /></label>)}</div>}
-            </section>}
-          </>}
-          {state === "ai_unavailable" && <div className="planning-notice"><AlertTriangle size={16} /><span>{error} {hasDraft ? "Your current draft is kept." : active ? "Try building again — confirming needs an AI-built plan while on shift." : "You can still save your own planning note."}</span></div>}
-          {state === "offline_fallback" && <div className="planning-notice"><AlertTriangle size={16} /><span>{interpretation ? "Your structured plan is queued locally. It is not confirmed until sync succeeds." : "Your raw planning note is queued locally."}</span></div>}
-          {state === "conflict" && <div className="planning-notice"><AlertTriangle size={16} /><span>Your workspace has a newer confirmed plan, and it is showing now. Close this and reopen the focus editor to change it.</span></div>}
-          {state === "save_error" && <div className="planning-notice"><AlertTriangle size={16} /><span>{error || PLAN_SAVE_FALLBACK}</span></div>}
-        </div>
+              {loomError ? <p className="planning-loom-message is-error" role="alert"><AlertTriangle size={14} />{loomError}</p> : null}
+              {loomReadback ? <div className={`planning-loom-readback${loomReadback.usableForDay ? "" : " is-warning"}`} role="status"><CheckCircle2 size={15} /><span><strong>{loomReadback.title ?? "Loom recording"}</strong><small>Recorded {loomReadback.createdLocalDate ? formatWorkOsDate(loomReadback.createdLocalDate) : "on an unverified date"}{loomReadback.durationSeconds ? ` - ${Math.round(loomReadback.durationSeconds / 60)} min` : ""}</small>{loomReadback.usableForDay ? <em>Ready for today's plan</em> : <em>Not usable for today's plan</em>}</span></div> : null}
+              <details className="planning-loom-transcript"><summary>{loomTranscript.trim() ? "Transcript attached" : "Paste a transcript instead"}</summary><textarea value={loomTranscript} onChange={(event) => setLoomTranscript(event.target.value)} rows={3} maxLength={50000} placeholder="Paste the recording's transcript to build from it without the link." aria-label="Loom transcript" /></details>
+              {hasLoomSource && input.trim() ? <button type="button" className="planning-loom-use" onClick={() => void build(true)} disabled={working || loomReading || loomReadback?.usableForDay === false}>Use Loom only <span>Build without the text above</span></button> : null}
+            </div> : null}
+          </div>}
+          {state === "interpreting" && <div className="planning-loading" role="status"><Wave className="planning-wave" /><span>Building a reviewable plan…</span></div>}
+        </> : <>
+          {state === "refining" && <div className="planning-loading" role="status"><FadeArc size={16} /><span>Refining your plan with your feedback…</span></div>}
+          {interpretation && <section className={`planning-review${feedbackMode ? " is-editing" : ""}`} ref={reviewRef} tabIndex={-1} onMouseUp={captureDocumentSelection} onKeyUp={captureDocumentSelection}>
+            <div className="planning-review-head">
+              <h3>Here is the day, shaped.</h3>
+              <div className="planning-review-actions">
+                <button type="button" className={`planning-icon-button${feedbackMode ? " is-active" : ""}`} aria-pressed={feedbackMode} aria-label={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} title={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} onClick={toggleFeedback} disabled={working}>{feedbackMode ? <Check size={15} /> : <Pencil size={15} />}</button>
+                <button type="button" className={`planning-icon-button${deleteArmed ? " is-armed has-label" : ""}`} aria-label={deleteArmed ? "Confirm deletion of this draft" : "Delete this draft and start over"} title={deleteArmed ? "Click again to delete this draft" : "Delete this draft and start over"} onClick={() => { if (deleteArmed) discardDraft(); else setDeleteArmed(true); }} disabled={working}><Trash2 size={15} />{deleteArmed && <span>Delete?</span>}</button>
+              </div>
+            </div>
+            {deleteArmed && <p className="planning-notice planning-delete-notice" role="status"><Trash2 size={15} /><span>Delete this draft and start over? Click the trash button again to confirm.</span></p>}
+            {hasDraft && <p className="planning-feedback-hint" role="status"><Pencil size={15} /><span>{feedbackMode ? "Editing the draft — select text to attach feedback, or keep typing." : "Select text to attach feedback, or switch to Edit to change the wording."}</span></p>}
+            {pendingSelection && <SelectionAnnotator quote={pendingSelection.quote} anchor={pendingSelection.rect} value={pendingComment} canSave={pendingValid} disabled={working} autoFocus={!feedbackMode} onChange={(value) => { setPendingComment(value); setFeedbackDirty(true); }} onSave={() => { flushPendingAnnotation(annotations); }} onCancel={() => { setPendingSelection(null); setPendingComment(""); }} />}
+            {openAnnotation && (() => {
+              const annotationsForCard = annotations.filter((annotation) => openAnnotation.ids.includes(annotation.id));
+              return annotationsForCard.length ? <AnnotationPopover annotations={annotationsForCard} anchor={openAnnotation.rect} onEdit={updateAnnotation} onDelete={deleteAnnotation} onClose={() => setOpenAnnotation(null)} /> : null;
+            })()}
+            <div className="planning-focus planning-document-summary-row"><PlanningDocumentText className="planning-document-summary" target="summary" value={effectiveSummary} annotations={annotations} editing={feedbackMode} label="Plan summary" maxLength={500} onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => { setEditedSummary(value); setFeedbackDirty(true); }} />{!feedbackMode && annotationsForTarget(annotations, "summary").length > 0 && <span className="planning-annotation-bubble" aria-label={`${annotationsForTarget(annotations, "summary").length} annotations on the summary`}>{annotationsForTarget(annotations, "summary").length}</span>}</div>
+            {interpretation.commitments.map((commitment, index) => {
+              const targetTitle = `title:${commitment.clientId}`;
+              const targetObjective = `objective:${commitment.clientId}`;
+              const targetCriteria = `criteria:${commitment.clientId}`;
+              const fields = editFor(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria });
+              const bubbleCount = countAnnotationsForCommitment(annotations, commitment.clientId);
+              const editable = feedbackMode;
+              return <article key={commitment.clientId}>
+                <b><span className="planning-review-index">{index + 1}</span>{!feedbackMode && bubbleCount > 0 && <span className="planning-annotation-bubble" aria-label={`${bubbleCount} annotations on this commitment`}>{bubbleCount}</span>}</b>
+                <div>
+                  <PlanningDocumentText className="planning-document-title" target={targetTitle} value={fields.title} annotations={annotations} editing={editable} label={`Commitment ${index + 1} title`} maxLength={240} onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => updateEdit(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria }, { title: value })} />
+                  <PlanningDocumentText className="planning-document-objective" target={targetObjective} value={fields.objective} annotations={annotations} editing={editable} label={`Commitment ${index + 1} objective`} maxLength={1000} onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => updateEdit(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria }, { objective: value })} />
+                  {(editable || fields.successCriteria.length > 0) && <>
+                    <small>Done when</small>
+                    <PlanningDocumentText className="planning-document-criteria" target={targetCriteria} value={fields.successCriteria.join("\n")} annotations={annotations} editing={editable} label={`Commitment ${index + 1} success criteria, one per line`} maxLength={1500} lines onOpenAnnotation={openAnnotationCard} onDocumentInput={clearTransientAnnotator} onChange={(value) => updateEdit(commitment.clientId, { title: commitment.title, objective: commitment.objective, successCriteria: commitment.successCriteria }, { successCriteria: parseCriteriaLines(value) })} />
+                  </>}
+                </div>
+              </article>;
+            })}
+            {interpretation.clarifications.length > 0 && <div className="planning-clarifications"><strong>{interpretation.clarifications.length === 1 ? "One thing to clarify" : `${interpretation.clarifications.length} things to clarify`}</strong>{interpretation.clarifications.map((question) => <label key={question.id} htmlFor={`planning-clarification-${question.id}`}><span>{question.question}</span><textarea id={`planning-clarification-${question.id}`} maxLength={1000} value={clarificationAnswers[question.id] ?? ""} disabled={busy || state === "saving" || state === "refining"} onChange={(event) => setClarificationAnswers((current) => ({ ...current, [question.id]: event.target.value }))} /></label>)}</div>}
+          </section>}
+        </>}
+        {state === "ai_unavailable" && <div className="planning-notice"><AlertTriangle size={16} /><span>{error} {hasDraft ? "Your current draft is kept." : active ? "Try building again — confirming needs an AI-built plan while on shift." : "You can still save your own planning note."}</span></div>}
+        {state === "offline_fallback" && <div className="planning-notice"><AlertTriangle size={16} /><span>{interpretation ? "Your structured plan is queued locally. It is not confirmed until sync succeeds." : "Your raw planning note is queued locally."}</span></div>}
+        {state === "conflict" && <div className="planning-notice"><AlertTriangle size={16} /><span>Your workspace has a newer confirmed plan, and it is showing now. Close this and reopen the focus editor to change it.</span></div>}
+        {state === "save_error" && <div className="planning-notice"><AlertTriangle size={16} /><span>{error || PLAN_SAVE_FALLBACK}</span></div>}
       </div>
-      <footer className="planning-brief-footer">
-        {footerHint && <div className="planning-brief-hint">{footerHint}</div>}
-        <div className="planning-brief-actions">
-          {annotations.length > 0 && <span className="planning-annotation-pill">{annotations.length} Annotation{annotations.length === 1 ? "" : "s"}<button type="button" aria-label="Clear all annotations" title="Clear all annotations" onClick={() => { setAnnotations([]); setPendingSelection(null); setPendingComment(""); }}><X size={12} /></button></span>}
-          <button className="secondary" onClick={onClose} disabled={busy || state === "saving"}>Close</button>
-          {view === "review" && <button className="secondary planning-refine-button" onClick={() => void refine()} aria-busy={state === "refining"} disabled={!hasDraft || working || !refineReady} title={!hasDraft ? "Build your plan first" : !refineReady ? "Add feedback, edits, or answers to refine" : "Refine the draft with your feedback"}>{state === "refining" && <FadeArc size={14} aria-hidden="true" />}Refine plan{annotations.length > 0 && <span className="planning-refine-count" aria-label={`${annotations.length} annotations`}>{annotations.length}</span>}</button>}
-          {(() => {
-            const primary = planningPrimaryAction(view, hasDraft, fallbackSave);
-            if (primary === "build") return <button className="primary" onClick={() => void build()} aria-busy={state === "interpreting"} disabled={!canBuild || working || loomReading}>{state === "interpreting" && <FadeArc size={14} aria-hidden="true" />}{loomReading ? "Reading Loom…" : input.trim() || !hasLoomSource ? "Build my plan" : "Build from Loom"}</button>;
-            if (primary === "review") return <button className="primary" onClick={() => setView("review")} disabled={working}>Review draft</button>;
-            return <button className="primary" onClick={() => void save()} disabled={confirmDisabled}>{active ? "Confirm my day" : "Save plan"}</button>;
-          })()}
-        </div>
+      <footer className="paper-sheet-actions">
+        {footerHint && <p className="planning-brief-hint">{footerHint}</p>}
+        {annotations.length > 0 && <span className="planning-annotation-pill">{annotations.length} Annotation{annotations.length === 1 ? "" : "s"}<button type="button" aria-label="Clear all annotations" title="Clear all annotations" onClick={() => { setAnnotations([]); setPendingSelection(null); setPendingComment(""); }}><X size={12} /></button></span>}
+        <button onClick={onClose} disabled={busy || state === "saving"}>Close</button>
+        {view === "review" && <button className="planning-refine-button" onClick={() => void refine()} aria-busy={state === "refining"} disabled={!hasDraft || working || !refineReady} title={!hasDraft ? "Build your plan first" : !refineReady ? "Add feedback, edits, or answers to refine" : "Refine the draft with your feedback"}>{state === "refining" && <FadeArc size={14} aria-hidden="true" />}Refine plan{annotations.length > 0 && <span className="planning-refine-count" aria-label={`${annotations.length} annotations`}>{annotations.length}</span>}</button>}
+        {(() => {
+          const primary = planningPrimaryAction(view, hasDraft, fallbackSave);
+          if (primary === "build") return <button className="primary" onClick={() => void build()} aria-busy={state === "interpreting"} disabled={!canBuild || working || loomReading}>{state === "interpreting" && <FadeArc size={14} aria-hidden="true" />}{loomReading ? "Reading Loom…" : input.trim() || !hasLoomSource ? "Build my plan" : "Build from Loom"}</button>;
+          if (primary === "review") return <button className="primary" onClick={() => setView("review")} disabled={working}>Review draft</button>;
+          return <button className="primary" onClick={() => void save()} disabled={confirmDisabled}>{active ? "Confirm my day" : "Save plan"}</button>;
+        })()}
       </footer>
     </section>
   </div>;

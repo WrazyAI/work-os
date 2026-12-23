@@ -22,11 +22,15 @@ its own view, so the drafted document never stacks under the input and never
 forces a scroll to reach it. The planning session (`Plan your day`) is the
 reference implementation.
 
-- **Input view** — the day's date rail, the question `What is today for?`, the
-  intent field, any attached source (such as a Loom recording), and the one
-  primary action that produces the draft (`Build my plan`). The rail carries the
-  day number and month, and the review view swaps it for the draft's commitment
-  count. A short footer hint carries the next move; the mechanical "confirming
+- **Look** — a paper sheet: the shared tint, header, and footer buttons, with the
+  date under the title. The day's focus is the one cobalt panel, holding the
+  question and its answer on the input view and the plan summary on the drafted
+  view. Commitments are numbered in lime and separated by space, not cards or
+  rules. Only the drafted view's footer has a hairline, because the draft scrolls
+  under it. The feedback cards take the same tint.
+- **Input view** — the question `What is today for?`, the intent field, any
+  attached source (such as a Loom recording), and the one primary action that
+  produces the draft (`Build my plan`). A short footer hint carries the next move; the mechanical "confirming
   unlocks" explanation is not repeated on the input view.
 - **Loom source** — a recording link, a pasted transcript, or both. A pasted
   link is read automatically when Build is used, so reading it is never a

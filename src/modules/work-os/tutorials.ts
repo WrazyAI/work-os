@@ -55,7 +55,7 @@ export const TUTORIALS: readonly Tutorial[] = [
     poster: `${BASE}/posters/clock-in-out.jpg`, video: `${BASE}/clock-in-out.mp4`, captions: `${BASE}/clock-in-out.vtt`,
     steps: [
       "Check the schedule on My Day, then choose Clock in in the Windows companion.",
-      "If you’re starting late, choose Clock in anyway. You don’t need to give a reason.",
+      "If you’re starting late, clock in anyway. You don’t need to give a reason.",
       "Use Pause and Resume around a break, and wait for the status to change each time.",
       "Choose Clock out and confirm when your shift ends.",
     ],

@@ -39,6 +39,9 @@ opens, administration included.
   so they keep their own layout, but take the same tint, lettering, and focus ring
   wherever they open. Add a panel to the token lists in `paper-tasks.css` rather
   than giving it colours of its own.
+- Plan your day and the clock-in and clock-out dialogs collect a decision, but are
+  built on the same sheet. Their buttons sit in `.paper-sheet-actions`: quiet
+  outlines and at most one lime action.
 - Escape, the backdrop, and the close button all close it, and focus returns to
   what opened it. Reduced motion removes the entrance.
 
