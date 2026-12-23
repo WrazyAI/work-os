@@ -1,9 +1,7 @@
 # Otto character upgrade: look, motion, and moments
 
-**Status:** direction approved 2026-12-23 ("Quietly alive"; all suggestions
-accepted; improve his appearance and keep him cartoonish). One open choice: the
-look. This document specifies look C; choosing A or B changes only the paint
-values in "Look".
+**Status:** approved 2026-12-23: "Quietly alive", all suggestions accepted, keep
+him cartoonish, and look B, ink cartoon.
 
 **Ledger:** `0b37733d-ed85-44c7-9c98-1b9404ac4e31` ·
 **Study:** [otto-looks.html](../../design/prototypes/otto-looks.html)
@@ -23,7 +21,8 @@ face, chest light. He must not become realistic, detailed, or three-dimensional.
   intended five held drawings change on almost every frame and read as jitter.
 - Poses change instantly. At rest only a blink plays, and his gaze moves about
   2px, only while the pointer is over him.
-- An idle late state colours his eyes red for as long as the state lasts.
+- The late drawing colours his eyes red. Only previews and the debugger use it;
+  live facts never resolve to `late`.
 
 ## Look
 
@@ -33,12 +32,9 @@ atlas (`codex/otto-pet-upgrade`) is a pose reference only.
 
 - **Shape:** wider, rounder head; short pear body; two-part arms with round
   mitts; chunky boots. Remove scanlines, seams, metal gradients and screen blur.
-- **Paint (look C, paper sticker):** ink outline `#191b16`, flat ivory
-  `#fffdf4`, one shadow tone, cobalt headphones, mitts and boots, and a white
-  cut-out edge that keeps him readable on any wallpaper. The cobalt is decorative
-  and never signals a state.
-- **Alternatives:** A, soft toy (thin warm outline, gentle shading, charcoal
-  parts); B, ink cartoon (heavier outline, flat colour, charcoal parts).
+- **Paint (look B, ink cartoon):** a bold ink outline `#191b16`, flat ivory
+  `#fffdf4`, one shadow tone `#dcd8c8`, and charcoal `#4a5254` headphones, mitts
+  and boots. No gradients, blur or drop shadow beyond the ground shadow.
 - **Face:** thick pill eyes in every pose. State colours keep their meaning:
   white neutral, yellow working or asking, green done, coral blocked.
 - **Late:** neutral eyes plus the existing small clock. No red face.
@@ -50,7 +46,7 @@ atlas (`codex/otto-pet-upgrade`) is a pose reference only.
 | idle, focus | pill eyes, `>_` mouth | arms relaxed |
 | think | eyes lowered to the pad | types with alternating hands |
 | alert | wide eyes and a question mark | head tilt, one real wave |
-| celebrate | curved happy eyes, smile, cheeks | arms up, two hops |
+| celebrate | curved happy eyes, smile, cheeks | arms up, three hops (keeps today's two-second beat) |
 | recover | worried brows, wavy mouth | hand to face |
 | rest | closed eyes, break clock | relaxed |
 | sleep | closed eyes, blue Zs | head dropped, slower breath |
@@ -77,7 +73,7 @@ moments, then idle. A moment suppressed by a higher state is dropped, not queued
 
 | Moment | Trigger | Gesture |
 | --- | --- | --- |
-| Picked up | press on the drag handle, then window movement | legs dangle; lands when movement stops for 250ms |
+| Picked up | press on the drag handle, then window movement | legs dangle; lands when movement stops for 400ms |
 | Noticed | hover or keyboard focus on him | small perk-up |
 | Greeting | an open shift replaces no shift while the app is running | one wave |
 | Recap ready | a new recap bubble appears | holds up a sheet until the bubble closes |
