@@ -1161,7 +1161,7 @@
       "type": "feature",
       "summary": "If Work OS crashes or can't open its saved data, a clear screen in the current look offers Restart or Try again, keeps the window controls, and tucks the technical details away.",
       "verification": "Ledger 8640f51c-e62c-4f8a-9908-ab71840b1130. Chromium preview at 1000 and 420px and in a short window, light and dark: crash, details, saved-data recovery and armed reset; keyboard order, reduced motion and contrast of at least 4.5:1. Companion typecheck and build passed; full companion Vitest passed (2,832 of 2,832). CodeRabbit: one finding, addressed. The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
-      "macosSpecific": false
+      "macosSpecific": true
     },
     {
       "id": "update-history-readable-smooth",
