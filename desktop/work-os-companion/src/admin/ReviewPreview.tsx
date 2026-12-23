@@ -7,7 +7,9 @@ import { AdminButton, AdminRowsSkeleton, Avatar, Empty } from "./ui";
 import { ReportRangeControl, sortReportsNewestFirst } from "./ReviewPage";
 import { ReportReader, ReviewForm, reportStatusText, type Decision, type Note } from "./ReportReader";
 import type { WorkOsReportRow as Report } from "./types";
+import { DayPrint, FacePrint, MailPrint, ReviewSwitch, reviewStudy } from "./ReviewPrints";
 import "./review-preview.css";
+import "./review-studies.css";
 
 const views = [
   ["pending_review", "Awaiting review"], ["draft", "Drafts"], ["rejected", "Changes requested"],
@@ -42,6 +44,9 @@ type Props = {
 
 export function ReviewPreview({ samples, scenario, initialView, initialId, initialPerson, retry, drafts: [notes, setNotes], ...links }: Props) {
   const client = useQueryClient();
+  const [study, setStudy] = useState(reviewStudy);
+  const [dark, setDark] = useState(() => typeof window !== "undefined" && new URLSearchParams(location.search).get("theme") === "dark");
+  const [day, setDay] = useState("");
   const [today] = useState(() => todayIso());
   const [defaultFrom] = useState(() => isoDaysAgo(30));
   const people = normalizePeople(client.getQueryData(adminKeys.people())).people;
@@ -63,7 +68,9 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
   const tabs = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const reader = useRef<HTMLElement>(null);
-  const { rows, counts } = reviewQueue(reports, person, from, to, view);
+  const { rows: queue, counts } = reviewQueue(reports, person, from, to, view);
+  const days = [...new Set(queue.map(row => row.report_date))];
+  const rows = study === "Daybook" && day ? queue.filter(r=>r.report_date===day) : queue;
   const index = selected ? rows.findIndex(row => row.id === selected) : (rows.length ? 0 : -1);
   const report = index >= 0 ? rows[index] : undefined;
   const dateChanged = from !== defaultFrom || to !== today;
@@ -75,7 +82,7 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
       ? `${from ? formatWorkOsFullDate(from) : "Any start"} – ${to ? formatWorkOsFullDate(to) : "Any end"}`
       : null,
   ].filter(Boolean);
-  function resetSelection() { setSelected(undefined); setReading(false); }
+  function resetSelection() { setDay(""); setSelected(undefined); setReading(false); }
   function clear() { restoreFocus.current = "queue"; setPerson(""); setFrom(defaultFrom); setTo(today); resetSelection(); }
   function choose(row: Report) { setSelected(row.id); setReading(true); }
   function page(next: number) {
@@ -111,10 +118,16 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
     return <div className="er"><div className="er-message" role="alert">Reports couldn’t load. <AdminButton onClick={() => { restoreFocus.current = "queue"; retry(); }}>Retry</AdminButton></div></div>;
   }
 
-  return <div className="er" data-reading={reading && !!report}
+  return <div className={study ? "er rp" : "er"} data-study={study} data-reading={reading && !!report}
     onKeyDown={e => { if (!form && e.key === "Escape" && reader.current?.contains(e.target as Node)) back(); }}>
     <div className="er-sheet">
       <div className="er-tools">
+        {study && <ReviewSwitch study={study} dark={dark} setDark={setDark} select={next=>{
+          if(next===study)return;
+          if(report)setSelected(report.id);
+          setStudy(next);setDay("");
+        }}/>}
+
         <div ref={tabs} role="group" aria-label="Report status" className="er-tabs">
           {counts.map(({ key, label, count }) => <button key={key} type="button" aria-pressed={view === key}
             onClick={() => { setView(key); resetSelection(); }}>{label} <span>{count}</span></button>)}
@@ -131,6 +144,13 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
           </button>
         </div>
       </div>
+      {study==="Daybook" && days.length>0 && <div className="rp-dates" role="group" aria-label="Report days">
+        <button aria-pressed={!day} onClick={resetSelection}>All days <span>{queue.length}</span></button>
+        {days.map(d=><button key={d} aria-pressed={day===d} onClick={()=>{
+          setSelected(undefined);setReading(false);setDay(day===d?"":d);
+        }}>{new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",weekday:"short",timeZone:"UTC"})}
+        <span>{queue.filter(r=>r.report_date===d).length}</span></button>)}
+      </div>}
       {filtered && <div className="er-filtered" data-invalid={invalidRange || undefined}>
         {invalidRange ? <span>Choose an end date on or after the start date.</span> : <span>{filterParts.join(" · ")}</span>}
         <button type="button" onClick={clear}><X size={14} aria-hidden/> Clear filters</button>
@@ -140,6 +160,11 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
           body={filtered ? "Clear the filters to see the whole queue." : "Reports will appear here as they become available."}/></div>
       : <div className="er-layout">
         <div ref={list} className="er-list" role="group" aria-label="Report queue">
+          {study==="Postroom" && <div className="rp-tray"><MailPrint/><div><strong>{rows.length}</strong>
+            <span>{view==="pending_review"?"To review":view==="all"?"Reports":views.find(v=>v[0]===view)?.[1]}</span></div></div>}
+          {study==="Daybook" && <div className="rp-day"><DayPrint date={report.report_date}/><div>
+            <b>{new Date(report.report_date+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"long",timeZone:"UTC"})}</b>
+            <span>{formatWorkOsFullDate(report.report_date)}</span></div></div>}
           {rows.map((row, i) => {
             const active = i === index;
             const name = personNameOf(row, people);
@@ -153,7 +178,7 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
                 list.current?.querySelectorAll<HTMLButtonElement>(".er-row")[next].focus();
                 setSelected(rows[next].id);
               }}>
-              <Avatar name={name} size={36}/>
+              {study?<FacePrint id={row.person_id}/>:<Avatar name={name} size={36}/>}
               <span className="er-row-text">
                 <span className="er-row-top"><b>{name}</b><small>{formatWorkOsFullDate(row.report_date)}</small></span>
                 <span className="er-row-title">{row.title?.replace(/^EOD · /, "") || "End-of-day report"}</span>
@@ -175,7 +200,7 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
               <button type="button" aria-label="Next report" disabled={index + 1 >= rows.length} onClick={() => page(index + 1)}><ChevronRight size={16} aria-hidden/></button>
             </div>
           </div>
-          <ReportReader key={report.id} report={report} personName={personNameOf(report, people)} scenario={scenario} {...links}
+          <ReportReader study={study} key={report.id} report={report} personName={personNameOf(report, people)} scenario={scenario} {...links}
             decide={(action, viaPointer) => { setPointer(viaPointer); setForm(action); }} drafts={notes[report.id]}/>
         </article>
       </div>}
@@ -188,7 +213,7 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
       }}
       close={() => setForm(null)}
       openReport={row => {
-        setForm(null); setView("all"); setPerson(""); setFrom(row.report_date < defaultFrom ? row.report_date : defaultFrom); setTo(today);
+        setForm(null); setDay(""); setView("all"); setPerson(""); setFrom(row.report_date < defaultFrom ? row.report_date : defaultFrom); setTo(today);
         setSelected(row.id); setReading(true);
       }}/>}
   </div>;

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { FacePrint, ProofPrint, type Study } from "./ReviewPrints";
 import { Check, ChevronDown, ShieldAlert } from "lucide-react";
 import { formatWorkOsDateTime, formatWorkOsFullDate } from "../dateFormat";
 import { eodStructuredFromReport } from "../eodStructured";
@@ -25,13 +26,16 @@ const versionTitle = (kind: string) => ({
   manager_edit: "Manager edit",
 } as Record<string, string>)[kind] ?? statusLabel(kind);
 
-export function ReportReader({ report, personName = personNameOf(report), scenario, decide, drafts, openConcerns, openEvidence, openRecaps }: {
-  report: Report; personName?: string; scenario: string | null;
+export function ReportReader({ study, report, personName = personNameOf(report), scenario, decide, drafts, openConcerns, openEvidence, openRecaps }: {
+  study?:Study; report: Report; personName?: string; scenario: string | null;
   decide: (action: Decision, pointer: boolean) => void; drafts?: Partial<Record<Decision, Note>>;
   openEvidence: (id: string) => void; openRecaps: () => void;
   openConcerns: (id: string, name: string) => void;
 }) {
-  const [tab, setTab] = useState<typeof tabs[number]>("Report");
+  const compare = study==="Proof";
+  const sections = compare ? tabs.slice(1) : tabs;
+  const [chosen, setTab] = useState<typeof tabs[number]>("Report");
+  const tab = compare && chosen==="Report" ? "Evidence" : chosen;
   const client = useQueryClient();
   const content = useRef<HTMLDivElement>(null);
   const id = report.person_id;
@@ -60,29 +64,7 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
       content.current?.parentElement?.querySelectorAll<HTMLButtonElement>(".er-sections button")[focusIndex]?.focus();
     }
   }
-  return <>
-    <div className="er-document">
-      <header className="er-heading">
-        <div>
-          <h2>{personName}</h2>
-          <p><span>{formatWorkOsFullDate(date)}</span><span aria-hidden>·</span><span>{reportStatusText(report.status)}</span></p>
-        </div>
-        {concerns > 0 && id && <button type="button" className="admin-concern-flag is-watch" onClick={() => openConcerns(id, personName)}>
-          <ShieldAlert size={15} aria-hidden/>{concerns} concern{concerns === 1 ? "" : "s"}
-        </button>}
-      </header>
-      <div className="er-sections" role="group" aria-label="Report sections">
-        {tabs.map((label, index) => <button key={label} type="button" aria-pressed={tab === label}
-          onClick={() => selectTab(label)}
-          onKeyDown={event => {
-            const target = ({ ArrowLeft: (index + tabs.length - 1) % tabs.length, ArrowRight: (index + 1) % tabs.length, Home: 0, End: tabs.length - 1 } as Record<string, number>)[event.key];
-            if (target === undefined) return;
-            event.preventDefault();
-            selectTab(tabs[target], target);
-          }}>{label}</button>)}
-      </div>
-      <div key={tab} ref={content} className="er-content" data-section={tab}>
-        {tab === "Report" && <>
+  const documentBody = <>
           {report.manager_notes && <aside className="er-manager-note"><strong>Manager notes</strong><p>{report.manager_notes}</p></aside>}
           {structured ? <EodStructuredReadingView report={structured} variant="admin"/>
             : legacy && (legacy.sections.length || legacy.summary) ? <div className="er-legacy">
@@ -99,7 +81,33 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
               {legacy.closing && <p className="er-caveat">{legacy.closing}</p>}
             </div>
             : <pre className="er-submitted-text">{text || "No report text available."}</pre>}
-        </>}
+        </>;
+  return <>
+    <div className="er-document">
+      <header className="er-heading">
+        {study && <span className="rp-stamp"><FacePrint id={id}/></span>}
+        <div>
+          <h2>{personName}</h2>
+          <p><span>{formatWorkOsFullDate(date)}</span><span aria-hidden>·</span><span>{reportStatusText(report.status)}</span></p>
+        </div>
+        {concerns > 0 && id && <button type="button" className="admin-concern-flag is-watch" onClick={() => openConcerns(id, personName)}>
+          <ShieldAlert size={15} aria-hidden/>{concerns} concern{concerns === 1 ? "" : "s"}
+        </button>}
+        {compare && <ProofPrint/>}
+      </header>
+      {compare && <div className="er-content rp-original" data-section="Report">{documentBody}</div>}
+      <div className="er-sections" role="group" aria-label="Report sections">
+        {sections.map((label, index) => <button key={label} type="button" aria-pressed={tab === label}
+          onClick={() => selectTab(label)}
+          onKeyDown={event => {
+            const target = ({ ArrowLeft: (index + sections.length - 1) % sections.length, ArrowRight: (index + 1) % sections.length, Home: 0, End: sections.length - 1 } as Record<string, number>)[event.key];
+            if (target === undefined) return;
+            event.preventDefault();
+            selectTab(sections[target], target);
+          }}>{label}</button>)}
+      </div>
+      <div key={tab} ref={content} className="er-content" data-section={tab}>
+        {tab === "Report" && documentBody}
         {tab === "Evidence" && <>
           {structured && <EodStructuredReadingView report={structured} variant="admin"/>}
           <section className="er-day-evidence" aria-label="Activity recorded that day">
