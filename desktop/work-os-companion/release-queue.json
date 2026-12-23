@@ -1190,6 +1190,13 @@
       "summary": "Update history keeps each version and date beside its notes, drops the dividing lines, and scrolls smoothly.",
       "verification": "Ledger 812e08a9-4431-4ced-b5c9-0c1008879ba5. Chromium preview at 760 and 400px, light and dark; median scroll frame fell from about 70ms to 17ms in software rendering at 1400x900. Companion typecheck and build passed; full companion Vitest passed (2,832 of 2,832). CodeRabbit: one finding, addressed. The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "otto-ink-character",
+      "type": "feature",
+      "summary": "Otto is redrawn as an ink cartoon who moves smoothly between moods, breathes and glances while floating, and reacts to being moved, to shifts opening and closing, and to a waiting recap.",
+      "verification": "Ledger 0b37733d-ed85-44c7-9c98-1b9404ac4e31; https://github.com/WrazyAI/work-os/pull/386. Companion typecheck, build and full Vitest; mascot browser check (176 checks) at four widths; every pose reviewed on light, dark and colored backgrounds in both outfits; idle motion measured at 0.77% of one core and zero running animations under reduced motion in Chromium. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

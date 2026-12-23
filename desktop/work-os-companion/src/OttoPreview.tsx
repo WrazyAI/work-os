@@ -3,12 +3,13 @@ import { Otto } from "./Otto";
 import { MascotPet } from "./MascotPet";
 import { MASCOT } from "./mascot";
 import type { MascotAgentActivity, MascotWorkdayState } from "./mascotState";
-import { MASCOT_POSES, type MascotMode, type MascotPose } from "./mascotTypes";
+import { MASCOT_POSES, type MascotMode, type MascotMoment, type MascotPose } from "./mascotTypes";
 import SidebarNav from "./SidebarNav";
 
 const POSES: MascotPose[] = [...MASCOT_POSES];
 const CORE_STATES: MascotAgentActivity[] = ["idle", "working", "needs-input", "ready", "blocked"];
 const WORKDAY_STATES: MascotWorkdayState[] = ["disconnected", "off-shift", "active", "paused", "late", "check-in-due", "eod-due"];
+const MOMENTS: MascotMoment[] = ["lift", "greet", "farewell", "recap"];
 const SIZES = [16, 24, 36, 64] as const;
 
 /** Converts state ids into the readable labels shown in the lab controls. */
@@ -22,6 +23,8 @@ export default function OttoPreview() {
   const [dark, setDark] = useState(false);
   const [scale, setScale] = useState<1 | 2>(1);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [ambient, setAmbient] = useState(true);
+  const [moment, setMoment] = useState<MascotMoment | null>(null);
   const [mode, setMode] = useState<MascotMode>("employee");
   const timers = useRef<number[]>([]);
 
@@ -69,7 +72,7 @@ export default function OttoPreview() {
     <section className="stage">
       <main className={`page mascot-lab studio-lab${reducedMotion ? " reduced-motion" : ""}`}>
         <section className="panel otto-preview-panel">
-          <div className="card-title"><span>Mascot Lab — {MASCOT.name}</span><small>Studio Otto · retro-terminal vector renderer</small></div>
+          <div className="card-title"><span>Mascot Lab — {MASCOT.name}</span><small>Studio Otto · ink cartoon vector renderer</small></div>
           <div className="mascot-lab-controls" aria-label="Agent lifecycle">
             {CORE_STATES.map((state) => <button key={state} aria-pressed={agent === state} onClick={() => { clearSequence(); setAgent(state); }}>{titleCase(state)}</button>)}
           </div>
@@ -80,8 +83,12 @@ export default function OttoPreview() {
             <button aria-pressed={dark} onClick={() => setDark((value) => !value)}>{dark ? "Dark surface" : "Light surface"}</button>
             <button aria-pressed={scale === 2} onClick={() => setScale((value) => value === 1 ? 2 : 1)}>{scale}× scale</button>
             <button aria-pressed={reducedMotion} onClick={() => setReducedMotion((value) => !value)}>Reduced motion</button>
+            <button aria-pressed={ambient} onClick={() => setAmbient((value) => !value)}>Quiet life</button>
             <button onClick={runNotificationSequence}>Run notification</button>
             <button onClick={runInterruptionSequence}>Interrupt work</button>
+          </div>
+          <div className="mascot-lab-controls" role="group" aria-label="Moments">
+            {MOMENTS.map((value) => <button key={value} aria-pressed={moment === value} onClick={() => setMoment((current) => current === value ? null : value)}>{titleCase(value)}</button>)}
           </div>
           <div className="mascot-lab-controls" role="group" aria-label="Mascot view and attire">
             {(["employee", "admin"] as const).map((view) => <button key={view} aria-pressed={mode === view} onClick={() => { clearSequence(); setMode(view); }}>{titleCase(view)}</button>)}
@@ -89,7 +96,7 @@ export default function OttoPreview() {
             <button onClick={() => replayAttire("employee")}>Replay undress</button>
           </div>
           <div className={`mascot-lab-live ${dark ? "dark" : ""} scale-${scale}`}>
-            <MascotPet isolated agent={agent} workday={workday} mode={mode} animateAttire reducedMotion={reducedMotion} />
+            <MascotPet isolated agent={agent} workday={workday} mode={mode} animateAttire ambient={ambient} moment={moment} reducedMotion={reducedMotion} />
           </div>
         </section>
 

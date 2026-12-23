@@ -6,12 +6,12 @@ import type { MascotMode } from "../mascotTypes";
 /** The agent's identity mark for chat surfaces. It renders the mascot from the
  * single `MASCOT` config, so a global mascot change propagates everywhere the
  * agent speaks without editing individual surfaces. */
-export function MascotMark({ pose = MASCOT.chatPose, tone = "signal", crop = MASCOT.chatCrop, mode = "employee", className, live = false }: { pose?: MascotPose; tone?: MascotTone; crop?: MascotCrop; mode?: MascotMode; className?: string; live?: boolean }) {
+export function MascotMark({ pose = MASCOT.chatPose, tone = "signal", crop = MASCOT.chatCrop, mode = "employee", className, live = false, animated = false, speaking = false }: { pose?: MascotPose; tone?: MascotTone; crop?: MascotCrop; mode?: MascotMode; className?: string; live?: boolean; /** Only the turn in flight moves; settled marks stay still. */ animated?: boolean; speaking?: boolean }) {
   const runtime = useMascotRuntimeSnapshot();
   const Mark = MASCOT.Mark;
   return (
     <span className={cx("chat-mascot-mark", className)} aria-hidden="true">
-      <Mark pose={live && runtime ? runtime.pose : pose} tone={live && runtime ? runtime.tone : tone} crop={crop} mode={mode} className="chat-mascot-art" ariaLabel={`${MASCOT.name}, ${MASCOT.role}`} />
+      <Mark pose={live && runtime ? runtime.pose : pose} tone={live && runtime ? runtime.tone : tone} crop={crop} mode={mode} live={animated || speaking} speaking={speaking} className="chat-mascot-art" ariaLabel={`${MASCOT.name}, ${MASCOT.role}`} />
     </span>
   );
 }
