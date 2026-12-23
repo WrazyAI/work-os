@@ -1178,6 +1178,20 @@
       "macosSpecific": false
     },
     {
+      "id": "restart-and-recovery-screens",
+      "type": "feature",
+      "summary": "If Work OS crashes, a clear screen offers Restart and keeps the window controls. If its saved data can't be opened, a device check shows which step stopped, beside Try again.",
+      "verification": "Ledger 8640f51c-e62c-4f8a-9908-ab71840b1130 and 8f9ee00a-c819-4636-838c-ba7a3ea68bc4; https://github.com/WrazyAI/work-os/pull/385. Chromium preview at 940 and 420px and in a 420px-tall window, light and dark: crash, unreadable key, macOS permission, undecryptable data and armed reset. Text contrast at least 5.6:1; Tab order and reduced motion checked. Companion typecheck and build passed; full companion Vitest passed (2,862 of 2,862). The full Work OS suite runs in the pull request's checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": true
+    },
+    {
+      "id": "update-history-readable-smooth",
+      "type": "fix",
+      "summary": "Update history keeps each version and date beside its notes, drops the dividing lines, and scrolls smoothly.",
+      "verification": "Ledger 812e08a9-4431-4ced-b5c9-0c1008879ba5. Chromium preview at 760 and 400px, light and dark; median scroll frame fell from about 70ms to 17ms in software rendering at 1400x900. Companion typecheck and build passed; full companion Vitest passed (2,832 of 2,832). CodeRabbit: one finding, addressed. The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
       "id": "otto-ink-character",
       "type": "feature",
       "summary": "Otto is redrawn as an ink cartoon who moves smoothly between moods, breathes and glances while floating, and reacts to being moved, to shifts opening and closing, and to a waiting recap.",
