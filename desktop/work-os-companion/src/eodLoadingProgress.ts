@@ -41,14 +41,15 @@ export const DRAFT_NOTES: readonly WaitNote[] = [
   { after: 8, text: "Still writing. Nothing is sent until you review and submit it." },
 ];
 
-/** Counts for the running analysis. The preparation answers once per batch; the
- * polled gallery can be ahead of it inside a batch, so the larger count wins. */
+/** Counts for the running analysis. Only the preparation knows how many frames
+ * the day has. The gallery lists frames once they are processed, so its count
+ * is used alone, before the first batch answers, and never against that total. */
 export function analysisProgress(
   preparing: { analyzed: number; total: number; pending: number | null; failed: number },
   gallery: { total: number; pending: number } | null,
 ): { text: string; meter: ProgressMeter | null } {
-  const galleryAnalyzed = gallery ? Math.max(0, gallery.total - gallery.pending) : 0;
   if (preparing.pending == null || preparing.total <= 0) {
+    const galleryAnalyzed = gallery ? Math.max(0, gallery.total - gallery.pending) : 0;
     return {
       text: galleryAnalyzed > 0
         ? `${galleryAnalyzed} ${galleryAnalyzed === 1 ? "frame" : "frames"} already analyzed. Checking for more.`
@@ -57,7 +58,7 @@ export function analysisProgress(
     };
   }
   const max = preparing.total;
-  const value = Math.min(max, Math.max(preparing.analyzed, galleryAnalyzed));
+  const value = Math.min(max, preparing.analyzed);
   const next = Math.min(EOD_PREPARE_BATCH, max - value);
   const parts = [`${value} of ${max} frames analyzed.`];
   if (next > 0) parts.push(next === 1 ? "Reading the last one." : `Reading the ${next === max - value ? "last" : "next"} ${next}.`);

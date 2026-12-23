@@ -17,10 +17,9 @@ describe("frame analysis progress", () => {
       .toEqual({ text: "12 of 40 frames analyzed. Reading the next 6.", meter: { value: 12, max: 40 } });
   });
 
-  it("moves with the polled gallery inside a batch and never goes backwards", () => {
-    const batch = { analyzed: 12, total: 40, pending: 28, failed: 0 };
-    expect(analysisProgress(batch, { total: 40, pending: 25 }).meter).toEqual({ value: 15, max: 40 });
-    expect(analysisProgress(batch, { total: 30, pending: 25 }).meter).toEqual({ value: 12, max: 40 });
+  it("never mixes the gallery's frames into the day's count", () => {
+    expect(analysisProgress({ analyzed: 8, total: 10, pending: 2, failed: 0 }, { total: 12, pending: 2 }))
+      .toEqual({ text: "8 of 10 frames analyzed. Reading the last 2.", meter: { value: 8, max: 10 } });
   });
 
   it("names a short last batch and frames that could not be read", () => {

@@ -220,7 +220,7 @@ export function EodReviewView({
       onToday={() => { if (submission) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
     />
       : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
-        : eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} notes={dayLoadNotes(reportDayRetrying)} stage={reportDayRetrying ? "retry" : "first"} />
+        : eodDate && reportDayLoading ? <EodLoadingState key={eodDate} title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} notes={dayLoadNotes(reportDayRetrying)} stage={reportDayRetrying ? "retry" : "first"} />
           : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: reportDayFailureStatus })} /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
             : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} notes={dayLoadNotes(false)} />
               : eodGate ? <section className="panel eod-letter-state"><div className="eod-letter-state-mark"><FileCheck2 size={20} aria-hidden /></div><Empty
