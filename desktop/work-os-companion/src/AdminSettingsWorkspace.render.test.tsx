@@ -64,10 +64,7 @@ function render(active: AdminSettingsPageId, overrides: Partial<PersonalSettings
   return renderToStaticMarkup(
     createElement(QueryClientProvider, { client }, createElement(NotificationProvider, null, createElement(AdminSettingsContent, {
       active,
-      visiblePages: adminSettingsPages(true, true),
-      query: "",
-      onSelect: noop,
-      onQuery: noop,
+      pages: adminSettingsPages(true, true),
       personalSettingsProps: props(overrides),
     }))),
   );
@@ -89,7 +86,7 @@ describe("administration settings takeover", () => {
   it("renders the Insights exclusions card on its own settings page", () => {
     const markup = render("insights");
     expect(markup).toContain("Insights exclusions");
-    expect(markup).toContain("People left out of Insights");
+    expect(markup).toContain("Excluded from totals");
     expect(markup).toContain('data-active-card="insights"');
   });
 
@@ -97,8 +94,9 @@ describe("administration settings takeover", () => {
     const markup = render("workspace-status");
     expect(markup).toContain("Workspace status");
     expect(markup).toContain('data-active-card="status"');
-    expect(markup).toContain("Workspace status");
-    expect(markup).toContain("Features");
+    expect(markup).toContain("System health");
+    // The page's title and description are printed once, in its header.
+    expect(markup.match(/Schema readiness and the workspace database/g)).toHaveLength(1);
   });
 
   it("keeps Blueprints visible with an explanation of the starter and the missing authoring half", () => {

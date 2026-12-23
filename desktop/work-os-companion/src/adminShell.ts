@@ -91,6 +91,12 @@ export function adminShellSettingsAccountFor(search: string, dev: boolean): stri
   return new URLSearchParams(search).get("settings-account") === "two" ? "two" : "one";
 }
 
+/** `&unmapped` boots an administrator who has no employee record of their own,
+ * so the pages that need one can be checked for absence. */
+export function adminShellUnmappedFor(search: string, dev: boolean): boolean {
+  return isAdminShellBoot(search, dev) && new URLSearchParams(search).has("unmapped");
+}
+
 /** The fabricated session the harness answers the session query with: role
  * `admin` plus the debug scenario's person, so the real shell switches
  * workspaces exactly as a live admin session does. */

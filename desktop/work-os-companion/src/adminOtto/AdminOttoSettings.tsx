@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore, type ReactElement } from "react";
 import { Search } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
+import { PersonInk } from "../PersonInk";
 import { Setting } from "../Setting";
 import { SettingsChoice } from "../SettingsChoice";
 import type {
@@ -522,7 +523,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
   return (
     <section className="settings-group" aria-labelledby="settings-follow-title">
       <header className="settings-group-head">
-        <h3 id="settings-follow-title">Recap follows</h3>
+        <h3 id="settings-follow-title">Inbox alerts</h3>
       </header>
       <section className="settings-panel" aria-busy={state.loadingPreferences || (state.draft.mode === "selected" && state.loadingDirectory)}>
         <div className="settings-follow">
@@ -654,6 +655,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                         {inactiveSaved.map((person) => (
                           <li key={person.id} className="is-inactive">
                             <label className="settings-follow-person">
+                              <PersonInk name={person.displayName || "Saved employee"} />
                               <input type="checkbox" checked disabled onChange={() => undefined} />
                               <span>
                                 <b>{person.displayName || "Saved employee"}</b>
@@ -665,6 +667,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                         {activeMatches.map((person) => (
                           <li key={person.id}>
                             <label className="settings-follow-person">
+                              <PersonInk name={person.displayName || "Unnamed employee"} />
                               <input
                                 type="checkbox"
                                 checked={state.draft.selectedPersonIds.includes(person.id)}

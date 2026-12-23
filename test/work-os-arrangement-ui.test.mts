@@ -33,3 +33,10 @@ test("scheduled setup preserves shift controls and old payloads default to sched
   assert.match(html, /Shift ends/);
   assert.match(html, /type="time"/);
 });
+
+test("saving locks the shift and break times together", () => {
+  const html = renderToStaticMarkup(createElement(WorkArrangementFields, { disabled: true, value: { arrangement: "scheduled", daysOfWeek: [1], shiftStart: "09:00", shiftEnd: "17:00", breaks: [{ start: "12:00", end: "12:30" }] }, onChange() {} }));
+  const times = html.match(/<input[^>]*type="time"[^>]*>/g) ?? [];
+  assert.equal(times.length, 4);
+  for (const input of times) assert.match(input, /disabled/);
+});
