@@ -386,6 +386,8 @@ export class Stage {
     if (over === hand.id) return "fits";
     this.putBack(hand.id, over !== null); return over ? "wrong" : "away";
   }
+  /** The system took the pointer away. That is not a choice, so nothing is placed. */
+  letGo() { if (!this.hand) return; const { id } = this.hand; this.hand = null; this.hooks.near(null); this.putBack(id, false); }
   /** Back onto Otto's head, with a shake of it when the part did not belong. */
   putBack(id: PartId, no: boolean) {
     this.pressed = null; this.dropped = null; this.mode(id, "head"); this.arms(id === "work" ? "show" : "balance");
@@ -451,9 +453,9 @@ export class Stage {
   startLift() { if (this.fin || this.now?.step !== "ready") return; this.stop(); this.lifting = true; this.arms("up"); this.hooks.mood("focus", 60_000); sound.lift(); this.wake(); }
   liftTo(p: number) { if (!this.lifting) return; this.lift.to = clamp(p); this.wake(); }
   /** True when it was lifted far enough to stay up. */
-  endLift(): boolean {
+  endLift(cancelled = false): boolean {
     if (!this.lifting) return false;
-    if (this.lift.to > 0.42) return true;
+    if (this.lift.to > 0.42 && !cancelled) return true;
     this.lift.to = 0; PART_IDS.forEach((id) => { this.parts[id].z.to = 1; }); this.arms("wave"); this.hooks.mood("idle", 10);
     this.play(async () => { while (this.lift.v > 0.003) await this.sleep(60); this.lift.put(0); this.raise(0); this.lifting = false; this.thud(null, this.now!.plan.w * 0.56, this.now!.plan.h * 0.65, 0.6); });
     return false;

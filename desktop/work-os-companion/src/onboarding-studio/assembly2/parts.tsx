@@ -20,7 +20,7 @@ export const PART_NAME: Record<PartId, string> = { you: "Name tag", work: "First
  *  controls as ordinary fields, so nothing depends on dragging. */
 export interface HoursDrag { onHour: (hour: number | null) => void; onTip: (by: number) => void }
 function dragHours(event: PointerEvent<HTMLElement>, grip: "start" | "end" | "both", j: Journey, { onHour, onTip }: HoursDrag) {
-  if (event.button) return;
+  if (event.button || j.submitting) return;
   event.stopPropagation(); event.preventDefault();
   const node = event.currentTarget, bar = node.closest<HTMLElement>(".a2-bar")!;
   const start = minutes(j.form.start) ?? 540, end = minutes(j.form.end) ?? 1020, from = event.clientX;

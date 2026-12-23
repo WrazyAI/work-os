@@ -93,8 +93,10 @@ export function plan(step: string, w: number, h: number, sheet: number, onShift:
   const rects = layout(Math.max(w, 900), clamp(h, 640, 1100), onShift);
   const span = (rects.width + rects.height) * Math.SQRT1_2;
   const flat = (width: number, cx: number, cy: number, tall = h): View => ({ cx, cy, k: Math.min(width / span, tall / (span * 0.588)), tilt: 54, spin: 45 });
+  // The finished board leaves room under its near corner for the whole Lift tab.
+  const tabbed = (board: View): View => ({ ...board, cy: Math.min(board.cy, h - 78 - board.k * span * 0.294) });
   const view = setup ? (narrow ? flat(mat * 0.9, mat / 2, matH * 0.8, matH * 1.1) : flat(mat * 0.93, mat * 0.485, h * 0.725, h * 0.52))
-    : step === "ready" || step === "myday" ? (narrow ? flat(w * 1.12, w * 0.5, h * 0.7, h * 0.5) : flat(w * 0.8, w * 0.56, h * 0.65, h * 0.62))
+    : step === "ready" || step === "myday" ? tabbed(narrow ? flat(w * 1.12, w * 0.5, h * 0.7, h * 0.5) : flat(w * 0.8, w * 0.56, h * 0.65, h * 0.62))
     : narrow ? flat(w * 1.5, w * 0.6, h * 0.8) : flat(w * 0.98, w * 0.6, h * 0.69, h * 0.78);
   // Otto stands where he does not cover the cut-out he is working on.
   const size = narrow ? clamp(matH * 0.24, 46, 78) : clamp(Math.min(mat * (step === "privacy" ? 0.36 : 0.27), h * 0.175), 74, 170);

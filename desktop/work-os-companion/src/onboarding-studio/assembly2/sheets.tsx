@@ -29,7 +29,8 @@ export function Sheet({ j, ideas, at, place, noisy, setNoisy }: { j: Journey; id
   return <main className="a2-page" data-part={at}>
     <nav aria-label="Parts"><ol>{SETUP_STEPS.map((step) => { const now = step === at, done = j.done.includes(step); return <li key={step}><button type="button" aria-current={now ? "step" : undefined} data-state={now ? "now" : done ? "done" : "next"} disabled={j.submitting} onClick={() => j.move(step)}><i aria-hidden="true" data-part={step}>{done && <Check size={12} strokeWidth={4.5} />}</i>{HEAD[step].short}<span className="sr-only">{done ? ", placed" : now ? ", open" : ", still to place"}</span></button></li>; })}</ol></nav>
     <form onSubmit={(event) => { event.preventDefault(); place(); }}>
-      <div className="a2-body">
+      {/* The answers being sent can’t change underneath the request. */}
+      <div className="a2-body" inert={j.submitting}>
         {j.resumed && <p className="a2-resumed" role="status"><b>Welcome back.</b> The parts you placed are still on the board.</p>}
         <h1 data-step-heading tabIndex={-1}>{HEAD[at].title}</h1>
         <p className="a2-says">{says[at]}</p>

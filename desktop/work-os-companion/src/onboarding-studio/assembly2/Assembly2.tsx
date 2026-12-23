@@ -128,7 +128,7 @@ export default function Assembly2({ j }: { j: Journey }) {
 
   /* Hands: a part can be picked up from Otto, or from the table */
   const stagePoint = (event: { clientX: number; clientY: number }) => { const box = root.current!.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top] as const; };
-  const follow = (event: PointerEvent<HTMLElement>, what: "part" | "otto" | "tab", on: { start: () => boolean; move: (x: number, y: number) => void; end: (moved: boolean) => void }) => {
+  const follow = (event: PointerEvent<HTMLElement>, what: "part" | "otto" | "tab", on: { start: () => boolean; move: (x: number, y: number) => void; end: (moved: boolean, cancelled: boolean) => void }) => {
     if (event.button || j.submitting || playing) return;
     const node = event.currentTarget, first = stagePoint(event); let moved = false;
     node.setPointerCapture(event.pointerId);
@@ -137,7 +137,7 @@ export default function Assembly2({ j }: { j: Journey }) {
       if (!moved && Math.hypot(x - first[0], y - first[1]) > 6) { moved = on.start(); setDragging(moved ? what : ""); }
       if (moved) on.move(x, y);
     };
-    const done = (last: globalThis.PointerEvent) => { node.removeEventListener("pointermove", move); node.removeEventListener("pointerup", done); node.removeEventListener("pointercancel", done); setDragging(""); if (last.type === "pointercancel" && !moved) return; on.end(moved); };
+    const done = (last: globalThis.PointerEvent) => { node.removeEventListener("pointermove", move); node.removeEventListener("pointerup", done); node.removeEventListener("pointercancel", done); setDragging(""); const cancelled = last.type === "pointercancel"; if (!cancelled || moved) on.end(moved, cancelled); };
     node.addEventListener("pointermove", move); node.addEventListener("pointerup", done); node.addEventListener("pointercancel", done);
   };
   const holdPart = (event: PointerEvent<HTMLElement>, id: PartId) => {
@@ -146,7 +146,7 @@ export default function Assembly2({ j }: { j: Journey }) {
     follow(event, "part", {
       start: () => { if (latest.current.step !== id) flushSync(() => latest.current.move(id)); return stage.grab(id, x, y); },
       move: (nx, ny) => stage.drag(nx, ny),
-      end: (moved) => { if (!moved) { if (latest.current.step !== id) latest.current.move(id); else stage.nudge(1); return; } if (stage.drop() === "fits") place(true); },
+      end: (moved, cancelled) => { if (cancelled) return stage.letGo(); if (!moved) { if (latest.current.step !== id) latest.current.move(id); else stage.nudge(1); return; } if (stage.drop() === "fits") place(true); },
     });
   };
   const holdOtto = (event: PointerEvent<HTMLElement>) => {
@@ -156,7 +156,7 @@ export default function Assembly2({ j }: { j: Journey }) {
   };
   const holdTab = (event: PointerEvent<HTMLElement>) => {
     const y0 = stagePoint(event)[1];
-    follow(event, "tab", { start: () => { if (reduced) return false; setEnding("lift"); stage.startLift(); return true; }, move: (_, y) => stage.liftTo((y0 - y) / (h * 0.36)), end: (moved) => { if (!moved) return open(); if (stage.endLift()) open(); else setEnding(""); } });
+    follow(event, "tab", { start: () => { if (reduced) return false; setEnding("lift"); stage.startLift(); return true; }, move: (_, y) => stage.liftTo((y0 - y) / (h * 0.36)), end: (moved, cancelled) => { if (!moved) return open(); if (stage.endLift(cancelled)) open(); else setEnding(""); } });
   };
 
   // Nothing about the person is known, or shown, before the workspace answers.
@@ -189,7 +189,7 @@ export default function Assembly2({ j }: { j: Journey }) {
       <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
     </>}
-    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: dayTheme, who: initials(j.form.name), name: j.form.name })}`} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
+    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": onShift ? "active" : "pre-shift", theme: dayTheme, who: initials(j.form.name), name: j.form.name })}`} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
     {!over && <>
       <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
       <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} moment={moment} watch={!reduced} /><InHand item={inHand} /></div>
