@@ -343,7 +343,7 @@ body {
 .task-focus-details-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--dash-muted); font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background .16s ease, color .16s ease; }
 .task-focus-details-trigger:hover { background: var(--dash-inset); color: var(--dash-ink); }
 .task-focus-details-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
-.task-focus-dialog { width: min(680px, calc(100vw - 32px)); max-height: min(86vh, 800px); padding: 0; overflow: hidden; border: 1px solid var(--dash-line); border-radius: 20px; background: var(--dash-card-solid); color: var(--dash-ink); box-shadow: 0 24px 80px rgba(15,25,17,.25); }
+.task-focus-dialog { inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px; box-sizing: border-box; width: min(680px, calc(100% - 32px)); max-height: min(86dvh, 800px, calc(100% - var(--app-frame-top, 0px) - 32px)); padding: 0; overflow: hidden; border: 1px solid var(--dash-line); border-radius: 16px; background: var(--dash-card-solid); color: var(--dash-ink); box-shadow: 0 24px 80px rgba(15,25,17,.25); }
 .task-focus-dialog:focus, .task-focus-dialog:focus-visible { outline: none; }
 .task-focus-dialog[open] { display: flex; flex-direction: column; animation: task-focus-arrive 220ms cubic-bezier(.2,.8,.2,1) both; }
 .task-focus-dialog::backdrop { background: var(--scrim); }
@@ -1641,10 +1641,6 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
    owns the height; the body is the single scroll region; historical days keep
    a quiet footer so the record ends on a deliberate edge instead of mid-row.
    ========================================================================== */
-.task-focus-dialog {
-  max-height: min(86vh, 800px);
-  max-height: min(86dvh, 800px);
-}
 .task-focus-dialog > header { padding: 22px 28px 16px; }
 .task-focus-dialog-body {
   flex: 1 1 auto;

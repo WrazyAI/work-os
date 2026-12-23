@@ -1,11 +1,31 @@
 import { useEffect, useState } from "react";
 import { StopScreen } from "../../StopScreen";
+import { vaultChecks, type VaultCheck, type VaultFailureCause } from "../../vaultGate";
 
-export function LoadingScreen({ failed, retry, note, stage, onReset, onDebug, onOffline }: {
+const MARKS: Record<VaultCheck["state"], string> = {
+  ok: "M5 10.5l3.4 3.4L15 7",
+  stopped: "M6 6l8 8M14 6l-8 8",
+  waiting: "M10 5v6M10 14.8v.1",
+  unknown: "M5.5 10h9",
+};
+
+function DeviceCheck({ cause }: { cause: VaultFailureCause }) {
+  return <dl className="stop-check" aria-label="Device check">
+    {vaultChecks(cause).map((check) => <div key={check.label} data-state={check.state}>
+      <svg viewBox="0 0 20 20" aria-hidden="true"><path d={MARKS[check.state]} /></svg>
+      <dt>{check.label}</dt>
+      <dd>{check.result}</dd>
+    </div>)}
+  </dl>;
+}
+
+export function LoadingScreen({ failed, retry, note, cause = "unknown", stage, onReset, onDebug, onOffline }: {
   failed: boolean;
   retry: () => void;
   /** Bounded explanation of what is wrong, replacing the generic hint. */
   note?: string;
+  /** Which step stopped, for the device check. */
+  cause?: VaultFailureCause;
   /** What is actually happening right now. Only ever pass what is true. */
   stage?: string;
   /** Starts this device fresh; only offered when nothing else can recover. */
@@ -36,6 +56,7 @@ export function LoadingScreen({ failed, retry, note, stage, onReset, onDebug, on
     title="Work OS needs another try"
     note={note ?? "Work OS couldn’t open. Try again in a moment."}
     hint={hint}
+    report={<DeviceCheck cause={cause} />}
     actions={<>
       <button type="button" className="stop-primary" onClick={retry} disabled={resetting}>Try again</button>
       {onOffline && <button type="button" onClick={onOffline} disabled={resetting}>Continue offline</button>}

@@ -6105,6 +6105,7 @@ export default function App() {
       failed
       retry={retryVaultGate}
       note={vaultFailure?.message}
+      cause={vaultFailure?.cause}
       onReset={vaultFailure?.requiresReset ? startFreshOnThisDevice : undefined}
       onDebug={() => void openDebugger()}
     />, [], "Recovery");

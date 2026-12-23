@@ -3272,9 +3272,12 @@
 /* Native confirmation dialog: never set display unconditionally on <dialog>;
    scope layout to [open] and stop scroll chaining over the modal & backdrop. */
 dialog.admin-confirm-dialog {
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
   margin: auto;
   padding: 0;
-  width: min(440px, calc(100vw - 32px));
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - var(--app-frame-top, 0px) - 32px);
   border: 1px solid var(--line);
   border-radius: 16px;
   background: var(--paper);
