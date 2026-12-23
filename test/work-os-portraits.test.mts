@@ -715,14 +715,31 @@ test("a photo that cannot be deleted is not reported as removed", async (t) => {
   assert.equal((await read("report")).body.selfPicture, "photo");
 });
 
-test("a photo that did not load is read again, ever less often, and a complete read never is", () => {
-  const expected = { a: "1", b: "2" };
+test("photos are read again only while one is missing", () => {
   const image = "data:image/webp;base64,AAAA";
-  assert.equal(photoRetryDelay(expected, { a: image, b: image }, 1), false);
-  assert.ok(Number(photoRetryDelay(expected, { a: image }, 1)) > 0);
-  assert.ok(Number(photoRetryDelay(expected, undefined, 1)) > 0);
-  assert.ok(Number(photoRetryDelay(expected, { a: image }, 3)) > Number(photoRetryDelay(expected, { a: image }, 1)));
-  assert.equal(photoRetryDelay(expected, { a: image }, 500), 30 * 60_000);
+  assert.equal(photoRetryDelay({}, undefined), false);
+  assert.equal(photoRetryDelay({ a: "1", b: "2" }, { a: image, b: image }), false);
+  for (const photos of [undefined, { a: image }]) assert.ok(Number(photoRetryDelay({ a: "1", b: "2" }, photos)) > 0);
+});
+
+test("a removal that cannot be confirmed leaves the photo in place", async (t) => {
+  const db = await startWithPhoto(t, "404");
+  const report = await accessOf("report");
+  const before = await profileRow(db);
+  // Checked only at commit, after the photo's file has been deleted.
+  await db.exec(`
+    create function refuse_commit() returns trigger language plpgsql as $$ begin raise exception 'commit refused'; end $$;
+    create constraint trigger refuse_commit after update on profiles deferrable initially deferred for each row execute function refuse_commit();
+  `);
+  const storage = appStorage();
+  const remove = storage.remove;
+  t.after(() => { storage.remove = remove; });
+  let removed = 0;
+  storage.remove = (...args) => { removed += 1; return remove(...args); };
+  await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true }), /commit refused/);
+  assert.equal(removed, 1);
+  assert.deepEqual(await profileRow(db), before);
+  assert.equal((await photoSeen()).own, "blue");
 });
 
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {

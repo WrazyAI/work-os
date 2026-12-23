@@ -130,7 +130,7 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
     queryKey: portraitKeys.photos({ organizationId, userId }, versions),
     enabled: versions !== "[]",
     staleTime: Infinity,
-    refetchInterval: ({ state }) => photoRetryDelay(directory?.photos ?? {}, state.data, state.dataUpdateCount + state.errorUpdateCount),
+    refetchInterval: ({ state }) => photoRetryDelay(directory?.photos ?? {}, state.data),
     // Everyone else's photo stays up while one person's new photo loads.
     placeholderData: (previous, last) => last?.queryKey[2] === organizationId && last.queryKey[3] === userId ? previous : undefined,
     queryFn: async () => normalizePersonPhotos(await transport.photos({ organizationId, userId })),
