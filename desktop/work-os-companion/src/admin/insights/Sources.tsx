@@ -24,8 +24,8 @@ function counted(data: AdminInsights, member: Member, { kind, from, to }: Source
 
 const NOTES: Record<SourceKind, string> = {
   tasks: "Each completion in these dates, by the day it was finished.",
-  time: "Session time runs from clock-in to clock-out, without pauses. Clock times are kept here for the last two weeks.",
-  checkins: "Written check-ins, by the day they were sent. One sent without any text is counted in Insights and not listed.",
+  time: "Session time runs from clock-in to clock-out, without pauses, on workdays. Weekend sessions are in People. Clock times are kept here for the last two weeks.",
+  checkins: "Written check-ins, by the day they were sent. On an overnight shift, Insights counts one sent after midnight on the day the shift began. One sent without any text is counted in Insights and not listed.",
   reports: "Reports submitted are those awaiting review or approved. Returned reports are listed and not counted as submitted.",
   evidence: "Every evidence entry dated in this period.",
   apps: "App and site time is separate from session time and doesn’t show whether work was finished.",
@@ -40,12 +40,14 @@ const EMPTY: Record<SourceKind, string> = {
 };
 
 /** The records behind a figure, for one person and the exact dates it covers. */
-export function Sources({ data, member, scope, onScope, onBack, onOpenSection }: {
+export function Sources({ data, member, scope, onScope, onBack, onSettled, onOpenSection }: {
   data: AdminInsights;
   member: Member;
   scope: SourceScope;
   onScope: (scope: SourceScope) => void;
   onBack: () => void;
+  /** The rows asked for are on screen, or are known not to be coming. */
+  onSettled: () => void;
   onOpenSection: OpenSection;
 }) {
   const title = useRef<HTMLHeadingElement | null>(null);
@@ -77,12 +79,12 @@ export function Sources({ data, member, scope, onScope, onBack, onOpenSection }:
     <section className="sg-panel" aria-labelledby="sg-source-title">
       <h2 id="sg-source-title">{source.label}{number === null ? null : <small>{number} in Insights</small>}</h2>
       <p className="sg-quiet">{NOTES[scope.kind]}</p>
-      <Rows key={`${scope.kind}:${scope.from}:${scope.to}`} scope={scope} member={member} onRow={(row) => onScope({ ...scope, row })} owner={<button type="button" className="sg-link" onClick={() => onOpenSection(owner.section, owner.focus)}>Open {source.owner}</button>} onOpenSection={onOpenSection} />
+      <Rows key={`${scope.kind}:${scope.from}:${scope.to}`} scope={scope} member={member} onRow={(row) => onScope({ ...scope, row })} onSettled={onSettled} owner={<button type="button" className="sg-link" onClick={() => onOpenSection(owner.section, owner.focus)}>Open {source.owner}</button>} onOpenSection={onOpenSection} />
     </section>
   </div>;
 }
 
-function Rows({ scope, member, owner, onRow, onOpenSection }: { scope: SourceScope; member: Member; owner: ReactNode; onRow: (row: number) => void; onOpenSection: OpenSection }) {
+function Rows({ scope, member, owner, onRow, onSettled, onOpenSection }: { scope: SourceScope; member: Member; owner: ReactNode; onRow: (row: number) => void; onSettled: () => void; onOpenSection: OpenSection }) {
   const result = useSourceRecords(scope, member);
   const { rows, status, more, loadingMore } = result;
   // Pages start at the first row not yet seen: the server's batches do not
@@ -91,6 +93,16 @@ function Rows({ scope, member, owner, onRow, onOpenSection }: { scope: SourceSco
   const start = asked < rows.length ? asked : Math.max(0, Math.floor((rows.length - 1) / PAGE) * PAGE);
   const end = Math.min(start + PAGE, rows.length);
   const last = end === rows.length;
+  // Coming back to a later page after the list was let go: read on to it.
+  const short = status === "ready" && asked > 0 && asked >= rows.length && more && !result.refreshFailed;
+  const { loadMore } = result;
+  const read = useRef(loadMore);
+  read.current = loadMore;
+  useEffect(() => { if (short && !loadingMore) read.current(); }, [short, loadingMore, rows.length]);
+  const settled = status !== "loading" && !short;
+  const settle = useRef(onSettled);
+  settle.current = onSettled;
+  useEffect(() => { if (settled) settle.current(); }, [settled]);
   if (status === "loading") return <AdminRowsSkeleton label="Loading records" rows={5} />;
   if (status === "denied") return <p className="sg-quiet" role="status">Your role can’t list these records here. {owner}</p>;
   if (status === "error") return <Notice tone="err" action={<button type="button" className="sg-link" onClick={result.retry}>Try again</button>}>These records couldn’t load.</Notice>;

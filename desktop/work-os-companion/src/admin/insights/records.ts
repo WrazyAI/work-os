@@ -186,8 +186,10 @@ function reportRows(rows: readonly WorkOsReportRow[]): SourceRow[] {
 const text = (value: unknown) => typeof value === "string" && value ? value : null;
 /** Insights keeps each workday's session total for the whole range. Clock
  * times come from the person's record, which goes back two weeks. */
-function sessionRows(member: Member, scope: SourceScope, sessions: ReadonlyArray<Record<string, unknown>>): SourceRow[] {
-  const within = (day: string) => day >= scope.from && day <= scope.to;
+export function sessionRows(member: Pick<Member, "id" | "days">, scope: Pick<SourceScope, "from" | "to">, sessions: ReadonlyArray<Record<string, unknown>>): SourceRow[] {
+  // Insights totals session time over workdays, so a weekend session is not
+  // one of the records behind it.
+  const within = (day: string) => day >= scope.from && day <= scope.to && ![0, 6].includes(new Date(`${day}T00:00:00Z`).getUTCDay());
   const rows: SourceRow[] = [];
   const timed = new Set<string>();
   for (const session of sessions) {
@@ -195,8 +197,12 @@ function sessionRows(member: Member, scope: SourceScope, sessions: ReadonlyArray
     const start = text(session.clocked_in_at);
     if (!within(day) || !start) continue;
     const end = text(session.clocked_out_at);
-    const paused = Math.round((Number(session.paused_seconds) || 0) / 60);
-    const minutes = Math.round((Date.parse(end ?? new Date().toISOString()) - Date.parse(start)) / 60_000) - paused;
+    const pausedSeconds = Number(session.paused_seconds) || 0;
+    const paused = Math.round(pausedSeconds / 60);
+    // The server's own net time, rounded once, as the Insights total is.
+    const net = typeof session.observed_seconds === "number" ? session.observed_seconds
+      : (end ? Date.parse(end) : Date.now()) / 1000 - Date.parse(start) / 1000 - pausedSeconds;
+    const minutes = Math.round(net / 60);
     timed.add(day);
     rows.push({
       id: text(session.id) ?? `${day}-${start}`,
@@ -277,7 +283,7 @@ export function useSourceRecords(scope: SourceScope, member: Member): SourceResu
     status: query.data || (kind === "time" && query.isError && rows.length) ? "ready" : query.isError ? denied ? "denied" : "error" : "loading",
     more: projected && paged.hasNextPage,
     loadingMore: paged.isFetchingNextPage,
-    loadMore: () => void paged.fetchNextPage(),
+    loadMore: () => void paged.fetchNextPage({ cancelRefetch: false }),
     retry: () => void query.refetch(),
     refreshFailed: query.isError && (!!query.data || kind === "time"),
     capped: !projected && (kind === "evidence" || kind === "apps") && !!evidence.data?.capped,

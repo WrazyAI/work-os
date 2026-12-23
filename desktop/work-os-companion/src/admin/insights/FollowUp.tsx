@@ -4,7 +4,7 @@ import { todayIso } from "../data";
 import { formatDay } from "../docketDates";
 import type { AdminInsights } from "../types";
 import { kindLabel, otherAttention, plural, type Member } from "./model";
-import { Face, ShareList } from "./parts";
+import { Face, ShareList, StaleNote } from "./parts";
 import { isPastDue, useOverdueTasks, type OpenSection } from "./records";
 import type { OpenSource } from "./Signal";
 
@@ -30,6 +30,7 @@ function Overdue({ personId, names, open, onOpenSection }: { personId: string; n
   if (tasks.isPending) return <p className="sg-quiet" role="status">Loading tasks…</p>;
   if (tasks.isError && !tasks.data) return <p className="sg-quiet" role="alert">The tasks couldn’t load. <button type="button" className="sg-link" onClick={() => void tasks.refetch()}>Try again</button></p>;
   return <>
+    <StaleNote query={tasks} />
     {rows.slice(0, 8).map((task) => {
       const people = (task.assignee_person_ids ?? []).map((id: string) => names.get(id)).filter(Boolean).join(", ");
       return <button key={task.id} type="button" className="sg-line" onClick={() => onOpenSection("tasks", { taskId: String(task.id) })}>

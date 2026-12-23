@@ -2,7 +2,7 @@ import { useState } from "react";
 import { ChevronDown } from "lucide-react";
 import type { AdminInsights } from "../types";
 import { hours, periodLabel, plural, trackedLabel, type Member } from "./model";
-import { Face, ShareList, SourceLink } from "./parts";
+import { Face, ShareList, SourceLink, StaleNote } from "./parts";
 import { appUse, useAppUse } from "./records";
 import type { OpenSource } from "./Signal";
 
@@ -21,8 +21,9 @@ export function PersonApps({ member, from, to, open, openSource, returnKey }: { 
   if (query.isPending) return <p className="sg-quiet" role="status">Loading apps and sites…</p>;
   if (!query.data) return <p className="sg-quiet" role="alert">Apps and sites couldn’t load. <button type="button" className="sg-link" onClick={() => void query.refetch()}>Try again</button></p>;
   const use = appUse(query.data.rows);
-  if (!use.total) return <p className="sg-quiet">No app or site time was recorded {from === to ? `on ${periodLabel(from, to)}` : `for ${periodLabel(from, to)}`}.</p>;
+  if (!use.total) return <><StaleNote query={query} /><p className="sg-quiet">No app or site time was recorded {from === to ? `on ${periodLabel(from, to)}` : `for ${periodLabel(from, to)}`}.</p></>;
   return <>
+    <StaleNote query={query} />
     <ShareList items={appItems(use.apps, use.total)} total={use.total} format={hours} />
     <SourceLink returnKey={returnKey} label={`App and site records, ${member.name}, ${periodLabel(from, to)}`} onOpen={() => openSource("apps", member.id, { from, to }, returnKey)}>Open app and site records</SourceLink>
     {query.data.capped ? <p className="sg-quiet">There are more records than could be loaded, so these times may be low.</p> : null}
@@ -40,7 +41,7 @@ function PersonUse({ member, data, open, onOpen, openSource }: { member: Member;
   </details></li>;
 }
 
-export function Apps({ data, team, by, onBy, unfolded, onUnfold, openSource }: {
+export function Apps({ data, team, by, onBy, unfolded, onUnfold, limit, onLimit, openSource }: {
   data: AdminInsights;
   team: readonly Member[];
   by: "people" | "team";
@@ -48,9 +49,11 @@ export function Apps({ data, team, by, onBy, unfolded, onUnfold, openSource }: {
   /** People whose apps are showing. */
   unfolded: readonly string[];
   onUnfold: (ids: string[]) => void;
+  /** Rows shown so far. */
+  limit: number;
+  onLimit: (limit: number) => void;
   openSource: OpenSource;
 }) {
-  const [limit, setLimit] = useState(PAGE);
   const solo = team.length === 1;
   const rows = [...team].sort((a, b) => b.row.trackedMinutes - a.row.trackedMinutes || worktivity(b) - worktivity(a) || a.name.localeCompare(b.name));
   const untracked = team.filter((member) => !member.row.trackedMinutes && !worktivity(member)).length;
@@ -78,7 +81,7 @@ export function Apps({ data, team, by, onBy, unfolded, onUnfold, openSource }: {
           : <>
             <ul>{rows.slice(0, limit).map((member) => <PersonUse key={member.id} member={member} data={data} open={unfolded.includes(member.id)}
               onOpen={(open) => onUnfold(open ? [...unfolded, member.id] : unfolded.filter((id) => id !== member.id))} openSource={openSource} />)}</ul>
-            {rows.length > limit ? <button type="button" className="sg-more" onClick={() => setLimit(limit + PAGE)}>Showing {limit} of {rows.length}. Show more</button> : null}
+            {rows.length > limit ? <button type="button" className="sg-more" onClick={() => onLimit(limit + PAGE)}>Showing {limit} of {rows.length}. Show more</button> : null}
           </>}
       <p className="sg-foot">Time in apps and sites is recorded separately from session time. It doesn’t show whether a task was finished.</p>
     </section>

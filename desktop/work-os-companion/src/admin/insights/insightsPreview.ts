@@ -190,6 +190,8 @@ export function installInsightsPreview(scenario: InsightsScenario): () => void {
   const name = (id: string) => records.people.find((person) => person.id === id)?.name ?? "";
   const at = (date: string, hour: number) => new Date(`${date}T${String(hour).padStart(2, "0")}:10:00`).toISOString();
 
+  const reportRow = (row: (typeof records.reports)[number]) => ({ id: row.id, person_id: row.personId, person: { id: row.personId, display_name: name(row.personId), email: "" }, report_date: row.date, status: row.status, title: "End-of-day report", markdown: "The preview keeps report states, not their text.", submitted_markdown: null, structured_report: null, metrics: null, submitted_at: row.status === "draft" ? null : at(row.date, 17), reviewed_at: null, manager_notes: null, created_at: at(row.date, 17), versions: [] });
+
   const read = (url: URL) => {
     const params = url.searchParams;
     const person = params.get("personId") ?? "";
@@ -225,7 +227,7 @@ export function installInsightsPreview(scenario: InsightsScenario): () => void {
       const count = (value: string) => scope.filter((row) => row.status === value).length;
       const status = params.get("status");
       return ok({
-        reports: scope.filter((row) => !status || row.status === status).slice(0, limit).map((row) => ({ id: row.id, person_id: row.personId, person: { id: row.personId, display_name: name(row.personId), email: "" }, report_date: row.date, status: row.status, title: "End-of-day report", markdown: "The preview keeps report states, not their text.", submitted_markdown: null, structured_report: null, metrics: null, submitted_at: row.status === "draft" ? null : at(row.date, 17), reviewed_at: null, manager_notes: null, created_at: at(row.date, 17), versions: [] })),
+        reports: scope.filter((row) => !status || row.status === status).slice(0, limit).map(reportRow),
         counts: { draft: count("draft"), pending_review: count("pending_review"), approved: count("approved"), rejected: count("rejected"), total: scope.length },
       });
     }
@@ -234,7 +236,7 @@ export function installInsightsPreview(scenario: InsightsScenario): () => void {
     if (detail) {
       const entry = records.people.find((row) => row.id === detail);
       if (!entry) return refuse(404, "This person no longer exists.");
-      return ok({ person: { id: entry.id, display_name: entry.name, email: "", active: true }, sessions: records.sessions.filter((row) => row.personId === detail && row.date > shiftDay(records.today, -14)).map((row) => {
+      return ok({ person: { id: entry.id, display_name: entry.name, email: "", active: true }, reports: records.reports.filter((row) => row.personId === detail).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 14).map(reportRow), sessions: records.sessions.filter((row) => row.personId === detail && row.date > shiftDay(records.today, -14)).map((row) => {
         const start = Date.parse(at(row.date, 9));
         return { id: row.id, shift_date: row.date, state: "closed", clocked_in_at: new Date(start).toISOString(), clocked_out_at: new Date(start + (row.minutes + row.paused) * 60_000).toISOString(), paused_seconds: row.paused * 60, correction_status: row.correction ? "needs_correction" : "none" };
       }) });

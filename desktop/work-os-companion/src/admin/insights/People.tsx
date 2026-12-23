@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { ArrowUpRight, Search } from "lucide-react";
 import { relativeTime } from "../data";
 import { Picker } from "../Picker";
@@ -29,22 +28,25 @@ export function sortMembers(team: readonly Member[], sort: PeopleSort): Member[]
 }
 
 /** Everyone in scope, for the whole period. */
-export function People({ data, team, sort, onSort, openRecord }: {
+export function People({ data, team, sort, onSort, query, onQuery, limit, onLimit, openRecord }: {
   data: AdminInsights;
   team: readonly Member[];
   sort: PeopleSort;
   onSort: (sort: PeopleSort) => void;
+  query: string;
+  onQuery: (query: string) => void;
+  /** Rows shown so far. */
+  limit: number;
+  onLimit: (limit: number) => void;
   openRecord: OpenRecord;
 }) {
-  const [query, setQuery] = useState("");
-  const [limit, setLimit] = useState(PAGE);
   const needle = query.trim().toLowerCase();
   const matches = sortMembers(team, sort).filter((member) => !needle || `${member.name} ${member.role}`.toLowerCase().includes(needle));
   return <section className="sg-panel sg-directory" aria-labelledby="sg-people-title">
     <header>
       <h2 id="sg-people-title">People</h2>
       {team.length > 1 ? <div className="sg-find">
-        <label className="dk-search"><Search size={16} aria-hidden /><input type="search" aria-label="Find a person" placeholder="Find a person" value={query} onChange={(event) => { setQuery(event.target.value); setLimit(PAGE); }} /></label>
+        <label className="dk-search"><Search size={16} aria-hidden /><input type="search" aria-label="Find a person" placeholder="Find a person" value={query} onChange={(event) => onQuery(event.target.value)} /></label>
         <Picker value={sort} onChange={onSort} options={SORTS} ariaLabel="Sort people" align="right" className="is-sort" />
       </div> : null}
     </header>
@@ -65,8 +67,8 @@ export function People({ data, team, sort, onSort, openRecord }: {
         <span className="sg-seen"><small>Last activity</small>{lastActivity(member)}</span>
         <ArrowUpRight size={17} aria-hidden />
       </button></li>;
-    })}</ul> : <p className="sg-quiet" role="status">Nobody matches “{query.trim()}”. <button type="button" className="sg-link" onClick={() => setQuery("")}>Show everyone</button></p>}
-    {matches.length > limit ? <button type="button" className="sg-more" onClick={() => setLimit(limit + PAGE)}>Showing {limit} of {matches.length}. Show more</button> : null}
+    })}</ul> : <p className="sg-quiet" role="status">Nobody matches “{query.trim()}”. <button type="button" className="sg-link" onClick={() => onQuery("")}>Show everyone</button></p>}
+    {matches.length > limit ? <button type="button" className="sg-more" onClick={() => onLimit(limit + PAGE)}>Showing {limit} of {matches.length}. Show more</button> : null}
     <p className="sg-foot">Totals cover {data.range === "7d" ? "all seven days" : "every day in the range"}. Session time covers workdays. App and site time is separate: {trackedLabel(data.totals.trackedMinutes, data.totals.evidenceActivity).toLowerCase()} for this group.</p>
   </section>;
 }

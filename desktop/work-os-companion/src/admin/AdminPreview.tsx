@@ -337,7 +337,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   /** Insights and the records it opens answer from the scripted backend. */
   const releaseSignalReads = () => {
     if (!signal) return;
-    for (const key of ["insights", "reports", "evidence", "tasks", "task", "people"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+    for (const key of ["insights", "reports", "evidence", "tasks", "task", "people", "person"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
   };
   const refreshDirectory = () => {
     setRequestedState(current => current === "loading" || current === "error" ? "dense" : current);

@@ -19,6 +19,10 @@ export interface InsightsView {
   appsBy: "people" | "team";
   /** People whose apps are unfolded. */
   appsOpen: string[];
+  /** The People search, and how many rows each long list shows. */
+  find: string;
+  peopleShown: number;
+  appsShown: number;
   record: RecordScope | null;
   source: SourceScope | null;
 }
@@ -34,6 +38,13 @@ export interface RecordScope {
   from: string;
 }
 
+export interface GridPlace {
+  everyone: boolean;
+  /** Columns hidden after the last one shown. Zero is the latest page. */
+  back: number;
+  cursor: [row: number, column: number];
+}
+
 /** Mutable on purpose: writing it must not render the workspace. `resume` is
  * set by the way back, which also reopens the record or source that was up. */
 export interface InsightsMemory {
@@ -42,10 +53,13 @@ export interface InsightsMemory {
   /** Where the page stood under an open source view. */
   under: number;
   focus: string | null;
+  /** Where Team activity stands. Kept here, not in the view, because moving
+   * through its cells must not render the page. */
+  grid: GridPlace;
   resume: boolean;
 }
-export const newMemory = (): InsightsMemory => ({ view: null, scroll: 0, under: 0, focus: null, resume: false });
+export const newMemory = (): InsightsMemory => ({ view: null, scroll: 0, under: 0, focus: null, grid: { everyone: false, back: 0, cursor: [0, Number.MAX_SAFE_INTEGER] }, resume: false });
 
 export const FIRST_VIEW: InsightsView = {
-  range: "7d", personId: "", section: "activity", metric: "tasks", interval: null, measure: "time", sort: "name", appsBy: "people", appsOpen: [], record: null, source: null,
+  range: "7d", personId: "", section: "activity", metric: "tasks", interval: null, measure: "time", sort: "name", appsBy: "people", appsOpen: [], find: "", peopleShown: 30, appsShown: 30, record: null, source: null,
 };

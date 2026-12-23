@@ -13,6 +13,11 @@ export function Face({ member, size }: { member: Pick<Member, "id" | "name">; si
 
 /** A figure that opens the records behind it. Without records, or without a
  * way to open them, it stays plain text. */
+/** A detail that could not refresh keeps its last answer, and says so. */
+export function StaleNote({ query }: { query: { isError: boolean; refetch: () => unknown } }) {
+  return query.isError ? <p className="sg-quiet" role="alert">This couldn’t refresh and may be out of date. <button type="button" className="sg-link" onClick={() => void query.refetch()}>Try again</button></p> : null;
+}
+
 export function SourceLink({ children, label, onOpen, returnKey }: { children: ReactNode; label: string; onOpen?: (() => void) | undefined; returnKey: string }) {
   if (!onOpen) return <>{children}</>;
   return <button type="button" className="sg-link" aria-label={label} data-return={returnKey} onClick={onOpen}>{children}</button>;

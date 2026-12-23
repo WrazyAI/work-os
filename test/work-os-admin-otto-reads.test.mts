@@ -1686,6 +1686,12 @@ test("read_routes_wire_schema_version_no_store_and_parsed_inputs", async () => {
   const narrowedResponse = await records.GET(request(`records?source=task&source=update&windows=${encodeURIComponent(JSON.stringify(f.windows))}`));
   assert.equal(narrowedResponse.status, 200);
   assert.deepEqual(f.calls.records[1], { windows: f.windows, sources: ["task", "update"], cursor: undefined });
+  // It never widens it: provider evidence and unknown names are refused unread.
+  for (const source of ["github", "ghl", "worktivity", "nope", ""]) {
+    const refused = await records.GET(request(`records?source=${source}&windows=${encodeURIComponent(JSON.stringify(f.windows))}`));
+    assert.equal(refused.status, 400, source);
+  }
+  assert.equal(f.calls.records.length, 2);
 
   const recapsResponse = await recaps.GET(request(`recaps?latest=true&windows=${encodeURIComponent(JSON.stringify(f.windows))}`));
   assert.equal(recapsResponse.status, 200);

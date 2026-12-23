@@ -190,7 +190,9 @@ export function earlierValue(data: AdminInsights, metric: MetricId, earlier: { d
     const value = sessionMinutes(earlier.data);
     return value === null || !hasEarlierRecord(data, earlier.data) ? { state: "none" } : { state: "value", value };
   }
-  if (!hasEarlierRecord(data, earlier.data)) return { state: "none" };
+  // Sessions alone also make a period real, and only the earlier answer has
+  // them. Until it is in, an empty summary is not yet an empty period.
+  if (!hasEarlierRecord(data, earlier.data)) return { state: earlier.data ? "none" : earlier.failed ? "failed" : "loading" };
   return { state: "value", value: data.previous[metricOf(metric).day as "outcomesCompleted" | "updates" | "eodSubmitted"] };
 }
 

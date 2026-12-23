@@ -71,6 +71,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
       {current ? <>
         <Bars bars={bars} selected={current.key} onSelect={setPicked} paged label={`${title}, ${before ? "previous and current period" : "current period"}`} minWidth={data.range !== "7d" ? 64 : metric === "time" ? 56 : 44} />
         <p className="sg-reading" aria-live="polite">{current.label}</p>
+        {now.weekend || before?.weekend ? <p className="sg-quiet">Dated on a weekend, so not in the bars: {[now.weekend ? `${now.weekend} in this period` : "", before?.weekend ? `${before.weekend} in the previous period` : ""].filter(Boolean).join(", ")}.</p> : null}
         <dl className="sg-averages">
           <div><dt><i className="sg-swatch is-earlier" />{before && earlier.data ? periodLabel(earlier.data.from, earlier.data.through) : `Previous ${rangeDays(data.range)} days`}</dt><dd>{before ? <><b>{average(before)}</b> per workday</> : earlier.failed ? "Couldn’t load" : earlier.data ? "Nothing on record" : "Loading…"}</dd></div>
           <div><dt><i className="sg-swatch is-now" />{periodLabel(data.from, data.through)}</dt><dd><b>{average(now)}</b> per workday</dd></div>
@@ -84,7 +85,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
         <strong>{rate === null ? "—" : `${rate}%`}</strong>
         <p>{totals.planned ? `${whole(totals.plannedCompleted)} of ${plural(totals.planned, "planned item")} finished` : "Nothing was planned in this period"}</p>
         <Meter value={rate} label="Planned items completed" />
-        <small>{!known ? "Nothing on record for the previous period" : previousPlan === null ? "Nothing was planned in the previous period" : `${previousPlan}% in the previous period`}. Work finished outside a plan isn’t counted here.</small>
+        <small>{!known ? earlier.data ? "Nothing on record for the previous period" : earlier.failed ? "The previous period couldn’t load" : "Checking the previous period" : previousPlan === null ? "Nothing was planned in the previous period" : `${previousPlan}% in the previous period`}. Work finished outside a plan isn’t counted here.</small>
       </section>
       <section className="sg-panel" aria-labelledby="sg-ratio-title">
         <h2 id="sg-ratio-title">Completion and reporting</h2>

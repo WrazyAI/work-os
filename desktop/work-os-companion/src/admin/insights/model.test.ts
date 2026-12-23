@@ -119,7 +119,11 @@ describe("the previous period", () => {
     const some = payload();
     expect(earlierValue(some, "checkins", { failed: false })).toEqual({ state: "value", value: 0 });
     const none = payload({ previous: { outcomesCompleted: 0, updates: 0, eodSubmitted: 0 } });
-    expect(earlierValue(none, "tasks", { failed: false })).toEqual({ state: "none" });
+    // Session time is only in the earlier answer, so empty waits for it.
+    expect(earlierValue(none, "tasks", { failed: false })).toEqual({ state: "loading" });
+    expect(earlierValue(none, "tasks", { failed: true })).toEqual({ state: "failed" });
+    expect(earlierValue(none, "tasks", { data: payload({ timeSeries: [] }), failed: false })).toEqual({ state: "none" });
+    expect(earlierValue(none, "tasks", { data: payload(), failed: false })).toEqual({ state: "value", value: 0 });
     expect(comparison("tasks", 7, { state: "none" }, "7d")).toBe("Nothing on record for the previous 7 days");
   });
 

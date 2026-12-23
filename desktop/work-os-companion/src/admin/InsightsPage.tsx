@@ -7,7 +7,7 @@ import { PersonPrint } from "./DispatchArt";
 import { Picker } from "./Picker";
 import { ADMIN_STALE_MS, adminKeys, fetchAdminInsights, normalizeAdminInsights } from "./data";
 import { clock, type OpenSection } from "./insights/records";
-import { earlierThrough, members, nothingRecorded, periodLabel, rangeDays } from "./insights/model";
+import { earlierThrough, hasEarlierRecord, members, nothingRecorded, periodLabel, rangeDays } from "./insights/model";
 import { Dish, Signal, Summary, type OpenRecord, type OpenSource } from "./insights/Signal";
 import { Matrix } from "./insights/Matrix";
 import { FollowUp } from "./insights/FollowUp";
@@ -85,7 +85,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     queryFn: () => fetchAdminInsights(data!.range, shownPerson, through),
     select: normalizeAdminInsights,
     staleTime: ADMIN_STALE_MS,
-    enabled: !!data && !waiting && (metric === "time" || section === "trends"),
+    enabled: !!data && !waiting && (metric === "time" || section === "trends" || !hasEarlierRecord(data)),
   });
   const earlier = { data: earlierQuery.data, failed: earlierQuery.isError && !earlierQuery.data };
 
@@ -93,6 +93,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
   const everyone = useMemo(() => data ? members(data) : [], [data]);
   const solo = shownPerson ? team[0] ?? null : null;
   const unknown = !!data && !!shownPerson && !team.length;
+  const sourceMember = view.source ? everyone.find((member) => member.id === view.source!.personId) ?? null : null;
 
   const root = useRef<HTMLDivElement | null>(null);
   const pendingFocus = useRef<string | null>(null);
@@ -113,6 +114,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     setView((current) => ({ ...current, source: { kind, personId: id, ...days, opener: from } }));
   }, [kept]);
   const closeSource = () => {
+    kept.resume = false;
     pendingFocus.current = view.source?.opener ?? null;
     change({ source: null });
   };
@@ -138,19 +140,23 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     });
   }, [view.record, view.source]);
 
-  const ready = !!data;
+  // A reopened source has to read its rows again before one can take focus.
+  // The record scrolls on its own, so its control has to be brought into view.
+  const recordOpen = !!view.record && !view.source;
+  const [settled, setSettled] = useState(false);
+  const ready = !!data && (!sourceMember || settled);
   useEffect(() => {
     if (!ready || !resumed || !kept.resume) return;
     kept.resume = false;
     // After every panel's own opening focus.
     queueMicrotask(() => {
       scroller(root.current)?.scrollTo(0, resumed.scroll);
-      if (!focusReturn(resumed.focus, true)) root.current?.querySelector<HTMLElement>('.sg-sources h2, .sg-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
+      if (!focusReturn(resumed.focus, !recordOpen)) root.current?.querySelector<HTMLElement>('.sg-sources h2, .sg-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
     });
-  }, [kept, ready, resumed]);
+  }, [kept, ready, recordOpen, resumed]);
 
   // Picking a metric or a bar redraws the chart, not the tables under it.
-  const matrix = useMemo(() => data ? <Matrix data={data} team={team} measure={view.measure} onMeasure={(measure) => change({ measure })} openRecord={openRecord} /> : null, [change, data, openRecord, team, view.measure]);
+  const matrix = useMemo(() => data ? <Matrix data={data} team={team} measure={view.measure} onMeasure={(measure) => change({ measure })} place={kept.grid} openRecord={openRecord} /> : null, [change, data, kept, openRecord, team, view.measure]);
   const followUp = useMemo(() => data ? <FollowUp key={shownPerson} data={data} team={team} personId={shownPerson} openSource={openSource} onOpenSection={leave} /> : null, [data, leave, openSource, shownPerson, team]);
 
   const people = [
@@ -158,7 +164,6 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     ...everyone.map((member) => ({ value: member.id, label: member.name, hint: member.role, lead: <PersonPrint personId={member.id} name={member.name} /> })),
     ...(personId && data && !everyone.some((member) => member.id === personId) ? [{ value: personId, label: "Unavailable person" }] : []),
   ];
-  const sourceMember = view.source ? everyone.find((member) => member.id === view.source!.personId) ?? null : null;
   const recordMember = view.record ? everyone.find((member) => member.id === view.record!.personId) ?? null : null;
 
   return <div className="dk sg" ref={root} onClickCapture={note}>
@@ -196,11 +201,11 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
             </> : section === "trends"
               ? <Trends data={data} team={team} solo={solo} metric={metric} onMetric={(next) => change({ metric: next })} earlier={earlier} onRetryEarlier={() => void earlierQuery.refetch()} openSource={openSource} onOpenSection={leave} />
               : section === "people"
-                ? <People data={data} team={team} sort={view.sort} onSort={(sort) => change({ sort })} openRecord={openRecord} />
-                : <Apps key={shownPerson} data={data} team={team} by={view.appsBy} onBy={(appsBy) => change({ appsBy })} unfolded={view.appsOpen} onUnfold={(appsOpen) => change({ appsOpen })} openSource={openSource} />}
+                ? <People data={data} team={team} sort={view.sort} onSort={(sort) => change({ sort })} query={view.find} onQuery={(find) => change({ find, peopleShown: FIRST_VIEW.peopleShown })} limit={view.peopleShown} onLimit={(peopleShown) => change({ peopleShown })} openRecord={openRecord} />
+                : <Apps key={shownPerson} data={data} team={team} by={view.appsBy} onBy={(appsBy) => change({ appsBy })} unfolded={view.appsOpen} onUnfold={(appsOpen) => change({ appsOpen })} limit={view.appsShown} onLimit={(appsShown) => change({ appsShown })} openSource={openSource} />}
           </div>}
     </div>
-    {data && view.source && sourceMember ? <Sources data={data} member={sourceMember} scope={view.source} onScope={(source) => change({ source })} onBack={closeSource} onOpenSection={leave} /> : null}
+    {data && view.source && sourceMember ? <Sources data={data} member={sourceMember} scope={view.source} onScope={(source) => { kept.resume = false; change({ source }); }} onBack={closeSource} onSettled={() => setSettled(true)} onOpenSection={leave} /> : null}
     {data && view.record && recordMember && !sourceMember ? <RecordPanel key={recordMember.id} data={data} member={recordMember} scope={view.record} onScope={(record) => change({ record })} onClose={closeRecord} openSource={openSource} onOpenSection={leave} /> : null}
   </div>;
 }

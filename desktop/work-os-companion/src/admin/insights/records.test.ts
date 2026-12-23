@@ -4,7 +4,7 @@ vi.mock("../../api", async (original) => ({ ...await original<typeof import("../
 
 import { apiRequest } from "../../api";
 import type { EvidenceRow } from "../types";
-import { appUse, isPastDue, ownerTarget, readEvidence, recordWindows } from "./records";
+import { appUse, isPastDue, ownerTarget, readEvidence, recordWindows, sessionRows } from "./records";
 
 const entry = (id: string, date: string, metrics: unknown = {}, source = "worktivity") => ({ id, evidence_date: date, source, metrics, title: id, person_id: "p" }) as unknown as EvidenceRow;
 
@@ -63,4 +63,14 @@ it("opens each owner on the same person and days", () => {
 it("counts a task as overdue only past a recorded due date", () => {
   const due = (due_date: string | null) => isPastDue({ due_date } as Parameters<typeof isPastDue>[0], "2026-12-23");
   expect([due("2026-12-22"), due("2026-12-23"), due(null)]).toEqual([true, false, false]);
+});
+
+it("lists the sessions a workday total adds up, rounded as it is", () => {
+  const session = (id: string, day: string, seconds: number, paused: number, observed?: number) => ({
+    id, shift_date: day, clocked_in_at: `${day}T09:00:00.000Z`, clocked_out_at: new Date(Date.parse(`${day}T09:00:00.000Z`) + seconds * 1000).toISOString(), paused_seconds: paused, ...(observed === undefined ? {} : { observed_seconds: observed }),
+  });
+  const rows = sessionRows({ id: "p", days: [] }, { from: "2026-12-17", to: "2026-12-23" }, [
+    session("net", "2026-12-21", 89, 30), session("server", "2026-12-22", 7200, 0, 3600), session("saturday", "2026-12-19", 3600, 0),
+  ]);
+  expect(rows.map((row) => [row.id, row.value])).toEqual([["server", "1h"], ["net", "1m"]]);
 });

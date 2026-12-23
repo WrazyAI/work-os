@@ -9,6 +9,7 @@ import {
 } from "./model";
 import { Face, stepIndex, useWidth } from "./parts";
 import type { OpenRecord } from "./Signal";
+import type { GridPlace } from "./view";
 
 /** Rows drawn before a long team asks to see everyone. */
 const FIRST_ROWS = 25;
@@ -116,18 +117,20 @@ const Row = memo(function Row({ member, row, cells, buckets, start, end, measure
 });
 
 /** Team activity: people down, days or weeks across. */
-export function Matrix({ data, team, measure, onMeasure, openRecord }: {
+export function Matrix({ data, team, measure, onMeasure, place, openRecord }: {
   data: AdminInsights;
   team: readonly Member[];
   measure: MeasureId;
   onMeasure: (measure: MeasureId) => void;
+  /** Written as the reader moves, and read once when the grid returns. */
+  place: GridPlace;
   openRecord: OpenRecord;
 }) {
   const [root, width] = useWidth<HTMLDivElement>();
-  const [everyone, setEveryone] = useState(false);
-  /** Columns hidden after the last one shown. Zero is the latest page. */
-  const [back, setBack] = useState(0);
-  const [cursor, setCursor] = useState<[number, number]>([0, Number.MAX_SAFE_INTEGER]);
+  const [everyone, setEveryone] = useState(place.everyone);
+  const [back, setBack] = useState(place.back);
+  const [cursor, setCursor] = useState(place.cursor);
+  useEffect(() => { Object.assign(place, { everyone, back, cursor }); }, [place, everyone, back, cursor]);
   const focusNext = useRef(false);
   const tipRef = useRef<ShowTip>(() => undefined);
   const registerTip = useCallback((show: ShowTip) => { tipRef.current = show; }, []);

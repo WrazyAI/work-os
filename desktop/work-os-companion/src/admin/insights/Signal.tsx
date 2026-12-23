@@ -65,7 +65,9 @@ export function Signal({ data, team, solo, metric, interval, onMetric, onInterva
   const at = position < 0 ? chart.intervals.length - 1 : position;
   const current = chart.intervals[at];
   const root = useRef<HTMLDivElement | null>(null);
-  const [pinned, setPinned] = useState<string | null>(null);
+  const [pin, setPinned] = useState<string | null>(null);
+  // A pin only holds while its person is one of several in the chart.
+  const pinned = !solo && team.some((member) => member.id === pin) ? pin : null;
 
   /* Pointing at a name dims every other segment. It touches the segments
    * directly, so tracing a finger down a long team never renders the page. */
@@ -78,7 +80,8 @@ export function Signal({ data, team, solo, metric, interval, onMetric, onInterva
   useLayoutEffect(() => highlight(pinned));
 
   const text = chart.total === null ? "—" : formatMetric(metric, chart.total);
-  const compare = chart.total === null ? "Not available for this period" : comparison(metric, chart.total, earlierValue(data, metric, earlier), data.range);
+  const past = earlierValue(data, metric, earlier);
+  const compare = chart.total === null ? "Not available for this period" : comparison(metric, chart.total, past, data.range);
   const long = text.length > 4;
   return <div className="sg-spread" ref={root}>
     <section className="sg-signal" aria-label={metricOf(metric).title}>
@@ -87,7 +90,7 @@ export function Signal({ data, team, solo, metric, interval, onMetric, onInterva
         <div aria-live="polite">
           <strong key={metric}>{text}</strong>
           <h2>{metricOf(metric).title}</h2>
-          <p>{compare}{metric === "time" && earlier.failed ? <button type="button" className="sg-link" onClick={onRetryEarlier}>Try again</button> : null}</p>
+          <p>{compare}{past.state === "failed" ? <button type="button" className="sg-link" onClick={onRetryEarlier}>Try again</button> : null}</p>
           {chart.weekend ? <p className="sg-aside">{chart.weekend} dated on a weekend, not in the bars</p> : null}
         </div>
         <Dish />

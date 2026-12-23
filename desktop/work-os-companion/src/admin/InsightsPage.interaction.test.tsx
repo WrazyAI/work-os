@@ -200,3 +200,40 @@ it("returns to app records inside a folded part of the employee record", async (
   await press(one(".sg-back"));
   expect(returnKey()).toBe("record:apps");
 });
+
+it("lets go of a pinned person who leaves the chart", async () => {
+  await show();
+  await press(all(".sg-pin").find((node) => node.getAttribute("aria-label")!.includes(records.people.find((person) => person.id === "p-2")!.name))!);
+  expect(all('.sg-part[data-dim="true"]').length).toBeGreaterThan(0);
+  await act(async () => { root.render(<QueryClientProvider client={client}><InsightsPage key="solo" initialPersonId="p-1" /></QueryClientProvider>); });
+  await settle();
+  expect(all('.sg-part[data-dim="true"]')).toHaveLength(0);
+});
+
+it("comes back to a later page of records after the list was let go", async () => {
+  batches = (params) => {
+    const start = Number(params.get("cursor") ?? 0);
+    const items = Array.from({ length: 27 }, (_, index) => ({ id: `t-${start + index}`, personId: "p-2", source: "task", localDate: today, occurredAt: new Date(Date.UTC(2026, 11, 23, 12) - (start + index) * 60_000).toISOString(), text: `Completed: task ${start + index}`, recordUrl: `/work-os/admin/tasks?task=t-${start + index}` }));
+    return { items, nextCursor: start < 54 ? String(start + 27) : null, total: 81 };
+  };
+  const memory = newMemory();
+  const opened = vi.fn();
+  await show({ memory, onOpenSection: opened });
+  await press(one('[data-return="signal:p-2"]'));
+  await press(button("Full range"));
+  await press(one('[data-return="record:tasks"]'));
+  for (let turn = 0; turn < 3; turn += 1) await press(button("Older records"));
+  const place = all(".sg-rows li b").map((node) => node.textContent);
+  const row = all('.sg-rows [data-return^="source:"]')[2]!;
+  const key = row.dataset.return;
+  await press(row);
+  expect(opened).toHaveBeenCalled();
+  await act(async () => { root.render(null); });
+  client.removeQueries({ queryKey: ["work-os", "admin", "insight-records"] });
+  client.removeQueries({ predicate: (query) => JSON.stringify(query.queryKey).includes("tasks") });
+  memory.resume = true;
+  await show({ memory, onOpenSection: opened });
+  await settle();
+  expect(all(".sg-rows li b").map((node) => node.textContent)).toEqual(place);
+  expect(returnKey()).toBe(key);
+});
