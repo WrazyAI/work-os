@@ -16,6 +16,9 @@ type Result =
  * reading it would only stall the browser. */
 const LARGEST_INSTALLER = 300_000_000;
 
+/** A stalled connection ends the check, so the visitor can try again. */
+const CHECKSUMS_WAIT_MS = 20_000;
+
 function hex(buffer: ArrayBuffer): string {
   return Array.from(new Uint8Array(buffer), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
@@ -28,11 +31,15 @@ export function ChannelChecksumsLink({ platform, defaultHref }: { platform: Down
 /** The command for the exact file this channel downloads. */
 export function ChannelFileVerification({ platform }: { platform: DownloadGuidePlatform }) {
   const channel = useGuideChannel();
-  const [copied, setCopied] = useState("");
   const guide = downloadGuide(platform, channel);
-  if (!guide) return null;
+  // "Copied" belongs to one command, so changing channel starts over.
+  return guide ? <CopyCommand key={guide.checksumCommand} command={guide.checksumCommand} /> : null;
+}
 
-  async function copy(command: string) {
+function CopyCommand({ command }: { command: string }) {
+  const [copied, setCopied] = useState("");
+
+  async function copy() {
     try {
       await navigator.clipboard.writeText(command);
       setCopied("Copied");
@@ -43,8 +50,8 @@ export function ChannelFileVerification({ platform }: { platform: DownloadGuideP
 
   return (
     <div className={styles.command}>
-      <code>{guide.checksumCommand}</code>
-      <button type="button" onClick={() => copy(guide.checksumCommand)}>Copy command</button>
+      <code>{command}</code>
+      <button type="button" onClick={copy}>Copy command</button>
       <span role="status">{copied}</span>
     </div>
   );
@@ -82,7 +89,7 @@ function ChannelFileCheck({ platform, channel }: { platform: DownloadGuidePlatfo
     settle({ kind: "checking", name: file.name });
     try {
       const [sums, bytes] = await Promise.all([
-        fetch(checksumsHref(platform, channel), { cache: "no-store" }).then((response) => {
+        fetch(checksumsHref(platform, channel), { cache: "no-store", signal: AbortSignal.timeout(CHECKSUMS_WAIT_MS) }).then((response) => {
           if (!response.ok) throw new Error("checksums unavailable");
           return response.text();
         }),

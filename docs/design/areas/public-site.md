@@ -99,7 +99,8 @@ day a lesson belongs to. Shared type and spacing live in
   one download action on the stub. Version, date and size come from the same
   approved release listing as the download route (`work-os-release-catalog.ts`,
   refreshed every five minutes). They only decorate: if the listing is
-  unreachable the page renders without them and the download still works.
+  unreachable the page still renders with its download button, but the download
+  itself needs that listing unless the installer is already cached.
   Phones offer to send the link to a computer. **Developer builds (Nightly)**
   sits in the night section after a full comparison table, never beside the
   main ticket. When no Mac Nightly exists the page says that button gives the

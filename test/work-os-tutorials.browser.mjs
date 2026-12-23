@@ -95,6 +95,10 @@ try {
   await page.getByText("That’s the lesson. Up next: Add and complete work.").waitFor({ state: "attached" });
   assert.equal(new URL(page.url()).pathname, "/tutorials/plan-your-day", "the next lesson never opens itself");
   await page.screenshot({ path: `${evidence}/lesson-ended.png` });
+  const upNext = page.getByRole("link", { name: /^Up next/ });
+  assert.equal(await upNext.getAttribute("data-ready"), "true");
+  await page.locator("video").evaluate((video) => { video.pause(); video.currentTime = 5; });
+  await page.waitForFunction(() => !document.querySelector("video").seeking && document.querySelector("a[href='/tutorials/tasks'][data-ready]") === null);
   await page.getByRole("link", { name: /^Up next/ }).click();
   await page.waitForURL("**/tutorials/tasks");
   await page.getByRole("heading", { level: 1, name: "Add and complete work" }).waitFor();
