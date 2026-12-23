@@ -67,6 +67,21 @@ describe("EOD report archive read", () => {
   });
 });
 
+it("clears the failure count when a failed read is tried again by hand", async () => {
+  const client = new QueryClient();
+  const counts: number[] = [];
+  const queryKey = workOsKeys.reportDay("2026-12-22");
+  const read = () => client.fetchQuery({
+    queryKey,
+    retry: 1,
+    retryDelay: 0,
+    queryFn: async () => { counts.push(client.getQueryState(queryKey)!.fetchFailureCount); throw new Error("no answer"); },
+  }).catch(() => undefined);
+  await read();
+  await read();
+  expect(counts, "only the automatic second try may say it is trying again").toEqual([0, 1, 0, 1]);
+});
+
 describe("task finder query", () => {
   it("does not insert an unfiltered optimistic task into a filtered finder", () => {
     const client = new QueryClient();

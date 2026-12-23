@@ -386,8 +386,8 @@ export function useOutstandingEodsQuery(options: { enabled: boolean }) {
 /** One archive page. A caller's signal replaces the API client's own deadline,
  * so the read carries one: an unanswered request must fail and be retried, not
  * leave the archive loading for minutes. */
-export function fetchEodReports(offset: number, signal: AbortSignal): Promise<EodReportsData> {
-  return apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${offset}`, {
+export function fetchEodReports(pageParam: number, signal: AbortSignal): Promise<EodReportsData> {
+  return apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${pageParam}`, {
     signal: AbortSignal.any([signal, AbortSignal.timeout(EOD_REPORTS_TIMEOUT_MS)]),
   });
 }

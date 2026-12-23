@@ -1113,6 +1113,13 @@
       "summary": "Switching to administration shows a Paper Trail opening screen with its own cards instead of a dark green one, and it leaves as soon as administration is ready.",
       "verification": "Ledger 156b6e1b-bf1d-47d7-809d-4ce8e7c91b4b. Companion typecheck, build and full Vitest passed (2,739 of 2,739); root Work OS suite passed (1,960 passed, 16 opt-in skipped). In Chromium with a mocked account, the real switch showed no green screen: a slow load showed the new screen in light and dark, and a loaded one went straight across with no empty frame. Layout checked from 360 to 1920px. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "eod-honest-loading",
+      "type": "fix",
+      "summary": "Opening an EOD shows what is being read, frames analyzed so far, time waited, and second tries, and the EOD list stops and offers Try again instead of loading for minutes.",
+      "verification": "Ledger 8484a125-1a99-47fa-bfdf-ea64a30a3dc1. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,755 of 2,755). Root Work OS suite in three shards: one source-text assertion on the archive request failed, was fixed by restoring the parameter name, and its file was rerun green; everything else passed with 16 opt-in skipped. Chromium preview checks of the loading, retry, archive and failed states, sampled across light, dark, 1280 and 390px. CodeRabbit reviewed. Not run against live EOD data or in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
