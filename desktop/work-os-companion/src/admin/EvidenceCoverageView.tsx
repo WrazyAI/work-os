@@ -1,4 +1,5 @@
 import { List, Mail } from "lucide-react";
+import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
 import { AdminButton, AdminRowsSkeleton, Notice } from "./ui";
 import EvidenceLedger from "./EvidenceLedger";
 import { buildCoverageRows, coverageCell, coverageLevel, evidenceKindOf, evidenceShortDate } from "./evidenceModel";
@@ -6,10 +7,6 @@ import type { EvidenceRow, EvidenceSummary } from "./types";
 
 function dayLabel(date: string) {
   return new Date(`${date}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", day: "numeric", timeZone: "UTC" });
-}
-
-function initials(name: string) {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase()).join("") || "—";
 }
 
 export default function EvidenceCoverageView({
@@ -85,7 +82,7 @@ export default function EvidenceCoverageView({
             {rows.map((row) => (
               <div key={row.key} className="evidence-atlas-row" style={columnStyle}>
                 <div className="evidence-atlas-who">
-                  <span className={`avatar ${row.personId ? "" : "is-unknown"}`}>{row.personId ? initials(row.name) : "—"}</span>
+                  {row.personId ? <PersonMark className="avatar" name={row.name} personId={row.personId} /> : <span className="avatar is-unknown">—</span>}
                   <span><b>{row.name}</b><small>{row.note}</small></span>
                 </div>
                 {dates.map((date) => {

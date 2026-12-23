@@ -96,6 +96,19 @@ export function Avatar({ name, size = 30, personId, membershipId }: {
   );
 }
 
+/** The people on a task: a small mark and the full name for each. */
+export function AssigneeNames({ people, empty = "Unassigned" }: {
+  people?: ReadonlyArray<{ displayName?: string | null; personId?: string | null }> | null; empty?: string;
+}) {
+  const named = Array.isArray(people) ? people.filter((person) => person?.displayName) : [];
+  if (!named.length) return <>{empty}</>;
+  return <span className="admin-assignees">{named.map((person, index) => (
+    <span className="admin-name-mark" key={person.personId ?? `${person.displayName}-${index}`}>
+      <Avatar name={person.displayName!} personId={person.personId} size={20} /><span>{person.displayName}</span>
+    </span>
+  ))}</span>;
+}
+
 export function Notice({ tone = "info", children, action }: { tone?: "info" | "ok" | "warn" | "err"; children: ReactNode; action?: ReactNode }) {
   return <div className={`admin-notice ${tone}`} role="status">{children}{action ? <span className="admin-notice-action">{action}</span> : null}</div>;
 }
@@ -212,9 +225,11 @@ export function KeyValue({ label, value, mono = false }: { label: string; value:
  * backdrop press, and returns focus to the opener. Drawers layer in the order
  * they open: only the topmost answers Escape, so a detail drawer opened over
  * another surface closes alone. */
-export function Drawer({ open, onClose, title, subtitle, actions, children, footer, width = 560, backdropClassName }: {
+export function Drawer({ open, onClose, lead, title, subtitle, actions, children, footer, width = 560, backdropClassName }: {
   open: boolean;
   onClose: () => void;
+  /** The person's avatar, when the drawer is one person's record. */
+  lead?: ReactNode;
   title: string;
   subtitle?: string;
   /** A compact record action that belongs beside the close control, such as
@@ -272,9 +287,12 @@ export function Drawer({ open, onClose, title, subtitle, actions, children, foot
     >
       <aside className="admin-drawer" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
         <header className="admin-drawer-head">
-          <div className="min-w-0">
-            <h2>{title}</h2>
-            {subtitle ? <p>{subtitle}</p> : null}
+          <div className={lead ? "admin-drawer-identity" : "min-w-0"}>
+            {lead}
+            <div className="min-w-0">
+              <h2>{title}</h2>
+              {subtitle ? <p>{subtitle}</p> : null}
+            </div>
           </div>
           <div className="admin-drawer-head-actions">
             {actions}

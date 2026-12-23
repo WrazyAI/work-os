@@ -58,7 +58,7 @@ export function LedgerReport({ row, back, choices, change, usage, setUsage }: Pr
       <small>Sample audit · No changes are saved</small></div>
     <div className="pl-sheet">
       <header className="pl-cover">
-        <Avatar name={row.name} size={44}/>
+        <Avatar name={row.name} personId={row.personId} size={44}/>
         <div><h2>{row.name}</h2><p>{periodText(row)} <span>·</span> <span className="pl-payday">Pay date {date(row.payDate)}</span></p></div>
         <ReviewState status={row.status}/>
         <small>{row.status === "Analyzing" ? "Building v" + (row.revision + 1) : row.revision ? "Revision " + row.revision : "No revision"}</small>

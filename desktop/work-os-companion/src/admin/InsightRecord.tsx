@@ -2,6 +2,7 @@ import { useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "reac
 import { ChevronDown, X } from "lucide-react";
 import { formatWorkOsFullDate as date } from "../dateFormat";
 import { formatMinutes as time } from "./data";
+import { Avatar } from "./ui";
 import { period, type Bucket } from "./InsightMatrix";
 import { ratio, sum, type SampleDay, type SamplePerson } from "./insightSamples";
 import { sources, dailyMetrics, formatMetric, type Metric, type SourceScope } from "./insightSources";
@@ -76,7 +77,7 @@ export function InsightRecord({ suspended, inspect, person, bucket, from, today,
   return <dialog className="insight-record" data-pointer={pointer && !origin.current} ref={dialog} aria-labelledby="insight-title"
     onCancel={e => { e.preventDefault(); close(); }} onClick={e => { if (e.target === e.currentTarget) close(); }}>
     <article>
-      <header><div><h2 id="insight-title">{person.name}</h2><small>{person.role} · Sample record</small></div>
+      <header><div className="admin-drawer-identity"><Avatar name={person.name} personId={person.id} size={40} /><div><h2 id="insight-title">{person.name}</h2><small>{person.role} · Sample record</small></div></div>
         <button aria-label="Close record" onClick={close}><X size={18} aria-hidden/></button>
       </header>
       {bucket && <div className="insight-switch" role="group" aria-label="Record scope">

@@ -13,6 +13,11 @@ const SAMPLES: Record<string, Partial<PortraitConfig>> = import.meta.env?.DEV ? 
   "p-6": { hair: "Sweep", skin: "caramel", beard: "Full", shirt: "cream", paper: "mint" },
   "p-admin": { hair: "Coils", skin: "mahogany", smile: "Grin", shirt: "pine", paper: "butter" },
   "debug-person-1": { hair: "Coils", skin: "mahogany", smile: "Grin", shirt: "pine", paper: "butter" },
+  // The payroll study has its own made-up roster.
+  "fixture-payroll-person": { hair: "Coils", skin: "chestnut", earrings: "Hoops", paper: "lilac" },
+  "sample-1": { hair: "Coils", skin: "chestnut", earrings: "Hoops", paper: "lilac" },
+  "sample-2": { hair: "Crop", skin: "honey", beard: "Moustache", paper: "sky" },
+  "sample-4": { hair: "Sweep", skin: "sand", glasses: "Round", shirt: "charcoal", paper: "apricot" },
 } : {};
 const VIEWERS = new Set(["p-admin", "debug-person-1"]);
 

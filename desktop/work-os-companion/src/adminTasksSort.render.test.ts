@@ -127,7 +127,7 @@ describe("administration task table sorting affordances", () => {
       [{ id: "t-1", title: "Fix it", assignee_person_ids: ["p-1"], assignees: [] }],
       [{ id: "p-1", display_name: "Amara Okafor" }],
     );
-    expect(resolved.assignees).toEqual([{ displayName: "Amara Okafor" }]);
+    expect(resolved.assignees).toEqual([{ personId: "p-1", displayName: "Amara Okafor" }]);
     // An identity embed always wins over the raw ids.
     const [kept] = attachAdminAssigneeNames(
       [{ id: "t-2", assignees: [{ displayName: "Daniel Osei" }] }],

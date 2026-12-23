@@ -37,7 +37,7 @@ import { displayTaskState, hasTaskMenu, taskStatusLabel, taskStatusOptions } fro
 import { EllipsisMenu, TaskActionMenuItems, toggleAssigneeIds } from "../taskSurfaces";
 import { isCalendarDate, type TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
-import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, CheckField, Drawer, Notice, Pill, Segmented, SelectField, TextField } from "./ui";
+import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AssigneeNames, CheckField, Drawer, Notice, Pill, Segmented, SelectField, TextField } from "./ui";
 import { TaskDetailSkeleton, TaskListSkeleton } from "../LoadingUi";
 import RecapLedger from "./RecapLedger";
 import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
@@ -723,7 +723,7 @@ export default function TasksPage({ initialTaskId, initialPersonId, initialFilte
                         </span>
                       </td>
                       <td data-label="Assignees" className="admin-quiet">
-                        {Array.isArray(task.assignees) && task.assignees.length ? task.assignees.map((assignee: Record<string, any>) => assignee.displayName).join(", ") : "Unassigned"}
+                        <AssigneeNames people={task.assignees} />
                       </td>
                       <td data-label="Created" className="admin-numeric">{formatWorkOsFullDate(created)}</td>
                       <td data-label="Due" className={overdue ? "admin-numeric warn" : "admin-numeric"}>{formatWorkOsFullDate(due)}</td>

@@ -21,6 +21,7 @@ import { isAnnotationCommentValid, sanitizeComment } from "./planningAnnotations
 import { EodScreenshotPanel, type PreviewResolver } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_LINK_LABEL, EOD_SHIFT_OPEN_REBUILD_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery, EodScreenshotHour } from "./types";
+import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
 import { displayTaskState, taskActionItems, taskCheckboxA11y, taskStatusLabel, taskStatusOptions } from "./taskActions";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 
@@ -318,9 +319,8 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
               {!matches.length && <p role="status" className="assignee-empty">No matching people.</p>}
               {matches.map((person) => {
                 const selected = assignees.includes(person.id);
-                const initials = person.displayName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
                 return <label className={`assignee-option${selected ? " selected" : ""}`} key={person.id}>
-                  <span className="assignee-avatar" aria-hidden="true">{initials}</span>
+                  <PersonMark className="assignee-avatar" personId={person.id} name={person.displayName} />
                   <span className="assignee-copy"><strong>{person.displayName}</strong>{person.email ? <small>{person.email}</small> : null}</span>
                   <input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} />
                 </label>;
@@ -900,9 +900,8 @@ export function TaskCarryOverFlyout({ groups, busy, onClose, onSurfaceTask, onTa
 export function AssigneeTags({ task }: { task: AnyTask }) {
   const assignees = Array.isArray(task.assignees) ? task.assignees.filter((item) => item && typeof item.displayName === "string") : [];
   if (!assignees.length) return null;
-  const initials = (value: string) => value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
   return <div className="task-assignee-tags" aria-label={`Assigned to ${assignees.map((person) => person.displayName).join(", ")}`}>
-    {assignees.slice(0, 3).map((person) => <span key={person.personId || person.displayName} title={person.email || person.displayName}><i>{initials(person.displayName)}</i>{person.displayName}</span>)}
+    {assignees.slice(0, 3).map((person) => <span key={person.personId || person.displayName} title={person.email || person.displayName}><PersonMark as="i" personId={person.personId} name={person.displayName} />{person.displayName}</span>)}
     {assignees.length > 3 && <span title={assignees.slice(3).map((person) => person.displayName).join(", ")}>+{assignees.length - 3}</span>}
   </div>;
 }

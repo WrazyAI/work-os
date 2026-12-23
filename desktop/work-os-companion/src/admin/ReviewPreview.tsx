@@ -153,7 +153,7 @@ export function ReviewPreview({ samples, scenario, initialView, initialId, initi
                 list.current?.querySelectorAll<HTMLButtonElement>(".er-row")[next].focus();
                 setSelected(rows[next].id);
               }}>
-              <Avatar name={name} size={36}/>
+              <Avatar name={name} personId={row.person_id} size={36}/>
               <span className="er-row-text">
                 <span className="er-row-top"><b>{name}</b><small>{formatWorkOsFullDate(row.report_date)}</small></span>
                 <span className="er-row-title">{row.title?.replace(/^EOD · /, "") || "End-of-day report"}</span>

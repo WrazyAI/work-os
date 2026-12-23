@@ -7,7 +7,7 @@ import { EodStructuredReadingView } from "../EodStructuredReadingView";
 import { adminPreviewConcerns } from "./adminFixtures";
 import { parseEodMarkdown } from "./eod";
 import { adminKeys, normalizeEvidence, normalizeIntervals, statusLabel, todayIso } from "./data";
-import { AdminButton, Drawer } from "./ui";
+import { AdminButton, Avatar, Drawer } from "./ui";
 import type { PeopleResponse, WorkOsReportRow as Report } from "./types";
 
 const tabs = ["Report", "Evidence", "Recaps", "History"] as const;
@@ -63,6 +63,7 @@ export function ReportReader({ report, personName = personNameOf(report), scenar
   return <>
     <div className="er-document">
       <header className="er-heading">
+        <Avatar name={personName} personId={id} size={40} />
         <div>
           <h2>{personName}</h2>
           <p><span>{formatWorkOsFullDate(date)}</span><span aria-hidden>·</span><span>{reportStatusText(report.status)}</span></p>

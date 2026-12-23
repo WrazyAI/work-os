@@ -50,7 +50,7 @@
 .pa-coverage h2 span {font-size:23px;letter-spacing:-.04em;font-weight:540}
 .pa-faces {padding-left:7px}
 .pa-faces button {padding:0;margin-left:-8px;border:3px solid var(--ab);border-radius:50%}
-.pa-portrait {display:block;border-radius:50%;width:48px;overflow:hidden;flex:none}
+.pa-portrait {display:grid;place-items:center;border-radius:50%;width:48px;aspect-ratio:1;overflow:hidden;flex:none;background:var(--as);color:var(--ak);font-weight:650}
 .pa-face {display:block;width:100%;aspect-ratio:1}
 .pa-faces .pa-portrait {width:clamp(46px,4.7vw,70px)}
 .pa-key {display:flex;justify-content:space-between;gap:6px;border-top:1px solid #fff6;padding-top:14px;margin-top:6px}

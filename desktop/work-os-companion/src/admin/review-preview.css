@@ -480,6 +480,7 @@
 }
 
 .er-heading > div {
+  flex: 1;
   min-width: 0;
 }
 

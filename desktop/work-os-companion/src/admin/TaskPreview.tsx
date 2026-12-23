@@ -6,7 +6,7 @@ import { displayTaskState, hasTaskMenu, taskStatusLabel } from "../taskActions";
 import { TaskListSkeleton } from "../LoadingUi";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { OverflowPanText } from "../OverflowPan";
-import { AdminButton, Empty } from "./ui";
+import { AdminButton, AssigneeNames, Empty } from "./ui";
 import { adminKeys, normalizePeople, normalizeProjects, todayIso, type AdminTaskRow } from "./data";
 import { previewTaskKey } from "./adminFixtures";
 import { AdminTaskMenuItems, adminTaskStatusRecord, nextTaskSort, TASK_SORT_COLUMNS, TaskTableHead, taskCreatedDate, type TaskSortState } from "./TasksPage";
@@ -108,7 +108,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
               {task.description && <small><OverflowPanText pan={false}>{task.description}</OverflowPanText></small>}
               <small>{[task.project?.name ?? "No project", task.priority && task.priority + " priority", ...task.labels ?? []].filter(Boolean).join(" · ")}</small>
             </td>
-            <td className="tq-who">{task.assignees?.map(a => a.displayName).join(", ") || "Unassigned"}</td>
+            <td className="tq-who"><AssigneeNames people={task.assignees} /></td>
             <td className="tq-created"><span>Created </span>{formatWorkOsFullDate(created)}</td>
             <td className="tq-due">{task.due_date ? <><span>Due </span>{formatWorkOsFullDate(task.due_date)}</> : created ? "No due date" : "—"}</td>
             <td className="tq-state"><div><span data-state={status}>{status ? taskStatusLabel(status) : "Unknown"}</span>

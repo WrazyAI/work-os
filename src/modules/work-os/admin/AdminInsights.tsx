@@ -283,7 +283,7 @@ export default function AdminInsightsPage() {
                     >
                       <td className="px-4 py-2.5">
                         <span className="flex items-center gap-2.5">
-                          <Avatar name={row.displayName} size={26} />
+                          <Avatar name={row.displayName} personId={row.personId} size={26} />
                           <span className="min-w-0">
                             <span className="block truncate font-semibold text-[var(--text-primary)]">{row.displayName}</span>
                             <span className="block truncate text-[10.5px] text-[var(--text-tertiary)]">{row.roleProfile ?? "No role profile"}</span>

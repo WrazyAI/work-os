@@ -254,6 +254,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   removeAvatarRef.current = removeAvatar;
   const avatarSource = useProfileAvatar(removeAvatar ? null : data.profile.avatarUrl);
   const previewSource = avatarPreview ?? avatarSource;
+  const portrait = usePortrait({ self: true });
   const timezones = useMemo(() => supportedTimezones(), []);
   const selectedArchetype = data.catalog.archetypes.find((entry) => entry.id === form.archetypeId) ?? null;
   const dirty = profileFormIsDirty(form, baseline, avatar !== null, removeAvatar);
@@ -466,6 +467,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
               <Camera size={14} /> Change photo
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || saving} onChange={selectAvatar} />
             </label>
+            {portrait && <small className="profile-portrait-note">Work OS shows the portrait your administrator made. Your photo is kept and returns if it is removed.</small>}
             {(avatar || data.profile.avatarUrl) && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove</button>}
           </div>
         </div>

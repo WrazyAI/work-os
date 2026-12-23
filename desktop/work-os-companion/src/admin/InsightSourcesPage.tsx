@@ -42,7 +42,7 @@ export function InsightSourcesPage({ scope, back }: { scope: SourceScope; back: 
     <button className="insight-back" onClick={back}><ArrowLeft size={15} aria-hidden/>Back to Insights</button>
     <div className="insight-sheet">
       <header>
-        <Avatar size={36} name={person.name}/>
+        <Avatar size={36} name={person.name} personId={person.id}/>
         <div><h2 ref={title} tabIndex={-1}>{person.name}</h2><small>{period(from, to)} · Sample records</small></div>
       </header>
       {tabs && <div className="insight-nav"><div role="group" aria-label="Record type">

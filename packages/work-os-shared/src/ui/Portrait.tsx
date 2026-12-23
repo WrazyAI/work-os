@@ -168,3 +168,20 @@ export function resolvePortrait(directory: PortraitDirectory | null, identity: P
 export function usePortrait(identity: PortraitIdentity): PortraitConfig | null {
   return resolvePortrait(useContext(Directory), identity);
 }
+
+export function personInitials(name: string): string {
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]!.toUpperCase()).join("") || "?";
+}
+
+/** The mark beside a person's written name: their portrait, or their initials
+ * in the host's own style. Decorative, because the name is always next to it. */
+export function PersonMark({ name, personId, membershipId, self, className, as: Tag = "span" }: PortraitIdentity & {
+  name: string; className?: string; as?: "span" | "i";
+}) {
+  const portrait = usePortrait({ personId, membershipId, self });
+  return (
+    <Tag className={[className, portrait ? "has-portrait" : ""].filter(Boolean).join(" ") || undefined} aria-hidden="true">
+      {portrait ? <PortraitBadge value={portrait} /> : personInitials(name)}
+    </Tag>
+  );
+}

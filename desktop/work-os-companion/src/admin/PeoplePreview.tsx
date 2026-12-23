@@ -71,7 +71,7 @@ function Directory({ roster, statusById, open, state, retry }: {
           const report = status?.eodToday;
           return <li key={person.id}>
             <button className="pd-row" onClick={event => open(person.id, event.detail > 0)}>
-              <span className="pd-name"><Avatar name={person.display_name} size={36} />
+              <span className="pd-name"><Avatar name={person.display_name} personId={person.id} size={36} />
                 <span><b>{person.display_name}</b><small>{roleName(person)}{person.active === false && " · Inactive"}{person.excluded_from_concerns && " · Concerns excluded"}</small></span>
               </span>
               <span className="pd-attendance" data-state={attendance}>{attendanceLabel(attendance)}{status?.attendance.freshness === "stale" && <small>Stale</small>}</span>

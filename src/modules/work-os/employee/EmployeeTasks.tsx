@@ -19,6 +19,7 @@ import {
 } from "lucide-react";
 import { useEmployeeDay } from "./useEmployeeDay";
 import EmployeeTaskDrawer, { type TaskDraft, type TaskOptions } from "./EmployeeTaskDrawer";
+import { PortraitDot } from "@/modules/work-os/PortraitDot";
 import styles from "./EmployeeTasks.module.css";
 import { calendarDateLabel, fetchJson, longDateLabel, operationLabel, requestId, type AnyRow } from "./model";
 import {
@@ -90,7 +91,8 @@ function TaskAssigneeTags({ task }: { task: AnyRow }) {
   return (
     <span className="flex flex-wrap gap-1" aria-label={`Assigned to ${people.map((person: AnyRow) => person.displayName).join(", ")}`}>
       {people.map((person: AnyRow) => (
-        <span key={person.personId || person.displayName} title={person.email || person.displayName} className="inline-flex items-center rounded-full px-1.5 py-px text-[10px] font-medium" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
+        <span key={person.personId || person.displayName} title={person.email || person.displayName} className="inline-flex items-center gap-1 rounded-full px-1.5 py-px text-[10px] font-medium" style={{ background: "var(--bg-tertiary)", color: "var(--text-secondary)" }}>
+          <PortraitDot personId={person.personId} size={16} />
           {person.displayName}
         </span>
       ))}

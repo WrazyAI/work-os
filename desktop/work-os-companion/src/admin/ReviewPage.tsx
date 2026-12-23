@@ -335,7 +335,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
                   >
                     <td data-label="Person">
                       <span className="admin-person">
-                        <Avatar name={report.person?.display_name ?? "Unmapped"} size={28} />
+                        <Avatar name={report.person?.display_name ?? "Unmapped"} personId={report.person_id} size={28} />
                         <span className="min-w-0"><b><button type="button" className="admin-record-open" aria-label={`Open ${report.person?.display_name ?? "unmapped person"} report`} onClick={(event) => { event.stopPropagation(); setSelectedId(report.id); setNotes(""); setReceipt(null); }}>{report.person?.display_name ?? "Unmapped person"}</button></b><small>{report.title || `EOD · ${formatWorkOsFullDate(report.report_date)}`}</small></span>
                       </span>
                     </td>

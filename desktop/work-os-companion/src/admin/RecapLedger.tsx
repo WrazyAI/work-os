@@ -26,6 +26,7 @@ import {
 } from "@wrazy/work-os-shared/admin-recap-ledger";
 import { adminKeys, fetchAdminIntervals, fetchPeople, normalizePeople, todayIso, type AdminIntervalListResponse } from "./data";
 import type { ActivityIntervalView } from "./types";
+import { Avatar } from "./ui";
 import "./recap-ledger.css";
 
 export type RecapRange = "30" | "7" | "today";
@@ -311,7 +312,7 @@ export function RecapLedgerView({
                           <span className="admin-recap-row-time">{recap.label}</span>
                           <span className="admin-recap-row-main">
                             <span className="admin-recap-row-top">
-                              <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>
+                              <span className="admin-recap-person admin-name-mark"><Avatar name={recap.personName ?? "?"} personId={recap.personId} size={20} /><span>{recap.personName ?? "Unmapped person"}</span></span>
                               <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
                             </span>
                             <span className="admin-recap-headline">{recap.headline ?? "No headline recorded"}</span>
@@ -407,7 +408,7 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
       </header>
       <div className="admin-recap-folio-body">
         <div className="admin-recap-folio-person">
-          <span className="admin-recap-person">{recap.personName ?? "Unmapped person"}</span>
+          <span className="admin-recap-person admin-name-mark"><Avatar name={recap.personName ?? "?"} personId={recap.personId} size={28} /><span>{recap.personName ?? "Unmapped person"}</span></span>
           <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
         </div>
         <p className="admin-recap-window">
