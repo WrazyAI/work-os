@@ -35,11 +35,14 @@ const MOMENT_OF: Readonly<Record<string, MomentId>> = {
   "otto-extended": "whole",
 };
 
+const SENDS_STRAIGHT_AWAY = "In version 0.5.72, Submit for review sends the report straight away. Newer versions ask once more with Send report.";
+
 /** Where an installed version still in use differs from the film. Films show the
  * newest app; checked against the Stable 0.5.72 source. Remove an entry once
  * Stable has caught up. */
 const IN_OTHER_VERSIONS: Readonly<Record<string, readonly string[]>> = {
-  "eod-submit": ["In version 0.5.72, Submit for review sends the report straight away. Newer versions ask once more with Send report."],
+  "eod-submit": [SENDS_STRAIGHT_AWAY],
+  "otto-extended": [SENDS_STRAIGHT_AWAY],
   insights: ["In version 0.5.72, the lower sections are called Compare results, Work rhythm & evidence and View daily breakdown."],
 };
 

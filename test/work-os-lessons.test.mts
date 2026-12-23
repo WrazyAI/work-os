@@ -48,6 +48,6 @@ test("search reads the steps, ignores accidental fragments and can come up empty
 
 test("notes about other app versions only name real lessons", () => {
   const noted = TUTORIALS.filter((lesson) => inOtherVersions(lesson.slug).length > 0).map((lesson) => lesson.slug);
-  assert.deepEqual(noted.sort(), ["eod-submit", "insights"]);
+  assert.deepEqual(noted.sort(), ["eod-submit", "insights", "otto-extended"]);
   assert.deepEqual(inOtherVersions("not-real"), []);
 });
