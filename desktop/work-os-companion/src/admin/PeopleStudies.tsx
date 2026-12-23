@@ -104,12 +104,12 @@ export function PeopleStudies({study, rows, statusById, roleName, open}: {
   const {person, status, index, role} = people[current];
   const shift = status?.schedule;
   const report = status?.eodToday;
-  const round = study === "Roundtable";
+  const round = study === "Roundtable" && people.length <= 8;
   function step(delta: number) {
     const next = (current + rows.length + delta) % rows.length;
     setSelection(rows[next].id);
     const roster = rosterRef.current;
-    if (roster && roster.scrollWidth > roster.clientWidth) {
+    if (roster && (roster.scrollWidth > roster.clientWidth || roster.scrollHeight > roster.clientHeight)) {
       roster.querySelectorAll("button")[next]?.scrollIntoView({block:"nearest", inline:"nearest"});
     }
   }
@@ -127,7 +127,9 @@ export function PeopleStudies({study, rows, statusById, roleName, open}: {
       </button>)}
   </div>;
 
-  return <div className={round ? "ps-round" : "ps-index"}>
+  return <>
+    {study === "Roundtable" && !round && <p role="status">Showing the list. Filter to eight people or fewer to see the table.</p>}
+    <div className={round ? "ps-round" : "ps-index"}>
     <div ref={rosterRef} className="ps-roster" role="group" aria-label="Select a teammate">
       {round && <Table/>}
       {people.map(({person, index, role, status}, i) => {
@@ -169,5 +171,6 @@ export function PeopleStudies({study, rows, statusById, roleName, open}: {
       </div>
       <button className="ps-open" onClick={e => open(person.id, e.detail > 0)}>Open record <ArrowUpRight size={18}/></button>
     </article>
-  </div>;
+    </div>
+  </>;
 }

@@ -185,3 +185,7 @@ body:has(.ps) .pd-drawer .pd-nav button[aria-pressed=true] {background:#324ce0;c
 @media (min-width:720px) {
  body:has(.ps) .pd-drawer .admin-drawer {margin:14px;height:calc(100% - 28px);border-radius:22px;overflow:hidden}
 }
+@container (min-width:581px) {
+ .ps-index .ps-roster {max-height:620px;overflow-y:auto;scrollbar-width:thin;scroll-padding:7px}
+ .ps-index .ps-file {align-self:start;min-height:580px}
+}
