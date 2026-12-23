@@ -2,11 +2,13 @@
  * every task-owned surface (rows, Up next ticket, focus card, finder, drawer,
  * dialogs, menus, evidence, carryover and the task composer).
  *
- * Everything here is gated by `body.paper-tasks-open`, which App toggles only
- * while the employee Tasks view is on screen (and the dev preview sets for its
- * paper studies). Portalled dialogs, menus and date pickers still inherit the
- * scope; My Day, Settings, Insights and Administration never do. */
+ * Everything here is gated by `body.paper-tasks-open`, which App toggles while
+ * My Day, Tasks or Evidence is on screen, or while the task panel is open over
+ * any other employee page. Portalled dialogs, menus and date pickers inherit
+ * the scope; Administration never does. The tokens also serve `.paper-sheet`,
+ * the general dialogs that can open over any page (paper-sheets.css). */
 
+.paper-sheet,
 body.paper-tasks-open {
   --pt-sheet: #f3f1e9;
   --pt-sheet-soft: #ebe8dd;
@@ -36,6 +38,7 @@ body.paper-tasks-open {
   --task-check-edge: var(--pt-rule-strong);
   background: var(--pt-sheet);
 }
+:root[data-theme="dark"] .paper-sheet,
 :root[data-theme="dark"] body.paper-tasks-open {
   --pt-sheet: #232422;
   --pt-sheet-soft: #1d1e1c;
@@ -63,6 +66,7 @@ body.paper-tasks-open {
 }
 
 /* Shared paper material for task panels and portalled task surfaces. */
+.paper-sheet,
 body.paper-tasks-open :is(.task-modal, .task-focus-dialog, .task-finder-panel, .carry-flyout, .delete-confirmation, .evidence-preview-modal, .anchored-menu, .subtask-menu) {
   --paper: var(--pt-sheet);
   --white: var(--pt-raised);
@@ -1489,284 +1493,247 @@ body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field 
   box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-ink) 11%, transparent);
 }
 
-/* New task: one full-width docket. The outcome is written straight onto a
-   lime ticket; notes sit below; assignees become a two-column routing
-   register instead of a cramped directory sidebar. */
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal { width: min(660px, 100%); }
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal > .task-modal-body.docket-body {
-  grid-template-columns: minmax(0, 1fr);
+/* New task: a draft of the card the task becomes. Title and notes sit on the
+   lime ticket as they do in the task panel; people read as name chips and the
+   full list unfolds underneath only on request. The sheet is pinned near the
+   top so unfolding grows it downward instead of shifting the text being typed. */
+body.paper-tasks-open .task-modal-backdrop:has(> .task-draft-modal) {
+  inset: var(--app-frame-top, 0px) 0 0;
+  align-items: flex-start;
+  padding-top: clamp(24px, 11vh, 120px);
 }
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main { gap: 17px; padding: 20px 24px 18px; }
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-side {
-  padding: 16px 24px 22px;
-  border-left: 0;
-  border-top: 1px solid var(--pt-rule);
+body.paper-tasks-open .task-modal.task-draft-modal {
+  width: min(560px, 100%);
+  max-height: 100%;
+  border-radius: 16px;
+}
+body.paper-tasks-open .task-draft-modal > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 12px 8px 22px;
+  border: 0;
   background: transparent;
 }
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field {
+body.paper-tasks-open .task-draft-modal > header h2 {
+  margin: 0;
+  color: var(--pt-ink);
+  font: 690 calc(19px * var(--text-scale, 1))/1.2 var(--pt-face);
+  letter-spacing: -.03em;
+}
+body.paper-tasks-open .task-draft-modal > header h2::before { content: none; }
+body.paper-tasks-open .task-draft-modal > header button {
   display: grid;
-  gap: 0;
-  padding: 12px 16px 13px;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pt-ink-soft);
+  cursor: pointer;
+}
+body.paper-tasks-open .task-draft-modal > header button:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 8%, transparent); color: var(--pt-ink); }
+body.paper-tasks-open .task-draft-modal :is(header, .task-draft-chip, .task-draft-chosen, .task-draft-search) button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
+body.paper-tasks-open .task-modal-body.task-draft-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 4px 16px 20px;
+  scrollbar-gutter: auto;
+}
+body.paper-tasks-open .task-draft-card {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  padding: 18px 20px 14px;
   border-radius: 14px;
   background: var(--pt-ticket);
   color: var(--pt-ticket-ink);
-  cursor: text;
-  transition: box-shadow 140ms ease-out;
+  color-scheme: light;
 }
-:root[data-theme="dark"] body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field { background: var(--pt-ticket); color: var(--pt-ticket-ink); }
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field .docket-label {
-  margin-bottom: 7px;
-  color: var(--pt-ticket-muted);
-}
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input {
-  padding: 0 0 9px;
-  border-bottom: 1px solid var(--pt-ticket-rule) !important;
-  color: var(--pt-ticket-ink);
-  font: 680 calc(24px * var(--text-scale, 1))/1.22 var(--pt-face);
-  letter-spacing: -.038em;
-  caret-color: var(--pt-ticket-ink);
-}
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input::placeholder {
-  color: var(--pt-ticket-muted);
-  opacity: 1;
-  font-weight: 550;
-  letter-spacing: -.02em;
-}
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input:focus {
-  border-bottom-color: var(--pt-ticket-ink) !important;
-  box-shadow: 0 1px 0 0 var(--pt-ticket-ink);
-}
-body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-notes-field textarea { min-height: 126px; }
-
-body.paper-tasks-open .docket-routing fieldset {
-  display: flex;
-  flex-direction: column;
-  min-height: 0;
+body.paper-tasks-open .task-draft-modal .task-draft-card textarea {
+  display: block;
+  width: 100%;
   margin: 0;
   padding: 0;
   border: 0;
+  border-radius: 0;
+  outline: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--pt-ticket-ink);
+  caret-color: var(--pt-ticket-ink);
+  resize: none;
 }
-body.paper-tasks-open .docket-sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
+body.paper-tasks-open .task-draft-modal .task-draft-card .task-draft-title {
+  min-height: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
+  field-sizing: content;
+  font: 690 calc(24px * var(--text-scale, 1))/1.22 var(--pt-face);
+  letter-spacing: -.034em;
 }
-body.paper-tasks-open .docket-routing-head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 16px;
-  margin-bottom: 10px;
+body.paper-tasks-open .task-draft-modal .task-draft-card .task-draft-notes {
+  min-height: calc(68px * var(--text-scale, 1));
+  max-height: 34vh;
+  field-sizing: content;
+  font: 470 calc(14px * var(--text-scale, 1))/1.55 var(--pt-face);
 }
-body.paper-tasks-open .docket-routing-title {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  color: var(--pt-ink);
-}
-body.paper-tasks-open .docket-routing-title > svg { flex: none; color: var(--pt-muted); }
-body.paper-tasks-open .docket-routing-title .docket-label { color: var(--pt-ink); }
-body.paper-tasks-open .docket-routing-title em {
-  margin-left: 4px;
+body.paper-tasks-open .task-draft-modal .task-draft-card textarea::placeholder { color: var(--pt-ticket-muted); opacity: 1; }
+body.paper-tasks-open .task-draft-modal .task-draft-card .task-draft-title::placeholder { font-weight: 600; }
+body.paper-tasks-open .task-draft-card ::selection { background: var(--pt-ticket-ink); color: var(--pt-ticket); }
+
+body.paper-tasks-open .task-draft-people { min-width: 0; margin: 0; padding: 0 6px; border: 0; }
+body.paper-tasks-open .task-modal .task-draft-people legend {
+  margin: 0 0 9px;
+  padding: 0;
   color: var(--pt-muted);
-  font: 500 calc(11.5px * var(--text-scale, 1))/1.2 var(--pt-face);
-  font-style: normal;
-  white-space: nowrap;
+  font: 560 calc(12.5px * var(--text-scale, 1))/1.3 var(--pt-face);
 }
-body.paper-tasks-open .docket-person-search {
-  position: relative;
-  display: flex;
-  flex: 0 1 242px;
+body.paper-tasks-open .task-draft-chosen { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+body.paper-tasks-open .task-draft-chip {
+  display: inline-flex;
   align-items: center;
+  gap: 7px;
   min-width: 0;
+  max-width: 100%;
   height: 36px;
-  padding: 0 8px 0 10px;
+  padding: 0 0 0 5px;
   border: 1px solid var(--pt-rule-strong);
-  border-radius: 9px;
+  border-radius: 10px;
   background: var(--pt-raised);
+  color: var(--pt-ink);
+  font: 600 calc(13px * var(--text-scale, 1))/1.2 var(--pt-face);
+}
+body.paper-tasks-open .task-draft-chip > i {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
+  background: var(--pt-ink);
+  color: var(--pt-sheet);
+  font: 680 calc(10px * var(--text-scale, 1))/1 var(--pt-face);
+}
+body.paper-tasks-open .task-draft-chip > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.paper-tasks-open .task-draft-chip > button,
+body.paper-tasks-open .task-draft-search > button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
   color: var(--pt-muted);
-  transition: border-color 140ms ease-out, box-shadow 140ms ease-out;
+  cursor: pointer;
 }
-body.paper-tasks-open .docket-person-search:focus-within {
-  border-color: var(--pt-ink);
-  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pt-ink) 12%, transparent);
+body.paper-tasks-open .task-draft-chip > button:hover:not(:disabled),
+body.paper-tasks-open .task-draft-search > button:hover { background: color-mix(in srgb, var(--pt-ink) 9%, transparent); color: var(--pt-ink); }
+body.paper-tasks-open .task-draft-add {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 11px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pt-ink);
+  font: 620 calc(13px * var(--text-scale, 1))/1 var(--pt-face);
+  cursor: pointer;
 }
-body.paper-tasks-open .docket-person-search > svg { flex: none; }
-body.paper-tasks-open .task-modal.docket-modal .docket-person-search .task-person-search {
+body.paper-tasks-open .task-draft-add:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
+body.paper-tasks-open .task-draft-unassigned { color: var(--pt-muted); font: 500 calc(13px * var(--text-scale, 1))/1.4 var(--pt-face); }
+body.paper-tasks-open .task-draft-modal .task-draft-chip-skeleton { width: 148px; height: 36px; border-radius: 10px; background: color-mix(in srgb, var(--pt-ink) 9%, transparent); }
+body.paper-tasks-open .task-draft-modal .task-draft-empty { margin: 10px 0 0; color: var(--pt-muted); font: 460 calc(12.5px * var(--text-scale, 1))/1.5 var(--pt-face); }
+
+body.paper-tasks-open .task-draft-picker {
+  margin-top: 12px;
+  overflow: hidden;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 12px;
+  animation: paper-draft-unfold 180ms cubic-bezier(.2, .8, .2, 1) both;
+}
+@keyframes paper-draft-unfold { from { opacity: 0; clip-path: inset(0 0 100% 0 round 12px); } to { opacity: 1; clip-path: inset(0 round 12px); } }
+body.paper-tasks-open .task-draft-search {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 42px;
+  padding: 0 4px 0 13px;
+  border-bottom: 1px solid var(--pt-rule);
+  color: var(--pt-muted);
+}
+body.paper-tasks-open .task-draft-search > svg { flex: none; }
+body.paper-tasks-open .task-modal .task-draft-search input[type="search"] {
   flex: 1;
+  width: auto;
   min-width: 0;
   height: 100%;
   margin: 0;
-  padding: 0 6px 0 7px;
+  padding: 0;
   border: 0;
   border-radius: 0;
+  outline: none;
   background: transparent;
-  color: var(--pt-ink);
-  font: 480 calc(12.5px * var(--text-scale, 1))/1.4 var(--pt-face);
   box-shadow: none;
+  color: var(--pt-ink);
+  font: 500 calc(13.5px * var(--text-scale, 1))/1.4 var(--pt-face);
 }
-body.paper-tasks-open .task-modal.docket-modal .docket-person-search .task-person-search:focus { outline: none; border: 0; box-shadow: none; }
-body.paper-tasks-open .task-modal.docket-modal .docket-person-search .task-person-search::placeholder { color: var(--pt-muted); opacity: 1; }
-body.paper-tasks-open .docket-person-search .task-person-search::-webkit-search-cancel-button { display: none; }
-body.paper-tasks-open .docket-person-search > button {
-  display: inline-grid;
-  flex: none;
-  place-items: center;
-  width: 24px;
-  height: 24px;
-  margin: 0 -2px 0 0;
-  padding: 0;
-  border: 0;
-  border-radius: 50%;
-  background: transparent;
-  color: var(--pt-muted);
-  cursor: pointer;
-}
-body.paper-tasks-open .docket-person-search > button:hover { background: color-mix(in srgb, var(--pt-ink) 8%, transparent); color: var(--pt-ink); }
-body.paper-tasks-open .docket-person-search > button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
-
-body.paper-tasks-open .docket-routing .assignee-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 8px;
-  max-height: none;
-  margin: 0 -8px;
-  padding: 0;
-  overflow: visible;
-}
-body.paper-tasks-open .docket-routing .assignee-option {
-  display: grid;
-  grid-template-columns: 32px minmax(0, 1fr) 22px;
+body.paper-tasks-open .task-modal .task-draft-search input[type="search"]::placeholder { color: var(--pt-muted); opacity: 1; }
+body.paper-tasks-open .task-draft-search input::-webkit-search-cancel-button { display: none; }
+body.paper-tasks-open .task-draft-search:focus-within { box-shadow: inset 0 -1px 0 var(--pt-ink); }
+/* Five and a half rows, so a longer list visibly continues. */
+body.paper-tasks-open .task-draft-options { max-height: min(230px, 32vh); padding: 5px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; }
+body.paper-tasks-open .task-draft-options .task-draft-empty { margin: 0; padding: 12px 9px; }
+body.paper-tasks-open .task-draft-option {
+  display: flex;
   align-items: center;
-  gap: 10px;
-  min-height: 50px;
+  gap: 11px;
+  min-height: 40px;
   margin: 0;
-  padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 11px;
-  background: transparent;
+  padding: 4px 10px 4px 8px;
+  border-radius: 8px;
   color: var(--pt-ink);
   cursor: pointer;
-  transition: background-color 130ms ease-out, border-color 130ms ease-out;
 }
-body.paper-tasks-open .docket-routing .assignee-option:hover { background: color-mix(in srgb, var(--pt-ink) 4.5%, transparent); }
-body.paper-tasks-open .docket-routing .assignee-option.selected {
-  border-color: var(--pt-ticket-ink);
-  background: color-mix(in srgb, var(--pt-ticket) 34%, var(--pt-sheet));
-  color: var(--pt-ticket-ink);
-}
-:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option.selected {
-  border-color: color-mix(in srgb, var(--pt-ticket) 55%, var(--pt-sheet));
-  background: color-mix(in srgb, var(--pt-ticket) 18%, var(--pt-sheet));
-  color: var(--pt-ink);
-}
-body.paper-tasks-open .docket-routing .assignee-avatar {
-  display: inline-grid;
+body.paper-tasks-open .task-draft-option:hover { background: color-mix(in srgb, var(--pt-ink) 6%, transparent); }
+body.paper-tasks-open .task-draft-option:has(:focus-visible) { outline: 2px solid var(--pt-focus); outline-offset: -2px; }
+body.paper-tasks-open .task-draft-option strong { flex: 0 1 auto; overflow: hidden; font: 600 calc(13.5px * var(--text-scale, 1))/1.3 var(--pt-face); letter-spacing: -.01em; text-overflow: ellipsis; white-space: nowrap; }
+body.paper-tasks-open .task-draft-option small { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--pt-muted); font: 460 calc(12px * var(--text-scale, 1))/1.3 var(--pt-face); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+body.paper-tasks-open .task-draft-option input[type="checkbox"] {
+  display: grid;
   flex: none;
   place-items: center;
-  width: 32px;
-  height: 32px;
-  border: 1px solid var(--pt-rule-strong);
-  border-radius: 50%;
-  background: transparent;
-  color: var(--pt-ink-soft);
-  font: 640 calc(10.5px * var(--text-scale, 1))/1 var(--pt-face);
-  letter-spacing: .02em;
-}
-body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-avatar {
-  border-color: var(--pt-ticket-ink);
-  background: var(--pt-ticket-ink);
-  color: var(--pt-ticket);
-}
-:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-avatar {
-  border-color: var(--pt-ticket);
-  background: var(--pt-ticket);
-  color: var(--pt-ticket-ink);
-}
-body.paper-tasks-open .docket-routing .assignee-copy { display: grid; gap: 1px; min-width: 0; }
-body.paper-tasks-open .docket-routing .assignee-copy strong {
-  overflow: hidden;
-  color: inherit;
-  font: 600 calc(13px * var(--text-scale, 1))/1.3 var(--pt-face);
-  letter-spacing: -.012em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-copy strong { font-weight: 670; }
-body.paper-tasks-open .docket-routing .assignee-copy small {
-  overflow: hidden;
-  color: var(--pt-muted);
-  font: 450 calc(11.5px * var(--text-scale, 1))/1.35 var(--pt-face);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-body.paper-tasks-open .docket-routing .assignee-option.selected .assignee-copy small { color: var(--pt-muted); }
-body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"] {
-  position: relative;
-  flex: none;
-  width: 22px;
-  height: 22px;
+  width: 20px;
+  height: 20px;
   margin: 0;
   border: 1.5px solid var(--pt-muted);
   border-radius: 6px;
+  outline: none;
   appearance: none;
   -webkit-appearance: none;
   background: transparent;
   cursor: pointer;
-  transition: background-color 130ms ease-out, border-color 130ms ease-out;
 }
-body.paper-tasks-open .docket-routing .assignee-option:hover input[type="checkbox"] { border-color: var(--pt-ink); }
-body.paper-tasks-open .docket-routing .assignee-option.selected input[type="checkbox"] {
-  border-color: var(--pt-ticket-ink);
-  background: var(--pt-ticket-ink);
-}
-:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option.selected input[type="checkbox"] {
-  border-color: var(--pt-ticket);
-  background: var(--pt-ticket);
-}
-body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"]:checked::after {
+body.paper-tasks-open .task-draft-option input[type="checkbox"]:checked { border-color: var(--pt-ticket-ink); background: var(--pt-ticket); }
+body.paper-tasks-open .task-draft-option input[type="checkbox"]:checked::after {
   content: "";
-  position: absolute;
-  top: 4px;
-  left: 8px;
-  width: 4px;
-  height: 8px;
-  border: solid var(--pt-ticket);
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--pt-ticket-ink);
   border-width: 0 2px 2px 0;
   transform: rotate(45deg);
 }
-:root[data-theme="dark"] body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"]:checked::after { border-color: var(--pt-ticket-ink); }
-body.paper-tasks-open .docket-routing .assignee-option input[type="checkbox"]:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
-body.paper-tasks-open .task-modal fieldset > p,
-body.paper-tasks-open .assignee-grid p,
-body.paper-tasks-open .docket-empty {
-  margin: 8px 0 0;
-  color: var(--pt-muted);
-  font: 460 calc(12px * var(--text-scale, 1))/1.5 var(--pt-face);
-}
-body.paper-tasks-open .docket-routing .assignee-grid .assignee-empty {
-  grid-column: 1 / -1;
-  margin: 0;
-  padding: 14px 10px;
-  color: var(--pt-muted);
-  font: 460 calc(12.5px * var(--text-scale, 1))/1.5 var(--pt-face);
-}
-body.paper-tasks-open .docket-routing .assignee-skeleton {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 8px;
-  margin: 0 -8px;
-  padding: 0;
-}
-body.paper-tasks-open .docket-routing .skeleton-assignee { height: 50px; border-radius: 11px; }
 body.paper-tasks-open .docket-modal .skeleton { background: color-mix(in srgb, var(--pt-ink) 9%, transparent); }
 
 /* Edit task: a tear-off due-date leaf on the schedule side. */
@@ -2023,8 +1990,8 @@ body.paper-tasks-open .completion-evidence-modal > footer button { flex: 0 1 aut
 body.paper-tasks-open .task-modal-body > label { display: grid; gap: 7px; }
 body.paper-tasks-open .task-modal-body > label > span,
 body.paper-tasks-open .task-modal legend { color: var(--pt-ink); font: 650 calc(12.5px * var(--text-scale, 1))/1.25 var(--pt-face); }
-body.paper-tasks-open .task-modal:not(.docket-modal) input:not([type="checkbox"]):not([type="file"]),
-body.paper-tasks-open .task-modal:not(.docket-modal) textarea,
+body.paper-tasks-open .task-modal:not(.docket-modal, .task-draft-modal) input:not([type="checkbox"]):not([type="file"]),
+body.paper-tasks-open .task-modal:not(.docket-modal, .task-draft-modal) textarea,
 body.paper-tasks-open .task-detail-modal .inline-subtask :is(input, textarea) {
   width: 100%;
   border: 1px solid var(--pt-rule-strong);
@@ -2180,14 +2147,13 @@ body.paper-tasks-open .task-modal-backdrop:has(.completion-evidence-modal) { bac
 body.paper-tasks-open .task-detail-layer > .task-detail-modal,
 body.paper-tasks-open .task-modal-backdrop:has(.task-detail-modal) .task-detail-modal { animation: paper-drawer-in 230ms cubic-bezier(.2, .8, .2, 1) both; }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel {
-  width: min(560px, 100%);
-  height: 100dvh;
-  max-height: 100dvh;
-  border: 0;
-  border-radius: 22px 0 0 22px;
+  width: min(540px, 100%);
+  max-height: 100%;
+  border-color: var(--pt-rule);
+  border-radius: 16px;
   background: var(--pt-sheet);
   color: var(--pt-ink);
-  box-shadow: -22px 0 64px rgba(15, 18, 12, .24);
+  box-shadow: 0 20px 56px rgba(12, 14, 9, .3);
   font-family: var(--pt-face);
   outline: none;
 }
@@ -2198,8 +2164,8 @@ body.paper-tasks-open .task-detail-modal.work-os-side-panel > header {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 13px 16px 11px 24px;
-  border-bottom: 1px solid var(--pt-rule);
+  padding: 10px 12px 8px 22px;
+  border-bottom: 0;
   background: var(--pt-sheet);
 }
 body.paper-tasks-open .task-detail-masthead {
@@ -2232,32 +2198,32 @@ body.paper-tasks-open .task-detail-header-actions {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   margin-left: auto;
 }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 1px solid var(--pt-rule-strong);
-  border-radius: 50%;
+  border: 0;
+  border-radius: 10px;
   background: transparent;
   color: var(--pt-ink-soft);
   cursor: pointer;
-  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button:hover:not(:disabled),
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button[aria-expanded="true"] {
-  border-color: var(--pt-ink);
   background: color-mix(in srgb, var(--pt-ink) 8%, transparent);
   color: var(--pt-ink);
 }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > .task-modal-body {
-  padding: 16px 24px 28px;
+  padding: 2px 22px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--pt-rule-strong) transparent;
 }
@@ -2266,9 +2232,8 @@ body.paper-tasks-open .task-readonly-banner {
   gap: 2px;
   margin-bottom: 14px;
   padding: 10px 12px;
-  border: 1px solid var(--pt-rule);
-  border-left: 3px solid var(--pt-ink);
-  border-radius: 8px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 10px;
   background: color-mix(in srgb, var(--pt-ink) 4%, transparent);
 }
 body.paper-tasks-open .task-readonly-banner strong { color: var(--pt-ink); font-size: calc(12px * var(--text-scale, 1)); font-weight: 680; }
@@ -2283,21 +2248,13 @@ body.paper-tasks-open .task-detail-intro {
   color: var(--pt-ticket-ink);
 }
 :root[data-theme="dark"] body.paper-tasks-open .task-detail-intro { background: var(--pt-ticket); color: var(--pt-ticket-ink); }
-body.paper-tasks-open .task-detail-intro::before {
-  content: "";
-  display: block;
-  width: 56px;
-  height: 11px;
-  margin-bottom: 4px;
-  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 13px);
-  opacity: .82;
-}
 body.paper-tasks-open .task-detail-title {
   max-width: none;
   margin: 0;
   color: var(--pt-ticket-ink);
-  font: 700 calc(clamp(24px, 3.4vw, 30px) * var(--text-scale, 1))/1.16 var(--pt-face);
-  letter-spacing: -.048em;
+  font: 690 calc(24px * var(--text-scale, 1))/1.2 var(--pt-face);
+  letter-spacing: -.036em;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 body.paper-tasks-open .task-detail-intro > p {
@@ -2326,18 +2283,19 @@ body.paper-tasks-open .task-detail-outcome p { margin: 0; color: var(--pt-ink); 
 
 body.paper-tasks-open .task-detail-properties {
   display: grid;
-  gap: 0;
-  margin: 14px 0 0;
-  padding: 4px 0;
-  border-top: 1px solid var(--pt-rule);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 18px 0 0;
+  padding: 0 0 10px;
+  border: 0;
   border-bottom: 1px solid var(--pt-rule);
 }
 body.paper-tasks-open .task-detail-properties > div {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+  min-height: 0;
 }
 body.paper-tasks-open .task-detail-properties dt {
   padding: 0;
@@ -2347,6 +2305,7 @@ body.paper-tasks-open .task-detail-properties dt {
 body.paper-tasks-open .task-detail-properties dd {
   gap: 2px 8px;
   align-items: center;
+  min-height: 40px;
   margin: 0;
   min-width: 0;
 }
@@ -2357,9 +2316,9 @@ body.paper-tasks-open .task-detail-property-value {
   overflow-wrap: anywhere;
 }
 body.paper-tasks-open .task-detail-property-trigger {
-  min-height: 32px;
-  margin-left: -8px;
-  padding: 4px 8px;
+  min-height: 34px;
+  margin-left: -9px;
+  padding: 4px 9px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -2723,7 +2682,7 @@ body.paper-tasks-open .task-detail-evidence-empty { margin: 12px 0 0; color: var
 body.paper-tasks-open .task-detail-footer,
 body.paper-tasks-open .task-detail-modal > footer.task-detail-footer {
   min-height: 72px;
-  padding: 14px 24px 16px !important;
+  padding: 14px 22px 16px !important;
   border-top: 1px solid var(--pt-rule) !important;
   background: var(--pt-sheet) !important;
 }
@@ -2733,14 +2692,10 @@ body.paper-tasks-open .task-detail-skeleton .skeleton { background: color-mix(in
 /* ── Unfinished work (carryover) drawer ──────────────────────────────── */
 body.paper-tasks-open .carry-over-layer .carry-flyout {
   width: min(540px, 100%);
-  height: 100dvh;
-  max-height: 100dvh;
-  border: 0;
-  border-radius: 22px 0 0 22px;
+  border-color: var(--pt-rule);
   background: var(--pt-sheet);
   color: var(--pt-ink);
   font-family: var(--pt-face);
-  box-shadow: -22px 0 64px rgba(15, 18, 12, .24);
 }
 body.paper-tasks-open .carry-over-layer .carry-flyout > header {
   display: flex;
@@ -3890,42 +3845,37 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
   body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-title-field input { font-size: calc(20px * var(--text-scale, 1)); }
   body.paper-tasks-open .task-modal.docket-modal .docket-main .docket-notes-field textarea { min-height: 132px; }
   body.paper-tasks-open .docket-side { padding: 16px 16px 18px; border-left: 0; border-top: 1px solid var(--pt-rule); }
-  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main { padding: 16px 16px 14px; gap: 15px; }
-  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-side { padding: 14px 16px 18px; }
-  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field { padding: 11px 13px 12px; }
-  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-title-field input { font-size: calc(21px * var(--text-scale, 1)); }
-  body.paper-tasks-open .task-modal.docket-modal.task-composer-modal .docket-main .docket-notes-field textarea { min-height: 112px; }
-  body.paper-tasks-open .docket-routing-head { flex-direction: column; align-items: stretch; gap: 9px; }
-  body.paper-tasks-open .docket-person-search { flex: 0 0 auto; width: 100%; }
-  body.paper-tasks-open .docket-routing .assignee-grid { grid-template-columns: minmax(0, 1fr); max-height: none; margin: 0 -8px; }
-  body.paper-tasks-open .docket-routing .assignee-skeleton { grid-template-columns: minmax(0, 1fr); }
+  body.paper-tasks-open .task-modal-backdrop:has(> .task-draft-modal) { align-items: flex-end; padding: 8px; }
+  body.paper-tasks-open .task-modal.task-draft-modal { max-height: 100%; border-radius: 16px; }
+  body.paper-tasks-open .task-draft-modal > header { padding: 10px 8px 4px 18px; }
+  body.paper-tasks-open .task-modal-body.task-draft-body { padding: 4px 12px 16px; }
+  body.paper-tasks-open .task-draft-card { padding: 16px 16px 12px; }
+  body.paper-tasks-open :is(.task-draft-chip, .task-draft-add) { height: 40px; }
+  body.paper-tasks-open :is(.task-draft-chip, .task-draft-search) > button { width: 40px; height: 38px; }
+  body.paper-tasks-open .task-draft-modal > footer .task-discard-note { flex: 1 0 100%; }
+  body.paper-tasks-open .task-draft-modal .task-draft-card .task-draft-title { font-size: calc(22px * var(--text-scale, 1)); }
     body.paper-tasks-open .task-modal-body { padding: 16px; }
   body.paper-tasks-open .task-modal.docket-modal > .task-modal-body.docket-body { padding: 0; }
   body.paper-tasks-open .completion-evidence-body { padding: 16px; }
   body.paper-tasks-open .task-modal > footer { padding: 12px 16px 14px; }
-  body.paper-tasks-open .assignee-grid { grid-template-columns: minmax(0, 1fr); max-height: 200px; }
   body.paper-tasks-open .task-detail-layer > .task-detail-modal,
   body.paper-tasks-open .task-modal-backdrop:has(.task-detail-modal) .task-detail-modal {
     width: 100%;
-    height: 92dvh;
-    max-height: 92dvh;
+    height: 96%;
     align-self: flex-end;
-    border-radius: 20px 20px 0 0;
     animation-name: paper-sheet-in;
   }
-  body.paper-tasks-open .task-detail-modal.work-os-side-panel > header { gap: 10px; padding: 11px 12px 9px 16px; }
-  body.paper-tasks-open .task-detail-header-actions { gap: 6px; }
-  body.paper-tasks-open .task-detail-modal.work-os-side-panel > .task-modal-body { padding: 14px 16px 24px; }
+  body.paper-tasks-open .task-detail-modal.work-os-side-panel > header { gap: 10px; padding: 8px 8px 6px 16px; }
+  body.paper-tasks-open .task-detail-modal.work-os-side-panel > .task-modal-body { padding: 2px 16px 24px; }
   body.paper-tasks-open .task-detail-footer,
   body.paper-tasks-open .task-detail-modal > footer.task-detail-footer { padding: 12px 16px 14px !important; }
   body.paper-tasks-open .task-detail-intro { padding: 15px 16px 17px; }
-  body.paper-tasks-open .task-detail-properties > div { grid-template-columns: 84px minmax(0, 1fr); }
   body.paper-tasks-open .task-detail-subtask-row { grid-template-columns: 22px minmax(0, 1fr) 34px !important; }
   body.paper-tasks-open .task-detail-subtask-row > .task-state { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 0; }
   body.paper-tasks-open .task-detail-subtask-row .subtask-actions { grid-column: 3; grid-row: 1; }
   body.paper-tasks-open .task-detail-evidence-row { grid-template-columns: minmax(0, 1fr); }
   body.paper-tasks-open .task-detail-evidence-download { grid-column: 1; justify-self: start; margin-left: 57px; }
-  body.paper-tasks-open .carry-over-layer .carry-flyout { width: 100%; border-radius: 20px 20px 0 0; height: 92dvh; }
+  body.paper-tasks-open .carry-over-layer .carry-flyout { width: 100%; height: 96%; align-self: flex-end; }
   /* On touch widths the full-size action becomes the visible label. */
   body.paper-tasks-open .carry-over-layer .carry-flyout article { grid-template-columns: minmax(0, 1fr); }
   body.paper-tasks-open .carry-over-layer .carry-row-actions { justify-content: flex-start; flex-wrap: wrap; }
@@ -3963,7 +3913,6 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
 @media (max-width: 560px) {
   body.paper-tasks-open .task-modal.docket-modal > header.docket-head button { width: 40px; height: 40px; }
   body.paper-tasks-open .task-finder-close { width: 40px; height: 40px; }
-  body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button { width: 40px; height: 40px; }
   body.paper-tasks-open .carry-over-layer .carry-flyout > header button { width: 40px; height: 40px; }
   body.paper-tasks-open .task-detail-modal .task-detail-footer-actions > button { min-height: 44px; }
   body.paper-tasks-open .workspace-task-menu .ellipsis-button { position: relative; }

@@ -75,9 +75,10 @@ In the desktop companion the employee Tasks page carries its own printed
 "execution ledger" treatment, separate from My Day's daily briefing. It is
 presentation plus the Up next integration only: every view, count, filter,
 sort, page, permission, history rule, and action below keeps its contract.
-Everything is scoped by `body.paper-tasks-open` (set only while the employee
-Tasks view is mounted) so portalled task dialogs, menus and calendars inherit
-the material without changing My Day, Settings, Insights, or Administration.
+Everything is scoped by `body.paper-tasks-open`, set while the employee My Day,
+Tasks, or Evidence view is mounted and, on any other employee page, only while a
+task is open, being created, or being edited. Portalled task dialogs, menus and calendars then inherit the
+material without changing Settings, Insights, or Administration.
 
 - **Composition.** A clean masthead with the date navigator; the task ledger on
   the left and, at stage widths of 810px and above, a right-hand rail with the
@@ -106,20 +107,25 @@ the material without changing My Day, Settings, Insights, or Administration.
   progress ring inside Tasks only. Below 720px of list width the due and status
   columns fold under the title; below 440px the tally drops and descriptions
   are hidden so the title, completion control and menu keep their width.
-- **Task docket and evidence dialogs.** New task, Edit task and Complete task /
-  Attach evidence use the printed docket: a lime stamp beside the title, a
-  barcode and close action. New task is one full-width sheet: the outcome is
-  written directly onto a lime ticket (the same artifact it becomes in the
-  ledger and detail drawer), followed by the notes block and a full-width
-  assignee routing register. The register carries its search field in the head,
-  initialed monogram entries in two columns (one on narrow screens), emails
-  only when the person has one, and selected people as softly lime-washed slips
-  with ink check stamps; search clear keeps focus in the field. Edit task keeps
-  the editorial outcome field and the tear-off due-date leaf as its side
-  column. The dialog still owns the same fields, validation, capability gating,
-  dirty-draft discard guard, Enter submission where supported, file validation,
-  persisted completion phases, and error recovery. Completed evidence is a
-  printed slip, not a native file input.
+- **New task.** A draft of the card the task becomes. The title and notes are
+  typed straight onto the lime ticket, in the type and order the task panel uses,
+  with no field boxes or labels above them; both keep accessible names. A long
+  title wraps and the card grows. People read as name chips with their own remove
+  button, starting with the author. **Add people** unfolds one searchable list
+  below (search appears past five people); an email shows beside a name only when
+  it adds something. The dialog is pinned near the top, below the title bar, so
+  unfolding grows it downward and never moves the text being typed. On narrow
+  windows it is a detached bottom sheet. Enter in the title creates the task;
+  notes keep Enter for new lines and submit with Ctrl or Cmd + Enter. Escape
+  steps back one layer at a time: the discard question, the people list, then
+  the draft.
+- **Task docket and evidence dialogs.** Edit task and Complete task / Attach
+  evidence use the printed docket: a lime stamp beside the title, a barcode and
+  close action. Edit task keeps the editorial outcome field and the tear-off
+  due-date leaf as its side column. New task and these dialogs still own the same
+  fields, validation, capability gating, dirty-draft discard guard, Enter
+  submission where supported, file validation, persisted completion phases, and
+  error recovery. Completed evidence is a printed slip, not a native file input.
 - **Date picking.** The date navigator, finder From/To range and task due date
   use one accessible calendar popover: Monday-first month grid, month and year
   selectors, bounded previous/next month, selected and current-day treatments,
@@ -135,7 +141,7 @@ the material without changing My Day, Settings, Insights, or Administration.
   subtitle.
 - **Task sheet.** The detail drawer opens with a slim printed folio rail
   (barcode, project/milestone or `Task` fallback, hairline underside) and its
-  more/close actions as an inline row of outlined circles that never wrap.
+  more/close actions as an inline row of quiet 40px buttons that never wrap.
   The sheet itself receives initial focus so the header does not open with a
   focus ring, while Tab and Shift+Tab stay inside the panel; the task finder
   and the docket/evidence modals open from the same sheet language. On narrow

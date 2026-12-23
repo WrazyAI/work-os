@@ -858,15 +858,15 @@ export default function App() {
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const adminWorkspaceReady = useAdminWorkspaceReady(landing === "admin");
   const employeeWorkspaceBranch = landing === "workspace";
-  // Paper Trail Tasks applies only while the employee Tasks workspace, or the
-  // Evidence page that opens the same task drawer and file preview, is on
-  // screen. Portalled task dialogs, menus and date pickers inherit it while
-  // every other page and the administration shell stay untouched.
+  // One task panel everywhere: My Day, Tasks and Evidence open the same panel,
+  // dialogs, menus and date pickers, and a task opened over any other employee
+  // page brings the same material with it. Administration stays untouched.
+  const paperTaskSurface = view === "day" || view === "tasks" || view === "evidence" || taskDetails !== null || taskComposerOpen || editRequest !== null;
   useEffect(() => {
-    const active = employeeWorkspaceBranch && (view === "tasks" || view === "evidence");
+    const active = employeeWorkspaceBranch && paperTaskSurface;
     document.body.classList.toggle("paper-tasks-open", active);
     return () => { document.body.classList.remove("paper-tasks-open"); };
-  }, [employeeWorkspaceBranch, view]);
+  }, [employeeWorkspaceBranch, paperTaskSurface]);
   /* Windows and macOS both draw the Work OS caption bar; the dev flag keeps
      the real shell reviewable in a browser without giving the web app a fake
      title bar. */
