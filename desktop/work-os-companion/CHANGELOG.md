@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- More side panels and dialogs now stay clear of the title bar and window edges, so their close buttons are easy to reach.
+
 ## 0.5.75 — 2026-12-23
 
 - Switching to administration has a new opening screen with People, Payroll, and Insights cards. It leaves as soon as administration is ready.
