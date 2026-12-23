@@ -56,7 +56,8 @@ shift, then paused, off shift and not observed. Attendance is provider-confirmed
 context, never a productivity signal. Missing attendance stays **Not observed**
 and is never turned into off shift. An observation older than ten minutes is
 labelled last known. The panel filters by state, adds search above twelve
-people, and shows twenty-four at a time. A person without a photo gets their
+people, and shows twenty-four at a time. A saved
+portrait comes first, then a photo; without either a person gets their
 initials on an engraved pattern; nothing about them is guessed from a name.
 
 **Recent activity.** The day's records, newest first, in the operator's local

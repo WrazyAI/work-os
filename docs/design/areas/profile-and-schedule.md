@@ -24,6 +24,11 @@ and control rules also apply when that form is hosted in an existing modal.
 The web Settings page keeps its own grouped layout; the work-arrangement
 contract below applies across surfaces.
 
+- **Portrait and photo.** An administrator can draw a portrait for each
+  employee ([Portrait Studio](../admin/settings.md#members-and-portrait-studio)).
+  It replaces the uploaded photo wherever Work OS shows that person. The photo
+  controls stay here, the photo is never deleted, and a short note says why the
+  photo is not showing. Employees see their portrait but cannot edit it.
 - **Work profile signals.** Responsibilities, Outputs, and Evidence sources are
   picked, never typed. Each group lists its picked signals as solid green pills
   with one remove control, the selected work scope's remaining suggestions as
