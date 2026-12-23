@@ -60,8 +60,8 @@ function decisionMeta(overview: AdminOverview, code: string, now: number): strin
   if (code === "eod_outstanding") {
     const days = overview.counts.eodOutstandingDays;
     return days > 0
-      ? `${days} unsubmitted workday${days === 1 ? "" : "s"} from the last 14 days.`
-      : "Workdays without a submitted report from the last 14 days.";
+      ? `${days} unsubmitted workday${days === 1 ? "" : "s"} from the last seven days.`
+      : "Workdays without a submitted report from the last seven days.";
   }
   if (code === "tasks_overdue") return "Unfinished work past its due date.";
   if (code === "evidence_disputed") return "Evidence an employee disputed.";

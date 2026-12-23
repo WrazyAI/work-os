@@ -196,9 +196,10 @@ export function ReportRangeControl({ from, to, onFromChange, onToChange, initial
 
 /** EOD review: the queue, the report as a structured document beside its
  * sourced evidence and interval recaps, and the decision record. */
-export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
+export default function ReviewPage({ initialReportId, initialPersonId, initialFrom, onOpenEvidence, onOpenRecaps, onOpenConcerns }: {
   initialReportId?: string;
   initialPersonId?: string;
+  initialFrom?: string;
   onOpenEvidence?: (personId: string) => void;
   onOpenRecaps?: () => void;
   onOpenConcerns?: (personId: string, personName?: string | null) => void;
@@ -213,7 +214,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, onOpenEvi
   const [personId, setPersonId] = useState(initialPersonId ?? "");
   // A person's "View all reports" action reaches past the queue's default
   // thirty-day window so it can show every report the drawer listed.
-  const [from, setFrom] = useState(() => isoDaysAgo(deepLinked ? 365 : 30));
+  const [from, setFrom] = useState(() => initialFrom ?? isoDaysAgo(deepLinked ? 365 : 30));
   const [to, setTo] = useState(() => todayIso());
   const [selectedId, setSelectedId] = useState<string | null>(initialReportId ?? null);
   const [notes, setNotes] = useState("");

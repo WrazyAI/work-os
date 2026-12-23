@@ -9,7 +9,7 @@ list. Follow additional links only for the behavior being changed.
 | Working on | Guide | Source starting point |
 |---|---|---|
 | Navigation, header rhythm, refresh, cache, authorization scope | [Shell and shared contracts](shell.md) | `admin/AdminWorkspace.tsx`, `admin/ui.tsx` |
-| Overview measures, decision queue, grouped activity | [Overview](overview.md) | `admin/OverviewPage.tsx` |
+| Overview dispatch desk, decision queue, team now, activity, workday record | [Overview](overview.md) | `admin/OverviewPage.tsx`, `admin/Dispatch.tsx` |
 | Roster, person drawer, schedule/arrangement review | [People](people.md) | `admin/PeoplePage.tsx` |
 | Organization tasks, dates, overdue counts, sorting, actions, and recap ledger | [Tasks & Recaps](tasks.md) | `admin/TasksPage.tsx`, `admin/RecapLedger.tsx` |
 | Reports, manager decisions, queue ordering, date filter | [EOD Review](eod-review.md) | `admin/ReviewPage.tsx` |
