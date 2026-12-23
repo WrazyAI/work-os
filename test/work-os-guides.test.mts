@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
-import { isWorkOsGuideKey, normalizeWorkOsGuideState, WORK_OS_GUIDE_KEYS } from "../src/lib/work-os-guides";
+import { isWorkOsGuideKey, normalizeWorkOsGuideState, WORK_OS_GUIDE_KEYS, WORK_OS_WELCOME_KEYS } from "../src/lib/work-os-guides";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const source = (relative: string) => readFile(path.join(root, relative), "utf8");
@@ -62,6 +62,9 @@ test("the client guide registry and the server allowlist name the same keys", as
   const state = await source("desktop/work-os-companion/src/guideState.ts");
   const clientKeys = [...stringList(state, "EMPLOYEE_GUIDE_VIEWS"), ...stringList(state, "ADMIN_GUIDE_VIEWS")];
   assert.deepEqual(clientKeys, [...WORK_OS_GUIDE_KEYS], "a client guide key and the server allowlist have drifted");
+  assert.deepEqual(stringList(state, "WELCOME_KEYS"), [...WORK_OS_WELCOME_KEYS], "a welcome key and the server allowlist have drifted");
+  // The member-state RPC refuses anything else, and the mark would be lost.
+  for (const key of WORK_OS_WELCOME_KEYS) { assert.match(key, /^[a-z][a-z0-9_]{0,31}$/); assert.equal(isWorkOsGuideKey(key), true); }
 });
 
 test("administration page guides reuse the shared modal and masthead control", async () => {

@@ -78,7 +78,7 @@ saves nothing outside this browser.
   follows the app. `TitleBar.tsx` gives it the labels `App.tsx` uses: only Quit
   in the menu until My Day opens, then every place and the shift. Menu items do
   nothing here except Toggle sidebar. Its few borrowed colours are repeated in
-  `assembly2.css`, and `titleBar.test.ts` fails if they stop matching the app.
+  `studio.css`, and `titleBar.test.ts` fails if they stop matching the app.
   `platform=macos` in the address shows the Mac version. The Prototype button is
   not part of the bar. The first three directions keep their drawn bar.
 - `Rail` in `parts.tsx` is a drawn copy of `SidebarNav`. The real one becomes a
@@ -95,6 +95,14 @@ saves nothing outside this browser.
   words become the starting list, so the page never waits on the service.
 - Sound is synthesised and off by default.
 
+## What the app shares
+
+Both reveals run in the app (`docs/design/areas/startup.md`, "Redesign
+welcomes"). Their scenes live in `src/welcome/` and are used by both. Here a
+sample page stands behind them in a frame and `journey.ts` simulates every
+answer; nothing in the studio signs in, saves or completes anything. The app
+never imports from `src/onboarding-studio/`.
+
 ## Redesign reveal
 
 For someone whose setup is finished. The old My Day hangs in front of the
@@ -103,19 +111,15 @@ blueprint like a poster. Otto lifts a corner and takes it down, the person picks
 Assembly 2.0 with `returning` set, so the table, parts and ending are the same
 code. In the address, `step=ready` is the check and `connect` is the old page.
 
-- `old-day/` holds the My Day of Stable 0.5.72, photographed at four widths, in
+- `src/welcome/old/day/` holds the My Day of Stable 0.5.72, photographed at four widths, in
   both themes, on and off shift. It is what employees see before this update.
-- `reveal/poster.ts` bends that picture around a roller with WebGL. Without
+- `src/welcome/reveal/poster.ts` bends that picture around a roller with WebGL. Without
   WebGL the page slides off. Reduced motion fades it.
 - Any key or click hurries the page away, and Skip ends the building and the
   ending. The corner can be pulled by hand once it is up.
 - The check opens one part at a time. "Leave it as it was" undoes that part.
   Agreement is shown, not asked for again. Only new hours mention a review.
 - Here it plays on every load. What's new in the Work OS menu plays it again.
-
-A production version also needs: a record that a person has seen it; saving one
-part through account settings, since submitting onboarding again would record a
-new agreement; and the person's own My Day in the old look or this stock picture.
 
 ## Admin reveal
 
@@ -126,16 +130,16 @@ Overview" lands that folder and the green desk on the real Needs attention card.
 address, `step=ready` is that list, `connect` the old page and `myday` the end.
 
 Which reveal plays follows the page the app is about to open on, not the
-person's role. `welcome.ts` holds the rule: once for each view, only on a plain
+person's role. `src/welcome/launch.ts` holds the rule: once for each view, only on a plain
 opening, never on a refresh or from a reminder's link. An administrator who
 later switches to My Day and starts the app there gets that reveal then.
 
-- `desk/score.ts` is the whole movement as functions of time and window size.
+- `src/welcome/desk/score.ts` is the whole movement as functions of time and window size.
   `Desk.tsx` draws it, so skipping, hurrying and resizing need no special cases.
 - The new Overview is the real one with sample data, in a same-origin frame. The
   ending measures `.dp-lead`, `.dp-print` and `.dp-team` there. If those names
   change, change `Desk.tsx` and `moves.ts` too.
-- `old-overview/` holds the old page at four widths in both themes. The "Before"
+- `src/welcome/old/overview/` holds the old page at four widths in both themes. The "Before"
   cut-outs in `moves.ts` are positions on the 1280 picture.
 - If Overview is slow, the scene plays anyway and the button waits for it.
 - Here it plays on every load. What's new in the Work OS menu plays it again.

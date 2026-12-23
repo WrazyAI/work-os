@@ -49,10 +49,17 @@ export function note(shelf: Shelf | null, account: string, which: Welcome) {
 /** Survives a refresh and not a restart, so the second one can be told apart. */
 const RUNNING = "work-os.running.v1";
 export function readLaunch(shelf: Shelf | null): "open" | "refresh" {
-  try { if (shelf?.getItem(RUNNING)) return "refresh"; shelf?.setItem(RUNNING, "1"); return "open"; } catch { return "refresh"; }
+  if (!shelf) return "refresh";
+  try { if (shelf.getItem(RUNNING)) return "refresh"; shelf.setItem(RUNNING, "1"); return "open"; } catch { return "refresh"; }
 }
 
 export type Decision = "wait" | "none" | Welcome;
+/** The answer will be the same every time: they have seen it, or never knew the
+ *  old one. Worth a note, so later starts don't wait to hear it again. An
+ *  administrator's own setup isn't read here, so its absence proves nothing. */
+export const settled = (which: Welcome, account: GuideState, submittedAt: string | null, lastVersion: string | null) =>
+  !!account.guides[WELCOME_KEY[which]] || (submittedAt !== null && !knewTheOldOne({ submittedAt, guides: account.guides, lastVersion }));
+
 /** One answer per launch. "wait" holds the loading screen, and only ever for
  *  someone this computer has no note of. */
 export function decideWelcome(input: {
@@ -62,7 +69,7 @@ export function decideWelcome(input: {
   home: boolean;
   available: boolean;
   noted: (which: Welcome) => boolean;
-  /** What the account has seen, once that is known. */
+  /** What the account has seen, once that is known, and whose it is. */
   account: GuideState | null;
   submittedAt: string | null;
   lastVersion: string | null;

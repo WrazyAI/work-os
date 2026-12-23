@@ -107,7 +107,7 @@ import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdm
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
-// One launch in an account's life: nobody else downloads it.
+// Loaded ahead by useWelcome, for the one launch that needs it.
 const RedesignWelcome = lazy(() => import("./welcome/RedesignWelcome"));
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
@@ -1172,7 +1172,7 @@ export default function App() {
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
   const pageGuideView = adminWorkspaceBranch ? guideViewForAdminSection(adminSection) : guideViewForSidebar(view);
-  const welcomeBusyRef = useRef(false);
+  const welcomeBusyRef = useRef(true);
   const pageGuideLabel = views.find((item) => item.id === view)?.label ?? "this page";
   const {
     open: openPageGuide,
@@ -1198,7 +1198,7 @@ export default function App() {
   const welcome = useWelcome({
     surface: landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing,
     home: (adminWorkspaceBranch ? adminSection === "overview" : view === "day") && !activeOverlaysOpen,
-    available: customWindowChrome && !syncBypass && !debugScenario.enabled,
+    available: customWindowChrome && !syncBypass && !debugScenario.enabled && !ADMIN_SHELL_BOOT,
     accountId: session && workSessionQuery.data ? `${session.organizationId}:${workSessionQuery.data.userId}` : null,
     account: accountSeen,
     submittedAt: visibleOnboarding?.submittedAt ?? null,
@@ -4552,7 +4552,8 @@ export default function App() {
   const extendedClockOut = !!dashboardShift?.endsAt && pulseNow.getTime() > Date.parse(dashboardShift.endsAt) + 15 * 60_000;
 
   useEffect(() => {
-    if (themePromptOpen || !themePromptSeen || welcome.busy) return;
+    if (themePromptOpen || !themePromptSeen) return;
+    if (welcome.busy) return;
     const autoOpen = shouldAutoOpenPlanning({
       active,
       dayLive,
@@ -6063,7 +6064,8 @@ export default function App() {
    * it: nothing counts on the boot screens, and within a workspace branch the
    * employee-only flags count only where they render (design §9). */
   const modalOpen = (adminWorkspaceBranch || employeeWorkspaceBranch) && overlayScrollLockActive(employeeWorkspaceBranch, { global: globalOverlaysOpen, employeeOnly: employeeOnlyOverlaysOpen });
-  useModalFocusTrap({ modalOpen, taskFinderOpen, dismissTopLayer });
+  // A question that arrives during a welcome is asked when it ends.
+  useModalFocusTrap({ modalOpen: modalOpen && !welcome.busy, taskFinderOpen, dismissTopLayer });
 
   /* The View menu owns the floating companion's visibility. `null` means the
      first visibility read has not landed, and showing is the safe action:

@@ -47,6 +47,8 @@ div.wl { display: contents; }
 .wl-page { position: absolute; inset: 0; overflow: clip; } .wl-page iframe { pointer-events: none; display: block; width: 100%; height: 100%; border: 0; background: #f3f1e9; } .wl-page iframe[aria-hidden="false"] { pointer-events: auto; } :root[data-theme="dark"] .wl-page iframe { background: #232422; }
 [data-welcome-raised] { position: relative; z-index: 9001; overflow: clip; background: #f3f1e9; transform-origin: 0 0; will-change: transform; } .wl-page[data-welcome-raised] { position: absolute; }
 :root[data-theme="dark"] [data-welcome-raised] { background: #232422; }
+/* Parked just above the page, where the title bar normally covers it. */
+[data-welcome-raised] .skip-link { visibility: hidden; }
 [data-welcome-raised="card"] { border-radius: 16px; box-shadow: -14px 18px 0 #191b162b; }
 :where(.wl) *, :where(.wl) *::before, :where(.wl) *::after { box-sizing: border-box; }
 :where(.wl) h1, :where(.wl) h2, :where(.wl) h3, :where(.wl) p, :where(.wl) ul, :where(.wl) ol, :where(.wl) dl, :where(.wl) dd { margin: 0; padding: 0; }

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { BootSurface } from "../bootSurface";
 import type { GuideState, WelcomeKey } from "../guideState";
 import { readAnnouncedVersion } from "../whatsNew";
-import { WELCOME_KEY, decideWelcome, note, noted, readLaunch, type Decision, type Welcome } from "./launch";
+import { WELCOME_KEY, decideWelcome, note, noted, readLaunch, settled, type Decision, type Welcome } from "./launch";
 
 const shelf = (which: "localStorage" | "sessionStorage") => { try { return typeof window === "undefined" ? null : window[which]; } catch { return null; } };
 /** Read once as the window loads, before the update notice writes the new version. */
@@ -38,12 +38,20 @@ export function useWelcome(input: {
   let now = decision;
   if (now === "wait") {
     const forced = FORCED && onPage && FORCED === (surface === "admin" ? "admin" : "employee") ? FORCED : null;
-    now = forced ?? decideWelcome({ surface, launch: LAUNCH, home, available, account, submittedAt, lastVersion: LAST_VERSION, noted: (which) => !accountId || noted(shelf("localStorage"), accountId, which) });
+    now = forced ?? decideWelcome({ surface, launch: LAUNCH, home, available, account: accountId ? account : null, submittedAt, lastVersion: LAST_VERSION, noted: (which) => accountId !== null && noted(shelf("localStorage"), accountId, which) });
     if (now !== "wait") setDecision(now);
   }
   const playing = now !== "wait" && now !== "none" && !over ? now : null;
 
-  // Someone whose computer has a note never loads the scene at all.
+  const mine: Welcome | null = surface === "admin" ? "admin" : surface === "workspace" ? "employee" : null;
+  useEffect(() => {
+    if (now === "none" && mine && accountId && account && !FORCED && settled(mine, account, submittedAt, LAST_VERSION)) note(shelf("localStorage"), accountId, mine);
+  }, [account, accountId, mine, now, submittedAt]);
+
+  // Ahead of the page, so a slow computer spends none of the hold on it. Someone
+  // whose computer has a note never loads the scene at all.
+  const early = now === "wait" && accountId !== null && !noted(shelf("localStorage"), accountId, "employee") && !noted(shelf("localStorage"), accountId, "admin");
+  useEffect(() => { if (early) void scene().catch(() => undefined); }, [early]);
   useEffect(() => {
     if (!playing) return;
     let gone = false;
@@ -69,5 +77,5 @@ export function useWelcome(input: {
   const left = playing !== null && surface !== (playing === "admin" ? "admin" : "workspace");
   useEffect(() => { if (left) setOver(true); }, [left]);
 
-  return { playing: ready && !left ? playing : null, holding, /** Nothing else should open by itself. */ busy: holding || (playing !== null && !left), seen, end };
+  return { playing: ready && !left ? playing : null, holding, /** Nothing else should open by itself. */ busy: now === "wait" || (playing !== null && !left), seen, end };
 }
