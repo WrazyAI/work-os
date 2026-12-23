@@ -133,7 +133,12 @@ export const adminKeys = {
   overview: (date: string) => ["work-os", "admin", "overview", date] as const,
   concernSummary: () => ["work-os", "admin", "concerns", "summary"] as const,
   concerns: (filters: Record<string, string>) => ["work-os", "admin", "concerns", "list", filters] as const,
-  insights: (range: AdminInsightRange, personId: string) => ["work-os", "admin", "insights", range, personId] as const,
+  insights: (range: AdminInsightRange, personId: string, through?: string) =>
+    ["work-os", "admin", "insights", range, personId, ...(through ? [through] : [])] as const,
+  /** Records opened from Insights. Nested under it so the page's own refresh
+   * covers the records on screen as well as the totals. */
+  insightRecords: (kind: string, personId: string, from: string, to: string) =>
+    ["work-os", "admin", "insights", "records", kind, personId, from, to] as const,
   people: () => ["work-os", "admin", "people"] as const,
   projects: () => ["work-os", "admin", "projects"] as const,
   person: (personId: string) => ["work-os", "admin", "person", personId] as const,
@@ -201,6 +206,10 @@ export const fetchAdminReadiness = () => get<AdminReadiness>("/api/work-os/readi
 export const adminReadinessQueryOptions = () => readinessQueryOptions(fetchAdminReadiness);
 export const fetchAdminInsights = (range: AdminInsightRange, personId: string, through?: string) =>
   getNormalized(`/api/work-os/admin/insights${buildQuery({ range, personId, through })}`, normalizeAdminInsights);
+/** One page of the read-only record projection. A server that does not know
+ * `source` yet returns every kind, so the caller still filters. */
+export const fetchInsightRecords = (input: { personId: string; from: string; through: string; source: "task" | "update"; cursor?: string }) =>
+  getNormalized(`/api/work-os/admin/otto/records${buildQuery({ personIds: input.personId, from: input.from, through: input.through, source: input.source, cursor: input.cursor })}`, normalizeInsightRecords);
 export const fetchPeople = () => getNormalized("/api/work-os/people", normalizePeople);
 export const fetchAdminConcernSummary = () =>
   getNormalized("/api/work-os/admin/concerns/summary", normalizeAdminConcernSummary);
@@ -654,6 +663,27 @@ export function normalizeAdminInsights(raw: unknown): AdminInsights {
       nextFocus: asTextArray(notes.nextFocus),
     },
     freshness: { generatedAt: asText(asRecord(source.freshness).generatedAt) },
+  };
+}
+
+export interface InsightRecordPage {
+  items: Array<{ id: string; personId: string; source: string; occurredAt: string | null; localDate: string; text: string; recordUrl: string }>;
+  nextCursor: string | null;
+}
+
+export function normalizeInsightRecords(raw: unknown): InsightRecordPage {
+  const source = asRecord(raw);
+  return {
+    items: asRows(source.items).map((row) => ({
+      id: asText(row.id),
+      personId: asText(row.personId),
+      source: asText(row.source),
+      occurredAt: asIsoOrNull(row.occurredAt),
+      localDate: asText(row.localDate).slice(0, 10),
+      text: asText(row.text),
+      recordUrl: asText(row.recordUrl),
+    })),
+    nextCursor: asTextOrNull(source.nextCursor),
   };
 }
 

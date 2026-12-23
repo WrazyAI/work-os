@@ -70,13 +70,15 @@ const readFilters = (filters: EvidenceFilters, search: string): Record<string, s
 /** Administration Evidence: the organization's recorded activity, read as a
  * casefile, by employee folder, by day, or as recaps. Observation, output and
  * recaps stay separate records, and none of them claims work was finished. */
-export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", viewerPersonId = "" }: {
+export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", initialThrough = "", viewerPersonId = "" }: {
   initialTab?: "evidence" | "recaps";
   initialPersonId?: string;
   initialSource?: string;
   initialDisputed?: boolean;
   /** One workday to open on, instead of the default two weeks. */
   initialDate?: string;
+  /** The last day, when a link opens a longer range than one workday. */
+  initialThrough?: string;
   viewerPersonId?: string;
 } = {}) {
   const today = todayIso();
@@ -85,7 +87,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [filters, setFilters] = useState<EvidenceFilters>(() => ({
     personId: initialPersonId,
     source: initialSource,
-    ...(initialDate ? { from: initialDate, to: initialDate } : defaultEvidenceRange()),
+    ...(initialDate ? { from: initialDate, to: initialThrough || initialDate } : defaultEvidenceRange()),
     search: "",
     kind: "all",
     disputed: initialDisputed,

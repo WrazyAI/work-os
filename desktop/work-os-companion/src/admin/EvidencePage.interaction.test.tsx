@@ -134,6 +134,15 @@ describe("evidence casefile", () => {
 });
 
 describe("links into evidence", () => {
+  it("opens the whole range a link carries, for that person only", async () => {
+    await open({ initialPersonId: "p-1", initialDate: "2026-11-02", initialThrough: "2026-12-04" });
+    await until(() => log("/api/work-os/evidence?").length, "records are read");
+    for (const { path } of log("/api/work-os/evidence?")) {
+      const asked = new URL(path, "http://preview").searchParams;
+      expect([asked.get("personId"), asked.get("from"), asked.get("to")]).toEqual(["p-1", "2026-11-02", "2026-12-04"]);
+    }
+  });
+
   it("takes one person's activity to that person's evidence", async () => {
     const opened = vi.fn();
     await act(async () => {

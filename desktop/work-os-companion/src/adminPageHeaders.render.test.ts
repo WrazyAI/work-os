@@ -108,17 +108,15 @@ describe("administration page headers", () => {
     expect(controls.indexOf('aria-label="Search people"')).toBeLessThan(controls.indexOf('aria-label="Filter by attendance"'));
   });
 
-  it("gives the insights control room one toolbar for range and person and one matrix measure strip", () => {
+  it("gives Insights one toolbar for section, range and employee, and one measure strip for its team grid", () => {
     const markup = renderPage(createElement(InsightsPage, {}));
-    expect(markup).toContain("Control room");
-    expect(markup).toContain("People × days");
-    expect(markup).toContain('aria-label="Insight range"');
-    expect(markup).toContain('aria-label="Filter insights by person"');
-    expect(markup).toContain('aria-label="Matrix measure"');
-    for (const label of ["Session time", "Completed tasks", "Check-ins", "Evidence"]) expect(markup).toContain(label);
-    expect(markup).toContain("Session time runs clock-in to clock-out");
-    expect(markup).toContain("24 on time · 3 late");
-    expect(markup).toContain("Completed tasks on time: 89%");
+    for (const label of ["Insights", "Range", "Employee: Everyone", "Measure", "Team activity measure"]) expect(markup.split(`aria-label="${label}"`), label).toHaveLength(2);
+    expect(markup.indexOf('aria-label="Range"')).toBeLessThan(markup.indexOf('aria-label="Measure"'));
+    expect(markup.indexOf('aria-label="Measure"')).toBeLessThan(markup.indexOf('aria-label="Team activity measure"'));
+    for (const label of ["Session time", "Tasks completed", "Check-ins", "Reports submitted", "Evidence"]) expect(markup).toContain(label);
+    expect(markup).toContain("Clock-in to clock-out, without pauses.");
+    expect(markup).toContain("3 late");
+    expect(markup).not.toMatch(/Control room|Outcomes|Output records/);
   });
 
   it("keeps the evidence sections above the record filters", () => {

@@ -45,7 +45,10 @@ export type WorkOsProfileUpdate = {
 export async function readProfileAvatar(userId: string): Promise<ArrayBuffer | null> {
   const row = await queryOne<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
   const version = profileAvatarVersion(row?.avatar_url);
-  if (!version) return null;
+  return version ? readAvatar(userId, version) : null;
+}
+
+async function readAvatar(userId: string, version: string): Promise<ArrayBuffer | null> {
   const { data, error } = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId, version));
   if (!error) return data!.arrayBuffer;
   if (/does not exist|not found/i.test(error.message)) return null;
@@ -85,6 +88,21 @@ async function discardAvatar(userId: string, version: string) {
   }
 }
 
+/** Puts a deleted photo back while the profile still shows it. */
+async function restoreAvatar(userId: string, version: string, bytes: ArrayBuffer) {
+  try {
+    const row = await queryRequired<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
+    // A removal whose confirmation was lost may still have happened.
+    if (profileAvatarVersion(row.avatar_url) !== version) return;
+    const result = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId, version), Buffer.from(bytes), {
+      contentType: "image/webp",
+    });
+    if (result.error) throw new Error(result.error.message);
+  } catch (error) {
+    console.error("[work-os-profile] photo not restored after a failed save", error instanceof Error ? error.message : error);
+  }
+}
+
 /** Saves settings, name, photo and picture choice together, or none of them. */
 export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsProfileUpdate) {
   const hasDisplayName = input.displayName !== undefined;
@@ -107,6 +125,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
   const avatarChanged = uploaded !== null || shouldRemoveAvatar;
 
   let replaced: string | null = null;
+  let deleted: ArrayBuffer | null = null;
   try {
     await withTransaction(async (tx) => {
       await saveSettings?.(tx);
@@ -126,10 +145,14 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
       if (shouldRemoveAvatar) await forgetPickedPhoto(userId, tx);
       if (picture !== undefined) await chooseOwnPicture(access, picture, tx);
       // Last, so a photo is reported as removed only once its file is gone.
-      if (shouldRemoveAvatar && replaced) await deleteAvatar(userId, replaced);
+      if (shouldRemoveAvatar && replaced) {
+        deleted = await readAvatar(userId, replaced);
+        await deleteAvatar(userId, replaced);
+      }
     });
   } catch (error) {
     if (uploaded) await discardAvatar(userId, uploaded);
+    if (deleted && replaced) await restoreAvatar(userId, replaced, deleted);
     throw error;
   }
   if (uploaded && replaced) await discardAvatar(userId, replaced);

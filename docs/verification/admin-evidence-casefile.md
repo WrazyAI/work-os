@@ -32,7 +32,7 @@ page over a scripted backend with invented records.
 | 17 | Read-only and failed writes explained | Connections | B |
 | 18 | Loading, empty, failed and stale reads; page refresh | Every section, with Retry | T, B |
 | 19 | Links from Overview (disputed and day), People (person, and person with GoHighLevel) and EOD Review (person) | Same focus contract, followed by clicking the real buttons | B |
-| 20 | Links from Tasks, notifications and activity | Same focus contract | T for activity and notifications; C for Tasks, whose sample tasks have no provider activity |
+| 20 | Links from Insights (person and date range), Tasks, notifications and activity | Same focus contract | T for Insights, activity and notifications; C for Tasks, whose sample tasks have no provider activity |
 
 ## What changed on purpose
 
@@ -65,7 +65,7 @@ the Cabinet needs one read instead of one per employee. No migration.
   drawer: no sideways overflow or clipped control. 200% zoom was checked on Records only.
 - **Contrast:** eight views in both themes; the lowest text contrast was 5.57:1 light and
   5.63:1 dark.
-- **Tests:** full companion suite, 3,111 tests. Two failed on the first run because they
+- **Tests:** full companion suite, 3,187 tests, on the merge with Insights Signal. Two failed on the first run because they
   described the old layout, and passed after being updated. 88 evidence, route-contract, static and release-gate
   tests passed. Companion and Work OS typechecks and the companion production build passed.
 

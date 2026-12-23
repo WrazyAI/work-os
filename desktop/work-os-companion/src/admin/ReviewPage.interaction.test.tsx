@@ -61,6 +61,17 @@ describe("EOD Review", () => {
     expect(all(".db-days-strip button").map((node) => node.textContent)).toEqual(["All days 5", "Wed, Oct 14 2", "Tue, Oct 13 1", "Sun, Oct 11 1", "Wed, Oct 7 1"]);
   });
 
+  it("shows every status when opened for a closed period, and only the queue otherwise", async () => {
+    await mount("dense", { initialFrom: "2026-10-01", initialTo: "2026-10-14" });
+    await ready();
+    expect(all('.dk-views button[aria-pressed="true"]')[0]!.textContent).toMatch(/^All/);
+    await close();
+    uninstall();
+    await mount("dense", { initialFrom: "2026-10-01" });
+    await ready();
+    expect(all('.dk-views button[aria-pressed="true"]')[0]!.textContent).toMatch(/^Awaiting review/);
+  });
+
   it("shows saved portraits in the queue, and initials without one", async () => {
     await mount("dense", {}, {
       scope: { organizationId: "o", userId: "u" }, available: true, self: null, selfSubject: null, selfPicture: "portrait",

@@ -33,7 +33,7 @@ export default function WebPortraits({ scope, children }: { scope: WebPortraitSc
     queryKey: ["work-os", "portrait-photos", scope?.organizationId, scope?.userId, versions],
     enabled: !!scope && versions !== "[]",
     staleTime: Infinity,
-    refetchInterval: ({ state }) => photoRetryDelay(directory.data?.photos ?? {}, state.data, state.dataUpdateCount + state.errorUpdateCount),
+    refetchInterval: ({ state }) => photoRetryDelay(directory.data?.photos ?? {}, state.data),
     retry: 1,
     placeholderData: (previous, last) => last?.queryKey[2] === scope?.organizationId && last?.queryKey[3] === scope?.userId ? previous : undefined,
     queryFn: async ({ signal }) =>
