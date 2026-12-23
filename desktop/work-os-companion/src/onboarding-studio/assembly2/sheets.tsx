@@ -17,29 +17,29 @@ const HEAD: Record<PartId, { title: string; short: string }> = {
 
 /** One page of the instructions. The page is an ordinary form; everything on the
  *  table beside it is another way to do the same thing. */
-export function Sheet({ j, ideas, at, place, noisy, setNoisy }: { j: Journey; ideas: Suggestions; at: PartId; place: () => void; noisy: boolean; setNoisy: () => void }) {
+export function Sheet({ j, ideas, at, place, noisy, setNoisy, leave }: { j: Journey; ideas: Suggestions; at: PartId; place: () => void; noisy: boolean; setNoisy: () => void; /** Someone checking a finished setup can put a part back unchanged. */ leave?: () => void }) {
   const left = SETUP_STEPS.filter((step) => step !== at && !j.done.includes(step)).length;
   const says: Record<PartId, ReactNode> = {
     you: `Everything else came from ${j.workspace.name.length > 28 ? "your workspace" : j.workspace.name}.`,
-    work: j.workspace.suggestedArchetype && j.workspace.suggestedArchetype === j.form.archetypeId ? `Otto guessed this from ${j.workspace.role}. Change it if he’s off.` : "Go with the closest. Your official role doesn’t change.",
+    work: !leave && j.workspace.suggestedArchetype && j.workspace.suggestedArchetype === j.form.archetypeId ? `Otto guessed this from ${j.workspace.role}. Change it if he’s off.` : "Go with the closest. Your official role doesn’t change.",
     week: "This is a proposal. An administrator reviews it before anything official changes.",
-    privacy: `Take your time. Setup can’t finish without your agreement, so ask ${firstName(j.workspace.managers[0] ?? "") || "an administrator"} anything first.`,
+    privacy: leave ? "You agreed to this when you set up. It’s here to read again, and you can change what’s left out." : `Take your time. Setup can’t finish without your agreement, so ask ${firstName(j.workspace.managers[0] ?? "") || "an administrator"} anything first.`,
   };
   const Body = { you: You, work: Work, week: Week, privacy: Privacy }[at];
   return <main className="a2-page" data-part={at}>
-    <nav aria-label="Parts"><ol>{SETUP_STEPS.map((step) => { const now = step === at, done = j.done.includes(step); return <li key={step}><button type="button" aria-current={now ? "step" : undefined} data-state={now ? "now" : done ? "done" : "next"} disabled={j.submitting} onClick={() => j.move(step)}><i aria-hidden="true" data-part={step}>{done && <Check size={12} strokeWidth={4.5} />}</i>{HEAD[step].short}<span className="sr-only">{done ? ", placed" : now ? ", open" : ", still to place"}</span></button></li>; })}</ol></nav>
+    {!leave && <nav aria-label="Parts"><ol>{SETUP_STEPS.map((step) => { const now = step === at, done = j.done.includes(step); return <li key={step}><button type="button" aria-current={now ? "step" : undefined} data-state={now ? "now" : done ? "done" : "next"} disabled={j.submitting} onClick={() => j.move(step)}><i aria-hidden="true" data-part={step}>{done && <Check size={12} strokeWidth={4.5} />}</i>{HEAD[step].short}<span className="sr-only">{done ? ", placed" : now ? ", open" : ", still to place"}</span></button></li>; })}</ol></nav>}
     <form onSubmit={(event) => { event.preventDefault(); place(); }}>
       {/* The answers being sent can’t change underneath the request. */}
       <div className="a2-body" inert={j.submitting}>
         {j.resumed && <p className="a2-resumed" role="status"><b>Welcome back.</b> The parts you placed are still on the board.</p>}
         <h1 data-step-heading tabIndex={-1}>{HEAD[at].title}</h1>
         <p className="a2-says">{says[at]}</p>
-        <Body j={j} ideas={ideas} />
+        <Body j={j} ideas={ideas} agreed={Boolean(leave)} />
         {j.submitError && <p className="f-problem" role="alert">{j.submitError}</p>}
-        <div className="a2-row"><button type="button" className="b-text a2-out" onClick={() => j.restart()}><LogOut size={14} aria-hidden="true" /> Sign out of {j.workspace.name.length > 24 ? "this workspace" : j.workspace.name}</button>
+        <div className="a2-row">{!leave && <button type="button" className="b-text a2-out" onClick={() => j.restart()}><LogOut size={14} aria-hidden="true" /> Sign out of {j.workspace.name.length > 24 ? "this workspace" : j.workspace.name}</button>}
           <button type="button" className="b-text a2-out" aria-pressed={noisy} onClick={setNoisy}>{noisy ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />} Sound effects <span aria-hidden="true">{noisy ? "on" : "off"}</span></button></div>
       </div>
-      <footer><SaveNote j={j} /><button type="submit" className="b-main" disabled={j.submitting || j.save === "conflict"}>{j.submitting && <i className="f-busy" aria-hidden="true" />}{j.submitting ? "Saving your setup" : at === "privacy" ? (left ? "Agree and place" : "Agree and finish") : left ? "Place it" : "Place it and finish"}</button></footer>
+      <footer>{leave ? <button type="button" className="b-text" onClick={leave}>Leave it as it was</button> : <SaveNote j={j} />}<button type="submit" className="b-main" disabled={j.submitting || j.save === "conflict"}>{j.submitting && <i className="f-busy" aria-hidden="true" />}{leave ? "Put it back" : j.submitting ? "Saving your setup" : at === "privacy" ? (left ? "Agree and place" : "Agree and finish") : left ? "Place it" : "Place it and finish"}</button></footer>
     </form>
   </main>;
 }
@@ -114,13 +114,13 @@ function Week({ j }: { j: Journey }) {
   </>;
 }
 
-function Privacy({ j }: { j: Journey }) {
+function Privacy({ j, agreed }: { j: Journey; agreed: boolean }) {
   const { form } = j;
   return <div className="a2-terms">
     <section><h2>What Work OS keeps</h2><ul>{COLLECTED.map((entry) => <li key={entry}>{entry}</li>)}</ul></section>
     <section><h2>What it’s for</h2><div><p>{POLICY.purpose}</p><p>{POLICY.assurance}</p></div></section>
     <section><h2>Screenshots</h2><div><p>Sampled Worktivity screenshots are analysed as neutral activity context.</p><p>{POLICY.payroll}</p><p>{POLICY.retention}</p><p>{POLICY.sensitive}</p><p>{POLICY.limitation}</p></div></section>
     <section><h2><label htmlFor="a2-out">Leave out <small>Optional</small></label></h2><div className="a2-field"><input id="a2-out" value={form.exclusions} placeholder="Banking, personal email, health portals" onChange={(event) => j.patch({ exclusions: event.target.value })} /><small className="a2-fine">Apps or sites, separated by commas.</small></div></section>
-    <section><h2>Your agreement</h2><div className="a2-consent" data-field="consent"><label><input type="checkbox" checked={form.consent} {...invalid(j, "consent")} onChange={(event) => j.patch({ consent: event.target.checked })} /><i aria-hidden="true"><Check size={22} strokeWidth={4} /></i><span>{POLICY.consent}</span></label><small>Policy {POLICY.version}</small><Problem j={j} field="consent" /></div></section>
+    <section><h2>Your agreement</h2>{agreed ? <div><p className="rv-agreed">Agreed when you set up.</p><small>Policy {POLICY.version}</small></div> : <div className="a2-consent" data-field="consent"><label><input type="checkbox" checked={form.consent} {...invalid(j, "consent")} onChange={(event) => j.patch({ consent: event.target.checked })} /><i aria-hidden="true"><Check size={22} strokeWidth={4} /></i><span>{POLICY.consent}</span></label><small>Policy {POLICY.version}</small><Problem j={j} field="consent" /></div>}</section>
   </div>;
 }

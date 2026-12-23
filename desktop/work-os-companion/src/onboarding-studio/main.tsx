@@ -11,6 +11,7 @@ import Edition from "./edition/Edition";
 import Arrival from "./arrival/Arrival";
 import Assembly from "./assembly/Assembly";
 import Assembly2 from "./assembly2/Assembly2";
+import Reveal from "./reveal/Reveal";
 import TitleBar from "./assembly2/TitleBar";
 
 const CONCEPTS = {
@@ -18,9 +19,12 @@ const CONCEPTS = {
   arrival: { title: "Arrival", path: "arrival", Component: Arrival },
   assembly: { title: "Assembly", path: "assembly", Component: Assembly },
   assembly2: { title: "Assembly 2.0", path: "assembly-2", Component: Assembly2 },
+  reveal: { title: "Redesign reveal", path: "reveal", Component: Reveal },
 } as const;
 type ConceptId = keyof typeof CONCEPTS;
 const concept = (document.body.dataset.concept as ConceptId) in CONCEPTS ? (document.body.dataset.concept as ConceptId) : "edition";
+/** These two draw the app's title bar and end inside My Day themselves. */
+const table = concept === "assembly2" || concept === "reveal";
 const params = new URLSearchParams(location.search);
 const root = document.documentElement;
 root.dataset.motion = params.get("motion") === "reduced" || matchMedia("(prefers-reduced-motion: reduce)").matches ? "reduced" : "full";
@@ -74,6 +78,9 @@ function SimulatedBrowser({ j }: { j: Journey }) {
 }
 
 const STEPS: [StepId, string][] = [["connect", "Connect"], ["you", "You"], ["work", "Work"], ["week", "Week"], ["privacy", "Privacy"], ["ready", "Ready"], ["myday", "My Day"]];
+const REVEAL_STEPS: typeof STEPS = [["connect", "Old page"], ["ready", "Check setup"], ["you", "You"], ["work", "Work"], ["week", "Week"], ["privacy", "Privacy"], ["myday", "My Day"]];
+/** Only people whose setup is finished see the reveal. */
+const SET_UP: PersonaId[] = ["new", "long", "flexible"];
 const AUTH_STATES: [string, () => Parameters<Journey["stageAuth"]>][] = [
   ["Opening", () => ["opening"]], ["Waiting", () => ["waiting"]], ["Waiting too long", () => ["waiting", null, true]], ["Connected", () => ["connected"]],
   ...(["browser", "expired", "mismatch", "offline", "cancelled"] as AuthFailure[]).map((failure): [string, () => Parameters<Journey["stageAuth"]>] => [{ browser: "Browser blocked", expired: "Expired", mismatch: "Old request", offline: "Offline", cancelled: "Stopped" }[failure], () => ["failed", failure]]),
@@ -89,23 +96,23 @@ function Controls({ j, close, redraw }: { j: Journey; close: () => void; redraw:
   const dark = root.dataset.theme === "dark", reduced = root.dataset.motion === "reduced", larger = root.style.getPropertyValue("--text-scale") === "1.15";
   return <div className="dev" ref={panel} tabIndex={-1} role="dialog" aria-label="Prototype controls" onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
     <header><b>Prototype controls</b><button type="button" aria-label="Close prototype controls" onClick={close}><X size={16} /></button></header>
-    <p>{concept === "assembly2" ? "Everything here is simulated except suggestions for a role you describe yourself. Those send your description and the specialties you pick to the AI service." : "Everything here is simulated. Nothing is sent or saved outside this tab."}</p>
+    <p>{table ? "Everything here is simulated except suggestions for a role you describe yourself. Those send your description and the specialties you pick to the AI service." : "Everything here is simulated. Nothing is sent or saved outside this tab."}</p>
     <section><h3>Direction</h3><div className="dev-row">{(Object.keys(CONCEPTS) as ConceptId[]).map((id) => <button key={id} type="button" aria-pressed={id === concept} onClick={() => visit({ step: null, at: null }, CONCEPTS[id].path)}>{CONCEPTS[id].title}</button>)}</div></section>
-    <section><h3>Screen</h3><div className="dev-row">{STEPS.map(([id, label]) => <button key={id} type="button" aria-pressed={j.step === id} onClick={() => j.jump(id)}>{label}</button>)}</div></section>
-    <section><h3>Connection</h3><div className="dev-row">{AUTH_STATES.map(([label, args]) => <button key={label} type="button" onClick={() => j.stageAuth(...args())}>{label}</button>)}<button type="button" onClick={() => visit({ notice: "expired", step: "connect", at: null })}>Session expired</button></div>
-      {pick("auth", "When you connect", [["approve", "Works"], ["slow", "Takes too long"], ["browser", "Browser doesn’t open"], ["expired", "Approval expires"], ["mismatch", "Old request"], ["offline", "Offline"]])}</section>
+    <section><h3>Screen</h3><div className="dev-row">{(concept === "reveal" ? REVEAL_STEPS : STEPS).map(([id, label]) => <button key={id} type="button" aria-pressed={j.step === id} onClick={() => j.jump(id)}>{label}</button>)}</div></section>
+    {concept !== "reveal" && <section><h3>Connection</h3><div className="dev-row">{AUTH_STATES.map(([label, args]) => <button key={label} type="button" onClick={() => j.stageAuth(...args())}>{label}</button>)}<button type="button" onClick={() => visit({ notice: "expired", step: "connect", at: null })}>Session expired</button></div>
+      {pick("auth", "When you connect", [["approve", "Works"], ["slow", "Takes too long"], ["browser", "Browser doesn’t open"], ["expired", "Approval expires"], ["mismatch", "Old request"], ["offline", "Offline"]])}</section>}
     <section><h3>Data</h3>
-      {pick("persona", "Employee", (Object.keys(PERSONAS) as PersonaId[]).map((id) => [id, PERSONAS[id].label]), true)}
+      {pick("persona", "Employee", (concept === "reveal" ? SET_UP : (Object.keys(PERSONAS) as PersonaId[])).map((id) => [id, concept === "reveal" && id === "new" ? "Employee" : PERSONAS[id].label]), true)}
       {pick("save", "Saving", [["ok", "Works"], ["offline", "Offline"], ["conflict", "Changed elsewhere"]])}
-      {pick("submit", "Finishing setup", [["ok", "Works"], ["fail", "Fails once"]])}
-      {concept === "assembly2" && pick("suggest", "Role suggestions", [["live", "Live"], ["slow", "Slow"], ["fail", "Unavailable"]])}
+      {concept !== "reveal" && pick("submit", "Finishing setup", [["ok", "Works"], ["fail", "Fails once"]])}
+      {table && pick("suggest", "Role suggestions", [["live", "Live"], ["slow", "Slow"], ["fail", "Unavailable"]])}
       {pick("attendance", "Attendance", [["off_shift", "Not clocked in"], ["active", "Online"], ["paused", "On a break"], ["unknown", "Unavailable"]])}
       <div className="dev-row"><button type="button" disabled={!CLEARED[j.step]} onClick={() => j.patch(CLEARED[j.step] ?? {})}>Clear this step’s answers</button></div></section>
     <section><h3>Appearance</h3><div className="dev-row">
       <button type="button" aria-pressed={dark} onClick={() => { dress("theme", dark ? "light" : "dark"); redraw(); }}>Dark</button>
       <button type="button" aria-pressed={reduced} onClick={() => { dress("motion", reduced ? null : "reduced"); redraw(); }}>Reduced motion</button>
       <button type="button" aria-pressed={larger} onClick={() => { dress("text", larger ? null : "medium"); redraw(); }}>Larger text</button></div></section>
-    <footer><button type="button" onClick={() => { j.restart(); close(); }}>Restart onboarding</button><a href="../">Gallery</a></footer>
+    <footer><button type="button" onClick={() => { j.restart(); close(); }}>{concept === "reveal" ? "Play it again" : "Restart onboarding"}</button><a href="../">Gallery</a></footer>
   </div>;
 }
 
@@ -136,13 +143,13 @@ function Studio() {
   }, [j.step]);
   const prototype = <button type="button" ref={opener} className="cap-dev" aria-label="Prototype" aria-expanded={controls} onClick={() => setControls(!controls)}><SlidersHorizontal size={13} aria-hidden="true" /><span>Prototype</span></button>;
   return <div className="studio" data-concept={concept} data-step={j.step}>
-    {concept === "assembly2" ? <TitleBar j={j}>{prototype}</TitleBar> : <div className="cap"><span>Work OS <ChevronDown size={13} aria-hidden="true" /></span><b>{j.step === "connect" ? "Connect" : j.step === "myday" ? "My Day" : "Set up Work OS"}</b>
+    {table ? <TitleBar j={j}>{prototype}</TitleBar> : <div className="cap"><span>Work OS <ChevronDown size={13} aria-hidden="true" /></span><b>{j.step === "connect" ? "Connect" : j.step === "myday" ? "My Day" : "Set up Work OS"}</b>
       {prototype}
       <span className="cap-win" aria-hidden="true"><Minus size={14} /><Square size={11} /><X size={15} /></span></div>}
     <div className="studio-stage">
-      {/* Assembly 2.0 builds its ending out of My Day, so it keeps the page itself. */}
-      {concept !== "assembly2" && <MyDay j={j} />}
-      {(!gone || concept === "assembly2") && <Component j={j} />}
+      {/* Assembly 2.0 and the reveal build their ending out of My Day, so they keep the page themselves. */}
+      {!table && <MyDay j={j} />}
+      {(!gone || table) && <Component key={j.run} j={j} />}
       <SimulatedBrowser j={j} />
     </div>
     {controls && <Controls j={j} close={closeControls} redraw={() => setDressed((count) => count + 1)} />}

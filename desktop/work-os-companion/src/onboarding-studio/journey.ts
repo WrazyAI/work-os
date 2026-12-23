@@ -274,6 +274,8 @@ function openingState(concept: string): Snapshot & { resumed: boolean } {
   const scenario = scenarioFromQuery(params);
   const persona = PERSONAS[scenario.persona];
   const asked = params.get("step") as StepId | null;
+  // The reveal is for people whose setup is finished, and it plays from the top.
+  if (concept === "reveal") return { step: asked && ORDER.includes(asked) ? asked : "connect", form: { ...persona.form, consent: true }, done: [...SETUP_STEPS], scenario, resumed: false };
   if (asked && ORDER.includes(asked)) {
     const form = ORDER.indexOf(asked) > ORDER.indexOf("privacy") ? { ...persona.form, consent: true } : persona.form;
     return { step: asked, form, done: doneBefore(asked), scenario, resumed: false };
@@ -312,8 +314,10 @@ export function useJourney(concept: string) {
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
+  /** Counts replays, so the reveal starts over with a clean table. */
+  const [run, setRun] = useState(0);
   const failedOnce = useRef(false);
-  const coming = concept === "assembly2" && drafting(form);
+  const reveal = concept === "reveal", coming = (concept === "assembly2" || reveal) && drafting(form);
 
   const timers = useRef(new Set<number>());
   const later = useCallback((ms: number, run: () => void) => {
@@ -425,6 +429,8 @@ export function useJourney(concept: string) {
     const at = step as SetupStep;
     if (report(at)) return false;
     if (save === "conflict") return false;
+    // Nothing is submitted again: one part changes, and the rest stay as they were.
+    if (reveal) { touchSave(0); move("ready"); return true; }
     const nextDone = SETUP_STEPS.filter((entry) => entry === at || done.includes(entry));
     if (at === "privacy" || nextDone.length === SETUP_STEPS.length) {
       // Any page can be the last one confirmed, so check them all before sending.
@@ -439,7 +445,7 @@ export function useJourney(concept: string) {
     const after = [...order.slice(order.indexOf(at) + 1), ...order];
     move(after.find((entry) => !nextDone.includes(entry)) ?? "privacy");
     return true;
-  }, [coming, done, form, move, report, save, step, submit, touchSave]);
+  }, [coming, done, form, move, report, reveal, save, step, submit, touchSave]);
 
   const back = useCallback(() => {
     const index = SETUP_STEPS.indexOf(step as SetupStep);
@@ -458,23 +464,25 @@ export function useJourney(concept: string) {
     const merged = { ...scenario, ...next };
     failedOnce.current = false;
     setScenario(merged);
-    setForm(PERSONAS[merged.persona].form);
-    setDone([]);
+    setForm({ ...PERSONAS[merged.persona].form, ...(reveal && { consent: true }) });
+    setDone(reveal ? [...SETUP_STEPS] : []);
     setAuth({ phase: "idle", failure: null, slow: false });
     setSave("saved"); setProblem(null); setSubmitting(false); setSubmitError(null); setEntering(false); setResumed(false);
     setDirection("back");
     setStep("connect");
-  }, [clearTimers, scenario]);
+    if (reveal) setRun((now) => now + 1);
+  }, [clearTimers, reveal, scenario]);
 
   /** Prototype controls only: put any screen on stage. */
   const jump = useCallback((to: StepId) => {
+    if (reveal && to === "connect") return restart();
     clearTimers();
     setAuth({ phase: "idle", failure: null, slow: false });
     setSubmitting(false); setEntering(false);
-    setDone(doneBefore(to));
+    if (!reveal) setDone(doneBefore(to));
     if (to === "ready" || to === "myday") setForm((now) => ({ ...now, consent: true }));
     move(to);
-  }, [clearTimers, move]);
+  }, [clearTimers, move, restart, reveal]);
   const stageAuth = useCallback((phase: AuthPhase, failure: AuthFailure | null = null, slow = false) => {
     clearTimers();
     setStep("connect");
@@ -519,7 +527,7 @@ export function useJourney(concept: string) {
 
   const archetype = ARCHETYPES.find((entry) => entry.id === form.archetypeId) ?? null;
   return {
-    concept, step, direction, form, done, scenario, auth, notice, save, problem, submitting, submitError, entering, resumed,
+    concept, step, direction, form, done, scenario, auth, notice, save, problem, submitting, submitError, entering, resumed, run,
     workspace: PERSONAS[scenario.persona].workspace, archetype,
     attendance: ATTENDANCE_COPY[scenario.attendance],
     // The answers being sent can’t change underneath the request.

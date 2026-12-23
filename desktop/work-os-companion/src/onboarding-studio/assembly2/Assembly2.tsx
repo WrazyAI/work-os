@@ -13,6 +13,8 @@ import { Stage, type Nodes } from "./stage";
 import { InHand } from "./tools";
 import { useSuggestions } from "./useSuggestions";
 import { setSound, sound } from "./sound";
+import { Poster, oldDay } from "../reveal/poster";
+import { Choice, LANDS, Poster as PosterSheet, Review, type Goal } from "../reveal/screens";
 
 /**
  * Assembly 2.0. My Day starts as a drawing. Each answer turns one part of it into
@@ -20,17 +22,23 @@ import { setSound, sound } from "./sound";
  * person drops it in by hand, and the light over the table warms. At the end the
  * finished board is stood up and becomes the page, with Otto in the corner where
  * he will be from tomorrow.
+ *
+ * `returning` is the same table for someone who already set up: the page they
+ * know hangs in front of it, and their answers build the board by themselves.
  */
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
-export default function Assembly2({ j }: { j: Journey }) {
+export default function Assembly2({ j, returning = false }: { j: Journey; returning?: boolean }) {
   const [root, { width: w, height: h }] = useSize<HTMLDivElement>();
   useStepFocus(j, root);
   const reduced = document.documentElement.dataset.motion === "reduced";
   const active = isPart(j.step) ? j.step : null, ready = j.step === "ready", { phase } = j.auth;
   const sheet = active === "privacy" ? Math.round(clamp(w * 0.68, 480, 900)) : Math.round(clamp(w * 0.43, 400, 580));
   const onShift = j.scenario.attendance === "active" || j.scenario.attendance === "paused";
-  const p = useMemo(() => plan(j.step, w, h, sheet, onShift), [j.step, w, h, sheet, onShift]);
+  // Leaving for My Day keeps the camera of the screen it was left from.
+  const sceneRef = useRef<string>("connect"); if (j.step !== "myday") sceneRef.current = returning && ready ? "review" : j.step;
+  const scene = returning ? sceneRef.current : j.step;
+  const p = useMemo(() => plan(scene, w, h, sheet, onShift), [scene, w, h, sheet, onShift]);
   const { rects } = p;
 
   const [landed, setLanded] = useState<PartId[]>([]);
@@ -38,16 +46,23 @@ export default function Assembly2({ j }: { j: Journey }) {
   const [mood, setMood] = useState<MascotPose | MascotMoment | null>(null);
   const [ending, setEnding] = useState<"" | "lift" | "raise" | "live">("");
   const [over, setOver] = useState(j.step === "myday");
-  const [dragging, setDragging] = useState<"" | "part" | "otto" | "tab">("");
+  const [dragging, setDragging] = useState<"" | "part" | "otto" | "tab" | "page">("");
   const [hour, setHour] = useState<number | null>(null);
   const [noisy, setNoisy] = useState(false);
+  // The reveal: the old page is up, then they choose, then the board builds itself.
+  const [up, setUp] = useState<"" | "on" | "fading">(returning && j.step === "connect" ? "on" : "");
+  const [goal, setGoal] = useState<Goal>("");
+  const [said, setSaid] = useState<PartId | null>(null);
+  const sheetRef = useRef<HTMLCanvasElement>(null);
+  const [loaded, setLoaded] = useState(false);
+  const before = useRef(j.form), kept = useRef(j.form); if (ready) kept.current = j.form;
   const moodTimer = useRef(0);
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(j); latest.current = j;
 
   // Otto's place in the corner is empty until he jumps into it.
   const seat = (taken: boolean) => { const art = frame.current?.contentDocument?.querySelector<SVGElement>(".conversation-launcher .chat-mascot-art"); if (taken) art?.style.removeProperty("opacity"); else art?.style.setProperty("opacity", "0.14"); };
-  const finish = useRef(() => {});
+  const finish = useRef(() => {}), built = useRef(() => {});
   const [stage] = useState(() => new Stage({
     land: (id) => setLanded((now) => (now.includes(id) ? now : [...now, id])),
     near: setNear,
@@ -56,8 +71,11 @@ export default function Assembly2({ j }: { j: Journey }) {
       if (at === "live") setEnding("live");
       if (at === "home") { seat(true); const launcher = frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher"); launcher?.animate([{ transform: "none" }, { transform: "translateY(7px) scale(1.02, .94)", offset: 0.24 }, { transform: "translateY(-3px) scale(.99, 1.03)", offset: 0.58 }, { transform: "none" }], { duration: 420, easing: "ease-out" }); }
       if (at === "done") finish.current();
+      if (at === "unveiled") setUp("");
+      if (at === "built") built.current();
     },
-  }, reduced));
+    say: setSaid,
+  }, reduced, returning));
   stage.reduced = reduced;
 
   /* Everything the director moves */
@@ -66,8 +84,39 @@ export default function Assembly2({ j }: { j: Journey }) {
   useLayoutEffect(() => { if (over) return; stage.attach(nodes.current as Nodes); return () => stage.detach(); }, [stage, over]);
   useLayoutEffect(() => { if (!over) stage.cue({ step: j.step, phase, done: j.done, submitting: j.submitting, plan: p }); }, [stage, over, j.step, phase, j.done, j.submitting, p]);
 
+  const playing = ending === "raise" || ending === "live";
+
+  /* The old page comes down */
+  useEffect(() => {
+    if (up !== "on") return;
+    let gone = false, timer = 0;
+    const art = oldDay(root.current?.clientWidth ?? w, document.documentElement.dataset.theme === "dark", onShift);
+    void art.decode().then(() => {
+      const node = sheetRef.current; if (gone || !node) return;
+      const poster = new Poster(node, art, document.documentElement.dataset.theme === "dark");
+      poster.size(node.clientWidth, node.clientHeight);
+      if (reduced) { timer = window.setTimeout(() => setUp("fading"), 1100); return; }
+      if (loaded) timer = window.setTimeout(() => stage.unveil(poster), 350);
+    }, () => { if (!gone) setUp(""); });
+    return () => { gone = true; clearTimeout(timer); };
+    // Sizes are followed by the director once the page is moving.
+  }, [up, loaded, reduced, stage]); // eslint-disable-line react-hooks/exhaustive-deps
+  // My Day loads behind it. The show waits for that, so it plays smoothly, but not for long.
+  useEffect(() => { if (up !== "on") return; const id = setTimeout(() => setLoaded(true), 4000); return () => clearTimeout(id); }, [up]);
+  useEffect(() => { if (up !== "fading") return; const id = setTimeout(() => setUp(""), 340); return () => clearTimeout(id); }, [up]);
+  const wasUp = useRef(up);
+  useEffect(() => { if (wasUp.current && !up) root.current?.querySelector<HTMLElement>("[data-step-heading]")?.focus({ preventScroll: true }); wasUp.current = up; }, [up, root]);
+  const hurry = () => { if (up !== "on") return; if (reduced || !stage.hurry()) setUp("fading"); };
+  const choose = (next: Goal) => {
+    if (goal || j.entering) return;
+    if (reduced) { if (next === "day") j.enter(); else j.move("ready"); return; }
+    setGoal(next); stage.build();
+  };
+  built.current = () => { if (goal === "check") { setGoal(""); setSaid(null); j.move("ready"); } else open(); };
+
   /* The ending */
   finish.current = () => {
+    if (goal === "check") return built.current();
     // The finished page takes over first. Clearing the stage before that would
     // show the drawn board again for one frame.
     flushSync(() => { setEnding(""); setOver(true); if (j.step !== "myday") j.move("myday"); });
@@ -80,7 +129,7 @@ export default function Assembly2({ j }: { j: Journey }) {
     if (!ending) { setOver(true); const id = setTimeout(() => frame.current?.focus(), 60); return () => clearTimeout(id); }
   }, [isOpen, ending]);
   const open = () => {
-    if (j.entering || ending === "raise" || ending === "live") return;
+    if (j.entering || playing) return;
     j.enter();
     if (reduced) return;
     setEnding("raise");
@@ -93,19 +142,20 @@ export default function Assembly2({ j }: { j: Journey }) {
     seat(false);
     stage.finale(zones, match, mark ?? { x: w - 58, y: h - 76, w: 42, h: 42 });
   };
-  const playing = ending === "raise" || ending === "live";
+  // Anything that plays by itself stops at a key or a click.
+  const showing = playing || goal !== "", skipTo = useRef(finish.current); skipTo.current = up ? hurry : finish.current;
   useEffect(() => {
-    if (!playing) return;
-    const skip = (event: Event) => { if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.key === "Shift")) return; if ((event.target as Element | null)?.closest?.(".a2-chrome, .dev")) return; event.preventDefault(); finish.current(); };
+    if (!showing && up !== "on") return;
+    const skip = (event: Event) => { if (event instanceof KeyboardEvent && (event.repeat || event.metaKey || event.ctrlKey || event.altKey || event.key === "Shift" || event.key === "Tab")) return; if ((event.target as Element | null)?.closest?.(".a2-chrome, .dev, .rv-poster")) return; if (up && event.type === "pointerdown") return; event.preventDefault(); skipTo.current(); };
     const id = setTimeout(() => { window.addEventListener("keydown", skip); window.addEventListener("pointerdown", skip); }, 260);
     return () => { clearTimeout(id); window.removeEventListener("keydown", skip); window.removeEventListener("pointerdown", skip); };
-  }, [playing]);
+  }, [showing, up]);
 
   /* Light: blueprint, then a sunrise that gets one part warmer at a time */
   const shown = landed.filter((id) => ready || isOpen || j.done.includes(id));
-  const level = j.step === "connect" ? (phase === "connected" ? 1 : 0) : (ready || isOpen) && shown.length === 4 ? 5 : Math.min(4, 1 + shown.length);
+  const level = returning ? (shown.length ? 1 + shown.length : 0) : j.step === "connect" ? (phase === "connected" ? 1 : 0) : (ready || isOpen) && shown.length === 4 ? 5 : Math.min(4, 1 + shown.length);
   const [washes, setWashes] = useState([{ level, x: 0, y: 0, id: 0 }]);
-  useLayoutEffect(() => { setWashes((now) => (now[now.length - 1]!.level === level ? now : [now[now.length - 1]!, { level, x: stage.origin[0] || w / 2, y: stage.origin[1] || h / 2, id: now[now.length - 1]!.id + 1 }])); }, [level, stage, w, h]);
+  useLayoutEffect(() => { setWashes((now) => (now[now.length - 1]!.level === level ? now : [...now.slice(returning ? -3 : -1), { level, x: stage.origin[0] || w / 2, y: stage.origin[1] || h / 2, id: now[now.length - 1]!.id + 1 }])); }, [level, stage, w, h]);
   const { start, end, arrangement } = j.form, from = minutes(start), to = minutes(end);
   const noon = active === "week" && arrangement === "scheduled" && from !== null && to !== null ? (from + (to > from ? to : to + 1440)) / 120 : [13, 8, 9.5, 11.5, 13, 14][level]!;
   useEffect(() => { stage.daylight(hour ?? noon); }, [stage, hour, noon]);
@@ -128,8 +178,8 @@ export default function Assembly2({ j }: { j: Journey }) {
 
   /* Hands: a part can be picked up from Otto, or from the table */
   const stagePoint = (event: { clientX: number; clientY: number }) => { const box = root.current!.getBoundingClientRect(); return [event.clientX - box.left, event.clientY - box.top] as const; };
-  const follow = (event: PointerEvent<HTMLElement>, what: "part" | "otto" | "tab", on: { start: () => boolean; move: (x: number, y: number) => void; end: (moved: boolean, cancelled: boolean) => void }) => {
-    if (event.button || j.submitting || playing) return;
+  const follow = (event: PointerEvent<HTMLElement>, what: "part" | "otto" | "tab" | "page", on: { start: () => boolean; move: (x: number, y: number) => void; end: (moved: boolean, cancelled: boolean) => void }) => {
+    if (event.button || j.submitting || showing) return;
     const node = event.currentTarget, first = stagePoint(event); let moved = false;
     node.setPointerCapture(event.pointerId);
     const move = (next: globalThis.PointerEvent) => {
@@ -141,7 +191,8 @@ export default function Assembly2({ j }: { j: Journey }) {
     node.addEventListener("pointermove", move); node.addEventListener("pointerup", done); node.addEventListener("pointercancel", done);
   };
   const holdPart = (event: PointerEvent<HTMLElement>, id: PartId) => {
-    if (!active) return;
+    // Someone checking their setup has one part out at a time.
+    if (returning ? !ready && active !== id : !active) return;
     const [x, y] = stagePoint(event);
     follow(event, "part", {
       start: () => { if (latest.current.step !== id) flushSync(() => latest.current.move(id)); return stage.grab(id, x, y); },
@@ -149,7 +200,9 @@ export default function Assembly2({ j }: { j: Journey }) {
       end: (moved, cancelled) => { if (cancelled) return stage.letGo(); if (!moved) { if (latest.current.step !== id) latest.current.move(id); else stage.nudge(1); return; } if (stage.drop() === "fits") place(true); },
     });
   };
+  const holdPage = (event: PointerEvent<HTMLElement>) => follow(event, "page", { start: () => stage.pull(...stagePoint(event)), move: (x, y) => { stage.pull(x, y); }, end: (moved) => { if (moved) stage.letCorner(); else hurry(); } });
   const holdOtto = (event: PointerEvent<HTMLElement>) => {
+    if (up) return holdPage(event);
     if (reduced) return;
     const [x, y] = stagePoint(event);
     follow(event, "otto", { start: () => { stage.pickUp(x, y); return true; }, move: (nx, ny) => stage.carry(nx, ny), end: (moved) => { if (!moved) stage.pickUp(x, y); stage.putDown(moved); } });
@@ -160,16 +213,18 @@ export default function Assembly2({ j }: { j: Journey }) {
   };
 
   // Nothing about the person is known, or shown, before the workspace answers.
-  const kit: Journey = j.step === "connect" ? { ...j, archetype: null, workspace: { ...j.workspace, role: "Your role" }, form: { ...j.form, name: "", archetypeId: "", specialtyIds: [], days: [], start: "", end: "" } } : j;
+  const kit: Journey = j.step === "connect" && !returning ? { ...j, archetype: null, workspace: { ...j.workspace, role: "Your role" }, form: { ...j.form, name: "", archetypeId: "", specialtyIds: [], days: [], start: "", end: "" } } : j;
   const moment = mood === "lift" || mood === "greet" || mood === "farewell" || mood === "recap" ? mood : null;
   const pose: MascotPose = (moment ? null : mood as MascotPose | null) ?? (active === "work" && (ideas.names === "waiting" || ideas.details === "waiting") ? "think" : j.step === "connect" && phase === "failed" ? "recover" : active === "week" && !days.length ? "sleep" : "idle");
-  const inHand = j.step === "connect" ? (phase === "connected" ? null : "pencil") : active === "work" && archetypeId ? archetypeId : null;
-  const page = active && <Sheet key={active} j={j} ideas={ideas} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
+  const inHand = j.step === "connect" ? (phase === "connected" || returning ? null : "pencil") : active === "work" && archetypeId ? archetypeId : null;
+  const page = returning && ready ? <Review j={j} before={before.current} open={open} /> : active && <Sheet key={active} j={j} leave={returning ? () => { j.patch(kept.current); j.move("ready"); } : undefined} ideas={ideas} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
   const leaving = useDeparting(j.step, page, 460);
   const dayTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
-  const showDay = active === "privacy" || ready || isOpen;
+  const showDay = returning || active === "privacy" || ready || isOpen;
+  // Typing a new name would reload the page behind it with every letter.
+  const known = returning && active ? kept.current : j.form;
 
-  return <div className="a2" ref={root} data-step={j.step} data-level={level} data-phase={phase} data-narrow={p.narrow || undefined} data-ending={ending || undefined} data-over={over || undefined} data-dragging={dragging || undefined}
+  return <div className="a2" ref={root} data-step={j.step} data-level={level} data-phase={phase} data-narrow={p.narrow || undefined} data-ending={ending || undefined} data-over={over || undefined} data-returning={returning || undefined} data-dragging={dragging || undefined}
     style={{ "--sheet-w": `${sheet}px`, "--mat-w": `${p.mat}px`, "--mat-h": `${p.matH}px` } as CSSProperties}>
     {!over && <>
       <div className="a2-table" aria-hidden="true">{washes.map((wash) => <i key={wash.id} className="a2-wash" data-level={wash.level} style={{ "--x": `${wash.x}px`, "--y": `${wash.y}px` } as CSSProperties} />)}
@@ -186,20 +241,23 @@ export default function Assembly2({ j }: { j: Journey }) {
         </div>
       </div>
       <div className="a2-lamp" aria-hidden="true" ref={keep("lamp")} />
-      <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
+      <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing || returning}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
     </>}
-    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": onShift ? "active" : "pre-shift", theme: dayTheme, who: initials(j.form.name), name: j.form.name })}`} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
+    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": onShift ? "active" : "pre-shift", theme: dayTheme, who: initials(known.name), name: known.name })}`} onLoad={() => setLoaded(true)} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
     {!over && <>
       <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
       <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} moment={moment} watch={!reduced} /><InHand item={inHand} /></div>
       <div className="a2-bits" aria-hidden="true" ref={keep("bits")} />
-      {j.step === "connect" && <Start j={j} />}
+      {up && <PosterSheet canvas={sheetRef} fading={up === "fading"} onPointerDown={holdPage} />}
+      {returning && j.step === "connect" && !goal && !playing && <Choice j={j} up={up !== ""} go={choose} />}
+      {goal && said && !playing && <p className="rv-say" key={said} aria-hidden="true">{LANDS[said]}</p>}
+      {j.step === "connect" && !returning && <Start j={j} />}
       {leaving?.node && <div className="a2-sheet is-leaving" data-part={leaving.step} inert>{leaving.node}</div>}
-      {active && <div className="a2-sheet" key={active} data-part={active} data-left={4 - j.done.length}>{page}</div>}
-      {ready && <Built j={j} open={open} away={ending !== ""} />}
-      {playing && <button type="button" className="a2-skip" autoFocus onClick={() => finish.current()}>Skip</button>}
-      {playing && <p className="sr-only" role="status">Opening My Day</p>}
+      {(active || (returning && ready && !playing)) && <div className="a2-sheet" key={active ?? "review"} data-part={active ?? "review"} data-left={returning ? 0 : 4 - j.done.length}>{page}</div>}
+      {ready && !returning && <Built j={j} open={open} away={ending !== ""} />}
+      {(showing || up === "on") && <button type="button" className="a2-skip" autoFocus onClick={() => skipTo.current()}>Skip</button>}
+      {(showing || up === "on") && <p className="sr-only" role="status">{up ? "Work OS has been redesigned" : goal === "check" ? "Laying out your setup" : "Opening My Day"}</p>}
     </>}
   </div>;
 }

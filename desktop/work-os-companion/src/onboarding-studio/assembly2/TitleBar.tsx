@@ -14,7 +14,7 @@ const places = views.filter((item) => item.id !== "evidence");
  *  until the workspace opens, then every place and the shift. Its menu can't
  *  go anywhere from a prototype, but it does fold My Day's sidebar. */
 export default function TitleBar({ j, children }: { j: Journey; children: ReactNode }) {
-  const open = j.step === "myday", onShift = j.scenario.attendance === "active" || j.scenario.attendance === "paused";
+  const reveal = j.concept === "reveal", open = j.step === "myday", onShift = j.scenario.attendance === "active" || j.scenario.attendance === "paused";
   const mac = isMacOS() || new URLSearchParams(location.search).get("platform") === "macos";
   // My Day is a frame here. The bar neither hears a click in it nor reaches its sidebar.
   useEffect(() => {
@@ -25,10 +25,10 @@ export default function TitleBar({ j, children }: { j: Journey; children: ReactN
   }, []);
   return <div className="a2-chrome" data-mac={mac || undefined}>
     <AppMenuBar
-      pageLabel={j.step === "connect" ? "Connect" : open ? "My Day" : "Set up Work OS"}
+      pageLabel={open || (reveal && j.step === "connect") ? "My Day" : reveal ? "Your setup" : j.step === "connect" ? "Connect" : "Set up Work OS"}
       statusLabel={open ? (onShift ? "On shift" : "Off shift") : null}
       statusTone={onShift ? "on" : "off"}
-      menuGroups={open ? buildAppMenu({ admin: false, mac, organizationName: j.workspace.name, destinations: places, current: "day", onNavigate: none, otto: { visible: true, onToggle: none }, onGuide: none, onWhatsNew: none, onDiagnostics: none }) : []}
+      menuGroups={open ? buildAppMenu({ admin: false, mac, organizationName: j.workspace.name, destinations: places, current: "day", onNavigate: none, otto: { visible: true, onToggle: none }, onGuide: none, onWhatsNew: reveal ? () => j.restart() : none, onDiagnostics: none }) : []}
       onQuit={none}
       variant={mac ? "mac" : "windows"}
     />

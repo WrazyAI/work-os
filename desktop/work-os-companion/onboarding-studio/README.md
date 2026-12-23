@@ -1,6 +1,7 @@
 # Onboarding studio
 
-Four interactive directions for the companion's first run. This is design
+Four interactive directions for the companion's first run, and a reveal of the
+redesign for people who already set up. This is design
 exploration. Nothing here is imported by the app or included in its build.
 
 ```bash
@@ -14,6 +15,7 @@ cd desktop/work-os-companion && npx vite --config vite.onboarding.config.ts
 | Arrival | http://127.0.0.1:5316/onboarding-studio/arrival/ |
 | Assembly | http://127.0.0.1:5316/onboarding-studio/assembly/ |
 | Assembly 2.0 | http://127.0.0.1:5316/onboarding-studio/assembly-2/ |
+| Redesign reveal | http://127.0.0.1:5316/onboarding-studio/reveal/ |
 
 The **Prototype** button in the title bar changes the person, screen, theme,
 motion and simulated failures. The same settings work in the address:
@@ -23,7 +25,7 @@ motion and simulated failures. The same settings work in the address:
 - `at` (connect only): `waiting`, `slow`, `failed`, `connected`
 - `auth`: `browser`, `expired`, `mismatch`, `offline`, `slow`
 - `save`: `conflict`, `offline`; `submit`: `fail`
-- `suggest` (Assembly 2.0 only): `slow`, `fail`
+- `suggest` (Assembly 2.0 and the reveal): `slow`, `fail`
 - `theme`: `light`, `dark`; `motion`: `reduced`; `text`: `medium`
 
 ## Simulated
@@ -90,3 +92,26 @@ saves nothing outside this browser.
   picked, added or removed survives a new suggestion. If none arrive, their own
   words become the starting list, so the page never waits on the service.
 - Sound is synthesised and off by default.
+
+## Redesign reveal
+
+For someone whose setup is finished. The old My Day hangs in front of the
+blueprint like a poster. Otto lifts a corner and takes it down, the person picks
+"Show me my day" or "Check my setup first", and the board builds itself. It is
+Assembly 2.0 with `returning` set, so the table, parts and ending are the same
+code. In the address, `step=ready` is the check and `connect` is the old page.
+
+- `old-day/` holds the My Day of Stable 0.5.72, photographed at four widths, in
+  both themes, on and off shift. It is what employees see before this update.
+- `reveal/poster.ts` bends that picture around a roller with WebGL. Without
+  WebGL the page slides off. Reduced motion fades it.
+- Any key or click hurries the page away, and Skip ends the building and the
+  ending. The corner can be pulled by hand once it is up.
+- The check opens one part at a time. "Leave it as it was" undoes that part.
+  Agreement is shown, not asked for again. Only new hours mention a review.
+- Here it plays on every load. What's new in the Work OS menu plays it again.
+
+A production version also needs: a record that a person has seen it; saving one
+part through account settings, since submitting onboarding again would record a
+new agreement; the person's own My Day in the old look or this stock picture; and
+a shorter version for administrators, who open on a different page.

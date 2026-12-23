@@ -7,6 +7,7 @@
 import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import type { AuthPhase, SetupStep, StepId } from "../journey";
 import { DOCK, PART_IDS, clamp, ground, hole, lerp, middle, project, unproject, type PartId, type Plan, type Point, type Rect, type View } from "./geometry";
+import type { Poster } from "../reveal/poster";
 import { sound } from "./sound";
 
 class Spring {
@@ -43,7 +44,7 @@ export interface Nodes {
   scene: HTMLElement; board: HTMLElement; otto: HTMLElement; ottoShadow: HTMLElement; bits: HTMLElement; tab: HTMLElement; light: HTMLElement; lamp: HTMLElement; ribbon: SVGSVGElement; day: HTMLElement;
   parts: Record<PartId, HTMLElement>; shadows: Record<PartId, HTMLElement>; strokes: SVGPathElement[];
 }
-export interface Hooks { land: (id: PartId) => void; mood: (pose: MascotPose | MascotMoment, ms?: number) => void; near: (id: PartId | null) => void; settle: (stage: "live" | "home" | "done") => void }
+export interface Hooks { land: (id: PartId) => void; mood: (pose: MascotPose | MascotMoment, ms?: number) => void; near: (id: PartId | null) => void; settle: (stage: "live" | "home" | "done" | "unveiled" | "built") => void; say?: (id: PartId) => void }
 
 export class Stage {
   cam = { cx: new Spring(0, 62, 15), cy: new Spring(0, 62, 15), k: new Spring(1, 62, 15, 0.0005), tilt: new Spring(54, 62, 15), spin: new Spring(45, 62, 15), dip: new Spring(0, 420, 15) };
@@ -62,12 +63,13 @@ export class Stage {
   private perch: (() => Point) | null = null;
   private trail: Point[] | null = null; private laid: number[] = []; private landedAt = 0;
   private lifting = false; private sketching = false;
+  private poster: Poster | null = null; private pulling = false; private building = false;
   private fin: { match: boolean; live: Record<PartId, number>; open: number; zones: Record<PartId, Rect>; fade: number } | null = null;
 
-  constructor(private hooks: Hooks, public reduced: boolean) {}
+  constructor(private hooks: Hooks, public reduced: boolean, private returning = false) {}
 
   attach(nodes: Nodes) { this.nodes = nodes; this.wake(); }
-  detach() { cancelAnimationFrame(this.frame); clearTimeout(this.fidget); this.frame = 0; this.nodes = null; this.now = null; this.stop(); this.hand = null; this.held = null; this.fin = null; }
+  detach() { cancelAnimationFrame(this.frame); clearTimeout(this.fidget); this.frame = 0; this.nodes = null; this.now = null; this.stop(); this.hand = null; this.held = null; this.fin = null; this.poster = null; this.pulling = false; this.building = false; }
 
   /* Clock */
   wake() { if (!this.frame && this.nodes) { delete this.nodes.scene.dataset.still; this.last = performance.now(); this.frame = requestAnimationFrame(this.tick); } }
@@ -88,7 +90,7 @@ export class Stage {
   private tween(ms: number, fn: (t: number) => void) { return new Promise<void>((end) => { this.tweens.push({ t: 0, ms, fn, end }); this.wake(); }); }
   private sleep(ms: number) { return this.tween(ms, () => {}); }
   /** Abandons whatever was being performed. Its promises simply never resolve. */
-  private stop() { this.run += 1; this.tweens = []; this.busy = false; this.perch = null; this.sketching = false; }
+  private stop() { this.run += 1; this.tweens = []; this.busy = false; this.perch = null; this.sketching = false; this.building = false; }
   private play(scene: () => Promise<void>) {
     this.stop();
     const id = this.run; this.busy = true;
@@ -100,10 +102,12 @@ export class Stage {
   cue(next: Cue) {
     const prev = this.now; this.now = next;
     if (this.fin || (this.lifting && next.step === "ready")) return;
-    if (!prev || this.reduced) { this.settle(next, true); if (!this.reduced && next.step === "connect" && next.phase === "idle") this.sketch(); this.idle(); return; }
+    if (!prev || this.reduced) { this.settle(next, true); if (!this.reduced && !this.returning && next.step === "connect" && next.phase === "idle") this.sketch(); this.idle(); return; }
     const same = prev.step === next.step && prev.phase === next.phase && prev.submitting === next.submitting;
     if (same) {
       if (prev.plan === next.plan) return;
+      if (this.poster) { this.poster.size(next.plan.w, next.plan.h); this.hurry(); return; }
+      if (this.building) { this.building = false; this.stop(); this.settle(next, true); this.hooks.settle("built"); return; }
       const drawing = this.sketching; this.stop(); this.settle(next, prev.plan.w !== next.plan.w || prev.plan.h !== next.plan.h);
       if (drawing) this.sketch();
       return;
@@ -439,6 +443,82 @@ export class Stage {
       }, 4200 + (this.fidgets % 3) * 1400);
     };
     next();
+  }
+
+  /* The reveal, for people who already know the old page */
+  /** Otto is behind the page. He lifts a corner, says hello, then takes it down. */
+  unveil(poster: Poster) {
+    if (!this.now) return;
+    const { otto } = this, { plan } = this.now, size = clamp(Math.min(plan.h * 0.17, plan.w * 0.2), 74, 150);
+    this.poster = poster;
+    const spot: Point = [plan.w - size * 0.68, size * 1.3], peek = poster.along(spot[0] - size * 0.5, spot[1]) + poster.roll;
+    otto.x.put(spot[0]); otto.y.put(spot[1]); otto.size.put(size); otto.h.put(0); otto.rot.put(0); this.arms("rest");
+    if (this.nodes) this.nodes.otto.style.zIndex = "";
+    this.play(async () => {
+      await this.sleep(500);
+      void this.tween(900, (t) => { poster.faded = ease(t); });
+      await this.sleep(300); this.arms("up"); otto.q.v = 0.8;
+      // The corner gives a little, then comes up with him under it.
+      await this.tween(260, (t) => poster.draw(peek * 0.36 * out(t))); await this.tween(140, (t) => poster.draw(peek * lerp(0.36, 0.3, t)));
+      sound.lift(); this.hooks.mood("greet", 1500);
+      const wave = this.tween(1500, () => poster.draw(poster.at));
+      await this.tween(520, (t) => { const c = 1.5, u = t - 1; poster.draw(peek * lerp(0.3, 1, 1 + (c + 1) * u ** 3 + c * u ** 2)); }); otto.q.v = 0.84;
+      await wave;
+      await this.haul(true);
+    });
+  }
+  /** Down across the window with the corner over his head, then one good tug. */
+  private async haul(crouch: boolean) {
+    const { poster, otto } = this; if (!poster || !this.now) return;
+    const { plan } = this.now, home = plan.otto.connect, held = (): Point => { const [x, y] = poster.corner(); return [x, y + otto.size.v * 1.02]; };
+    if (crouch) {
+      const from = poster.at; this.hooks.mood("focus", 1400); this.arms("tuck"); otto.q.to = 0.8;
+      await this.tween(190, (t) => poster.draw(from * (1 - 0.1 * out(t)))); otto.q.to = 1; this.arms("up");
+    }
+    if (this.nodes) this.nodes.otto.style.zIndex = "11";
+    if (!this.pulling) await this.hop(held, 230, 26); else this.perch = held;
+    this.pulling = false; this.arms("up"); sound.lift();
+    const from = poster.at, far = Math.max(from, poster.reach * 0.47);
+    await this.tween(lerp(200, 900, (far - from) / far), (t) => { poster.draw(lerp(from, far, ease(t))); otto.rot.to = -9 * Math.sin(Math.PI * t); });
+    otto.rot.to = 0; otto.q.v = 0.72; await this.sleep(70);
+    this.rip(); this.hooks.mood("celebrate", 1300); this.arms("wide");
+    await this.hop([home.x, home.y], 640, plan.h * 0.16, home.size); this.arms("rest"); this.puff(home.x, home.y, 0.7);
+  }
+  private rip() {
+    const { poster } = this; if (!poster) return;
+    const from = poster.at, far = poster.reach + poster.roll * 1.2; sound.thud();
+    void this.tween(400, (t) => poster.draw(lerp(from, far, t * t * (1.6 - 0.6 * t)))).then(() => { this.poster = null; if (this.nodes) this.nodes.otto.style.zIndex = ""; this.hooks.settle("unveiled"); });
+  }
+  /** Someone knows what this is, or wants to get on. */
+  hurry() {
+    if (!this.poster || !this.now) return false;
+    const { otto } = this, home = this.now.plan.otto.connect; this.pulling = false;
+    if (this.nodes) this.nodes.otto.style.zIndex = "11";
+    this.play(async () => { this.rip(); this.hooks.mood("celebrate", 900); this.arms("wide"); otto.rot.to = 0; otto.q.to = 1; await this.hop([home.x, home.y], 440, 90, home.size); this.arms("rest"); });
+    return true;
+  }
+  /** The corner can be pulled by hand once it is up. Otto hangs on. */
+  pull(x: number, y: number) {
+    const { poster, otto } = this; if (!poster || (!this.pulling && poster.at < poster.roll * 2)) return false;
+    if (!this.pulling) { this.stop(); this.pulling = true; this.arms("up"); otto.q.to = 1; this.hooks.mood("lift", 60_000); if (this.nodes) this.nodes.otto.style.zIndex = "11"; this.perch = () => { const [cx, cy] = poster.corner(); return [cx, cy + otto.size.v * 1.02]; }; }
+    poster.draw(Math.min(poster.under(x, y), poster.reach * 0.8)); this.wake(); return true;
+  }
+  letCorner() { if (!this.pulling) return; this.play(() => this.haul(false)); }
+
+  /** All four parts at once, for someone whose answers are already in. */
+  build() {
+    if (!this.now) return;
+    const { otto } = this, size = otto.size.v * 0.82;
+    this.play(async () => {
+      this.building = true;
+      for (const id of PART_IDS) {
+        const at = this.holeAt(id, this.view); this.hooks.say?.(id); this.arms("up");
+        await Promise.all([this.slam(id, 350, 190), this.hop([at[0], at[1] + size * 0.06], 360, 120, size)]);
+        this.land(id, at, 1); otto.q.v = 0.6; this.cam.dip.d += 90; this.hooks.mood("celebrate", 500);
+        await this.sleep(250);
+      }
+      this.building = false; this.hooks.settle("built");
+    });
   }
 
   /* The ending */
