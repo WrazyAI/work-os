@@ -111,6 +111,7 @@ describe("detached panels", () => {
     ["admin/payroll/payroll.css", ".payroll-frame-fullscreen", ".payroll-frame-fullscreen img"],
     ["insight-press.css", ".press-insights.ip-modal-layer", ".press-insights .ip-modal"],
     ["admin/dispatch.css", ".dispatch-layer", ".dispatch-layer .ip-modal"],
+    ["styles/evidence-postmark.css", ".paper-evidence-layer", ".evidence-folio"],
   ] as const)("keeps the centred dialog in %s (%s) below the title bar", (file, backdrop, panel) => {
     const css = read(file);
     const layer = blocks(css, backdrop).join(";");
@@ -120,6 +121,50 @@ describe("detached panels", () => {
     const sizes = blocks(css, panel).join(";");
     expect(sizes).toMatch(/height: (?:min\([^;]*, )?100%/);
     expect(sizes).not.toMatch(windowHeight);
+  });
+
+  // A native dialog has no layer of its own to pad, so the browser would centre
+  // it in the whole window. The inset moves that centre below the title bar and
+  // the height cap leaves the same room at the top and bottom.
+  it.each([
+    ["styles/eod-letter-study.css", ".eod-letter-dialog"],
+    ["styles/eod-guided.css", ".eod-guided-dialog"],
+    ["styles/eod-studies.css", ".eh-dialog"],
+    ["styles/dashboard.css", ".task-focus-dialog"],
+    ["styles/legacy-surfaces.css", ".profile-leave-dialog"],
+    ["admin/admin.css", "dialog.admin-confirm-dialog"],
+  ])("centres the native dialog in %s (%s) in the space below the title bar", (file, selector) => {
+    const all = blocks(read(file), selector);
+    const joined = all.join(";");
+    expect(joined).toContain("inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px");
+    expect(joined).toContain("border-radius: 16px");
+    expect(joined).not.toMatch(/(?:^|[ ;])width: [^;]*100vw/);
+    expect(heights(all)).not.toHaveLength(0);
+    for (const height of heights(all)) expect(height).toContain(belowFrame);
+  });
+
+  const belowFrame = "calc(100% - var(--app-frame-top, 0px) - 32px)";
+  const heights = (all: string[]) => all.flatMap((block) => [...block.matchAll(/max-height: ([^;]+)/g)].map((match) => match[1]!));
+
+  // The Paper Trail and phone rules restate the cap, and must keep the room.
+  it("keeps every focus dialog variant inside the space below the title bar", () => {
+    const all = blocks(paper, "body.paper-tasks-open .task-focus-dialog");
+    expect(heights(all)).toHaveLength(2);
+    for (const height of heights(all)) expect(height).toContain(belowFrame);
+    expect(all.join(";")).not.toMatch(/(?:^|[ ;])(?:inset|width):/);
+  });
+
+  it("floats the administration recap below the title bar, beside its ledger or over it", () => {
+    const css = read("admin/recap-ledger.css");
+    expect(rule(css, ".admin-recap-folio")).toContain("max-height: calc(100dvh - var(--app-frame-top, 0px) - 24px)");
+    expect(rule(css, ".dk-folio-layer")).toContain("inset: var(--app-frame-top, 0px) 0 0");
+    expect(blocks(read("admin/docket.css"), ".dk-folio-layer").join(";")).toContain("padding: 12px");
+  });
+
+  it("rounds all four corners of the phone-width Evidence record", () => {
+    const folio = blocks(read("styles/evidence-postmark.css"), ".evidence-folio").join(";");
+    expect(folio).toContain("border-radius: 16px");
+    expect(folio).not.toMatch(/border-radius: [^;]* 0/);
   });
 
   // 100vw ignores the backdrop's padding, so these ran past it on the right.

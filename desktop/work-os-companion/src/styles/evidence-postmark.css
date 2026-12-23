@@ -347,15 +347,15 @@
 /* ---------- Full record ---------- */
 
 /* Above the rail and page, below the file preview that can open over it. */
-.paper-evidence-layer { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1200; display: grid; place-items: center; box-sizing: border-box; padding: 20px; background: #11150e70; backdrop-filter: blur(4px); letter-spacing: -.02em; }
+.paper-evidence-layer { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1200; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; box-sizing: border-box; padding: 20px; background: #11150e70; backdrop-filter: blur(4px); letter-spacing: -.02em; }
 .evidence-folio {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
   box-sizing: border-box;
   width: min(500px, 100%);
-  max-height: min(820px, calc(100dvh - var(--app-frame-top, 0px) - 40px));
+  max-height: min(820px, 100%);
   overflow: hidden;
-  border-radius: 20px;
+  border-radius: 16px;
   outline: 0;
   background: var(--ev-panel);
   color: var(--ev-ink);
@@ -420,8 +420,8 @@
   .evidence-page .evidence-tab { flex: 1 1 auto; gap: 4px; padding: 0 7px; font-size: 12px; }
   .evidence-tab > span { font-size: 11px; }
   /* The record becomes the page: full height, with its controls in reach. */
-  .paper-evidence-layer { place-items: end stretch; padding: 14px 0 0; }
-  .evidence-folio { width: 100%; height: 100%; max-height: none; border-radius: 20px 20px 0 0; }
+  .paper-evidence-layer { padding: 8px; }
+  .evidence-folio { width: 100%; height: 100%; max-height: 100%; }
   .evidence-record-head { padding-left: 18px; }
   .evidence-record-foot { padding: 10px 14px calc(10px + env(safe-area-inset-bottom)) 14px; }
   .evidence-record-body { padding: 20px 18px 26px; }
