@@ -17,8 +17,8 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
 const PICTURE_LABELS: Record<PictureChoice, readonly [string, string]> = {
   portrait: ["Portrait", "Your illustration"],
-  photo: ["Photo", "The picture you uploaded"],
-  initials: ["Initials", "Letters from your name"],
+  photo: ["Photo", "Your upload"],
+  initials: ["Initials", "From your name"],
 };
 const LANGUAGE_OPTIONS = [
   ["en", "English"],
