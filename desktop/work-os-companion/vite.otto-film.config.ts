@@ -15,7 +15,7 @@ export default mergeConfig(base,defineConfig({
   transform(code,id){
    if(id.endsWith('/src/App.tsx')){
     let count=0;
-    const bridged=code.replace(/if \(!isTauri\(\)\) return;(?=\s+let unlisten: \(\(\) => void\) \| undefined;\s+void listen\("work-os:\/\/avatar-open-(?:eod|focus|plan)"\,)/g,()=>{count++;return '/* Native handoff supplied by the isolated filming bridge. */';});
+    const bridged=code.replace(/if \(!isTauri\(\)\) return;(?=\s+let unlisten: \(\(\) => void\) \| undefined;\s+void listen(?:<unknown>)?\("work-os:\/\/avatar-open-(?:eod|focus|plan)"\,)/g,()=>{count++;return '/* Native handoff supplied by the isolated filming bridge. */';});
     if(count!==3)throw Error('Expected exactly three native main-window handoff listeners');
     return bridged;
    }

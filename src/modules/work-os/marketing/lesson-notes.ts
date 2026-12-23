@@ -9,312 +9,307 @@ export interface LessonNote {
 export const LESSON_NOTES: Readonly<Record<string, readonly LessonNote[]>> = {
   "getting-set-up": [
     {
-      "start": 2.767,
-      "title": "Start your personal setup.",
-      "detail": "After connecting your workspace, choose Start setup."
+      "start": 3.967,
+      "title": "Start your setup",
+      "detail": "You see this once, after you connect your workspace."
     },
     {
-      "start": 8.133,
-      "title": "Confirm your identity.",
-      "detail": "Check the name and work email imported from your workspace."
+      "start": 7.483,
+      "title": "Check that it’s you",
+      "detail": "Your name and work email come from your workspace."
     },
     {
-      "start": 14.5,
-      "title": "Choose the closest work scope.",
-      "detail": "The scope changes the companion’s context — not your official role."
+      "start": 13.6,
+      "title": "Say what you work on",
+      "detail": "This gives Otto context. It doesn’t change your official role."
     },
     {
-      "start": 22.567,
-      "title": "Review what it listens for.",
-      "detail": "Keep or remove the responsibilities, outputs, and evidence signals."
+      "start": 22.117,
+      "title": "Review what Otto listens for",
+      "detail": "Keep or remove responsibilities, outputs and signals."
     },
     {
-      "start": 28.933,
-      "title": "Check your working schedule.",
-      "detail": "Review your working days, timezone, and notification preferences."
+      "start": 28.633,
+      "title": "Check your working hours",
+      "detail": "Look over your days, hours and timezone."
     },
     {
-      "start": 35.3,
-      "title": "Read the privacy policy.",
-      "detail": "Understand screenshot analysis, retention, and sensitive exclusions before accepting."
+      "start": 35.15,
+      "title": "Read how your screen is used",
+      "detail": "What is analyzed, how long it is kept and what is left out."
     },
     {
-      "start": 42.867,
-      "title": "Accept only when you are ready.",
-      "detail": "This demonstration consents locally. No employee account is changed."
+      "start": 41.867,
+      "title": "Accept when you’re ready",
+      "detail": "Nothing connects until you tick the box yourself."
     }
   ],
   "settings": [
     {
-      "start": 2.767,
-      "title": "Open Settings.",
-      "detail": "The sidebar footer keeps account and device preferences together."
+      "start": 3.967,
+      "title": "Open Settings",
+      "detail": "It sits at the bottom of the sidebar."
     },
     {
-      "start": 9.133,
-      "title": "Review your profile.",
-      "detail": "Profile settings separates personal preferences from mapped accounts."
+      "start": 9.483,
+      "title": "Read your profile",
+      "detail": "Your details are under your name. Looking changes nothing."
     },
     {
-      "start": 15.4,
-      "title": "Return to device preferences.",
-      "detail": "Close the profile without changing its saved information."
+      "start": 15.3,
+      "title": "Go to Appearance",
+      "detail": "Theme, text size and Otto’s size live together here."
     },
     {
-      "start": 18.467,
-      "title": "Make the text easier to read.",
-      "detail": "Medium increases companion text by 15%. Watch the labels change."
+      "start": 20.317,
+      "title": "Try larger text",
+      "detail": "Medium makes the words 15% bigger."
     },
     {
-      "start": 24.733,
-      "title": "Choose the mascot size.",
-      "detail": "Small scales the companion art, not your task text."
+      "start": 25.933,
+      "title": "Resize Otto",
+      "detail": "Small makes the floating Otto smaller. Your text stays the same."
     },
     {
-      "start": 30.5,
-      "title": "Keep the size that suits you.",
-      "detail": "These display preferences apply immediately and are remembered locally."
+      "start": 31.35,
+      "title": "Keep what suits you",
+      "detail": "Change your mind whenever you like."
     }
   ],
   "clock-in-out": [
     {
-      "start": 2.767,
-      "title": "Begin from the dashboard.",
-      "detail": "Read the schedule, then choose Clock in when you are ready."
+      "start": 3.967,
+      "title": "Clock in from My Day",
+      "detail": "Check today’s schedule first, then choose Clock in."
     },
     {
-      "start": 8.133,
-      "title": "Acknowledge a late start.",
-      "detail": "If prompted, add the reason and confirm the clock-in explicitly."
+      "start": 7.783,
+      "title": "Starting late? Say so",
+      "detail": "Choose Clock in anyway. You don’t need to give a reason."
     },
     {
-      "start": 18.2,
-      "title": "Pause when you take a break.",
-      "detail": "Choose Pause. In a connected app, wait for Worktivity to confirm it."
+      "start": 13.2,
+      "title": "Pause for a break",
+      "detail": "Wait for the status to change before you step away."
     },
     {
-      "start": 23.967,
-      "title": "Resume when you return.",
-      "detail": "The companion shows the active shift again after confirmation."
+      "start": 18.417,
+      "title": "Resume when you’re back",
+      "detail": "Your shift carries on from where it stopped."
     },
     {
-      "start": 29.733,
-      "title": "Finish your shift deliberately.",
-      "detail": "Clock out asks for confirmation. Your tasks and EOD remain separate."
+      "start": 23.633,
+      "title": "Clock out and confirm",
+      "detail": "It asks once, so one stray click can’t end your day."
     }
   ],
   "plan-your-day": [
     {
-      "start": 2.767,
-      "title": "Open the focus line.",
-      "detail": "Start in My Day. Your focus opens the planning session."
+      "start": 3.967,
+      "title": "Start from your focus",
+      "detail": "Press the focus line on My Day."
     },
     {
-      "start": 8.133,
-      "title": "Describe a useful outcome.",
-      "detail": "Use your own words — not a list of commands."
+      "start": 9.483,
+      "title": "Write it like you’d say it",
+      "detail": "A sentence or two is plenty."
     },
     {
-      "start": 16.8,
-      "title": "Build a draft, not a commitment.",
-      "detail": "Work OS turns your note into a plan for review."
+      "start": 18.5,
+      "title": "Ask for a draft",
+      "detail": "Build my plan turns your note into work you can check."
     },
     {
-      "start": 23.067,
-      "title": "Read what you are confirming.",
-      "detail": "Check the goal and proposed work before the final action."
+      "start": 23.717,
+      "title": "Read it before you agree",
+      "detail": "Fix anything that isn’t right. It’s still only a draft."
     },
     {
-      "start": 28.133,
-      "title": "Confirm the plan yourself.",
-      "detail": "Confirm my day saves the reviewed plan. It does not clock you in."
+      "start": 28.433,
+      "title": "Confirm your day",
+      "detail": "This saves the plan. It doesn’t clock you in."
     }
   ],
   "tasks": [
     {
-      "start": 2.767,
-      "title": "Open your task workspace.",
-      "detail": "Choose Tasks from the sidebar."
+      "start": 3.967,
+      "title": "Open Tasks",
+      "detail": "My day shows today. All tasks shows everything."
     },
     {
-      "start": 8.133,
-      "title": "Give the task a clear outcome.",
-      "detail": "Add task opens the real task form."
+      "start": 9.883,
+      "title": "Add a task",
+      "detail": "Give it a name you’ll recognize next week."
     },
     {
-      "start": 17.5,
-      "title": "Add the definition of done.",
-      "detail": "A short description makes the expected result clear."
+      "start": 17.25,
+      "title": "Say what done looks like",
+      "detail": "One line now saves a question later."
     },
     {
-      "start": 27.317,
-      "title": "Find the new work.",
-      "detail": "Search filters the current list without changing the record."
+      "start": 27.517,
+      "title": "Find it again",
+      "detail": "Search narrows the list. It doesn’t change your tasks."
     },
     {
-      "start": 34.333,
-      "title": "Record that it is finished.",
-      "detail": "Use the task completion control only after the work is done."
-    },
-    {
-      "start": 40.6,
-      "title": "Return to the remaining work.",
-      "detail": "Clear the search. Your unfinished tasks stay ready for the next action."
+      "start": 33.483,
+      "title": "Mark it done",
+      "detail": "Tick the task once the work is really finished."
     }
   ],
   "companion-chat": [
     {
-      "start": 2.767,
-      "title": "Keep the window out of your way.",
-      "detail": "Collapse companion returns to the mascot without signing you out."
+      "start": 3.967,
+      "title": "Tuck Otto away",
+      "detail": "Collapse the window and only Otto stays on your desktop."
     },
     {
-      "start": 8.033,
-      "title": "Open it when you need context.",
-      "detail": "Click the mascot to return to the same conversation."
+      "start": 8.983,
+      "title": "Click to bring it back",
+      "detail": "Your conversation is just as you left it."
     },
     {
-      "start": 14.5,
-      "title": "Read the task card.",
-      "detail": "A task card collapses to a summary and opens when you need the list."
+      "start": 15.2,
+      "title": "Fold and unfold your tasks",
+      "detail": "The task card opens when you want the whole list."
     },
     {
-      "start": 22.467,
-      "title": "Choose work for review.",
-      "detail": "Selecting a task does not complete it. Review is a separate step."
+      "start": 21.917,
+      "title": "Pick what you finished",
+      "detail": "Selecting a task doesn’t complete it yet."
     },
     {
-      "start": 28.733,
-      "title": "Review before a change.",
-      "detail": "Mark selected done opens the proposed action for your decision."
+      "start": 27.133,
+      "title": "Check before it changes",
+      "detail": "Otto shows what it will do and waits for your answer."
     },
     {
-      "start": 35,
-      "title": "Keep it within reach.",
-      "detail": "Collapse companion returns to the compact mascot. It does not sign you out."
+      "start": 33.55,
+      "title": "Back to work",
+      "detail": "Collapsing never signs you out."
     }
   ],
   "activity-recaps": [
     {
-      "start": 2.767,
-      "title": "Open the interval recap.",
-      "detail": "View more brings the current recap into the companion conversation."
+      "start": 3.967,
+      "title": "Open the recap",
+      "detail": "Choose View when Otto offers one."
     },
     {
-      "start": 9.333,
-      "title": "Read the whole interval.",
-      "detail": "The headline, activity bullets, and flow describe the observed work."
+      "start": 9.383,
+      "title": "Read what Otto noticed",
+      "detail": "A headline, then the details in order."
     },
     {
-      "start": 14.9,
-      "title": "Check the limits.",
-      "detail": "Extra notes keeps uncertainty and missing context visible."
+      "start": 14.5,
+      "title": "See what it wasn’t sure about",
+      "detail": "Extra notes lists the gaps and guesses."
     },
     {
-      "start": 21.167,
-      "title": "Inspect the source evidence.",
-      "detail": "Screenshots and GitHub events keep their source and relationship labels."
+      "start": 21.517,
+      "title": "Look at the evidence",
+      "detail": "Every recap shows the screenshots and events behind it."
     },
     {
-      "start": 29.633,
-      "title": "Read the GitHub relationships.",
-      "detail": "You marks your own action. Your work labels a consequence, such as CI."
+      "start": 28.533,
+      "title": "Check who did what",
+      "detail": "“You” marks your own actions, apart from what followed them."
     },
     {
-      "start": 35.2,
-      "title": "Return to the summary.",
-      "detail": "Close the evidence before deciding whether the recap sounds right."
-    },
-    {
-      "start": 40.467,
-      "title": "Confirm the recap yourself.",
-      "detail": "Looks good records your review. It does not complete a task automatically."
+      "start": 33.05,
+      "title": "Say it looks good",
+      "detail": "Or choose Edit and correct it in your own words."
     }
   ],
   "eod-draft": [
     {
-      "start": 2.767,
-      "title": "Open EOD Review from My Day.",
-      "detail": "Your report is available in the final ten minutes of the scheduled shift."
+      "start": 3.967,
+      "title": "Open EOD Review",
+      "detail": "Your report is ready near the end of your shift."
     },
     {
-      "start": 8.133,
-      "title": "Build from the recorded day.",
-      "detail": "Rebuild from record refreshes the draft. Nothing is submitted."
+      "start": 8.783,
+      "title": "Start with what you finished",
+      "detail": "Otto filled this in from your day. Add anything it missed."
     },
     {
-      "start": 14.4,
-      "title": "Read the work that remains.",
-      "detail": "The draft separates the stated goal from the tasks carried forward."
+      "start": 15.5,
+      "title": "See where it came from",
+      "detail": "Evidence lists the tasks, recaps and GitHub work behind the draft."
     },
     {
-      "start": 19.467,
-      "title": "Inspect the source when needed.",
-      "detail": "Raw gives you the report text. Preview returns to the readable document."
+      "start": 21.317,
+      "title": "Add what’s still open",
+      "detail": "Correct a line, remove it or write a new one."
     },
     {
-      "start": 25.733,
-      "title": "Return to the final reading view.",
-      "detail": "Review the wording and evidence before choosing Submit EOD."
+      "start": 28.033,
+      "title": "Choose tomorrow’s start",
+      "detail": "One clear line is enough."
+    },
+    {
+      "start": 33.05,
+      "title": "Let Otto write the summary",
+      "detail": "It uses your three lists. You can still edit every word."
     }
   ],
   "eod-submit": [
     {
-      "start": 2.767,
-      "title": "Open the report you will send.",
-      "detail": "Start at My Day and choose EOD Review."
+      "start": 3.967,
+      "title": "Open your report",
+      "detail": "Choose EOD Review, then go straight to Review."
     },
     {
-      "start": 8.033,
-      "title": "Check the supporting record.",
-      "detail": "Open Full record to review the details behind the summary."
+      "start": 11.083,
+      "title": "Read it once more",
+      "detail": "Is this how you’d describe your day?"
     },
     {
-      "start": 14.8,
-      "title": "Return to the brief.",
-      "detail": "Make sure the final summary says what you mean."
+      "start": 15.8,
+      "title": "Check the evidence",
+      "detail": "Open it if something looks off."
     },
     {
-      "start": 20.567,
-      "title": "Submit is your decision.",
-      "detail": "Choose Submit EOD only after you have reviewed the report."
+      "start": 21.417,
+      "title": "Submit for review",
+      "detail": "You get one more look before it goes."
+    },
+    {
+      "start": 28.733,
+      "title": "Send it",
+      "detail": "Only this button sends the report."
     }
   ],
   "insights": [
     {
-      "start": 2.767,
-      "title": "Start from My Day.",
-      "detail": "Open Insights in the desktop sidebar."
+      "start": 3.967,
+      "title": "Open Insights",
+      "detail": "It’s in the sidebar, below your report."
     },
     {
-      "start": 8.133,
-      "title": "Read today first.",
-      "detail": "Today narrows the record to a single workday."
+      "start": 9.483,
+      "title": "Start with today",
+      "detail": "One day, with its tasks and check-ins."
     },
     {
-      "start": 13.9,
-      "title": "Compare the week.",
-      "detail": "7d expands the chart and recalculates the recorded totals."
+      "start": 14.7,
+      "title": "Widen it to a week",
+      "detail": "The totals and the chart change together."
     },
     {
-      "start": 19.667,
-      "title": "Take the longer view.",
-      "detail": "30d gives the month context, not a productivity score."
+      "start": 19.917,
+      "title": "Then a month",
+      "detail": "Good for remembering, not for scoring."
     },
     {
-      "start": 26.433,
-      "title": "Look below the headline.",
-      "detail": "Plan reliability and record mix answer different questions."
+      "start": 26.333,
+      "title": "Read further down",
+      "detail": "Your plan, your rhythm and the sources behind them."
     },
     {
-      "start": 32,
-      "title": "Keep evidence separate.",
-      "detail": "App usage is observed context — never proof of completion."
-    },
-    {
-      "start": 37.567,
-      "title": "Inspect the daily record.",
-      "detail": "Open the breakdown for exact values and linked records."
+      "start": 30.45,
+      "title": "Open the daily breakdown",
+      "detail": "The exact numbers for each day."
     }
   ]
 };

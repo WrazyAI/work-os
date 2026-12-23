@@ -1,29 +1,25 @@
 WEBVTT
 
-00:00:02.767 --> 00:00:09.333 line:15% position:3% align:start size:30%
-Open the interval recap.
-View more brings the current recap into the companion conversation.
+00:00:03.967 --> 00:00:09.383 line:75% position:3% align:start size:30%
+Open the recap
+Choose View when Otto offers one.
 
-00:00:09.333 --> 00:00:14.900 line:75% position:3% align:start size:30%
-Read the whole interval.
-The headline, activity bullets, and flow describe the observed work.
+00:00:09.383 --> 00:00:14.500 line:75% position:3% align:start size:30%
+Read what Otto noticed
+A headline, then the details in order.
 
-00:00:14.900 --> 00:00:21.167 line:15% position:3% align:start size:30%
-Check the limits.
-Extra notes keeps uncertainty and missing context visible.
+00:00:14.500 --> 00:00:21.517 line:15% position:3% align:start size:30%
+See what it wasn’t sure about
+Extra notes lists the gaps and guesses.
 
-00:00:21.167 --> 00:00:29.633 line:75% position:3% align:start size:30%
-Inspect the source evidence.
-Screenshots and GitHub events keep their source and relationship labels.
+00:00:21.517 --> 00:00:28.533 line:75% position:3% align:start size:30%
+Look at the evidence
+Every recap shows the screenshots and events behind it.
 
-00:00:29.633 --> 00:00:35.200 line:15% position:3% align:start size:30%
-Read the GitHub relationships.
-You marks your own action. Your work labels a consequence, such as CI.
+00:00:28.533 --> 00:00:33.050 line:15% position:3% align:start size:30%
+Check who did what
+“You” marks your own actions, apart from what followed them.
 
-00:00:35.200 --> 00:00:40.467 line:15% position:3% align:start size:30%
-Return to the summary.
-Close the evidence before deciding whether the recap sounds right.
-
-00:00:40.467 --> 00:00:50.417 line:75% position:3% align:start size:30%
-Confirm the recap yourself.
-Looks good records your review. It does not complete a task automatically.
+00:00:33.050 --> 00:00:45.050 line:75% position:3% align:start size:30%
+Say it looks good
+Or choose Edit and correct it in your own words.

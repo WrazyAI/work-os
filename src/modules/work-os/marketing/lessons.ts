@@ -35,21 +35,15 @@ const MOMENT_OF: Readonly<Record<string, MomentId>> = {
   "otto-extended": "whole",
 };
 
-/** Where the current app differs from what the film shows. Checked against the
- * Stable 0.5.72 source; the written steps already describe the current app. */
-const SINCE_FILMED: Readonly<Record<string, readonly string[]>> = {
-  settings: ["Settings is now split into categories. Your details are under Profile, and text and mascot size are under Appearance."],
-  "clock-in-out": ["The film asks for a reason when you start late. The app no longer does: choose Clock in anyway."],
-  tasks: ["Add task and Search tasks are now icons at the top of the list."],
-  "eod-draft": [
-    "The report is now three parts: completed, in progress and next. The Raw and Preview switch is gone.",
-    "You finish with Review report, not the button shown in the film.",
-  ],
-  "eod-submit": ["The film’s Submit EOD button is now Submit for review, or Send report in newer builds."],
-  insights: [
-    "The ranges are now labelled Today, 7 days and 30 days.",
-    "The lower sections are now Compare results, Work rhythm & evidence and View daily breakdown.",
-  ],
+const SENDS_STRAIGHT_AWAY = "In version 0.5.72, Submit for review sends the report straight away. Newer versions ask once more with Send report.";
+
+/** Where an installed version still in use differs from the film. Films show the
+ * newest app; checked against the Stable 0.5.72 source. Remove an entry once
+ * Stable has caught up. */
+const IN_OTHER_VERSIONS: Readonly<Record<string, readonly string[]>> = {
+  "eod-submit": [SENDS_STRAIGHT_AWAY],
+  "otto-extended": [SENDS_STRAIGHT_AWAY],
+  insights: ["In version 0.5.72, the lower sections are called Compare results, Work rhythm & evidence and View daily breakdown."],
 };
 
 export interface LessonPart {
@@ -67,8 +61,8 @@ export function lessonsIn(moment: MomentId): Tutorial[] {
   return TUTORIALS.filter((tutorial) => MOMENT_OF[tutorial.slug] === moment);
 }
 
-export function sinceFilmed(slug: string): readonly string[] {
-  return SINCE_FILMED[slug] ?? [];
+export function inOtherVersions(slug: string): readonly string[] {
+  return IN_OTHER_VERSIONS[slug] ?? [];
 }
 
 /** The film's own timed structure: committed chapters where it has them,

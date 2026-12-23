@@ -112,7 +112,7 @@ try {
   const plain = await browser.newContext({ javaScriptEnabled: false, viewport: { width: 390, height: 844 } });
   const still = await plain.newPage();
   await still.goto(`${base}/tutorials/eod-submit`);
-  assert.equal(await still.locator("ol li").filter({ hasText: "Submit for review" }).count(), 1);
+  assert.equal(await still.locator("ol li").filter({ hasText: "Choose Submit for review, take one more look, then choose Send report." }).count(), 1);
   assert.ok(await still.getByRole("heading", { level: 1 }).isVisible());
   await still.goto(`${base}/tutorials`);
   assert.equal(await still.locator("main section[aria-label='All lessons'] li > a").count(), 11);

@@ -1,5 +1,5 @@
 {
-  "duration": 200.684,
+  "duration": 242.271,
   "chapters": [
     {
       "title": "Ask about your workday",
@@ -7,31 +7,31 @@
     },
     {
       "title": "Find what is still unfinished",
-      "start": 22.516666
+      "start": 26.234
     },
     {
       "title": "Start with a clear plan",
-      "start": 47.666666000000006
+      "start": 56.301
     },
     {
       "title": "Listen to your recap",
-      "start": 73.4
+      "start": 85.85100000000001
     },
     {
       "title": "Confirm without opening chat",
-      "start": 109.2
+      "start": 124.635
     },
     {
       "title": "Decide what comes next",
-      "start": 128.033333
+      "start": 145.552
     },
     {
       "title": "Catch an earlier recap",
-      "start": 151.599999
+      "start": 172.519
     },
     {
       "title": "Close the day with your EOD",
-      "start": 178.649999
+      "start": 206.353
     }
   ]
 }

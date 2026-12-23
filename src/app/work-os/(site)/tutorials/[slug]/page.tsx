@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { adjacentTutorials, tutorialBySlug, TUTORIALS } from "@/modules/work-os/tutorials";
 import LessonCover from "@/modules/work-os/marketing/LessonCover";
-import { lessonsIn, momentOf, sinceFilmed } from "@/modules/work-os/marketing/lessons";
+import { lessonsIn, momentOf, inOtherVersions } from "@/modules/work-os/marketing/lessons";
 import SitePage from "@/modules/work-os/marketing/SitePage";
 import TutorialPlayer from "@/modules/work-os/marketing/TutorialPlayer";
 import page from "@/modules/work-os/marketing/site-page.module.css";
@@ -30,7 +30,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
   const published = tutorial.status === "published";
   const { previous, next } = adjacentTutorials(tutorial.slug);
   const moment = momentOf(tutorial.slug);
-  const changes = sinceFilmed(tutorial.slug);
+  const changes = inOtherVersions(tutorial.slug);
 
   return (
     <SitePage current="/tutorials" sunX={860}>
@@ -59,14 +59,14 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
           </section>
           <aside className={styles.margin} aria-label="About this lesson">
             <div className={styles.filmed}>
-              <h3>Since this was filmed</h3>
+              <h3>If your app looks different</h3>
               {changes.length ? (
                 <>
                   <ul>{changes.map((change) => <li key={change}>{change}</li>)}</ul>
-                  <p>The app also looks different now. The written steps match it.</p>
+                  <p>The film shows the newest app, so some screens may look different in yours.</p>
                 </>
               ) : (
-                <p>The app has a newer look. The steps are the same.</p>
+                <p>The film shows the newest app. The steps are the same in yours.</p>
               )}
             </div>
             <div className={styles.platformNote}>

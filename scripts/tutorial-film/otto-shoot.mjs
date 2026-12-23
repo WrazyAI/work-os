@@ -1,14 +1,16 @@
 #!/usr/bin/env node
-import {createServer} from 'node:http';
 import {readFileSync,writeFileSync,mkdirSync} from 'node:fs';
-import {resolve,extname} from 'node:path';
+import {resolve} from 'node:path';
 import {createRequire} from 'node:module';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import assert from 'node:assert/strict';
-import {createOttoFilmApi,speechLines,FILM_NOW} from './otto-fixtures.mjs';
+import {createOttoFilmApi,FILM_NOW} from './otto-fixtures.mjs';
 import {ottoParts} from './otto-story.mjs';
 import {fingerprintBuild} from './otto-provenance.mjs';
+import {DESK_LIGHT,landscape,lookData,lookStyles,mountLook,mountPlayer} from './film-look.mjs';
+import {FILM_API_PORT,startFilmServer} from './film-server.mjs';
+import {chooseCaptionBox} from './quality.mjs';
 
 const require=createRequire(import.meta.url);
 const playwrightPath=process.env.PLAYWRIGHT_PATH;
@@ -20,74 +22,95 @@ const appRoot=resolve(process.env.FILM_APP||'desktop/work-os-companion/dist-otto
 const out=resolve(process.env.FILM_OUT||'/tmp/opencode/otto-film',dry?'preflight':'capture');mkdirSync(out,{recursive:true});
 const seed=JSON.parse(readFileSync(process.env.FILM_SEED||'/tmp/opencode/otto-seed.json','utf8'));
 const buildFingerprint=fingerprintBuild(appRoot);
+// The filming build always calls FILM_API_PORT. FILM_PORT moves the real server,
+// and the browser is told where it went, so two parts can record side by side.
+const PORT=Number(process.env.FILM_PORT||FILM_API_PORT);
 let api=createOttoFilmApi({phase:'workday',seed});
+/** How much slower than life the take runs while the camera is on. The page's
+ * clocks, timers, animations and voice all slow down together, so a busy
+ * computer still paints every frame of the finished film. */
+const SLOW=dry?1:Number(process.env.FILM_SLOW||4);let slow=1;
 let evidence,sceneEvidence,recordingStart=0,activeSpeech=null;
-const server=createServer(async(req,res)=>{
- try{
-  const u=new URL(req.url,'http://127.0.0.1:1455');
-  if(u.pathname.startsWith('/api/')){
-   let raw='';for await(const chunk of req)raw+=chunk;const body=raw?JSON.parse(raw):{};
-   evidence?.fixtureRequests.push({method:req.method,path:req.url});
-   if(u.pathname==='/api/work-os/voice/recap'){
-    res.writeHead(200,{'Content-Type':'audio/mpeg','x-work-os-recap-lines':encodeURIComponent(JSON.stringify(speechLines)),'x-work-os-recap-revision':'1','x-work-os-recap-stale':'0'});
-    res.end(readFileSync(resolve(appRoot,'voices/warm.mp3')));return;
-   }
-   const result=api.handle(req.method,req.url,body);res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(result));return;
-  }
-  const name=resolve(appRoot,'.'+decodeURIComponent(u.pathname));if(!name.startsWith(appRoot+'/')&&name!==appRoot){res.writeHead(403).end();return;}
-  const file=extname(name)?name:resolve(appRoot,'index.html');
-  res.setHeader('Content-Type',({'.js':'application/javascript','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2','.png':'image/png','.wasm':'application/wasm','.html':'text/html','.mp3':'audio/mpeg'})[extname(file)]||'application/octet-stream');res.end(readFileSync(file));
- }catch(error){evidence?.errors.push(error.message);res.writeHead(500,{'Content-Type':'application/json'}).end(JSON.stringify({error:error.message}));}
-});
-await new Promise((ok,no)=>{server.once('error',error=>no(error.code==='EADDRINUSE'?Error('Another capture is already using 127.0.0.1:1455; stop it before retrying'):error));server.listen(1455,'127.0.0.1',ok)});
-if(serve){console.log('Otto offline film fixture: http://127.0.0.1:1455/?token=demonstration-only');await new Promise(()=>{});}
-let browser,xvfb,encoder,encoderExit;
+const server=await startFilmServer({appRoot,api:()=>api,port:PORT,slow:()=>slow,onRequest:request=>evidence?.fixtureRequests.push(request),onError:message=>evidence?.errors.push(message)});
+if(serve){console.log(`Otto offline film fixture: ${server.base}/?token=demonstration-only`);await new Promise(()=>{});}
+/** Record what the browser paints, then lay the frames on an exact 60 fps
+ * timeline at normal speed. No display server is needed, and encoding waits
+ * until the scene is over so it cannot cost frames. */
+async function startCapture(page,file){
+ const cdp=await page.context().newCDPSession(page),frames=[];
+ cdp.on('Page.screencastFrame',({data,metadata,sessionId})=>{frames.push({at:metadata.timestamp,data});cdp.send('Page.screencastFrameAck',{sessionId}).catch(()=>{});});
+ await cdp.send('Page.startScreencast',{format:'jpeg',quality:92,maxWidth:1440,maxHeight:900,everyNthFrame:1});
+ while(!frames.length)await page.waitForTimeout(10);
+ const started=frames[0].at*1000;
+ return {started,async finish(){
+  const total=Math.round((Date.now()-started)/1000/slow*60);await cdp.send('Page.stopScreencast');
+  const encoder=spawn('ffmpeg',['-y','-v','error','-f','image2pipe','-framerate','60','-vcodec','mjpeg','-i','pipe:0','-an','-c:v','libx264','-threads','3','-preset','fast','-crf','21','-pix_fmt','yuv420p','-g','120','-movflags','+faststart',file],{stdio:['pipe','ignore','inherit']});
+  const exit=once(encoder,'exit');let at=0;
+  for(let n=0;n<total;n++){while(at+1<frames.length&&frames[at+1].at*1000<=started+n*1000/60*slow)at++;if(!encoder.stdin.write(Buffer.from(frames[at].data,'base64')))await once(encoder.stdin,'drain');}
+  encoder.stdin.end();const [code]=await exit;assert.equal(code,0,'Encoder succeeds');return frames.length;
+ }};
+}
+let browser,capture;
 try{
- if(!dry){xvfb=spawn('Xvfb',[':177','-screen','0','1536x1100x24','-nolisten','tcp','-noreset'],{stdio:['ignore','ignore','inherit']});await new Promise((ok,no)=>{xvfb.once('error',no);setTimeout(ok,600)});}
- browser=await chromium.launch({headless:dry,env:{...process.env,DISPLAY:':177'},args:['--disable-dev-shm-usage','--no-sandbox','--kiosk','--window-position=0,0','--window-size=1440,900','--force-device-scale-factor=1','--autoplay-policy=no-user-gesture-required']});
+ browser=await chromium.launch({headless:true,executablePath:process.env.FILM_CHROMIUM||undefined,args:['--disable-dev-shm-usage','--autoplay-policy=no-user-gesture-required',...(PORT===FILM_API_PORT?[]:[`--host-resolver-rules=MAP 127.0.0.1:${FILM_API_PORT} 127.0.0.1:${PORT}`])]});
  for(const part of ottoParts.filter(p=>!only||p.id===only)){
   const dir=resolve(out,part.id);mkdirSync(dir,{recursive:true});
   evidence={id:part.id,title:part.title,preflight:dry,buildFingerprint,fixtureRequests:[],backendCalls:[],errors:[],scenes:[]};
   try{
    for(const scene of part.scenes){
     recordingStart=0;activeSpeech=null;
-    api=createOttoFilmApi({phase:part.phase,seed});
+    api=createOttoFilmApi({phase:part.phase,seed,now:part.now});
     sceneEvidence={surface:scene.surface,actions:[],speech:[],alternate:!!scene.alternate};evidence.scenes.push(sceneEvidence);
-    const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
+    slow=1;const context=await browser.newContext({viewport:{width:1440,height:900},deviceScaleFactor:1});
     await context.route('**/*',route=>{const url=route.request().url();if(/^https?:/.test(url)&&!url.startsWith('http://127.0.0.1:1455/')){evidence.backendCalls.push(url);return route.abort();}return route.continue();});
-    const page=await context.newPage();page.setDefaultTimeout(9000);page.on('pageerror',e=>evidence.errors.push(e.message));
+    const page=await context.newPage();page.setDefaultTimeout(9000*SLOW);page.on('pageerror',e=>evidence.errors.push(e.message));
     await context.addInitScript(({now,seedNextSteps})=>{
-     const ActualDate=Date;const base=performance.now();class FilmDate extends ActualDate{constructor(...args){super(...(args.length?args:[Date.parse(now)+performance.now()-base]))}static now(){return Date.parse(now)+performance.now()-base}}window.Date=FilmDate;
+     // One clock for the whole page. filmRate(4) makes everything after it run
+     // four times slower than life; the recorder speeds the film back up.
+     const real=performance.now.bind(performance);let rate=1,realAt=real(),filmAt=realAt;
+     const clock=()=>filmAt+(real()-realAt)/rate;
+     window.filmRate=next=>{filmAt=clock();realAt=real();rate=next;};
+     performance.now=clock;
+     const later=window.setTimeout.bind(window),every=window.setInterval.bind(window),paint=window.requestAnimationFrame.bind(window);
+     window.setTimeout=(run,ms,...args)=>later(run,(ms||0)*rate,...args);window.setInterval=(run,ms,...args)=>every(run,(ms||0)*rate,...args);
+     window.requestAnimationFrame=run=>paint(()=>run(clock()));
+     const ActualDate=Date,base=clock();class FilmDate extends ActualDate{constructor(...args){super(...(args.length?args:[Date.parse(now)+clock()-base]))}static now(){return Date.parse(now)+clock()-base}}window.Date=FilmDate;
+     const audioBegan=new WeakMap();
+     Object.defineProperty(BaseAudioContext.prototype,'currentTime',{configurable:true,get(){if(!audioBegan.has(this))audioBegan.set(this,clock());return (clock()-audioBegan.get(this))/1000;}});
+     // Voice events use the wall clock, the one the video frames are stamped with.
+     // The page's own time origin can sit seconds away from it.
      // The native vault is supplied by a filming-build-only adapter. It seeds
      // a genuine stored conversation card, not a product DOM or approval state.
      if(seedNextSteps)localStorage.setItem('otto-film:seed-chat',JSON.stringify([{id:'next-steps-film-recap',role:'assistant',text:'Recap confirmed — here is what could come next:',createdAt:now,nextSteps:seedNextSteps}]));
      const originalPlay=HTMLMediaElement.prototype.play;
-     HTMLMediaElement.prototype.play=function(){if(!this.dataset.filmObserved){this.dataset.filmObserved='1';for(const name of ['playing','pause','ended'])this.addEventListener(name,()=>{if(this.duration>1){window.__filmAudioPlaying=name==='playing';void window.filmMediaEvent({event:name,at:performance.timeOrigin+performance.now(),currentTime:this.currentTime,duration:this.duration})}})}return originalPlay.call(this)};
+     HTMLMediaElement.prototype.play=function(){if(!this.dataset.filmObserved){this.dataset.filmObserved='1';for(const name of ['playing','pause','ended'])this.addEventListener(name,()=>{if(this.duration>1){window.__filmAudioPlaying=name==='playing';void window.filmMediaEvent({event:name,at:ActualDate.now(),currentTime:this.currentTime,duration:this.duration})}})}return originalPlay.call(this)};
      // The real recap player uses Web Audio, not a media element. Observe its
      // actual start/stop clock without replacing playback or changing UI state.
      const nativeStart=AudioBufferSourceNode.prototype.start,nativeStop=AudioBufferSourceNode.prototype.stop;
      const audioStarts=new WeakMap();
-     const finish=node=>{const s=audioStarts.get(node);if(!s)return;audioStarts.delete(node);window.__filmAudioPlaying=false;void window.filmMediaEvent({event:'ended',at:performance.timeOrigin+performance.now(),currentTime:Math.min(s.duration,s.offset+node.context.currentTime-s.started),duration:s.duration});};
-     AudioBufferSourceNode.prototype.start=function(...args){const result=nativeStart.apply(this,args);if(this.buffer?.duration>1){audioStarts.set(this,{duration:this.buffer.duration,started:this.context.currentTime,offset:args[1]??0});window.__filmAudioPlaying=true;void window.filmMediaEvent({event:'playing',at:performance.timeOrigin+performance.now(),currentTime:args[1]??0,duration:this.buffer.duration});this.addEventListener('ended',()=>finish(this),{once:true});}return result;};
+     const finish=node=>{const s=audioStarts.get(node);if(!s)return;audioStarts.delete(node);window.__filmAudioPlaying=false;void window.filmMediaEvent({event:'ended',at:ActualDate.now(),currentTime:Math.min(s.duration,s.offset+node.context.currentTime-s.started),duration:s.duration});};
+     AudioBufferSourceNode.prototype.start=function(...args){this.playbackRate.value/=rate;const result=nativeStart.apply(this,args);if(this.buffer?.duration>1){audioStarts.set(this,{duration:this.buffer.duration,started:this.context.currentTime,offset:args[1]??0});window.__filmAudioPlaying=true;void window.filmMediaEvent({event:'playing',at:ActualDate.now(),currentTime:args[1]??0,duration:this.buffer.duration});this.addEventListener('ended',()=>finish(this),{once:true});}return result;};
      AudioBufferSourceNode.prototype.stop=function(...args){finish(this);return nativeStop.apply(this,args);};
-    },{now:FILM_NOW,seedNextSteps:scene.seedNextSteps?{...api.handle('GET','/api/work-os/me/activity-intervals/film-recap/next-steps'),states:{},failures:{},error:null}:null});
+    },{now:part.now??FILM_NOW,seedNextSteps:scene.seedNextSteps?{...api.handle('GET','/api/work-os/me/activity-intervals/film-recap/next-steps'),states:{},failures:{},error:null}:null});
     await context.exposeBinding('filmMediaEvent',(_source,event)=>{
      if(!recordingStart)return;
-     if(event.event==='playing'){activeSpeech={at:((event.at-recordingStart)/1000),source:'voices/warm.mp3',duration:0,mediaDuration:event.duration};}
+     if(event.event==='playing'){activeSpeech={at:((event.at-recordingStart)/1000/slow),source:'voices/warm.mp3',duration:0,mediaDuration:event.duration};}
      else if(activeSpeech){activeSpeech.duration=event.currentTime;sceneEvidence.speech.push(activeSpeech);activeSpeech=null;}
     });
     await page.goto('http://127.0.0.1:1455/?preview-connect');
-    await page.setContent(`<html><head><style>@font-face{font-family:Inter;src:url('/assets/film-Inter.woff2')}*{box-sizing:border-box}body{margin:0;background:#e9eee3;font-family:Inter,sans-serif;color:#182018}iframe{position:absolute;border:1px solid #c5cec1;border-radius:14px;background:#f5f6f1}#mainapp{left:24px;top:24px;width:1392px;height:852px;visibility:${scene.surface==='app'?'visible':'hidden'}}#avatar{left:820px;top:85px;width:540px;height:760px;visibility:${scene.surface==='floating'?'visible':'hidden'};background:transparent;box-shadow:none;border:0}.desktop-note{position:absolute;left:75px;top:135px;font-size:12px;color:#687267;letter-spacing:.13em;text-transform:uppercase}#caption{position:fixed;z-index:100;width:420px;left:34px;bottom:58px;padding:21px 24px;background:#fafaf6f5;border:1px solid #c5cec1;border-radius:13px;pointer-events:none}#caption strong{display:block;font-size:22px;font-weight:600;letter-spacing:-.7px;line-height:1.2}#caption p{font-size:14px;line-height:1.5;color:#52604f;margin:9px 0 0}#brand{position:fixed;left:28px;bottom:9px;font-size:10px;color:#687267;letter-spacing:.08em}#intro{position:fixed;inset:0;background:#18251d;color:#fafaf6;z-index:200;padding:145px 100px;display:flex;align-items:center;gap:80px;transition:opacity .45s}#intro h1{font-size:74px;line-height:1.04;font-weight:550;letter-spacing:-4px;margin:24px 0}#intro p{font-size:22px;color:#c5cec1;max-width:850px;line-height:1.45}#intro small{font-size:14px;letter-spacing:.15em}#intro img{width:200px}#progress{position:absolute;bottom:0;left:0;height:5px;background:#a8f15b;width:${(ottoParts.indexOf(part)+1)/8*100}%}#where{position:fixed;left:28px;top:0;font-size:10px;color:#52604f;z-index:110}</style></head><body><div class="desktop-note">Your work, with a little company.</div><iframe id="mainapp" title="Actual Work OS desktop workspace" src="/?token=demonstration-only&guides=seen"></iframe><iframe id="avatar" title="Actual floating Otto" src="/?window=avatar&token=demonstration-only"></iframe><div id="where">${scene.surface==='floating'?'FLOATING OTTO FIRST':scene.alternate?'IN-APP OTTO · ALTERNATE TAKE':'THEN, INSIDE THE APP'}</div><div id="caption"><strong></strong><p></p></div><div id="brand">ACTUAL DESKTOP APP · DEMONSTRATION DATA · ${String(ottoParts.indexOf(part)+1).padStart(2,'0')} / 08</div><div id="intro"><div><small>${String(ottoParts.indexOf(part)+1).padStart(2,'0')} / 08 · A WORKDAY WITH OTTO</small><h1>${part.title}</h1><p>${part.subtitle}</p></div><img src="/studio-otto.svg"><div id="progress"></div></div></body></html>`);
-    await page.addStyleTag({content:'#intro{pointer-events:none}#intro h1,#intro p,#intro img{opacity:0;transform:translateY(18px);transition:opacity .7s,transform .7s}#intro.run h1,#intro.run p,#intro.run img{opacity:1;transform:translateY(0)}#intro p{transition-delay:.12s}'});
+    const index=ottoParts.indexOf(part),last=index===ottoParts.length-1&&scene.surface==='app';
+    await page.setContent(`<html><head><style>*{box-sizing:border-box}body{margin:0;overflow:hidden}#film-desk{position:fixed;inset:0}iframe{position:absolute;border:0;background:transparent}#mainapp{inset:0;width:1440px;height:900px;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s}#avatar{left:820px;top:85px;width:540px;height:760px}iframe.away{visibility:hidden;opacity:0}#mainapp.away{transform:translateY(40px) scale(.97)}</style></head><body><div id="film-desk">${landscape(part.moment)}</div><iframe id="mainapp" title="Actual Work OS desktop workspace" src="/?token=demonstration-only&guides=seen"></iframe><iframe id="avatar" title="Actual floating Otto" src="/?window=avatar&token=demonstration-only"></iframe></body></html>`);
+    const show=surface=>page.evaluate(surface=>{document.querySelector('#mainapp').classList.toggle('away',surface!=='app');document.querySelector('#avatar').classList.toggle('away',surface!=='floating');},surface);
     const main=await(await page.locator('#mainapp').elementHandle()).contentFrame();
     const avatar=await(await page.locator('#avatar').elementHandle()).contentFrame();
     await main.locator('.masthead').waitFor({timeout:25000});await main.locator('.boot-overlay').waitFor({state:'detached',timeout:25000});
     await avatar.locator('.avatar-orb,.avatar-panel').first().waitFor({state:'attached',timeout:25000});
     // Clear unrelated arrival flyouts through their real controls before the
     // take; never hide a warning with a filming stylesheet.
-    await page.evaluate(()=>{document.querySelector('#mainapp').style.visibility='visible';document.querySelector('#avatar').style.visibility='hidden';});
+    await show('app');
     for(const dismiss of await main.locator('.notification-dismiss').all())await dismiss.click();
-    await page.evaluate(surface=>{document.querySelector('#mainapp').style.visibility=surface==='app'?'visible':'hidden';document.querySelector('#avatar').style.visibility=surface==='floating'?'visible':'hidden';},scene.surface);
+    await main.getByRole('button',{name:'Expand sidebar',exact:true}).click();await page.mouse.move(700,820);
+    await show(scene.surface);
     if(scene.surface==='floating'&&await avatar.locator('.avatar-panel').isVisible())await avatar.getByRole('button',{name:'Collapse companion',exact:true}).click();
     if(part.id==='confirm'&&scene.surface==='floating'){
      await avatar.locator('.avatar-bubble-listen').click();
@@ -99,30 +122,36 @@ try{
      await avatar.getByRole('button',{name:'Collapse companion',exact:true}).click();
     }
     let app=scene.surface==='floating'?avatar:main;
-    await page.evaluate(()=>{window.filmHandoffs=[];window.filmChannel=new BroadcastChannel('work-os.mascot-preview.v1');window.filmChannel.onmessage=({data})=>{if(['work-os://avatar-open-plan','work-os://avatar-open-eod','work-os://avatar-open-focus'].includes(data.event)){window.filmHandoffs.push(data.event);document.querySelector('#mainapp').style.visibility='visible';document.querySelector('#avatar').style.visibility='hidden';document.querySelector('#where').textContent='MAIN APP · OPENED FROM FLOATING OTTO';}}});
-    await page.evaluate(({scene})=>{document.querySelector('#caption strong').textContent=scene.caption;document.querySelector('#caption p').textContent=scene.copy;if(scene.surface==='app'){document.querySelector('#caption').style.bottom='auto';document.querySelector('#caption').style.top='58px';document.querySelector('#caption').style.left='34px';document.querySelector('#intro').style.display='none';}},{scene});
-    await main.addStyleTag({content:'*{cursor:none!important} .notice.debug{display:none!important}'});await avatar.addStyleTag({content:'*{cursor:none!important}'});
-    await page.addStyleTag({content:'*{cursor:none!important}'});
-    // Cosmetic film pointer only. It follows the actual Playwright mouse.
-    await page.evaluate(()=>{const pointer=document.createElement('div');pointer.id='film-pointer';pointer.style.cssText='position:fixed;z-index:300;pointer-events:none;width:24px;height:29px;left:700px;top:500px;filter:drop-shadow(0 2px 2px #18201866)';pointer.innerHTML='<svg viewBox="0 0 26 30"><path d="M3 2v23l6-5 5 9 4-2-5-9h9Z" fill="white" stroke="#182018" stroke-width="1.5"/></svg>';document.body.append(pointer)});
+    await page.evaluate(()=>{window.filmHandoffs=[];window.filmChannel=new BroadcastChannel('work-os.mascot-preview.v1');window.filmChannel.onmessage=({data})=>{if(['work-os://avatar-open-plan','work-os://avatar-open-eod','work-os://avatar-open-focus'].includes(data.event)){window.filmHandoffs.push(data.event);document.querySelector('#mainapp').classList.remove('away');document.querySelector('#avatar').classList.add('away');window.film.caption('Opened in the app',window.filmCaption.title,window.filmCaption.copy);}}});
+    for(const frame of [main,avatar])await frame.addStyleTag({content:`*{cursor:none!important}.notice.debug,.debug-notice{display:none!important}@font-face{font-family:Inter;src:url(/assets/film-Inter.woff2);font-weight:100 900}`});
+    await avatar.evaluate(()=>document.fonts.load('500 16px Inter'));
+    const box=chooseCaptionBox([],scene.position??'bottom-left'),titled=scene.surface==='floating';
+    const look=lookData({moment:part.moment,label:'A workday with Otto',title:part.headline,promise:part.subtitle,end:'See you tomorrow.',next:'Your report is with your manager and your day is on record.'});
+    await page.addStyleTag({content:`*{cursor:none!important}${lookStyles(part.moment)}`});
+    await page.evaluate(({x,y})=>document.querySelector('#film-desk .film-light').setAttribute('transform',`translate(${x} ${y})`),DESK_LIGHT);
+    await page.evaluate(mountLook,look);
+    await page.evaluate(({scene,titled})=>{window.filmCaption={title:scene.caption,copy:scene.copy};window.film.caption(titled?'With floating Otto':'In the app',scene.caption,scene.copy);},{scene,titled});
+    await page.evaluate(mountPlayer,{box,progress:(index+(titled?0:.5))/ottoParts.length});
+    if(!titled)await page.evaluate(()=>window.filmPlayer.set({leave:1}));
+    const play=(values,ms,linear)=>page.evaluate(([values,ms,linear])=>window.filmPlayer.to(values,ms,linear),[values,dry?80:ms,linear]);
+    const wait=seconds=>page.waitForTimeout((dry?Math.min(seconds,.3):seconds)*1000*slow);
     if(!dry){
-     const capture=await page.evaluate(()=>({x:Math.round(screenX+(outerWidth-innerWidth)/2),y:Math.round(screenY+outerHeight-innerHeight)}));
-     encoder=spawn('ffmpeg',['-y','-v','error','-f','x11grab','-draw_mouse','0','-framerate','60','-video_size','1440x900','-i',`:177.0+${capture.x},${capture.y}`,'-an','-c:v','libx264','-preset','veryfast','-threads','2','-crf','20','-pix_fmt','yuv420p','-g','120','-movflags','+faststart',resolve(dir,scene.surface+'.mp4')],{stdio:['pipe','ignore','inherit']});
-     encoderExit=once(encoder,'exit');
-     encoder.stdin.on('error',error=>evidence.errors.push(error.message));
-     recordingStart=Date.now();await page.waitForTimeout(450);
-     assert.equal(encoder.exitCode,null,'Encoder remains running after startup');
-    }else recordingStart=Date.now();
-    const wait=seconds=>page.waitForTimeout((dry?Math.min(seconds,.3):seconds)*1000);
-    if(scene.surface==='floating'){await page.evaluate(()=>{document.querySelector('#film-pointer').style.opacity='0';document.querySelector('#intro').classList.add('run')});await wait(2.8);await page.screenshot({path:resolve(dir,'title.png')});await page.evaluate(()=>{document.querySelector('#intro').style.opacity='0';setTimeout(()=>{document.querySelector('#intro').remove();document.querySelector('#film-pointer').style.opacity='1'},500)});await wait(.6);}
-    else await wait(.8);
+     const motion=await context.newCDPSession(page);await motion.send('Animation.enable');await motion.send('Animation.setPlaybackRate',{playbackRate:1/SLOW});
+     for(const frame of page.frames())await frame.evaluate(rate=>window.filmRate(rate),SLOW);
+     slow=SLOW;
+    }
+    if(!dry)capture=await startCapture(page,resolve(dir,scene.surface+'.mp4'));
+    recordingStart=capture?.started??Date.now();
+    if(titled){await play({enter:1},900);await wait(1.5);await page.screenshot({path:resolve(dir,'title.png')});await play({leave:1},950,true);}
+    else await wait(.35);
+    await play({captionOpacity:1,shift:0,progress:(index+(titled?.5:1))/ottoParts.length},450);
+    const elapsed=()=>(Date.now()-recordingStart)/1000/slow;
     const bounds=target=>target.boundingBox();
     const locate=action=>action.selector?app.locator(action.selector).first():app.getByRole(action.role||'button',{name:action.name,exact:action.exact!==false}).first();
     const press=async(target,label)=>{
      await target.waitFor({state:'visible'});await target.scrollIntoViewIfNeeded();const r=await bounds(target);assert(r,'Click target has bounds');
      const x=r.x+r.width/2,y=r.y+r.height/2;
-     await page.evaluate(({x,y})=>{const p=document.querySelector('#film-pointer');p.style.transition='left .28s ease,top .28s ease';p.style.left=x+'px';p.style.top=y+'px'},{x,y});
-     await wait(.34);await target.click();sceneEvidence.actions.push({type:'click',label,at:(Date.now()-recordingStart)/1000});await wait(.45);
+     await play({pointer:{x,y}},480);await page.evaluate(()=>window.filmPlayer.click());await target.click();sceneEvidence.actions.push({type:'click',label,at:elapsed()});await wait(.45);
     };
     for(const action of scene.actions){
      if(action.type==='wait'){await wait(action.seconds);continue;}
@@ -130,14 +159,14 @@ try{
      if(action.type==='assert'){await app.getByText(action.text,{exact:false}).first().waitFor();sceneEvidence.actions.push({type:'assert',text:action.text});continue;}
      if(action.type==='assertSelector'){await app.locator(action.selector).waitFor();continue;}
      if(action.type==='assertCollapsed'){assert.equal(await avatar.locator('.avatar-panel').isVisible(),false);sceneEvidence.actions.push({type:'collapsed',value:true});continue;}
-     if(action.type==='fill'){const target=locate(action);await press(target,action.selector);await target.fill('');await target.pressSequentially(action.value,{delay:dry?1:22});sceneEvidence.actions.push({type:'fill',value:action.value});continue;}
+     if(action.type==='fill'){const target=locate(action);await press(target,action.selector);await target.fill('');await target.pressSequentially(action.value,{delay:dry?1:34*slow});sceneEvidence.actions.push({type:'fill',value:action.value});continue;}
      if(action.type==='closePlan'){const close=app.getByRole('button',{name:'Close',exact:true});if(await close.count())await close.first().click();continue;}
      if(action.type==='speech'){
-      await page.waitForFunction(()=>[...document.querySelectorAll('iframe')].some(f=>f.contentWindow.__filmAudioPlaying===true),null,{timeout:10000});
+      await page.waitForFunction(()=>[...document.querySelectorAll('iframe')].some(f=>f.contentWindow.__filmAudioPlaying===true),null,{timeout:10000*slow});
       await wait(dry?1:action.complete?18.3:action.seconds);sceneEvidence.actions.push({type:'speech',complete:!!action.complete});continue;
      }
      if(action.type==='scroll'){
-      const target=app.locator(action.selector).first();await target.waitFor();const original=await target.evaluate(e=>e.scrollTop);await target.evaluate((e,to)=>{e.scrollTo({top:to,behavior:'smooth'})},action.to);await wait(1);sceneEvidence.actions.push({type:'scroll',from:original,to:await target.evaluate(e=>e.scrollTop)});continue;
+      const target=app.locator(action.selector).first();await target.waitFor();const original=await target.evaluate(e=>e.scrollTop);await target.evaluate((e,to)=>new Promise(done=>{const from=e.scrollTop,end=Math.min(to,e.scrollHeight-e.clientHeight),began=performance.now();const step=()=>{const p=Math.min(1,(performance.now()-began)/900);e.scrollTop=from+(end-from)*p*p*(3-2*p);if(p<1)requestAnimationFrame(step);else done();};step();}),action.to);await wait(.3);sceneEvidence.actions.push({type:'scroll',from:original,to:await target.evaluate(e=>e.scrollTop)});continue;
      }
      if(action.type==='olderReview'){
       const card=app.locator('.chat-activity-card').filter({hasText:'Reviewed the employee checklist'});await card.waitFor();await press(card.getByRole('button',{name:'Extra notes'}),'Earlier recap: Extra notes');await wait(1);await press(card.getByRole('button',{name:'Extra notes'}),'Earlier recap: close notes');await press(card.getByRole('button',{name:'Looks right'}),'Earlier recap: Looks right');await card.getByText('Confirmed',{exact:true}).waitFor();continue;
@@ -149,17 +178,18 @@ try{
       const add=root.getByRole('button',{name:'Add task',exact:true});if(await add.count())await press(add.first(),'Add task');
       await press(root.getByRole('button',{name:'Skip',exact:true}).last(),'Skip remaining suggestion');await wait(1);continue;
      }
-     await press(locate(action),action.name||action.selector);
+     await press(locate(action),action.label||action.name||action.selector);
     }
     await wait(scene.hold??3);
+    if(last){await play({captionOpacity:0,end:1},1100,true);await play({endWave:1},300);await wait(1.7);await play({endWave:0},400);await wait(.8);}
     await page.screenshot({path:resolve(dir,scene.surface+'-outcome.png')});writeFileSync(resolve(dir,scene.surface+'.txt'),await app.locator('#root').innerText());
-    if(activeSpeech){activeSpeech.duration=Math.min(activeSpeech.mediaDuration,(Date.now()-recordingStart)/1000-activeSpeech.at);sceneEvidence.speech.push(activeSpeech);activeSpeech=null;}
-    sceneEvidence.duration=(Date.now()-recordingStart)/1000;sceneEvidence.fixtureSnapshot=api.snapshot();
-    if(encoder){if(encoder.exitCode===null)encoder.stdin.write('q');const [code]=await encoderExit;assert.equal(code,0);encoder=null;}
+    if(activeSpeech){activeSpeech.duration=Math.min(activeSpeech.mediaDuration,elapsed()-activeSpeech.at);sceneEvidence.speech.push(activeSpeech);activeSpeech=null;}
+    sceneEvidence.duration=elapsed();sceneEvidence.fixtureSnapshot=api.snapshot();
+    if(capture){sceneEvidence.capturedFrames=await capture.finish();capture=null;}
     await context.close();
    }
    writeFileSync(resolve(dir,'evidence.json'),JSON.stringify(evidence,null,2));console.log(JSON.stringify({part:part.id,preflight:dry,scenes:evidence.scenes.map(s=>({surface:s.surface,actions:s.actions.length,duration:s.duration})),errors:evidence.errors}));
    assert.equal(evidence.errors.length,0,'No fixture or app errors');assert.equal(evidence.backendCalls.length,0,'No backend contact');
   }catch(error){writeFileSync(resolve(dir,'failure.json'),JSON.stringify({...evidence,error:error.stack},null,2));for(const p of browser.contexts().flatMap(c=>c.pages())){await p.screenshot({path:resolve(dir,'failure.png')}).catch(()=>{});writeFileSync(resolve(dir,'failure.txt'),await p.locator('body').innerText().catch(()=>''));for(const f of p.frames().slice(1)){writeFileSync(resolve(dir,f.url().includes('avatar')?'failure-avatar.txt':'failure-app.txt'),await f.locator('body').innerText().catch(()=>''));}}throw error;}
  }
-}finally{if(encoder)encoder.kill('SIGTERM');if(browser)await browser.close();if(xvfb)xvfb.kill('SIGTERM');await new Promise(ok=>server.close(ok));}
+}finally{if(browser)await browser.close();await server.close();}

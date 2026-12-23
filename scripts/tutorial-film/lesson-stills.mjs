@@ -30,17 +30,17 @@ const MAX_FRAMES = 6;
 
 /** Where the useful part of the 1440×900 recording sits, and when to look. */
 const COVERS = {
-  "getting-set-up": { at: 18, x: 520, y: 0, w: 920 },
-  "plan-your-day": { at: 26, x: 320, y: 178, w: 800 },
-  tasks: { at: 15, x: 320, y: 152, w: 800 },
-  "activity-recaps": { at: 12, x: 520, y: 90, w: 920 },
-  "clock-in-out": { at: 26, x: 462, y: 0, w: 920 },
-  "eod-draft": { at: 5.5, x: 210, y: 100, w: 1000 },
-  "eod-submit": { at: 27.5, x: 524, y: 96, w: 600 },
-  insights: { at: 24, x: 210, y: 90, w: 1130 },
-  settings: { at: 27, x: 420, y: 150, w: 1020 },
-  "companion-chat": { at: 21, x: 520, y: 90, w: 920 },
-  "otto-extended": { at: 18, x: 700, y: 270, w: 740 },
+  "getting-set-up": { at: 23.5, x: 0, y: 265, w: 960 },
+  "plan-your-day": { at: 25, x: 360, y: 165, w: 720 },
+  tasks: { at: 21, x: 400, y: 80, w: 640 },
+  "activity-recaps": { at: 11, x: 763, y: 385, w: 534 },
+  "clock-in-out": { at: 16, x: 930, y: 90, w: 500 },
+  "eod-draft": { at: 37, x: 530, y: 156, w: 840 },
+  "eod-submit": { at: 33, x: 340, y: 172, w: 980 },
+  insights: { at: 19, x: 262, y: 153, w: 800 },
+  settings: { at: 23, x: 270, y: 150, w: 830 },
+  "companion-chat": { at: 26, x: 763, y: 357, w: 534 },
+  "otto-extended": { at: 100, x: 770, y: 446, w: 640 },
 };
 
 const seconds = (stamp) => stamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);
@@ -51,7 +51,13 @@ function notesFrom(vtt) {
     const at = lines.findIndex((line) => line.includes("-->"));
     const [start, rest] = lines[at].split(" --> ");
     return { start: seconds(start), end: seconds(rest.split(" ")[0]), title: lines[at + 1], detail: lines.slice(at + 2).join(" ") };
-  });
+  }).reduce((notes, note) => {
+    // A caption that only moves on screen is still one note.
+    const last = notes.at(-1);
+    if (last?.title === note.title && last.detail === note.detail) last.end = note.end;
+    else notes.push(note);
+    return notes;
+  }, []);
 }
 
 async function frame(video, at, crop, file) {
