@@ -255,7 +255,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
 
   const content = insightsPreview?.showSource ? insightsPreview.page
     : section === "overview"
-    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />    : section === "people"
+    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
+    : section === "people"
       ? <PeoplePage
           preview={directory}
           key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
@@ -270,19 +271,21 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
         />
       : section === "tasks"
         ? (taskPreview?.page ?? <TasksPage
-            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
+            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskSort ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
             initialTaskId={focus.taskId}
             initialPersonId={focus.personId}
             initialFilter={focus.taskView}
+            initialSort={focus.taskSort === "overdue" ? { key: "status", direction: "asc" } : null}
             initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
             initialRecapView={focus.taskRecordView === "recaps"}
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}
           />)
         : section === "review"
           ? reviewPreview?.page ?? <ReviewPage
-              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}`}
+              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}`}
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
+              initialFrom={focus.reportsFrom}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
@@ -293,10 +296,12 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             ? insightsPreview?.page ?? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
             : section === "evidence"
               ? <EvidencePage
-                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}`}
+                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}`}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
                   initialSource={focus.evidenceSource}
+                  initialDisputed={focus.evidenceCorrection === "disputed"}
+                  initialDate={focus.evidenceDate}
                   viewerPersonId={session.personId ?? ""}
                 />
               : section === "settings" && personalSettingsProps

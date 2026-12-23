@@ -86,21 +86,21 @@ test("Overview historical buckets isolate tenants, keep window edges and do not 
   await fixture.db.exec(`
     update work_check_ins set kind = 'focus', update_kind = '' where organization_id = '${org}' and shift_date = '${date}';
     insert into work_task_day_events (organization_id,person_id,local_date,event_type) values
-      ('${otherOrg}','${person}','${date}','completed'),('${org}','${person}','2026-10-20','completed'),
-      ('${org}','${person}','2026-11-04','completed'),('${org}','${person}','2026-10-21','completed'),
+      ('${otherOrg}','${person}','${date}','completed'),('${org}','${person}','2026-10-14','completed'),
+      ('${org}','${person}','2026-11-04','completed'),('${org}','${person}','2026-10-15','completed'),
       ('${org}','${person}','${date}','reopened');
     insert into work_evidence_events (id,organization_id,provider,occurred_at,correction_status) values
       ('00000000-0000-4000-8000-000000000099','${otherOrg}','github','2026-11-03T14:00Z','disputed');
     insert into work_evidence (organization_id,person_id,source,evidence_date,evidence_event_id) values
       ('${org}','${person}','manual','${date}','00000000-0000-4000-8000-000000000099'),
-      ('${org}','${person}','worktivity','2026-10-21',null),('${org}','${person}','github','2026-10-20',null),
+      ('${org}','${person}','worktivity','2026-10-15',null),('${org}','${person}','github','2026-10-14',null),
       ('${org}','${person}','github','2026-11-04',null),('${otherOrg}','${person}','github','${date}',null);
     insert into work_reports (organization_id,person_id,report_date,status,submitted_at) values
       ('${otherOrg}','${person}','${date}','pending_review','2026-11-03T14:00Z');
   `);
   const report = await getAdminOverview(access, { date, now });
   assert.equal(report.people[0].lastUpdateKind, "focus", "empty update_kind retains the recorded kind fallback");
-  assert.equal(report.series[0].date, "2026-10-21");
+  assert.equal(report.series[0].date, "2026-10-15");
   assert.equal(report.series[0].completed, 1);
   assert.equal(report.series[0].evidence, 1);
   assert.equal(report.series.reduce((sum, day) => sum + day.completed, 0), 2502);
@@ -108,7 +108,7 @@ test("Overview historical buckets isolate tenants, keep window edges and do not 
   assert.equal(report.counts.disputedEvidence, 2501, "foreign event references never count as this tenant's correction");
   assert.equal(report.counts.reportsPendingReview, 251);
   assert.equal(report.freshness.githubEventsToday, 2501);
-  const historical = await getAdminOverview(access, { date: "2026-10-21", now });
+  const historical = await getAdminOverview(access, { date: "2026-10-15", now });
   assert.equal(historical.counts.tasksCompletedToday, 1);
   assert.equal(historical.counts.evidenceToday, 1);
   assert.equal(historical.counts.evidenceActivityToday, 1);

@@ -98,9 +98,9 @@ export interface AdminOverview {
   people: AdminOverviewPerson[];
   recentActivity: AdminOverviewActivity[];
   attention: AdminOverviewAttention[];
-  /** Fourteen-day daily counts for the overview trend chart. */
+  /** Fourteen workdays of daily counts for the overview trend chart. */
   series: Array<{ date: string; completed: number; updates: number; recaps: number; evidence: number }>;
-  /** Fourteen-day observed work time split by teammate for the stacked time chart. */
+  /** Fourteen workdays of observed work time split by teammate for the stacked time chart. */
   timeSeries: AdminTimeSeriesPoint[];
   /** When each source last delivered data, so "is it syncing?" is answerable
    * without reading the database. */
@@ -120,6 +120,13 @@ export interface AdminOverview {
 
 const ATTENDANCE_STALE_MS = 10 * 60_000;
 const OUTSTANDING_LOOKBACK_DAYS = 7;
+const SERIES_WORKDAYS = 14;
+
+/** The last fourteen workdays up to and including `date`. Fourteen calendar
+ * days hold only ten, which left "the seven workdays before" with three. */
+export function overviewSeriesDates(date: string): string[] {
+  return workdayDates(addDaysIso(date, -(SERIES_WORKDAYS + 7)), date).slice(-SERIES_WORKDAYS);
+}
 
 /** Observation freshness uses the same ten-minute boundary as the employee
  * surfaces: a Worktivity state older than that is last-known, not current. */
@@ -222,6 +229,8 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
   const organizationId = access.organizationId;
   const outstandingFrom = addDaysIso(date, -OUTSTANDING_LOOKBACK_DAYS);
   const outstandingThrough = addDaysIso(date, -1);
+  const seriesDates = overviewSeriesDates(date);
+  const seriesFrom = seriesDates[0] ?? date;
 
   const [
     peopleResult,
@@ -282,11 +291,11 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
       WHERE i.organization_id = $1 AND i.local_date = $2 AND i.generation_status = 'ready'
       GROUP BY i.person_id
     `, [organizationId, date]),
-    // Fourteen-day observed work time per person for the stacked time chart.
+    // Fourteen workdays of observed work time per person for the stacked time chart.
     db.from("work_sessions")
       .select("id,person_id,shift_date,state,clocked_in_at,clocked_out_at,paused_seconds,attendance_status,attendance_observed_at,correction_status")
       .eq("organization_id", organizationId)
-      .gte("shift_date", addDaysIso(date, -13)).lte("shift_date", date),
+      .gte("shift_date", seriesFrom).lte("shift_date", date),
     // Three lookback reads feed one outstanding-day calculation, so they share a
     // round trip instead of widening the dashboard fan-out by two statements.
     getPool().query(`select
@@ -310,20 +319,20 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
       (array_agg(coalesce(occurred_at, created_at) order by occurred_at desc))[1] as last_at,
       (array_agg(coalesce(nullif(update_kind, ''), kind) order by occurred_at desc))[1] as last_kind
       from work_check_ins where organization_id = $1 and shift_date between $2::date and $3::date
-      group by shift_date, person_id`, [organizationId, addDaysIso(date, -13), date]),
+      group by shift_date, person_id`, [organizationId, seriesFrom, date]),
     getPool().query(`select e.evidence_date::text as evidence_date, e.person_id, count(*)::int as total,
       count(*) filter (where e.source = 'worktivity')::int as activity,
       count(*) filter (where exists (select 1 from work_evidence_events event
         where event.id = e.evidence_event_id and event.organization_id = e.organization_id
           and event.correction_status = 'disputed'))::int as disputed
       from work_evidence e where e.organization_id = $1 and e.evidence_date between $2::date and $3::date
-      group by e.evidence_date, e.person_id`, [organizationId, addDaysIso(date, -13), date]),
+      group by e.evidence_date, e.person_id`, [organizationId, seriesFrom, date]),
     getPool().query(`select local_date::text as local_date, person_id, count(*)::int as total from work_task_day_events
       where organization_id = $1 and event_type = 'completed' and local_date between $2::date and $3::date
-      group by local_date, person_id`, [organizationId, addDaysIso(date, -13), date]),
+      group by local_date, person_id`, [organizationId, seriesFrom, date]),
     getPool().query(`select local_date::text as local_date, person_id, count(*)::int as total from work_activity_intervals
       where organization_id = $1 and generation_status = 'ready' and local_date between $2::date and $3::date
-      group by local_date, person_id`, [organizationId, addDaysIso(date, -13), date]),
+      group by local_date, person_id`, [organizationId, seriesFrom, date]),
     getPool().query(`select
       count(*) filter (where report_date = $2::date and status = 'draft')::int as drafted,
       count(*) filter (where report_date = $2::date and status in ('pending_review','approved'))::int as submitted,
@@ -645,7 +654,6 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
 
   // Keep weekends and holidays on the same workday axis as the rest of the
   // overview (the Agent OS calendar convergence owns this rule).
-  const seriesDates = workdayDates(addDaysIso(date, -13), date);
   const seriesBuckets = new Map(seriesDates.map((day) => [day, { date: day, completed: 0, updates: 0, recaps: 0, evidence: 0 }]));
   for (const row of eventStatsResult.rows) {
     const bucket = seriesBuckets.get(dateOnly(row.local_date) ?? "");
