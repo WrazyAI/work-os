@@ -42,10 +42,12 @@ function dragHours(event: PointerEvent<HTMLElement>, grip: "start" | "end" | "bo
 
 export function PartFace({ id, j, live, hours }: { id: PartId; j: Journey; live: boolean; hours: HoursDrag }) {
   const { form, workspace, archetype } = j;
+  // A role described by hand has no sample task, so its own first detail is one.
+  const sample = form.archetypeId === "custom" ? form.items.find((item) => item.kind === "responsibility" && item.label.length <= 34)?.label : undefined;
   if (id === "you") return <div className="a2-tag"><i className="a2-tag-slot" /><div><b style={{ "--n": Math.max(9, form.name.length) } as CSSProperties}>{form.name || "Your name"}</b><small>{workspace.role ?? "Role not set yet"}</small></div><span className="a2-avatar">{initials(form.name)}</span></div>;
   if (id === "work") return <div className="a2-ticket"><header><b><Check size={16} strokeWidth={4} />Up next</b><span>Sample</span></header>
-    <p><i /><b>{SAMPLE[form.archetypeId] ?? "Your first task goes here"}</b>{archetype && <span key={archetype.id} className="a2-ticket-tool"><ToolIcon id={archetype.id} /></span>}</p>
-    <footer><svg viewBox="0 0 60 14" aria-hidden="true"><path d={BARS} /></svg><span>{archetype ? (form.specialtyIds.length ? archetype.specialties.filter((entry) => form.specialtyIds.includes(entry.id)).map((entry) => entry.name).join(", ") : form.customRole || archetype.name) : "Pick your kind of work"}</span></footer></div>;
+    <p><i /><b>{sample ?? SAMPLE[form.archetypeId] ?? "Your first task goes here"}</b>{archetype && <span key={archetype.id} className="a2-ticket-tool"><ToolIcon id={archetype.id} /></span>}</p>
+    <footer><svg viewBox="0 0 60 14" aria-hidden="true"><path d={BARS} /></svg><span>{archetype ? (form.specialtyIds.length ? [...archetype.specialties, ...form.offered].filter((entry) => form.specialtyIds.includes(entry.id)).map((entry) => entry.name).join(", ") : form.customRole || archetype.name) : "Pick your kind of work"}</span></footer></div>;
   if (id === "week") return <Shift j={j} live={live} hours={hours} />;
   const out = form.exclusions.split(",").map((entry) => entry.trim()).filter(Boolean);
   return <div className="a2-corner"><div className="a2-slip"><header><b>Afternoon recap</b><span>Sample</span></header>

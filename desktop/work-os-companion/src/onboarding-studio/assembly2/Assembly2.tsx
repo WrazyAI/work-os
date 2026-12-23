@@ -11,6 +11,7 @@ import { Drawing, PART_NAME, PartFace, Printed, Rail } from "./parts";
 import { Sheet } from "./sheets";
 import { Stage, type Nodes } from "./stage";
 import { InHand } from "./tools";
+import { useSuggestions } from "./useSuggestions";
 import { setSound, sound } from "./sound";
 
 /**
@@ -109,6 +110,8 @@ export default function Assembly2({ j }: { j: Journey }) {
   const noon = active === "week" && arrangement === "scheduled" && from !== null && to !== null ? (from + (to > from ? to : to + 1440)) / 120 : [13, 8, 9.5, 11.5, 13, 14][level]!;
   useEffect(() => { stage.daylight(hour ?? noon); }, [stage, hour, noon]);
 
+  const ideas = useSuggestions(j);
+
   /* Otto notices answers */
   const { name, archetypeId, specialtyIds, days, exclusions, consent } = j.form;
   const nudges = useRef(0);
@@ -159,9 +162,9 @@ export default function Assembly2({ j }: { j: Journey }) {
   // Nothing about the person is known, or shown, before the workspace answers.
   const kit: Journey = j.step === "connect" ? { ...j, archetype: null, workspace: { ...j.workspace, role: "Your role" }, form: { ...j.form, name: "", archetypeId: "", specialtyIds: [], days: [], start: "", end: "" } } : j;
   const moment = mood === "lift" || mood === "greet" || mood === "farewell" || mood === "recap" ? mood : null;
-  const pose: MascotPose = (moment ? null : mood as MascotPose | null) ?? (j.step === "connect" && phase === "failed" ? "recover" : active === "week" && !days.length ? "sleep" : "idle");
+  const pose: MascotPose = (moment ? null : mood as MascotPose | null) ?? (active === "work" && (ideas.names === "waiting" || ideas.details === "waiting") ? "think" : j.step === "connect" && phase === "failed" ? "recover" : active === "week" && !days.length ? "sleep" : "idle");
   const inHand = j.step === "connect" ? (phase === "connected" ? null : "pencil") : active === "work" && archetypeId ? archetypeId : null;
-  const page = active && <Sheet key={active} j={j} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
+  const page = active && <Sheet key={active} j={j} ideas={ideas} at={active} place={() => place(false)} noisy={noisy} setNoisy={() => { setSound(!noisy); setNoisy(!noisy); if (!noisy) sound.note(2); }} />;
   const leaving = useDeparting(j.step, page, 460);
   const dayTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
   const showDay = active === "privacy" || ready || isOpen;

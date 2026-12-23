@@ -175,6 +175,17 @@
 @media (hover: hover) { .a2-kinds button:hover, .a2-chips button:hover { border-color: var(--ink); } .a2-kinds button:hover svg { transform: rotate(-9deg) scale(1.08); } }
 .a2-chips { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; } .a2-chips button { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 14px 0 11px; border: 1.5px solid var(--ink-2); border-radius: 11px; background: none; font-size: 14px; font-weight: 580; } .a2-chips [aria-pressed="true"] { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .a2 :is(.a2-chips, .a2-days, .a2-kinds) button:active { transform: scale(0.97); }
+/* Suggested chips start as the blueprint's empty outlines and are filled in. */
+.a2-chips > i { height: 40px; border: 1.5px dashed var(--ink-2); border-radius: 11px; }
+.a2-chips[data-stale] > [aria-pressed="false"] { border-style: dashed; color: var(--ink-2); }
+.a2-add[data-one] { grid-template-columns: minmax(0, 1fr) auto; max-width: 340px; margin: 10px 0 0; }
+.a2-fine .b-text { min-height: 24px; font-size: inherit; }
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-motion="reduced"]) .a2-chips > i { animation: a2-await 1.3s calc(var(--i) * 110ms) ease-in-out infinite; }
+  :root:not([data-motion="reduced"]) .a2-chips > button[style] { animation: a2-fill 320ms calc(var(--i) * 45ms) var(--out) backwards; }
+}
+@keyframes a2-await { 0%, 60%, 100% { opacity: 0.4; } 25% { opacity: 1; } }
+@keyframes a2-fill { from { opacity: 0; transform: translateY(5px) scale(0.96); } }
 .a2-listens { border-block: 1px solid var(--rule); } .a2-listens summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 2px; } .a2-listens summary :is(b, small) { display: block; } .a2-listens summary b { font-size: 15px; } .a2-listens summary small { color: var(--ink-2); font-size: 13px; } .a2-listens summary svg { flex: none; transition: transform 180ms var(--out); } .a2-listens[open] > summary svg { transform: rotate(45deg); }
 .a2-listens section { margin-top: 10px; } .a2-listens h3 { color: var(--ink-2); font-size: 13px; font-weight: 560; } .a2-listens li { display: flex; align-items: center; justify-content: space-between; min-height: 38px; border-bottom: 1px solid var(--rule); font-size: 14px; font-weight: 560; } .a2-listens li button { min-width: 36px; min-height: 36px; border: 0; border-radius: 8px; background: none; color: var(--ink-2); font-size: 13px; } .a2-listens li[data-off] span { color: var(--ink-2); text-decoration: line-through; }
 .a2-add { display: grid; grid-template-columns: 128px minmax(0, 1fr) auto; gap: 6px; margin: 14px 0; } .a2-add :is(input, select) { min-height: 42px; padding: 0 9px; font-size: 14px; } .a2-add button { padding: 0 13px; border: 0; border-radius: 11px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 620; } .a2-add button:disabled { opacity: 0.5; }

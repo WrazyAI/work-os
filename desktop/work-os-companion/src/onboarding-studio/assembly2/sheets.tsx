@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { Check, LogOut, Minus, Plus, Volume2, VolumeX, X } from "lucide-react";
 import { Problem, SaveNote, SomethingWrong, Switch, TimezonePicker, invalid, rove } from "../fields";
 import { ARCHETYPES, COLLECTED, DAY_NAMES, KIND_LABEL, POLICY, SETUP_STEPS, clock, firstName, minutes, type Journey } from "../journey";
 import { fitText } from "../art";
 import type { PartId } from "./geometry";
 import { ToolIcon } from "./tools";
+import type { Suggestions } from "./useSuggestions";
+import { LIMITS, roleOf } from "../suggestions";
 
 const HEAD: Record<PartId, { title: string; short: string }> = {
   you: { title: "What should we call you?", short: "You" },
@@ -15,7 +17,7 @@ const HEAD: Record<PartId, { title: string; short: string }> = {
 
 /** One page of the instructions. The page is an ordinary form; everything on the
  *  table beside it is another way to do the same thing. */
-export function Sheet({ j, at, place, noisy, setNoisy }: { j: Journey; at: PartId; place: () => void; noisy: boolean; setNoisy: () => void }) {
+export function Sheet({ j, ideas, at, place, noisy, setNoisy }: { j: Journey; ideas: Suggestions; at: PartId; place: () => void; noisy: boolean; setNoisy: () => void }) {
   const left = SETUP_STEPS.filter((step) => step !== at && !j.done.includes(step)).length;
   const says: Record<PartId, ReactNode> = {
     you: `Everything else came from ${j.workspace.name.length > 28 ? "your workspace" : j.workspace.name}.`,
@@ -31,7 +33,7 @@ export function Sheet({ j, at, place, noisy, setNoisy }: { j: Journey; at: PartI
         {j.resumed && <p className="a2-resumed" role="status"><b>Welcome back.</b> The parts you placed are still on the board.</p>}
         <h1 data-step-heading tabIndex={-1}>{HEAD[at].title}</h1>
         <p className="a2-says">{says[at]}</p>
-        <Body j={j} />
+        <Body j={j} ideas={ideas} />
         {j.submitError && <p className="f-problem" role="alert">{j.submitError}</p>}
         <div className="a2-row"><button type="button" className="b-text a2-out" onClick={() => j.restart()}><LogOut size={14} aria-hidden="true" /> Sign out of {j.workspace.name.length > 24 ? "this workspace" : j.workspace.name}</button>
           <button type="button" className="b-text a2-out" aria-pressed={noisy} onClick={setNoisy}>{noisy ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />} Sound effects <span aria-hidden="true">{noisy ? "on" : "off"}</span></button></div>
@@ -56,7 +58,7 @@ function You({ j }: { j: Journey }) {
   </>;
 }
 
-function Work({ j }: { j: Journey }) {
+function Work({ j, ideas }: { j: Journey; ideas: Suggestions }) {
   const { form, archetype } = j;
   const [draft, setDraft] = useState("");
   const [kind, setKind] = useState<"responsibility" | "deliverable" | "evidence">("responsibility");
@@ -66,14 +68,32 @@ function Work({ j }: { j: Journey }) {
   return <>
     <div className="a2-kinds" role="radiogroup" aria-label="Kind of work" data-field="archetype" onKeyDown={rove}>{ARCHETYPES.map((entry, index) => { const on = entry.id === form.archetypeId; return <button key={entry.id} type="button" role="radio" aria-checked={on} title={entry.description} tabIndex={on || (!archetype && !index) ? 0 : -1} onClick={() => j.chooseArchetype(entry.id)}><ToolIcon id={entry.id} />{entry.name}</button>; })}</div>
     <Problem j={j} field="archetype" />
-    {archetype && (archetype.id === "custom" ? <label className="a2-field"><b>Describe it in a few words</b><input data-field="customRole" value={form.customRole} placeholder="Event production, translation" {...invalid(j, "customRole")} onChange={(event) => j.patch({ customRole: event.target.value })} /></label>
+    {archetype && (archetype.id === "custom" ? <><label className="a2-field"><b>Describe it in a few words</b><input data-field="customRole" value={form.customRole} maxLength={LIMITS.role} placeholder="Event production, translation" {...invalid(j, "customRole")} onChange={(event) => j.patch({ customRole: event.target.value })} onKeyDown={(event) => { if (event.key === "Enter" && ideas.ask()) event.preventDefault(); }} /></label>
+      <Mostly j={j} ideas={ideas} /></>
       : <section key={archetype.id}><h2 id="a2-spec">Mostly</h2><div className="a2-chips" role="group" aria-labelledby="a2-spec" data-field="specialty">{archetype.specialties.map((entry) => { const on = form.specialtyIds.includes(entry.id); return <button key={entry.id} type="button" aria-pressed={on} onClick={() => j.toggle("specialtyIds", entry.id)}>{on ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}{entry.name}</button>; })}</div></section>)}
     <Problem j={j} field="customRole" /><Problem j={j} field="specialty" />
-    {archetype && <details className="a2-listens" ref={items}><summary><span><b>Otto listens for {form.items.length} {form.items.length === 1 ? "thing" : "things"}</b><small>In your updates. None of it becomes a task.</small></span><Plus size={18} aria-hidden="true" /></summary>
+    {archetype && <details className="a2-listens" ref={items}><summary><span><b>{ideas.details === "waiting" ? form.items.length ? "Otto is updating what he listens for" : "Otto is working out what to listen for" : <>Otto listens for {form.items.length} {form.items.length === 1 ? "thing" : "things"}</>}</b><small>{ideas.details === "waiting" ? "Carry on. He’ll finish without you." : "In your updates. None of it becomes a task."}</small></span><Plus size={18} aria-hidden="true" /></summary>
       <div data-field="items"><Problem j={j} field="items" />
+        {ideas.details === "failed" && <p className="a2-fine">Suggestions didn’t arrive, so this starts from your own words. Add to it below. <button type="button" className="b-text" onClick={ideas.retry}>Try again</button></p>}
         {(["responsibility", "deliverable", "evidence"] as const).map((each) => <section key={each}><h3>{KIND_LABEL[each]}</h3><ul>{form.items.filter((item) => item.kind === each).map((item) => <li key={item.id}>{item.label}<button type="button" aria-label={`Remove ${item.label}`} onClick={() => j.dropItem(item)}><X size={14} aria-hidden="true" /></button></li>)}{form.removed.filter((item) => item.kind === each).map((item) => <li key={item.id} data-off><span>{item.label}</span><button type="button" aria-label={`Put back ${item.label}`} onClick={() => j.keepItem(item)}>Put back</button></li>)}</ul></section>)}
         <div className="a2-add"><select aria-label="Add to" value={kind} onChange={(event) => setKind(event.target.value as typeof kind)}>{(["responsibility", "deliverable", "evidence"] as const).map((each) => <option key={each} value={each}>{KIND_LABEL[each]}</option>)}</select><input aria-label="Add your own" placeholder="Add your own" value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} /><button type="button" disabled={!draft.trim()} onClick={add}>Add</button></div></div></details>}
   </>;
+}
+
+/** Specialties for a role with none of its own: suggested from the description,
+ *  drawn as empty outlines until they arrive, and open to the person's own. */
+function Mostly({ j, ideas }: { j: Journey; ideas: Suggestions }) {
+  const { form } = j;
+  const [draft, setDraft] = useState("");
+  const add = () => { ideas.add(draft); setDraft(""); };
+  if (roleOf(form).length < LIMITS.least) return null;
+  const waiting = ideas.names === "waiting", suggested = form.offered.filter((entry) => entry.source === "suggested").length;
+  return <section><h2 id="a2-spec">Mostly</h2>
+    {form.offered.length > 0 && <div className="a2-chips" role="group" aria-labelledby="a2-spec" data-field="specialty" data-stale={waiting || undefined}>{form.offered.map((entry, index) => { const on = form.specialtyIds.includes(entry.id); return <button key={entry.id} type="button" aria-pressed={on} style={{ "--i": index } as CSSProperties} onClick={() => j.toggle("specialtyIds", entry.id)}>{on ? <Check size={14} strokeWidth={3.5} aria-hidden="true" /> : <Plus size={14} aria-hidden="true" />}{entry.name}</button>; })}</div>}
+    {waiting && !form.offered.length && <div className="a2-chips" aria-hidden="true">{[132, 104, 158, 118, 142, 96].map((width, index) => <i key={width} style={{ width, "--i": index } as CSSProperties} />)}</div>}
+    <p className="a2-fine" role="status">{waiting ? "Otto is thinking about what that involves." : ideas.names === "failed" ? "Suggestions aren’t available right now. Add your own, or carry on without." : ideas.names === "none" ? "Otto couldn’t place that one. Add your own, or describe it another way." : suggested ? "AI suggestions from your description. Pick any that fit." : ""}{ideas.names === "failed" && <> <button type="button" className="b-text" onClick={ideas.retry}>Try again</button></>}</p>
+    <div className="a2-add" data-one><input aria-label="Add your own specialty" placeholder="Add your own" maxLength={LIMITS.specialty} value={draft} onChange={(event) => setDraft(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); add(); } }} /><button type="button" disabled={!draft.trim()} onClick={add}>Add</button></div>
+  </section>;
 }
 
 function Dial({ j, name, label }: { j: Journey; name: "start" | "end"; label: string }) {

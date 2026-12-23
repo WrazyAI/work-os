@@ -22,6 +22,8 @@ const ORDER: StepId[] = ["connect", ...SETUP_STEPS, "ready", "myday"];
 
 export type AuthPhase = "idle" | "opening" | "waiting" | "finishing" | "connected" | "failed";
 export type AuthFailure = "browser" | "expired" | "mismatch" | "offline" | "cancelled";
+import { drafting, untouched, type Offered } from "./suggestions";
+
 export type SaveState = "saved" | "saving" | "offline" | "conflict";
 export type AttendanceState = "active" | "paused" | "off_shift" | "unknown";
 export type PersonaId = "new" | "returning" | "missing" | "long" | "flexible";
@@ -32,6 +34,11 @@ export interface Form {
   archetypeId: string;
   customRole: string;
   specialtyIds: string[];
+  /** Specialties for a role described by hand, and the answers they and the
+   *  daily details were made for. Only Assembly 2.0 fills these. */
+  offered: Offered[];
+  offeredFor: string;
+  draftedFor: string;
   items: WorkProfileItem[];
   removed: WorkProfileItem[];
   arrangement: "scheduled" | "flexible";
@@ -59,6 +66,8 @@ export interface Scenario {
   auth: "approve" | "slow" | AuthFailure;
   save: "ok" | "offline" | "conflict";
   submit: "ok" | "fail";
+  /** Suggestions for a role described by hand: asked for live, or made to misbehave. */
+  suggest: "live" | "slow" | "fail";
   attendance: AttendanceState;
 }
 
@@ -101,6 +110,9 @@ const BASE_FORM: Form = {
   archetypeId: "engineering",
   customRole: "",
   specialtyIds: ["engineering:frontend"],
+  offered: [],
+  offeredFor: "",
+  draftedFor: "",
   items: itemsFor("engineering"),
   removed: [],
   arrangement: "scheduled",
@@ -164,8 +176,9 @@ export const PERSONAS: Record<PersonaId, { label: string; form: Form; workspace:
 
 export interface Issue { field: string; message: string }
 
-/** The same required answers as production, grouped by the shorter sequence. */
-export function issuesFor(step: SetupStep, form: Form): Issue[] {
+/** The same required answers as production, grouped by the shorter sequence.
+ *  Details still being suggested are not missing: nobody waits for them. */
+export function issuesFor(step: SetupStep, form: Form, coming = false): Issue[] {
   const issues: Issue[] = [];
   if (step === "you" && !form.name.trim()) issues.push({ field: "name", message: "Add the name you want to be called." });
   if (step === "work") {
@@ -173,7 +186,7 @@ export function issuesFor(step: SetupStep, form: Form): Issue[] {
     if (!archetype) issues.push({ field: "archetype", message: "Pick the closest fit to continue." });
     else if (specialtySelectionIssue(archetype, form.specialtyIds)) issues.push({ field: "specialty", message: "Choose at least one specialty." });
     if (form.archetypeId === "custom" && !form.customRole.trim()) issues.push({ field: "customRole", message: "Describe your work in a few words." });
-    if (archetype && !form.items.length) issues.push({ field: "items", message: "Keep at least one, so Otto knows what to listen for." });
+    if (archetype && !form.items.length && !coming) issues.push({ field: "items", message: "Keep at least one, so Otto knows what to listen for." });
   }
   if (step === "week") {
     if (!form.days.length) issues.push({ field: "days", message: "Choose at least one working day." });
@@ -240,7 +253,7 @@ export const listText = (names: string[]) => (names.length < 2 ? names.join("") 
 interface Snapshot { step: StepId; form: Form; done: SetupStep[]; scenario: Scenario }
 
 const query = () => new URLSearchParams(typeof location === "undefined" ? "" : location.search);
-const DEFAULT_SCENARIO: Scenario = { persona: "new", auth: "approve", save: "ok", submit: "ok", attendance: "off_shift" };
+const DEFAULT_SCENARIO: Scenario = { persona: "new", auth: "approve", save: "ok", submit: "ok", suggest: "live", attendance: "off_shift" };
 const oneOf = <T extends string>(value: string | null, allowed: readonly T[], fallback: T) => (allowed.includes(value as T) ? (value as T) : fallback);
 
 function scenarioFromQuery(params: URLSearchParams): Scenario {
@@ -249,6 +262,7 @@ function scenarioFromQuery(params: URLSearchParams): Scenario {
     auth: oneOf(params.get("auth"), ["approve", "slow", "browser", "expired", "mismatch", "offline", "cancelled"] as const, "approve"),
     save: oneOf(params.get("save"), ["ok", "offline", "conflict"] as const, "ok"),
     submit: oneOf(params.get("submit"), ["ok", "fail"] as const, "ok"),
+    suggest: oneOf(params.get("suggest"), ["live", "slow", "fail"] as const, "live"),
     attendance: oneOf(params.get("attendance"), ["active", "paused", "off_shift", "unknown"] as const, "off_shift"),
   };
 }
@@ -270,8 +284,8 @@ function openingState(concept: string): Snapshot & { resumed: boolean } {
     try {
       const saved = JSON.parse(sessionStorage.getItem(`onboarding-studio:${concept}`) ?? "null") as Snapshot | null;
       if (saved && ORDER.includes(saved.step) && saved.step !== "connect") {
-        const asks = Object.fromEntries((["save", "submit", "attendance"] as const).filter((key) => params.has(key)).map((key) => [key, scenario[key]]));
-        return { ...saved, scenario: { ...saved.scenario, ...asks }, step: saved.step === "myday" ? "ready" : saved.step, resumed: saved.step !== "ready" && saved.step !== "myday" };
+        const asks = Object.fromEntries((["save", "submit", "suggest", "attendance"] as const).filter((key) => params.has(key)).map((key) => [key, scenario[key]]));
+        return { ...saved, form: { ...BASE_FORM, ...saved.form }, scenario: { ...DEFAULT_SCENARIO, ...saved.scenario, ...asks }, step: saved.step === "myday" ? "ready" : saved.step, resumed: saved.step !== "ready" && saved.step !== "myday" };
       }
     } catch { /* a blocked store just starts fresh */ }
   }
@@ -299,6 +313,7 @@ export function useJourney(concept: string) {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [entering, setEntering] = useState(false);
   const failedOnce = useRef(false);
+  const coming = concept === "assembly2" && drafting(form);
 
   const timers = useRef(new Set<number>());
   const later = useCallback((ms: number, run: () => void) => {
@@ -315,8 +330,8 @@ export function useJourney(concept: string) {
 
   // An answer clears the mark it was carrying, and only that one.
   useEffect(() => {
-    if (problem && !SETUP_STEPS.some((entry) => issuesFor(entry, form).some((issue) => issue.field === problem.field))) setProblem(null);
-  }, [form, problem]);
+    if (problem && !SETUP_STEPS.some((entry) => issuesFor(entry, form, coming).some((issue) => issue.field === problem.field))) setProblem(null);
+  }, [coming, form, problem]);
 
   const saveTimer = useRef(0);
   const saveOutcome = useRef(scenario.save);
@@ -335,6 +350,9 @@ export function useJourney(concept: string) {
     setResumed(false);
     touchSave();
   }, [touchSave]);
+
+  /** A change worked out from the latest answers, for ones that arrive late. */
+  const revise = useCallback((change: (form: Form) => Form) => { setForm(change); touchSave(); }, [touchSave]);
 
   const move = useCallback((next: StepId) => {
     setStep((current) => { setDirection(ORDER.indexOf(next) >= ORDER.indexOf(current) ? "forward" : "back"); return next; });
@@ -380,10 +398,10 @@ export function useJourney(concept: string) {
   }, [auth, clearTimers, later, openBrowser]);
 
   const report = useCallback((at: SetupStep) => {
-    const issue = issuesFor(at, form)[0];
+    const issue = issuesFor(at, form, coming)[0];
     if (issue) setProblem({ ...issue, at: Date.now() });
     return issue ?? null;
-  }, [form]);
+  }, [coming, form]);
 
   const submit = useCallback(() => {
     if (submitting) return;
@@ -410,7 +428,7 @@ export function useJourney(concept: string) {
     const nextDone = SETUP_STEPS.filter((entry) => entry === at || done.includes(entry));
     if (at === "privacy" || nextDone.length === SETUP_STEPS.length) {
       // Any page can be the last one confirmed, so check them all before sending.
-      const open = SETUP_STEPS.find((entry) => (entry !== at && !done.includes(entry)) || issuesFor(entry, form).length);
+      const open = SETUP_STEPS.find((entry) => (entry !== at && !done.includes(entry)) || issuesFor(entry, form, coming).length);
       if (open) { setDone(nextDone.filter((entry) => entry !== open)); move(open); return true; }
       submit();
       return true;
@@ -421,7 +439,7 @@ export function useJourney(concept: string) {
     const after = [...order.slice(order.indexOf(at) + 1), ...order];
     move(after.find((entry) => !nextDone.includes(entry)) ?? "privacy");
     return true;
-  }, [done, form, move, report, save, step, submit, touchSave]);
+  }, [coming, done, form, move, report, save, step, submit, touchSave]);
 
   const back = useCallback(() => {
     const index = SETUP_STEPS.indexOf(step as SetupStep);
@@ -467,8 +485,8 @@ export function useJourney(concept: string) {
     setForm((current) => {
       if (current.archetypeId === id) return current;
       const suggested = new Set(CATALOG.flatMap((entry) => entry.items.map((item) => item.id)));
-      const kept = current.items.filter((item) => item.source !== "suggested" || !suggested.has(item.id));
-      return { ...current, archetypeId: id, specialtyIds: [], removed: [], items: [...kept, ...itemsFor(id)] };
+      const kept = current.items.filter((item) => item.source !== "suggested" || (!suggested.has(item.id) && !untouched(item)));
+      return { ...current, archetypeId: id, specialtyIds: [], offered: [], offeredFor: "", draftedFor: "", removed: [], items: [...kept, ...itemsFor(id)] };
     });
     setResumed(false);
     touchSave();
@@ -486,7 +504,8 @@ export function useJourney(concept: string) {
     touchSave();
   }, [touchSave]);
   const keepItem = useCallback((item: WorkProfileItem) => {
-    setForm((current) => ({ ...current, removed: current.removed.filter((entry) => entry.id !== item.id), items: [...current.items, item] }));
+    setForm((current) => ({ ...current, removed: current.removed.filter((entry) => entry.id !== item.id), // Putting a suggestion back is choosing it, so later ones leave it alone.
+      items: [...current.items, untouched(item) ? { ...item, source: "user" } : item] }));
     touchSave();
   }, [touchSave]);
   const addItem = useCallback((kind: ProfileItemKind, label: string) => {
@@ -504,7 +523,7 @@ export function useJourney(concept: string) {
     workspace: PERSONAS[scenario.persona].workspace, archetype,
     attendance: ATTENDANCE_COPY[scenario.attendance],
     // The answers being sent can’t change underneath the request.
-    patch, move: (next: StepId) => { if (!submitting) move(next); }, connect, openBrowser, approve, stopWaiting, confirm, report, back, enter, restart, jump, stageAuth,
+    patch, revise, move: (next: StepId) => { if (!submitting) move(next); }, connect, openBrowser, approve, stopWaiting, confirm, report, back, enter, restart, jump, stageAuth,
     chooseArchetype, toggle, dropItem, keepItem, addItem,
     setScenario: (next: Partial<Scenario>) => setScenario((now) => ({ ...now, ...next })),
     resolveConflict: () => { window.clearTimeout(saveTimer.current); setScenario((now) => ({ ...now, save: "ok" })); setSave("saved"); },

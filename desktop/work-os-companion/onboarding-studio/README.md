@@ -23,12 +23,13 @@ motion and simulated failures. The same settings work in the address:
 - `at` (connect only): `waiting`, `slow`, `failed`, `connected`
 - `auth`: `browser`, `expired`, `mismatch`, `offline`, `slow`
 - `save`: `conflict`, `offline`; `submit`: `fail`
+- `suggest` (Assembly 2.0 only): `slow`, `fail`
 - `theme`: `light`, `dark`; `motion`: `reduced`; `text`: `medium`
 
 ## Simulated
 
 Sign-in, the browser page, autosave, conflicts, submission and attendance.
-There are no API calls. Progress lives in `sessionStorage` under
+The only outside call is Assembly 2.0's role suggestions, below. Progress lives in `sessionStorage` under
 `onboarding-studio:<direction>`, apart from the app's own onboarding progress.
 My Day is the existing Paper Trail preview with its own sample data.
 
@@ -47,6 +48,7 @@ and which facts come from the workspace.
 | Stop connecting | `discardPendingAuthentication` | Refusing in the browser is not reported to the app |
 | You | `Onboarding.tsx` | The onboarding response has no workspace name |
 | Work | `onboarding.ts` | Reordering listed work is left out of first run |
+| Work, own role | `validateArchetypeSelection` | It rejects specialties outside the catalogue, and suggestions need an authenticated, rate-limited route |
 | Week | `WorkArrangementFields.tsx` | None |
 | Privacy | `Onboarding.tsx` | None. Keep the wording verbatim |
 | Done | Paper Trail My Day | Assembly's model must follow My Day's layout |
@@ -72,4 +74,12 @@ saves nothing outside this browser.
   bottom bar in small windows and takes the keyboard, so it can't be used on the
   board. Change both together.
 - The sample My Day adds the bell and the person to the sidebar, as the app does.
+- "Something else" gets live AI suggestions: six specialties from the
+  description, then daily details from the description and the picks. The preview
+  server asks (`suggest.server.ts`) with the app's model map and the
+  `OPENROUTER_API_KEY` of this checkout or the main one, so the key never reaches
+  the page. Only the description and the picked specialties are sent.
+- `suggestions.ts` holds the prompts, limits and merging. Whatever the person
+  picked, added or removed survives a new suggestion. If none arrive, their own
+  words become the starting list, so the page never waits on the service.
 - Sound is synthesised and off by default.

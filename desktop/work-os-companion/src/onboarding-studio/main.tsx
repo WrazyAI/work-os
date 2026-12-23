@@ -43,7 +43,7 @@ function dress(key: "theme" | "motion" | "text", value: string | null) {
 }
 const CLEARED: Partial<Record<StepId, Partial<Form>>> = {
   you: { name: "" },
-  work: { archetypeId: "", customRole: "", specialtyIds: [], items: [], removed: [] },
+  work: { archetypeId: "", customRole: "", specialtyIds: [], offered: [], offeredFor: "", draftedFor: "", items: [], removed: [] },
   week: { days: [], start: "", end: "", timezone: "" },
   privacy: { exclusions: "", consent: false },
 };
@@ -88,7 +88,7 @@ function Controls({ j, close, redraw }: { j: Journey; close: () => void; redraw:
   const dark = root.dataset.theme === "dark", reduced = root.dataset.motion === "reduced", larger = root.style.getPropertyValue("--text-scale") === "1.15";
   return <div className="dev" ref={panel} tabIndex={-1} role="dialog" aria-label="Prototype controls" onKeyDown={(event) => { if (event.key === "Escape") close(); }}>
     <header><b>Prototype controls</b><button type="button" aria-label="Close prototype controls" onClick={close}><X size={16} /></button></header>
-    <p>Everything here is simulated. Nothing is sent or saved outside this tab.</p>
+    <p>{concept === "assembly2" ? "Everything here is simulated except suggestions for a role you describe yourself. Those send your description and the specialties you pick to the AI service." : "Everything here is simulated. Nothing is sent or saved outside this tab."}</p>
     <section><h3>Direction</h3><div className="dev-row">{(Object.keys(CONCEPTS) as ConceptId[]).map((id) => <button key={id} type="button" aria-pressed={id === concept} onClick={() => visit({ step: null, at: null }, CONCEPTS[id].path)}>{CONCEPTS[id].title}</button>)}</div></section>
     <section><h3>Screen</h3><div className="dev-row">{STEPS.map(([id, label]) => <button key={id} type="button" aria-pressed={j.step === id} onClick={() => j.jump(id)}>{label}</button>)}</div></section>
     <section><h3>Connection</h3><div className="dev-row">{AUTH_STATES.map(([label, args]) => <button key={label} type="button" onClick={() => j.stageAuth(...args())}>{label}</button>)}<button type="button" onClick={() => visit({ notice: "expired", step: "connect", at: null })}>Session expired</button></div>
@@ -97,6 +97,7 @@ function Controls({ j, close, redraw }: { j: Journey; close: () => void; redraw:
       {pick("persona", "Employee", (Object.keys(PERSONAS) as PersonaId[]).map((id) => [id, PERSONAS[id].label]), true)}
       {pick("save", "Saving", [["ok", "Works"], ["offline", "Offline"], ["conflict", "Changed elsewhere"]])}
       {pick("submit", "Finishing setup", [["ok", "Works"], ["fail", "Fails once"]])}
+      {concept === "assembly2" && pick("suggest", "Role suggestions", [["live", "Live"], ["slow", "Slow"], ["fail", "Unavailable"]])}
       {pick("attendance", "Attendance", [["off_shift", "Not clocked in"], ["active", "Online"], ["paused", "On a break"], ["unknown", "Unavailable"]])}
       <div className="dev-row"><button type="button" disabled={!CLEARED[j.step]} onClick={() => j.patch(CLEARED[j.step] ?? {})}>Clear this step’s answers</button></div></section>
     <section><h3>Appearance</h3><div className="dev-row">
