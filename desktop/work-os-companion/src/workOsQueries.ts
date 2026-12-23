@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { apiRequest } from "./api";
+import { EOD_PREPARE_BATCH } from "./eodLoadingProgress";
 import { secureState } from "./vault";
 import {
   ACTIVITY_INTERVALS_STALE_MS,
@@ -18,10 +19,13 @@ import {
   workOsKeys,
 } from "./queryClient";
 import type { TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
-import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
+import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityIntervalLatestData, ActivityIntervalsData, DailyPlan, DashboardWeekData, DayData, EodReportsData, EodScreenshotGallery, EodScreenshotPreparation, InsightsData, MemoryFact, MemoryView, NotificationKeysData, NotificationReadsData, OnboardingData, OutstandingEodsData, PendingSuggestion, RecapNextStepsView } from "./types";
 import type { TaskSort } from "./taskWorkspace";
 import { validateTaskFinderFilters, type TaskFinderFilters, type TaskFinderStatus } from "@wrazy/work-os-shared/task-finder";
 import { reviewedMemoryPages, reviewedMemorySummary } from "@wrazy/work-os-shared/memory-review-cache";
+
+/** Matches the day read, so both halves of the EOD page give up together. */
+const EOD_REPORTS_TIMEOUT_MS = 35_000;
 
 export type TaskDetails = {
   task: Record<string, any>;
@@ -359,13 +363,14 @@ export function useTaskOptionsQuery(options: { enabled: boolean }) {
   });
 }
 
-/** Historical day payload for drafting an EOD on a day other than today. */
+/** Another day's details payload, for drafting its EOD or reading its evidence. */
 export function useReportDayQuery(options: { enabled?: boolean; date: string | null; currentDate: string }) {
   return useQuery({
     queryKey: workOsKeys.reportDay(options.date ?? "none"),
     enabled: options.enabled !== false && !!options.date && options.date !== options.currentDate,
     staleTime: DAY_DETAILS_STALE_MS,
-    queryFn: () => fetchDay({ variant: "details", date: options.date! }),
+    // Leaving a day cancels its read instead of finishing it unseen.
+    queryFn: ({ signal }) => fetchDay({ variant: "details", date: options.date!, signal }),
   });
 }
 
@@ -378,6 +383,28 @@ export function useOutstandingEodsQuery(options: { enabled: boolean }) {
   });
 }
 
+/** One archive page. A caller's signal replaces the API client's own deadline,
+ * so the read carries one: an unanswered request must fail and be retried, not
+ * leave the archive loading for minutes. */
+export function fetchEodReports(pageParam: number, signal: AbortSignal): Promise<EodReportsData> {
+  return apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${pageParam}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(EOD_REPORTS_TIMEOUT_MS)]),
+  });
+}
+
+/** The signed-in employee's own report archive. Pages stay lightweight list
+ * projections; opening a row still loads the authoritative day payload. */
+export function useEodReportsQuery(options: { enabled: boolean }) {
+  return useInfiniteQuery({
+    queryKey: workOsKeys.eodReports(),
+    enabled: options.enabled,
+    staleTime: DAY_DETAILS_STALE_MS,
+    initialPageParam: 0,
+    queryFn: ({ pageParam, signal }) => fetchEodReports(pageParam, signal),
+    getNextPageParam: (lastPage) => lastPage.hasMore && typeof lastPage.nextOffset === "number" ? lastPage.nextOffset : undefined,
+  });
+}
+
 /** Current read state for the employee bell. Keys are server-owned; the
  * companion only intersects the rows it is showing. */
 export function useNotificationReadsQuery(options: { enabled: boolean }) {
@@ -387,6 +414,30 @@ export function useNotificationReadsQuery(options: { enabled: boolean }) {
     staleTime: NOTIFICATION_READS_STALE_MS,
     enabled: options.enabled,
   });
+}
+
+/** Show these keys as read at once, ahead of the server write. Opening the
+ * panel refetches the same record, so an answer read before the write must not
+ * land on top of the marks and bring the badge back. */
+export function recordNotificationReads(queryClient: QueryClient, keys: readonly string[], clicked: boolean, at: string) {
+  const queryKey = workOsKeys.notificationReads();
+  const record = () => {
+    queryClient.setQueryData<NotificationReadsData>(queryKey, (current) => {
+      const reads = new Map((current?.reads ?? []).map((read) => [read.key, read]));
+      for (const key of keys) {
+        const previous = reads.get(key);
+        reads.set(key, {
+          key,
+          seenAt: previous?.seenAt ?? at,
+          clickedAt: clicked ? previous?.clickedAt ?? at : previous?.clickedAt ?? null,
+        });
+      }
+      return { reads: [...reads.values()] };
+    });
+  };
+  if (queryClient.getQueryData(queryKey)) return queryClient.cancelQueries({ queryKey }).then(record);
+  record();
+  return Promise.resolve();
 }
 
 export function notificationKeysUrl(date?: string): string {
@@ -428,7 +479,7 @@ export function prepareEodScreenshots(date: string, signal?: AbortSignal) {
   return apiRequest<EodScreenshotPreparation>("/api/work-os/me/eod/screenshots/prepare", {
     method: "POST",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    body: JSON.stringify({ date, max_frames: 6 }),
+    body: JSON.stringify({ date, max_frames: EOD_PREPARE_BATCH }),
   });
 }
 

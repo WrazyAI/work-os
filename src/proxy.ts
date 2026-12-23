@@ -4,7 +4,15 @@
 // validation happens in requireUser()/requireUserProfile() on routes.
 // See WEB-PLATFORM-SPEC.md §6 and docs/NEON-MIGRATION-PLAN.md.
 import { NextResponse, type NextRequest } from "next/server";
-import { isWorkOsSitePath } from "./modules/work-os/marketing/site";
+import {
+  isWorkOsSitePath,
+  publicSitePathForLegacyAppPath,
+  publicSiteRewriteTarget,
+  WORK_OS_APP_HOSTS,
+  WORK_OS_APP_ORIGIN,
+  WORK_OS_PUBLIC_HOSTS,
+  WORK_OS_PUBLIC_ORIGIN,
+} from "./modules/work-os/marketing/site";
 
 // Paths reachable without a session.
 const PUBLIC_PREFIXES = [
@@ -46,6 +54,82 @@ function addDesktopCors(response: NextResponse, origin: string | null) {
   return response;
 }
 
+function requestHostname(request: NextRequest): string {
+  const raw = request.headers.get("host") ?? request.nextUrl.host;
+  const first = raw.split(",")[0]?.trim().toLowerCase() ?? "";
+  if (first.startsWith("[")) return first.slice(1, first.indexOf("]") === -1 ? undefined : first.indexOf("]"));
+  return first.split(":")[0] ?? first;
+}
+
+function publicSiteHosts(): Set<string> {
+  const hosts = new Set<string>(WORK_OS_PUBLIC_HOSTS);
+  for (const host of (process.env.WORK_OS_PUBLIC_HOSTS ?? "").split(",")) {
+    const trimmed = host.trim().toLowerCase();
+    if (trimmed) hosts.add(trimmed);
+  }
+  return hosts;
+}
+
+function isPublicSiteAsset(pathname: string): boolean {
+  return pathname.startsWith("/site/work-os/")
+    || pathname === "/fonts/InterVariable.woff2"
+    || pathname === "/fonts/InstrumentSerif-Italic.woff2";
+}
+
+function isWorkOsDownloadEndpoint(pathname: string): boolean {
+  return /^\/downloads\/work-os\/(windows|macos|linux)(\/checksums)?$/.test(pathname);
+}
+
+async function routeByHost(request: NextRequest): Promise<NextResponse | null> {
+  const { pathname, search } = request.nextUrl;
+  const hostname = requestHostname(request);
+
+  if (publicSiteHosts().has(hostname)) {
+    const cleanLegacy = publicSitePathForLegacyAppPath(pathname);
+    if (cleanLegacy !== null) {
+      return NextResponse.redirect(new URL(`${cleanLegacy}${search}`, request.url), 308);
+    }
+    if (isPublicSiteAsset(pathname) || isWorkOsDownloadEndpoint(pathname)) {
+      return NextResponse.next();
+    }
+    if (pathname.length > 1 && pathname.endsWith("/") && publicSiteRewriteTarget(pathname.slice(0, -1))) {
+      return NextResponse.redirect(new URL(`${pathname.slice(0, -1)}${search}`, request.url), 308);
+    }
+    const rewriteTarget = publicSiteRewriteTarget(pathname);
+    if (rewriteTarget) {
+      const url = request.nextUrl.clone();
+      url.pathname = rewriteTarget;
+      return NextResponse.rewrite(url);
+    }
+    // Workspace, auth, platform and API paths stay on the app subdomain.
+    if (
+      pathname === "/work-os"
+      || pathname.startsWith("/work-os/")
+      || pathname.startsWith("/login")
+      || pathname.startsWith("/auth")
+      || pathname.startsWith("/api")
+      || pathname.startsWith("/docs")
+      || pathname === "/privacy"
+      || pathname === "/terms"
+    ) {
+      return NextResponse.redirect(new URL(`${pathname}${search}`, WORK_OS_APP_ORIGIN), 308);
+    }
+    return new NextResponse("Not found", {
+      status: 404,
+      headers: { "content-type": "text/plain; charset=utf-8" },
+    });
+  }
+
+  if ((WORK_OS_APP_HOSTS as readonly string[]).includes(hostname)) {
+    const cleanLegacy = publicSitePathForLegacyAppPath(pathname);
+    if (cleanLegacy !== null) {
+      return NextResponse.redirect(new URL(`${cleanLegacy}${search}`, WORK_OS_PUBLIC_ORIGIN), 308);
+    }
+  }
+
+  return null;
+}
+
 function isPublic(pathname: string): boolean {
   // "/" is the public landing page — page.tsx renders LandingPage for
   // anonymous visitors and Overview for signed-in users.
@@ -54,8 +138,10 @@ function isPublic(pathname: string): boolean {
   // without a session. Keep this exact so no adjacent private route is opened.
   if (pathname === "/privacy" || pathname === "/terms") return true;
   // Public Work OS site and its published assets. The helper is exact: the
-  // landing at /work-os is public, while the workspace dispatcher
-  // (/work-os/workspace) and every employee route stay behind the session gate.
+  // legacy /work-os public paths and /work-os/welcome are public, while the
+  // workspace dispatcher (/work-os/workspace) and every employee route stay
+  // behind the session gate. The work-os.wrazyhq.com host is routed first by
+  // routeByHost(), rewriting clean public paths into this same route group.
   if (isWorkOsSitePath(pathname)) return true;
   // Public installer bytes. The route resolves the newest published release and
   // fails closed; updater grants and the release API stay private.
@@ -63,7 +149,7 @@ function isPublic(pathname: string): boolean {
   // Static public site media. Scoped to its own prefix so no employee route or
   // protected asset can inherit a prefix-wide exemption.
   if (pathname.startsWith("/site/work-os/")) return true;
-  if (pathname === "/fonts/InterVariable.woff2") return true;
+  if (pathname === "/fonts/InterVariable.woff2" || pathname === "/fonts/InstrumentSerif-Italic.woff2") return true;
   if (pathname === "/landing/task-workflow.mp4" || pathname === "/landing/task-workflow.vtt") return true;
   // Dev-only fixture surface for rendered QA; NODE_ENV is inlined at build
   // time, so this branch cannot exist in a production bundle.
@@ -80,6 +166,9 @@ function isDesktopUpdaterDownload(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  const hostRoute = await routeByHost(request);
+  if (hostRoute) return hostRoute;
+
   const { pathname } = request.nextUrl;
   const origin = request.headers.get("origin");
   const desktopApiRequest = pathname.startsWith("/api/work-os/") && !!origin && WORK_OS_DESKTOP_ORIGINS.has(origin);

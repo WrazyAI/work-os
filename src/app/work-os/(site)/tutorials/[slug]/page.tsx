@@ -16,6 +16,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${tutorial.title} — Work OS`,
     description: tutorial.summary,
+    alternates: { canonical: `/tutorials/${tutorial.slug}` },
     robots: { index: false, follow: false },
   };
 }
@@ -28,9 +29,9 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
 
   return (
     <>
-      <SiteHeader current="/work-os/tutorials" />
+      <SiteHeader current="/tutorials" />
       <main id="main" className={styles.lesson}>
-        <p className={styles.back}><Link href="/work-os/tutorials">← All tutorials</Link></p>
+        <p className={styles.back}><Link href="/tutorials">← All tutorials</Link></p>
         <header className={styles.lessonHead}>
           <p className={styles.eyebrow}><span aria-hidden="true" />{published ? "Desktop walkthrough" : "In production"}</p>
           <h1>{tutorial.title}</h1>
@@ -60,7 +61,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
           {previous ? (
             <Link
               className={styles.lessonLink}
-              href={`/work-os/tutorials/${previous.slug}`}
+              href={`/tutorials/${previous.slug}`}
               aria-label={`Previous tutorial: ${previous.title}`}
             >
               <span>Previous</span>
@@ -70,7 +71,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
           {next ? (
             <Link
               className={`${styles.lessonLink} ${styles.next}`}
-              href={`/work-os/tutorials/${next.slug}`}
+              href={`/tutorials/${next.slug}`}
               aria-label={`Next tutorial: ${next.title}`}
             >
               <span>Next</span>

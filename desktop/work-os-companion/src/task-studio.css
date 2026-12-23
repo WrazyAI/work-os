@@ -43,6 +43,7 @@ body:has(.tasks-workspace) { min-width: 0; }
   border-radius: 10px;
 }
 .task-list-panel .task-list-tab em { font-size: 12px; font-weight: 520; }
+.carry-short { display: none; }
 .task-list-panel .task-list-tab.active {
   background: color-mix(in srgb, var(--chart-1) 15%, transparent);
   font-weight: 700;
@@ -141,6 +142,7 @@ body:has(.tasks-workspace) { min-width: 0; }
 .task-detail-layer .task-detail-title { font-size: clamp(22px,3vw,27px); font-weight: 650; line-height: 1.2; letter-spacing: -.035em; }
 .task-detail-layer .task-detail-intro p, .task-detail-layer .task-detail-outcome p { font-size: 14px; line-height: 1.55; }
 .task-detail-layer .task-detail-location { font-size: 13px; font-weight: 550; }
+.task-detail-layer .task-detail-modal:focus { outline: none; }
 .task-detail-modal .task-detail-properties { padding-block: 12px; border-block: 1px solid var(--line); display: grid; gap: 2px; }
 .task-detail-modal .task-detail-properties > div { min-height: 40px; align-items: center; }
 .task-detail-modal .task-detail-properties dt { font-size: 13px; color: var(--muted); }
@@ -191,17 +193,6 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
   border-radius: 10px;
   color: var(--ink);
 }
-.task-modal-backdrop .task-person-search {
-  margin-bottom: 12px;
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  font: inherit;
-}
-.task-modal-backdrop .task-person-search::placeholder { color: var(--muted); }
-.task-modal-backdrop .task-person-search:focus-visible { outline: 2px solid var(--focus); }
 .preview-workspace .stage:has(.tasks-workspace) > .chat-task-card {
   position: fixed;
   z-index: 100;
@@ -211,12 +202,6 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
   max-height: calc(100dvh - 48px);
   overflow-y: auto;
 }
-.task-modal-backdrop .assignee-grid { max-height: 216px; overflow-y: auto; padding: 3px; }
-.task-modal-backdrop .assignee-grid label { min-height: 56px; border-radius: 10px; }
-.task-modal-backdrop .assignee-grid label strong { font-size: 14px; }
-.task-modal-backdrop .assignee-grid label small { font-size: 12px; }
-.task-modal-backdrop .assignee-grid label.selected { background: color-mix(in srgb,var(--chart-1) 12%,var(--paper)); }
-.task-modal-backdrop .assignee-grid input { accent-color: var(--signal-deep); }
 .task-modal-backdrop .task-modal > footer button, .task-detail-footer-actions button, .confirmation-backdrop .delete-confirmation button { min-height: 42px; border-radius: 10px; font-size: 14px; }
 .completion-evidence-modal input[type=file]::file-selector-button {
   font: inherit;
@@ -254,3 +239,86 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
   .task-detail-modal .inline-subtask, .task-finder-dialog .task-finder-dates:not([hidden]) { animation: task-unfold 180ms var(--ease-product) backwards; }
   @keyframes task-unfold { from { opacity: 0; transform: translateY(-5px); } }
 }
+
+/* Shared task dialogs outside Tasks keep their existing material. */
+.task-modal > header p { margin: 0; font-size: 12px; color: var(--muted); }
+.task-modal-body .task-edit-due { display: grid; gap: 7px; }
+.task-modal-body .task-edit-due > span { font-size: 14px; color: var(--ink); }
+.task-modal-body .task-edit-due .paper-date-trigger { justify-content: flex-start; width: 100%; min-height: 42px; background: var(--white); }
+.task-discard-note { margin-right: auto; font-size: 12px; color: var(--muted); }
+
+/* Task docket fallback outside the Tasks workspace (My Day and previews). */
+.task-modal.docket-modal { width: min(700px, 100%); }
+.task-modal.docket-modal.is-single { width: min(580px, 100%); }
+.task-modal.docket-modal > header.docket-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  padding: 17px 18px 16px 22px; border-bottom: 1px solid var(--line); background: var(--paper);
+}
+.docket-title { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.docket-stamp { display: inline-grid; flex: none; width: 40px; height: 40px; place-items: center; border-radius: 11px; background: var(--signal); color: var(--ink); }
+.docket-title h2 { margin: 0; color: var(--ink); font: 700 25px/1.1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; letter-spacing: -.045em; }
+.task-modal.docket-modal > header.docket-head button {
+  display: inline-grid; place-items: center; width: 36px; height: 36px; padding: 0;
+  border: 1px solid var(--line); border-radius: 50%; background: transparent; color: var(--ink-soft);
+}
+.task-modal.docket-modal > header.docket-head button:hover { background: var(--inset); }
+.task-modal.docket-modal .docket-head-actions { display: flex; flex: none; align-items: center; gap: 12px; }
+.task-modal.docket-modal .docket-barcode {
+  width: 46px; height: 10px; opacity: .7;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 6px, transparent 6px 8px, currentColor 8px 11px, transparent 11px 13px);
+}
+.task-modal.docket-modal > .task-modal-body.docket-body {
+  display: grid; grid-template-columns: minmax(0, 1.45fr) minmax(210px, 1fr); gap: 0; padding: 0; overflow-y: auto;
+}
+.task-modal.docket-modal.is-single > .task-modal-body.docket-body { grid-template-columns: minmax(0, 1fr); }
+.docket-main { display: flex; flex-direction: column; gap: 18px; min-width: 0; padding: 20px 22px 22px; }
+.docket-side { display: flex; flex-direction: column; min-width: 0; padding: 18px 18px 20px; border-left: 1px solid var(--line); background: color-mix(in srgb, var(--ink) 2.5%, var(--paper)); }
+.docket-field { display: grid; gap: 8px; }
+.docket-label { color: var(--muted); font: 650 10.5px/1.25 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; letter-spacing: .075em; text-transform: uppercase; }
+.docket-label em { margin-left: 4px; font-style: normal; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.task-modal.docket-modal .docket-title-field input {
+  width: 100%; padding: 2px 0 10px; border: 0; border-bottom: 1px solid var(--line-strong); border-radius: 0;
+  background: transparent; box-shadow: none; color: var(--ink); font: 640 21px/1.25 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; letter-spacing: -.035em;
+}
+.task-modal.docket-modal .docket-title-field input:focus { outline: none; border-bottom-color: var(--ink); box-shadow: 0 1px 0 0 var(--ink); }
+.task-modal.docket-modal .docket-notes-field textarea {
+  width: 100%; min-height: 170px; padding: 11px 12px; border: 1px solid var(--line); border-radius: 11px;
+  background: color-mix(in srgb, var(--ink) 3%, transparent); color: var(--ink); font: inherit; font-size: 13.5px; line-height: 1.55; resize: vertical;
+}
+.task-modal.docket-modal .docket-notes-field textarea:focus { outline: none; border-color: var(--line-strong); background: var(--white); }
+.docket-schedule { display: grid; gap: 9px; }
+.docket-schedule-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.due-clear { padding: 0; border: 0; background: transparent; color: var(--muted); font-size: 11px; text-decoration: underline; text-underline-offset: 3px; }
+.task-modal.docket-modal .task-edit-date-trigger { display: block; width: 100%; height: auto; padding: 0; border: 0; border-radius: 13px; background: transparent; text-align: left; white-space: normal; }
+.due-leaf { display: grid; grid-template-rows: auto 1fr; width: 100%; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 13px; background: var(--white); }
+.due-leaf-band { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; background: var(--signal); color: var(--ink); font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
+.due-leaf-band span:last-child { font-weight: 550; letter-spacing: 0; text-transform: none; opacity: .8; }
+.due-leaf-body { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 12px; }
+.due-leaf-day { color: var(--ink); font-size: 38px; font-weight: 720; line-height: .95; letter-spacing: -.06em; }
+.due-leaf-hint { color: var(--muted); font-size: 11px; }
+.due-leaf.is-empty { display: flex; align-items: center; gap: 11px; min-height: 104px; padding: 12px 13px; border-style: dashed; background: transparent; }
+.due-leaf-empty-icon { display: inline-grid; flex: none; width: 38px; height: 38px; place-items: center; border-radius: 10px; background: var(--inset); color: var(--ink-soft); }
+.due-leaf-empty-copy { display: grid; gap: 2px; }
+.due-leaf-empty-copy b { color: var(--ink); font-size: 13.5px; font-weight: 620; }
+.due-leaf-empty-copy em { color: var(--muted); font-size: 11px; font-style: normal; }
+.docket-note { color: var(--muted); font-size: 11px; line-height: 1.45; }
+.task-modal.docket-modal .task-edit-due { display: grid; gap: 9px; }
+.task-modal.docket-modal .task-edit-due > span { font-size: 12px; }
+@media (max-width: 560px) {
+  .task-modal.docket-modal > .task-modal-body.docket-body { grid-template-columns: minmax(0, 1fr); }
+  .task-modal.docket-modal > header.docket-head { padding: 13px 14px 13px 16px; }
+  .task-modal.docket-modal .docket-barcode { display: none; }
+  .docket-main { padding: 17px 16px; }
+  .docket-side { padding: 15px 16px 17px; border-left: 0; border-top: 1px solid var(--line); }
+  .task-modal.docket-modal .docket-notes-field textarea { min-height: 120px; }
+}
+
+.paper-empty { display: grid; justify-items: center; gap: 6px; text-align: center; color: var(--muted); }
+.paper-empty strong { color: var(--ink); font-size: 16px; }
+.paper-empty p { max-width: 46ch; margin: 0; font-size: 13px; line-height: 1.5; }
+.paper-empty-mark { display: inline-grid; place-items: center; width: 40px; height: 40px; margin-bottom: 4px; border: 1px solid var(--line); border-radius: 11px; color: var(--ink); }
+.paper-focus-progress { display: inline-flex; align-items: center; gap: 8px; }
+.paper-focus-progress > i { display: inline-flex; gap: 2.5px; }
+.paper-focus-progress > i b { width: 8px; height: 3px; border-radius: 1px; background: currentColor; opacity: .35; }
+.paper-focus-progress > i b.is-on { opacity: 1; }
+.task-check-hint { opacity: 0; }

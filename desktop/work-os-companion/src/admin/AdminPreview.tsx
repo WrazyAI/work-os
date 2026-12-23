@@ -13,7 +13,7 @@ import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
 import { AdminOttoChat } from "../adminOtto/AdminOttoChat";
 import { AdminOttoSettings } from "../adminOtto/AdminOttoSettings";
 import { adminPreviewConcernSummary, adminPreviewNotifications, adminPreviewOverview, seedAdminFixtures } from "./adminFixtures";
-import { adminKeys } from "./data";
+import { adminKeys, todayIso } from "./data";
 import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import type { AdminOttoPendingAction, AdminRead } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { ADMIN_FIXTURE_TRANSPORT, ADMIN_OTTO_FOLLOW_SCENARIOS, FIXTURE_ACTIONS, adminFixtureSpeak, createAdminOttoFollowFixture, fixtureInboxPage, FIXTURE_CONFIRMED_RECAP, FIXTURE_REVIEWED_RECAP } from "../adminOtto/fixtures";
@@ -24,6 +24,8 @@ import { useAdminOttoRecapAudio } from "../adminOtto/useAdminOttoRecapAudio";
 import { parseAdminRecordHref } from "../adminOtto/recordLinks";
 import { useOverviewPreview } from "./OverviewPreview";
 import { seedOverviewRecords } from "./overviewPreviewData";
+import { dispatchScenario, installDispatchPreview, previewConcerns, previewOverview } from "./dispatchPreview";
+import { docketScenario, installDocketPreview } from "./docketPreview";
 import { seedPayrollPreview } from "./payroll/preview";
 
 const PREVIEW_SESSION: SessionResponse = {
@@ -54,10 +56,25 @@ export const PREVIEW_ADMIN_OTTO_TRANSPORT = ADMIN_FIXTURE_TRANSPORT;
  * the workspace alone, so shell-level surfaces cannot be exercised here; boot
  * the real shell with `?admin-shell[&overlay=whats-new|profile|guide|memory&otto=chat]`
  * instead (see `src/adminShell.ts`). */
-export default function AdminPreview() {
+export type PreviewFrame = {
+  page: React.ReactNode;
+  overview: ReturnType<typeof adminPreviewOverview>;
+  section: AdminSection;
+  navigate: (section: AdminSection, target?: AdminSectionFocus) => void;
+  chat: () => void;
+};
+export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => React.ReactElement} = {}) {
   const queryClient = useQueryClient();
   const notificationsApi = useNotifications();
-  const params = useMemo(() => new URLSearchParams(window.location.search), []);
+  const shellPreview = !!frame;
+  const params = useMemo(() => {
+    const query = new URLSearchParams(window.location.search);
+    if (shellPreview) {
+      query.set("triage", "");
+      query.delete("api");
+    }
+    return query;
+  }, [shellPreview]);
   const toastFixture = params.get("toasts");
   const requested = params.get("section");
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
@@ -79,7 +96,8 @@ export default function AdminPreview() {
     scenario: ["loading", "stale", "error"].includes(current.scenario ?? "") ? null : current.scenario,
     at: new Date(),
   }));
-  const dark = (directory || queue || reading || ledger || pulse) && params.get("theme") === "dark";
+  const docketPage = initialSection === "tasks" && !queue && !shellPreview && params.get("api") !== "stub";
+  const dark = (directory || queue || reading || ledger || pulse || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -295,6 +313,30 @@ export default function AdminPreview() {
     setOttoOpen(true);
   };
   const prototype = useOverviewPreview(params, openRecaps);
+  /* `?preview-admin&section=overview` renders the shipped Dispatch page over a
+     scripted backend (see dispatchPreview.ts). The earlier studies stay behind
+     `&original`, `&triage` and `&paper=`. */
+  const desk = !prototype && !stubApi && !shellPreview && initialSection === "overview" ? dispatchScenario(params.get("state")) : null;
+  const deskRecord = useMemo(() => desk ? previewOverview(desk) : null, [desk]);
+  /* `&section=tasks` does the same for Tasks & Recaps (see docketPreview.ts).
+     The earlier study stays behind `&queue`. */
+  const docket = desk || docketPage ? docketScenario(docketPage ? params.get("state") : null) : null;
+  // Install while rendering, before the page's first read; the effect owns removal.
+  const deskBackend = useRef<(() => void) | null>(null);
+  const install = () => {
+    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null];
+    return () => { for (const remove of removers.reverse()) remove?.(); };
+  };
+  if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
+  useEffect(() => {
+    if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
+    return () => { deskBackend.current?.(); deskBackend.current = null; };
+  }, [desk, docket]);
+  /** Tasks and recaps answer from the scripted backend, never from a seed. */
+  const releaseDocketReads = () => {
+    if (!docket) return;
+    for (const key of ["tasks", "task", "people", "projects", "intervals"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+  };
   const refreshDirectory = () => {
     setRequestedState(current => current === "loading" || current === "error" ? "dense" : current);
     seedAdminFixtures(queryClient, state, true);
@@ -306,6 +348,13 @@ export default function AdminPreview() {
     if (prototype?.snapshot && next !== section) {
       seedAdminFixtures(queryClient, state, directory);
       seedOverviewRecords(queryClient, prototype.snapshot);
+    }
+    if (deskRecord && next !== section) {
+      const kept = queryClient.getQueryData(adminKeys.overview(todayIso()));
+      seedAdminFixtures(queryClient, state);
+      seedOverviewRecords(queryClient, deskRecord);
+      queryClient.setQueryData(adminKeys.overview(todayIso()), kept);
+      releaseDocketReads();
     }
     setSection(next);
     setFocus(target ?? {});
@@ -338,10 +387,10 @@ export default function AdminPreview() {
     onRetry: () => undefined,
     defaultTab: "admin",
     admin: {
-      overview: prototype ? prototype.snapshot : overview,
+      overview: prototype ? prototype.snapshot : deskRecord ?? overview,
       loading: prototype?.loading ?? false,
       error: prototype?.error ?? null,
-      concerns: adminPreviewConcernSummary(state),
+      concerns: desk ? previewConcerns(desk) : adminPreviewConcernSummary(state),
       concernsLoading: false,
       concernsError: null,
       onRetryConcerns: () => undefined,
@@ -363,12 +412,18 @@ export default function AdminPreview() {
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage")) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage) return;
     seedAdminFixtures(queryClient, state, directory);
+    if (deskRecord) {
+      seedOverviewRecords(queryClient, deskRecord);
+      // The page must earn its own snapshot from the scripted backend.
+      queryClient.removeQueries({ queryKey: ["work-os", "admin", "overview"] });
+    }
+    releaseDocketReads();
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
     if (reading && state === "dense") seedReviewRecaps(queryClient);
-  }, [directory, payrollRebuilding, queryClient, reading, refresh, requestedState, revision, state, params, previewSnapshot]);
+  }, [directory, payrollRebuilding, queryClient, reading, refresh, requestedState, revision, state, params, previewSnapshot, deskRecord]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -379,7 +434,8 @@ export default function AdminPreview() {
     });
     return () => setDebugSession(null);
   }, [stubApi]);
-  return (
+  const startChat = () => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); };
+  const page = (
     <>
       {section === "payroll" && !ledger ? (
         <p role="note" style={{
@@ -417,12 +473,12 @@ export default function AdminPreview() {
         } : undefined}
         session={PREVIEW_SESSION}
         notifications={notifications}
-        concernSummary={adminPreviewConcernSummary(state)}
+        concernSummary={desk ? desk === "loading" ? null : previewConcerns(desk) : adminPreviewConcernSummary(state)}
         section={source ? sources[source.metric][1] : section}
         focus={focus}
         onNavigate={navigate}
         onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
-        onNewChat={() => { setOttoConversation(null); setOttoDraft(""); setOttoResetToken((value) => value + 1); setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
+        onNewChat={startChat}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
         onSignOut={() => undefined}
@@ -477,4 +533,5 @@ export default function AdminPreview() {
       ) : null}
     </>
   );
+  return frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page;
 }

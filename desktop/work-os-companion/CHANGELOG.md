@@ -25,9 +25,41 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- Paper Trail follows your light or dark theme as WrazyOS opens and lifts away as soon as your workspace is ready.
+## 0.5.75 — 2026-12-23
+
+- Switching to administration has a new opening screen with People, Payroll, and Insights cards. It leaves as soon as administration is ready.
+- Opening an EOD now tells you what is happening: frames analyzed so far, how long it has taken, and when it is trying again.
+- If Work OS stops answering, your EOD list says so and offers Try again instead of loading for minutes.
+- Admins get a redesigned Overview. It shows the next decision with a button that opens the right records, and who is on shift beside it.
+- On EOD Review, the draft card and Earlier days stay in view while you scroll your reports.
+- Tasks & Recaps in administration has a new look, a week calendar, and an Overdue view that opens exactly the tasks it counts.
+- Task panels now float clear of the window edges, so the title bar no longer covers their buttons.
+- Opening a task on My Day shows the same panel as the Tasks page, with the details easier to read.
+- What's New and Your workday have the Paper Trail look, in light and dark.
+- Adding a task is simpler: type the title and notes on one card, and open the list of people only when you need it.
+
+## 0.5.74 — 2026-12-22
+
+- The sidebar has a fresh look: your pages sit right under New chat, counts line up in one column, and your name and shift status are at the bottom.
+- Your notifications open in a redesigned panel beside the sidebar, where you can filter to Unread or mark all read. Admins get a separate Admin tab.
+- Opening and closing the sidebar is animated again. Click any empty part of it to open or close it.
+- The companion now carries the Wrazy HQ name through sign-in, settings, and update messages.
+- Your EOD now waits for a moment while a newer saved copy loads, so typing can’t save the older copy over it. Restore my text still brings back what you wrote.
+- App updates now show in a bright strip across the top of every page. They download in the background, so you only choose Restart and update.
+- Choose Later and the update waits as an Update ready button in the title bar. The strip returns the next day, and Later goes away after three days.
+- Pop-up messages share one look on every page and stay clear of Otto. Errors and reminders wait until you close them.
+- Finished EOD reports are easier to read: each thing is said once, one-off tasks sit in one list, and your archive updates after you save.
+
+## 0.5.73 — 2026-12-21
+
+- Tasks now has the Paper Trail look: a printed task ledger, an Up next queue ticket, a daily focus card, and matching search and task panels.
+- Paper Trail follows your light or dark theme as Wrazy HQ opens and lifts away as soon as your workspace is ready.
 - The opening cards now start moving once the window is on screen, instead of playing before you can see them.
 - My Day has a fresh printed look in light and dark, with your next task as a ticket and today's focus in its own blue card.
+- Insights now follows your light or dark theme as a printed Press report, and its plan seal updates with the day you select.
+- Daily records, comparisons, app time and supporting analytics open in clean inset panels with exact values and linked records.
+- Write your EOD one clear step at a time on the Paper Trail sheet, review it before sending, and browse past reports in your archive.
+- Finished EODs read as a clear day report with your goal, completed work by project, and what is in progress, blocked or next.
 
 ## 0.5.72 — 2026-12-18
 

@@ -45,8 +45,8 @@ function taskRecordViewFromFocus(focus: AdminSectionFocus): TaskRecordView {
   return focus.taskRecordView === "recaps" || focus.recapId ? "recaps" : "tasks";
 }
 
-/** The masthead bell's data and row actions, owned by the shell exactly as the
- * employee masthead owns them (see `NotificationsBell`): the app wires the
+/** The notification center's data and row actions, owned by the shell exactly as the
+ * employee workspace owns them (see `NotificationsBell`): the app wires the
  * queries and the cross-workspace handoffs, the workspace renders the panel. */
 export type AdminNotifications = Parameters<typeof NotificationsBell>[0];
 
@@ -64,7 +64,7 @@ export type AdminProfileEntry = {
  * One signed-in account, two workspaces: this shell reads the organization's
  * record and never changes the signed-in admin's own employee state. The
  * switch back to the personal workday is a view change, not a role change.
- * The masthead carries the same notifications bell the employee workspace
+ * The rail carries the same notifications entry the employee workspace
  * mounts: its Employee tab is the account's own notifications, its Admin tab
  * the workspace decision queue, and the app supplies both records alongside
  * the account's own profile avatar.
@@ -189,6 +189,11 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   const openOtto = onOpenOtto ?? onNewChat;
   const meta = ADMIN_SECTIONS[section];
   const sidebarCounts = adminSidebarCounts(notifications?.admin?.overview);
+  /* One notifications entry at a time: the rail owns it, and the masthead
+   * carries it only while Settings replaces the rail with its own navigation. */
+  const railReplaced = section === "settings" && !!personalSettingsProps;
+  const notificationsBell = (placement: "rail" | "masthead") => session.personId && notifications
+    ? <NotificationsBell {...notifications} placement={placement} /> : null;
 
   const queryClient = useQueryClient();
   /* The masthead refresh control mirrors the employee one (App.tsx): it
@@ -250,7 +255,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
 
   const content = insightsPreview?.showSource ? insightsPreview.page
     : section === "overview"
-    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} />    : section === "people"
+    ? preview?.content ?? <OverviewPage onOpenSection={(next, focus) => navigate(next, focus)} onOpenPerson={(personId) => navigate("people", { personId })} onOpenRecaps={onOpenRecaps} concerns={concernSummary} viewer={{ personId: session.personId ?? null, avatarUrl: profile?.avatarUrl ?? null }} />
+    : section === "people"
       ? <PeoplePage
           preview={directory}
           key={`${focus.personId ?? "people"}:${focus.peopleView ?? "roster"}:${focus.concernId ?? ""}`}
@@ -265,19 +271,22 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
         />
       : section === "tasks"
         ? (taskPreview?.page ?? <TasksPage
-            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
+            key={`tasks-${taskFocusNavigation.revision}-${focus.taskId ?? ""}-${focus.personId ?? ""}-${focus.taskView ?? ""}-${focus.taskSort ?? ""}-${focus.taskRecordView ?? ""}-${focus.recapId ?? ""}`}
             initialTaskId={focus.taskId}
             initialPersonId={focus.personId}
-            initialFilter={focus.taskView}
+            // The overview's overdue figure and the Overdue view read one
+            // server rule, so the link lands on exactly the tasks it counted.
+            initialFilter={focus.taskSort === "overdue" ? "overdue" : focus.taskView}
             initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
             initialRecapView={focus.taskRecordView === "recaps"}
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}
           />)
         : section === "review"
           ? reviewPreview?.page ?? <ReviewPage
-              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}`}
+              key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}`}
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
+              initialFrom={focus.reportsFrom}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
@@ -288,10 +297,12 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             ? insightsPreview?.page ?? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
             : section === "evidence"
               ? <EvidencePage
-                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}`}
+                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}`}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
                   initialSource={focus.evidenceSource}
+                  initialDisputed={focus.evidenceCorrection === "disputed"}
+                  initialDate={focus.evidenceDate}
                   viewerPersonId={session.personId ?? ""}
                 />
               : section === "settings" && personalSettingsProps
@@ -309,7 +320,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     <TaskRecordViewProvider view={taskRecordView} onChange={setTaskRecordView}>
       <div className="workspace admin-workspace">
       <a className="skip-link" href="#work-os-main">Skip to content</a>
-      {section === "settings" && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
+      {railReplaced && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
         active={activeSettingsPage}
         visiblePages={visibleSettingsPages}
         query={settingsQuery}
@@ -333,6 +344,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
         adminCounts={sidebarCounts}
         onWhatsNew={onOpenWhatsNew}
         onSignOut={onSignOut}
+        notifications={notificationsBell("rail")}
+        identity={profile ? { name: profile.name, avatarUrl: profile.avatarUrl, status: session.role === "admin" ? { label: "Admin mode", tone: "admin" } : null } : null}
       />}
       <div className="stage admin-stage">
         <header className="masthead admin-masthead">
@@ -388,7 +401,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             ) : (
               <span className="admin-quiet">No personal workday is mapped to this account</span>
             )}
-            {session.personId && notifications ? <NotificationsBell {...notifications} /> : null}
+            {railReplaced ? notificationsBell("masthead") : null}
             {session.role === "admin" && section !== "settings" && !insightsPreview?.showSource ? (
               <button
                 type="button"

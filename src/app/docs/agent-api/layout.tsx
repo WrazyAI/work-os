@@ -25,9 +25,9 @@ export default async function AgentApiDocsLayout({ children }: { children: React
     <div data-work-os-workspace="" className={`${styles.docs} min-h-screen bg-[var(--bg-primary)]`}>
       <header className="border-b" style={{ borderColor: "var(--border)", background: "var(--bg-primary)" }}>
         <div className="mx-auto flex w-full max-w-[1240px] items-center justify-between gap-4 px-6 py-4 md:px-10">
-          <Link href="/" aria-label="WrazyOS home" className="flex min-h-10 items-center gap-2.5 text-[var(--text-primary)] no-underline">
+          <Link href="/" aria-label="Wrazy HQ home" className="flex min-h-10 items-center gap-2.5 text-[var(--text-primary)] no-underline">
             <Mark />
-            <span className="text-xl font-semibold tracking-[-0.03em]">WrazyOS<span style={{ color: "var(--accent-deep)" }}>.</span></span>
+            <span className="text-xl font-semibold tracking-[-0.03em]">Wrazy HQ<span style={{ color: "var(--accent-deep)" }}>.</span></span>
           </Link>
           <nav aria-label="Public documentation navigation" className="flex items-center gap-4">
             <span className="hidden text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)] sm:inline">Developer docs</span>

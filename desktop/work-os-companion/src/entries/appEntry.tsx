@@ -13,13 +13,19 @@ const AvatarPreview = lazy(() => import("../AvatarPreview"));
 const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
-const InsightsPreview = lazy(() => import("../InsightsPreview"));
+// Dev-only: the constant condition lets the production build drop these chunks.
+// `?preview-evidence` is the production page; adding `paper=` opens the prototype.
+const EvidencePaper = import.meta.env.DEV ? lazy(() => import("../EvidencePaper")) : App;
+const EvidencePreviewPage = import.meta.env.DEV ? lazy(() => import("../EvidencePreviewPage")) : App;
+const InsightsPreview = import.meta.env.DEV ? lazy(() => import("../InsightsPreview")) : App;
+const InsightsGallery = import.meta.env.DEV ? lazy(() => import("../InsightsGallery")) : App;
 const AdminPreview = lazy(() => import("../admin/AdminPreview"));
 const EodOutstandingPreview = lazy(() => import("../EodOutstandingPreview"));
 const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"));
 const TasksPreview = lazy(() => import("../TasksPreview"));
 const TaskDesignGallery = lazy(() => import("../TaskDesignGallery"));
 const TodayPreview = lazy(() => import("../TodayPreview"));
+const RailPreview = lazy(() => import("../RailPreview"));
 const PlanningPreview = lazy(() => import("../PlanningPreview"));
 const LoadingPreview = lazy(() => import("../LoadingPreview"));
 const SkeletonsPreview = lazy(() => import("../SkeletonsPreview"));
@@ -29,6 +35,7 @@ const SettingsPreview = lazy(() => import("../SettingsPreview"));
 const SettingsWorkspacePreview = lazy(() => import("../SettingsWorkspacePreview"));
 const ProfilePreview = lazy(() => import("../ProfilePreview"));
 import "../styles/tokens-base.css";
+import "../styles/notifications.css";
 import "../styles/legacy-surfaces.css";
 import "../sessionGate.css";
 import "../styles/workspace-shell.css";
@@ -36,6 +43,7 @@ import "../styles/workspace-surfaces.css";
 import "../settings-workspace.css";
 import "../styles/dashboard.css";
 import "../sidebar.css";
+import "../styles/notification-center.css";
 import "../task-design-gallery.css";
 import "../loading.css";
 import "../onboarding-stage.css";
@@ -53,13 +61,17 @@ import "../window-chrome.css";
 import "../theme.css";
 import "../theme-prompt.css";
 import "../styles/my-day.css";
+import "../styles/paper-tasks.css";
+import "../styles/paper-sheets.css";
+import "../styles/eod-letter.css";
 
 /** The main window: the employee/admin workspace stays eager inside this entry
  * (docs/performance-implementation.md §G), and only the floating companion's
  * separate entry avoids loading it. */
 export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
-  const Root = import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
+  const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
+    : import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
     : import.meta.env.DEV && params.has("preview-onboarding") ? OnboardingPreview
     : import.meta.env.DEV && params.has("preview-avatar") ? AvatarPreview
     : import.meta.env.DEV && params.has("preview-chat") ? ChatPreview
@@ -75,7 +87,9 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-profile") ? ProfilePreview
     : import.meta.env.DEV && params.has("preview-plan") ? PlanningPreview
     : import.meta.env.DEV && params.has("preview-eod") ? EodPreview
+    : import.meta.env.DEV && params.has("preview-evidence") ? (params.has("paper") ? EvidencePaper : EvidencePreviewPage)
     : import.meta.env.DEV && params.has("preview-admin") ? AdminPreview
+    : import.meta.env.DEV && params.has("preview-insights-gallery") ? InsightsGallery
     : import.meta.env.DEV && params.has("preview-insights") ? InsightsPreview
     : import.meta.env.DEV && params.has("preview-insights-synthesis") ? InsightsSynthesisPreview
     : import.meta.env.DEV && params.has("preview-outstanding") ? EodOutstandingPreview

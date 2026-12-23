@@ -2,7 +2,7 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
-import { appendNotification, notificationAriaRole, notificationAutoDismissMs, notificationTimeoutMs, NotificationFlyouts, orderNotificationStack, type AppNotification } from "./NotificationFlyouts";
+import { appendNotification, MAX_VISIBLE_NOTIFICATIONS, notificationAriaRole, notificationAutoDismissMs, NotificationFlyouts, orderNotifications, visibleNotifications, type AppNotification } from "./NotificationFlyouts";
 
 describe("application notification flyouts", () => {
   it("renders failures as assertive red flyouts and successes as green status flyouts", () => {
@@ -29,7 +29,7 @@ describe("application notification flyouts", () => {
     expect(markup).not.toContain('class="notification-dismiss"');
   });
 
-  it("keeps persistent flyouts until dismissal and reserves stack capacity", () => {
+  it("keeps persistent flyouts until dismissal, apart from the receipt cap", () => {
     const persistent = appendNotification([], { tone: "info", title: "Work OS ready", message: "Worktivity is syncing.", persistence: "persistent", persistenceKey: "session" }, 2, 2);
     const updated = appendNotification(persistent, { tone: "info", title: "Work OS ready", message: "Activity is still syncing.", persistence: "persistent", persistenceKey: "session" }, 2, 2);
     const stacked = ["one", "two", "three"].reduce((current, message) => appendNotification(current, { tone: "success", title: "Done", message }, 2, 2), updated);
@@ -44,17 +44,35 @@ describe("application notification flyouts", () => {
     expect(notificationAutoDismissMs(updated[0]!)).toBeNull();
   });
 
-  it("deduplicates repeated messages and bounds the visible stack", () => {
-    const first = appendNotification([], { tone: "error", title: "Failed", message: "Try again." }, 2);
-    const repeated = appendNotification(first, { tone: "error", title: "Failed", message: "Try again." }, 2);
-    const final = appendNotification(repeated, { tone: "success", title: "Done", message: "Saved." }, 2);
+  it("deduplicates repeated messages and bounds receipts and failures separately", () => {
+    const first = appendNotification([], { tone: "error", title: "Failed", message: "Try again." });
+    const repeated = appendNotification(first, { tone: "error", title: "Failed", message: "Try again." });
     expect(repeated).toHaveLength(1);
     expect(repeated[0]?.id).not.toBe(first[0]?.id);
-    expect(final.map((item) => item.tone)).toEqual(["error", "success"]);
+    const many = Array.from({ length: 9 }).reduce<AppNotification[]>((current, _, index) => appendNotification(
+      appendNotification(current, { tone: "success", title: "Saved", message: `Receipt ${index}` }),
+      { tone: "error", title: "Failed", message: `Failure ${index}` },
+    ), []);
+    expect(many.filter((item) => item.tone === "success").map((item) => item.message)).toEqual(["Receipt 6", "Receipt 7", "Receipt 8"]);
+    expect(many.filter((item) => item.tone === "error")).toHaveLength(5);
   });
 
-  it("keeps failures visible longer and assigns accessible live roles", () => {
-    expect(notificationTimeoutMs("error")).toBeGreaterThan(notificationTimeoutMs("success"));
+  it("never evicts a standing notice, however many arrive", () => {
+    const standing = Array.from({ length: 7 }).reduce<AppNotification[]>((current, _, index) => appendNotification(current, {
+      tone: "info", title: `Notice ${index}`, message: "Waiting.", persistence: "persistent", persistenceKey: `notice-${index}`,
+    }), []);
+    const busy = Array.from({ length: 6 }).reduce<AppNotification[]>((current, _, index) => appendNotification(current, { tone: "success", title: "Saved", message: `${index}` }), standing);
+    expect(busy.filter((item) => item.persistence === "persistent").map((item) => item.title)).toEqual(standing.map((item) => item.title));
+  });
+
+  it("keeps failures and warnings until closed, and lets receipts clear", () => {
+    const card = (over: Partial<AppNotification>): AppNotification => ({ id: "1", tone: "success", title: "T", message: "M", ...over });
+    expect(notificationAutoDismissMs(card({ tone: "error" }))).toBeNull();
+    expect(notificationAutoDismissMs(card({ tone: "warning" }))).toBeNull();
+    expect(notificationAutoDismissMs(card({}))).toBe(6_000);
+    expect(notificationAutoDismissMs(card({ tone: "info" }))).toBe(7_000);
+    expect(notificationAutoDismissMs(card({ action: { label: "Attach evidence", onClick: () => undefined } }))).toBe(10_000);
+    expect(notificationAutoDismissMs(card({ tone: "error", passing: true }))).toBe(10_000);
     expect(notificationAriaRole("error")).toBe("alert");
     expect(notificationAriaRole("success")).toBe("status");
   });
@@ -74,7 +92,8 @@ describe("application notification flyouts", () => {
     expect(sidebar).toContain("const accessibleLabel = hasCount ? `${label}, ${count.label}` : label;");
     expect(sidebar).toContain("aria-label={accessibleLabel}");
     expect(sidebar).toContain('aria-current={active ? "page" : undefined}');
-    expect(sidebar).toContain("title={hint ? `${accessibleLabel} (${hint})` : accessibleLabel}");
+    expect(sidebar).toContain("title={collapsed ? undefined : hint ? `${accessibleLabel} (${hint})` : accessibleLabel}");
+    expect(sidebar).toContain("data-rail-hint={hasCount ? `${label} · ${count.label}` : label}");
     expect(sidebar).toContain('aria-label={collapsed && !compactNav ? "Expand sidebar" : "Work OS workspace menu"}');
     expect(sidebar).not.toContain('aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}');
   });
@@ -160,34 +179,37 @@ describe("application notification flyouts", () => {
     expect(advanced[0]?.locked).toBe(true);
   });
 
-  it("stacks multiple floating notifications front-to-back without embedding persistent cards in page flow", () => {
+  it("lists cards in full, receipts above the standing notices that hold the corner", () => {
     const notifications: AppNotification[] = [
       { id: "t-old", tone: "info", title: "Older receipt", message: "First transient." },
+      { id: "p-old", tone: "info", title: "Recap ready", message: "1 recap is waiting.", persistence: "persistent", persistenceKey: "recap" },
+      { id: "failure", tone: "error", title: "Could not save", message: "Offline." },
       { id: "t-new", tone: "success", title: "Latest receipt", message: "Newest transient." },
-      { id: "p-old", tone: "info", title: "Update ready", message: "Version 0.5.30 ready.", persistence: "persistent", persistenceKey: "update" },
-      { id: "p-new", tone: "info", title: "Reviewed recap ready", message: "1 recap is waiting.", persistence: "persistent", persistenceKey: "recap" },
     ];
-    expect(orderNotificationStack(notifications).map((item) => item.id)).toEqual(["t-new", "t-old", "p-new", "p-old"]);
+    expect(orderNotifications(notifications).map((item) => item.id)).toEqual(["t-new", "t-old", "failure", "p-old"]);
     const markup = renderToStaticMarkup(createElement(NotificationFlyouts, { notifications, onDismiss: () => undefined }));
-    expect(markup).toContain('data-stacked="true"');
-    expect(markup).toContain('data-expanded="false"');
-    expect(markup).toContain('class="notification-stack"');
-    expect(markup).toContain('data-stack-index="0"');
-    expect(markup).toContain('data-stack-index="1"');
-    expect(markup).toContain('data-stack-index="2"');
-    expect(markup).toContain('data-stack-behind="hidden"');
-    expect(markup).not.toContain("notification-region-list");
-    // Single notification stays unstacked.
-    const single = renderToStaticMarkup(createElement(NotificationFlyouts, { notifications: [notifications[3]!], onDismiss: () => undefined }));
-    expect(single).toContain('data-stacked="false"');
+    for (const item of notifications) expect(markup).toContain(item.message);
+    expect(markup).not.toContain("data-stacked");
+    expect(markup).not.toContain("more</button>");
   });
 
-  it("keeps the stack operable: reduced motion beats the stack selectors and focused controls scroll into reach", () => {
-    const css = readFileSync(new URL("./styles/tokens-base.css", import.meta.url), "utf8");
-    const reduced = css.slice(css.lastIndexOf("@media (prefers-reduced-motion: reduce)", css.indexOf(".notification-flyouts .notification-stack,")));
-    expect(reduced).toContain(".notification-flyouts .notification-stack,");
-    expect(reduced).toContain("animation: none !important; transition: none !important;");
-    const source = readFileSync(new URL("./NotificationFlyouts.tsx", import.meta.url), "utf8");
-    expect(source).toContain('scrollIntoView({ block: "nearest" })');
+  it("gives receipts one place when standing notices fill the rest", () => {
+    const standing = ["a", "b", "c", "d"].map((id): AppNotification => ({ id, tone: "info", title: id, message: id, persistence: "persistent", persistenceKey: id }));
+    const receipts = ["x", "y", "z"].map((id): AppNotification => ({ id, tone: "success", title: id, message: id }));
+    const shown = visibleNotifications(orderNotifications([...standing, ...receipts]));
+    expect(shown.map((item) => item.id)).toEqual(["z", "d", "c", "b"]);
+    expect(shown).toHaveLength(MAX_VISIBLE_NOTIFICATIONS);
+    expect(visibleNotifications(orderNotifications([...standing, ...receipts]), 3).map((item) => item.id)).toEqual(["z", "d", "c"]);
+    const markup = renderToStaticMarkup(createElement(NotificationFlyouts, { notifications: [...standing, ...receipts], onDismiss: () => undefined, onClear: () => undefined }));
+    expect(markup).toContain("Show 3 more");
+    expect(markup).toContain("Clear all");
+  });
+
+  it("wears one material on every page and stops moving under reduced motion", () => {
+    const css = readFileSync(new URL("./styles/notifications.css", import.meta.url), "utf8");
+    const tasks = readFileSync(new URL("./styles/paper-tasks.css", import.meta.url), "utf8");
+    expect(tasks).not.toContain(".notification-flyout");
+    const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)"));
+    expect(reduced).toMatch(/\.update-strip,\s+\.notification-flyout \{ animation: none; \}/);
   });
 });

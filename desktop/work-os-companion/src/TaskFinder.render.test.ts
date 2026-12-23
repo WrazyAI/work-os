@@ -8,7 +8,10 @@ describe("task finder results", () => {
   it("distinguishes initial load, no matches, and failure with usable recovery", () => {
     expect(renderToStaticMarkup(React.createElement(TaskFinderResults, { ...base, loading: true }))).toContain('aria-label="Loading tasks"');
     expect(renderToStaticMarkup(React.createElement(TaskFinderResults, { ...base, filtered: true }))).toContain("Reset filters");
-    expect(renderToStaticMarkup(React.createElement(TaskFinderResults, { ...base, error: true }))).toContain("Try again");
+    const failed = renderToStaticMarkup(React.createElement(TaskFinderResults, { ...base, error: true }));
+    expect(failed).toContain("Try again");
+    expect(failed).toContain("task-finder-count is-error");
+    expect(failed).toContain("Search unavailable");
   });
   it("renders task opening separately from editing and states the full filtered count", () => {
     const html = renderToStaticMarkup(React.createElement(TaskFinderResults, { ...base, total: 73, hasMore: true, tasks: [{ id: "1", title: "Integration evidence", due_date: "2026-11-10", workflow_status: "in_progress" }] }));

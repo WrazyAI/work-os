@@ -65,7 +65,7 @@ it("requests successive offsets and retries a failed continuation without droppi
     await click("Show more");
     await settleUntil(() => !!button("Retry"));
     expect(rows()).toBe(100);
-    expect(host.textContent).toContain("245 open · 12 overdue · 7 completed in the last 7 days");
+    expect(host.textContent).toContain("100 of 245 open tasks");
     await click("Retry");
     await waitForRows(200);
     await click("Show more");

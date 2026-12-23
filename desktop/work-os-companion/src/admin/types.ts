@@ -23,14 +23,23 @@ export interface AdminSectionFocus {
    * person-filtered ledger can name the filter before its first read lands. */
   personName?: string;
   reportId?: string;
+  /** Widens the review queue's thirty-day window back to this date, for a
+   * report that has waited longer than the queue normally looks. */
+  reportsFrom?: string;
   taskId?: string;
   /** The task view a person measure opens. Completed is the Completed tasks target. */
   taskView?: "open" | "completed" | "all";
+  /** Starts the task table with overdue work at the top. */
+  taskSort?: "overdue";
   /** The Tasks & Recaps page view a deep link opens. */
   taskRecordView?: "tasks" | "recaps";
   evidenceTab?: "evidence" | "recaps";
   /** The source a deep link should preselect on the Evidence page. */
   evidenceSource?: string;
+  /** Opens the evidence record already filtered to one correction state. */
+  evidenceCorrection?: "disputed";
+  /** Limits the evidence record to one workday. */
+  evidenceDate?: string;
   /** A reviewed recap opened from an administration record link. This is a
    * real recap target, deliberately distinct from an EOD `reportId`. */
   recapId?: string;

@@ -257,7 +257,7 @@ describe("review range control", () => {
     expect(css).toMatch(/\.admin-drawer-backdrop \{[\s\S]*?z-index: 60/);
     // The drawer portals to <body>; it must start below the custom window
     // chrome so its header and close button are never under the menu bar.
-    expect(css).toMatch(/\.admin-drawer-backdrop \{[\s\S]*?inset: var\(--window-chrome-height, 0px\) 0 0 0/);
+    expect(css).toMatch(/\.admin-drawer-backdrop \{[\s\S]*?inset: var\(--app-frame-top, 0px\) 0 0 0/);
     const reduced = css.slice(css.indexOf("@media (prefers-reduced-motion: reduce)", css.indexOf(".admin-range-popup")));
     expect(reduced).toContain(".admin-range-popup");
     expect(reduced).toContain("animation: none");

@@ -2,15 +2,14 @@ import { useEffect, useState } from "react";
 import { ConnectScreen, LoadingScreen } from "./App";
 import { BootOverlay, BOOT_STAGE_COPY } from "./BootHandoff";
 import { PaperTrail } from "./PaperTrail";
-import type { BootSurface } from "./bootSurface";
 import { vaultFailureFrom } from "./vaultGate";
 
 /** A repeating loading → content loop so the Paper Trail handoff is watchable
  * without a packaged app. The stand-in panel is an obvious wireframe, not the
  * workspace itself. */
-function HandoffPreview() {
-  const [mode, setMode] = useState<"loading" | "content">("loading");
-  const surface: BootSurface = mode === "loading" ? "data_loading" : "workspace";
+function HandoffPreview({ from = "data_loading" }: { from?: "data_loading" | "admin_loading" }) {
+  const [mode, setMode] = useState<"loading" | "content">(from === "admin_loading" ? "content" : "loading");
+  const surface = mode === "loading" ? from : "workspace";
   useEffect(() => {
     const interval = setInterval(() => setMode((current) => current === "loading" ? "content" : "loading"), 2200);
     return () => clearInterval(interval);
@@ -47,6 +46,8 @@ export default function LoadingPreview() {
   if (state === "handoff") {
     return <HandoffPreview />;
   }
+  if (state === "admin-switch") return <HandoffPreview from="admin_loading" />;
+  if (state === "admin") return <PaperTrail deck="admin" stage={BOOT_STAGE_COPY.admin_loading} />;
   if (state === "connect" || state === "connecting") {
     return <ConnectScreen apiBase="https://app.wrazyhq.com" setApiBase={() => undefined} connecting={state === "connecting"} onConnect={() => undefined} onSave={async () => undefined} />;
   }

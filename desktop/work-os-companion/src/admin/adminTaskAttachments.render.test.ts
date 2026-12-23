@@ -105,7 +105,7 @@ describe("admin task attachments", () => {
     const markup = renderTaskWithGhl();
     expect(markup).toContain("GoHighLevel activity (7 days)");
     expect(markup).toContain("Amara Okafor");
-    expect(markup).toContain(">5<");
+    expect(markup).toContain("<b>5 <small>actions</small></b>");
     expect(markup).toContain("Context, not completion evidence.");
     expect(markup).toContain("Open evidence");
   });

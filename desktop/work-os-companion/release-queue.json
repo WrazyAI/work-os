@@ -1050,14 +1050,113 @@
       "summary": "My Day has the Paper Trail look in light and dark: your next task is a printed ticket, with today’s focus and shift progress in matching colors.",
       "verification": "Ledger 85ae1cbb-b561-4b7f-ad84-099890d2bbc2. Companion tsc, production build and Windows host build passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Companion Vitest 2,459 of 2,463 passed; the four admin review preview failures also fail on unmodified main and depend on the date. Headless Chromium rendered My Day at 390, 765, 1000 and 1440px in light and dark across on shift, paused, observed-only, scheduled, clocked out, empty, pending, failed, macOS, menu, focus and larger-text states with no overflow or page errors. Native My Day was not reviewed by eye in an installed build. CodeRabbit found no code issues. TestSprite blocked by invalid/revoked API key.",
       "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-tasks-production",
+      "type": "feature",
+      "summary": "Tasks now has the Paper Trail look: a printed task ledger, an Up next queue ticket, a daily focus card, and matching search and task panels.",
+      "verification": "Ledger 2cf930ff-e80a-489a-ad64-d70a2cec6555. Companion tsc + production build passed (TrailInter bundled). Companion Vitest 303 files / 2,487 tests passed; focused suites 7 files / 53 tests passed. work-os:typecheck passed; companion/desktop contracts 9 files / 45 tests passed. Full work-os:test final: 1,876 tests / 1,860 passed / 16 skipped / 0 failed. Headless Chromium verified 1440/1250/1024/981/768/390/360px light+dark, 1.15 text scaling, reduced motion, keyboard calendar/menu/focus, create/edit/assignee search, subtasks, evidence upload, finder search/status/preset/custom dates, carryover, history, loading/empty/error states with no overflow or console errors. Production shell verified via ?offline (navigation, scoping, creation, queue completion advancement; no live records); offline seed tasks lack capabilities so edit/lifecycle used preview fixtures + tests. CodeRabbit: finder calendar-in-dialog verified working (refuted); valid findings (touch targets, dirty-close guard, notification contrast, Escape defaultPrevented, reduced-motion overrides) fixed and tested. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-press-insights",
+      "type": "feature",
+      "summary": "Insights has a printed Press look in light and dark, with a daily plan seal that follows the day you select and clean inset panels for records, comparisons and supporting analytics.",
+      "verification": "Ledger a774bdde-0aa2-4bba-96c6-28d89f15e73e. Companion tsc and production build passed; full companion Vitest 300 files / 2,489 tests passed; work-os:typecheck passed; full work-os:test 1,870 tests / 1,854 passed / 16 opt-in skipped / 0 failed. Chromium verified the production preview and offline App shell at 1440, 1250, 1150, 1024, 981, 768, 390 and 360px in light and dark, with keyboard chart/date navigation, reduced motion, medium text scale, all 7d/30d daily selections, plan states, dialogs with inset scrollbars, source links, session correction, comparison missing/zero states, missing app/provider data, loading/empty/error/stale states and no horizontal overflow or console errors. CodeRabbit review completed with 7 minor findings, all fixed and covered by tests. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-eod-desk",
+      "type": "feature",
+      "summary": "Write your EOD one clear step at a time on the Paper Trail sheet, review the finished summary before sending, and browse past reports in your archive.",
+      "verification": "Ledger 363be785-8896-49e8-bbaa-11f231437699. Companion tsc and production build passed; full companion Vitest 305 files / 2,521 tests passed; root work-os:typecheck and full work-os:test passed (1,876 tests, 1,860 passed, 16 opt-in skipped, 0 failed) plus 2 added focused contract tests passed (22/22, suite now 1,878); Chromium browser checks 14/14 guided interactions and 80/80 viewport, theme, text-scale and reduced-motion checks passed with no page errors, overflow or clipped dialogs; gallery docs/verification/paper-eod/index.html. CodeRabbit review findings (2) addressed. An independent review then found autosave could drop new lines plus summary, conflict-recovery and narrow-layout faults; these were fixed with 7 autosave and recovery tests that failed first, 3 report tests, and a repeat Chromium pass over typing, recovery and 360-1440px layouts. TestSprite blocked by invalid/revoked API key.",
+      "macosSpecific": false
+    },
+    {
+      "id": "companion-wrazyhq-brand-rename",
+      "type": "fix",
+      "summary": "The companion now shows the Wrazy HQ name through sign-in, settings, update messages, and startup.",
+      "verification": "Ledger 10e768d4-5e8f-466f-8f39-134816a808c6. Work OS typecheck passed; focused companion Vitest 5 files / 68 tests passed; companion production build passed; full work-os:test passed (1,892 tests, 1,876 passed, 16 opt-in skipped, 0 failed); landing, login, legal and docs pages passed rendered desktop/narrow checks; Work OS PR #357.",
+      "macosSpecific": false
+    },
+    {
+      "id": "eod-conflict-reload-lock",
+      "type": "fix",
+      "summary": "Your EOD waits while a newer saved copy loads, so typing in that moment can no longer save the older copy over it.",
+      "verification": "Ledger 4b321178-cef3-4190-a834-c55527780622. Autosave regression test for typing during a conflict reload; companion typecheck and full companion Vitest passed.",
+      "macosSpecific": false
+    },
+    {
+      "id": "update-strip-and-notification-cards",
+      "type": "feature",
+      "summary": "App updates download in the background and show in a bright strip across the top of every page until you restart, and pop-up messages share one look, stay clear of Otto, and keep errors and reminders until you close them.",
+      "verification": "Ledger 0a56923b-8296-4eaa-a13e-e1f3f2627891. Companion and root typechecks and the companion production build passed. Full companion Vitest: 319 files / 2,635 tests passed. Full work-os:test in three shards: 1,970 tests, 16 opt-in skipped, one outdated update-card assertion corrected and rerun green. Chromium checks of the strip and cards on My Day, Tasks, EOD, Settings and admin Overview at 1440, 1280, 1000, 720 and 390px, with dark theme, larger text, reduced motion and keyboard focus. CodeRabbit PR review: valid findings fixed with regression tests. The installer itself was exercised with a scripted updater, not a packaged Windows build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "eod-finished-report-polish",
+      "type": "feature",
+      "summary": "Finished EOD reports say each thing once, list one-off tasks together, show who wrote the summary, and the EOD archive refreshes after you save.",
+      "verification": "Ledger 3391c84b-3153-4210-ad7f-91f79bb571c7. PR 350 merged with main: companion typecheck and production build passed. Full companion Vitest in three shards: 2,651 of 2,652 tests passed; the one 5s timeout, adminTaskPagination, also times out on main on the same busy machine and passes with a longer limit. Chromium checks of the finished report, composer and archive at 1280 and 390px, with the finished report also in dark theme.",
+      "macosSpecific": false
+    },
+    {
+      "id": "paper-trail-index-sidebar",
+      "type": "feature",
+      "summary": "The sidebar and notification center have the Paper Trail look for employees and administrators, with an animated open and close, one column of round counts, and notifications in a panel beside the sidebar.",
+      "verification": "Ledger 5763dc56-d53c-461c-bf50-e196c81d8b23. PR 352 with current main merged in: companion and root typechecks passed; full companion Vitest 2,681 of 2,681 passed; GitHub CI passed on the merge commit in main. Chromium checks passed 112 of 112 across every destination for both roles, light and dark, the animation, the panel and the phone bar. Earlier suites at 1440 to 360px passed except one phone-size check that measures the panel while it slides in; it settles fully on screen. Not run in an installed Windows or Mac build, and animation smoothness was not reliably measured.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-switch-opening-screen",
+      "type": "fix",
+      "summary": "Switching to administration shows a Paper Trail opening screen with its own cards instead of a dark green one, and it leaves as soon as administration is ready.",
+      "verification": "Ledger 156b6e1b-bf1d-47d7-809d-4ce8e7c91b4b. Companion typecheck, build and full Vitest passed (2,739 of 2,739); root Work OS suite passed (1,960 passed, 16 opt-in skipped). In Chromium with a mocked account, the real switch showed no green screen: a slow load showed the new screen in light and dark, and a loaded one went straight across with no empty frame. Layout checked from 360 to 1920px. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "eod-honest-loading",
+      "type": "fix",
+      "summary": "Opening an EOD shows what is being read, frames analyzed so far, time waited, and second tries, and the EOD list stops and offers Try again instead of loading for minutes.",
+      "verification": "Ledger 8484a125-1a99-47fa-bfdf-ea64a30a3dc1. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,761 of 2,761). Root Work OS suite passed (1,960 passed, 16 opt-in skipped). Chromium preview checks of the loading, retry, archive and failed states, sampled across light, dark, 1280 and 390px. CodeRabbit PR review: four findings fixed with regression tests. Not run against live EOD data or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-overview-dispatch",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Overview that leads with the next decision and a button to the right records, shows who is on shift, and keeps the last snapshot on screen when a refresh fails.",
+      "verification": "docs/verification/admin-overview-dispatch.md; full companion and Work OS suites; https://github.com/WrazyAI/work-os/pull/377",
+      "macosSpecific": false
+    },
+    {
+      "id": "eod-side-panel-stays-in-view",
+      "type": "fix",
+      "summary": "On EOD Review, the draft card and Earlier days stay in view while the report list scrolls.",
+      "verification": "Ledger 7be6befa-1075-4830-bb1b-829e825065db. Companion typecheck and build passed. Companion Vitest: 2,762 tests passed; one unrelated administration test timed out under load on the first run and its whole shard passed on rerun. Chromium measurements at eight sizes from 390 to 1440px in light and dark, including the Windows frame layout and a window shorter than the panel; the operator approved it in a local preview. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-tasks-docket-calendar",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Tasks & Recaps: whole-record counts, an Overdue view that matches its number, an optional week calendar, and forms that keep what was typed when a save fails.",
+      "verification": "docs/verification/admin-tasks-docket.md; Ledger bce07e08-a550-407e-9f15-6d2ff44affb9; companion and Work OS suites; scripted browser scenarios at seven widths in light and dark. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "detached-panels-paper-sheets",
+      "type": "feature",
+      "summary": "Task panels float clear of the title bar and window edges, My Day opens the same task panel as Tasks, and What's New and Your workday have the Paper Trail look.",
+      "verification": "Ledger 1ba06fbe-9049-48ff-a0f9-01e39ce92720; https://github.com/WrazyAI/work-os/pull/380. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,801 of 2,801). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium preview with a simulated 34px title bar at 1000 and 420px, light and dark: 12px measured gaps, no checked panel text under 4.5:1, focus trapped, Escape closes and focus returns. CodeRabbit: two findings fixed. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "new-task-draft-card",
+      "type": "feature",
+      "summary": "Adding a task is one short card: the title and notes are typed where they will appear, assignees read as names, and the list of people opens only when asked for.",
+      "verification": "Ledger 274718f1-e7de-4f71-b4a8-ab577348b608; https://github.com/WrazyAI/work-os/pull/380. Companion typecheck and build passed; full companion Vitest passed (2,807 of 2,807). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium preview at 1000 and 420px, light and dark: empty, long title, people list and discard states, keyboard order, Escape order, short window, reduced motion, and creating a task. CodeRabbit: two findings fixed. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
-  "operatorOverride": {
-    "version": "0.5.72",
-    "updateId": "companion-domain-wrazyhq-migration",
-    "approvedBy": "operator",
-    "reason": "Operator requested a post-migration companion update so installed 0.5.71 can fetch a signed update through the old host and the updated build uses app.wrazyhq.com before the old domain is retired.",
-    "approvedAt": "2026-12-18"
-  }
+  "operatorOverride": null
 }

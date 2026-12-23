@@ -19,7 +19,7 @@ export interface InsightSource {
   attention: string[];
   nextFocus: string[];
   totals: Record<string, number>;
-  days: Array<{ date: string; observedSeconds: number; planned: number; plannedCompleted: number; tasksCompleted: number; trackedMinutes?: number }>;
+  days: Array<{ date: string; observedSeconds: number; planned: number; plannedCompleted: number; tasksCompleted: number; trackedMinutes?: number | null }>;
   /** Range-level update mix; blocked/priority/unplanned stay visible. */
   updateKinds?: { progress: number; starting: number; completionClaim: number; blocked: number; priorityChange: number; unplannedWork: number } | null;
   /** Deterministic rhythm stats (goal/update consistency, streak, best day). */
@@ -28,6 +28,36 @@ export interface InsightSource {
   previousTotals?: Record<string, number> | null;
   /** Live day state + memory context; informational only, never selectable. */
   contextBlock?: string;
+}
+
+type PersonalInsights = Awaited<ReturnType<typeof getPersonalInsights>>;
+
+/** The record the synthesis is written from. Planned figures are plan items, as
+ * on the Insights page; the projection's `planned` covers every task that day. */
+export function insightSynthesisSource(data: PersonalInsights, range: InsightRange): InsightSource {
+  const withPlanItems = (totals: Record<string, number>, days: PersonalInsights["days"]) => ({
+    ...totals,
+    planned: days.reduce((sum, day) => sum + day.planAdherence.selected, 0),
+    plannedCompleted: days.reduce((sum, day) => sum + day.planAdherence.selectedCompleted, 0),
+  });
+  return {
+    range: data.range ?? range,
+    from: data.from,
+    through: data.through,
+    summary: String(data.brief.summary ?? ""),
+    wins: (data.brief.wins ?? []).map(String),
+    attention: (data.brief.attention ?? []).map(String),
+    nextFocus: (data.brief.nextFocus ?? []).map(String),
+    totals: withPlanItems(data.totals, data.days),
+    days: data.days.map((day) => ({
+      date: day.date, observedSeconds: day.observedSeconds, planned: day.planAdherence.selected,
+      plannedCompleted: day.planAdherence.selectedCompleted, tasksCompleted: day.tasksCompleted,
+      trackedMinutes: day.activityContext > 0 ? day.trackedMinutes : null,
+    })),
+    updateKinds: data.updateKinds,
+    consistency: data.consistency,
+    previousTotals: data.comparison ? withPlanItems(data.comparison.totals, data.comparison.days) : null,
+  };
 }
 
 export interface InsightSelection { winIds: string[]; attentionIds: string[]; nextFocusIds: string[] }
@@ -135,7 +165,7 @@ export function renderInsightSelection(selection: InsightSelection, data: Pick<I
  * model cannot borrow a number from its own instructions. */
 export function buildInsightGroundingText(data: InsightSource): string {
   const dayLines = data.days.map((day) =>
-    `- ${day.date}: ${formatDuration(day.observedSeconds)} observed, ${day.trackedMinutes ?? 0}m tracked activity context, ${day.plannedCompleted}/${day.planned} planned tasks done, ${day.tasksCompleted} completed tasks`,
+    `- ${day.date}: ${formatDuration(day.observedSeconds)} observed, ${day.trackedMinutes == null ? "no app time recorded" : `${day.trackedMinutes}m tracked activity context`}, ${day.plannedCompleted}/${day.planned} planned tasks done, ${day.tasksCompleted} completed tasks`,
   ).join("\n");
   const kinds = data.updateKinds;
   const patterns = data.consistency;
@@ -216,24 +246,8 @@ export async function synthesizeInsights(access: WorkOsAccess, range: InsightRan
     ]);
     contextBlock = [todayBlock, memoryBlock].filter(Boolean).join("\n\n") || undefined;
   }
-  const prompt = buildInsightSynthesisPrompt({
-    range: data.range ?? range,
-    from: data.from,
-    through: data.through,
-    summary: String(data.brief.summary ?? ""),
-    wins: (data.brief.wins ?? []).map(String),
-    attention: (data.brief.attention ?? []).map(String),
-    nextFocus: (data.brief.nextFocus ?? []).map(String),
-    totals: data.totals,
-    days: data.days.map((day) => ({
-      date: day.date, observedSeconds: day.observedSeconds, planned: day.planned,
-      plannedCompleted: day.plannedCompleted, tasksCompleted: day.tasksCompleted, trackedMinutes: Number((day as { trackedMinutes?: number }).trackedMinutes ?? 0),
-    })),
-    updateKinds: (data as { updateKinds?: InsightSource["updateKinds"] }).updateKinds ?? null,
-    consistency: (data as { consistency?: InsightSource["consistency"] }).consistency ?? null,
-    previousTotals: (data as { comparison?: { totals?: Record<string, number> } }).comparison?.totals ?? null,
-    contextBlock,
-  });
+  const source = insightSynthesisSource(data, range);
+  const prompt = buildInsightSynthesisPrompt({ ...source, contextBlock });
   try {
     const response = await fetch(OPENROUTER_URL, {
       method: "POST",
@@ -256,29 +270,8 @@ export async function synthesizeInsights(access: WorkOsAccess, range: InsightRan
     const end = content.lastIndexOf("}");
     if (start < 0 || end <= start) return { ok: false, reason: "ai_malformed", detail: "no synthesis JSON" };
     const parsed = JSON.parse(content.slice(start, end + 1)) as Record<string, unknown>;
-    const facts = {
-      wins: (data.brief.wins ?? []).map(String),
-      attention: (data.brief.attention ?? []).map(String),
-      nextFocus: (data.brief.nextFocus ?? []).map(String),
-    };
-    const selection = normalizeInsightSelection(parsed, facts);
-    const groundingText = buildInsightGroundingText({
-      range: data.range ?? range,
-      from: data.from,
-      through: data.through,
-      summary: String(data.brief.summary ?? ""),
-      wins: facts.wins,
-      attention: facts.attention,
-      nextFocus: facts.nextFocus,
-      totals: data.totals,
-      days: data.days.map((day) => ({
-        date: day.date, observedSeconds: day.observedSeconds, planned: day.planned,
-        plannedCompleted: day.plannedCompleted, tasksCompleted: day.tasksCompleted, trackedMinutes: Number((day as { trackedMinutes?: number }).trackedMinutes ?? 0),
-      })),
-      updateKinds: (data as { updateKinds?: InsightSource["updateKinds"] }).updateKinds ?? null,
-      consistency: (data as { consistency?: InsightSource["consistency"] }).consistency ?? null,
-      previousTotals: (data as { comparison?: { totals?: Record<string, number> } }).comparison?.totals ?? null,
-    });
+    const selection = normalizeInsightSelection(parsed, source);
+    const groundingText = buildInsightGroundingText(source);
     const narrative = normalizeInsightNarrative(parsed);
     if (narrative
       && numbersGroundedIn(narrative.highlight, groundingText)
@@ -287,7 +280,7 @@ export async function synthesizeInsights(access: WorkOsAccess, range: InsightRan
       return { ok: true, synthesis: composeInsightNarrative(narrative), mode: "ai", model: INSIGHTS_MODEL };
     }
     if (!selection) return { ok: false, reason: "ai_malformed", detail: "synthesis referenced invalid facts or figures" };
-    return { ok: true, synthesis: renderInsightSelection(selection, facts), mode: "evidence", model: INSIGHTS_MODEL };
+    return { ok: true, synthesis: renderInsightSelection(selection, source), mode: "evidence", model: INSIGHTS_MODEL };
   } catch (error) {
     if (error instanceof SyntaxError) return { ok: false, reason: "ai_malformed", detail: "invalid synthesis JSON" };
     return { ok: false, reason: "ai_unavailable", detail: error instanceof Error ? error.message : "provider call failed" };

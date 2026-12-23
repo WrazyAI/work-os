@@ -229,8 +229,11 @@ function adminRouteHarness(overrides: Record<string, unknown> = {}) {
     listPersonTasks: async () => [],
     countAdminTaskRecord: async (_access: unknown, options: { today: string }) => {
       comparisons.push(["due_date", options.today]);
-      return { open: 0, overdue: 0, overdueRecorded: 0, completedWeek: 0 };
+      return { open: 0, overdue: 0, overdueRecorded: 0, completed: 0, completedWeek: 0 };
     },
+    parseAdminTaskDocketParams: (params: URLSearchParams, today: string) =>
+      params.get("overdue") === "true" ? { overdueOn: today, dueFrom: null, dueTo: null } : null,
+    listAdminTaskDocketIds: async () => ({ ids: [], hasMore: false }),
     createAdminClient: () => ({ from: () => query }),
     loadTaskCompletionEvidence: async () => [],
     getTaskByLocalOrProviderId: async () => null,
@@ -258,7 +261,30 @@ test("the admin summary counts overdue against the employee day the rows are dec
   assert.deepEqual(comparisons, [["due_date", "2026-10-27"]]);
   assert.equal(body.tasks[0].capabilities.overdue, true);
   assert.equal(body.tasks[0].capabilities.statusLocked, true);
-  assert.deepEqual(body.summary, { open: 0, overdue: 0, overdueRecorded: 0, completedWeek: 0 });
+  assert.deepEqual(body.summary, { open: 0, overdue: 0, overdueRecorded: 0, completed: 0, completedWeek: 0 });
+});
+
+test("a scoped admin request hydrates the selected page in its selected order", async () => {
+  const reads: Array<Record<string, any>> = [];
+  const { routes } = adminRouteHarness({
+    listAdminTaskDocketIds: async (_access: unknown, scope: Record<string, any>, page: Record<string, any>) => {
+      reads.push({ scope, page });
+      return { ids: ["b", "a", "gone"], hasMore: true };
+    },
+    listTasks: async (_owner: string, options: Record<string, any>) => {
+      reads.push(options);
+      // The hydration read has its own order and may have lost a row since.
+      return [{ id: "a", completed: false, assignee_person_ids: [] }, { id: "b", completed: false, assignee_person_ids: [] }];
+    },
+  });
+  const response = await routes.GET(new Request("http://localhost/tasks?overdue=true&completed=false&projectId=p1&q=%20close%20&offset=20&limit=3&date=2026-10-27"));
+  assert.equal(response.status, 200);
+  const body = await response.json();
+  assert.deepEqual(body.tasks.map((task: { id: string }) => task.id), ["b", "a"]);
+  assert.equal(body.nextOffset, 23, "a row lost between the two reads never ends or repeats a page");
+  assert.deepEqual(reads[0].scope, { ownerId: "owner", personId: null, projectId: "p1", query: "close" });
+  assert.deepEqual(reads[0].page, { overdueOn: "2026-10-27", dueFrom: null, dueTo: null, completed: "false", offset: 20, limit: 3 });
+  assert.deepEqual([reads[1].taskIds, reads[1].offset, reads[1].limit], [["b", "a", "gone"], 0, 3]);
 });
 
 test("admin task creation refuses a malformed due date before the write", async () => {

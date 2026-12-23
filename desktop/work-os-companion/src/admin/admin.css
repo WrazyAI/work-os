@@ -73,14 +73,10 @@
 /* --- Notifications ------------------------------------------------------
    Administration uses the shared flyout stack unchanged: one position, one
    set of viewport insets on every surface, so a receipt lands in the window's
-   top-right corner here exactly as it does in the employee view. The account's
-   notifications panel opens below the masthead's bell in that same corner, so
-   while it is open the panel owns the layer: its rows stay reachable and
-   receipts keep their stack position underneath, readable again the moment the
-   panel closes (design.md §16.1). */
-body:has(.admin-workspace) .notifications-card {
-  z-index: 5100;
-}
+   top-right corner here exactly as it does in the employee view. While the
+   notification center is open it owns the layer in both workspaces
+   (styles/notification-center.css), and the receipt is readable again the
+   moment it closes. */
 
 .admin-grid {
   display: grid;
@@ -202,34 +198,7 @@ body:has(.admin-workspace) .notifications-card {
   margin-left: auto;
 }
 
-/* A card's own action can trail its name and detail on the title row. The
-   shared `.card-title button` reset in styles.css strips an admin button's
-   border, background, and type, so the title slot restores the admin button
-   contract for that one action (design.md §8.1: one primary action per local
-   decision area, in the admin material language). */
-.admin-card-title .admin-task-add {
-  display: inline-flex;
-  flex: 0 0 auto;
-  margin-left: auto;
-}
-
-.admin-card-title .admin-task-add > .admin-button {
-  display: inline-flex;
-  min-height: 32px;
-  gap: 6px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  font: 650 11.5px/1 Manrope, Inter, sans-serif;
-}
-
-.admin-card-title .admin-task-add > .admin-button.primary {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--paper);
-}.admin-card-title .admin-card-help {
+.admin-card-title .admin-card-help {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -589,62 +558,18 @@ body:has(.admin-workspace) .notifications-card {
   margin-left: auto;
 }
 
-/* The task record's one compact toolbar: views lead on the left, and search
-   plus the record filters trail as one cluster while the card has room. Below
-   the compact desktop class the views take their own first row and search and
-   the filters follow, so the wrap is deliberate instead of accidental
-   (design.md §8.2, §11). */
-.admin-task-controls > .admin-controls-group:nth-child(2) {
-  margin-left: auto;
-}
-
 @media (max-width: 900px) {
-  .admin-task-controls > .admin-controls-group:first-child {
-    flex: 1 1 100%;
-  }
-
-  .admin-task-controls > .admin-controls-group:nth-child(2) {
-    flex: 1 1 220px;
-    margin-left: 0;
-  }
 
   /* The search field grows into the row it leads instead of leaving a gap
      beside the filters it shares the line with. */
-  .admin-task-controls > .admin-controls-group:nth-child(2) .admin-search {
-    flex: 1 1 auto;
-  }
-
-  .admin-task-controls > .admin-controls-group:nth-child(2) .admin-search input {
-    flex: 1;
-    min-width: 0;
-  }
 }
 
 /* The title action follows the same touch-size step as the old controls-row
    button once the compact desktop class ends (design.md §11, §12). */
-@media (max-width: 720px) {
-  .admin-task-record-card .admin-task-add > .admin-button {
-    min-height: 40px;
-  }
-}
 
 /* At the small class the name and primary action share the title's first line
    and the summary takes the next, so the header stays compact instead of
    stacking three rows (design.md §11, §12). */
-@media (max-width: 560px) {
-  .admin-task-record-card > .admin-card-title > .admin-card-meta {
-    display: contents;
-  }
-
-  .admin-task-record-card > .admin-card-title > .admin-card-meta > small {
-    order: 2;
-    flex: 1 1 100%;
-  }
-
-  .admin-task-record-card > .admin-card-title > .admin-card-meta > .admin-task-add {
-    order: 1;
-  }
-}
 
 /* A status chip beside the fields centres on them instead of hanging on their
    baseline. */
@@ -703,13 +628,6 @@ body:has(.admin-workspace) .notifications-card {
    desktop class; once it wraps, every control keeps a 40px target (design.md
    §11, §12). Scoped to that row so other sections keep their own band
    breakpoints. */
-@media (max-width: 720px) {
-  .admin-task-controls .admin-seg button,
-  .admin-task-controls .admin-search,
-  .admin-task-controls .admin-field select {
-    min-height: 40px;
-  }
-}
 
 /* --- Compact date-range filter (EOD Review) --------------------------------
    One icon-only filter-cone button sits on the controls row beside the status
@@ -960,100 +878,11 @@ body:has(.admin-workspace) .notifications-card {
   font-weight: 560;
 }
 
-/* The tasks record is the one dense table: tighten the middle gutters so the
-   title keeps its measure, keep the card's outer inset, and let the header rule
-   carry the structure instead of competing with every row. */
-.admin-task-record-card .admin-table thead th,
-.admin-task-record-card .admin-table tbody td {
-  padding-left: 12px;
-  padding-right: 12px;
-}
-
-.admin-task-record-card .admin-table thead th:first-child,
-.admin-task-record-card .admin-table tbody td:first-child {
-  padding-left: 18px;
-}
-
-.admin-task-record-card .admin-table thead th:last-child,
-.admin-task-record-card .admin-table tbody td:last-child {
-  padding-right: 18px;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head {
-  padding: 0;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head .admin-sort-button {
-  padding-left: 12px;
-  padding-right: 12px;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head:first-child .admin-sort-button {
-  padding-left: 18px;
-}
-
-.admin-task-record-card .admin-table thead th.admin-sort-head:last-child .admin-sort-button {
-  padding-right: 18px;
-}
-
-.admin-task-record-card .admin-table thead th {
-  border-top: 0;
-}
-
-.admin-task-record-card .admin-table tbody td {
-  border-bottom-color: color-mix(in srgb, var(--line) 42%, transparent);
-}
-
-.admin-task-record-card .admin-table tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-/* The task cell carries a title, description, and project/priority line; give
-   the three levels a little air without changing the row's table rhythm. */
-.admin-task-record-card .admin-record {
-  gap: 3px;
-}
-
-.admin-task-record-card .admin-record b {
-  line-height: 1.35;
-}
-
-.admin-task-record-card .admin-record small {
-  line-height: 1.4;
-}
-
 /* The sortable header takes the same vertical air as the record rows. */
-.admin-task-record-card .admin-table thead th.admin-sort-head .admin-sort-button {
-  min-height: 38px;
-  padding-top: 11px;
-  padding-bottom: 11px;
-}
 
 /* The task record is the one dense table. Below the wide class, fixed columns
    keep the title measure instead of letting the date and status cells squeeze
    it; sort labels and status pills wrap rather than overflow. */
-@media (max-width: 1200px) {
-  .admin-tasks-table {
-    table-layout: fixed;
-  }
-
-  .admin-tasks-table th:nth-child(1) { width: 34%; }
-  .admin-tasks-table th:nth-child(2) { width: 12%; }
-  .admin-tasks-table th:nth-child(3) { width: 12%; }
-  .admin-tasks-table th:nth-child(4) { width: 12%; }
-  .admin-tasks-table th:nth-child(5) { width: 12%; }
-  .admin-tasks-table th:nth-child(6) { width: 18%; }
-
-  .admin-tasks-table .admin-sort-button {
-    white-space: normal;
-  }
-
-  .admin-tasks-table .admin-pill {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.25;
-  }
-}
 
 /* The EOD queue is five columns. Below the wide class, fixed tracks keep the
    report date on one line and give the report excerpt the remaining measure. */
@@ -2108,7 +1937,7 @@ body:has(.admin-workspace) .notifications-card {
      app. The drawer portals to <body>, so it must start below that bar or its
      header and close button disappear underneath the menu. Outside the
      desktop chrome the variable is 0px. */
-  inset: var(--window-chrome-height, 0px) 0 0 0;
+  inset: var(--app-frame-top, 0px) 0 0 0;
   z-index: 60;
   display: flex;
   justify-content: flex-end;
@@ -3607,54 +3436,6 @@ dialog.admin-confirm-dialog::backdrop {
 }
 @media (max-width: 760px) {
   .admin-concern-flag { min-height: 40px; }
-}
-
-/* The rail badge is its own control: the People row still opens the roster,
- * while the count opens the concern ledger. */
-.sidebar-row-shell {
-  position: relative;
-  display: block;
-  width: 100%;
-}
-.sidebar-concern-badge {
-  position: absolute;
-  z-index: 2;
-  top: 50%;
-  right: 8px;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  transform: translateY(-50%);
-  border: 1px solid var(--white);
-  border-radius: 999px;
-  font: 750 9.5px/16px Manrope, Inter, sans-serif;
-  text-align: center;
-  cursor: pointer;
-}
-.sidebar-concern-badge.is-watch {
-  background: var(--warning);
-  color: #2b2000;
-}
-.sidebar-concern-badge.is-alert {
-  background: var(--danger);
-  color: #2b0a0a;
-}
-.sidebar-concern-badge:hover {
-  filter: brightness(1.05);
-}
-.sidebar-concern-badge:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-.sidebar-nav[data-sidebar-collapsed="true"] .sidebar-concern-badge {
-  top: 5px;
-  right: 6px;
-  min-width: 16px;
-  height: 16px;
-  padding: 0 4px;
-  transform: none;
-  font-size: 9px;
-  line-height: 14px;
 }
 
 /* --- Administration settings -------------------------------------------- */

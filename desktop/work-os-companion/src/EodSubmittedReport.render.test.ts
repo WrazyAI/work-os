@@ -82,7 +82,7 @@ describe("submitted EOD review", () => {
 
   it("keeps the submitted day and snapshot if the workspace rolls into the next day", () => {
     const html = submittedPage({ queued: false, failedRefresh: false, rolledOver: true });
-    expect(html).toContain("Nov 4, 2026");
+    expect(html).toContain("Wednesday, November 4");
     expect(html).toContain("Filed handoff notes.");
     expect(html).not.toContain("Old draft.");
   });
@@ -112,7 +112,7 @@ describe("submitted EOD review", () => {
     }));
     expect(html).toContain("EOD submitted");
     expect(html).toContain("with your manager");
-    expect(html).toContain("Nov 4, 2026");
+    expect(html).toContain("Wednesday, November 4");
     expect(html).toContain("All EODs");
     expect(html).toContain("Return to today");
     expect(html).toContain('aria-label="End-of-day report"');
@@ -206,5 +206,41 @@ describe("submitted EOD review", () => {
     expect(html).toContain("The submitted report’s text is not available in this view.");
     expect(html).not.toContain('aria-label="End-of-day report"');
     expect(html).not.toContain("Nothing to preview");
+  });
+
+  it("marks a note left before a resubmission as earlier feedback", () => {
+    const page = (report: Record<string, unknown>) => renderToStaticMarkup(createElement(EodSubmittedReport, { ...props, markdown: "Notes.", report }));
+    const waiting = page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: null });
+    expect(waiting).toContain("Earlier feedback");
+    expect(waiting).toContain("From before you resubmitted");
+    expect(waiting).toContain('aria-label="Earlier feedback"');
+    expect(page({ status: "pending_review", manager_notes: "Add the staging plan.", reviewed_at: "2026-11-05T09:00:00Z" })).toContain("Manager feedback");
+  });
+
+  it("states the report date once", () => {
+    const html = renderToStaticMarkup(createElement(EodSubmittedReport, { ...props, markdown: "Notes." }));
+    expect(html.match(/<time/g)).toHaveLength(1);
+  });
+});
+
+describe("loading another day's EOD", () => {
+  const base = { eodDate: "2026-12-22", submission: null, eodLanding: false, reviewSubmittedStatus: null, reviewDay: null, visibleDay: null, eodGate: null, eodPreparing: null, eodDraft: null, eodRedrafting: false, reportDayLoading: false, reportDayError: false, detailsReady: false, outstandingDays: [], screenshotGallery: null };
+  const page = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(EodReviewView, { ...base, ...props } as unknown as Parameters<typeof EodReviewView>[0]));
+
+  it("says what is being read, then that it is trying again", () => {
+    expect(page({ reportDayLoading: true })).toContain("Reading your tasks, recorded work, and report.");
+    expect(page({ reportDayLoading: true, reportDayRetrying: true })).toContain("Trying once more.");
+  });
+
+  it("explains a day that got no answer without blaming the saved report", () => {
+    const html = page({ reportDayError: true, reportDayFailureStatus: null });
+    expect(html).toContain("That day could not be loaded");
+    expect(html).toContain("saved report is not affected");
+  });
+
+  it("shows counted frames while the analysis runs", () => {
+    const html = page({ eodPreparing: { date: "2026-12-22", analyzed: 12, total: 40, pending: 28, failed: 0 } });
+    expect(html).toContain("12 of 40 frames analyzed. Reading the next 6.");
+    expect(html).toContain('role="progressbar"');
   });
 });

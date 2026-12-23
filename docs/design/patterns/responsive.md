@@ -26,8 +26,9 @@ Rules:
 - Collapse rail labels before compressing task titles.
 - At 900px, stack dashboard columns and search/filter controls deliberately.
 - At 720px, hide redundant task metadata before title/completion.
-- At 560px, use a bottom-sheet drawer, full-width local actions, and compact
-  tab controls.
+- At 560px (800px for the companion's task drawer), use a bottom-sheet drawer
+  that keeps its [detached gap](paper-sheets.md#detached-side-panels),
+  full-width local actions, and compact tab controls.
 - Reserve content clearance for the floating launcher/sheet and composer; never
   rely on translucency to make covered work usable.
 - Test at 200% zoom or equivalent narrow content width.

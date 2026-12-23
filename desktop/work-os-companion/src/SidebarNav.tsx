@@ -1,11 +1,9 @@
-import { useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
   ArrowLeftRight,
   BriefcaseBusiness,
-  Check,
   ChevronDown,
-  ChevronRight,
   Gauge,
   Images,
   LayoutDashboard,
@@ -22,7 +20,12 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import wordmark from "./assets/work-os-mark.png";
+import { ProfileAvatar } from "./ProfileSettings";
+import { FEATURES } from "./features";
+import { useRailTooltip } from "./RailTooltip";
+import { glideRail } from "./sidebarMotion";
 import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
+import { moveMenuFocus } from "./taskSurfaces";
 import { concernTone, type ConcernTone } from "@wrazy/work-os-shared/admin-concerns";
 import type { AdminSection } from "./admin/types";
 
@@ -33,6 +36,14 @@ export type SidebarView = "day" | "tasks" | "review" | "insights" | "evidence" |
 export type SidebarCount = {
   count: number;
   label: string;
+};
+
+/** Who is signed in, for the rail's footer. `status` is the live workday or
+ * workspace state; leave it out when the record does not state one. */
+export type SidebarIdentity = {
+  name: string;
+  avatarUrl?: string | null | undefined;
+  status?: { label: string; tone: "on" | "off" | "admin" } | null | undefined;
 };
 
 export type SidebarNavProps = {
@@ -61,6 +72,10 @@ export type SidebarNavProps = {
   counts?: Partial<Record<SidebarView, SidebarCount>> | undefined;
   /** Administration only: workspace-wide pending work beside a destination. */
   adminCounts?: Partial<Record<AdminSection, SidebarCount>> | undefined;
+  identity?: SidebarIdentity | null | undefined;
+  /** The workspace's one notifications entry, a rail-placed `NotificationsBell`.
+   * The app owns its data and open state; the rail only gives it a place. */
+  notifications?: ReactNode;
 };
 
 type Destination = {
@@ -98,48 +113,25 @@ const ADMIN_DESTINATIONS: AdminDestination[] = [
   { id: "settings", label: "Settings", icon: Settings },
 ];
 
-const PRIMARY_DESTINATION_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
-const CONTEXT_DESTINATION_IDS = new Set<SidebarView>(["insights"]);
-const ADMIN_PRIMARY_IDS = new Set<AdminSection>(["overview", "people", "tasks"]);
-const ADMIN_CONTEXT_IDS = new Set<AdminSection>(["review", "payroll", "insights", "evidence"]);
+/** The one gate on the employee's Evidence page (docs/design-exceptions.md).
+ * While it is off, the rail, the Go menu, and Insights all leave the page out. */
+const EMPLOYEE_DESTINATIONS: Destination[] = FEATURES.evidence
+  ? DESTINATIONS.flatMap((item) => (item.id === "settings" ? [{ id: "evidence" as const, label: "Evidence", icon: Images }, item] : [item]))
+  : DESTINATIONS;
 
-const menuWidth = 228;
+/** Above the rail's rule: the work itself. Below it: the records about it. */
+const CORE_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
+const ADMIN_CORE_IDS = new Set<AdminSection>(["overview", "people", "tasks", "review", "payroll"]);
+/** The narrow bottom bar fits three destinations beside Inbox and More. */
+const BAR_IDS = new Set<SidebarView>(["day", "tasks", "review"]);
+const ADMIN_BAR_IDS = new Set<AdminSection>(["overview", "people", "tasks"]);
 
-function SidebarGlideGroup({ children, className = "" }: { children: ReactNode; className?: string }) {
-  const groupRef = useRef<HTMLDivElement | null>(null);
-  const [highlight, setHighlight] = useState({ visible: false, top: 0, height: 0 });
+const menuWidth = 252;
+const COMPACT_NAV_QUERY = "(max-width: 560px)";
+const capCount = (count: number) => count > 99 ? "99+" : String(count);
 
-  const moveHighlight = (target: EventTarget | null) => {
-    if (!(target instanceof Element)) return;
-    const row = target.closest<HTMLElement>("[data-sidebar-row]");
-    const group = groupRef.current;
-    if (!row || !group) return;
-    const groupRect = group.getBoundingClientRect();
-    const rowRect = row.getBoundingClientRect();
-    setHighlight({ visible: true, top: rowRect.top - groupRect.top, height: rowRect.height });
-  };
-
-  return (
-    <div
-      ref={groupRef}
-      className={`sidebar-glide-group ${className}`}
-      onPointerMove={(event) => moveHighlight(event.target)}
-      onFocusCapture={(event) => moveHighlight(event.target)}
-      onPointerLeave={() => setHighlight((current) => ({ ...current, visible: false }))}
-      onBlurCapture={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-          setHighlight((current) => ({ ...current, visible: false }));
-        }
-      }}
-    >
-      <span
-        aria-hidden="true"
-        className={`sidebar-glide-highlight${highlight.visible ? " is-visible" : ""}`}
-        style={{ transform: `translateY(${highlight.top}px)`, height: highlight.height }}
-      />
-      {children}
-    </div>
-  );
+function IdentityAvatar({ identity }: { identity: SidebarIdentity }) {
+  return <span className="sidebar-identity-avatar" data-tone={identity.status?.tone}><ProfileAvatar name={identity.name} avatarUrl={identity.avatarUrl} /></span>;
 }
 
 function SidebarRow({
@@ -152,6 +144,7 @@ function SidebarRow({
   className = "",
   badge,
   count,
+  collapsed = false,
 }: {
   icon: LucideIcon;
   label: string;
@@ -167,48 +160,59 @@ function SidebarRow({
     onOpen?: (() => void) | undefined;
   } | undefined;
   count?: SidebarCount | undefined;
+  /** The compact rail shows its own label, so the native one would double it. */
+  collapsed?: boolean;
 }) {
   const hasCount = !!count && count.count > 0;
   const accessibleLabel = hasCount ? `${label}, ${count.label}` : label;
   return (
-    <div className={`sidebar-row-shell ${className}`} data-sidebar-row>
+    <div className={`sidebar-row-shell ${className}`}>
       <button
         type="button"
         data-sidebar-nav-option
-        data-label={label}
-        title={hint ? `${accessibleLabel} (${hint})` : accessibleLabel}
+        data-rail-hint={hasCount ? `${label} · ${count.label}` : label}
+        data-count={hasCount ? capCount(count.count) : undefined}
+        title={collapsed ? undefined : hint ? `${accessibleLabel} (${hint})` : accessibleLabel}
         aria-label={accessibleLabel}
         aria-current={active ? "page" : undefined}
         className={`sidebar-row ${active ? "active" : ""}`}
         onClick={onClick}
       >
-        <span className="sidebar-row-icon"><Icon size={18} strokeWidth={1.85} /></span>
+        <span className="sidebar-row-icon"><Icon size={18} strokeWidth={1.8} /></span>
         <span className="sidebar-row-copy">
           <span className="sidebar-row-copy-full">{label}</span>
           <span className="sidebar-row-copy-short" aria-hidden="true">{shortLabel ?? label}</span>
         </span>
-        {hasCount ? <span className="sidebar-row-count" aria-hidden="true">{count.count > 99 ? "99+" : count.count}</span> : null}
+        {hasCount ? <span className="sidebar-row-count" aria-hidden="true">{capCount(count.count)}</span> : null}
       </button>
       {badge && badge.count > 0 ? (
         <button
           type="button"
+          data-sidebar-nav-option
+          data-rail-hint={badge.label}
           className={`sidebar-concern-badge is-${badge.tone}`}
           aria-label={badge.label}
-          title={badge.label}
+          title={collapsed ? undefined : badge.label}
           onClick={(event) => {
             event.stopPropagation();
             badge.onOpen?.();
           }}
         >
-          {badge.count > 99 ? "99+" : badge.count}
+          {capCount(badge.count)}
         </button>
       ) : null}
     </div>
   );
 }
 
+type MenuDestination = { id: string; label: string; icon: LucideIcon; active: boolean; count?: SidebarCount | undefined; onSelect: () => void };
+
 function WorkspaceMenu({
   anchor,
+  sheet,
+  identity,
+  destinations,
+  settingsCount,
   onClose,
   onSettings,
   onSignOut,
@@ -217,6 +221,12 @@ function WorkspaceMenu({
   onWhatsNew,
 }: {
   anchor: HTMLElement;
+  /** Small class: the menu is the sheet above the bottom bar. */
+  sheet: boolean;
+  identity: SidebarIdentity | null | undefined;
+  /** The bottom bar's overflow: every destination it has no slot for. */
+  destinations: MenuDestination[];
+  settingsCount?: SidebarCount | undefined;
   onClose: () => void;
   onSettings: () => void;
   onSignOut?: () => void;
@@ -230,12 +240,11 @@ function WorkspaceMenu({
     return { top: rect.bottom + 8, left: rect.left };
   });
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const updatePosition = () => {
       const rect = anchor.getBoundingClientRect();
-      const height = menuRef.current?.getBoundingClientRect().height ?? 0;
-      // An anchor on the bottom bar opens its menu upward; the top-right
-      // workspace control keeps the familiar downward placement.
+      const height = menuRef.current?.offsetHeight ?? 0;
+      // An anchor in the lower half of the rail opens its menu upward.
       const top = rect.top > window.innerHeight / 2
         ? Math.max(12, rect.top - height - 8)
         : rect.bottom + 8;
@@ -245,7 +254,7 @@ function WorkspaceMenu({
     updatePosition();
     window.addEventListener("resize", updatePosition);
     window.addEventListener("scroll", updatePosition, true);
-    menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus();
+    menuRef.current?.querySelector<HTMLElement>("[role=menuitem]")?.focus({ preventScroll: true });
     return () => {
       window.removeEventListener("resize", updatePosition);
       window.removeEventListener("scroll", updatePosition, true);
@@ -262,6 +271,13 @@ function WorkspaceMenu({
         event.preventDefault();
         anchor.focus();
         onClose();
+      } else if (event.key === "Tab") {
+        // A menu is one tab stop: leaving it returns to the control it came
+        // from and lets the browser move on from there.
+        anchor.focus();
+        onClose();
+      } else {
+        moveMenuFocus(event);
       }
     };
     document.addEventListener("pointerdown", close);
@@ -278,36 +294,54 @@ function WorkspaceMenu({
       data-sidebar-workspace-menu
       role="menu"
       aria-label="Work OS workspace menu"
-      className="sidebar-workspace-menu"
-      style={{ top: position.top, left: position.left }}
+      className={`sidebar-workspace-menu${sheet ? " is-sheet" : ""}`}
+      style={sheet ? undefined : { top: position.top, left: position.left }}
     >
-      <div className="sidebar-menu-heading">
-        <span className="sidebar-menu-mark"><img src={wordmark} alt="" /></span>
-        <span><strong>Work OS</strong><small>Current workspace</small></span>
-        <Check size={16} aria-hidden="true" />
+      <div className="sidebar-menu-heading" role="presentation">
+        {identity ? <>
+          <IdentityAvatar identity={identity} />
+          <span><strong>{identity.name}</strong><small>{identity.status ? `${identity.status.label} · Work OS` : "Work OS"}</small></span>
+        </> : <>
+          <span className="sidebar-menu-mark"><img src={wordmark} alt="" /></span>
+          <span><strong>Work OS</strong><small>Current workspace</small></span>
+        </>}
       </div>
-      <div className="sidebar-menu-rule" />
+      <div className="sidebar-menu-rule" role="presentation" />
+      {destinations.map(({ id, label, icon: Icon, active, count, onSelect }) => (
+        <button
+          key={id}
+          type="button"
+          role="menuitem"
+          aria-current={active ? "page" : undefined}
+          aria-label={count && count.count > 0 ? `${label}, ${count.label}` : undefined}
+          onClick={() => { onClose(); onSelect(); }}
+        >
+          <Icon size={17} aria-hidden="true" />
+          <span>{label}</span>
+          {count && count.count > 0 ? <b aria-hidden="true">{capCount(count.count)}</b> : null}
+        </button>
+      ))}
+      {destinations.length ? <div className="sidebar-menu-rule" role="presentation" /> : null}
       {onSwitchWorkspace ? (
         <button type="button" role="menuitem" onClick={() => { onClose(); onSwitchWorkspace(); }}>
-          <ArrowLeftRight size={16} aria-hidden="true" />
+          <ArrowLeftRight size={17} aria-hidden="true" />
           <span>{switchLabel ?? "Switch workspace"}</span>
-          <ChevronRight size={15} aria-hidden="true" />
         </button>
       ) : null}
-      <button type="button" role="menuitem" onClick={() => { onClose(); onSettings(); }}>
-        <Settings size={16} aria-hidden="true" />
+      <button type="button" role="menuitem" aria-label={settingsCount && settingsCount.count > 0 ? `Workspace settings, ${settingsCount.label}` : undefined} onClick={() => { onClose(); onSettings(); }}>
+        <Settings size={17} aria-hidden="true" />
         <span>Workspace settings</span>
-        <ChevronRight size={15} aria-hidden="true" />
+        {settingsCount && settingsCount.count > 0 ? <b aria-hidden="true">{capCount(settingsCount.count)}</b> : null}
       </button>
       {onWhatsNew ? (
         <button type="button" role="menuitem" onClick={() => { anchor.focus(); onClose(); onWhatsNew(); }}>
-          <Sparkles size={16} aria-hidden="true" />
+          <Sparkles size={17} aria-hidden="true" />
           <span>What's new</span>
         </button>
       ) : null}
       {onSignOut && (
         <button type="button" role="menuitem" onClick={() => { onClose(); onSignOut(); }}>
-          <LogOut size={16} aria-hidden="true" />
+          <LogOut size={17} aria-hidden="true" />
           <span>Sign out</span>
         </button>
       )}
@@ -332,18 +366,27 @@ export default function SidebarNav({
   onOpenConcerns,
   counts,
   adminCounts,
+  identity,
+  notifications,
 }: SidebarNavProps) {
   const [collapsed, setCollapsed] = useState(initiallyCollapsed);
-  const [workspaceOpen, setWorkspaceOpen] = useState(false);
-  const [collapsedSurfaceHover, setCollapsedSurfaceHover] = useState(false);
+  // The brand, the identity row, and the bottom bar's More all open the one
+  // workspace menu; the control that opened it is where focus returns.
+  const [menuAnchor, setMenuAnchor] = useState<{ id: "brand" | "identity" | "more"; element: HTMLElement } | null>(null);
+  // The pointer is on the rail but on none of its controls: a click there
+  // opens or closes the rail, and the brand mark previews which.
+  const [surfaceHover, setSurfaceHover] = useState(false);
+  const menuOpenAtPress = useRef(false);
+  const railRef = useRef<HTMLElement | null>(null);
+  const glide = useRef<Animation[]>([]);
+  const settledCollapsed = useRef(collapsed);
   // Below the small class the rail is a labelled bottom bar, so the workspace
   // control opens its menu instead of expanding a rail that no longer exists.
-  const [compactNav, setCompactNav] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 560px)").matches);
-  const workspaceButtonRef = useRef<HTMLButtonElement | null>(null);
+  const [compactNav, setCompactNav] = useState(() => typeof window !== "undefined" && window.matchMedia(COMPACT_NAV_QUERY).matches);
   useEffect(() => {
-    const query = window.matchMedia("(max-width: 560px)");
-    const update = () => setCompactNav(query.matches);
-    update();
+    const query = window.matchMedia(COMPACT_NAV_QUERY);
+    const update = () => { setCompactNav(query.matches); setMenuAnchor(null); };
+    setCompactNav(query.matches);
     query.addEventListener("change", update);
     return () => query.removeEventListener("change", update);
   }, []);
@@ -354,10 +397,27 @@ export default function SidebarNav({
     else onNavigate(id as SidebarView);
   };
 
+  useLayoutEffect(() => {
+    if (settledCollapsed.current === collapsed) return;
+    settledCollapsed.current = collapsed;
+    if (railRef.current && !compactNav) glide.current = glideRail(railRef.current, collapsed, glide.current);
+  }, [collapsed, compactNav]);
+
+  // A running glide would outrank the bottom bar's own width, and must not
+  // outlive the rail it belongs to.
+  useLayoutEffect(() => {
+    const stop = () => {
+      for (const animation of glide.current) animation.cancel();
+      glide.current = [];
+    };
+    if (compactNav) stop();
+    return stop;
+  }, [compactNav]);
+
   const setCollapsedState = (next: boolean) => {
     setCollapsed(next);
-    setCollapsedSurfaceHover(false);
-    setWorkspaceOpen(false);
+    setSurfaceHover(false);
+    setMenuAnchor(null);
   };
 
   /* The custom app bar's View item and Ctrl+B reach the rail without lifting
@@ -365,78 +425,106 @@ export default function SidebarNav({
   useEffect(() => {
     const toggle = () => {
       setCollapsed((current) => !current);
-      setCollapsedSurfaceHover(false);
-      setWorkspaceOpen(false);
+      setSurfaceHover(false);
+      setMenuAnchor(null);
     };
     window.addEventListener(SIDEBAR_TOGGLE_EVENT, toggle);
     return () => window.removeEventListener(SIDEBAR_TOGGLE_EVENT, toggle);
   }, []);
 
-  const primary = admin
-    ? ADMIN_DESTINATIONS.filter(({ id }) => ADMIN_PRIMARY_IDS.has(id))
-    : DESTINATIONS.filter(({ id }) => PRIMARY_DESTINATION_IDS.has(id));
-  const context = admin
-    ? ADMIN_DESTINATIONS.filter(({ id }) => ADMIN_CONTEXT_IDS.has(id))
-    : DESTINATIONS.filter(({ id }) => CONTEXT_DESTINATION_IDS.has(id));
-  const settings = admin
-    ? ADMIN_DESTINATIONS.filter(({ id }) => id === "settings")
-    : DESTINATIONS.filter(({ id }) => id === "settings");
+  const closeMenu = useCallback(() => setMenuAnchor(null), []);
+  const toggleMenu = (id: "brand" | "identity" | "more", element: HTMLElement) => setMenuAnchor((current) => current?.id === id ? null : { id, element });
+  const compactRail = collapsed && !compactNav;
+  const { handlers: tooltipHandlers, tooltip } = useRailTooltip(compactRail && !menuAnchor);
 
-  const updateCollapsedSurfaceHover = (target: EventTarget | null) => {
-    if (!collapsed || !(target instanceof Element)) {
-      setCollapsedSurfaceHover(false);
-      return;
-    }
-    setCollapsedSurfaceHover(
-      !target.closest("[data-sidebar-nav-option]") && !target.closest("[data-sidebar-workspace-trigger]"),
-    );
-  };
+  const all: Array<Destination | AdminDestination> = admin ? ADMIN_DESTINATIONS : EMPLOYEE_DESTINATIONS;
+  const coreIds: ReadonlySet<string> = admin ? ADMIN_CORE_IDS : CORE_IDS;
+  const barIds: ReadonlySet<string> = admin ? ADMIN_BAR_IDS : BAR_IDS;
+  const core = all.filter(({ id }) => coreIds.has(id));
+  const settings = all.filter(({ id }) => id === "settings");
+  const context = all.filter(({ id }) => !coreIds.has(id) && id !== "settings");
+  const overflow = all.filter(({ id }) => !barIds.has(id) && id !== "settings");
+  const countFor = (id: string) => admin ? adminCounts?.[id as AdminSection] : counts?.[id as SidebarView];
+  const overflowActive = !barIds.has(activeId);
+  const overflowPending = [...overflow, ...settings].some(({ id }) => (countFor(id)?.count ?? 0) > 0);
+  const renderRow = ({ id, label, shortLabel, icon: Icon }: Destination | AdminDestination) => (
+    <SidebarRow
+      key={id}
+      icon={Icon}
+      label={label}
+      shortLabel={shortLabel ?? (id === "tasks" ? "Tasks" : undefined)}
+      collapsed={compactRail}
+      active={activeId === id}
+      className={barIds.has(id) ? "" : "is-overflow"}
+      hint={id === "settings" && !admin ? "Ctrl + ," : undefined}
+      count={countFor(id)}
+      onClick={() => navigate(id)}
+      badge={admin && id === "people" && concernCount > 0 ? {
+        count: concernCount,
+        tone: concernTone(concernCount),
+        label: `Open ${concernCount} unresolved employee concern${concernCount === 1 ? "" : "s"}`,
+        onOpen: onOpenConcerns,
+      } : undefined}
+    />
+  );
 
-  const handleSidebarPointerMove = (event: ReactPointerEvent<HTMLElement>) => {
-    updateCollapsedSurfaceHover(event.target);
-  };
+  // Menus and panels are portaled but still bubble here, so the rail only
+  // answers for what it actually contains.
+  const isSurface = (event: ReactMouseEvent<HTMLElement>) =>
+    !compactNav
+    && event.target instanceof Element
+    && event.currentTarget.contains(event.target)
+    && !event.target.closest("button, a");
+
+  const handleSidebarPointerMove = (event: ReactPointerEvent<HTMLElement>) => setSurfaceHover(isSurface(event));
 
   const handleSidebarClick = (event: ReactMouseEvent<HTMLElement>) => {
-    if (compactNav || !collapsed || !(event.target instanceof Element)) return;
-    if (event.target.closest("[data-sidebar-nav-option]") || event.target.closest("[data-sidebar-workspace-trigger]")) return;
-    setCollapsedState(false);
+    // The press that dismisses an open menu does only that.
+    if (!isSurface(event) || menuOpenAtPress.current) return;
+    setCollapsedState(!collapsed);
   };
+
+  const SurfaceIcon = collapsed ? PanelLeftOpen : PanelLeftClose;
 
   return (
     <aside
+      ref={railRef}
       className="sidebar-nav"
+      data-sidebar-mode={mode}
       data-sidebar-collapsed={collapsed ? "true" : "false"}
-      data-sidebar-surface-hover={collapsed && collapsedSurfaceHover ? "true" : "false"}
+      data-sidebar-surface-hover={surfaceHover ? "true" : "false"}
       aria-label="Workspace navigation"
+      {...tooltipHandlers}
       onPointerMove={handleSidebarPointerMove}
-      onPointerLeave={() => setCollapsedSurfaceHover(false)}
+      onPointerDown={() => { menuOpenAtPress.current = menuAnchor !== null; }}
+      onPointerLeave={() => { setSurfaceHover(false); tooltipHandlers.onPointerLeave(); }}
       onClick={handleSidebarClick}
     >
       <div className="sidebar-shell">
         <div className="sidebar-header">
           <button
-            ref={compactNav ? undefined : workspaceButtonRef}
             type="button"
             data-sidebar-workspace-trigger
+            data-rail-hint="Expand sidebar"
             className="sidebar-workspace-trigger"
             aria-label={collapsed && !compactNav ? "Expand sidebar" : "Work OS workspace menu"}
-            title={collapsed && !compactNav ? "Expand sidebar" : "Work OS workspace menu"}
-            aria-haspopup={collapsed && !compactNav ? undefined : "menu"}
-            aria-expanded={collapsed && !compactNav ? undefined : workspaceOpen}
-            onClick={() => {
+            title={compactRail ? undefined : "Work OS workspace menu"}
+            aria-haspopup={compactRail ? undefined : "menu"}
+            aria-expanded={compactRail ? false : menuAnchor?.id === "brand"}
+            onClick={(event) => {
               if (collapsed && !compactNav) {
                 setCollapsedState(false);
                 return;
               }
-              setWorkspaceOpen((current) => !current);
+              toggleMenu("brand", event.currentTarget);
             }}
           >
             <span className="sidebar-workspace-mark">
               <img src={wordmark} alt="" />
-              <PanelLeftOpen className="sidebar-workspace-expand-icon" size={18} aria-hidden="true" />
+              <SurfaceIcon className="sidebar-workspace-expand-icon" size={18} aria-hidden="true" />
             </span>
-            <span className="sidebar-workspace-copy"><strong>Work OS</strong><small>Workspace</small></span>
-            <ChevronDown className="sidebar-workspace-chevron" size={16} aria-hidden="true" />
+            <span className="sidebar-workspace-copy"><strong>Work OS</strong></span>
+            <ChevronDown className="sidebar-workspace-chevron" size={14} aria-hidden="true" />
           </button>
           {!collapsed && (
             <button
@@ -452,97 +540,91 @@ export default function SidebarNav({
           )}
         </div>
 
-        <div className="sidebar-new-chat-wrap">
-          <button type="button" data-sidebar-row data-sidebar-nav-option data-label="New chat" title="New chat" aria-label="New chat" className="sidebar-row sidebar-new-chat" onClick={onNewChat}>
-            <span className="sidebar-row-icon"><SquarePen size={18} strokeWidth={1.85} /></span>
+        <div className="sidebar-scroll" data-rail-scroll>
+          <button type="button" data-sidebar-nav-option data-rail-hint="New chat" title={compactRail ? undefined : "New chat"} aria-label="New chat" className="sidebar-row sidebar-new-chat" onClick={onNewChat}>
+            <span className="sidebar-row-icon"><SquarePen size={18} strokeWidth={1.8} /></span>
             <span className="sidebar-row-copy">New chat</span>
           </button>
+
+          <nav className="sidebar-navigation" aria-label={admin ? "Work OS administration" : "Work OS"}>
+            <div className="nav-group nav-core">{core.map(renderRow)}</div>
+            <div className="nav-group nav-context">{context.map(renderRow)}</div>
+          </nav>
+
+          <div className="sidebar-footer">
+            {notifications}
+            <div className="nav-group nav-settings">
+              {settings.map(renderRow)}
+              {onSwitchWorkspace ? (
+                <button
+                  type="button"
+                  data-sidebar-nav-option
+                  data-rail-hint={admin ? "Employee view" : "Admin view"}
+                  aria-label={admin ? "Switch to employee view" : "Switch to admin view"}
+                  title={compactRail ? undefined : admin ? "Switch to employee view" : "Switch to admin view"}
+                  className="sidebar-row sidebar-switch"
+                  onClick={onSwitchWorkspace}
+                >
+                  <span className="sidebar-row-icon"><ArrowLeftRight size={18} strokeWidth={1.8} /></span>
+                  <span className="sidebar-row-copy">{admin ? "Employee view" : "Admin view"}</span>
+                </button>
+              ) : null}
+            </div>
+          </div>
         </div>
 
-        {!admin && (
-          <>
-            <nav className="sidebar-navigation" aria-label="Work OS">
-              <SidebarGlideGroup className="nav-group nav-core">
-                {primary.map(({ id, label, shortLabel, icon: Icon }) => (
-                  <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} count={counts?.[id as SidebarView]} onClick={() => navigate(id)} />
-                ))}
-              </SidebarGlideGroup>
-              <SidebarGlideGroup className="nav-group nav-context">
-                {context.map(({ id, label, shortLabel, icon: Icon }) => (
-                  <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} count={counts?.[id as SidebarView]} onClick={() => navigate(id)} />
-                ))}
-              </SidebarGlideGroup>
-            </nav>
-          </>
-        )}
-        {admin ? (
-          <nav className="sidebar-navigation" aria-label="Work OS administration">
-            <SidebarGlideGroup className="nav-group nav-core">
-              {primary.map(({ id, label, shortLabel, icon: Icon }) => (
-                <SidebarRow
-                  key={id}
-                  icon={Icon}
-                  label={label}
-                  shortLabel={shortLabel}
-                  active={activeId === id}
-                  onClick={() => navigate(id)}
-                  count={adminCounts?.[id as AdminSection]}
-                  badge={id === "people" && concernCount > 0 ? {
-                    count: concernCount,
-                    tone: concernTone(concernCount),
-                    label: `Open ${concernCount} unresolved employee concern${concernCount === 1 ? "" : "s"}`,
-                    onOpen: onOpenConcerns,
-                  } : undefined}
-                />
-              ))}
-            </SidebarGlideGroup>
-            <SidebarGlideGroup className="nav-group nav-context">
-              {context.map(({ id, label, shortLabel, icon: Icon }) => (
-                <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} count={adminCounts?.[id as AdminSection]} onClick={() => navigate(id)} />
-              ))}
-            </SidebarGlideGroup>
-          </nav>
+        {identity ? (
+          <button
+            type="button"
+            data-sidebar-nav-option
+            data-sidebar-workspace-trigger
+            data-rail-hint={identity.status ? `${identity.name} · ${identity.status.label}` : identity.name}
+            className="sidebar-identity"
+            aria-label={`${identity.name}${identity.status ? `, ${identity.status.label}` : ""}. Workspace menu`}
+            title={compactRail ? undefined : identity.name}
+            aria-haspopup="menu"
+            aria-expanded={menuAnchor?.id === "identity"}
+            onClick={(event) => toggleMenu("identity", event.currentTarget)}
+          >
+            <IdentityAvatar identity={identity} />
+            <span className="sidebar-identity-copy">
+              <strong>{identity.name}</strong>
+              {identity.status ? <small data-tone={identity.status.tone}>{identity.status.label}</small> : null}
+            </span>
+            <ChevronDown className="sidebar-identity-chevron" size={14} aria-hidden="true" />
+          </button>
         ) : null}
 
-        <div className="sidebar-footer">
-          <SidebarGlideGroup className="nav-group nav-settings">
-            {settings.map(({ id, label, shortLabel, icon: Icon }) => (
-              <SidebarRow key={id} icon={Icon} label={label} shortLabel={shortLabel} active={activeId === id} hint={id === "settings" && !admin ? "Ctrl + ," : undefined} count={admin ? adminCounts?.[id as AdminSection] : counts?.[id as SidebarView]} onClick={() => navigate(id)} />
-            ))}
-          </SidebarGlideGroup>
-        </div>
-
-        {/* Small class only: the bar keeps the destinations, and the account
-            menu (switch workspace, what's new, sign out) lives one press away
-            instead of consuming another destination slot. */}
+        {/* Small class only: the bar keeps the first destinations and the
+            notifications entry; everything else lives one press away. */}
         <button
-          ref={compactNav ? workspaceButtonRef : undefined}
           type="button"
           data-sidebar-nav-option
           data-sidebar-workspace-trigger
-          className="sidebar-row sidebar-mobile-more"
-          aria-label="Work OS workspace menu"
+          className={`sidebar-row sidebar-mobile-more${overflowActive ? " active" : ""}`}
+          aria-label={overflowPending ? "More, workspace menu, with pending work" : "More, workspace menu"}
           aria-haspopup="menu"
-          aria-expanded={workspaceOpen}
-          title="Work OS workspace menu"
-          onClick={() => setWorkspaceOpen((current) => !current)}
+          aria-expanded={menuAnchor?.id === "more"}
+          onClick={(event) => toggleMenu("more", event.currentTarget)}
         >
-          <span className="sidebar-row-icon"><Menu size={18} strokeWidth={1.85} /></span>
-          <span className="sidebar-row-copy"><span className="sidebar-row-copy-full">More</span><span className="sidebar-row-copy-short" aria-hidden="true">More</span></span>
+          <span className="sidebar-row-icon"><Menu size={18} strokeWidth={1.8} /></span>
+          <span className="sidebar-row-copy">More</span>
+          {overflowPending ? <span className="sidebar-more-dot" aria-hidden="true" /> : null}
         </button>
-
-        {!admin ? (
-          <button type="button" data-sidebar-nav-option className="sidebar-row sidebar-mobile-chat" aria-label="New chat" title="New chat" onClick={onNewChat}>
-            <span className="sidebar-row-icon"><SquarePen size={18} strokeWidth={1.85} /></span>
-            <span className="sidebar-row-copy"><span className="sidebar-row-copy-full">New chat</span><span className="sidebar-row-copy-short" aria-hidden="true">Chat</span></span>
-          </button>
-        ) : null}
       </div>
+      {tooltip}
 
-      {workspaceOpen && workspaceButtonRef.current && (
+      {menuAnchor && (
         <WorkspaceMenu
-          anchor={workspaceButtonRef.current}
-          onClose={() => setWorkspaceOpen(false)}
+          anchor={menuAnchor.element}
+          sheet={compactNav}
+          identity={identity}
+          destinations={compactNav ? [
+            { id: "new-chat", label: "New chat", icon: SquarePen, active: false, onSelect: onNewChat },
+            ...overflow.map(({ id, label, icon }) => ({ id, label, icon, active: activeId === id, count: countFor(id), onSelect: () => navigate(id) })),
+          ] : []}
+          settingsCount={compactNav ? countFor("settings") : undefined}
+          onClose={closeMenu}
           onSettings={() => navigate("settings")}
           onSignOut={onSignOut}
           onSwitchWorkspace={onSwitchWorkspace}

@@ -31,15 +31,7 @@ summary {
   flex: 1;
   display: flex;
   flex-direction: column;
-}.nav-group { display: grid; gap: 5px; }.nav-context {
-  margin-top: 18px;
-  padding-top: 18px;
-  border-top: 1px solid #2e302a;
-}.nav-settings {
-  margin-top: auto;
-  padding-top: 18px;
-  border-top: 1px solid #2e302a;
-}.rail nav button svg { transition: transform 0.2s var(--ease-product), color 0.2s var(--ease-product); }.rail nav button:hover svg { transform: scale(1.08); }.rail nav button.active svg { color: var(--signal); }.stage > main,
+}.nav-group { display: grid; gap: 5px; }.rail nav button svg { transition: transform 0.2s var(--ease-product), color 0.2s var(--ease-product); }.rail nav button:hover svg { transform: scale(1.08); }.rail nav button.active svg { color: var(--signal); }.stage > main,
 .stage > .page {
   animation: pageEnter 180ms var(--ease-product);
 }.masthead {
@@ -1709,67 +1701,6 @@ summary {
   overflow: auto;
   display: grid;
   gap: 19px;
-}.whats-new-list {
-  margin: 0;
-  padding-left: 20px;
-  display: grid;
-  gap: 8px;
-  font-size: 13px;
-  line-height: 1.5;
-}.whats-new-empty {
-  margin: 0;
-  font-size: 13px;
-  color: #626a61;
-}.whats-new-history {
-  display: grid;
-  gap: 18px;
-  align-content: start;
-}.whats-new-release {
-  display: grid;
-  gap: 8px;
-}.whats-new-release + .whats-new-release {
-  border-top: 1px solid var(--line);
-  padding-top: 18px;
-}.whats-new-release > header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}.whats-new-release h3 {
-  margin: 0;
-  font: 600 11px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: #666a61;
-}.whats-new-date {
-  font-size: 11px;
-  color: #8a8e85;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.01em;
-}.whats-new-installed {
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #e8f4da;
-  color: #477527;
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}.whats-new-show-all {
-  justify-self: start;
-  min-height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 9px;
-  background: transparent;
-  padding: 0 12px;
-  font-size: 11px;
-}.whats-new-show-all:hover {
-  border-color: #b8b9af;
-  background: #fffef8;
-}.whats-new-older {
-  margin-right: auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
 }.task-modal-body > label {
   display: grid;
   gap: 7px;
@@ -1811,46 +1742,6 @@ summary {
   line-height: 1.5;
   color: var(--muted);
   margin: 10px 0 0;
-}.assignee-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-top: 12px;
-}.assignee-grid > label {
-  min-width: 0;
-  min-height: 54px;
-  border: 1px solid var(--line);
-  border-radius: 11px;
-  background: var(--inset);
-  padding: 9px 10px;
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 9px;
-  cursor: pointer;
-}.assignee-grid > label.selected {
-  border-color: var(--line-strong);
-  background: var(--tool-success-soft);
-}.assignee-grid input {
-  accent-color: var(--signal-deep);
-}.assignee-grid label > span {
-  min-width: 0;
-  display: grid;
-  gap: 2px;
-}.assignee-grid strong {
-  font-size: 11px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}.assignee-grid small {
-  font-size: 9px;
-  color: var(--muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-}.assignee-grid svg {
-  opacity: 0;
-  color: var(--tool-success);
-}.assignee-grid .selected svg {
-  opacity: 1;
 }.task-description {
   border: 1px solid var(--line);
   border-radius: 14px;
@@ -2106,9 +1997,6 @@ summary {
   .task-modal > footer {
     padding-left: 18px;
     padding-right: 18px;
-  }
-  .assignee-grid {
-    grid-template-columns: 1fr;
   }
   .task-records article {
     grid-template-columns: 1fr;
@@ -2661,24 +2549,6 @@ summary {
     transition-duration: 0.01ms !important;
   }
 }/* Final cascade: Settings and shift state form one full-width footer cluster. */@media (min-width: 561px) {
-  .nav-settings {
-    width: 100%;
-    margin-top: auto;
-    padding-top: 18px;
-    border-top: 1px solid #30322c;
-  }
-  .rail nav .nav-settings button {
-    width: 100%;
-    min-height: 46px;
-    border: 1px solid #30322c;
-    border-radius: 12px 12px 6px 6px;
-    background: #22241f;
-  }
-  .rail nav .nav-settings button:hover,
-  .rail nav .nav-settings button.active {
-    border-color: #41443b;
-    background: #292b25;
-  }
   .rail-foot {
     width: 100%;
     min-height: 54px;

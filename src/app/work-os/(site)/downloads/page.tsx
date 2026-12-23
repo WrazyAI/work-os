@@ -11,18 +11,18 @@ const description = "Download the Work OS desktop companion for Windows or macOS
 export const metadata: Metadata = {
   title: "Download Work OS by Wrazy",
   description,
-  alternates: { canonical: "/work-os/downloads" },
+  alternates: { canonical: "/downloads" },
   openGraph: {
     title: "Download Work OS by Wrazy",
     description,
-    url: "/work-os/downloads",
-    images: [{ url: "/work-os/opengraph-image", width: 1200, height: 630, alt: "Work OS by Wrazy" }],
+    url: "/downloads",
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: "Work OS by Wrazy" }],
   },
   twitter: {
     title: "Download Work OS by Wrazy",
     description,
     card: "summary_large_image",
-    images: ["/work-os/opengraph-image"],
+    images: ["/opengraph-image"],
   },
   robots: { index: false, follow: false },
 };
@@ -30,7 +30,7 @@ export const metadata: Metadata = {
 export default function DownloadsPage() {
   return (
     <>
-      <SiteHeader current="/work-os/downloads" />
+      <SiteHeader current="/downloads" />
       <main id="main" className={styles.main}>
         <header className={styles.intro}>
           <h1>Get your <span className={styles.productName}>Work OS</span> companion.</h1>
@@ -41,7 +41,7 @@ export default function DownloadsPage() {
           <WarningMark size={24} />
           <p><strong>Expect a security warning.</strong> This internal build is unsigned. Antivirus may pause or block installation. We’ll show the steps after you download.</p>
         </aside>
-        <p className={styles.tutorial}>First time here? <Link href="/work-os/tutorials/getting-set-up">Watch the setup guide</Link></p>
+        <p className={styles.tutorial}>First time here? <Link href="/tutorials/getting-set-up">Watch the setup guide</Link></p>
 
         <section className={styles.developer} aria-labelledby="developer-builds-title">
           <div className={styles.developerCard}>

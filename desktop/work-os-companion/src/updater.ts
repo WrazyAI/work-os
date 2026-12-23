@@ -1,9 +1,8 @@
 import { check, type DownloadEvent, type Update } from "@tauri-apps/plugin-updater";
 
-/* Update-channel rules for the internal companion builds. The launch
- * auto-check stays silent unless an update is actually available; the
- * flyout is the only surface it may raise, and Settings can turn the
- * check off entirely. */
+/* Update-channel rules for the internal companion builds. Automatic checks
+ * stay silent until an update is ready to install, and Settings can turn them
+ * off entirely. How a pending update is shown lives in updateNotice.ts. */
 
 /** Server origin that owns the signed internal update catalog. */
 export function updateChannelOrigin(): string {
@@ -67,8 +66,6 @@ export function shouldAutoCheckUpdate(input: {
   return input.supported && !input.debugEnabled && input.hasSession && input.autoCheckUpdates;
 }
 
-export const UPDATE_AVAILABLE_KEY = "work-os-update-available";
-
 /** Background update checks run on this cadence while the companion is up.
  * The companion is a long-lived tray app, so a launch-only check misses
  * releases dropped mid-session. Internal builds ship a few per day at most,
@@ -107,7 +104,7 @@ export type PendingUpdateStatus = "available" | "downloaded" | "failed";
 
 /** What a fresh catalog result means for an update entry already pending.
  * - `re-raise`: the same version is already downloaded; keep its installer
- *   and raise the install prompt again, so a dismissed prompt returns.
+ *   and give a hidden window its one system notification.
  * - `keep`: the same version is already offered or failed; keep that state
  *   (including its retry affordance) and release the redundant check result.
  * - `replace`: the catalog offers a different, newer release; release the
@@ -165,7 +162,7 @@ export function formatMegabytes(bytes: number): string {
   return megabytes >= 100 ? `${Math.round(megabytes)} MB` : `${megabytes.toFixed(1)} MB`;
 }
 
-/** Progress text and bar values shared by the flyout and the settings row. */
+/** Progress text and bar values shared by the update strip and the settings row. */
 export function updateProgressDetails(progress: UpdateDownloadProgress): {
   percent: number | null;
   valueText: string;
@@ -178,7 +175,7 @@ export function updateProgressDetails(progress: UpdateDownloadProgress): {
   return { percent, valueText: `${formatMegabytes(receivedBytes)} of ${formatMegabytes(totalBytes)}` };
 }
 
-/** The settings row renders from the same flow state the flyout uses. */
+/** The settings row renders from the same flow state the update strip uses. */
 export type UpdateRowCopyInput =
   | { status: "idle" }
   | { status: "checking" }
@@ -206,33 +203,4 @@ export function updateRowCopy(input: UpdateRowCopyInput, installedVersion: strin
     case "installing":
       return `Closing Work OS to install ${displayUpdateVersion(input.version)}…`;
   }
-}
-
-export function updateAvailableCopy(version: string): {
-  title: string;
-  message: string;
-  actionLabel: string;
-} {
-  const display = displayUpdateVersion(version);
-  return {
-    title: `Update ${display} is ready`,
-    message: `Version ${display} is ready to download now, or later from Settings.`,
-    actionLabel: "Download update",
-  };
-}
-
-export function updateDownloadedCopy(version: string): { title: string; message: string } {
-  const display = displayUpdateVersion(version);
-  return {
-    title: "Update downloaded",
-    message: `Version ${display} is downloaded. Update now, or install it later from Settings.`,
-  };
-}
-
-export function updateDownloadFailedCopy(version: string, reason: string): { title: string; message: string } {
-  const display = displayUpdateVersion(version);
-  return {
-    title: "Update download failed",
-    message: `Version ${display} could not be downloaded. ${reason} Check your connection and try again.`,
-  };
 }

@@ -77,6 +77,18 @@ test("employee saves and submissions carry the structured composition", async ()
   assert.match(service, /loom_url: structuredReport\.loomUrl/);
 });
 
+test("manual summary metadata does not block structured save or submission", async () => {
+  const service = await source("src/lib/work-os-eod.ts");
+  const saveStart = service.indexOf("export async function saveWorkOsEodComposition");
+  const saveEnd = service.indexOf("export async function deleteWorkOsEodDraft", saveStart);
+  assert.ok(saveStart >= 0 && saveEnd > saveStart);
+  assert.doesNotMatch(service.slice(saveStart, saveEnd), /summarySource|summaryGeneratedAt/);
+  const submitStart = service.indexOf("export async function submitWorkOsEod");
+  const submitEnd = service.indexOf("export async function reviewWorkOsEod", submitStart);
+  assert.ok(submitStart >= 0 && submitEnd > submitStart);
+  assert.doesNotMatch(service.slice(submitStart, submitEnd), /summarySource|summaryGeneratedAt/);
+});
+
 test("the review findings that protect data are guarded", async () => {
   const retention = await source("src/lib/work-os-ghl-retention.ts");
   assert.match(retention, /structured_report/);

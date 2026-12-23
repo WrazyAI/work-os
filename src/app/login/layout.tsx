@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import type { ReactNode } from "react";
 
 export const metadata: Metadata = {
-  title: { absolute: "Sign in to WrazyOS" },
-  description: "Sign in to your WrazyOS workspace. Accounts are invitation only.",
+  title: { absolute: "Sign in to Wrazy HQ" },
+  description: "Sign in to your Wrazy HQ workspace. Accounts are invitation only.",
   robots: { index: false, follow: false },
 };
 

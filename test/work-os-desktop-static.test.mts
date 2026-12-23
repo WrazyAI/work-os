@@ -90,7 +90,7 @@ assert.match(onboarding, /e\.key==="End"/);
 assert.match(onboarding, /createCoalescedDraftQueue/);
 assert.match(onboarding, /I accept Work OS tracking and the sampled screenshot-analysis policy/);
 assert.doesNotMatch(onboarding, /Allow neutral screenshot summaries/);
-const styles = [read("src/styles/tokens-base.css"), read("src/styles/legacy-surfaces.css")].join("\n");
+const styles = [read("src/styles/tokens-base.css"), read("src/styles/notifications.css"), read("src/styles/legacy-surfaces.css")].join("\n");
 assert.match(styles, /prefers-reduced-motion/);
 // Page-level rubber-banding stays off, but containment must not be universal:
 // Chromium treats decorative `overflow: hidden` cards as scroll containers,
@@ -177,7 +177,7 @@ assert.match(onboarding, /<header><span>Workspace setup<\/span><\/header>/);
 assert.match(boot, /<PaperTrail/);
 assert.match(app, /agent="blocked" workday="active"/);
 assert.match(boot, /Opening this device’s saved session/);
-assert.match(read("src/PaperTrail.tsx"), /WrazyOS/);
+assert.match(read("src/PaperTrail.tsx"), /Wrazy HQ/);
 // The boot seam: one persistent overlay over the landing surface, the hold
 // decided by bootSurface, and content mounted immediately on readiness.
 assert.match(app, /const landing = bootSurface\(\{/);
@@ -305,9 +305,9 @@ assert.match(app, /Clocked out/);
 assert.match(app, /task-state/);
 assert.doesNotMatch(app, /evidence-kind \$\{task\.completed/);
 assert.doesNotMatch(app, /You are the write barrier/);
-assert.match(insightsView, /Observed time and planned commitments · separate scales/);
-assert.match(insightsView, /<OutcomeReview .*onReference=\{onReference\}/);
-assert.match(insightsView, /Closing carry-over/);
+assert.match(insightsView, /Observed session time and plan completion · weekdays only, separate scales/);
+assert.match(insightsView, /<DayRecordPanel[\s\S]*onReference=\{handleReference\}/);
+assert.match(insightsView, /Carry-over at close/);
 assert.doesNotMatch(app, /width: active \? "42%"/);
 assert.match(app, /Promise\.allSettled/);
 assert.match(app, /bootstrap\.day\.degraded/);
@@ -327,29 +327,45 @@ assert.match(app, /useReportDayQuery/);
 assert.match(app, /eod-day-context/);
 assert.match(app, /Back to today/);
 const eodReviewView = read("src/app/views/EodReviewView.tsx");
-assert.match(eodReviewView, /EodStructuredComposer/, "the Review view renders the structured composer");
+assert.match(eodReviewView, /EodStructuredComposer/, "the Review view renders the Paper Trail desk composer in production");
+assert.match(eodReviewView, /EodLetterArchive/, "the Review landing is the Letter correspondence archive");
 assert.match(eodReviewView, /eodStructuredFromReport/, "the structured composer is selected by payload, not build");
-assert.match(eodReviewView, /onStructuredSave|onSave=\{onStructuredSave\}/, "the structured composer is wired to the App handlers");
+assert.match(eodReviewView, /onSave=\{onStructuredSave\}/, "the structured composer is wired to the App handlers");
+assert.match(eodReviewView, /onSubmit=\{onStructuredSubmit\}/, "structured submit stays wired to the App handler");
 assert.match(app, /saveStructuredEod/, "structured autosave uses the report route");
 assert.match(app, /submitStructuredEod/, "structured submit uses the submit route");
 assert.match(app, /streamEodSummary/, "the summary streams through the API helper");
 assert.match(app, /reviewDetailsReady/, "the review waits for the details payload before opening an editor");
 assert.match(eodReviewView, /EodSubmitReceipt/, "a queued submit has an honest receipt");
+assert.match(eodReviewView, /key=\{String\(reviewDay\.report\.id\)\}/, "report identity remounts the composer so dirty state never crosses reports");
 assert.match(app, /shouldPrepareStructuredEod/, "only today's draft is silently prepared");
 const structuredComposerSource = read("src/EodStructuredComposer.tsx");
-assert.match(structuredComposerSource, /visibilitychange/, "a hidden window flushes a dirty draft");
-assert.match(structuredComposerSource, /onReload/, "a save conflict offers a reload affordance");
-assert.doesNotMatch(structuredComposerSource, /setSummary\(""\)/, "a summary refresh never clears the stored summary");
-assert.match(structuredComposerSource, /suppressSave/, "submit suppresses the post-submit draft save");
-assert.match(structuredComposerSource, /Restore my text/, "a save conflict keeps a recoverable copy");
-assert.match(structuredComposerSource, /maxLength=\{EOD_MAX_LINE_CHARS\}/, "line fields enforce the shared line bound");
+const letterComposerSource = read("src/EodLetterComposer.tsx");
+for (const [name, source] of [["original", structuredComposerSource], ["Letter", letterComposerSource]]) {
+  assert.match(source, /visibilitychange/, `${name} composer flushes a dirty draft when hidden`);
+  assert.match(source, /onReload/, `${name} composer offers a reload affordance`);
+  assert.doesNotMatch(source, /setSummary\(""\)/, `${name} composer never clears the stored summary on refresh`);
+  assert.match(source, /suppressSave/, `${name} composer suppresses the post-submit draft save`);
+  assert.match(source, /Restore my text/, `${name} composer keeps a recoverable copy`);
+  assert.match(source, /maxLength=\{EOD_MAX_LINE_CHARS\}/, `${name} composer enforces the shared line bound`);
+}
+for (const [name, source] of [["original", structuredComposerSource], ["Letter", letterComposerSource]]) {
+  assert.match(source, /Send this report\?/, `${name} composer has the final confirmation step`);
+  assert.match(source, /summaryGeneratedAt/, `${name} composer preserves summary provenance`);
+}
+assert.match(letterComposerSource, /eodDayRecordRows/, "the Letter day record is derived from the real evidence snapshot");
 assert.match(read("src/eodStructuredApi.ts"), /readBodyChunk/, "the summary body keeps a live deadline and cancellation");
+const archiveSource = read("src/EodLetterArchive.tsx");
+assert.match(archiveSource, /EodDateJump/, "the archive uses the Letter date control");
+assert.match(archiveSource, /onSelectOutstandingDay/, "earlier days stay reachable from the archive");
 const eodPreview = read("src/EodPreview.tsx");
-assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the structured composer");
+assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the production desk composer");
+assert.match(eodPreview, /EodLetterPreview/, "the dev fixture keeps the Letter study states");
 const adminReviewPage = read("src/admin/ReviewPage.tsx");
 assert.match(adminReviewPage, /EodStructuredReadingView/, "the admin review renders the structured brief");
 assert.match(read("src/admin/data.ts"), /structured_report/, "the admin row keeps the structured payload");
-assert.match(read("src/EodSubmittedReport.tsx"), /EodStructuredReadingView/, "the submitted report renders the structured brief");
+assert.match(read("src/EodSubmittedReport.tsx"), /EodLetterReadingView/, "the submitted report renders the employee Letter document");
+assert.doesNotMatch(read("src/EodStructuredReadingView.tsx"), /EodLetterReadingView/, "the shared admin reader stays independent of the Letter layer");
 assert.match(read("src/EodSubmittedReport.tsx"), /Full recorded day/, "the full record stays a disclosure");
 // The EOD draft gate and the shared alert window agree: an open shift only
 // blocks the draft before its final ten minutes.
@@ -357,17 +373,21 @@ assert.match(app, /eodDraftBlocked/);
 assert.match(app, /scheduledEndsAt: reviewDay\?\.dayShift\?\.endsAt/);
 assert.match(app, /now: pulseNow\.getTime\(\)/);
 const notificationsBell = read("src/NotificationsBell.tsx");
-assert.match(notificationsBell, /aria-label="Outstanding EODs"/);
+assert.match(notificationsBell, /group\("Outstanding EODs", "Outstanding EODs"/);
+assert.match(notificationsBell, /aria-label=\{label\}/);
 assert.match(notificationsBell, /role="dialog"/);
-assert.match(notificationsBell, /eod-pill/);
+assert.match(notificationsBell, /tag: "Needs draft"/);
+assert.match(notificationsBell, /tag: "Returned"/);
 assert.match(notificationsBell, /remembers about you so far/);
-assert.match(notificationsBell, /notifications-mascot/);
+assert.match(notificationsBell, /notifications-tag/);
+assert.match(notificationsBell, /Mark all read/);
 assert.match(settingsSections, /<SuggestionReview \/>/);
 assert.match(app, /useMemoryQuery/);
 assert.match(app, /work-os:\/\/open-memory/);
 const queryLayer = read("src/workOsQueries.ts");
 assert.match(queryLayer, /\/api\/work-os\/me\/eod\/outstanding\?days=14/);
-assert.match(queryLayer, /fetchDay\(\{ variant: "details", date: options\.date! \}\)/);
+assert.match(queryLayer, /\/api\/work-os\/me\/eod\/reports\?limit=60&offset=\$\{pageParam\}/, "the archive pages the employee's own report history");
+assert.match(queryLayer, /fetchDay\(\{ variant: "details", date: options\.date!, signal \}\)/);
 // The recap stream is an infinite query: a small first page plus the keyset
 // cursor for the next one, keeping the request deadline alongside the query's
 // cancellation signal.
@@ -378,7 +398,8 @@ assert.match(queryLayer, /cursor=\$\{encodeURIComponent\(cursor\)\}/);
 assert.match(queryLayer, /AbortSignal\.any\(\[signal, timeout\]\)/);
 assert.match(taskSurfaces, /Rebuild from record/);
 assert.match(taskSurfaces, /EodReportDocument/);
-assert.match(app, /eod-start-earlier/);
+assert.match(read("src/EodLetterArchive.tsx"), /outstandingDays/);
+assert.match(read("src/EodLetterArchive.tsx"), /Earlier days/);
 assert.match(taskSurfaces, /Refine this draft/);
 assert.doesNotMatch(taskSurfaces, /Bottleneck — required/);
 const interpretationHelpers = read("src/interpretation.ts");
@@ -519,18 +540,20 @@ assert.match(app, /arm_update_exit_watchdog/);
 assert.match(app, /disarm_update_exit_watchdog/);
 assert.match(app, /update\.install\(\)/);
 // Antivirus holds outlast a short fuse: the watchdog grace stays generous and
-// a rejected install raises a persistent Retry card, never a silent death.
+// a rejected install turns the update strip into a retry, never a silent death.
 assert.match(rust, /const UPDATE_EXIT_WATCHDOG_GRACE_SECS: u64 = 120;/);
 assert.match(rust, /arm_exit_watchdog\(UPDATE_EXIT_WATCHDOG_GRACE_SECS\)/);
 assert.match(rust, /fn arm_update_exit_watchdog\(\) \{\n    #\[cfg\(windows\)\]\n    arm_exit_watchdog\(UPDATE_EXIT_WATCHDOG_GRACE_SECS\);\n\}/);
-assert.match(app, /Retry the install, or quit Work OS/);
-assert.match(app, /\{ label: "Retry", kind: "primary", onClick: \(\) => void installDownloadedUpdate\(\) \}/);
+const updateNotice = read("src/updateNotice.ts");
+const updateStrip = read("src/UpdateStrip.tsx");
+assert.match(updateNotice, /Try again, or quit Work OS from the system tray and run the setup installer\./);
+assert.match(updateNotice, /primary: \{ label: "Try again", action: "install" \}/);
+assert.match(app, /publishFlow\(\{ status: "downloaded", update: flow\.update, installError: message \}\)/);
 assert.doesNotMatch(app, /To recover, quit Work OS/);
 assert.match(app, /UPDATE_CHECK_INTERVAL_MS/);
 assert.match(app, /setInterval\(\(\) => \{/);
-assert.match(app, /"Update now"/);
-assert.match(app, /label: "Later", kind: "quiet"/);
-assert.match(app, /"Retry"/);
+assert.match(updateNotice, /primary: \{ label: "Restart and update", action: "install" \}/);
+assert.match(updateStrip, /update-strip-later/);
 assert.match(app, /locked: true/);
 assert.match(app, /updateRowCopy\(updateRowSummary, installedVersion\)/);
 const updateInstallOrder: number[] = [/update\.download\(\(event\)/, /arm_update_exit_watchdog/, /update\.install\(\)/].map((expression) => (app as string).search(expression));
@@ -591,7 +614,7 @@ assert.doesNotMatch(app, /vaultStartedRef/);
 assert.match(app, /boot:vault_failed/);
 assert.match(app, /DashboardSkeleton/);
 assert.match(app, /TaskListSkeleton/);
-assert.match(insightsView, /InsightsSkeleton/);
+assert.match(insightsView, /PressInsightsSkeleton/);
 assert.match(app, /FadeArc/);
 assert.doesNotMatch(app, /loading-wave-large/);
 assert.match(taskSurfaces, /TaskDetailSkeleton/);
@@ -915,7 +938,7 @@ assert.match(chatPreview, /<WhatsNewSection \/>/);
 const releaseWorkflow = readFileSync(resolve(import.meta.dirname, "../.github/workflows/work-os-companion-windows.yml"), "utf8");
 assert.match(releaseWorkflow, /Require changelog entry for the release/);
 assert.match(releaseWorkflow, /## What's new in/);
-assert.match(styles, /\.notification-flyout\.persistent\.success/);
+assert.match(styles, /\.notification-flyout\.success \{/);
 
 console.log("Work OS desktop static checks passed.");
 

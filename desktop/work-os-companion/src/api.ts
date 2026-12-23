@@ -111,13 +111,29 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, scope?
     if (syncBypassActive) throw new SyncBypassError();
     const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
     if (!session || isSessionExpired(session)) {
-      throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+      throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
     }
     if (scope && scope.organizationId !== session.organizationId) {
       throw new ApiRequestError("The workspace changed. Reopen this page in the current workspace.", 409, false);
     }
     const signal = init.signal ?? AbortSignal.timeout(20_000);
     const url = `${cleanBase(session.apiBase)}${path}`;
+    const transportFailure = (error: unknown): unknown => {
+      if (init.signal?.aborted && error instanceof Error && error.name === "AbortError") return error;
+      const failure = classifyRequestFailure(error);
+      /* A request that never produced an answer is worth naming exactly: the
+         host proves where it was addressed, and the error name separates a
+         timeout from a connection-level failure. */
+      let host = "";
+      try { host = new URL(url).host; } catch { /* a relative dev-proxy URL has no host */ }
+      diagnostics.warn("api.request.transport_failed", failure.message, {
+        path,
+        method: init.method ?? "GET",
+        host,
+        errorName: error instanceof Error ? error.name : typeof error,
+      });
+      return new ApiRequestError(failure.message, null, true);
+    };
     let response: Response;
     try {
       response = await fetch(url, {
@@ -134,22 +150,15 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}, scope?
         },
       });
     } catch (error) {
-      if (init.signal?.aborted && error instanceof Error && error.name === "AbortError") throw error;
-      const failure = classifyRequestFailure(error);
-      /* A request that never produced a response is worth naming exactly: the
-         host proves where it was addressed, and the error name separates a
-         timeout from a connection-level failure. */
-      let host = "";
-      try { host = new URL(url).host; } catch { /* a relative dev-proxy URL has no host */ }
-      diagnostics.warn("api.request.transport_failed", failure.message, {
-        path,
-        method: init.method ?? "GET",
-        host,
-        errorName: error instanceof Error ? error.name : typeof error,
-      });
-      throw new ApiRequestError(failure.message, null, true);
+      throw transportFailure(error);
     }
-    const result = response.status === 204 ? undefined : await response.json().catch(() => ({}));
+    const isRead = (init.method ?? "GET").toUpperCase() === "GET";
+    const result = response.status === 204 ? undefined : await response.json().catch((error: unknown) => {
+      /* A read whose body was cut off has no answer; `{}` would show the record
+         as empty. An accepted write keeps `{}`: failing it would queue it again. */
+      if (response.ok && isRead && !(error instanceof SyntaxError)) throw transportFailure(error);
+      return {};
+    });
     if (!response.ok) {
       if (response.status === 401) await dropRejectedSession(path);
       const message = (result as { error?: string } | undefined)?.error || `Work OS request failed (${response.status})`;
@@ -184,7 +193,7 @@ export async function apiRequestAudio(
     if (syncBypassActive) throw new SyncBypassError();
     const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
     if (!session || isSessionExpired(session)) {
-      throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+      throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
     }
     let response: Response;
     try {
@@ -283,7 +292,7 @@ export async function apiRequestRaw(
   if (syncBypassActive) throw new SyncBypassError();
   const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
   if (!session || isSessionExpired(session)) {
-    throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+    throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
   }
   if (options.organizationId && options.organizationId !== session.organizationId) {
     throw new ApiRequestError("The workspace changed. Reopen this page in the current workspace.", 409, false);
@@ -320,7 +329,7 @@ export async function apiRequestBlob(path: string, label = "Media"): Promise<Blo
     if (syncBypassActive) throw new SyncBypassError();
     const session = (await secureState.session()) ?? (import.meta.env && import.meta.env.DEV ? debugSession : null);
     if (!session || isSessionExpired(session)) {
-      throw new ApiRequestError("Connect this device to WrazyOS.", 401, false);
+      throw new ApiRequestError("Connect this device to Wrazy HQ.", 401, false);
     }
     let response: Response;
     try {

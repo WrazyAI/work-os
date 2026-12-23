@@ -43,6 +43,10 @@ My Day in the companion carries the splash's printed identity on the layout
 above. It is presentation only: every state, action and count keeps its rules.
 All of it lives in `my-day.css` under `.my-day`, which is set only while My Day
 is open. Do not extend it to other pages or to web Today without approval.
+Tasks has its own independently scoped Paper Trail treatment in
+[Tasks](tasks.md#paper-trail-treatment), and employee Insights has its own
+approved Press treatment scoped under `.press-insights` in
+[Insights](insights.md).
 
 - Lime is tasks: the Up next ticket. It stays lime in dark, with its own ink,
   rules and focus ring.
@@ -102,7 +106,7 @@ composition the web Today page uses:
    instrument instead of a restated status sentence.
 2. Window instrument: elapsed and remaining at the ends of one bounded progress
    bar; hovering or focusing the line reveals its scheduled start and end, and
-   the detailed dialog carries the full axis. The position marker carries the
+   the detailed dialog states them beside the line. The position marker carries the
    present without restating the reader's own clock. It is a calm instrument,
    not a gamified score. Whitespace, not a divider, separates it from attendance;
    the timeline yields width before either time reading loses its trailing inset.
@@ -143,7 +147,11 @@ is pressed; its clock and task buttons keep their own actions. A keyboard-reacha
 details button appears on focus and opens the same dialog. The dialog separates provider
 status, scheduled window, task counts, and focus without inventing attendance
 or task facts. It traps focus, closes on Escape, backdrop, or close, and restores
-focus to the details button. Opening and closing use a brief 200ms/160ms reveal;
+focus to the details button. It is a [paper sheet](../patterns/paper-sheets.md): the
+window and its readings come first, then a lime card for work on your plate and
+a cobalt card for today's focus. A reading appears only when it means something
+in the current state, so nothing shows an empty dash, and the share of the
+window appears only once that window has opened. Opening and closing use a brief 200ms/160ms reveal;
 reduced motion skips both. On narrow screens the dialog stays within the
 viewport and scrolls internally.
 Hovering or keyboard-focusing the compact scheduled-window progress line reveals

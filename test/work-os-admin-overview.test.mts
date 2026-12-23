@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { attendanceFreshness, classifyOutstandingByPerson, currentScheduleForDate, summarizeRecapGroups } from "../src/lib/work-os-admin-overview";
+import { attendanceFreshness, classifyOutstandingByPerson, currentScheduleForDate, overviewSeriesDates, summarizeRecapGroups } from "../src/lib/work-os-admin-overview";
 
 test("attendance freshness uses the ten-minute observation boundary", () => {
   const now = new Date("2026-09-30T15:00:00Z");
@@ -76,4 +76,16 @@ test("the recap rollup read stays org-scoped, ready-only, and active-only", () =
   assert.match(source, /i\.organization_id = \$1 AND i\.local_date = \$2 AND i\.generation_status = 'ready'/);
   assert.match(source, /count\(\*\) FILTER \(WHERE i\.review_status IN \('confirmed', 'amended'\) AND coalesce\(i\.review_source, 'employee'\) = 'employee'\)/);
   assert.match(source, /count\(\*\) FILTER \(WHERE i\.review_source = 'payroll_auto'\)/);
+});
+
+test("the overview series always holds fourteen workdays, whatever day it ends on", () => {
+  for (const date of ["2026-12-21", "2026-12-23", "2026-12-25", "2026-12-26", "2026-12-27"]) {
+    const days = overviewSeriesDates(date);
+    assert.equal(days.length, 14, date);
+    assert.ok(days.every((day) => ![0, 6].includes(new Date(`${day}T12:00:00Z`).getUTCDay())), date);
+    assert.deepEqual([...days].sort(), days);
+    assert.ok(days.at(-1)! <= date);
+  }
+  assert.equal(overviewSeriesDates("2026-12-23")[0], "2026-12-04");
+  assert.equal(overviewSeriesDates("2026-12-27").at(-1), "2026-12-25");
 });

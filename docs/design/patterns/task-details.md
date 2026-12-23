@@ -16,12 +16,17 @@
 
 ## Task drawer
 
-Desktop task details open as a right-side drawer, up to 540px wide, with a
-stable header, scrollable body, and footer actions. The underlying list stays
-in place and does not reflow.
+Desktop task details open as a detached right-side drawer, up to 540px wide in
+the companion, with a stable header, scrollable body, and footer actions. It
+follows [detached side panels](paper-sheets.md#detached-side-panels): it never
+touches the top, right, or bottom of the window. The underlying list stays in
+place and does not reflow. My Day, Tasks, and Evidence open this same drawer;
+no page has its own version. While a task loads, its title already sits on the
+card it will keep, above the placeholder rows.
 
 The drawer reads in one order: title and description; a short property list
-(Status, Due, Assignee, Priority); one quiet line for when the task was added
+(Status, Due, Assignee, Priority), in two columns with each label above its
+value; one quiet line for when the task was added
 and by whom; subtasks; then completion evidence. Each fact is stated once. Status
 and Assignee are edited in place in the list. A sync chip joins the added line
 only when sync needs attention, and Add subtask opens its form only when pressed.

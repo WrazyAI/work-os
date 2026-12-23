@@ -93,10 +93,13 @@ function countsFromSummary(summary: EvidenceSummary | undefined, rows: EvidenceR
 /** Evidence keeps observation, output artifacts, and activity recaps visibly
  * apart. The record is the default reading; coverage is the same record seen
  * as a team-by-day matrix. */
-export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", viewerPersonId = "" }: {
+export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", viewerPersonId = "" }: {
   initialTab?: EvidenceTab;
   initialPersonId?: string;
   initialSource?: string;
+  initialDisputed?: boolean;
+  /** One workday to open on, instead of the default two weeks. */
+  initialDate?: string;
   viewerPersonId?: string;
 } = {}) {
   const queryClient = useQueryClient();
@@ -105,12 +108,12 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [view, setView] = useState<EvidenceView>("record");
   const [personId, setPersonId] = useState(initialPersonId);
   const [source, setSource] = useState(SOURCE_OPTIONS.some((option) => option.value === initialSource) ? initialSource : "");
-  const [disputedOnly, setDisputedOnly] = useState(false);
+  const [disputedOnly, setDisputedOnly] = useState(initialDisputed);
   const [awaitingOnly, setAwaitingOnly] = useState(false);
   const [filterNotice, setFilterNotice] = useState<string | null>(null);
   const filterNoticeTimer = useRef<number | null>(null);
-  const [from, setFrom] = useState(() => isoDaysAgo(13));
-  const [to, setTo] = useState(() => todayIso());
+  const [from, setFrom] = useState(() => initialDate || isoDaysAgo(13));
+  const [to, setTo] = useState(() => initialDate || todayIso());
   const [search, setSearch] = useState("");
   const [debouncedSearch, setDebouncedSearch] = useState("");
   const [kind, setKind] = useState<EvidenceKindFilter>("all");
