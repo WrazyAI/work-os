@@ -2331,6 +2331,24 @@
   }
 }
 
+/* Beside the report list the whole panel stays in view, so the ticket no
+   longer sticks on its own. A panel taller than the window scrolls by itself;
+   the padding keeps focus rings clear of that scroll edge. */
+@media (min-width: 801px) {
+  .eod-letter-archive-aside {
+    position: sticky;
+    top: 14px;
+    max-height: calc(100vh - var(--app-frame-top, 0px) - 28px);
+    margin: -4px;
+    padding: 4px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+  }
+  .eod-letter-archive-aside .eod-letter-ticket {
+    position: static;
+  }
+}
+
 @media (max-width: 560px) {
   .eod-date-jump-nav {
     width: 40px;

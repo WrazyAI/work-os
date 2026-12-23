@@ -29,6 +29,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Opening an EOD now tells you what is happening: frames analyzed so far, how long it has taken, and when it is trying again.
 - If Work OS stops answering, your EOD list says so and offers Try again instead of loading for minutes.
 - Admins get a redesigned Overview. It shows the next decision with a button that opens the right records, and who is on shift beside it.
+- On EOD Review, the draft card and Earlier days stay in view while you scroll your reports.
 
 ## 0.5.74 — 2026-12-22
 
