@@ -62,6 +62,7 @@ import "../theme.css";
 import "../theme-prompt.css";
 import "../styles/my-day.css";
 import "../styles/paper-tasks.css";
+import "../styles/paper-sheets.css";
 import "../styles/eod-letter.css";
 
 /** The main window: the employee/admin workspace stays eager inside this entry

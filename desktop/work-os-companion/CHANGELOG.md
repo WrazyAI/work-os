@@ -30,6 +30,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 - If Work OS stops answering, your EOD list says so and offers Try again instead of loading for minutes.
 - Admins get a redesigned Overview. It shows the next decision with a button that opens the right records, and who is on shift beside it.
 - On EOD Review, the draft card and Earlier days stay in view while you scroll your reports.
+- Task panels now float clear of the window edges, so the title bar no longer covers their buttons.
+- Opening a task on My Day shows the same panel as the Tasks page, with the details easier to read.
+- What's New and Your workday have the Paper Trail look, in light and dark.
 
 ## 0.5.74 — 2026-12-22
 

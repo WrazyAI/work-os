@@ -75,9 +75,10 @@ In the desktop companion the employee Tasks page carries its own printed
 "execution ledger" treatment, separate from My Day's daily briefing. It is
 presentation plus the Up next integration only: every view, count, filter,
 sort, page, permission, history rule, and action below keeps its contract.
-Everything is scoped by `body.paper-tasks-open` (set only while the employee
-Tasks view is mounted) so portalled task dialogs, menus and calendars inherit
-the material without changing My Day, Settings, Insights, or Administration.
+Everything is scoped by `body.paper-tasks-open`, set while the employee My Day,
+Tasks, or Evidence view is mounted and, on any other employee page, only while a
+task is open. Portalled task dialogs, menus and calendars then inherit the
+material without changing Settings, Insights, or Administration.
 
 - **Composition.** A clean masthead with the date navigator; the task ledger on
   the left and, at stage widths of 810px and above, a right-hand rail with the
@@ -135,7 +136,7 @@ the material without changing My Day, Settings, Insights, or Administration.
   subtitle.
 - **Task sheet.** The detail drawer opens with a slim printed folio rail
   (barcode, project/milestone or `Task` fallback, hairline underside) and its
-  more/close actions as an inline row of outlined circles that never wrap.
+  more/close actions as an inline row of quiet 40px buttons that never wrap.
   The sheet itself receives initial focus so the header does not open with a
   focus ring, while Tab and Shift+Tab stay inside the panel; the task finder
   and the docket/evidence modals open from the same sheet language. On narrow
