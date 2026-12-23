@@ -12,6 +12,9 @@
 }
 
 .otto {
+  --bubble-x: 88%;
+  --bubble-y: -5%;
+  --bubble-max: 140px;
   width: min(100%, 38svh, 340px);
   justify-self: center;
 }

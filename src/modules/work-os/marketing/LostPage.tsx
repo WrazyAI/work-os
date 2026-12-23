@@ -23,7 +23,7 @@ export default function LostPage() {
           <p className={page.lede} data-hero-details>This page doesn’t exist, or it has moved. These ones do.</p>
         </div>
         <div className={styles.otto} data-hero-print>
-          <DaylightOtto mood="evening" label="Say hello to Otto" />
+          <DaylightOtto mood="evening" greeting="Not here either. Try one of these." label="Say hello to Otto" />
         </div>
         <nav className={styles.paths} aria-label="Places to go" data-hero-control>
           {PATHS.map((path) => (

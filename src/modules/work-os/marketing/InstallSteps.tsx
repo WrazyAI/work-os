@@ -47,7 +47,7 @@ export default function InstallSteps({ platform, steps }: { platform: DownloadGu
         <div className={styles.progressArt}>
           <SunArc progress={count / steps.length / 2} marks={[0, 1 / 6, 1 / 3, 1 / 2]} />
           <div className={styles.progressOtto}>
-            <DaylightOtto mood="morning" celebrateSignal={cheers} label="Say hello to Otto" />
+            <DaylightOtto mood="morning" celebrateSignal={cheers} greeting={finished ? "See you on your desktop." : "No rush. One step at a time."} label="Say hello to Otto" />
           </div>
         </div>
         <p role="status">

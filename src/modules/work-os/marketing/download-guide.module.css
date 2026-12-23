@@ -538,6 +538,9 @@
 }
 
 .progressOtto {
+  --bubble-x: -112%;
+  --bubble-y: -34%;
+  --bubble-max: 124px;
   position: absolute;
   bottom: 15.5%;
   left: 50%;
@@ -604,6 +607,10 @@
     gap: 6px 24px;
     padding: 24px 0 0;
     border-top: 2px solid var(--ink);
+  }
+  .progressOtto {
+    --bubble-x: -104%;
+    --bubble-y: -96%;
   }
   .progressArt {
     grid-row: 1 / span 2;

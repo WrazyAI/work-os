@@ -46,7 +46,7 @@ export default function DownloadChooser({ files }: { files: Readonly<Record<Down
   return (
     <div className={styles.issue}>
       <div className={styles.passenger}>
-        <DaylightOtto mood="morning" celebrateSignal={torn} label="Say hello to Otto" />
+        <DaylightOtto mood="morning" celebrateSignal={torn} greeting="Hi, I’m Otto. I come with the app." label="Say hello to Otto" />
       </div>
       <div className={styles.ticket} data-torn={torn > 0 ? "true" : undefined}>
         <div className={styles.ticketBody}>

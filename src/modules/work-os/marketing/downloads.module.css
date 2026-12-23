@@ -26,6 +26,9 @@
 }
 
 .passenger {
+  --bubble-x: 94%;
+  --bubble-y: -3%;
+  --bubble-max: 148px;
   position: absolute;
   z-index: 2;
   top: 0;
@@ -711,6 +714,9 @@
     padding-top: 88px;
   }
   .passenger {
+    --bubble-x: -154%;
+    --bubble-y: 0%;
+    --bubble-max: 142px;
     right: 18px;
     width: 98px;
   }

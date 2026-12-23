@@ -51,7 +51,7 @@ function prepareMarkup(markup: string): SVGSVGElement | null {
     const happy = document.createElementNS("http://www.w3.org/2000/svg", "g");
     happy.classList.add("site-ready-face");
     const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-    path.setAttribute("d", "m51 63 8-11 8 11m24 0 8-11 8 11M71 81l7 6 13-13");
+    path.setAttribute("d", "M48 62q9-15 18 0M94 62q9-15 18 0M69 77q11 13 22 0");
     happy.append(path);
     face.append(happy);
   }
@@ -62,12 +62,15 @@ export default function DaylightOtto({
   mood = "morning",
   interactive = true,
   celebrateSignal,
+  greeting,
   className,
   label = "Say hello to Otto, the Work OS companion",
 }: {
   mood?: DaylightTime;
   interactive?: boolean;
   celebrateSignal?: number;
+  /** What he says when greeted, for pages that are not a time of day. */
+  greeting?: string;
   className?: string;
   label?: string;
 }) {
@@ -107,14 +110,14 @@ export default function DaylightOtto({
       celebrateTimer.current = null;
     }, 2800);
     if (greet) {
-      setBubble(GREETINGS[mood]);
+      setBubble(greeting ?? GREETINGS[mood]);
       if (bubbleTimer.current) window.clearTimeout(bubbleTimer.current);
       bubbleTimer.current = window.setTimeout(() => {
         setBubble("");
         bubbleTimer.current = null;
       }, 2400);
     }
-  }, [mood]);
+  }, [greeting, mood]);
 
   useEffect(() => {
     if (celebrateSignal === undefined) return;
