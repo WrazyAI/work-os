@@ -15,6 +15,7 @@ const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
 const InsightsSynthesisPreview = lazy(() => import("../InsightsSynthesisPreview"));
 // Dev-only: the constant condition lets the production build drop these chunks.
+const OttoPaper = import.meta.env.DEV ? lazy(() => import("../OttoPaper")) : App;
 const SettingsPaper = import.meta.env.DEV ? lazy(() => import("../SettingsPaper")) : App;
 // `?preview-evidence` is the production page; adding `paper=` opens the prototype.
 const EvidencePaper = import.meta.env.DEV ? lazy(() => import("../EvidencePaper")) : App;
@@ -76,7 +77,8 @@ import "../styles/folio-settings.css";
  * separate entry avoids loading it. */
 export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
-  const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
+  const Root = import.meta.env.DEV && params.has("preview-otto-paper") ? OttoPaper
+    : import.meta.env.DEV && params.has("preview-rail") ? RailPreview
     : import.meta.env.DEV && params.has("preview-chrome") ? ChromePreview
     : import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
     : import.meta.env.DEV && params.has("preview-onboarding") ? OnboardingPreview
