@@ -270,11 +270,12 @@
   .paper-sheet h2 { font-size: 23px; }
   .whats-new-modal > header { padding: 16px 16px 15px 18px; }
   .whats-new-modal .paper-sheet-body { padding: 16px 18px 18px; }
-  .whats-new-history { gap: 28px; }
+  /* No padding above the sticky headings: engines disagree on whether it counts. */
+  .whats-new-modal .paper-sheet-body:has(> .whats-new-history) { padding-top: 0; }
+  .whats-new-history { gap: 28px; padding-top: 6px; }
   .whats-new-release { grid-template-columns: minmax(0, 1fr); gap: 10px; }
   .whats-new-release > header {
     z-index: 1;
-    top: -16px;
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
