@@ -1,15 +1,29 @@
 /* The full-window stops: a crash, and saved data that will not open. */
 .stop-screen {
+  /* The redesigned pages' paper, not the older --canvas. */
+  --stop-page: #f3f1e9;
+  --stop-raised: #fffdf8;
+  --ink: #191b16;
+  --muted: #5b6054;
   --stop-card: clamp(84px, 17vh, 148px);
   box-sizing: border-box;
   display: grid;
   min-height: calc(100vh - var(--app-frame-top, 0px));
   padding: 28px 24px;
-  background: var(--canvas);
+  background: var(--stop-page);
   color: var(--ink);
   font-family: TrailInter, "Segoe UI", sans-serif;
   overflow-x: clip;
 }
+:root[data-theme="dark"] .stop-screen {
+  --stop-page: #232422;
+  --stop-raised: #2c2d2b;
+  --ink: #f6f4ec;
+  --muted: #b6b5a9;
+}
+/* The title bar joins the page instead of sitting on it in the older gray. */
+.window-chrome-frame:has(.stop-screen) { --wc-bar: #f3f1e9; --wc-border: transparent; }
+:root[data-theme="dark"] .window-chrome-frame:has(.stop-screen) { --wc-bar: #232422; }
 .stop-content {
   display: flex;
   flex-direction: column;
@@ -78,6 +92,36 @@
 .stop-screen button.stop-quiet { border-color: transparent; color: var(--muted); }
 .stop-screen :is(button, summary, pre):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
+/* A diagnosis reads as a report: set left, findings instead of the cards. */
+.stop-diagnosis { align-items: stretch; width: min(100%, 560px); text-align: left; }
+.stop-diagnosis .stop-actions { justify-content: flex-start; }
+.stop-check {
+  display: grid;
+  gap: 14px;
+  margin: 26px 0 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--stop-raised);
+}
+.stop-check > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+.stop-check svg {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stop-check [data-state="ok"] svg { background: #d2fc64; color: #161915; }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) svg { background: #ff643a; color: #161915; }
+.stop-check dt { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.stop-check dd { margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) dd { color: var(--ink); font-weight: 600; }
+
 .stop-details { width: 100%; margin-top: 18px; }
 .stop-details summary {
   width: fit-content;
@@ -109,6 +153,9 @@
 @media (max-width: 480px) {
   .stop-actions { align-self: stretch; }
   .stop-actions button { flex: 1 1 100%; }
+  .stop-check > div { grid-template-columns: 26px minmax(0, 1fr); }
+  .stop-check svg { grid-row: span 2; }
+  .stop-check dd { grid-column: 2; text-align: left; }
 }
 /* A short window keeps the words and buttons; the cards go first. */
 @media (max-height: 460px) { .stop-cards { display: none; } }

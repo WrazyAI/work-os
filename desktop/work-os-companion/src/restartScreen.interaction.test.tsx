@@ -94,6 +94,16 @@ describe("saved data that will not open", () => {
     expect(onReset).toHaveBeenCalledOnce();
   });
 
+  it("shows what was checked instead of the cards", () => {
+    act(() => root.render(<LoadingScreen failed cause="data_mismatch" retry={() => undefined} onDebug={() => undefined} />));
+    expect(host.querySelector(".stop-cards")).toBeNull();
+    expect([...host.querySelectorAll(".stop-check > div")].map((row) => [row.getAttribute("data-state"), row.querySelector("dt")!.textContent, row.querySelector("dd")!.textContent])).toEqual([
+      ["ok", "Saved key", "Read"],
+      ["stopped", "This device’s data", "Doesn’t open with this key"],
+      ["ok", "Work already sent", "Safe on the server"],
+    ]);
+  });
+
   it("offers no reset or offline mode unless the caller can honor it", () => {
     const retry = vi.fn();
     act(() => root.render(<LoadingScreen failed retry={retry} onDebug={() => undefined} />));

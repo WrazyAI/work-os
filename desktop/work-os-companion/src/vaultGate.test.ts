@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { VAULT_GATE_TIMEOUT_MS, VAULT_TROUBLE_PROBE_MS, runVaultGate, vaultFailureFrom } from "./vaultGate";
+import { VAULT_GATE_TIMEOUT_MS, VAULT_TROUBLE_PROBE_MS, runVaultGate, vaultChecks, vaultFailureFrom } from "./vaultGate";
 
 afterEach(() => {
   vi.useRealTimers();
@@ -21,6 +21,7 @@ describe("vault gate", () => {
       status: "failed",
       failure: {
         message: "macOS is waiting for you to allow access to the saved Work OS key.",
+        cause: "key_waiting",
         confirmationRequired: true,
         requiresReset: false,
       },
@@ -173,6 +174,23 @@ describe("vault gate", () => {
     "NotBadFileKey",
   ])("keeps unknown and transient startup failures non-destructive: %j", (error) => {
     expect(vaultFailureFrom(error).requiresReset).toBe(false);
+  });
+
+  it.each([
+    [{ code: "confirmation_required", message: "Allow it" }, "key_waiting", "waiting", "unknown"],
+    [{ code: "unlock_failed", message: "Unreadable" }, "key_unreadable", "stopped", "unknown"],
+    [{ code: "store_unavailable", message: "Not ready" }, "key_store_unavailable", "stopped", "unknown"],
+    [{ code: "bad_file_key", message: "BadFileKey: no" }, "data_mismatch", "ok", "stopped"],
+    [{ code: "storage_failed", message: "Unreadable" }, "data_unreadable", "ok", "stopped"],
+    ["something else", "unknown", "unknown", "stopped"],
+  ])("reports only the step a failure proves: %j", (error, cause, key, data) => {
+    const failure = vaultFailureFrom(error);
+    expect(failure.cause).toBe(cause);
+    expect(vaultChecks(failure.cause).map((check) => check.state)).toEqual([key, data, "ok"]);
+  });
+
+  it("never claims a result for a step nothing answered for", () => {
+    expect(vaultChecks("unanswered").map((check) => check.state)).toEqual(["unknown", "unknown", "ok"]);
   });
 
   it("stays useful when the rejection carries no structure", () => {

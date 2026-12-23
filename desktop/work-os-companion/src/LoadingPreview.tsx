@@ -71,6 +71,7 @@ export default function LoadingPreview() {
   if (state === "vault-confirm") {
     return <LoadingScreen
       failed
+      cause="key_waiting"
       note="macOS is waiting for you to allow access to the saved Work OS key. Look for a system password dialog — it can open behind the companion — then try again."
       retry={() => undefined}
       onDebug={() => undefined}
@@ -80,6 +81,7 @@ export default function LoadingPreview() {
     const failure = vaultFailureFrom("inner error occurred(invalid file failed to decode/decrypt age content BadFileKey)");
     return <LoadingScreen
       failed
+      cause={failure.cause}
       note={failure.message}
       retry={() => undefined}
       onReset={failure.requiresReset ? () => undefined : undefined}
@@ -89,6 +91,7 @@ export default function LoadingPreview() {
   if (state === "vault-reset") {
     return <LoadingScreen
       failed
+      cause="key_unreadable"
       note="The saved key for this device's Work OS data can't be read, so the local data can't be opened. Try again, or start fresh to replace it."
       retry={() => undefined}
       onReset={() => undefined}
