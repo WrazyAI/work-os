@@ -52,10 +52,14 @@ what every other page draws.
 - **Save portrait** confirms beside the button only after the server accepts it.
   A failed save keeps the draft and says why. If another administrator saved
   first, the editor says so and the next save replaces theirs knowingly.
-- **Use initials** is also a draft; **Remove portrait** saves it. It never touches
-  an uploaded photo.
-- **A picked photo stays.** When someone chose their own photo, the editor says
-  the portrait is saved but not showing. A save never changes their choice.
+- **Remove** is also a draft; **Remove portrait** saves it. It never touches an
+  uploaded photo.
+- **The person's choice stays.** When someone chose their photo or initials, the
+  editor says the portrait is not showing. An administrator's save never changes
+  that choice.
+- **Everyone has their own editor.** Settings → Profile opens the same pass for
+  the signed-in person only, without the member list or stepping. Saving your
+  own portrait also shows it.
 - **Sheets.** The member list and the pass are sheets of their own, so the
   Settings sheet steps back while the editor is open.
 - **Small and dark sizes.** Light hair, a cream shirt, gold earrings and dark
@@ -66,8 +70,9 @@ what every other page draws.
 
 ## Portraits across the app
 
-Every avatar for a person resolves in one order: **the photo they picked, the
-saved portrait, the photo a surface already holds, initials**. Use the shared
+Every avatar shows what the person chose: **portrait, photo, or initials**. Until
+they choose, it is **their portrait, then their uploaded photo, then initials**.
+Use the shared
 `usePicture`, `PictureBadge`, or `PersonMark` from
 `@wrazy/work-os-shared/ui/Portrait`, or a surface's own `Avatar`, `PersonPrint`,
 or `PersonInk`, and always pass the employee id. Names never match a portrait. A row
@@ -75,9 +80,10 @@ that only carries a name must gain the id at its source, not guess it. Otto,
 the companion mascot, and product or provider marks are not people.
 
 One read per account and organization feeds every avatar. It is never written
-to disk, and a save updates it in place. Picked photos arrive as small copies in
-one more read, only when someone picked one; until then that person keeps
-initials, so the portrait they replaced never flashes. Portraits are optional: while they load,
+to disk, and a save updates it in place. Photos arrive as small copies in one
+more read, only when someone shows one; until then that person keeps initials,
+so a portrait they set aside never flashes. The server does not send coworkers a
+portrait or photo that someone set aside. Portraits are optional: while they load,
 fail, or are unsupported by the server, photos and initials stand in without an
 error on the page.
 

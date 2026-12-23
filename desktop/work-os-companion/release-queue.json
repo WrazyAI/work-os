@@ -1159,7 +1159,7 @@
     {
       "id": "employee-portrait-studio",
       "type": "feature",
-      "summary": "Administrators design an illustrated portrait for each employee in Settings, Members, and it replaces initials for that person across the companion and the web app. Someone with both a portrait and an uploaded photo picks which one shows.",
+      "summary": "Employees design their own illustrated portrait in Settings, Profile, and administrators can design anyone's in Settings, Members. It replaces initials across the companion and the web app, an uploaded photo shows when there is no portrait, and each person chooses portrait, photo, or initials.",
       "verification": "docs/verification/portrait-studio.md",
       "macosSpecific": false
     }

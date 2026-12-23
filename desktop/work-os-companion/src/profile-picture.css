@@ -1,5 +1,5 @@
-/* Profile settings: the picture Work OS shows, and the pick between a portrait
-   and an uploaded photo. Settings pages supply the --fs tokens; the profile
+/* Profile settings: the picture Work OS shows, and the choice of a portrait, a
+   photo, or initials. Settings pages supply the --fs tokens; the profile
    dialog outside them falls back to the shared ones. */
 .profile-photo-preview.has-portrait { background: none; }
 
@@ -13,10 +13,10 @@
 
 .profile-picture-pick {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 10px;
   min-width: 0;
-  max-width: 560px;
+  max-width: 680px;
   flex: 1 1 100%;
   margin: 0;
   padding: 0;

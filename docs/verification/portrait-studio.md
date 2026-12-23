@@ -1,7 +1,7 @@
 # Portrait Studio: contract, integration and verification
 
-Illustrated employee portraits, made in Settings → Members and shown wherever
-Work OS shows that person. Branch `codex/portrait-studio`, reference date
+Illustrated employee portraits, made in Settings → Profile by the person or in
+Settings → Members by an administrator, and shown wherever Work OS shows them. Branch `codex/portrait-studio`, reference date
 2026-12-23. Every browser check used synthetic people. Nothing here touched a
 production database, a real employee record, or an installed build.
 
@@ -13,26 +13,30 @@ production database, a real employee record, or an installed build.
 | Subject | One employee, or one membership while that account has no employee record. The first save after mapping moves the row to the employee. |
 | Value | A versioned set of ten option keys. No image, markup, or free text. The server refuses unknown keys, unknown options and extra fields. |
 | Clearing | Stores an empty value and keeps the revision. The uploaded photo is separate and is never changed. |
-| Portrait or photo | The person's own pick, `portrait` until they choose `photo`. It never changes the portrait or its revision, an administrator cannot set it, and removing the photo ends it. |
+| What shows | The person's own choice of `portrait`, `photo` or `initials`. The default, `portrait`, falls back to their uploaded photo, then initials. It never changes the portrait or its revision, an administrator cannot set it, removing the photo ends a photo choice, and saving your own portrait shows it. |
+| Choice without a portrait | Stored as a row with no portrait at revision 0, so it never conflicts with an open editor. |
 | Concurrency | Each save names the revision it read. An older one gets 409 with the current portrait. |
 | Audit | The existing audit log records who changed whose portrait and the revision, never the chosen appearance. |
 
 ## API
 
 `GET /api/work-os/portraits` returns the portraits the signed-in account may see
-in its active organization, plus its own. Administrators also get revisions.
+in its active organization, plus its own. Administrators also get revisions and
+everyone's choice. Anyone else gets a revision and a choice only for themselves,
+and is never sent a portrait or photo that a coworker set aside.
 
-`PUT /api/work-os/portraits` saves or clears one. Administrators only, checked
-on the server with the organization and subject on every write. 400 invalid, 403
-not an administrator, 404 not in this organization, 409 changed elsewhere, 503
+`PUT /api/work-os/portraits` saves or clears one: anyone's for an administrator,
+only their own for everyone else. The server checks the organization and subject
+on every write. 400 invalid, 403 someone else's portrait, 404 not in this organization, 409 changed elsewhere, 503
 migration missing.
 
-`GET /api/work-os/portraits/photos` returns 192px copies of the photos people
-picked, for the same people the portrait read lists and nobody else. A photo
-nobody picked is never sent to a coworker.
+`GET /api/work-os/portraits/photos` returns 192px copies of the photos that show,
+because the person chose theirs or has no portrait, for the people the account
+already sees. Photos uploaded before this change become visible to those
+coworkers without a new upload. The operator chose this on 2026-12-23.
 
-`PATCH /api/work-os/me/profile` takes an optional `picture` of `portrait` or
-`photo` beside the existing photo upload and removal, for the signed-in employee
+`PATCH /api/work-os/me/profile` takes an optional `picture` of `portrait`,
+`photo` or `initials` beside the existing photo upload and removal, for the signed-in employee
 only.
 
 An unmigrated server, a newer version, or an unreadable hair, hair color, skin or
@@ -42,8 +46,8 @@ neutral one.
 
 ## Order of avatars
 
-The photo someone picked, then their saved portrait, then a photo the surface
-already holds, then initials. Matching uses the employee or
+What the person chose. Without a choice: their portrait, then their uploaded
+photo, then initials. Matching uses the employee or
 membership id only, never a name. Otto, the mascot, and product or provider marks
 are not part of this.
 
@@ -70,16 +74,16 @@ in-memory Postgres, unless a line says "sample data".
 | B. Payroll | Sample data: portrait shows in the audit list |
 | C. Drafts | Separate per employee, kept while moving between them, never shown elsewhere |
 | D. Photo | Upload control stays, choosing a photo leaves the portrait alone, clearing the portrait falls back |
-| E. Access | Manager, employee, colleague, stranger, and another organization's administrator all refused; stored data unchanged |
+| E. Access | Route tests: a manager, employee, coworker, or another organization's administrator cannot save someone else's portrait; stored data unchanged |
 | E. Bad values | Unknown option, markup, extra field, missing field and future version refused |
 | E. Failed, slow, conflicting saves | Draft kept, reason shown, options locked while saving, no success shown until stored |
 | F. Widths | 1440, 1250, 1043, 981, 768, 390 and 360px: no page overflow, every target at least 24px, stepping keeps the row in view and the editor still |
 | F. Scale | 68 people with long names: filtered rows keep their height |
 | F. Keyboard, reduced motion | 26 stops, all with a visible ring; Escape returns to the opening row; nothing animates with reduced motion |
-| G. Picture in Profile settings | At 1440px light and 390px dark: portrait by default with no photo, a new photo preselected, arrow keys switch back, removing the photo returns the portrait, no overflow |
+| G. Picture in Profile settings | As an employee at 1440px light and 390px dark, 12 checks each: initials first, design and save their own portrait, Escape returns focus, all three choices, a new photo preselected, arrow keys reach initials, removing the photo returns the portrait, removing the portrait, no overflow |
 | G. Real profile save | Through the real route, storage and migration: upload and pick saved together, coworkers read the copy, removal ends the pick |
 | H. Redesigned Settings | Members and the editor inside the Settings redesign (#371) at 1440px light and 390px dark |
-| I. People layouts | Passes, Index and Roundtable (#376) at 1440 and 390px, Index in dark: saved portraits, one picked photo, initials for everyone else |
+| I. People layouts | Passes and Index (#376) at 1440 and 390px, Index in dark, Roundtable at 1440px: portraits, a photo for someone without a portrait, initials for someone who chose them, and initials for everyone else |
 | Web admin | Sample data: People, Overview, EOD Review, Insights and Settings at 1440px, Settings at 390px |
 
 Fixed on the way: Tasks dropped assignee ids, so no portrait could match; the save
@@ -105,4 +109,4 @@ refers to, and a task with no assignees still says "Unassigned".
   its diff shrinks to the portrait work. Nothing of theirs was replaced: Members
   keeps the redesign's row, and the editor uses its own sheets inside the page.
 - The People layouts drew a sample face for everyone. They now draw only saved
-  portraits or picked photos.
+  portraits and the photos people show.

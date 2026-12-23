@@ -25,8 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
-- Admins can design an illustrated portrait for each teammate in Settings → Members. It then shows beside their name across Work OS.
-- If you have both a portrait and an uploaded photo, pick which one coworkers see in Settings → Profile.
+- Design your own illustrated portrait in Settings → Profile. It then shows beside your name across Work OS. Admins can also make one for each teammate in Settings → Members.
+- Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials. If you uploaded a photo and have no portrait, coworkers now see your photo.
 
 ## 0.5.75 — 2026-12-23
 
