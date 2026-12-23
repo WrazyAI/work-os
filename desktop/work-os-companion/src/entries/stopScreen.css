@@ -1,0 +1,162 @@
+/* The full-window stops: a crash, and saved data that will not open. */
+.stop-screen {
+  /* The redesigned pages' paper, not the older --canvas. */
+  --stop-page: #f3f1e9;
+  --stop-raised: #fffdf8;
+  --ink: #191b16;
+  --muted: #5b6054;
+  --stop-card: clamp(84px, 17vh, 148px);
+  box-sizing: border-box;
+  display: grid;
+  min-height: calc(100vh - var(--app-frame-top, 0px));
+  padding: 28px 24px;
+  background: var(--stop-page);
+  color: var(--ink);
+  font-family: TrailInter, "Segoe UI", sans-serif;
+  overflow-x: clip;
+}
+:root[data-theme="dark"] .stop-screen {
+  --stop-page: #232422;
+  --stop-raised: #2c2d2b;
+  --ink: #f6f4ec;
+  --muted: #b6b5a9;
+}
+.stop-content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: min(100%, 520px);
+  margin: auto;
+  text-align: center;
+}
+
+/* The opening screen's deck, knocked over. Same cards, same stock. */
+.stop-cards {
+  --sheet: var(--stop-card);
+  position: relative;
+  margin: 0 0 clamp(26px, 6vh, 52px);
+}
+.stop-cards .trail-sheet { animation: stop-topple 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.stop-cards .trail-sheet:first-child { --fan: translate(-86%, 21%) rotate(-79deg); }
+.stop-cards .trail-sheet:nth-child(2) { --fan: translate(80%, 14%) rotate(51deg); animation-delay: 40ms; }
+.stop-cards .trail-sheet:last-child { --fan: translate(0, 3%) rotate(-11deg); animation-delay: 80ms; }
+@keyframes stop-topple {
+  from { transform: translateY(-4%) rotate(0deg); }
+}
+
+.stop-content h1 {
+  margin: 0;
+  outline: none;
+  color: var(--ink);
+  font: 700 clamp(26px, 5.4vw, 38px)/1.1 TrailInter, "Segoe UI", sans-serif;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.stop-note,
+.stop-hint {
+  margin: 12px 0 0;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.stop-hint { margin-top: 16px; font-size: 13px; }
+
+.stop-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 24px;
+}
+.stop-screen button {
+  min-height: 42px;
+  padding: 0 16px;
+  border: 1px solid color-mix(in srgb, var(--ink) 38%, transparent);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink);
+  font: 620 14px/1.2 TrailInter, "Segoe UI", sans-serif;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+.stop-screen button:hover:not(:disabled) { background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.stop-screen button:active:not(:disabled) { transform: scale(0.985); }
+.stop-screen button:disabled { opacity: 0.5; cursor: default; }
+.stop-screen button.stop-primary { border-color: #161915; background: #d2fc64; color: #161915; font-weight: 690; }
+.stop-screen button.stop-primary:hover:not(:disabled) { background: #dcfd84; }
+.stop-screen button.stop-danger { border-color: currentColor; color: color-mix(in srgb, var(--danger) 76%, var(--ink)); }
+.stop-screen button.stop-quiet { border-color: transparent; color: var(--muted); }
+.stop-screen :is(button, summary, pre):focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* A diagnosis reads as a report: set left, findings instead of the cards. */
+.stop-diagnosis { align-items: stretch; width: min(100%, 560px); text-align: left; }
+.stop-diagnosis .stop-actions { justify-content: flex-start; }
+.stop-check {
+  display: grid;
+  gap: 14px;
+  margin: 26px 0 0;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: var(--stop-raised);
+}
+.stop-check > div { display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; align-items: center; gap: 2px 12px; }
+.stop-check svg {
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--ink) 14%, transparent);
+  color: var(--ink);
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.stop-check [data-state="ok"] svg { background: #d2fc64; color: #161915; }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) svg { background: #ff643a; color: #161915; }
+.stop-check dt { font-size: 15px; font-weight: 600; letter-spacing: -0.01em; }
+.stop-check dd { margin: 0; color: var(--muted); font-size: 14px; text-align: right; }
+.stop-check :is([data-state="stopped"], [data-state="waiting"]) dd { color: var(--ink); font-weight: 600; }
+
+.stop-details { width: 100%; margin-top: 18px; }
+.stop-details summary {
+  width: fit-content;
+  margin: 0 auto;
+  padding: 9px 12px;
+  border-radius: 8px;
+  color: var(--muted);
+  font-size: 13px;
+  cursor: pointer;
+}
+.stop-details summary:hover { color: var(--ink); }
+.stop-details pre {
+  max-height: 132px;
+  margin: 8px 0 0;
+  padding: 12px 14px;
+  overflow: auto;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--ink) 7%, transparent);
+  color: var(--ink);
+  font: 12px/1.55 ui-monospace, "Cascadia Mono", Consolas, monospace;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.stop-details > div { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.stop-details button { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.stop-details span { color: var(--muted); font-size: 13px; }
+
+@media (max-width: 480px) {
+  .stop-actions { align-self: stretch; }
+  .stop-actions button { flex: 1 1 100%; }
+  .stop-check > div { grid-template-columns: 26px minmax(0, 1fr); }
+  .stop-check svg { grid-row: span 2; }
+  .stop-check dd { grid-column: 2; text-align: left; }
+}
+/* A short window keeps the words and buttons; the cards go first. */
+@media (max-height: 460px) { .stop-cards { display: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .stop-cards .trail-sheet { animation: none; }
+  .stop-screen button { transition: none; }
+}

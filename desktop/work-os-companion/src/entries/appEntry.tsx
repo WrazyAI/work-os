@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import App from "../App";
 import ErrorBoundary from "../ErrorBoundary";
 import { PaperTrail } from "../PaperTrail";
+import RestartScreen from "../RestartScreen";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { startWorkOsQueryPersistence, workOsQueryClient } from "../queryClient";
@@ -26,6 +27,7 @@ const TasksPreview = lazy(() => import("../TasksPreview"));
 const TaskDesignGallery = lazy(() => import("../TaskDesignGallery"));
 const TodayPreview = lazy(() => import("../TodayPreview"));
 const RailPreview = lazy(() => import("../RailPreview"));
+const ChromePreview = import.meta.env.DEV ? lazy(() => import("../ChromePreview")) : App;
 const PlanningPreview = lazy(() => import("../PlanningPreview"));
 const LoadingPreview = lazy(() => import("../LoadingPreview"));
 const SkeletonsPreview = lazy(() => import("../SkeletonsPreview"));
@@ -71,6 +73,7 @@ import "../styles/eod-letter.css";
 export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
   const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
+    : import.meta.env.DEV && params.has("preview-chrome") ? ChromePreview
     : import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
     : import.meta.env.DEV && params.has("preview-onboarding") ? OnboardingPreview
     : import.meta.env.DEV && params.has("preview-avatar") ? AvatarPreview
@@ -98,5 +101,5 @@ export function mountApp(container: HTMLElement): void {
 
   startWorkOsQueryPersistence(workOsQueryClient);
 
-  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
+  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary fallback={(error) => <RestartScreen error={error} />}><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
 }

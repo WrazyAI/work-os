@@ -32,7 +32,7 @@ export function resolveMascotMoment(input: { lifted: boolean; pose: MascotPose; 
   if (input.lifted) return "lift";
   if (BUSY_POSES.has(input.pose)) return null;
   if (input.edge) return input.edge;
-  return input.recap && input.pose !== "alert" ? "recap" : null;
+  return input.recap && (input.pose === "idle" || input.pose === "focus") ? "recap" : null;
 }
 
 /** The native drag swallows pointer-up, so a lift is a press on the handle

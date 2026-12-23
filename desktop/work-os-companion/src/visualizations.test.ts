@@ -446,7 +446,11 @@ describe("operational visualizations", () => {
     expect(sidebar).toContain("SIDEBAR_TOGGLE_EVENT");
     expect(appMenuBar).toContain("Quit Work OS");
     expect(appMenuBar).toContain('role="menuitem"');
-    expect(windowChromeStyles).toContain("--window-chrome-height: 34px");
+    // macOS draws its own 12px lights; their inset keeps them centred in the bar.
+    const barHeight = Number(windowChromeStyles.match(/--window-chrome-height: ([1-9]\d*)px/)?.[1]);
+    const lights = JSON.parse(tauriConfig).app.windows.find((item: { label: string }) => item.label === "main").trafficLightPosition;
+    expect(barHeight).toBe(40);
+    expect(lights.y).toBe((barHeight - 12) / 2);
     expect(tauriLib).toContain("fn quit_app");
     expect(tauriLib).toContain("set_decorations(false)");
     expect(tauriLib).toContain("quit_app,");

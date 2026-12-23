@@ -1,21 +1,18 @@
-/* Custom Windows window chrome. The bar is a caption: the work stays the
-   loudest surface, and the app menu holds every destination in one place. */
+/* The title bar on Windows and macOS. It is a caption cut from the page's own
+   paper: the work stays the loudest surface, and one menu holds every place
+   and action. theme.css carries the dark values. */
 :root {
   --window-chrome-height: 0px;
-  --wc-bar: rgba(250, 250, 246, 0.96);
-  --wc-hover: rgba(24, 32, 24, 0.06);
-  --wc-menu: #fffef9;
-  --wc-menu-hover: #edf2e9;
-  --wc-border: rgba(220, 220, 211, 0.82);
-  --wc-menu-border: var(--line);
-  --wc-shadow: 0 18px 52px rgba(20, 30, 18, 0.18), 0 1px 2px rgba(20, 30, 18, 0.05);
-  --wc-destructive: var(--danger);
-  --wc-destructive-soft: #f9e5e1;
-  --wc-focus: var(--conversation-focus, #4a7d22);
+  --wc-bar: #f3f1e9;
+  --wc-raised: #fffdf8;
+  --wc-ink: #191b16;
+  --wc-muted: #5d5f56;
+  --wc-hover: color-mix(in srgb, var(--wc-ink) 8%, transparent);
+  --wc-shadow: 0 0 0 1px #15170f1a, 0 18px 50px #171a1333;
 }
 
 html.window-chrome-active {
-  --window-chrome-height: 34px;
+  --window-chrome-height: 40px;
 }
 
 /* Everything pinned below the caption also clears the update strip, whose
@@ -43,11 +40,6 @@ html.window-chrome-active body {
 }
 
 .window-chrome-content .workspace {
-  min-height: calc(100vh - var(--app-frame-top));
-}
-
-.window-chrome-content .loading {
-  height: calc(100vh - var(--app-frame-top));
   min-height: calc(100vh - var(--app-frame-top));
 }
 
@@ -86,292 +78,340 @@ html.modal-open .window-chrome-content {
   z-index: 12000;
   flex: 0 0 var(--window-chrome-height);
   height: var(--window-chrome-height);
-  display: flex;
+  box-sizing: border-box;
+  display: grid;
+  /* Equal outer columns centre the page name in the window. When one of them
+     needs more room, the name moves over and shortens before anything else. */
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
   align-items: center;
-  border-bottom: 1px solid var(--wc-border);
   background: var(--wc-bar);
-  color: var(--ink);
-  backdrop-filter: blur(14px);
+  color: var(--wc-ink);
+  font: 560 13px/18px TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
   user-select: none;
 }
 
-.wc-brand {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding-left: 14px;
-  flex: 0 0 auto;
-}
-
-.wc-trigger {
-  height: 26px;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 0 7px;
+.wc-bar button {
+  margin: 0;
   border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink);
-  font: 650 10.5px/1 Inter, "Segoe UI Variable Text", sans-serif;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
   cursor: default;
 }
 
-.wc-trigger:hover,
-.wc-trigger:focus-visible,
-.wc-trigger.is-open {
-  background: var(--wc-hover);
+.wc-bar button:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+  box-shadow: none;
 }
 
-.wc-trigger:focus-visible {
-  outline: 2px solid var(--wc-focus);
-  outline-offset: 1px;
+.wc-lead,
+.wc-trail {
+  height: var(--window-chrome-height);
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+}
+
+/* The menu's name starts on the sidebar's icon column. */
+.wc-lead {
+  gap: 4px;
+  padding-left: 9px;
+}
+
+.wc-trail {
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+.wc-trigger {
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 0 7px 0 10px;
+  border-radius: 8px;
+}
+
+.wc-bar .wc-trigger {
+  font-weight: 680;
+}
+
+.wc-trigger > svg {
+  color: var(--wc-muted);
+}
+
+.wc-bar :is(.wc-trigger, .wc-controls button):hover,
+.wc-bar .wc-trigger.is-open {
+  background: var(--wc-hover);
 }
 
 /* Nightly is a release-channel state, not a warning: a quiet violet moon
  * beside the wordmark, matching the menu-bar tray mark. */
 .wc-nightly-tag {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  flex: 0 0 auto;
-  border-radius: 999px;
-  filter: drop-shadow(0 0 4px rgba(124, 58, 237, 0.5));
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  flex: none;
 }
 
 .wc-nightly-tag .nightly-moon {
   display: block;
 }
 
+.wc-page {
+  min-width: 0;
+  padding: 11px 16px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--wc-muted);
+}
+
+/* On shift is filled, off shift is an empty ring, administration is square:
+   the state never rests on colour alone. */
+.wc-status > i {
+  width: 7px;
+  height: 7px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  background: var(--sidebar-on);
+}
+
+.wc-status.is-off > i {
+  border: 1.5px solid currentColor;
+  background: none;
+}
+
+.wc-status.is-admin > i {
+  border-radius: 2px;
+  background: var(--sidebar-admin-dot);
+}
+
 /* An update put off with Later stays in the caption until it installs. */
-.wc-update-tab {
+.wc-bar .wc-update-tab {
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  flex: 0 0 auto;
-  height: 22px;
-  margin-right: 8px;
-  padding: 0 9px 0 7px;
-  border: 0;
-  border-radius: 6px;
+  gap: 6px;
+  height: 26px;
+  padding: 0 10px 0 8px;
+  border-radius: 8px;
   background: #d2fc64;
-  color: #171914;
-  font: 650 10.5px/1 TrailInter, Inter, "Segoe UI Variable Text", sans-serif;
-  white-space: nowrap;
+  color: #191b16;
+  font-weight: 640;
   cursor: pointer;
 }
 
 .wc-update-tab::after {
   content: "";
   position: absolute;
-  inset: -6px 0;
+  inset: -7px 0;
 }
 
-.wc-update-tab:hover {
+.wc-bar .wc-update-tab:hover {
   background: #c4f04e;
 }
 
-.wc-update-tab:focus-visible {
-  outline: 2px solid var(--ink);
+.wc-bar .wc-update-tab:focus-visible {
+  outline-color: var(--wc-ink);
   outline-offset: 2px;
-}
-
-:root[data-theme="dark"] .wc-update-tab {
-  background: #c3ef58;
-}
-
-:root[data-theme="dark"] .wc-update-tab:hover {
-  background: #d2fc64;
-}
-
-.wc-drag {
-  min-width: 0;
-  flex: 1 1 auto;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  padding: 0 12px;
-  color: var(--muted);
-  font-size: 10.5px;
-  white-space: nowrap;
-}
-
-.wc-page {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink);
-  font-weight: 550;
-  text-overflow: ellipsis;
-}
-
-.wc-drag > i {
-  width: 3px;
-  height: 3px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--sidebar-marker, #76bf3b);
-}
-
-.wc-drag > i.is-admin {
-  background: var(--ink);
-  opacity: 0.4;
-}
-
-.wc-status {
-  flex: 0 0 auto;
 }
 
 .wc-controls {
   display: flex;
   align-self: stretch;
-  flex: 0 0 auto;
 }
 
 .wc-controls button {
-  width: 44px;
+  width: 46px;
   height: 100%;
   display: grid;
   place-items: center;
-  border: 0;
+  padding: 0;
   border-radius: 0;
-  background: transparent;
-  color: var(--ink);
-  cursor: default;
-}
-
-.wc-controls button:hover {
-  background: var(--wc-hover);
 }
 
 .wc-controls button:focus-visible {
-  outline: 2px solid var(--wc-focus);
-  outline-offset: -3px;
+  outline-offset: -4px;
 }
 
-.wc-controls .wc-close:hover {
+.wc-bar .wc-controls .wc-close:hover {
   background: #c42b1c;
   color: #fff;
 }
 
+/* One sheet: the places on the left, what you can do on a tinted leaf beside
+   them. Space separates the groups, so the menu needs no rules or captions. */
 .wc-menu {
   position: absolute;
-  top: calc(100% + 5px);
-  left: 8px;
+  top: calc(100% + 4px);
+  left: 9px;
   z-index: 13000;
-  width: min(270px, calc(100vw - 16px));
-  max-height: calc(100vh - var(--window-chrome-height) - 14px);
+  width: 232px;
+  max-width: calc(100vw - 18px);
+  max-height: calc(100vh - var(--window-chrome-height) - 16px);
+  box-sizing: border-box;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 6px;
-  border: 1px solid var(--wc-menu-border);
-  border-radius: 10px;
-  background: var(--wc-menu);
-  color: var(--ink);
+  border-radius: 14px;
+  background: var(--wc-raised);
   box-shadow: var(--wc-shadow);
-  animation: wc-menu-in 120ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 
-@keyframes wc-menu-in {
-  from { opacity: 0; transform: translateY(-3px); }
-  to { opacity: 1; transform: translateY(0); }
+.wc-menu.has-places {
+  width: 468px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  gap: 6px;
 }
 
-.wc-menu-group + .wc-menu-group {
-  margin-top: 5px;
-  padding-top: 5px;
-  border-top: 1px solid var(--line);
+.wc-menu-places,
+.wc-menu-actions {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
 }
 
-.wc-menu-group.is-quit:not(:first-child) {
-  margin-top: 7px;
-  padding-top: 7px;
-  border-top-color: var(--line-strong, #c5cec1);
+.wc-menu.has-places .wc-menu-actions {
+  gap: 12px;
+  padding: 6px;
+  border-radius: 9px;
+  background: var(--wc-bar);
 }
 
-.wc-menu-label {
+/* Quit keeps the last line of the leaf, away from everything else. */
+.wc-menu.has-places .wc-menu-actions > :last-child {
+  margin-top: auto;
+}
+
+.wc-menu-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px 11px;
+}
+
+.wc-menu-heading img {
+  width: 30px;
+  height: 30px;
+  flex: none;
+  border-radius: 8px;
+}
+
+.wc-menu-heading > span {
+  min-width: 0;
+}
+
+.wc-menu-heading small {
   display: block;
-  padding: 4px 8px 3px;
-  color: var(--muted);
-  font: 650 9px/1.2 Inter, "Segoe UI Variable Text", sans-serif;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
+}
+
+.wc-menu-heading strong,
+.wc-menu-heading small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.wc-menu-heading strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  font-weight: 680;
+}
+
+.wc-menu-heading small {
+  color: var(--wc-muted);
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .wc-menu button {
   width: 100%;
-  height: 30px;
-  display: grid;
-  grid-template-columns: 15px minmax(0, 1fr) auto;
+  min-height: 34px;
+  display: flex;
   align-items: center;
-  gap: 7px;
-  padding: 0 8px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink);
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: 8px;
   text-align: left;
-  font: 500 11.5px/1 Inter, "Segoe UI Variable Text", sans-serif;
-  cursor: default;
 }
 
-.wc-menu button:hover:not(:disabled),
-.wc-menu button:focus-visible {
-  background: var(--wc-menu-hover);
+.wc-menu button > svg {
+  flex: none;
 }
 
-.wc-menu button:focus-visible {
-  outline: 2px solid var(--wc-focus);
-  outline-offset: -2px;
-}
-
-.wc-menu button:disabled {
-  color: var(--muted);
-}
-
-.wc-menu button.is-destructive {
-  color: var(--wc-destructive);
-}
-
-.wc-menu button.is-destructive:hover,
-.wc-menu button.is-destructive:focus-visible {
-  background: var(--wc-destructive-soft);
-}
-
-.wc-menu-check {
-  display: grid;
-  place-items: center;
-  color: var(--sidebar-marker, #76bf3b);
-}
-
-.wc-menu-text {
+.wc-menu button > span {
   min-width: 0;
+  flex: 1;
   overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 .wc-menu kbd {
-  color: var(--muted);
-  font: 500 10px/1 Inter, "Segoe UI Variable Text", sans-serif;
+  color: var(--wc-muted);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
   letter-spacing: 0.01em;
 }
 
-/* macOS keeps its native traffic lights, so the bar reserves their track and
-   spends the trailing edge on the shift state instead of window buttons. */
-.wc-bar--mac {
-  border-bottom-color: var(--wc-border);
-  background: var(--wc-bar);
-  backdrop-filter: blur(24px) saturate(1.35);
+.wc-menu button:is(:hover, :focus-visible):not(:disabled) {
+  background: var(--wc-hover);
+}
+
+.wc-menu button:disabled {
+  color: var(--wc-muted);
+  opacity: 1;
+}
+
+.wc-menu button[aria-current],
+.wc-menu button[aria-current]:is(:hover, :focus-visible) {
+  background: var(--sidebar-active);
+  color: var(--sidebar-active-ink);
+  font-weight: 660;
+}
+
+.wc-bar[data-tone="admin"] .wc-menu button[aria-current] {
+  background: var(--sidebar-admin);
+  color: var(--sidebar-admin-ink);
+}
+
+.wc-menu button[aria-current] kbd {
+  color: inherit;
+}
+
+/* macOS keeps its native traffic lights, so the bar only reserves their track.
+   tauri.conf.json centres them in --window-chrome-height. */
+.wc-bar--mac .wc-lead {
+  padding-left: 0;
+}
+
+.wc-bar--mac .wc-trail {
+  padding-right: 16px;
+}
+
+.wc-bar--mac .wc-menu {
+  left: 80px;
+  max-width: calc(100vw - 89px);
 }
 
 .wc-traffic {
-  flex: 0 0 74px;
-  align-self: stretch;
+  width: 76px;
+  box-sizing: border-box;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -389,148 +429,36 @@ html.modal-open .window-chrome-content {
 .wc-traffic-min { background: #febc2e; }
 .wc-traffic-zoom { background: #28c840; }
 
-.wc-bar--mac .wc-brand {
-  padding-left: 4px;
-}
+@media (max-width: 580px) {
+  .wc-page {
+    visibility: hidden;
+    padding: 0;
+  }
 
-.wc-bar--mac .wc-trigger {
-  height: 24px;
-  gap: 3px;
-  font-size: 11px;
-  font-weight: 620;
-  letter-spacing: -0.005em;
-}
+  .wc-menu.has-places {
+    width: 280px;
+    grid-template-columns: minmax(0, 1fr);
+  }
 
-.wc-bar--mac .wc-trigger svg {
-  color: var(--muted);
-}
-
-.wc-bar--mac .wc-drag {
-  gap: 0;
-}
-
-.wc-bar--mac .wc-page {
-  font-size: 11px;
-  font-weight: 620;
-  letter-spacing: -0.005em;
-}
-
-.wc-mac-trail {
-  flex: 0 0 auto;
-  height: 100%;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding-right: 13px;
-}
-
-.wc-mac-state {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 10.5px;
-  font-weight: 550;
-  white-space: nowrap;
-}
-
-.wc-mac-state i {
-  width: 5px;
-  height: 5px;
-  flex: 0 0 auto;
-  border-radius: 50%;
-  background: var(--sidebar-marker, #76bf3b);
-}
-
-.wc-mac-state.is-admin i {
-  background: var(--ink);
-  opacity: 0.4;
-}
-
-.wc-mac-trail.is-chip .wc-mac-state {
-  height: 21px;
-  padding: 0 9px 0 8px;
-  border-radius: 999px;
-  background: var(--wc-hover);
-  color: var(--ink);
-  font-weight: 620;
-}
-
-/* macOS menus drop from the app menu's leading edge and borrow the platform's
-   tighter metrics: smaller radius, denser rows, a softer shadow. */
-.wc-bar--mac .wc-menu {
-  left: 78px;
-  width: 264px;
-  padding: 5px;
-  border-radius: 9px;
-  border-color: rgba(20, 30, 18, 0.12);
-  box-shadow: 0 22px 60px rgba(20, 30, 18, 0.2), 0 0 0 0.5px rgba(20, 30, 18, 0.06);
-}
-
-.wc-bar--mac .wc-menu-group + .wc-menu-group {
-  margin-top: 4px;
-  padding-top: 4px;
-}
-
-.wc-bar--mac .wc-menu-group.is-quit:not(:first-child) {
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top-color: rgba(20, 30, 18, 0.16);
-}
-
-.wc-bar--mac .wc-menu-label {
-  padding: 4px 7px 3px;
-  font-size: 9px;
-  letter-spacing: 0.08em;
-}
-
-.wc-bar--mac .wc-menu button {
-  height: 28px;
-  gap: 6px;
-  padding: 0 7px;
-  border-radius: 5px;
-  font-size: 12px;
-  font-weight: 500;
-}
-
-.wc-bar--mac .wc-menu kbd {
-  font-size: 11px;
-  letter-spacing: 0.02em;
-}
-
-/* Quit stays a plain item on macOS; the separation and its place at the
-   bottom carry the weight, not an alarm colour. */
-.wc-bar--mac .wc-menu button.is-destructive {
-  color: var(--ink);
-}
-
-.wc-bar--mac .wc-menu button.is-destructive:hover,
-.wc-bar--mac .wc-menu button.is-destructive:focus-visible {
-  background: var(--wc-hover);
-}
-
-@media (max-width: 760px) {
-  /* The shift state and admin mode both stay readable at the 720px minimum. */
-  .wc-status {
-    font-size: 10px;
+  .wc-bar--mac .wc-menu {
+    left: 9px;
+    max-width: calc(100vw - 18px);
   }
 }
 
-@media (max-width: 560px) {
-  .wc-page,
-  .wc-drag > i {
+/* Below any width the window allows, the update outranks the shift state. */
+@media (max-width: 480px) {
+  .wc-status:has(+ .wc-update-tab) {
     display: none;
   }
-  .wc-brand {
-    padding-left: 10px;
-  }
-  .wc-controls button {
-    width: 42px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .wc-menu {
+    animation: wc-menu-in 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .wc-menu {
-    animation: none;
-  }
+@keyframes wc-menu-in {
+  from { opacity: 0; transform: translateY(-4px); }
 }
