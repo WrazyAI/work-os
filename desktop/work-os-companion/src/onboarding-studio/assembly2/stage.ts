@@ -187,10 +187,13 @@ export class Stage {
       const scale = screen ? part.ss.v / view.k : part.s.v;
       node.style.transform = `translate3d(${x - hx}px, ${y - hy}px, ${z}px) rotateZ(${view.spin * (1 - flat) + (screen ? 0 : part.r.v) * flat}deg) rotateX(${-view.tilt * (1 - flat)}deg) rotateZ(${part.sr.v * (1 - flat)}deg) scale(${scale})`;
       node.style.visibility = part.mode === "away" ? "hidden" : "";
+      // Once its place in the page is live, the card and its outline are gone.
+      const left = this.fin?.match && this.fin.live[id] >= 1 ? 0 : 1;
+      node.style.opacity = left ? "" : "0";
       // Its shadow is where it would land, so a carried part shows its target.
       const [gx, gy] = screen ? ground(view, part.sx.v, part.sy.v) : [x + z * 0.22, y + z * 0.1];
       const deep = part.mode === "away" ? 0 : part.mode === "drag" ? 0.12 + 0.22 * flat : screen ? 0 : z < 1.6 ? 0 : 0.3 * Math.exp(-z / 420);
-      shade.style.opacity = deep.toFixed(3);
+      shade.style.opacity = (deep * left * (this.fin ? 0.5 : 1)).toFixed(3);
       if (deep) shade.style.transform = `translate3d(${gx - hx}px, ${gy - hy}px, 0.5px) rotateZ(${screen ? 0 : part.r.v}deg) scale(${screen ? lerp(0.5, 1, flat) * scale : scale})`;
     }
     const size = otto.size.v, q = clamp(otto.q.v, 0.45, 1.4);
@@ -485,7 +488,7 @@ export class Stage {
         if (i) await this.hop(top(id === "you" ? rects.width - 70 : center(zones[id]) - 70), 235, 62);
         this.snap(id, i);
       }
-      await this.sleep(150);
+      await this.sleep(90); this.snap("privacy", 3); await this.sleep(110);
       // The page opens to the window while he leaps for his corner.
       this.trail = [[otto.x.v, otto.y.v - size * 0.3]]; this.hooks.settle("live"); otto.q.v = 0.7;
       const { upright } = plan, start: Point = [otto.x.v, otto.y.v], goal: Point = [home.x + home.w / 2, home.y + home.h * 0.98];
@@ -505,6 +508,7 @@ export class Stage {
       await zoom;
       this.puff(goal[0], goal[1] - 14, 0.9, ["#ff643a", "#344fe4", "#d2fc64"]); sound.thud(); PART_IDS.forEach((_, i) => sound.note(i, i * 0.05));
       this.hooks.settle("home");
+      void this.tween(140, (t) => { if (this.nodes) this.nodes.otto.style.opacity = String(1 - t); });
       await this.sleep(420);
       this.hooks.settle("done");
     });
@@ -512,7 +516,7 @@ export class Stage {
   private snap(id: PartId, index: number) {
     const { nodes, fin } = this; if (!nodes || !fin) return;
     this.parts[id].z.k = 520; this.parts[id].z.c = 30; this.parts[id].z.to = 1; this.cam.dip.d += 130; sound.note(index); sound.tick();
-    void this.tween(170, (t) => { fin.live[id] = out(t); });
+    void this.sleep(60).then(() => this.tween(210, (t) => { fin.live[id] = out(t); }));
     const r = fin.zones[id], v = this.view, ring = document.createElement("i"); ring.className = "is-ring";
     const { rects } = this.now!.plan, [x, y] = project(v, r.x - rects.width / 2, r.y - rects.height / 2);
     ring.style.cssText = `left:${x}px;top:${y}px;width:${r.w * v.k}px;height:${r.h * v.k}px`; nodes.bits.append(ring);
@@ -525,8 +529,10 @@ export class Stage {
     if (!fin.match) { day.style.opacity = String(clamp(fin.fade * 1.6 - 0.3)); day.style.clipPath = "none"; return; }
     day.style.opacity = "1";
     const box = PART_IDS.filter((id) => fin.live[id] > 0).map((id) => {
-      const r = fin.zones[id], g = fin.live[id], o = fin.open, near = (1 - g) * 0.12;
-      const x0 = lerp(r.x + r.w * near, 0, o), y0 = lerp(r.y + r.h * near, 0, o), x1 = lerp(r.x + r.w * (1 - near), plan.w, o), y1 = lerp(r.y + r.h * (1 - near), plan.h, o);
+      // Printed downward from where he lands, and a little past the card it replaces
+      // on every side, so none of that card is left showing.
+      const r = fin.zones[id], g = fin.live[id], o = fin.open, past = id === "privacy" ? 60 : 11, y = Math.max(0, r.y - past);
+      const x0 = lerp(Math.max(0, r.x - past), 0, o), y0 = lerp(y, 0, o), x1 = lerp(Math.min(plan.w, r.x + r.w + past), plan.w, o), y1 = lerp(lerp(y, Math.min(plan.h, r.y + r.h + past), g), plan.h, o);
       return `M${x0} ${y0}H${x1}V${y1}H${x0}Z`;
     }).join("");
     day.style.clipPath = fin.open >= 1 ? "none" : box ? `path("${box}")` : "inset(50%)";

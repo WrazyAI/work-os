@@ -114,7 +114,7 @@ function MyDay({ j }: { j: Journey }) {
   const frame = useRef<HTMLIFrameElement>(null);
   useEffect(() => { if (shown) { const id = setTimeout(() => frame.current?.focus(), 900); return () => clearTimeout(id); } }, [shown]);
   if (j.step !== "ready" && !shown) return null;
-  const src = `../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: root.dataset.theme === "dark" ? "dark" : "light", who: initials(j.form.name) })}`;
+  const src = `../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: root.dataset.theme === "dark" ? "dark" : "light", who: initials(j.form.name), name: j.form.name })}`;
   return <iframe ref={frame} className="studio-day" title="My Day, sample workspace" src={src} tabIndex={shown ? 0 : -1} aria-hidden={!shown} />;
 }
 

@@ -5,28 +5,46 @@ export type PartId = "you" | "work" | "week" | "privacy";
 export const PART_IDS: PartId[] = ["you", "work", "week", "privacy"];
 export type Point = [number, number];
 
-/** My Day's real layout, measured from the page at 1000 and 1440 wide. The board
- *  is always drawn at the size of the window, so it becomes the page unchanged. */
+/** The sidebar, folded, in the app's own places. Rows in its footer are measured
+ *  up from the bottom of the window. Short windows get the tighter set. */
+export const RAIL = { w: 68 };
+const ROOMY = { mark: 17.5, tall: 42, rule: 259 as number | null, line: 72, rows: { chat: 61, day: 115, tasks: 161, eod: 207, insights: 270 }, foot: { bell: 168, settings: 122, person: 56 } };
+const TIGHT: typeof ROOMY = { mark: 12.5, tall: 40, rule: null, line: 55, rows: { chat: 52, day: 97, tasks: 138, eod: 179, insights: 220 }, foot: { bell: 141, settings: 100, person: 45 } };
+
+/** A value measured from the page at a few window widths. */
+const across = (width: number, points: Point[]) => {
+  const next = points.findIndex(([at]) => at >= width);
+  if (next <= 0) return points[next === 0 ? 0 : points.length - 1]![1];
+  const [a, from] = points[next - 1]!, [b, to] = points[next]!;
+  return Math.round(from + ((to - from) * (width - a)) / (b - a));
+};
+/** My Day's real layout, which scales with the window. Measured from the page
+ *  between 900 and 1920 wide. The board is always drawn at the size of the
+ *  window, so it becomes the page unchanged. */
 export function layout(width: number, height: number, onShift: boolean) {
-  const wide = width >= 1200;
-  const top = wide ? 103 : 95, mainX = wide ? 124 : 108, rightW = wide ? 316 : 250, edge = wide ? 56 : 40;
-  const rightX = width - edge - rightW, mainW = rightX - (wide ? 33 : 23) - mainX;
-  const focus = { x: rightX, y: top + (onShift ? (wide ? 201 : 193) : wide ? 289 : 300), w: rightW, h: wide ? 190 : 178 };
+  const page = width - RAIL.w, type = clamp(width * 0.032, 32, 50), line = type * 1.1, head = Math.max(43, line);
+  const edge = Math.round(Math.max(Math.min(width * 0.04, height * 0.07, 56), (page - 1260) / 2));
+  const top = Math.round(52 + head), mainX = RAIL.w + edge, rightW = Math.round(Math.min(width * 0.25, 316));
+  const rightX = width - edge - rightW, mainW = rightX - Math.round(Math.min(width * 0.023, 36)) - mainX;
+  const focus = { x: rightX, y: top + across(width, onShift ? [[1000, 193], [1200, 196], [1440, 201], [1600, 202]] : [[1030, 300], [1060, 281], [1100, 282], [1280, 286], [1440, 289], [1600, 291]]), w: rightW, h: across(width, [[1200, 178], [1280, 174], [1366, 174], [1440, 190], [1600, 193]]) };
+  const corner = width > 1000 ? 24 : 12;
   return {
-    width, height, top, mainX, mainW, rightX, rightW, focus,
+    width, height, top, mainX, mainW, rightX, rightW, focus, onShift, rail: height <= 785 ? TIGHT : ROOMY,
+    title: { x: mainX, y: 26 + (head - line) * 0.4, size: type },
     list: { x: mainX, y: top + 227, w: mainW, h: 125 },
     parts: {
       // The tag is drawn large and docks small, with its circle on the page's avatar.
-      you: { x: rightX + rightW - 89 - 170, y: (wide ? 50 : 47) - 52, w: 340, h: 104 },
+      you: { x: rightX + rightW - 89 - 170, y: 25 + head / 2 - 52, w: 340, h: 104 },
       work: { x: mainX, y: top, w: mainW, h: 199 },
       week: { x: rightX, y: top, w: rightW, h: focus.y - top - 18 },
       // Recaps arrive in Otto's corner, so that is the cut-out this part fills.
-      privacy: { x: width - 340 - (wide ? 12 : 0), y: height - (wide ? 88 : 76), w: 328, h: 64 },
+      privacy: { x: width - 328 - corner, y: height - 64 - corner, w: 328, h: 64 },
     } as Record<PartId, Rect>,
-    /** The paper each part brings with it. Together they cover the drawing. */
+    /** The paper each part brings with it. With the sidebar, which comes with the
+     *  name tag, they cover the drawing. */
     sheets: {
-      you: { x: 0, y: 0, w: width, h: top - 14 },
-      work: { x: 0, y: top - 14, w: rightX - 11, h: height - top + 14 },
+      you: { x: RAIL.w, y: 0, w: page, h: top - 14 },
+      work: { x: RAIL.w, y: top - 14, w: rightX - 11 - RAIL.w, h: height - top + 14 },
       week: { x: rightX - 11, y: top - 14, w: width - rightX + 11, h: focus.y + focus.h + 20 - top + 14 },
       privacy: { x: rightX - 11, y: focus.y + focus.h + 20, w: width - rightX + 11, h: height - focus.y - focus.h - 20 },
     } as Record<PartId, Rect>,

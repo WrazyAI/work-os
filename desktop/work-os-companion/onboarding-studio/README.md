@@ -1,6 +1,6 @@
 # Onboarding studio
 
-Three interactive directions for the companion's first run. This is design
+Four interactive directions for the companion's first run. This is design
 exploration. Nothing here is imported by the app or included in its build.
 
 ```bash
@@ -61,6 +61,11 @@ saves nothing outside this browser.
   ordinary control that does the same thing. Any key or click skips the ending.
 - The ending opens the companion's fixture My Day in a same-origin frame. A
   production version would render the real page instead.
-- `geometry.ts` holds measured My Day positions. Measure them again when that
-  layout changes, or the parts will land beside their regions.
+- `geometry.ts` holds My Day's measured positions and the folded sidebar's rows,
+  for windows from 900 to 1920 wide and both sidebar densities. Measure them
+  again when that layout changes, or the parts will land beside their regions.
+- `Rail` in `parts.tsx` is a drawn copy of `SidebarNav`. The real one becomes a
+  bottom bar in small windows and takes the keyboard, so it can't be used on the
+  board. Change both together.
+- The sample My Day adds the bell and the person to the sidebar, as the app does.
 - Sound is synthesised and off by default.

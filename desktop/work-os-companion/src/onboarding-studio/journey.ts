@@ -201,8 +201,8 @@ export const ATTENDANCE_COPY: Record<AttendanceState, { title: string; body: str
 
 export const firstName = (name: string) => name.trim().split(/\s+/)[0] ?? "";
 export const initials = (name: string) => {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  return parts.length ? `${parts[0]![0]}${parts.length > 1 ? parts[parts.length - 1]![0] : ""}`.toUpperCase() : "?";
+  // The first two names, as the app's own avatar has it.
+  return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]).join("").toUpperCase() || "?";
 };
 export const minutes = (time: string) => {
   const [h, m] = time.split(":").map(Number);

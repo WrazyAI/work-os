@@ -7,7 +7,7 @@ import { FAILURE_COPY, firstName, initials, minutes, type Journey, type SetupSte
 import type { MascotPose } from "../../mascotTypes";
 import { Otto } from "../otto";
 import { PART_IDS, clamp, hole, plan, type PartId, type Rect } from "./geometry";
-import { Drawing, PART_NAME, PartFace, Printed } from "./parts";
+import { Drawing, PART_NAME, PartFace, Printed, Rail } from "./parts";
 import { Sheet } from "./sheets";
 import { Stage, type Nodes } from "./stage";
 import { InHand } from "./tools";
@@ -44,6 +44,8 @@ export default function Assembly2({ j }: { j: Journey }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const latest = useRef(j); latest.current = j;
 
+  // Otto's place in the corner is empty until he jumps into it.
+  const seat = (taken: boolean) => { const art = frame.current?.contentDocument?.querySelector<SVGElement>(".conversation-launcher .chat-mascot-art"); if (taken) art?.style.removeProperty("opacity"); else art?.style.setProperty("opacity", "0.14"); };
   const finish = useRef(() => {});
   const [stage] = useState(() => new Stage({
     land: (id) => setLanded((now) => (now.includes(id) ? now : [...now, id])),
@@ -51,7 +53,7 @@ export default function Assembly2({ j }: { j: Journey }) {
     mood: (pose, ms = 700) => { window.clearTimeout(moodTimer.current); setMood(pose); moodTimer.current = window.setTimeout(() => setMood(null), ms); },
     settle: (at) => {
       if (at === "live") setEnding("live");
-      if (at === "home") { const launcher = frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher"); launcher?.style.removeProperty("visibility"); launcher?.animate([{ transform: "scale(.7)" }, { transform: "scale(1.09, .93)", offset: 0.35 }, { transform: "scale(.98, 1.03)", offset: 0.65 }, { transform: "none" }], { duration: 460, easing: "ease-out" }); }
+      if (at === "home") { seat(true); const launcher = frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher"); launcher?.animate([{ transform: "scale(.7)" }, { transform: "scale(1.09, .93)", offset: 0.35 }, { transform: "scale(.98, 1.03)", offset: 0.65 }, { transform: "none" }], { duration: 460, easing: "ease-out" }); }
       if (at === "done") finish.current();
     },
   }, reduced));
@@ -65,7 +67,7 @@ export default function Assembly2({ j }: { j: Journey }) {
 
   /* The ending */
   finish.current = () => {
-    stage.end(); frame.current?.contentDocument?.querySelector<HTMLElement>(".conversation-launcher")?.style.removeProperty("visibility");
+    stage.end(); seat(true);
     setEnding(""); setOver(true); if (j.step !== "myday") j.move("myday");
     requestAnimationFrame(() => frame.current?.focus());
   };
@@ -81,11 +83,11 @@ export default function Assembly2({ j }: { j: Journey }) {
     setEnding("raise");
     const doc = frame.current?.contentDocument;
     const box = (query: string): Rect | null => { const r = doc?.querySelector(query)?.getBoundingClientRect(); return r?.width ? { x: r.x, y: r.y, w: r.width, h: r.height } : null; };
-    const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), mark = box(".conversation-launcher-mark");
-    const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: box(".up-next") ?? hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
+    const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), mark = box(".conversation-launcher-mark"), next = box(".up-next");
+    const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
     // The board is the page only when both were laid out at this window's size.
     const match = Boolean(band && focus && corner) && rects.width === w && rects.height === h;
-    doc?.querySelector<HTMLElement>(".conversation-launcher")?.style.setProperty("visibility", "hidden");
+    seat(false);
     stage.finale(zones, match, mark ?? { x: w - 58, y: h - 76, w: 42, h: 42 });
   };
   const playing = ending === "raise" || ending === "live";
@@ -169,6 +171,7 @@ export default function Assembly2({ j }: { j: Journey }) {
       <div className="a2-scene" aria-hidden="true" ref={keep("scene")}>
         <div className="a2-board" ref={keep("board")} style={{ width: rects.width, height: rects.height, marginLeft: -rects.width / 2, marginTop: -rects.height / 2 }}>
           <div className="a2-film" data-full={shown.length === 4 || undefined}><Drawing rects={rects} refs={(i, node) => { if (node) nodes.current.strokes[i] = node; }} /></div>
+          <div className="a2-paper is-rail" data-on={shown.includes("you") || undefined}><Rail rects={rects} name={j.form.name} lit={shown.includes("work")} /></div>
           {PART_IDS.map((id) => { const s = rects.sheets[id], r = hole(rects, id), on = shown.includes(id), x = on ? s : r;
             return <div key={id} className="a2-paper" data-on={on || undefined} style={{ clipPath: `inset(${x.y}px ${rects.width - x.x - x.w}px ${rects.height - x.y - x.h}px ${x.x}px round ${on ? 2 : 14}px)` }}><Printed id={id} rects={rects} /></div>; })}
           {j.step !== "connect" && PART_IDS.map((id) => { const r = hole(rects, id); return <div key={id} className="a2-hole" data-id={id} data-now={id === active || undefined} data-near={near === id || undefined} data-done={j.done.includes(id) || undefined} style={{ left: r.x, top: r.y, width: r.w, height: r.h }}><span>{PART_NAME[id]}</span></div>; })}
@@ -180,7 +183,7 @@ export default function Assembly2({ j }: { j: Journey }) {
       <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
     </>}
-    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: dayTheme, who: initials(j.form.name) })}`} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
+    <div className="a2-day" ref={keep("day")}>{showDay && <iframe ref={frame} title="My Day, sample workspace" src={`../my-day/?${new URLSearchParams({ "preview-state": j.scenario.attendance === "active" ? "active" : "pre-shift", theme: dayTheme, who: initials(j.form.name), name: j.form.name })}`} tabIndex={over ? 0 : -1} aria-hidden={!over} />}</div>
     {!over && <>
       <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
       <div className="a2-otto" aria-hidden="true" ref={keep("otto")} onPointerDown={holdOtto}><Otto pose={pose} watch={!reduced} /><InHand item={inHand} /></div>
