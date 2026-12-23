@@ -216,7 +216,7 @@ label is written from the answer on screen, never from the control just pressed.
   completed. Session time is clock-in to clock-out without pauses; it is not
   app and site time, and neither shows that work was finished. Submitted is not
   approved. There is no score.
-- **Motion.** Presses 100ms, tabs and headline 160ms, bars 200ms, drawer 200ms.
+- **Motion.** Presses 110ms, metric and section changes 160ms, bars 190ms, drawer 200ms.
   Bars change height from where they are and never replay. Reduced motion
   removes movement.
 - **People excluded from Insights.** Settings → Insights exclusions marks test
