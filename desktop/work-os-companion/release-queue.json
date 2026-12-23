@@ -1206,10 +1206,10 @@
       "macosSpecific": true
     },
     {
-      "id": "remember-last-page-and-mode",
-      "type": "feature",
-      "summary": "Refreshing or reopening the app returns to the last page and the last chosen mode, and a reminder opened from administration no longer changes that mode.",
-      "verification": "Ledger 6467d819-969d-457f-9229-c8d3356ec915. Companion typecheck and focused tests passed. Chromium run of the real app shell with simulated server replies: refresh in both modes, a reminder opened from administration, relaunch after it, relaunch after switching modes, a crashed page, and sign out. The full suites are left to the pull request's GitHub checks. Not run in an installed Windows or Mac build.",
+      "id": "plain-scrims-smooth-scrolling",
+      "type": "fix",
+      "summary": "Dialogs and side panels dim the page behind them instead of blurring it, so their contents scroll smoothly.",
+      "verification": "Ledger c2324e40-c745-4cd3-a23c-3734e69a83ad. Chromium software rendering at 1400x900 with an animation behind the scrim, median scroll frame before and after: task panel 78ms to 17-22ms, task finder 108 to 17, profile 68 to 18, administration decision dialog 61 to 17, Insights day record 76 to 17. The EOD evidence and administration report drawers had no blur and stayed at 17ms. Changed scrims rendered at 1280 and 420px, light and dark. Companion typecheck and build passed; full companion Vitest passed (2,857 of 2,857). The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
     }
   ],

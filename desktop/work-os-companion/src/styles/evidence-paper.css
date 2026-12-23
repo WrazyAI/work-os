@@ -524,8 +524,7 @@
   margin: auto;
 }
 .ev dialog::backdrop {
-  background: #11150e70;
-  backdrop-filter: blur(4px);
+  background: var(--scrim);
 }
 .ev dialog > .ev-flex {
   padding: 14px 22px;

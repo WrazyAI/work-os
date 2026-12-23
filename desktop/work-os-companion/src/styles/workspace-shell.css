@@ -3333,15 +3333,8 @@
 .task-records .subtask-list article::before {
   content: none;
   display: none;
-}/* Unfinished-work flyout: a proper overlay surface. The scrim now dims AND
-   blurs the entire window (rail included) with the same treatment as the
-   task modals, and the panel slides in from its edge with the platform
-   easing. */.carry-flyout-backdrop {
-  background: rgba(18, 20, 16, 0.5);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
-  animation: modalFade 0.18s ease both;
-}.carry-flyout {
+}/* Unfinished-work flyout: the panel slides in from its edge with the platform
+   easing. */.carry-flyout {
   animation: carryFlyoutEnter 0.24s cubic-bezier(0.2, 0.8, 0.2, 1) both;
   box-shadow: -18px 0 60px rgba(0, 0, 0, 0.22);
 }@keyframes carryFlyoutEnter {

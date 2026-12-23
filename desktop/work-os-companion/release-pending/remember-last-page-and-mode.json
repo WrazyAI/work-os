@@ -1,0 +1,11 @@
+{
+  "id": "remember-last-page-and-mode",
+  "type": "feature",
+  "summary": "Refreshing or reopening the app returns to the last page and the last chosen mode, and a reminder opened from administration no longer changes that mode.",
+  "verification": "Ledger 6467d819-969d-457f-9229-c8d3356ec915. Companion typecheck and focused tests passed. Chromium run of the real app shell with simulated server replies: refresh in both modes, a reminder opened from administration, relaunch after it, relaunch after switching modes, a crashed page, and sign out. The full suites are left to the pull request's GitHub checks. Not run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Refreshing or reopening Work OS now brings you back to the page you were on, instead of the first page.",
+    "Work OS now opens in the mode you last chose, even after a reminder has taken you to your employee view."
+  ]
+}

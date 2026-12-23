@@ -8,12 +8,16 @@ import {
   releaseDisplayVersion,
   releaseTagName,
 } from "../desktop/work-os-companion/scripts/macos-release.mjs";
-import { appendFileSync, readFileSync } from "node:fs";
+import { appendFileSync, existsSync, readFileSync, readdirSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { resolve } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const QUEUE_PATH = "desktop/work-os-companion/release-queue.json";
+/** One `<id>.json` per update that no version has assembled yet. */
+export const PENDING_DIRECTORY = "desktop/work-os-companion/release-pending";
+export const CHANGELOG_PATH = "desktop/work-os-companion/CHANGELOG.md";
+export const PREPARE_COMMAND = "npm run companion:release:prepare";
 export const INITIAL_VERSION = "0.5.16";
 const THRESHOLD = 5;
 // Verification records real commands and results, and a single outcome may need
@@ -21,6 +25,9 @@ const THRESHOLD = 5;
 // so the queue stays evidence rather than unbounded prose.
 const MAX_VERIFICATION = 1200;
 const MAX_SUMMARY = 240;
+// The What's New modal shows each note as one short bullet.
+const MAX_NOTE = 160;
+const PENDING_KEYS = ["id", "type", "summary", "verification", "macosSpecific", "notes"];
 const PRE_POLICY_BASELINES = new Map([
   ["0.5.17", "0.5.17.json"],
   ["0.5.18", "0.5.18.json"],
@@ -61,7 +68,7 @@ function validateOperatorOverride(queue) {
   return record;
 }
 
-function validateQueue(queue) {
+export function validateQueue(queue) {
   if (!queue || queue.schemaVersion !== 1 || !Array.isArray(queue.updates)) throw new Error("Invalid release queue schema");
   const ids = new Set();
   const summaries = new Set();
@@ -80,6 +87,39 @@ function validateQueue(queue) {
   }
   validateOperatorOverride(queue);
   return queue;
+}
+
+/** Parses one pending file. The record is what later joins the queue; the notes
+ * are what later joins the changelog. Unknown fields fail: a misspelled
+ * macosSpecific would otherwise silently drop the macOS build. */
+export function parsePendingFile(name, content) {
+  const id = name.match(/^([a-z0-9]+(?:-[a-z0-9]+)*)\.json$/)?.[1];
+  if (!id) throw new Error(`${PENDING_DIRECTORY}/${name} is not a pending update; name the file <id>.json`);
+  let file;
+  try { file = JSON.parse(content); } catch { throw new Error(`Pending update ${name} is not valid JSON`); }
+  if (!file || typeof file !== "object" || Array.isArray(file)) throw new Error(`Pending update ${name} must be an object`);
+  const unknown = Object.keys(file).filter((key) => !PENDING_KEYS.includes(key));
+  if (unknown.length) throw new Error(`Pending update ${name} has unknown fields: ${unknown.join(", ")}`);
+  if (file.id !== id) throw new Error(`Pending update ${name} must have the ID ${id}`);
+  const { notes, ...record } = file;
+  if (!Array.isArray(notes) || !notes.length || !notes.every((note) => text(note, MAX_NOTE) && !/^\s*[-*#]/.test(note))) {
+    throw new Error(`Pending update ${name} needs notes: one or more plain sentences of at most ${MAX_NOTE} characters, without a bullet`);
+  }
+  try { validateQueue({ schemaVersion: 1, updates: [record] }); } catch (error) {
+    throw new Error(`Pending update ${name}: ${error.message}`);
+  }
+  return { record, notes: notes.map((note) => note.trim()) };
+}
+
+/** Every pending update in the checkout, ordered by ID. */
+export function readPendingFiles(directory = PENDING_DIRECTORY) {
+  if (!existsSync(directory)) return [];
+  return readdirSync(directory).filter((name) => name !== "README.md").sort()
+    .map((name) => parsePendingFile(name, name.endsWith(".json") ? readFileSync(join(directory, name), "utf8") : ""));
+}
+
+export function withPending(queue, files) {
+  return { ...queue, updates: [...queue.updates, ...files.map((file) => file.record)] };
 }
 
 function identity(entry) {
@@ -134,6 +174,22 @@ export function evaluateRelease({ queue, publishedQueue, version, publishedVersi
     operatorOverride,
     includeMacos,
   };
+}
+
+/** Counts assembled queue records and pending files together, but lets a bumped
+ * version ship only what it has assembled: the published queue snapshot is the
+ * consumption boundary, so an update still in a file stays pending afterwards. */
+export function evaluateBatch({ queue, files, publishedQueue, version, publishedVersion }) {
+  validateQueue(queue);
+  const all = evaluateRelease({ queue: withPending(queue, files), publishedQueue, version, publishedVersion });
+  const unassembled = files.map((file) => file.record.id);
+  if (version === publishedVersion || !files.length) return { ...all, unassembled, eligibleOnceAssembled: all.eligible };
+  const assembled = (exception) => (unassembled.includes(exception?.updateId) ? null : exception);
+  const batch = evaluateRelease({
+    queue: { ...queue, emergency: assembled(queue.emergency), operatorOverride: assembled(queue.operatorOverride) },
+    publishedQueue, version, publishedVersion,
+  });
+  return { ...batch, pending: all.pending, unassembled, eligibleOnceAssembled: all.eligible };
 }
 
 export function hasMacosReleaseAssets(release) {
@@ -261,11 +317,28 @@ function assertAppendOnly(before, after) {
   }
 }
 
-function checkHistory(queue) {
+/** Pending records at one commit. A file that never parsed was never a valid
+ * record, so it is skipped alone and its valid neighbors stay protected. */
+function pendingFilesAt(commit, blobs) {
+  const files = [];
+  for (const line of command("git", ["ls-tree", commit, "--", `${PENDING_DIRECTORY}/`]).split("\n").filter(Boolean)) {
+    const [, type, oid, path] = line.match(/^\d+ (\w+) ([0-9a-f]+)\t(.*)$/) ?? [];
+    if (type !== "blob" || !path.endsWith(".json")) continue;
+    if (!blobs.has(oid)) blobs.set(oid, command("git", ["cat-file", "blob", oid]));
+    try { files.push(parsePendingFile(path.slice(PENDING_DIRECTORY.length + 1), blobs.get(oid))); } catch { /* never valid */ }
+  }
+  return files;
+}
+
+function checkHistory(queue, files) {
+  // The queue alone never loses a record, and neither does the queue plus the
+  // pending files: assembling moves a record between them without changing it.
   let previous = { schemaVersion: 1, updates: [] };
+  let previousAll = previous;
+  const blobs = new Map();
   // Check main's successive snapshots, including still-unpublished outcomes.
   // A release never needs to delete queue entries or write a reset commit.
-  const commits = command("git", ["rev-list", "--first-parent", "--reverse", "HEAD", "--", QUEUE_PATH]).split("\n").filter(Boolean);
+  const commits = command("git", ["rev-list", "--first-parent", "--reverse", "HEAD", "--", QUEUE_PATH, PENDING_DIRECTORY]).split("\n").filter(Boolean);
   for (const commit of commits) {
     let snapshot;
     try {
@@ -277,12 +350,19 @@ function checkHistory(queue) {
       continue;
     }
     assertAppendOnly(previous, snapshot);
+    // A merge that kept an assembled file fails while the file exists, but
+    // removing it must be enough: the queue already protects that record.
+    const queued = new Set(snapshot.updates.map((entry) => entry.id));
+    const all = withPending(snapshot, pendingFilesAt(commit, blobs).filter((file) => !queued.has(file.record.id)));
+    assertAppendOnly(previousAll, all);
     previous = snapshot;
+    previousAll = all;
   }
   assertAppendOnly(previous, queue);
+  assertAppendOnly(previousAll, withPending(queue, files));
 }
 
-function metadataVersion() {
+export function metadataVersion() {
   const directory = "desktop/work-os-companion";
   const version = readJson(`${directory}/package.json`).version;
   const tauri = readJson(`${directory}/src-tauri/tauri.conf.json`).version;
@@ -295,7 +375,7 @@ function metadataVersion() {
 }
 
 function checkChangelog(version) {
-  const changelog = readFileSync("desktop/work-os-companion/CHANGELOG.md", "utf8").replaceAll("\r\n", "\n");
+  const changelog = readFileSync(CHANGELOG_PATH, "utf8").replaceAll("\r\n", "\n");
   const escaped = version.replaceAll(".", "\\.");
   const section = changelog.match(new RegExp(`^## ${escaped} — \\d{4}-\\d{2}-\\d{2}\\s*\\n([\\s\\S]*?)(?=^##? |$(?![\\s\\S]))`, "m"));
   if (!section || !/^\s*[-*]\s+\S/m.test(section[1])) throw new Error("Release changelog needs a dated version section with employee-facing notes");
@@ -417,28 +497,43 @@ function runPromotionGate(mode, repository) {
   console.log(JSON.stringify(output, null, 2));
 }
 
+export function resolveRepository() {
+  const repository = process.env.GITHUB_REPOSITORY || command("gh", ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
+  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) throw new Error("Invalid GitHub repository");
+  return repository;
+}
+
+/** The checkout's updates measured against the live published baseline. */
+export function readReleaseState(repository, version) {
+  const pages = JSON.parse(command("gh", ["api", `repos/${repository}/releases?per_page=100`, "--paginate", "--slurp"]));
+  const catalog = latestPublishedByChannel(pages);
+  const published = catalog.latest;
+  const queue = readJson(QUEUE_PATH);
+  const files = readPendingFiles();
+  checkHistory(queue, files);
+  const result = evaluateBatch({ queue, files, publishedQueue: publishedSnapshot(repository, published), version, publishedVersion: published.version });
+  return { catalog, published, queue, files, result };
+}
+
 function main() {
   const mode = process.argv[2];
   if (!["status", "check", "verify", "check-promote", "verify-promote"].includes(mode) || process.argv.length !== 3) {
     throw new Error("Usage: node scripts/work-os-companion-release-gate.mjs status|check|verify|check-promote|verify-promote");
   }
-  const repository = process.env.GITHUB_REPOSITORY || command("gh", ["repo", "view", "--json", "nameWithOwner", "--jq", ".nameWithOwner"]);
-  if (!/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repository)) throw new Error("Invalid GitHub repository");
+  const repository = resolveRepository();
   if (mode === "check-promote" || mode === "verify-promote") {
     runPromotionGate(mode, repository);
     return;
   }
   const version = metadataVersion();
   if (mode !== "status") checkSource(version);
-  const pages = JSON.parse(command("gh", ["api", `repos/${repository}/releases?per_page=100`, "--paginate", "--slurp"]));
-  const catalog = latestPublishedByChannel(pages);
-  const published = catalog.latest;
-  const queue = readJson(QUEUE_PATH);
-  checkHistory(queue);
-  const result = evaluateRelease({ queue, publishedQueue: publishedSnapshot(repository, published), version, publishedVersion: published.version });
+  const { catalog, published, result } = readReleaseState(repository, version);
   const forcedMacos = process.env.DISPATCH_INCLUDE_MACOS?.trim().toLowerCase() === "true";
   const includeMacos = result.includeMacos || forcedMacos;
   if (mode !== "status" && version !== published.version) {
+    if (!result.eligible && result.eligibleOnceAssembled) {
+      throw new Error(`Version ${version} is missing its pending updates; run ${PREPARE_COMMAND} and commit the result`);
+    }
     checkChangelog(version);
     checkCandidateTag(version);
   }
@@ -458,6 +553,7 @@ function main() {
     emergency: result.emergency,
     operatorOverride: result.operatorOverride,
     pending: result.pending,
+    unassembled: result.unassembled,
     unpromotedNightlies: catalog.unpromotedNightlies,
   };
   if (mode === "check" && process.env.GITHUB_OUTPUT) {
@@ -469,7 +565,7 @@ function main() {
   if (mode !== "status" && process.env.GITHUB_STEP_SUMMARY) {
     appendFileSync(
       process.env.GITHUB_STEP_SUMMARY,
-      `## Companion Nightly release gate\n\nPending updates: **${result.pending.length}/${THRESHOLD}**. Eligible: **${result.eligible}**. Include macOS: **${includeMacos}**. Emergency: **${result.emergency}**. Operator override: **${result.operatorOverride}**.\n`,
+      `## Companion Nightly release gate\n\nPending updates: **${result.pending.length}/${THRESHOLD}** (${result.unassembled.length} not yet assembled into a version). Eligible: **${result.eligible}**. Include macOS: **${includeMacos}**. Emergency: **${result.emergency}**. Operator override: **${result.operatorOverride}**.\n`,
     );
   }
   console.log(JSON.stringify(output, null, 2));

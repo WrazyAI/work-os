@@ -188,8 +188,7 @@
 .dp-lead-wait .dp-print { position: absolute; right: 22px; bottom: 26px; width: 42%; opacity: 0.2; }
 
 /* Dialog ------------------------------------------------------------------ */
-.dispatch-layer { position: fixed; z-index: 4000; inset: var(--app-frame-top, 0px) 0 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 18px; background: rgba(20, 22, 21, 0.46); backdrop-filter: blur(4px); }
-:root[data-theme="dark"] .dispatch-layer { background: rgba(0, 0, 0, 0.58); }
+.dispatch-layer { position: fixed; z-index: 4000; inset: var(--app-frame-top, 0px) 0 0; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; padding: 18px; background: var(--scrim); }
 .dispatch-layer .ip-modal { --inset: 24px; display: grid; grid-template-rows: auto minmax(0, 1fr); width: min(560px, 100%); max-height: min(86dvh, 800px, 100%); overflow: hidden; border-radius: 18px; outline: none; background: var(--dp-stock); color: var(--dp-ink); box-shadow: 0 24px 70px rgba(18, 27, 17, 0.22), 0 2px 8px rgba(18, 27, 17, 0.08); container: dispatch / inline-size; }
 .dispatch-layer .ip-modal-wide { width: min(700px, 100%); }
 .dispatch-layer .ip-modal-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-inline: var(--inset); padding: 14px 0 12px; border-bottom: 1px solid var(--dp-line); }
