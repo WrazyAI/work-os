@@ -202,11 +202,13 @@ function Panel({
     const error = q === "Try a failed lookup";
     const answer = error
       ? "I couldn’t reach Tasks. No changes were made."
-      : /task|launch|portal/i.test(q)
-        ? "Two launch tasks are still open. The mobile check is complete."
-        : /recap/i.test(q)
-          ? "Your latest recap covers the mobile check. Open Recaps to review it."
-          : "This is a sample chat. Ask about launch tasks or open Recaps to see today’s work.";
+      : /finished the mobile check/i.test(q)
+        ? "Thanks! That matches the mobile check in your latest recap. The walkthrough and release notes are still open."
+        : /task|launch|portal/i.test(q)
+          ? "Two launch tasks are still open. The mobile check is complete."
+          : /recap/i.test(q)
+            ? "Your latest recap covers the mobile check. Open Recaps to review it."
+            : "This is a sample chat. Ask about launch tasks or open Recaps to see today’s work.";
     update((v) => [...v, { question: q.trim(), answer: "" }]);
     timer.current = window.setTimeout(() => {
       think(false);
@@ -556,7 +558,13 @@ export default function OttoPaper() {
                           ? "Time for a team check?"
                           : title}
                     </h2>
-                    <p>{admin && alert === 0 ? "Two people have shared an update." : body}</p>
+                    <p>
+                      {admin && alert === 0
+                        ? "Two people have shared an update."
+                        : admin && alert === 1
+                          ? "Review Amara’s client portal work from 2 to 3 PM."
+                          : body}
+                    </p>
                     <div className="op-actions">
                       <button
                         className="op-primary"

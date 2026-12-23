@@ -875,3 +875,20 @@
     height: 56px;
   }
 }
+.op-panel {
+  container-type: inline-size;
+}
+@container (max-width:445px) {
+  .op-panel header .op-lines {
+    left: 40%;
+    width: 21%;
+  }
+  .op-panel header .op-mark {
+    width: 48px;
+  }
+}
+@container (max-width:375px) {
+  .op-panel header .op-lines {
+    display: none;
+  }
+}
