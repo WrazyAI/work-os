@@ -120,7 +120,8 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
           update={(nextFrom, nextThrough) => { setRange({ from: nextFrom, through: nextThrough }); start.reset(); }} />
       </fieldset>
 
-      <div className="pr-new-summary" role="status">
+      {/* An existing audit takes this place: the dates are already above. */}
+      <div className="pr-new-summary" role="status" hidden={Boolean(match) && standard}>
         {problem ? <p>{problem}</p> : <>
           <p><b>{periodText(from, through)}</b> · {payrollWindowDayCount(from, through)} day{from === through ? "" : "s"}</p>
           <p>Pay date {payrollFullDate(payDate)}{standard ? "" : ". A partial window can be analyzed but not approved."}</p>
@@ -129,7 +130,7 @@ export function NewPayrollAudit({ organizationId, userId, onClose, onOpen }: {
       {match ? <div className="pr-existing">
         <p><b>{match.displayName} already has this audit.</b> {running ? "An analysis is running now." : `${statusLabel(match.status)}${match.analysisRevision > 0 ? `, revision ${match.analysisRevision}` : ""}.`}</p>
         <p>{running ? "Open it to follow the progress." : match.status === "approved" ? "Reopen it before analyzing it again."
-          : "Running it again builds a new revision of the same audit. It does not create a duplicate."}</p>
+          : "Running it again adds a revision, not a duplicate."}</p>
         <AdminButton disabled={start.isPending} onClick={() => onOpen({
           reviewId: match.reviewId, personId: match.personId, name: match.displayName, payDate: match.payDate, window: match.window,
         }, false)}>Open audit</AdminButton>

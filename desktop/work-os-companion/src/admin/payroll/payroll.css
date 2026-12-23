@@ -385,9 +385,9 @@ a.pr-source-link { display: inline-flex; align-items: center; }
 .pr-field .dk-picker { box-sizing: border-box; width: 100%; max-width: none; height: 48px; border-color: var(--line-strong); border-radius: 12px; background: transparent; }
 .pr-new-summary { font-size: 14px; line-height: 1.5; }
 .pr-new-summary p + p { color: var(--muted); }
-/* Stays in view over the calendar: it changes what the main button does. */
-.pr-existing { position: sticky; bottom: 0; z-index: 2; display: grid; justify-items: start; gap: 6px; padding: 15px 16px; border-radius: 14px; background: var(--dk-progress); color: var(--dk-progress-ink); font-size: 14px; line-height: 1.45; }
-.pr-panel .pr-existing .admin-button { margin-top: 5px; border-color: currentColor; color: inherit; }
+.pr-existing { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 14px; padding: 12px 14px; border-radius: 14px; background: var(--dk-progress); color: var(--dk-progress-ink); font-size: 14px; line-height: 1.45; }
+.pr-existing p { grid-column: 1; }
+.pr-panel .pr-existing .admin-button { grid-area: 1 / 2 / 3 / 3; border-color: currentColor; color: inherit; }
 .pr-review-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 11px; color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; }
 .pr-frames { display: grid; gap: 10px; }
 .pr-frames-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
