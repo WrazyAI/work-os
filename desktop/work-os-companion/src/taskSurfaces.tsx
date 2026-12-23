@@ -1,3 +1,5 @@
+import { WaitElapsed, WaitNoteLine } from "./EodWait";
+import type { ProgressMeter, WaitNote } from "./eodLoadingProgress";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FadeArc, Skeleton, TaskDetailSkeleton } from "./LoadingUi";
 import { createPortal } from "react-dom";
@@ -917,10 +919,14 @@ export { sentence, taskKind };
 /** Review-workspace loading state: composer-shaped so the draft lands without
  * a layout jump (design §31). One status line, a skeleton body, and an
  * optional quiet escape hatch. */
-export function EodLoadingState({ title, detail, progress = null, onDraftAnyway }: {
+export function EodLoadingState({ title, detail, progress = null, meter = null, notes = [], stage = "", onDraftAnyway }: {
   title: string;
   detail: string;
   progress?: string | null;
+  meter?: ProgressMeter | null;
+  /** What to say as this wait grows; restarts whenever `stage` changes. */
+  notes?: readonly WaitNote[];
+  stage?: string;
   onDraftAnyway?: () => void;
 }) {
   return <section className="panel eod-composer eod-loading" role="status" aria-live="polite">
@@ -930,6 +936,11 @@ export function EodLoadingState({ title, detail, progress = null, onDraftAnyway 
         <strong>{title}</strong>
         <small>{detail}</small>
         {progress ? <small className="eod-loading-progress">{progress}</small> : null}
+        {meter ? <div className="eod-loading-meter" role="progressbar" aria-label="Frames analyzed" aria-valuemin={0} aria-valuemax={meter.max} aria-valuenow={meter.value}>
+          <span style={{ width: `${(meter.value / meter.max) * 100}%` }} />
+        </div> : null}
+        {notes.length ? <WaitNoteLine key={`${title}:${stage}`} notes={notes} /> : null}
+        {notes.length ? <WaitElapsed key={title} /> : null}
       </div>
     </header>
     <div className="eod-loading-skeleton" aria-hidden="true">

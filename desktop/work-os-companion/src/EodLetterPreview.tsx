@@ -1,3 +1,4 @@
+import { ANALYSIS_NOTES, dayLoadNotes, reportDayFailure } from "./eodLoadingProgress";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bell, RefreshCw } from "lucide-react";
 import SidebarNav from "./SidebarNav";
@@ -186,7 +187,7 @@ const structuredMarkdown = [
   "- Choose a walking route — Personal task",
 ].join("\n");
 
-const stateList = new Set(["letter", "blank", "returned", "summary-error", "save-conflict", "submit-error", "submitted", "approved", "legacy", "submitted-legacy", "archive", "archive-empty", "archive-loading", "archive-error", "archive-waiting", "loading", "waiting", "gate", "shift-open", "queued"]);
+const stateList = new Set(["letter", "blank", "returned", "summary-error", "save-conflict", "submit-error", "submitted", "approved", "legacy", "submitted-legacy", "archive", "archive-empty", "archive-loading", "archive-error", "archive-waiting", "loading", "loading-day", "loading-day-retry", "day-error", "waiting", "gate", "shift-open", "queued"]);
 
 export function isEodLetterPreview(value: string | null) {
   return value !== null && stateList.has(value);
@@ -453,10 +454,16 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
   }
 
   if (viewState === "loading") {
-    return shell(<EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="23 of 117 frames analyzed — 40 still analyzing." />);
+    return shell(<EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="77 of 117 frames analyzed. Reading the next 6." meter={{ value: 77, max: 117 }} notes={ANALYSIS_NOTES} />);
+  }
+  if (viewState === "loading-day" || viewState === "loading-day-retry") {
+    return shell(<EodLoadingState title="Loading that day…" detail="Fetching the recorded work for December 22." notes={dayLoadNotes(viewState === "loading-day-retry")} />);
+  }
+  if (viewState === "day-error") {
+    return shell(<section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: null })} /><div className="today-actions"><button type="button">Try again</button></div></section>);
   }
   if (viewState === "waiting") {
-    return shell(<EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="3 of 9 frames analyzed — 6 still analyzing." onDraftAnyway={() => undefined} />);
+    return shell(<EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="3 of 9 frames analyzed. Reading the last 6." meter={{ value: 3, max: 9 }} notes={ANALYSIS_NOTES} onDraftAnyway={() => undefined} />);
   }
   if (viewState === "gate") {
     return shell(<section className="panel eod-letter-state">

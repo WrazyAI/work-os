@@ -7,6 +7,7 @@ import { EodComposer, EodLoadingState } from "../../taskSurfaces";
 import { EodStructuredComposer } from "../../EodStructuredComposer";
 import { EodSubmitReceipt } from "../../EodSubmitReceipt";
 import { EodScreenshotPanel } from "../../ScreenshotGallery";
+import { ANALYSIS_NOTES, DRAFT_NOTES, analysisProgress, dayLoadNotes, reportDayFailure } from "../../eodLoadingProgress";
 import { eodStructuredFromReport, type EodCompositionInput } from "../../eodStructured";
 import type { DayData, EodHistoryStatus, EodReportsData, EodScreenshotGallery, OutstandingEodDay } from "../../types";
 import type { EodScreenshotContext, View } from "../types";
@@ -61,6 +62,8 @@ export function EodReviewView({
   visibleDay,
   reportDayLoading,
   reportDayError,
+  reportDayRetrying = false,
+  reportDayFailureStatus = null,
   eodGate,
   eodPreparing,
   eodDraft,
@@ -75,6 +78,7 @@ export function EodReviewView({
   eodReports = null,
   eodReportsLoading = false,
   eodReportsError = false,
+  eodReportsRetrying = false,
   eodReportsHasMore = false,
   eodReportsMoreLoading = false,
   authorName = null,
@@ -113,6 +117,10 @@ export function EodReviewView({
   visibleDay: DayData | null;
   reportDayLoading: boolean;
   reportDayError: boolean;
+  /** The first read of that day failed and the automatic second one is running. */
+  reportDayRetrying?: boolean;
+  /** HTTP status of the failed read; null when no response arrived. */
+  reportDayFailureStatus?: number | null;
   eodGate: EodGateState | null;
   eodPreparing: EodPreparingState | null;
   eodDraft: EodDraftState | null;
@@ -127,6 +135,7 @@ export function EodReviewView({
   eodReports?: EodReportsData | null;
   eodReportsLoading?: boolean;
   eodReportsError?: boolean;
+  eodReportsRetrying?: boolean;
   eodReportsHasMore?: boolean;
   eodReportsMoreLoading?: boolean;
   authorName?: string | null;
@@ -183,6 +192,8 @@ export function EodReviewView({
     }
     : null;
 
+  const analysis = eodPreparing ? analysisProgress(eodPreparing, screenshotGallery) : null;
+
   const openDate = (date: string) => {
     if (!date) return;
     if (date === todayDate) {
@@ -209,22 +220,23 @@ export function EodReviewView({
       onToday={() => { if (submission) onResetSubmitted(); onClearEodDate(); onOpenView("day"); }}
     />
       : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
-        : eodDate && reportDayLoading ? <EodLoadingState title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} />
-          : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body="The day's recorded work is unavailable right now. Check your connection and try again." /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
-            : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} />
+        : eodDate && reportDayLoading ? <EodLoadingState key={eodDate} title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} notes={dayLoadNotes(reportDayRetrying)} stage={reportDayRetrying ? "retry" : "first"} />
+          : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: reportDayFailureStatus })} /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
+            : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} notes={dayLoadNotes(false)} />
               : eodGate ? <section className="panel eod-letter-state"><div className="eod-letter-state-mark"><FileCheck2 size={20} aria-hidden /></div><Empty
                 title={eodGate.gate === "no_tasks" ? "No tasks submitted for this day" : "No work activity recorded"}
                 body={eodGate.detail}
               /><div className="today-actions"><button onClick={() => onOpenView("tasks")}>Open Tasks</button><button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</button></div></section>
                 : eodPreparing && !eodDraft ? <EodLoadingState
                   title="Preparing Worktivity analysis…"
-                  detail={`Checking ${eodDate ? "that day’s" : "today’s"} screenshots.`}
-                  progress={eodPreparing.pending == null
-                    ? null
-                    : `${eodPreparing.analyzed} of ${eodPreparing.total} frames analyzed${eodPreparing.pending > 0 ? ` — ${eodPreparing.pending} still analyzing` : ""}.`}
+                  detail={`Step 1 of 2. Checking ${eodDate ? "that day’s" : "today’s"} screenshots.`}
+                  progress={analysis?.text}
+                  meter={analysis?.meter}
+                  notes={ANALYSIS_NOTES}
+                  stage={String(analysis?.meter?.value ?? "finding")}
                   onDraftAnyway={onDraftAnyway}
                 />
-                  : reviewDay?.report && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} />
+                  : reviewDay?.report && eodRedrafting && !eodDraft ? <EodLoadingState title="Drafting your EOD…" detail={`Step 2 of 2. Checking ${eodDate ? "that day’s" : "today’s"} recorded work and writing a draft for you to review.`} notes={DRAFT_NOTES} />
                     : reviewDay?.report && !eodLanding && (!eodRedrafting || eodDraft) ? (structuredReview ? <EodStructuredComposer
                       key={String(reviewDay.report.id)}
                       reportId={String(reviewDay.report.id)}
@@ -284,6 +296,7 @@ export function EodReviewView({
                         history={eodReports}
                         historyLoading={eodReportsLoading}
                         historyError={eodReportsError}
+                        historyRetrying={eodReportsRetrying}
                         historyHasMore={eodReportsHasMore}
                         historyMoreLoading={eodReportsMoreLoading}
                         onLoadMoreHistory={onLoadMoreEodReports}

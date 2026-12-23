@@ -108,6 +108,15 @@ structured report contract and API as the web composer.
   keeps the employee's text in its own notice until they restore or dismiss it.
   The sheet is read-only until that reload finishes, so an early edit cannot
   save over the newer report.
+- **Honest waits.** Loading a day, loading the archive, analyzing frames and
+  drafting each say what is being read, change their line as the wait grows, and
+  show the time waited from five seconds. Frame analysis shows `N of M frames
+  analyzed` with a bar and the size of the running batch. A line may only state
+  what the app knows: never a server stage it has not been told about, and never
+  a percentage without a counted total. An automatic second try says so. Every
+  read has a deadline, and a failed one says whether Work OS did not answer or
+  answered with an error, and that the saved report is not affected. The ticking
+  time is hidden from assistive technology; the changing line is announced.
 - **Returned and historical states.** Manager feedback appears above the draft
   with the reviewed time, and the sheet reads `Returned` until it is resubmitted,
   even after a rebuild. A note from before a resubmission reads `Earlier

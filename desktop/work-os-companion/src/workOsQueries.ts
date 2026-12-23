@@ -1,5 +1,6 @@
 import { infiniteQueryOptions, useInfiniteQuery, useQuery, useQueryClient, type InfiniteData, type QueryClient } from "@tanstack/react-query";
 import { apiRequest } from "./api";
+import { EOD_PREPARE_BATCH } from "./eodLoadingProgress";
 import { secureState } from "./vault";
 import {
   ACTIVITY_INTERVALS_STALE_MS,
@@ -22,6 +23,9 @@ import type { ActivityIntervalCard, ActivityIntervalEnsureResult, ActivityInterv
 import type { TaskSort } from "./taskWorkspace";
 import { validateTaskFinderFilters, type TaskFinderFilters, type TaskFinderStatus } from "@wrazy/work-os-shared/task-finder";
 import { reviewedMemoryPages, reviewedMemorySummary } from "@wrazy/work-os-shared/memory-review-cache";
+
+/** Matches the day read, so both halves of the EOD page give up together. */
+const EOD_REPORTS_TIMEOUT_MS = 35_000;
 
 export type TaskDetails = {
   task: Record<string, any>;
@@ -379,6 +383,15 @@ export function useOutstandingEodsQuery(options: { enabled: boolean }) {
   });
 }
 
+/** One archive page. A caller's signal replaces the API client's own deadline,
+ * so the read carries one: an unanswered request must fail and be retried, not
+ * leave the archive loading for minutes. */
+export function fetchEodReports(pageParam: number, signal: AbortSignal): Promise<EodReportsData> {
+  return apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${pageParam}`, {
+    signal: AbortSignal.any([signal, AbortSignal.timeout(EOD_REPORTS_TIMEOUT_MS)]),
+  });
+}
+
 /** The signed-in employee's own report archive. Pages stay lightweight list
  * projections; opening a row still loads the authoritative day payload. */
 export function useEodReportsQuery(options: { enabled: boolean }) {
@@ -387,7 +400,7 @@ export function useEodReportsQuery(options: { enabled: boolean }) {
     enabled: options.enabled,
     staleTime: DAY_DETAILS_STALE_MS,
     initialPageParam: 0,
-    queryFn: ({ pageParam, signal }) => apiRequest<EodReportsData>(`/api/work-os/me/eod/reports?limit=60&offset=${pageParam}`, { signal }),
+    queryFn: ({ pageParam, signal }) => fetchEodReports(pageParam, signal),
     getNextPageParam: (lastPage) => lastPage.hasMore && typeof lastPage.nextOffset === "number" ? lastPage.nextOffset : undefined,
   });
 }
@@ -466,7 +479,7 @@ export function prepareEodScreenshots(date: string, signal?: AbortSignal) {
   return apiRequest<EodScreenshotPreparation>("/api/work-os/me/eod/screenshots/prepare", {
     method: "POST",
     signal: signal ? AbortSignal.any([signal, timeout]) : timeout,
-    body: JSON.stringify({ date, max_frames: 6 }),
+    body: JSON.stringify({ date, max_frames: EOD_PREPARE_BATCH }),
   });
 }
 

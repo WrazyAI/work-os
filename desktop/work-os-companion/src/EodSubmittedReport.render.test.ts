@@ -222,3 +222,25 @@ describe("submitted EOD review", () => {
     expect(html.match(/<time/g)).toHaveLength(1);
   });
 });
+
+describe("loading another day's EOD", () => {
+  const base = { eodDate: "2026-12-22", submission: null, eodLanding: false, reviewSubmittedStatus: null, reviewDay: null, visibleDay: null, eodGate: null, eodPreparing: null, eodDraft: null, eodRedrafting: false, reportDayLoading: false, reportDayError: false, detailsReady: false, outstandingDays: [], screenshotGallery: null };
+  const page = (props: Record<string, unknown>) => renderToStaticMarkup(createElement(EodReviewView, { ...base, ...props } as unknown as Parameters<typeof EodReviewView>[0]));
+
+  it("says what is being read, then that it is trying again", () => {
+    expect(page({ reportDayLoading: true })).toContain("Reading your tasks, recorded work, and report.");
+    expect(page({ reportDayLoading: true, reportDayRetrying: true })).toContain("Trying once more.");
+  });
+
+  it("explains a day that got no answer without blaming the saved report", () => {
+    const html = page({ reportDayError: true, reportDayFailureStatus: null });
+    expect(html).toContain("That day could not be loaded");
+    expect(html).toContain("saved report is not affected");
+  });
+
+  it("shows counted frames while the analysis runs", () => {
+    const html = page({ eodPreparing: { date: "2026-12-22", analyzed: 12, total: 40, pending: 28, failed: 0 } });
+    expect(html).toContain("12 of 40 frames analyzed. Reading the next 6.");
+    expect(html).toContain('role="progressbar"');
+  });
+});
