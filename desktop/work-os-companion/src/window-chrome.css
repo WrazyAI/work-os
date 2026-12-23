@@ -32,6 +32,34 @@ html.window-chrome-active body {
   overflow: hidden;
 }
 
+/* The area below the caption, and the page in it. A redesign welcome lays its
+   layers over the page here and moves the page itself, so nothing pinned inside
+   the page scrolls or drifts. It covers anything that opens by itself. */
+.window-chrome-stage {
+  position: relative;
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
+.window-chrome-stage[data-welcome] {
+  z-index: 11600;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.window-chrome-stage[data-welcome] .task-modal-backdrop {
+  visibility: hidden;
+}
+
+.window-chrome-page {
+  display: flex;
+  flex: 1 1 auto;
+  min-height: 0;
+  flex-direction: column;
+}
+
 .window-chrome-content {
   flex: 1 1 auto;
   min-height: 0;

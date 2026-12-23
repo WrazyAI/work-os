@@ -188,4 +188,12 @@ describe("page guide state", () => {
     const settled = reconcileGuideState({ guides: {}, autoOpen: false }, cache({ guides: {}, autoOpen: false }, null), org);
     expect(settled.pushAutoOpen).toBeNull();
   });
+
+  it("keeps the redesign welcomes without counting them as guides", () => {
+    const at = "2026-12-23T10:00:00.000Z";
+    const state = normalizeGuideState({ guides: { welcome_day: at, welcome_overview: at, welcome_other: at }, autoOpen: true });
+    expect(state.guides).toEqual({ welcome_day: at, welcome_overview: at });
+    // Seen offline: sent when the server is next there.
+    expect(reconcileGuideState({ guides: {}, autoOpen: true }, { organizationId: "org", state, pendingAutoOpen: null, savedAt: at }, "org").pushGuides).toEqual(["welcome_day", "welcome_overview"]);
+  });
 });

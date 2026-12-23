@@ -18,7 +18,7 @@ import { ApiRequestError, apiRequest, apiRequestBlob, discardReadyInterpretation
 import { TaskEvidenceDialog, type TaskEvidenceAttachResult } from "./CompletionEvidence";
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import { PLAN_INTERPRET_TIMEOUT_MS, PLAN_REFINE_TIMEOUT_MS } from "@wrazy/work-os-shared/plan-timeouts";
-import { beginAuthentication, discardPendingAuthentication, errorMessage, listenForAuthentication, reopenPendingAuthentication } from "./auth";
+import { beginAuthentication, discardPendingAuthentication, errorMessage, listenForAuthentication, pendingConnectUrl, reopenPendingAuthentication } from "./auth";
 import { diagnostics, exportDiagnostics, openLogsDir } from "./diagnostics";
 import { markBootPhase, markCleanExit, markStartupTiming } from "./bootTrace";
 import { startInstanceHeartbeat } from "./instanceHeartbeat";
@@ -93,6 +93,12 @@ import { shouldOpenThemePrompt } from "./themePromptState";
 import type { PictureChoice } from "@wrazy/work-os-shared/portrait";
 import { ownPictureSaved, WorkOsPortraits } from "./portraits";
 import { portraitFixtureTransport } from "./portraitFixtures";
+import ErrorBoundary from "./ErrorBoundary";
+import type { SetupPatch } from "./welcome/useSetupCheck";
+import { useWelcome } from "./welcome/useWelcome";
+import { authFailure, type AuthFailure } from "./welcome/authFailure";
+import { firstRunScene, useFirstRunGate } from "./welcome/useFirstRunGate";
+import type { FirstRunHost } from "./welcome/useFirstRun";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
@@ -108,6 +114,9 @@ import { acknowledgeAdminConcerns, adminKeys, fetchAdminConcernSummary, fetchAdm
 import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus, SessionResponse } from "./admin/types";
 import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
+// Loaded ahead by useWelcome, for the one launch that needs it.
+const RedesignWelcome = lazy(() => import("./welcome/RedesignWelcome"));
+const FirstRun = lazy(firstRunScene);
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
 import { adminOttoFollowChangedAppliesTo, listenAdminOttoFollowChanged } from "./adminOtto/followSignal";
@@ -574,6 +583,8 @@ export default function App() {
    *  the employee starts over. The connect screen keeps asking for the browser
    *  approval instead of reverting to the idle first frame. */
   const [awaitingApproval, setAwaitingApproval] = useState(false);
+  /** Why the last sign-in stopped. The first-run scene says it; the plain screen uses a notice. */
+  const [signInFailure, setSignInFailure] = useState<AuthFailure | null>(null);
   const authResolutionHandledRef = useRef(false);
   /** The Evidence page's day; empty follows the current shift day. */
   const [evidenceDate, setEvidenceDate] = useState("");
@@ -1183,6 +1194,7 @@ export default function App() {
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
   const pageGuideView = adminWorkspaceBranch ? guideViewForAdminSection(adminSection) : guideViewForSidebar(view);
+  const welcomeBusyRef = useRef(true);
   const pageGuideLabel = views.find((item) => item.id === view)?.label ?? "this page";
   const {
     open: openPageGuide,
@@ -1192,15 +1204,36 @@ export default function App() {
     closeGuide,
     disableAutoOpen,
     setAutoOpen: setPageGuideAutoOpen,
+    seen: accountSeen,
+    markSeen,
   } = usePageGuides({
     // The dev-only `?admin-shell` boot has no vault session, so the fabricated
     // one stands in; its guide flags come from the harness fixture.
     enabled: (!!session || ADMIN_SHELL_BOOT) && !syncBypass,
     organizationId: session?.organizationId ?? (ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : null),
     activeView: pageGuideView,
-    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded,
+    blocked: activeOverlaysOpen || themePromptOpen || !themeSettingsLoaded || welcomeBusyRef.current,
     fixture: ADMIN_SHELL_GUIDE_STATE ?? undefined,
   });
+  /** Someone who knew the old look is shown the new one, once, over the page
+   * this launch opened. A reminder or a refresh is never interrupted. */
+  const surfaceNow = landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing;
+  /** Signing in and setting up, drawn as one scene that ends on the page itself. */
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT });
+  const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
+  const welcome = useWelcome({
+    surface: surfaceNow,
+    home: (adminWorkspaceBranch ? adminSection === "overview" : view === "day") && !activeOverlaysOpen,
+    available: customWindowChrome && !syncBypass && !debugScenario.enabled && !ADMIN_SHELL_BOOT,
+    accountId: session && workSessionQuery.data ? `${session.organizationId}:${workSessionQuery.data.userId}` : null,
+    account: accountSeen,
+    submittedAt: visibleOnboarding?.submittedAt ?? null,
+    record: markSeen,
+  });
+  /** A scene is over the page, so nothing else opens by itself. */
+  const sceneBusy = welcome.busy || firstRun.up;
+  welcomeBusyRef.current = sceneBusy;
+  const pageRef = useRef<HTMLDivElement>(null);
   const navigateAdmin = useCallback((next: AdminSection, focus?: AdminSectionFocus) => {
     setAdminSection(next);
     setAdminFocus(focus ?? {});
@@ -1418,7 +1451,7 @@ export default function App() {
   }, [theme, themePreview, themePromptOpen]);
 
   useEffect(() => {
-    if (themePromptOpen) return;
+    if (themePromptOpen || sceneBusy) return;
     const workspaceOnScreen = employeeWorkspaceBranch || adminWorkspaceBranch;
     const gateOpen = shouldOpenThemePrompt({
       signedIn,
@@ -1434,7 +1467,7 @@ export default function App() {
     setThemePreview(theme);
     setThemePromptError(null);
     setThemePromptOpen(true);
-  }, [adminWorkspaceBranch, employeeWorkspaceBranch, forceThemePrompt, otherOverlaysOpen, signedIn, theme, themePromptOpen, themePromptSeen, visibleSession]);
+  }, [adminWorkspaceBranch, employeeWorkspaceBranch, forceThemePrompt, otherOverlaysOpen, signedIn, theme, themePromptOpen, themePromptSeen, visibleSession, sceneBusy]);
 
   useEffect(() => {
     let disposed = false;
@@ -3040,7 +3073,7 @@ export default function App() {
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
-    void listenForAuthentication((saved) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); resetSessionScopedReads(queryClient); setLateClockIn(null); setSession(saved); setConnectNotice(null); notifications.success("This device is connected to your workspace.", "Workspace connected"); void emit("work-os://main-session-changed"); void refresh({ refreshAttendance: true, source: "sign_in" }); }, (value) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); showError(value, "Desktop authorization failed.", "Authorization failed"); }).then((fn) => { cleanup = fn; }).catch((value) => showError(value, "Could not listen for desktop sign-in.", "Sign-in listener failed"));
+    void listenForAuthentication((saved) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); setSignInFailure(null); resetSessionScopedReads(queryClient); /* It may be someone else: their own record decides what opens. */ queryClient.removeQueries({ queryKey: workOsKeys.onboarding() }); setOnboarding(null); setLateClockIn(null); setSession(saved); setConnectNotice(null); if (!firstRunRef.current) notifications.success("This device is connected to your workspace.", "Workspace connected"); void emit("work-os://main-session-changed"); void refresh({ refreshAttendance: true, source: "sign_in" }).catch(() => undefined); }, (value) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); setSignInFailure(authFailure(value, "approval")); if (!firstRunRef.current) showError(value, "Desktop authorization failed.", "Authorization failed"); }).then((fn) => { cleanup = fn; }).catch((value) => showError(value, "Could not listen for desktop sign-in.", "Sign-in listener failed"));
     return () => cleanup?.();
   }, [notifications, queryClient, refresh, showError]);
 
@@ -4560,6 +4593,7 @@ export default function App() {
 
   useEffect(() => {
     if (themePromptOpen || !themePromptSeen || lateClockIn) return;
+    if (sceneBusy) return;
     const autoOpen = shouldAutoOpenPlanning({
       active,
       dayLive,
@@ -4579,7 +4613,7 @@ export default function App() {
       openPlanningSession();
     }
     if (!debugScenario.enabled || debugScenario.dayState !== "shift_start") shiftStartScenarioOpened.current = false;
-  }, [active, dayLive, debugScenario.planningState, debugScenario.enabled, debugScenario.dayState, lateClockIn, themePromptOpen, themePromptSeen, visibleDay?.plan?.status, visibleDay?.prompt.kind, visibleDay?.prompt.required]);
+  }, [active, dayLive, debugScenario.planningState, debugScenario.enabled, debugScenario.dayState, lateClockIn, themePromptOpen, themePromptSeen, visibleDay?.plan?.status, visibleDay?.prompt.kind, visibleDay?.prompt.required, sceneBusy]);
 
   // The launch snapshot can auto-open the modal for a plan that the live read
   // then proves confirmed; close it again instead of leaving a stale demand.
@@ -5300,12 +5334,12 @@ export default function App() {
 
   async function connectWorkspace(reopen = false) {
     authResolutionHandledRef.current = false;
-    setConnecting(true); setError("");
+    setConnecting(true); setError(""); setSignInFailure(null);
     try {
       const reused = reopen ? await reopenPendingAuthentication() : false;
       if (!reused) await beginAuthentication(apiBase);
       if (!authResolutionHandledRef.current) setAwaitingApproval(true);
-      notifications.info(
+      if (!firstRunRef.current) notifications.info(
         reused
           ? "Finish approving this device in your browser. I’ll be here when you’re back."
           : "Sign in to Wrazy HQ if asked, then authorize this device.",
@@ -5313,7 +5347,8 @@ export default function App() {
       );
     } catch (value) {
       setAwaitingApproval(false);
-      showError(value, "Could not open workspace sign-in.", "Sign-in could not open");
+      setSignInFailure(authFailure(value, "browser"));
+      if (!firstRunRef.current) showError(value, "Could not open workspace sign-in.", "Sign-in could not open");
     } finally {
       setConnecting(false);
     }
@@ -6075,7 +6110,8 @@ export default function App() {
    * it: nothing counts on the boot screens, and within a workspace branch the
    * employee-only flags count only where they render (design §9). */
   const modalOpen = (adminWorkspaceBranch || employeeWorkspaceBranch) && overlayScrollLockActive(employeeWorkspaceBranch, { global: globalOverlaysOpen, employeeOnly: employeeOnlyOverlaysOpen });
-  useModalFocusTrap({ modalOpen, taskFinderOpen, dismissTopLayer });
+  // A question that arrives during a welcome is asked when it ends.
+  useModalFocusTrap({ modalOpen: modalOpen && !sceneBusy, taskFinderOpen, dismissTopLayer });
 
   /* The View menu owns the floating companion's visibility. `null` means the
      first visibility read has not landed, and showing is the safe action:
@@ -6110,6 +6146,60 @@ export default function App() {
     onDownload={() => void beginUpdateDownload()}
     onLater={snoozeUpdate}
   />;
+  /** What "Check my setup first" reads and saves: one part at a time, through the
+   * route Settings uses. Nothing here submits setup or records an agreement. */
+  const keepOnboarding = (next: OnboardingData) => { queryClient.setQueryData(workOsKeys.onboarding(), next); setOnboarding(next); return next; };
+  const suggestForRole: FirstRunHost["suggest"] = visibleOnboarding?.catalog?.customSpecialties && !debugScenario.enabled
+    ? (ask, signal) => apiRequest("/api/work-os/me/onboarding/suggest", { method: "POST", body: JSON.stringify(ask), signal })
+    : undefined;
+  const setupCheck = visibleOnboarding && {
+    data: visibleOnboarding,
+    workspaceName: workSessionQuery.data?.organizationName || "your workspace",
+    attendance: active ? paused ? "paused" as const : "active" as const : "off_shift" as const,
+    store: {
+      save: async (patch: SetupPatch) => keepOnboarding(await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) })),
+      reload: async () => keepOnboarding(await fetchOnboarding()),
+    },
+    suggest: suggestForRole,
+  };
+  /** The same writes the plain setup screens make. */
+  const saveOnboardingDraft = async (body: Record<string, unknown>): Promise<OnboardingData | { queued: true } | undefined> => {
+    if (debugScenario.enabled) return visibleOnboarding ?? undefined;
+    const next = await sendOrQueue("/api/work-os/me/onboarding", "PUT", body);
+    if ((next as { queued?: boolean }).queued) { setQueueCount((await secureState.queue()).length); return { queued: true }; }
+    return keepOnboarding(next as OnboardingData);
+  };
+  const sendOnboarding = async (body: Record<string, unknown>) => {
+    if (debugScenario.enabled) { setScenario({ ...debugScenario, onboardingState: "complete", missingDetails: [] }); return; }
+    keepOnboarding(await apiRequest<OnboardingData>("/api/work-os/me/onboarding", { method: "POST", headers: { "Idempotency-Key": String(body.clientMutationKey ?? "") }, body: JSON.stringify(body) }));
+  };
+  const readAttendance = async () => (debugScenario.enabled ? visibleDay?.attendance : (await apiRequest<{ attendance?: DayData["attendance"] }>("/api/work-os/me/workday")).attendance);
+  const saveServerAddress = async (address: string) => {
+    await secureState.saveSettings({ apiBase: address }); setApiBase(address);
+    authResolutionHandledRef.current = true; await discardPendingAuthentication(); setAwaitingApproval(false);
+  };
+  const firstRunHost: FirstRunHost = {
+    surface: surfaceNow, data: visibleOnboarding ?? null, known: firstRun.known, simulated: debugScenario.enabled,
+    workspaceName: workSessionQuery.data?.organizationName || "your workspace",
+    onShift: active,
+    auth: { opening: connecting && !awaitingApproval, awaiting: awaitingApproval, failure: signInFailure, notice: connectNotice, address: apiBase },
+    connect: () => void connectWorkspace(false),
+    reopen: () => void connectWorkspace(true),
+    stop: () => { authResolutionHandledRef.current = true; setAwaitingApproval(false); void discardPendingAuthentication().catch(() => undefined); },
+    signInLink: pendingConnectUrl,
+    saveServer: async (address) => { await saveServerAddress(address); return "Saved. Connect to sign in there."; },
+    signOut: () => void logout(),
+    saveDraft: saveOnboardingDraft,
+    reload: async () => (debugScenario.enabled && visibleOnboarding ? visibleOnboarding : keepOnboarding(await fetchOnboarding())),
+    submit: async (body) => {
+      await sendOnboarding(body); setView("day");
+      // Setup is finished now. Not hearing about attendance doesn't undo that.
+      return readAttendance().catch(() => undefined);
+    },
+    refresh: () => refresh({ refreshAttendance: true, source: "sign_in" }),
+    suggest: suggestForRole,
+  };
+
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
     ? <div className="window-chrome-frame">
       <AppMenuBar
@@ -6127,7 +6217,13 @@ export default function App() {
       />
       <NativeAppMenu groups={groups} />
       {updateStrip}
-      <div className="window-chrome-content">{content}</div>
+      <div className="window-chrome-stage" data-welcome={welcome.playing ?? (firstRun.playing ? "setup" : undefined)}>
+        <div className="window-chrome-page" ref={pageRef}><div className="window-chrome-content">{content}</div></div>
+        {/* If it can't be drawn, the page is simply there. */}
+        {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
+        {/* If this can't be drawn, the plain screens below take over with the same saved answers. */}
+        {firstRun.playing && <ErrorBoundary fallback={() => <WelcomeGone end={firstRun.fail} />}><Suspense fallback={null}><FirstRun host={firstRunHost} page={pageRef} onEnd={firstRun.end} /></Suspense></ErrorBoundary>}
+      </div>
     </div>
     : <>{updateStrip}{content}</>;
 
@@ -6143,8 +6239,8 @@ export default function App() {
       onDebug={() => void openDebugger()}
     />, [], "Recovery");
   }
-  const renderConnect = () => <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await secureState.saveSettings({ apiBase }); authResolutionHandledRef.current = true; await discardPendingAuthentication(); setAwaitingApproval(false); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
-  const renderOnboarding = () => visibleOnboarding ? <Onboarding data={visibleOnboarding} simulated={debugScenario.enabled} busy={busy} onNotify={notifications.notify} onOpenDebug={() => void openDebugger()} onLogout={() => void logout()} onComplete={async () => { notifications.success("Your workspace setup is complete.", "Welcome to Work OS"); await refresh(); }} onSaveDraft={async (body) => { if (debugScenario.enabled) return visibleOnboarding ?? undefined; const next = await sendOrQueue("/api/work-os/me/onboarding", "PUT", body); if ((next as { queued?: boolean }).queued) { setQueueCount((await secureState.queue()).length); return { queued: true }; } const onboarding = next as OnboardingData; queryClient.setQueryData(workOsKeys.onboarding(), onboarding); setOnboarding(onboarding); return onboarding; }} onSubmit={async (body) => { if (debugScenario.enabled) { setScenario({ ...debugScenario, onboardingState: "complete", missingDetails: [] }); return visibleDay?.attendance; } const next = await apiRequest<OnboardingData>("/api/work-os/me/onboarding", { method: "POST", headers: { "Idempotency-Key": String(body.clientMutationKey ?? "") }, body: JSON.stringify(body) }); queryClient.setQueryData(workOsKeys.onboarding(), next); setOnboarding(next); const result = await apiRequest<{ attendance?: DayData["attendance"] }>("/api/work-os/me/workday"); return result.attendance; }} /> : null;
+  const renderConnect = () => <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await saveServerAddress(apiBase); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
+  const renderOnboarding = () => visibleOnboarding ? <Onboarding data={visibleOnboarding} simulated={debugScenario.enabled} busy={busy} onNotify={notifications.notify} onOpenDebug={() => void openDebugger()} onLogout={() => void logout()} onComplete={async () => { notifications.success("Your workspace setup is complete.", "Welcome to Work OS"); await refresh(); }} onSaveDraft={saveOnboardingDraft} onSubmit={async (body) => { await sendOnboarding(body); return readAttendance(); }} /> : null;
 
   /*
    * Administration sits below setup, and that order is the contract: see
@@ -6802,7 +6898,7 @@ export default function App() {
   };
 
   let bootContent: ReactNode = null;
-  if (landing === "connect" || landing === "onboarding" || landing === "admin" || landing === "workspace") {
+  if (firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" : landing === "connect" || landing === "onboarding" || landing === "admin" || landing === "workspace") {
     switch (landing) {
       case "connect": bootContent = renderConnect(); break;
       case "onboarding": bootContent = renderOnboarding(); break;
@@ -6819,7 +6915,8 @@ export default function App() {
     ? "Admin mode"
     : landing === "workspace" && visibleSession ? (active ? "On shift" : "Off shift") : null;
   const canSwitchWorkspace = adminWorkspaceBranch ? adminOttoBootstrap.switchToEmployeeAvailable : workSessionQuery.data?.role === "admin";
-  const menuGroups: AppMenuGroup[] = landing === "workspace" || landing === "admin" ? buildAppMenu({
+  // During setup there is nowhere to go yet, but help has to be in reach when it won't finish.
+  const menuGroups: AppMenuGroup[] = firstRun.up ? isTauri() ? [{ label: "Help", items: [{ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() }] }] : [] : landing === "workspace" || landing === "admin" ? buildAppMenu({
     admin: adminWorkspaceBranch,
     mac: chromeUsesMacShortcuts,
     organizationName: workSessionQuery.data?.organizationName,
@@ -6835,6 +6932,11 @@ export default function App() {
     onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
   }) : [];
   return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
-    {frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel)}
+    {frameWindow(<BootOverlay hold={welcome.holding || firstRun.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
   </WorkOsPortraits>;
+}
+
+function WelcomeGone({ end }: { end: () => void }) {
+  useEffect(end, [end]);
+  return null;
 }

@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 import { Check, LogOut, Plus, Sunrise, Sunset, X } from "lucide-react";
 import "./arrival.css";
-import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, SomethingWrong, Switch, TimezonePicker, invalid, rove, useDeparting, useSize, useStepFocus } from "../fields";
+import { AdvancedConnection, ConnectActions, Problem, SaveNote, SignInSteps, SomethingWrong, Switch, TimezonePicker, invalid, rove, useDeparting, useSize, useStepFocus } from "../../welcome/fields";
 import { ARCHETYPES, COLLECTED, DAY_NAMES, FAILURE_COPY, KIND_LABEL, POLICY, SETUP_STEPS, clock, clockText, firstName, hoursText, minutes, shiftLength, type Journey, type SetupStep, type StepId } from "../journey";
-import { Otto } from "../otto";
-import { range } from "../art";
+import { Otto } from "../../welcome/otto";
+import { range } from "../../welcome/art";
 import { Boat, Front, Lighthouse, Skyline, Stars, Water } from "./scenery";
 
 /**
@@ -112,7 +112,7 @@ function AtSea({ j }: { j: Journey }) {
     <p role={phase === "idle" ? undefined : "status"}>{copy.body}</p>
     {waiting && <SignInSteps j={j} />}
     <ConnectActions j={j} />
-    {(phase === "idle" || phase === "failed") && <AdvancedConnection />}
+    {(phase === "idle" || phase === "failed") && <AdvancedConnection j={j} />}
   </main>;
 }
 
