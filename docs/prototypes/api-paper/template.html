@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Agent API · Wrazy HQ</title>
+    <link rel="icon" href="https://app.wrazyhq.com/icon.svg" />
+    <style>
+      /*styles*/
+    </style>
+  </head>
+  <body>
+    <header>
+      <a href="https://app.wrazyhq.com/" class="logo"
+        ><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#1b1c1f" />
+          <path
+            d="M7 11 11 22 16 14 21 22 25 11"
+            stroke="#4fd1a8"
+            stroke-width="2.6"
+            fill="none"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+        </svg>
+        Wrazy HQ.</a
+      ><span class="dev">/　Developer docs</span>
+      <nav>
+        <a href="#start">Quickstart</a><a href="#routes">Endpoints</a
+        ><a id="spec">OpenAPI ↗</a>
+      </nav>
+      <a class="login" href="https://app.wrazyhq.com/login">Sign in ↗</a>
+    </header>
+    <main>
+      <section id="intro">
+        <div class="headline">
+          <small>Work OS　/　REST + MCP</small>
+          <h1>Agent API<span>.</span><sup>v1</sup></h1>
+          <p>
+            Connect an agent to Work OS. Choose the role that matches your token
+            to get the right endpoints and permissions.
+          </p>
+        </div>
+        <div class="access">
+          <div class="role">
+            <button>Employee</button><button>Administrator</button>
+          </div>
+          <p id="boundary"></p>
+          <div class="links">
+            <a id="guide"></a><a id="instructions">llms.txt ↗</a
+            ><button id="mcp">Copy MCP URL</button>
+          </div>
+          <section class="handoff" aria-label="Agent setup">
+            <div>
+              <strong>Set up your agent</strong>
+              <span id="feedback" role="status"></span>
+            </div>
+            <button id="prompt">Copy prompt</button>
+          </section>
+        </div>
+      </section>
+      <section id="start">
+        <div class="caption">
+          <small>01 / Quickstart</small>
+          <h2>Check your token.</h2>
+          <p id="setup"></p>
+        </div>
+        <div class="terminal">
+          <div class="tabs">
+            <button>cURL</button><button>Node.js</button
+            ><button>Response</button
+            ><button class="copy" id="copy">Copy</button>
+          </div>
+          <pre tabindex="0"><code id="snippet"></code></pre>
+          <div class="foot">
+            <b>GET</b> <span>/me</span><span id="hint"></span>
+          </div>
+        </div>
+      </section>
+      <section id="routes">
+        <div class="row">
+          <h2>Endpoints <sup id="count"></sup></h2>
+          <label
+            ><span>⌕</span
+            ><input
+              type="search"
+              aria-label="Filter endpoints"
+              placeholder="Find a path or scope"
+            /><kbd>/</kbd></label
+          >
+        </div>
+        <div class="filters">
+          <button>All</button><button>GET</button><button>POST</button
+          ><button>PATCH</button><button>DELETE</button>
+        </div>
+        <div id="list"></div>
+      </section>
+      <section id="detail">
+        <small>Endpoint reference</small>
+        <h2 id="path"></h2>
+        <p id="purpose"></p>
+        <div id="scope"></div>
+        <code id="url"></code><button id="copyPath">Copy URL</button>
+      </section>
+    </main>
+    <footer>
+      <span>WrazyAI, LLC</span
+      ><a href="https://app.wrazyhq.com/privacy">Privacy</a
+      ><a href="https://app.wrazyhq.com/terms">Terms</a
+      ><a href="mailto:info@wrazyhq.com">Contact</a>
+    </footer>
+    <aside aria-label="Compare designs">
+      <a href="?view=1">01 Manual</a><a href="?view=2">02 Console</a
+      ><a href="?view=3">03 Matrix</a>
+    </aside>
+    <div id="toast" role="status"></div>
+    <dialog>
+      <form method="dialog"><button>Close ×</button></form>
+      <p>Copy the selected text</p>
+      <textarea readonly aria-label="Copy manually"></textarea>
+    </dialog>
+    <script>
+      /*script*/
+    </script>
+  </body>
+</html>
