@@ -8,7 +8,7 @@ const TYPES={'.js':'application/javascript','.css':'text/css','.svg':'image/svg+
 /** The otto filming build is compiled to call exactly this address. */
 export const FILM_API_PORT=1455;
 
-export async function startFilmServer({appRoot,api=()=>null,port=0,saveDelay=350,onRequest=()=>{},onError=()=>{}}){
+export async function startFilmServer({appRoot,api=()=>null,port=0,saveDelay=350,slow=()=>1,onRequest=()=>{},onError=()=>{}}){
  const root=resolve(appRoot);
  const server=createServer(async(req,res)=>{
   try{
@@ -23,10 +23,10 @@ export async function startFilmServer({appRoot,api=()=>null,port=0,saveDelay=350
     }
     const result=service.handle(req.method,req.url,body);
     // Saves take a moment for real, and the app is built around that moment.
-    if(req.method!=='GET')await new Promise(r=>setTimeout(r,saveDelay));
+    if(req.method!=='GET')await new Promise(r=>setTimeout(r,saveDelay*slow()));
     if(typeof result?.streamText==='string'){
      res.writeHead(200,{'Content-Type':'text/plain; charset=utf-8','X-Work-OS-Summary-Source':'otto','Access-Control-Expose-Headers':'X-Work-OS-Summary-Source'});
-     for(const word of result.streamText.match(/\S+\s*/g)){res.write(word);await new Promise(r=>setTimeout(r,result.pace??70));}
+     for(const word of result.streamText.match(/\S+\s*/g)){res.write(word);await new Promise(r=>setTimeout(r,(result.pace??70)*slow()));}
      res.end();return;
     }
     res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify(result));return;

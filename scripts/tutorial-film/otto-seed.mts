@@ -11,4 +11,6 @@ if(!day)throw new Error('The film scenario must produce a day fixture');
 const worked={...day,session:{...day.session,clocked_in_at:'2026-11-04T14:00:00Z'},tasks:[
  {id:'i-1',completed:true},{id:'i-2',completed:true},{id:'i-3',completed:true},{id:'i-4',completed:false}],
  signals:{...day.signals,employeeUpdates:2},plan:{...day.plan,status:'confirmed'}} as unknown as typeof day;
-writeFileSync(process.argv[2],JSON.stringify({day,onboarding:applyOnboardingScenario(null,scenario),insights:insightsFixture(worked,'7d'),insightsByRange:Object.fromEntries((['day','7d','30d'] as const).map(range=>[range,insightsFixture(worked,range)]))}));
+// The app's own fixture describes an offline preview; this workspace is online.
+const insights=(range:'day'|'7d'|'30d')=>{const data=insightsFixture(worked,range);return {...data,brief:{...data.brief,nextFocus:['Finish the publication check on the employee checklist.']}};};
+writeFileSync(process.argv[2],JSON.stringify({day,onboarding:applyOnboardingScenario(null,scenario),insights:insights('7d'),insightsByRange:Object.fromEntries((['day','7d','30d'] as const).map(range=>[range,insights(range)]))}));

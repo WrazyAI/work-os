@@ -63,8 +63,12 @@ node scripts/tutorial-film/otto-shoot.mjs
 node scripts/tutorial-film/otto-finish.mjs
 ```
 
-This one runs in real time because Otto speaks. Record it while the computer is
-quiet, and check `capturedFrames` in the evidence for dropped frames. The voice
+Otto speaks in this one, so it is filmed live rather than frame by frame. While
+the camera is on, the page's clocks, timers, animations and voice all run four
+times slower than life (`FILM_SLOW`), and the film is laid back at normal speed.
+That keeps it smooth on a busy computer. Expect about twenty minutes, and check
+`capturedFrames` in the evidence: divided by `duration`, it should be near 60 in
+scenes with movement. The voice
 is the app's own recording, mixed back at the moments the player really started
 and stopped. In the "Confirm" part Otto has already finished reading before the
 take begins, because the part before it played that recap.

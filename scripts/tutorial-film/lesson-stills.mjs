@@ -30,17 +30,17 @@ const MAX_FRAMES = 6;
 
 /** Where the useful part of the 1440×900 recording sits, and when to look. */
 const COVERS = {
-  "getting-set-up": { at: 18, x: 520, y: 0, w: 920 },
-  "plan-your-day": { at: 26, x: 320, y: 178, w: 800 },
-  tasks: { at: 15, x: 320, y: 152, w: 800 },
-  "activity-recaps": { at: 12, x: 520, y: 90, w: 920 },
-  "clock-in-out": { at: 26, x: 462, y: 0, w: 920 },
-  "eod-draft": { at: 5.5, x: 210, y: 100, w: 1000 },
-  "eod-submit": { at: 27.5, x: 524, y: 96, w: 600 },
-  insights: { at: 24, x: 210, y: 90, w: 1130 },
-  settings: { at: 27, x: 420, y: 150, w: 1020 },
-  "companion-chat": { at: 21, x: 520, y: 90, w: 920 },
-  "otto-extended": { at: 18, x: 700, y: 270, w: 740 },
+  "getting-set-up": { at: 23.5, x: 0, y: 265, w: 960 },
+  "plan-your-day": { at: 25, x: 360, y: 165, w: 720 },
+  tasks: { at: 21, x: 400, y: 80, w: 640 },
+  "activity-recaps": { at: 11, x: 520, y: 265, w: 920 },
+  "clock-in-out": { at: 16, x: 720, y: 80, w: 700 },
+  "eod-draft": { at: 37, x: 470, y: 150, w: 920 },
+  "eod-submit": { at: 33, x: 340, y: 160, w: 980 },
+  insights: { at: 19, x: 265, y: 140, w: 900 },
+  settings: { at: 23, x: 270, y: 150, w: 830 },
+  "companion-chat": { at: 26, x: 520, y: 215, w: 920 },
+  "otto-extended": { at: 96, x: 560, y: 340, w: 860 },
 };
 
 const seconds = (stamp) => stamp.split(":").reduce((total, part) => total * 60 + Number(part), 0);
