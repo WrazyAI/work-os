@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { auditRequestKey } from "./PayrollPage";
+import { auditRequestKey } from "./NewPayrollAudit";
 
 const window = { personId: "person-a", from: "2026-11-01", through: "2026-11-10" };
 
