@@ -212,7 +212,7 @@ export default function TodayPreview() {
   const taskPanel = openTask && <TaskDetailsModal details={{ task: openTask as unknown as Record<string, unknown>, subtasks: [], moveTargets: [] }} loading={false} readOnly={false} currentDate={currentDate} busy={false}
     subtaskTitle="" subtaskDescription="" subtaskMenuId={null} moveMenuId={null} loadEvidence={async () => new Blob()} onAttachEvidence={() => undefined}
     onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={() => undefined} onMoveMenu={() => undefined} onSubtaskCreate={() => undefined} onEditTask={() => undefined}
-    onCompleteTask={() => setOpenTask(null)} onMoveSubtask={() => undefined} onToggleSubtask={() => undefined} onArchiveSubtask={() => undefined} onDeleteSubtask={() => undefined} onClose={() => setOpenTask(null)} />;
+    onCompleteTask={(completed) => { setTasks((current) => current.map((item) => item.id === openTask.id ? { ...item, completed } : item)); setOpenTask(null); }} onMoveSubtask={() => undefined} onToggleSubtask={() => undefined} onArchiveSubtask={() => undefined} onDeleteSubtask={() => undefined} onClose={() => setOpenTask(null)} />;
   const taskRows = tasks.map((task) => ({ ...task, capabilities: taskCapabilities(task, { role: "employee", personId: "preview-person" }, currentDate) }));
   const picked = [...taskRows, ...previousTasks, ...otherTasks].find((task: TaskRow) => !task.completed && task.id === (pin ?? (!dismissed ? "today-1" : null)));
   const actionProps = {
