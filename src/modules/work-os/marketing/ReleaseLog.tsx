@@ -6,7 +6,7 @@ import PlatformMark from "./PlatformMark";
 import { formatReleaseDate, type ReleaseEntry } from "./release-info";
 import styles from "./release-log.module.css";
 
-const PAGE = 8;
+const PAGE = 5;
 const VIEWS = [
   { id: "stable", label: "Stable" },
   { id: "all", label: "Every build" },
