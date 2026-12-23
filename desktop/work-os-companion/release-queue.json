@@ -1164,6 +1164,13 @@
       "macosSpecific": false
     },
     {
+      "id": "tasks-summary-caption-overlap",
+      "type": "fix",
+      "summary": "On administration Tasks & Recaps, the summary card's caption no longer runs under the overdue or awaiting-review box in narrower windows.",
+      "verification": "Ledger b6631d2d-df8f-44a2-966e-cea8f7dceb98. Chromium layout check of the summary card's real stylesheet and font with sample counts, before and after, at eight widths from 370 to 1300px: the caption overlapped the box by up to 54px before and keeps at least 20px after, or stacks above it, for both tasks and recaps and for four-digit counts. Release gate tests passed. Styles only; not checked in the full page or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
       "id": "detached-small-dialogs",
       "type": "fix",
       "summary": "The submit EOD, today's focus, unsaved profile changes and password reset pop-ups, and the Evidence record in a narrow window, stay clear of the title bar and window edges.",
