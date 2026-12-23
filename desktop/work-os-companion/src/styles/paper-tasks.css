@@ -2,11 +2,13 @@
  * every task-owned surface (rows, Up next ticket, focus card, finder, drawer,
  * dialogs, menus, evidence, carryover and the task composer).
  *
- * Everything here is gated by `body.paper-tasks-open`, which App toggles only
- * while the employee Tasks view is on screen (and the dev preview sets for its
- * paper studies). Portalled dialogs, menus and date pickers still inherit the
- * scope; My Day, Settings, Insights and Administration never do. */
+ * Everything here is gated by `body.paper-tasks-open`, which App toggles while
+ * My Day, Tasks or Evidence is on screen, or while the task panel is open over
+ * any other employee page. Portalled dialogs, menus and date pickers inherit
+ * the scope; Administration never does. The tokens also serve `.paper-sheet`,
+ * the general dialogs that can open over any page (paper-sheets.css). */
 
+.paper-sheet,
 body.paper-tasks-open {
   --pt-sheet: #f3f1e9;
   --pt-sheet-soft: #ebe8dd;
@@ -36,6 +38,7 @@ body.paper-tasks-open {
   --task-check-edge: var(--pt-rule-strong);
   background: var(--pt-sheet);
 }
+:root[data-theme="dark"] .paper-sheet,
 :root[data-theme="dark"] body.paper-tasks-open {
   --pt-sheet: #232422;
   --pt-sheet-soft: #1d1e1c;
@@ -63,6 +66,7 @@ body.paper-tasks-open {
 }
 
 /* Shared paper material for task panels and portalled task surfaces. */
+.paper-sheet,
 body.paper-tasks-open :is(.task-modal, .task-focus-dialog, .task-finder-panel, .carry-flyout, .delete-confirmation, .evidence-preview-modal, .anchored-menu, .subtask-menu) {
   --paper: var(--pt-sheet);
   --white: var(--pt-raised);
@@ -2180,14 +2184,13 @@ body.paper-tasks-open .task-modal-backdrop:has(.completion-evidence-modal) { bac
 body.paper-tasks-open .task-detail-layer > .task-detail-modal,
 body.paper-tasks-open .task-modal-backdrop:has(.task-detail-modal) .task-detail-modal { animation: paper-drawer-in 230ms cubic-bezier(.2, .8, .2, 1) both; }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel {
-  width: min(560px, 100%);
-  height: 100dvh;
-  max-height: 100dvh;
-  border: 0;
-  border-radius: 22px 0 0 22px;
+  width: min(540px, 100%);
+  max-height: 100%;
+  border-color: var(--pt-rule);
+  border-radius: 16px;
   background: var(--pt-sheet);
   color: var(--pt-ink);
-  box-shadow: -22px 0 64px rgba(15, 18, 12, .24);
+  box-shadow: 0 20px 56px rgba(12, 14, 9, .3);
   font-family: var(--pt-face);
   outline: none;
 }
@@ -2198,8 +2201,8 @@ body.paper-tasks-open .task-detail-modal.work-os-side-panel > header {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 13px 16px 11px 24px;
-  border-bottom: 1px solid var(--pt-rule);
+  padding: 10px 12px 8px 22px;
+  border-bottom: 0;
   background: var(--pt-sheet);
 }
 body.paper-tasks-open .task-detail-masthead {
@@ -2232,32 +2235,32 @@ body.paper-tasks-open .task-detail-header-actions {
   flex-direction: row;
   flex-wrap: nowrap;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
   margin-left: auto;
 }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button {
   display: inline-grid;
   place-items: center;
-  width: 36px;
-  height: 36px;
+  width: 40px;
+  height: 40px;
   padding: 0;
-  border: 1px solid var(--pt-rule-strong);
-  border-radius: 50%;
+  border: 0;
+  border-radius: 10px;
   background: transparent;
   color: var(--pt-ink-soft);
   cursor: pointer;
-  transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out;
+  transition: background-color 140ms ease-out, color 140ms ease-out;
 }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button:hover:not(:disabled),
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button[aria-expanded="true"] {
-  border-color: var(--pt-ink);
   background: color-mix(in srgb, var(--pt-ink) 8%, transparent);
   color: var(--pt-ink);
 }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; }
 body.paper-tasks-open .task-detail-modal.work-os-side-panel > .task-modal-body {
-  padding: 16px 24px 28px;
+  padding: 2px 22px 28px;
   overflow-y: auto;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
   scrollbar-color: var(--pt-rule-strong) transparent;
 }
@@ -2266,9 +2269,8 @@ body.paper-tasks-open .task-readonly-banner {
   gap: 2px;
   margin-bottom: 14px;
   padding: 10px 12px;
-  border: 1px solid var(--pt-rule);
-  border-left: 3px solid var(--pt-ink);
-  border-radius: 8px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 10px;
   background: color-mix(in srgb, var(--pt-ink) 4%, transparent);
 }
 body.paper-tasks-open .task-readonly-banner strong { color: var(--pt-ink); font-size: calc(12px * var(--text-scale, 1)); font-weight: 680; }
@@ -2283,21 +2285,13 @@ body.paper-tasks-open .task-detail-intro {
   color: var(--pt-ticket-ink);
 }
 :root[data-theme="dark"] body.paper-tasks-open .task-detail-intro { background: var(--pt-ticket); color: var(--pt-ticket-ink); }
-body.paper-tasks-open .task-detail-intro::before {
-  content: "";
-  display: block;
-  width: 56px;
-  height: 11px;
-  margin-bottom: 4px;
-  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 4px, currentColor 4px 7px, transparent 7px 9px, currentColor 9px 10px, transparent 10px 13px);
-  opacity: .82;
-}
 body.paper-tasks-open .task-detail-title {
   max-width: none;
   margin: 0;
   color: var(--pt-ticket-ink);
-  font: 700 calc(clamp(24px, 3.4vw, 30px) * var(--text-scale, 1))/1.16 var(--pt-face);
-  letter-spacing: -.048em;
+  font: 690 calc(24px * var(--text-scale, 1))/1.2 var(--pt-face);
+  letter-spacing: -.036em;
+  text-wrap: pretty;
   overflow-wrap: anywhere;
 }
 body.paper-tasks-open .task-detail-intro > p {
@@ -2326,18 +2320,19 @@ body.paper-tasks-open .task-detail-outcome p { margin: 0; color: var(--pt-ink); 
 
 body.paper-tasks-open .task-detail-properties {
   display: grid;
-  gap: 0;
-  margin: 14px 0 0;
-  padding: 4px 0;
-  border-top: 1px solid var(--pt-rule);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 20px;
+  margin: 18px 0 0;
+  padding: 0 0 10px;
+  border: 0;
   border-bottom: 1px solid var(--pt-rule);
 }
 body.paper-tasks-open .task-detail-properties > div {
   display: grid;
-  grid-template-columns: 96px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  min-height: 42px;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 0;
+  min-height: 0;
 }
 body.paper-tasks-open .task-detail-properties dt {
   padding: 0;
@@ -2347,6 +2342,7 @@ body.paper-tasks-open .task-detail-properties dt {
 body.paper-tasks-open .task-detail-properties dd {
   gap: 2px 8px;
   align-items: center;
+  min-height: 40px;
   margin: 0;
   min-width: 0;
 }
@@ -2357,9 +2353,9 @@ body.paper-tasks-open .task-detail-property-value {
   overflow-wrap: anywhere;
 }
 body.paper-tasks-open .task-detail-property-trigger {
-  min-height: 32px;
-  margin-left: -8px;
-  padding: 4px 8px;
+  min-height: 34px;
+  margin-left: -9px;
+  padding: 4px 9px;
   border: 0;
   border-radius: 8px;
   background: transparent;
@@ -2723,7 +2719,7 @@ body.paper-tasks-open .task-detail-evidence-empty { margin: 12px 0 0; color: var
 body.paper-tasks-open .task-detail-footer,
 body.paper-tasks-open .task-detail-modal > footer.task-detail-footer {
   min-height: 72px;
-  padding: 14px 24px 16px !important;
+  padding: 14px 22px 16px !important;
   border-top: 1px solid var(--pt-rule) !important;
   background: var(--pt-sheet) !important;
 }
@@ -2733,14 +2729,10 @@ body.paper-tasks-open .task-detail-skeleton .skeleton { background: color-mix(in
 /* ── Unfinished work (carryover) drawer ──────────────────────────────── */
 body.paper-tasks-open .carry-over-layer .carry-flyout {
   width: min(540px, 100%);
-  height: 100dvh;
-  max-height: 100dvh;
-  border: 0;
-  border-radius: 22px 0 0 22px;
+  border-color: var(--pt-rule);
   background: var(--pt-sheet);
   color: var(--pt-ink);
   font-family: var(--pt-face);
-  box-shadow: -22px 0 64px rgba(15, 18, 12, .24);
 }
 body.paper-tasks-open .carry-over-layer .carry-flyout > header {
   display: flex;
@@ -3907,25 +3899,21 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
   body.paper-tasks-open .task-detail-layer > .task-detail-modal,
   body.paper-tasks-open .task-modal-backdrop:has(.task-detail-modal) .task-detail-modal {
     width: 100%;
-    height: 92dvh;
-    max-height: 92dvh;
+    height: 96%;
     align-self: flex-end;
-    border-radius: 20px 20px 0 0;
     animation-name: paper-sheet-in;
   }
-  body.paper-tasks-open .task-detail-modal.work-os-side-panel > header { gap: 10px; padding: 11px 12px 9px 16px; }
-  body.paper-tasks-open .task-detail-header-actions { gap: 6px; }
-  body.paper-tasks-open .task-detail-modal.work-os-side-panel > .task-modal-body { padding: 14px 16px 24px; }
+  body.paper-tasks-open .task-detail-modal.work-os-side-panel > header { gap: 10px; padding: 8px 8px 6px 16px; }
+  body.paper-tasks-open .task-detail-modal.work-os-side-panel > .task-modal-body { padding: 2px 16px 24px; }
   body.paper-tasks-open .task-detail-footer,
   body.paper-tasks-open .task-detail-modal > footer.task-detail-footer { padding: 12px 16px 14px !important; }
   body.paper-tasks-open .task-detail-intro { padding: 15px 16px 17px; }
-  body.paper-tasks-open .task-detail-properties > div { grid-template-columns: 84px minmax(0, 1fr); }
   body.paper-tasks-open .task-detail-subtask-row { grid-template-columns: 22px minmax(0, 1fr) 34px !important; }
   body.paper-tasks-open .task-detail-subtask-row > .task-state { grid-column: 2; grid-row: 2; justify-self: start; margin-top: 0; }
   body.paper-tasks-open .task-detail-subtask-row .subtask-actions { grid-column: 3; grid-row: 1; }
   body.paper-tasks-open .task-detail-evidence-row { grid-template-columns: minmax(0, 1fr); }
   body.paper-tasks-open .task-detail-evidence-download { grid-column: 1; justify-self: start; margin-left: 57px; }
-  body.paper-tasks-open .carry-over-layer .carry-flyout { width: 100%; border-radius: 20px 20px 0 0; height: 92dvh; }
+  body.paper-tasks-open .carry-over-layer .carry-flyout { width: 100%; height: 96%; align-self: flex-end; }
   /* On touch widths the full-size action becomes the visible label. */
   body.paper-tasks-open .carry-over-layer .carry-flyout article { grid-template-columns: minmax(0, 1fr); }
   body.paper-tasks-open .carry-over-layer .carry-row-actions { justify-content: flex-start; flex-wrap: wrap; }
@@ -3963,7 +3951,6 @@ body.paper-tasks-open .paper-tasks .mast-actions > .admin-switch-ghost:hover { b
 @media (max-width: 560px) {
   body.paper-tasks-open .task-modal.docket-modal > header.docket-head button { width: 40px; height: 40px; }
   body.paper-tasks-open .task-finder-close { width: 40px; height: 40px; }
-  body.paper-tasks-open .task-detail-modal.work-os-side-panel > header button { width: 40px; height: 40px; }
   body.paper-tasks-open .carry-over-layer .carry-flyout > header button { width: 40px; height: 40px; }
   body.paper-tasks-open .task-detail-modal .task-detail-footer-actions > button { min-height: 44px; }
   body.paper-tasks-open .workspace-task-menu .ellipsis-button { position: relative; }

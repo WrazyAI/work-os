@@ -60,6 +60,8 @@ maximizes. The menu carries Workspace, Go, View, and Help, then a separated
 tray; Quit exits the app. The bar stays above modal surfaces, and every
 overlay that portals to the document body — drawers, sheets, and dialogs —
 starts below it, so its header and close control never sit under the caption.
+Side panels also keep a gap on the right and bottom; see
+[detached side panels](../patterns/paper-sheets.md#detached-side-panels).
 The webview's browser context menu is suppressed outside text fields.
 
 macOS uses the same 34px bar with its native traffic lights at the leading

@@ -1120,6 +1120,13 @@
       "summary": "Opening an EOD shows what is being read, frames analyzed so far, time waited, and second tries, and the EOD list stops and offers Try again instead of loading for minutes.",
       "verification": "Ledger 8484a125-1a99-47fa-bfdf-ea64a30a3dc1. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,761 of 2,761). Root Work OS suite passed (1,960 passed, 16 opt-in skipped). Chromium preview checks of the loading, retry, archive and failed states, sampled across light, dark, 1280 and 390px. CodeRabbit PR review: four findings fixed with regression tests. Not run against live EOD data or in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "detached-panels-paper-sheets",
+      "type": "feature",
+      "summary": "Task panels float clear of the title bar and window edges, My Day opens the same task panel as Tasks, and What's New and Your workday have the Paper Trail look.",
+      "verification": "PENDING",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

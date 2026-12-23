@@ -681,7 +681,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
         </div>
       </header>
       <div className="task-modal-body">
-        {loading ? <><h2 className="task-detail-title" id="task-detail-title">{title}</h2><TaskDetailSkeleton /></> : <>
+        {loading ? <><section className="task-detail-intro"><h2 className="task-detail-title" id="task-detail-title">{title}</h2></section><TaskDetailSkeleton /></> : <>
           {readOnly && <div className="task-readonly-banner" role="note"><strong>Historical view</strong><span>Read-only record. Make changes from the current day in Tasks.</span></div>}
           <section className="task-detail-intro"><h2 className="task-detail-title" id="task-detail-title">{title}</h2>{description && <p>{description}</p>}</section>
           {String(task.expected_outcome ?? "").trim() ? <section className="task-detail-outcome" aria-label="Expected outcome"><span>Expected outcome</span><p>{safeTaskText(task.expected_outcome, "")}</p></section> : null}
