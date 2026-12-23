@@ -848,12 +848,14 @@
 /* ---------- Confirmation dialog ---------- */
 
 .eod-guided-dialog {
-  width: min(calc(100% - 32px), 480px);
-  max-height: min(88dvh, 720px);
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: min(88dvh, 720px, calc(100% - var(--app-frame-top, 0px) - 32px));
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--eod-sheet);
   color: var(--eod-ink);
   box-shadow: 0 24px 72px rgba(15, 18, 15, .28), 0 0 0 1px var(--eod-rule);
