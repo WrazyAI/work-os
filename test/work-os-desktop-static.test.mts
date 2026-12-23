@@ -798,7 +798,7 @@ assert.doesNotMatch(app, /action: "late_reason"/);
 assert.doesNotMatch(app, /late_reason: confirmation\.reason/);
 // It clocks in first and tells the employee afterwards; nothing stops to ask.
 assert.doesNotMatch(app, /Clock in late\?|Clock in anyway/);
-assert.match(app, /sendClockIn\(\(body, operationId\) => performWorktivityControl\("clock_in", body, operationId\)/);
+assert.match(app, /sendClockIn\(\(sent, id\) => performWorktivityControl\("clock_in", sent, id\)/);
 assert.match(app, /<LateClockInNotice/);
 assert.match(app, /if \(themePromptOpen \|\| !themePromptSeen \|\| lateClockIn\) return;/);
 assert.doesNotMatch(planner, /lateReason|planning-late-reason|Late-start reason/);

@@ -59,7 +59,16 @@ describe("sendClockIn", () => {
       .mockResolvedValueOnce({ status: "confirmation_required", requirement: "late", operation_id: "op-1" })
       .mockResolvedValueOnce(confirmed);
     expect(await sendClockIn(control, {})).toEqual({ result: confirmed, late: true });
-    expect(control.mock.calls).toEqual([[{}], [{ late_acknowledged: true }, "op-1"]]);
+    expect(control.mock.calls).toEqual([[{}, undefined], [{ late_acknowledged: true }, "op-1"]]);
+  });
+
+  it("keeps a given reason when the shift became late while the question was open", async () => {
+    const reason = { exception_acknowledged: true, exception_reason: "Early support call" };
+    const control = vi.fn()
+      .mockResolvedValueOnce({ status: "confirmation_required", requirement: "late", operation_id: "op-1" })
+      .mockResolvedValueOnce(confirmed);
+    expect((await sendClockIn(control, reason, "op-1")).late).toBe(true);
+    expect(control.mock.calls).toEqual([[reason, "op-1"], [{ ...reason, late_acknowledged: true }, "op-1"]]);
   });
 
   it("stays quiet for an on-time, already running, or off-schedule start", async () => {

@@ -3040,7 +3040,7 @@ export default function App() {
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
-    void listenForAuthentication((saved) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); resetSessionScopedReads(queryClient); setSession(saved); setConnectNotice(null); notifications.success("This device is connected to your workspace.", "Workspace connected"); void emit("work-os://main-session-changed"); void refresh({ refreshAttendance: true, source: "sign_in" }); }, (value) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); showError(value, "Desktop authorization failed.", "Authorization failed"); }).then((fn) => { cleanup = fn; }).catch((value) => showError(value, "Could not listen for desktop sign-in.", "Sign-in listener failed"));
+    void listenForAuthentication((saved) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); resetSessionScopedReads(queryClient); setLateClockIn(null); setSession(saved); setConnectNotice(null); notifications.success("This device is connected to your workspace.", "Workspace connected"); void emit("work-os://main-session-changed"); void refresh({ refreshAttendance: true, source: "sign_in" }); }, (value) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); showError(value, "Desktop authorization failed.", "Authorization failed"); }).then((fn) => { cleanup = fn; }).catch((value) => showError(value, "Could not listen for desktop sign-in.", "Sign-in listener failed"));
     return () => cleanup?.();
   }, [notifications, queryClient, refresh, showError]);
 
@@ -3052,6 +3052,7 @@ export default function App() {
       void emit(OTTO_CONTEXT_CLEARED_EVENT, adminOttoSnapshot ? ottoContextEvent(adminOttoSnapshot) : null);
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
+      setLateClockIn(null);
       setSession(null);
       setConnectNotice(sessionNotice("invalid"));
       notifications.error("This device's connection is no longer accepted. Connect it again to keep working.", "Connect this device");
@@ -5346,8 +5347,12 @@ export default function App() {
       if (timing.kind === "late") setLateClockIn({ startsAt, clockedInAt: new Date().toISOString() });
       return;
     }
+    submitClockIn(timing.body, startsAt);
+  }
+
+  function submitClockIn(body: Record<string, unknown>, startsAt: string | null, operationId?: string) {
     void act("shift.clock_in", async () => {
-      const { result, late } = await sendClockIn((body, operationId) => performWorktivityControl("clock_in", body, operationId), timing.body);
+      const { result, late } = await sendClockIn((sent, id) => performWorktivityControl("clock_in", sent, id), body, operationId);
       // Raised before the day refreshes, so it comes ahead of Plan your day.
       if (late) setLateClockIn({ startsAt, clockedInAt: new Date().toISOString() });
       return result;
@@ -5363,7 +5368,7 @@ export default function App() {
     const confirmation = clockInConfirmation;
     setClockInConfirmation(null);
     if (syncBypassRef.current) { bypassClockIn(); return; }
-    void act("shift.clock_in", () => performWorktivityControl("clock_in", { exception_acknowledged: true, exception_reason: confirmation.reason.trim() }, confirmation.operationId));
+    submitClockIn({ exception_acknowledged: true, exception_reason: confirmation.reason.trim() }, visibleDay?.shift?.startsAt ?? null, confirmation.operationId);
   }
 
   function confirmClockOut() {

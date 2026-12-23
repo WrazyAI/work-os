@@ -207,7 +207,7 @@ describe("operational visualizations", () => {
     expect(app).toContain("Due from yesterday");
     expect(app).toContain('type ComposerMode = "progress" | "agenda"');
     expect(app).toContain('mode={sessionActive && view === "day" ? "progress" : "agenda"}');
-    expect(app).toContain('performWorktivityControl("clock_in", body, operationId)');
+    expect(app).toContain('performWorktivityControl("clock_in", sent, id)');
     expect(app).toContain('performWorktivityControl("clock_out"');
     expect(app).toContain("retryWorktivityConfirmation");
     expect(app).not.toContain('sendOrQueue("/api/work-os/me/workday", "POST"');

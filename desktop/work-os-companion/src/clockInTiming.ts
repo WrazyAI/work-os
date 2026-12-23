@@ -55,10 +55,11 @@ export function confirmedLate(result: WorktivityControlResult, body: Record<stri
 export async function sendClockIn(
   control: (body: Record<string, unknown>, operationId?: string) => Promise<WorktivityControlResult>,
   body: Record<string, unknown>,
+  operationId?: string,
 ) {
-  const result = await control(body);
+  const result = await control(body, operationId);
   if (result.status !== "confirmation_required" || result.requirement !== "late") return { result, late: confirmedLate(result, body) };
-  const acknowledged = { late_acknowledged: true };
+  const acknowledged = { ...body, late_acknowledged: true };
   const retried = await control(acknowledged, result.operation_id);
   return { result: retried, late: confirmedLate(retried, acknowledged) };
 }
