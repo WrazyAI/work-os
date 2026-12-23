@@ -10,34 +10,34 @@ No agent, approval, receipt, notification timer, or attendance logic changes.
 ## Current renderer
 
 `StudioOtto.tsx` is the actual SVG renderer, not a raster concept sheet. `MASCOT`
-selects it for both pet and mark. The component imports its own scoped styles,
-so every entrypoint that imports it gets the same artwork. The pet wrapper
-sets `data-motion="renderer"` to prevent the old generic wrapper animations
-from doubling the new rig's motions. Existing production sizes are preserved.
+selects it for both pet and mark. It draws the approved ink cartoon: one outline,
+flat ivory, one shadow tone. There are no gradients, filters, or generated ids.
+The pet wrapper sets `data-motion="renderer"` so the generic wrapper animations
+never double the rig's own motion.
 
-The design is a vector interpretation of the approved 3D concept, not a 3D
-model or a Rive asset. No new production dependency or network request is added.
+Each arm has a shoulder and an elbow. A pose only names joint targets as custom
+properties in `studio-otto.css`; transitions carry Otto between them. Do not put
+`steps()` on an animation with several keyframes: it applies to each interval
+and reads as jitter. The breath is the exception, stepped finely so that an idle
+Otto repaints far below the display rate.
 
 ## Palette and state contract
 
 | Semantic pose | Display | Motion / gesture |
 | --- | --- | --- |
-| idle / focus | Ivory, white terminal eyes and prompt | Slow blink; grounded body |
-| think | Yellow terminal prompt, dots, workpad | Small typing gesture |
-| alert | Yellow question glyph | One hand raise, then a static wait |
-| celebrate | Green expression and check | One nod and acknowledgement |
-| recover | Coral-red error glyph | Settled head tilt, no shaking |
-| sleep / rest | White dimmed eyes | Static relaxed posture |
+| idle / focus | White eyes and prompt | Blink; quiet life when `ambient` |
+| think | Yellow eyes and dots, workpad | Hands alternate on the pad |
+| alert | Yellow eyes and question | Wave during each attention window, then a hold |
+| celebrate | Green smile | Three hops, once |
+| recover | Coral brows and mouth | One worried scratch, then a hold |
+| sleep / rest | Closed eyes | Relaxed posture; Zs or a break clock |
 
-Color is never the only cue. `tone=late` remains a red clock on the full pet;
-work/input stays yellow and completion stays green even while late. An idle
-late state retains the previous red-attention convention. Compact marks omit
-limbs, pads, shadows, clock badges, texture and blur filters and never animate.
+Moments (`mascotMoments.ts`) layer above these: `lift`, `greet`, `farewell`, and
+`recap`. The rules are in `docs/design/areas/floating-companion.md`.
 
-Intentional design-blueprint deviations approved by the user: yellow means
-agent work/input and green means actual completion, rather than using green
-for all agent activity. The character has a restrained blink/typing loop;
-page/dashboard surfaces are not animated. Hardware stays ivory throughout.
+Color is never the only cue. `tone=late` is a clock badge on the full pet and
+never recolors the face. Compact marks omit limbs, pads, shadows, and badges.
+They are static unless `live`, which moves the face only.
 
 ## Preview and exports
 
@@ -67,7 +67,7 @@ Suggested animation inputs: activity enum, workday tone, lookX/lookY, reducedMot
 and discrete attention/completion triggers. Map the existing semantic pose;
 do not create a second source of agent state or replay historical receipts.
 
-Rig independently: monitor head pivot (80,107), arms at their shoulders,
+Rig independently: monitor head pivot (80,110), arms at their shoulders,
 face/gaze, taskpad/typing hand. Keep the floor shadow outside the moving rig.
 Use one-shot attention and success motions; reduced motion must retain final
 poses, glyphs and palette, not hide essential state. Gate OS and lab reduced

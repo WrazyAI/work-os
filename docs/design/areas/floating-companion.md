@@ -73,6 +73,12 @@ Otto is configured once in
 desktop/work-os-companion/src/mascot.ts: name, poses, art, and crop. Render
 the configured identity through Otto or MascotMark according to surface.
 
+Otto is an ink cartoon: one bold ink outline, flat ivory with a single shadow
+tone, and charcoal headphones, mitts, and boots. No gradients, filters, or
+realistic shading. He keeps two eyes in every waking pose; the mouth, brows, and
+posture carry the state, and colour only supports them. Late is a small clock
+badge, never a red face.
+
 Administration adds a charcoal open-front blazer, a signal pocket square, a
 brass lapel pin, and thin brass spectacles to the one configured Studio Otto
 renderer. The accessories belong to the mascot, so every pose and crop keeps
@@ -144,6 +150,33 @@ showing: a bubble never pushes the figure down, so the pill can never land on
 it. The bubble's copy clamps to the space above the head — headline and
 supporting line stay legible, the action stays reachable — so a tall bubble may
 temporarily cover the drag handle until it is resolved.
+
+## Quiet life and moments
+
+The floating orb is the one surface where Otto moves without an event. At rest he
+breathes, blinks, glances aside about twice a minute, and looks toward the
+pointer while it is over his own window. He never reads the pointer elsewhere.
+My Day, dashboards, and settled chat marks stay event-driven or still.
+
+A moment is a one-shot gesture above the resolved pose. It never changes state,
+sends data, or adds copy:
+
+- **Picked up:** pressing the drag handle and moving the window. He lands when
+  the movement stops. Edge snapping and other app-driven moves never count.
+- **Shift opened or closed:** one wave, only when the change happens while he is
+  watching. Restored state, a reconnect, a new day, and a view switch do not.
+- **Recap ready:** while awake, he holds the sheet for as long as its bubble is
+  open.
+
+A pick-up outranks everything. Working, celebrating, and blocked outrank the
+other moments. A shift wave may lead a waiting ask for its one beat, since
+opening or closing a shift usually raises one; the bubble and badge stay up. A
+moment that loses is dropped, never queued. Hidden
+windows pause him. Reduced motion removes the quiet life and shows each moment as
+a still pose.
+
+In chat, only the turn in flight moves: his eyes and dots while thinking, his
+mouth while the reply is being revealed. The mark is still again once it settles.
 
 ## Prompt destinations and dismissal
 

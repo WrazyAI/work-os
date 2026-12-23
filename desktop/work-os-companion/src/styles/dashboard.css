@@ -1778,7 +1778,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .day-context .workday-band { display: flex; flex-direction: column; gap: 16px; align-items: stretch; }
 .day-context .workday-band-status { display: contents; }
 .day-context .dashboard-otto-band { position: absolute; right: 0; top: 0; }
-.day-context .workday-band-state { padding-right: 40px; min-height: 36px; align-content: center; }
+.day-context .workday-band-state { padding-right: 72px; min-height: 72px; align-content: center; }
 .day-context .workday-band-actions { order: 2; flex-wrap: wrap; margin: 0; padding: 0; }
 .day-context .workday-band-actions button { flex: 1 1 auto; font-size: 12px; }
 .day-context .workday-band-actions .dashboard-icon-link { display: none; }

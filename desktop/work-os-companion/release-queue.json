@@ -1192,6 +1192,13 @@
       "macosSpecific": false
     },
     {
+      "id": "otto-ink-character",
+      "type": "feature",
+      "summary": "Otto is redrawn as an ink cartoon who moves smoothly between moods, breathes and glances while floating, and reacts to being moved, to shifts opening and closing, and to a waiting recap.",
+      "verification": "Ledger 0b37733d-ed85-44c7-9c98-1b9404ac4e31; https://github.com/WrazyAI/work-os/pull/386. Companion typecheck, build and full Vitest; mascot browser check (176 checks) at four widths; every pose reviewed on light, dark and colored backgrounds in both outfits; idle motion measured at 0.77% of one core and zero running animations under reduced motion in Chromium. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
       "id": "remember-last-page-and-mode",
       "type": "feature",
       "summary": "Refreshing or reopening the app returns to the last page and the last chosen mode, and a reminder opened from administration no longer changes that mode.",

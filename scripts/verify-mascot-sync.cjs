@@ -41,7 +41,8 @@ const fs = require('node:fs');
       return { name: style.animationName, timing: style.animationTimingFunction };
     });
     assert(orbMotion.name.includes('studio-attention-rig'), JSON.stringify(orbMotion)); checks++;
-    assert(orbMotion.timing.includes('steps(5'), JSON.stringify(orbMotion)); checks++;
+    // steps() across several keyframes reads as jitter; Otto moves smoothly.
+    assert(!orbMotion.timing.includes('steps('), JSON.stringify(orbMotion)); checks++;
     // Exercise the deterministic token-free fixture that uses the live shift progress pill.
     await progress.goto('http://127.0.0.1:5173/?window=avatar&avatar-fixture=shift-progress');
     await progress.locator('.avatar-day-time-fill').waitFor();
@@ -69,8 +70,8 @@ const fs = require('node:fs');
     await readiness.locator('.dashboard-otto-band .studio-otto').waitFor();
     assert.equal(await readiness.locator('.off-shift-dashboard').count(), 1); checks++;
     const size = await readiness.locator('.dashboard-otto-band .studio-otto').boundingBox();
-    // The compact command surface uses a quiet band mark, not the old hero art.
-    assert(size.width >= 30 && size.height >= 30); checks++;
+    // Large enough to read his pose, still far below the old hero art.
+    assert(size.width >= 60 && size.width <= 72 && size.height >= 68); checks++;
     await main.goto('http://127.0.0.1:5173/?offline&day=optional');
     await main.locator('.dashboard-shell .dashboard-otto-band .studio-otto').waitFor();
     await debug.goto('http://127.0.0.1:5173/debug.html');
