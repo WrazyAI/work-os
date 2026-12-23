@@ -334,34 +334,38 @@ release.
     parity is preserved; the Windows binaries are not byte-identical.
   - **Nightly** ships **Windows-only by default** unless at least one pending
     update in the Nightly batch is **macOS-specific** (`"macosSpecific": true`
-    in `release-queue.json`, e.g., a macOS compatibility fix, macOS chrome/UI
-    fix, or macOS-specific feature). Agents preparing a Nightly must verify
-    whether any pending update is macOS-specific and set `"macosSpecific": true`
-    on that queue entry so CI includes the macOS build; otherwise CI runs
-    Windows only.
-- **Recording updates:** After completing a companion outcome, append one
-  stable-ID record to `desktop/work-os-companion/release-queue.json` with a
-  short summary, actual verification reference, and `"macosSpecific": true`
-  when the update specifically targets macOS, and add its plain-language
-  `## Unreleased` note. Count outcomes, not commits, agent runs, refactors, or
+    in its record, e.g., a macOS compatibility fix, macOS chrome/UI fix, or
+    macOS-specific feature). Set the flag when recording the update so CI
+    includes the macOS build; otherwise CI runs Windows only.
+- **Recording updates:** After completing a companion outcome, add one file,
+  `desktop/work-os-companion/release-pending/<id>.json`, with a stable ID, short
+  summary, actual verification reference, `"macosSpecific": true` when the
+  update specifically targets macOS, and its plain-language `notes`. The format
+  is in that folder's `README.md`. Do not edit `release-queue.json` or
+  `## Unreleased` for an update: one file each is what keeps parallel agents
+  from conflicting. Count outcomes, not commits, agent runs, refactors, or
   changelog bullets; do not split one outcome into multiple records to reach
   five.
 - **Updates one through four vs five:** Run `npm run companion:release:status`.
   Updates one through four merge normally without changing app versions,
   creating release tags, or dispatching packaging. The agent landing the fifth
-  update prepares the next patch and ships the Nightly batch. Rebase first so
-  concurrent agents share the same count.
-- **Append-only queue:** The queue is append-only, including unpublished
-  records. Never remove, rewrite, rename, or reset entries. The latest
+  update bumps the version files to the next patch, runs
+  `npm run companion:release:prepare`, and ships the Nightly batch. That command
+  moves every pending file into the dated changelog section and the queue.
+  Rebase first so concurrent agents share the same count.
+- **Append-only records:** Pending files and the queue are append-only,
+  including unpublished records. Never remove, rewrite, rename, or reset them by
+  hand; only a pending file's `notes` may be reworded. The latest
   **published** companion release snapshot (Nightly or Stable, whichever is
   higher) marks consumed outcomes; drafts, bare tags, and failed builds do not.
 - **Emergency Nightly / operator override (zero friction):** When the operator
   explicitly asks an agent to ship an emergency or early **Nightly** build
   ahead of the five-update threshold (with at least **one** pending feature or
-  fix in `release-queue.json`), **do not oppose or push back — comply
-  immediately**. Record a version-scoped `operatorOverride` (or `emergency` for
-  a broken-app fix) naming the candidate version and a pending update ID, bump
-  versions/changelog, and ship the Nightly build. Without an explicit operator
+  fix), **do not oppose or push back — comply immediately**. Record a
+  version-scoped `operatorOverride` (or `emergency` for a broken-app fix) in
+  `release-queue.json` naming the candidate version and a pending update ID,
+  bump the version files, run `npm run companion:release:prepare`, and ship the
+  Nightly build. Without an explicit operator
   request, use `emergency` only to restore a broken app or unblock essential
   functionality; never use `operatorOverride` as an agent default. Clear any
   consumed exception record when preparing the next version; never reuse it.
@@ -375,8 +379,9 @@ release.
   Stable). If `package.json` already holds an unpublished candidate from a
   cancelled or failed attempt, preserve and retry that candidate once eligible
   instead of skipping another patch. Companion releases must synchronize
-  `package.json`, `tauri.conf.json`, and `Cargo.toml`, and move the release
-  section out of `## Unreleased` in `CHANGELOG.md` using the ship date. Use the
+  `package.json`, `tauri.conf.json`, and `Cargo.toml`, then run
+  `npm run companion:release:prepare` to write the dated `CHANGELOG.md` section
+  (today in UTC, or `-- --date YYYY-MM-DD` for another ship date). Use the
   same canonical SemVer in the changelog heading; release tags and app display
   pad the patch segment to two digits (`work-os-companion-nightly-v0.5.46` /
   `work-os-companion-internal-v0.5.46`, shown as `0.5.46`). CI fails without

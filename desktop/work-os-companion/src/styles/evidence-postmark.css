@@ -347,7 +347,7 @@
 /* ---------- Full record ---------- */
 
 /* Above the rail and page, below the file preview that can open over it. */
-.paper-evidence-layer { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1200; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; box-sizing: border-box; padding: 20px; background: #11150e70; backdrop-filter: blur(4px); letter-spacing: -.02em; }
+.paper-evidence-layer { position: fixed; inset: var(--app-frame-top, 0px) 0 0; z-index: 1200; display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; box-sizing: border-box; padding: 20px; background: var(--scrim); letter-spacing: -.02em; }
 .evidence-folio {
   display: grid;
   grid-template-rows: auto minmax(0, 1fr) auto;
