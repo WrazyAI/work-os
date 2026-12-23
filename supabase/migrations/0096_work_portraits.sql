@@ -2,7 +2,7 @@
 --
 -- A portrait is a small versioned set of option keys an administrator chose in
 -- Settings > Members. No image, markup, or free text is stored. The uploaded
--- profile photo is separate state and is never read or changed here.
+-- profile photo is separate state and is never changed here.
 --
 -- A row belongs to exactly one subject in one organization: the employee
 -- record, or the membership while that account has no employee record. The
@@ -11,6 +11,10 @@
 -- `config` is null once an administrator chose the person's photo or initials
 -- instead. The row stays so its revision keeps guarding concurrent edits.
 -- Readers treat a missing row, a null, and an unknown version the same way.
+--
+-- `picture` is the employee's own choice when they have both: the portrait
+-- until they pick their uploaded photo. It never changes `config` or `revision`,
+-- and an administrator's save never changes it.
 
 create table if not exists work_portraits (
   id uuid primary key default gen_random_uuid(),
@@ -18,6 +22,7 @@ create table if not exists work_portraits (
   person_id uuid,
   member_id uuid,
   config jsonb,
+  picture text not null default 'portrait' check (picture in ('portrait', 'photo')),
   revision integer not null default 1 check (revision > 0),
   -- Better Auth user id; no cross-schema FK, matching work_admin_concerns.
   updated_by uuid,

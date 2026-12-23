@@ -2,10 +2,18 @@
 
 import type { ReactNode } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { normalizePortraitDirectory } from "@wrazy/work-os-shared/portrait";
+import { normalizePersonPhotos, normalizePortraitDirectory, type PersonPhotos } from "@wrazy/work-os-shared/portrait";
 import { PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait";
 
 export type WebPortraitScope = { organizationId: string; userId: string };
+
+async function read(path: string, scope: WebPortraitScope, signal: AbortSignal): Promise<unknown> {
+  const response = await fetch(path, {
+    cache: "no-store", signal, headers: { "x-work-os-organization-id": scope.organizationId },
+  });
+  if (!response.ok) throw new Error(`Portraits could not load (${response.status}).`);
+  return response.json();
+}
 
 /** One portrait read for the page's account and workspace. Both are in the
  * cache key, so a switch starts from initials. A failed read keeps initials:
@@ -16,13 +24,19 @@ export default function WebPortraits({ scope, children }: { scope: WebPortraitSc
     enabled: !!scope,
     staleTime: 5 * 60_000,
     retry: 1,
-    queryFn: async ({ signal }) => {
-      const response = await fetch("/api/work-os/portraits", {
-        cache: "no-store", signal, headers: { "x-work-os-organization-id": scope!.organizationId },
-      });
-      if (!response.ok) throw new Error(`Portraits could not load (${response.status}).`);
-      return normalizePortraitDirectory(await response.json(), scope!);
-    },
+    queryFn: async ({ signal }) => normalizePortraitDirectory(await read("/api/work-os/portraits", scope!, signal), scope!),
   });
-  return <PortraitProvider directory={directory.data ?? null}>{children}</PortraitProvider>;
+  // The photos people picked over a portrait. Their versions are in the key, so
+  // an unchanged photo is read once.
+  const versions = JSON.stringify(Object.entries(directory.data?.photos ?? {}).sort(([left], [right]) => left < right ? -1 : 1));
+  const photos = useQuery<PersonPhotos>({
+    queryKey: ["work-os", "portrait-photos", scope?.organizationId, scope?.userId, versions],
+    enabled: !!scope && versions !== "[]",
+    staleTime: Infinity,
+    retry: 1,
+    placeholderData: (previous, last) => last?.queryKey[2] === scope?.organizationId && last?.queryKey[3] === scope?.userId ? previous : undefined,
+    queryFn: async ({ signal }) =>
+      normalizePersonPhotos((await read("/api/work-os/portraits/photos", scope!, signal) as { photos?: unknown } | null)?.photos),
+  });
+  return <PortraitProvider directory={directory.data ?? null} photos={photos.data}>{children}</PortraitProvider>;
 }

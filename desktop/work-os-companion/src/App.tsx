@@ -89,7 +89,8 @@ import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./r
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
-import { WorkOsPortraits } from "./portraits";
+import type { PictureChoice } from "@wrazy/work-os-shared/portrait";
+import { ownPictureSaved, WorkOsPortraits } from "./portraits";
 import { portraitFixtureTransport } from "./portraitFixtures";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
@@ -4045,7 +4046,7 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
-  async function saveProfileSettings(patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean) {
+  async function saveProfileSettings(patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean, picture?: PictureChoice) {
     if (debugRef.current.enabled) {
       setOnboarding((current) => current ? {
         ...current,
@@ -4070,13 +4071,18 @@ export default function App() {
       } : current);
       void avatar;
       void removeAvatar;
+      void picture;
       return;
     }
     const form = new FormData();
     form.append("settings", JSON.stringify(patch));
     if (avatar) form.append("avatar", avatar, avatar.name);
     if (removeAvatar) form.append("removeAvatar", "true");
+    if (picture) form.append("picture", picture);
     const next = await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", body: form });
+    if (portraitScope && (avatar || removeAvatar || picture)) {
+      await ownPictureSaved(queryClient, portraitScope, removeAvatar ? "portrait" : picture);
+    }
     queryClient.setQueryData(workOsKeys.onboarding(), next);
     setOnboarding(next);
   }

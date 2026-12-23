@@ -1,8 +1,8 @@
 "use client";
-import { createContext, memo, useContext, type CSSProperties, type ReactNode } from "react";
+import { createContext, memo, useContext, useMemo, type CSSProperties, type ReactNode } from "react";
 import {
   PORTRAIT_PALETTES,
-  type PortraitAppearance, type PortraitConfig, type PortraitDirectory,
+  type PersonPhotos, type PortraitAppearance, type PortraitConfig, type PortraitDirectory,
 } from "../portrait";
 
 /* --- Artwork ------------------------------------------------------------- */
@@ -137,15 +137,19 @@ export const PortraitBadge = memo(function PortraitBadge({ value }: { value: Por
 
 /* --- Resolution ---------------------------------------------------------- */
 
-const Directory = createContext<PortraitDirectory | null>(null);
+const NO_PHOTOS: PersonPhotos = {};
+const Directory = createContext<{ directory: PortraitDirectory | null; photos: PersonPhotos }>({ directory: null, photos: NO_PHOTOS });
 
 /** One directory for the signed-in account and workspace. Null while there is
- * none: every avatar then shows its photo or initials. */
-export function PortraitProvider({ directory, children }: { directory: PortraitDirectory | null; children: ReactNode }) {
-  return <Directory.Provider value={directory}>{children}</Directory.Provider>;
+ * none: every avatar then shows its host's own photo or initials. */
+export function PortraitProvider({ directory, photos = NO_PHOTOS, children }: {
+  directory: PortraitDirectory | null; photos?: PersonPhotos; children: ReactNode;
+}) {
+  const value = useMemo(() => ({ directory, photos }), [directory, photos]);
+  return <Directory.Provider value={value}>{children}</Directory.Provider>;
 }
 
-export const usePortraitDirectory = () => useContext(Directory);
+export const usePortraitDirectory = () => useContext(Directory).directory;
 
 export type PortraitIdentity = {
   personId?: string | null;
@@ -154,34 +158,53 @@ export type PortraitIdentity = {
   self?: boolean;
 };
 
-export function resolvePortrait(directory: PortraitDirectory | null, identity: PortraitIdentity): PortraitConfig | null {
+/** What a person's circle shows: the illustrated portrait, or the photo they
+ * picked over it. */
+export type PersonPicture = { portrait: PortraitConfig; photo?: undefined } | { photo: string; portrait?: undefined };
+
+/** Null keeps the host's own photo or initials. That includes a picked photo
+ * that has not arrived yet, so the portrait it replaces never flashes first. */
+export function resolvePicture(directory: PortraitDirectory | null, photos: PersonPhotos, identity: PortraitIdentity): PersonPicture | null {
   if (!directory) return null;
-  if (identity.self) return directory.self;
+  const { personId, membershipId, self } = identity;
+  const drawn = (config: PortraitConfig | null | undefined) => config ? { portrait: config } : null;
+  // Hosts of the account's own circle already hold its full-size photo.
+  if (self) return directory.selfPicture === "photo" ? null : drawn(directory.self);
   // An employee record always answers for itself. An administrator who chose
   // initials there must not see an older account portrait return.
-  if (identity.personId) return directory.people[identity.personId]?.config ?? null;
-  return identity.membershipId ? directory.members[identity.membershipId]?.config ?? null : null;
+  if (personId) {
+    if (directory.photos[personId]) return photos[personId] ? { photo: photos[personId] } : null;
+    return drawn(directory.people[personId]?.config);
+  }
+  return membershipId ? drawn(directory.members[membershipId]?.config) : null;
 }
 
-/** The saved portrait for one identity, or null to keep the photo or initials.
+/** The picture for one identity, or null to keep the photo or initials.
  * Names are never used to match: two people can share one. */
-export function usePortrait(identity: PortraitIdentity): PortraitConfig | null {
-  return resolvePortrait(useContext(Directory), identity);
+export function usePicture(identity: PortraitIdentity): PersonPicture | null {
+  const { directory, photos } = useContext(Directory);
+  return resolvePicture(directory, photos, identity);
+}
+
+/** Fills whatever circle its host gives it, like PortraitBadge. */
+export function PictureBadge({ value }: { value: PersonPicture }) {
+  if (value.portrait) return <PortraitBadge value={value.portrait} />;
+  return <img className="picture-badge" src={value.photo} alt="" style={{ display: "block", width: "100%", height: "100%", borderRadius: "50%", objectFit: "cover" }} />;
 }
 
 export function personInitials(name: string): string {
   return name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => Array.from(part)[0]!.toUpperCase()).join("") || "?";
 }
 
-/** The mark beside a person's written name: their portrait, or their initials
+/** The mark beside a person's written name: their picture, or their initials
  * in the host's own style. Decorative, because the name is always next to it. */
 export function PersonMark({ name, personId, membershipId, self, className, as: Tag = "span" }: PortraitIdentity & {
   name: string; className?: string; as?: "span" | "i";
 }) {
-  const portrait = usePortrait({ personId, membershipId, self });
+  const picture = usePicture({ personId, membershipId, self });
   return (
-    <Tag className={[className, portrait ? "has-portrait" : ""].filter(Boolean).join(" ") || undefined} aria-hidden="true">
-      {portrait ? <PortraitBadge value={portrait} /> : personInitials(name)}
+    <Tag className={[className, picture ? "has-portrait" : ""].filter(Boolean).join(" ") || undefined} aria-hidden="true">
+      {picture ? <PictureBadge value={picture} /> : personInitials(name)}
     </Tag>
   );
 }

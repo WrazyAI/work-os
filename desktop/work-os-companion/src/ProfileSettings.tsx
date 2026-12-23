@@ -1,9 +1,11 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
 import { Camera, Check, Trash2, UserRound } from "lucide-react";
-import { PortraitBadge, usePortrait } from "@wrazy/work-os-shared/ui/Portrait";
+import type { PictureChoice } from "@wrazy/work-os-shared/portrait";
+import { PictureBadge, PortraitBadge, usePicture, usePortraitDirectory } from "@wrazy/work-os-shared/ui/Portrait";
 import { WorkArrangementFields } from "@wrazy/work-os-shared/ui/WorkArrangementFields";
 import { apiRequestBlob } from "./api";
 import { ItemPillGroup, ProviderAccountPills } from "./ProfilePills";
+import "./profile-picture.css";
 import { SettingsSwitch } from "./SettingsSwitch";
 import { TimeField } from "./TimeField";
 import type { OnboardingData, OnboardingSchedule, WorkProfileItem } from "./types";
@@ -56,8 +58,9 @@ export function profileFormIsDirty(
   baseline: ProfileFormState,
   hasPendingAvatar = false,
   removeAvatar = false,
+  pictureChanged = false,
 ) {
-  return hasPendingAvatar || removeAvatar || JSON.stringify(profileFormSnapshot(form)) !== JSON.stringify(profileFormSnapshot(baseline));
+  return hasPendingAvatar || removeAvatar || pictureChanged || JSON.stringify(profileFormSnapshot(form)) !== JSON.stringify(profileFormSnapshot(baseline));
 }
 
 export type ProfileSettingsPatch = {
@@ -85,7 +88,8 @@ type ProfileSettingsProps = {
   data: OnboardingData;
   mode: "page" | "modal";
   busy?: boolean;
-  onSave: (patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean) => Promise<void>;
+  /** `picture` is sent only when the person changed which one Work OS shows. */
+  onSave: (patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean, picture?: PictureChoice) => Promise<void>;
   onNotify: (tone: "success" | "error" | "info", message: string, title?: string) => void;
   /** Page mode reports its dirty state so the shell can guard navigation. */
   onDirtyChange?: (dirty: boolean) => void;
@@ -144,12 +148,13 @@ export function useProfileAvatar(avatarUrl: string | null | undefined) {
 }
 
 /** The signed-in account's own circle: the portrait an administrator drew for
- * this workspace, then the uploaded photo, then initials. */
+ * this workspace unless the person picked their photo, then the uploaded
+ * photo, then initials. */
 export function ProfileAvatar({ name, avatarUrl, className = "" }: { name: string; avatarUrl?: string | null; className?: string }) {
-  const portrait = usePortrait({ self: true });
-  const source = useProfileAvatar(portrait ? null : avatarUrl);
-  return <span className={`profile-avatar ${portrait ? "has-portrait " : ""}${className}`} aria-hidden="true">
-    {portrait ? <PortraitBadge value={portrait} /> : source ? <img src={source} alt="" /> : <>{initials(name) || <UserRound size={16} />}</>}
+  const picture = usePicture({ self: true });
+  const source = useProfileAvatar(picture ? null : avatarUrl);
+  return <span className={`profile-avatar ${picture ? "has-portrait " : ""}${className}`} aria-hidden="true">
+    {picture ? <PictureBadge value={picture} /> : source ? <img src={source} alt="" /> : <>{initials(name) || <UserRound size={16} />}</>}
   </span>;
 }
 
@@ -271,11 +276,14 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   const [avatar, setAvatar] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  /** An unsaved pick between the portrait and the photo; null keeps the saved one. */
+  const [picture, setPicture] = useState<PictureChoice | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [section, setSection] = useState<ProfileSectionId>("identity");
+  const pictureName = useId();
   const formElementRef = useRef<HTMLFormElement | null>(null);
   const leaveTokenRef = useRef(0);
   const saveButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -296,12 +304,23 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   avatarRef.current = avatar;
   const removeAvatarRef = useRef(removeAvatar);
   removeAvatarRef.current = removeAvatar;
+  const submittedPictureRef = useRef<PictureChoice | null>(null);
+  const pictureRef = useRef(picture);
+  pictureRef.current = picture;
   const avatarSource = useProfileAvatar(removeAvatar ? null : data.profile.avatarUrl);
   const previewSource = avatarPreview ?? avatarSource;
-  const portrait = usePortrait({ self: true });
+  const directory = usePortraitDirectory();
+  const portrait = directory?.self ?? null;
+  const savedPicture = directory?.selfPicture ?? "portrait";
+  const hasPhoto = avatar !== null || (!removeAvatar && !!data.profile.avatarUrl);
+  /* One picture shows on its own. With both, the portrait shows until the
+     person picks their photo. */
+  const canPick = !!portrait && hasPhoto;
+  const shown: PictureChoice = canPick ? picture ?? savedPicture : portrait ? "portrait" : "photo";
+  const pictureChanged = canPick && picture !== null && picture !== savedPicture;
   const timezones = useMemo(() => supportedTimezones(), []);
   const selectedArchetype = data.catalog.archetypes.find((entry) => entry.id === form.archetypeId) ?? null;
-  const dirty = profileFormIsDirty(form, baseline, avatar !== null, removeAvatar);
+  const dirty = profileFormIsDirty(form, baseline, avatar !== null, removeAvatar, pictureChanged);
 
   useEffect(() => {
     // A save response can land after another field changed. Preserve that
@@ -313,10 +332,12 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
       baselineRef.current,
       avatarRef.current !== null,
       removeAvatarRef.current,
+      pictureRef.current !== null,
     );
     const changedAfterSubmit = profileFormIsDirty(formRef.current, lastSubmittedRef.current)
       || avatarRef.current !== submittedAvatarRef.current
-      || removeAvatarRef.current !== submittedRemoveAvatarRef.current;
+      || removeAvatarRef.current !== submittedRemoveAvatarRef.current
+      || pictureRef.current !== submittedPictureRef.current;
     if (localDraft && (!savePendingRef.current || changedAfterSubmit)) {
       setBaseline(initialForm);
       return;
@@ -325,11 +346,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     setBaseline(initialForm);
     setAvatar(null);
     setRemoveAvatar(false);
+    setPicture(null);
     setSaved(false);
     setSaveError(null);
     lastSubmittedRef.current = initialForm;
     submittedAvatarRef.current = null;
     submittedRemoveAvatarRef.current = false;
+    submittedPictureRef.current = null;
   }, [initialForm]);
 
   useEffect(() => {
@@ -390,6 +413,9 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     }
     setAvatar(file);
     setRemoveAvatar(false);
+    // Someone adding a photo most likely wants to see it. The choice appears
+    // right beside it, unsaved, so the portrait is one click away.
+    if (portrait) setPicture("photo");
     setSaved(false);
     setSaveError(null);
   }
@@ -400,11 +426,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     setAvatar(null);
     setAvatarPreview(null);
     setRemoveAvatar(false);
+    setPicture(null);
     setSaved(false);
     setSaveError(null);
     lastSubmittedRef.current = baseline;
     submittedAvatarRef.current = null;
     submittedRemoveAvatarRef.current = false;
+    submittedPictureRef.current = null;
     if (notify) onNotify("info", "Your unsaved profile changes were discarded.", "Changes discarded");
   }
 
@@ -439,6 +467,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     lastSubmittedRef.current = submittedForm;
     submittedAvatarRef.current = avatar;
     submittedRemoveAvatarRef.current = removeAvatar;
+    submittedPictureRef.current = picture;
     savePendingRef.current = true;
     setSaving(true);
     setSaveError(null);
@@ -465,13 +494,15 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
         revision: data.draft.revision,
         clientMutationKey: crypto.randomUUID(),
         source: "desktop",
-      }, avatar, removeAvatar);
+      }, avatar, removeAvatar, ...(pictureChanged ? [shown] : []));
       setBaseline(submittedForm);
       setAvatar(null);
       setAvatarPreview(null);
       setRemoveAvatar(false);
+      setPicture(null);
       submittedAvatarRef.current = null;
       submittedRemoveAvatarRef.current = false;
+      submittedPictureRef.current = null;
       setSaved(true);
       setSaveError(null);
       onNotify("success", "Your profile and workspace preferences are synced.", "Settings saved");
@@ -518,19 +549,31 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     <Section id="identity" active={visibleSection} title="Identity" description="The details Work OS uses across your workspace.">
       <div className="profile-identity">
         <div className="profile-photo-stack">
-          <span className="profile-photo-preview">{previewSource ? <img src={previewSource} alt="" /> : initials(form.displayName)}</span>
+          <span className={`profile-photo-preview${portrait && shown === "portrait" ? " has-portrait" : ""}`}>{portrait && shown === "portrait" ? <PortraitBadge value={portrait} /> : previewSource ? <img src={previewSource} alt="" /> : initials(form.displayName)}</span>
           <div className="profile-photo-actions">
             <label className="profile-photo-button">
-              <Camera size={14} /> Change photo
+              <Camera size={14} /> {hasPhoto ? "Change photo" : "Upload photo"}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || saving} onChange={selectAvatar} />
             </label>
-            {(avatar || data.profile.avatarUrl) && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove</button>}
+            {hasPhoto && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setPicture(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove</button>}
           </div>
+          {canPick ? <fieldset className="profile-picture-pick" disabled={busy || saving}>
+            <legend>Show in Work OS</legend>
+            {([["portrait", "Portrait", "Made by your administrator"], ["photo", "Photo", "The picture you uploaded"]] as const).map(([value, label, hint]) => (
+              <label key={value}>
+                <input type="radio" name={pictureName} value={value} checked={shown === value} onChange={() => { setPicture(value); setSaved(false); setSaveError(null); }} />
+                <span className="profile-picture-face" aria-hidden="true">{value === "portrait" ? <PortraitBadge value={portrait!} /> : previewSource ? <img src={previewSource} alt="" /> : initials(form.displayName)}</span>
+                <span><b>{label}</b><small>{hint}</small></span>
+              </label>
+            ))}
+            <p>Coworkers see the one you pick.</p>
+          </fieldset> : !hasPhoto ? <p className="profile-picture-note">{portrait
+            ? "Your portrait shows across Work OS. Upload a photo if you would rather use that."
+            : "Your initials show until you upload a photo."}</p> : null}
         </div>
         <div className="profile-identity-fields">
           <Field label="Display name" hint="Shown across Work OS."><input value={form.displayName} maxLength={120} onChange={(event) => patchForm({ displayName: event.target.value })} autoComplete="name" /></Field>
           <Field label="Account email" hint="Managed by your sign-in provider."><input value={data.profile.email} readOnly aria-readonly="true" /></Field>
-          {portrait && <small className="profile-portrait-note">Work OS shows the portrait your administrator made. Your photo is kept, and shows again if the portrait is removed.</small>}
         </div>
       </div>
     </Section>

@@ -655,7 +655,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                         {inactiveSaved.map((person) => (
                           <li key={person.id} className="is-inactive">
                             <label className="settings-follow-person">
-                              <PersonInk name={person.displayName || "Saved employee"} />
+                              <PersonInk name={person.displayName || "Saved employee"} personId={person.id} />
                               <input type="checkbox" checked disabled onChange={() => undefined} />
                               <span>
                                 <b>{person.displayName || "Saved employee"}</b>
@@ -667,7 +667,7 @@ export function AdminOttoSettings({ scope, transport, controller: supplied }: Ad
                         {activeMatches.map((person) => (
                           <li key={person.id}>
                             <label className="settings-follow-person">
-                              <PersonInk name={person.displayName || "Unnamed employee"} />
+                              <PersonInk name={person.displayName || "Unnamed employee"} personId={person.id} />
                               <input
                                 type="checkbox"
                                 checked={state.draft.selectedPersonIds.includes(person.id)}

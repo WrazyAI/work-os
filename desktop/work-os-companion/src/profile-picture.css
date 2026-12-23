@@ -1,0 +1,74 @@
+/* Profile settings: the picture Work OS shows, and the pick between a portrait
+   and an uploaded photo. Settings pages supply the --fs tokens; the profile
+   dialog outside them falls back to the shared ones. */
+.profile-photo-preview.has-portrait { background: none; }
+
+.profile-picture-note,
+.profile-picture-pick p {
+  margin: 0;
+  color: var(--fs-low, var(--muted));
+  font: 480 13px/1.5 var(--fs-face, inherit);
+}
+.profile-picture-note { flex-basis: 100%; }
+
+.profile-picture-pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 10px;
+  min-width: 0;
+  max-width: 560px;
+  flex: 1 1 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.profile-picture-pick legend {
+  padding: 0;
+  margin-bottom: 8px;
+  color: var(--fs-ink, var(--ink));
+  font: 640 13px/1.4 var(--fs-face, inherit);
+}
+.profile-picture-pick p { grid-column: 1 / -1; }
+.profile-picture-pick label {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 64px;
+  padding: 10px 14px 10px 10px;
+  border: 1px solid var(--fs-line-strong, var(--line));
+  border-radius: 14px;
+  color: var(--fs-ink, var(--ink));
+  cursor: pointer;
+}
+.profile-picture-pick label:hover { background: var(--fs-inset, var(--inset)); }
+.profile-picture-pick label:has(input:checked) {
+  border-color: var(--fs-ink, var(--ink));
+  box-shadow: inset 0 0 0 1px var(--fs-ink, var(--ink));
+}
+.profile-picture-pick label:has(input:focus-visible) { outline: 3px solid var(--fs-focus, var(--ink)); outline-offset: 2px; }
+.profile-picture-pick:disabled label { opacity: .6; cursor: default; }
+.profile-picture-pick input {
+  order: 3;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: 0 0 0 auto;
+  accent-color: var(--fs-ink, var(--ink));
+}
+.profile-picture-face {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #ffc298;
+  color: #181913;
+  font: 640 14px/1 var(--fs-face, inherit);
+}
+.profile-picture-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.profile-picture-pick b { display: block; font: 640 14px/1.35 var(--fs-face, inherit); }
+.profile-picture-pick small { display: block; color: var(--fs-low, var(--muted)); font: 480 12px/1.4 var(--fs-face, inherit); }

@@ -31,7 +31,7 @@ let root: Root;
 const load = vi.fn<PortraitTransport["load"]>();
 const save = vi.fn<PortraitTransport["save"]>();
 const close = vi.fn();
-const transport: PortraitTransport = { load, save };
+const transport: PortraitTransport = { load, photos: async () => ({}), save };
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);

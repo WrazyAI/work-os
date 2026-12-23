@@ -604,12 +604,6 @@ summary {
   display: flex;
   flex-wrap: wrap;
   gap: 5px;
-}.profile-portrait-note {
-  grid-column: 1 / -1;
-  max-width: 62ch;
-  color: var(--muted);
-  font-size: 11px;
-  line-height: 1.45;
 }.profile-photo-button,
 .profile-remove-photo,
 .profile-inline-action {

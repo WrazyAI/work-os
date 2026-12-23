@@ -4,7 +4,7 @@ import {
   isPortraitPalette, PORTRAIT_FIELDS, PORTRAIT_PALETTES, PORTRAIT_STARTER, portraitChoices, portraitSubjectKey,
   type PortraitConfig, type PortraitField, type PortraitSubject,
 } from "@wrazy/work-os-shared/portrait";
-import { PortraitArt, PortraitBadge } from "@wrazy/work-os-shared/ui/Portrait";
+import { PortraitArt, PortraitBadge, usePortraitDirectory } from "@wrazy/work-os-shared/ui/Portrait";
 import { useNotifications } from "../NotificationFlyouts";
 import { usePortraitEditor } from "../portraits";
 import { adminRoleLabel } from "./adminNotifications";
@@ -125,6 +125,7 @@ export function PortraitStudio({ members, initialKey, onClose }: {
   members: readonly PortraitMember[]; initialKey: string; onClose: (lastKey: string) => void;
 }) {
   const editor = usePortraitEditor();
+  const directory = usePortraitDirectory();
   const notifications = useNotifications();
   const headingId = useId();
   const heading = useRef<HTMLHeadingElement>(null);
@@ -164,6 +165,7 @@ export function PortraitStudio({ members, initialKey, onClose }: {
   const saving = edit?.saving === true;
   const ready = editor.status === "ready";
   const idle = !edit || saving;
+  const showsPhoto = "personId" in subject && !!directory?.photos[subject.personId];
   const position = filtered.findIndex((entry) => entry.key === member.key);
 
   const select = (key: string) => { setSelected(key); setConfirmed(null); };
@@ -187,7 +189,8 @@ export function PortraitStudio({ members, initialKey, onClose }: {
     const removed = edit.config === null;
     const outcome = await editor.save(subject);
     if (outcome === "saved") {
-      const receipt = removed ? `${name} now appears with their profile photo or initials.` : `${name}’s portrait now shows across Work OS.`;
+      const receipt = removed ? `${name} now appears with their profile photo or initials.` : showsPhoto
+        ? `${name}’s portrait is saved. They chose to show their photo.` : `${name}’s portrait now shows across Work OS.`;
       // The editor confirms beside its own buttons. A flyout would cover them,
       // so it is only for a save that lands after the administrator moved on.
       if (shown.current === member.key) setConfirmed(removed ? "Portrait removed" : "Portrait saved");
@@ -259,6 +262,8 @@ export function PortraitStudio({ members, initialKey, onClose }: {
             <p className="mp-notice is-problem" role="alert">Portraits could not be loaded, so editing is paused. <button type="button" onClick={editor.retry}>Try again</button></p>
           ) : null}
           {edit?.problem ? <p className="mp-notice is-problem" role="alert">{edit.problem.message}</p> : null}
+
+          {ready && showsPhoto ? <p className="mp-notice" role="status">{name} chose to show their photo. The portrait appears if they switch back in Profile settings.</p> : null}
 
           {ready && portrait ? <>
             <nav aria-label="Portrait options" ref={sections}>

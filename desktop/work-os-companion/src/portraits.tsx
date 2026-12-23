@@ -1,8 +1,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
-  normalizePortraitDirectory, normalizePortraitRecord, portraitSubjectKey, samePortrait, withSavedPortrait,
-  type PortraitConfig, type PortraitDirectory, type PortraitRecord, type PortraitSaveRequest,
+  normalizePersonPhotos, normalizePortraitDirectory, normalizePortraitRecord, portraitSubjectKey, samePortrait, withSavedPortrait,
+  type PersonPhotos, type PictureChoice, type PortraitConfig, type PortraitDirectory, type PortraitRecord, type PortraitSaveRequest,
   type PortraitSaveResponse, type PortraitSubject,
 } from "@wrazy/work-os-shared/portrait";
 import { PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait";
@@ -15,21 +15,34 @@ export type PortraitScope = { organizationId: string; userId: string };
 export const portraitKeys = {
   all: () => ["work-os", "portraits"] as const,
   directory: (scope: PortraitScope) => ["work-os", "portraits", scope.organizationId, scope.userId] as const,
+  photos: (scope: PortraitScope, versions: string) => ["work-os", "portrait-photos", scope.organizationId, scope.userId, versions] as const,
 };
 const PORTRAIT_STALE_MS = 5 * 60_000;
 
 export type PortraitTransport = {
   load: (scope: PortraitScope) => Promise<unknown>;
+  /** Small copies of the photos people picked over their portraits. */
+  photos: (scope: PortraitScope) => Promise<unknown>;
   save: (scope: PortraitScope, request: PortraitSaveRequest) => Promise<PortraitSaveResponse>;
 };
 
 export const apiPortraitTransport: PortraitTransport = {
   load: (scope) => apiRequest<unknown>("/api/work-os/portraits", {}, scope),
+  photos: async (scope) => (await apiRequest<{ photos?: unknown }>("/api/work-os/portraits/photos", {}, scope)).photos,
   save: (scope, { subject, expectedRevision, config }) => apiRequest<PortraitSaveResponse>("/api/work-os/portraits", {
     method: "PUT",
     body: JSON.stringify({ ...subject, expectedRevision, config }),
   }, scope),
 };
+
+/** After the profile page saved the account's own picture, so every avatar
+ * changes with it instead of at the next read. */
+export async function ownPictureSaved(client: QueryClient, scope: PortraitScope, picture: PictureChoice | undefined) {
+  const queryKey = portraitKeys.directory(scope);
+  await client.cancelQueries({ queryKey });
+  if (picture) client.setQueryData<PortraitDirectory>(queryKey, (value) => value && { ...value, selfPicture: picture });
+  void client.invalidateQueries({ queryKey });
+}
 
 /* --- Editing ------------------------------------------------------------- */
 
@@ -101,6 +114,18 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
     },
   });
   const directory = scopeKey !== null && query.data ? query.data : null;
+
+  // The photos people picked, in one read. The versions are part of the key, so
+  // a new upload is fetched once and an unchanged one never again.
+  const versions = JSON.stringify(Object.entries(directory?.photos ?? {}).sort(([left], [right]) => left < right ? -1 : 1));
+  const photos = useQuery<PersonPhotos>({
+    queryKey: portraitKeys.photos({ organizationId, userId }, versions),
+    enabled: versions !== "[]",
+    staleTime: Infinity,
+    // Everyone else's photo stays up while one person's new photo loads.
+    placeholderData: (previous, last) => last?.queryKey[2] === organizationId && last.queryKey[3] === userId ? previous : undefined,
+    queryFn: async () => normalizePersonPhotos(await transport.photos({ organizationId, userId })),
+  });
 
   // Edits are stored with the scope they were made in and are invisible to any
   // other, so no draft can cross an account or workspace.
@@ -199,7 +224,7 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
 
   return (
     <Editor.Provider value={editor}>
-      <PortraitProvider directory={directory}>{children}</PortraitProvider>
+      <PortraitProvider directory={directory} photos={photos.data}>{children}</PortraitProvider>
     </Editor.Provider>
   );
 }

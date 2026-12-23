@@ -3216,13 +3216,6 @@
   min-width: 0;
 }
 
-.admin-member-cell {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-width: 0;
-}
-
 .admin-member-portrait {
   flex: none;
   min-width: 0;

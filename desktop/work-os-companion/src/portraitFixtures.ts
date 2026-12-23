@@ -40,8 +40,9 @@ export const portraitFixtureTransport: PortraitTransport = {
       .map(([key, record]) => [key.slice(kind.length + 1), record]));
     const people = entries("person");
     const self = Object.entries(people).find(([id]) => VIEWERS.has(id))?.[1].config ?? null;
-    return { scope, available: state !== "unavailable", self, people: state === "unavailable" ? {} : people, members: entries("member") };
+    return { scope, available: state !== "unavailable", self, selfPicture: "portrait", photos: {}, people: state === "unavailable" ? {} : people, members: entries("member") };
   },
+  photos: async () => ({}),
   save: async (_scope, { subject, expectedRevision, config }) => {
     const state = scenario();
     const key = portraitSubjectKey(subject);

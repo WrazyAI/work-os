@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Filter, Info, X } from "lucide-react";
 import type { ReactNode } from "react";
-import { PortraitBadge, usePortrait } from "@wrazy/work-os-shared/ui/Portrait";
+import { PictureBadge, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 
 /* Shared primitives for the Work OS administration surface. They follow the
  * design.md blueprint and the refined employee language: one paper surface,
@@ -223,7 +223,7 @@ export function Skeleton({ className }: { className?: string }) {
 export function Avatar({ name, size = 32, personId, membershipId }: {
   name: string; size?: number; personId?: string | null; membershipId?: string | null;
 }) {
-  const portrait = usePortrait({ personId, membershipId });
+  const picture = usePicture({ personId, membershipId });
   const label = initials(name);
   return (
     <span
@@ -231,7 +231,7 @@ export function Avatar({ name, size = 32, personId, membershipId }: {
       className="grid shrink-0 place-items-center overflow-hidden rounded-full border text-[11px] font-semibold"
       style={{ width: size, height: size, borderColor: "var(--border)", background: "var(--bg-secondary)", color: "var(--text-secondary)" }}
     >
-      {portrait ? <PortraitBadge value={portrait} /> : label}
+      {picture ? <PictureBadge value={picture} /> : label}
     </span>
   );
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
-import { PortraitBadge, usePortrait } from "@wrazy/work-os-shared/ui/Portrait";
+import { PictureBadge, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 import { isTopDrawerLayer, pushDrawerLayer, removeDrawerLayer } from "./drawerStack";
 import { acquirePageScrollLock } from "./scrollLock";
 import { Skeleton } from "../LoadingUi";
@@ -86,13 +86,13 @@ export const nameInitials = (name: string) => name
 export function Avatar({ name, size = 30, personId, membershipId }: {
   name: string; size?: number; personId?: string | null; membershipId?: string | null;
 }) {
-  const portrait = usePortrait({ personId, membershipId });
+  const picture = usePicture({ personId, membershipId });
   return (
     <span
-      className={cx("admin-avatar", !!portrait && "has-portrait")}
+      className={cx("admin-avatar", !!picture && "has-portrait")}
       style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
       aria-hidden
-    >{portrait ? <PortraitBadge value={portrait} /> : nameInitials(name)}</span>
+    >{picture ? <PictureBadge value={picture} /> : nameInitials(name)}</span>
   );
 }
 

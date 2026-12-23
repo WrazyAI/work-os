@@ -114,6 +114,13 @@ export function samePortrait(left: PortraitConfig | null, right: PortraitConfig 
  * account has no employee record yet. */
 export type PortraitSubject = { personId: string } | { membershipId: string };
 
+/** Someone with both an uploaded photo and a portrait picks which one shows.
+ * Until they do, it is the portrait. */
+export const PICTURE_CHOICES = ["portrait", "photo"] as const;
+export type PictureChoice = typeof PICTURE_CHOICES[number];
+export const isPictureChoice = (value: unknown): value is PictureChoice =>
+  (PICTURE_CHOICES as readonly unknown[]).includes(value);
+
 export type PortraitRecord = {
   config: PortraitConfig | null;
   /** Administrators only: the revision a save must name. */
@@ -127,9 +134,17 @@ export type PortraitDirectory = {
   available: boolean;
   /** The signed-in account's own portrait in this workspace. */
   self: PortraitConfig | null;
+  /** "photo" only when the account has a photo and picked it over a portrait. */
+  selfPicture: PictureChoice;
   people: Record<string, PortraitRecord>;
   members: Record<string, PortraitRecord>;
+  /** Employees who picked their uploaded photo to show in Work OS, with the
+   * photo's version. A photo nobody picked is never listed. */
+  photos: Record<string, string>;
 };
+
+/** Small photo thumbnails by employee, read in one batch. */
+export type PersonPhotos = Record<string, string>;
 
 export type PortraitSaveRequest = {
   subject: PortraitSubject;
@@ -172,7 +187,18 @@ export function normalizePortraitDirectory(
     self: normalizePortraitConfig(value.self),
     people: normalizeRecords(value.people),
     members: normalizeRecords(value.members),
+    selfPicture: value.selfPicture === "photo" ? "photo" : "portrait",
+    photos: isRecord(value.photos)
+      ? Object.fromEntries(Object.entries(value.photos).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
+      : {},
   };
+}
+
+/** Thumbnails are inline WebP from our own encoder and nothing else. */
+export function normalizePersonPhotos(value: unknown): PersonPhotos {
+  if (!isRecord(value)) return {};
+  return Object.fromEntries(Object.entries(value).filter((entry): entry is [string, string] =>
+    typeof entry[1] === "string" && /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(entry[1])));
 }
 
 /** The directory after one confirmed save, so every avatar updates at once. */

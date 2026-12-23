@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { PortraitBadge, usePortrait } from "@wrazy/work-os-shared/ui/Portrait";
+import { PictureBadge, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 import type { DecisionKind } from "./dispatchModel";
 
 /** Two-colour prints for the dispatch desk. All decorative: every fact they
@@ -154,9 +154,9 @@ function initials(name: string) {
  * workspace has one, otherwise their initials over a printed pattern drawn from their record id. The pattern says nothing about
  * the person: no face, age, gender or skin is ever guessed from a name. */
 export function PersonPrint({ personId, name, photo }: { personId: string; name: string; photo?: string | null }) {
-  const portrait = usePortrait({ personId });
+  const picture = usePicture({ personId });
   const [failed, setFailed] = useState<string | null>(null);
-  if (portrait) return <span className="dp-person has-portrait" aria-hidden="true"><PortraitBadge value={portrait} /></span>;
+  if (picture) return <span className="dp-person has-portrait" aria-hidden="true"><PictureBadge value={picture} /></span>;
   if (photo && failed !== photo) {
     return <span className="dp-person" aria-hidden="true"><img src={photo} alt="" onError={() => setFailed(photo)} /></span>;
   }
