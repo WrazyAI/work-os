@@ -548,3 +548,10 @@ summary.sg-use { cursor: pointer; list-style: none; }
 
 /* The filter's words matter more than its icon beside three ranges. */
 @container docket (max-width: 430px) { .sg-filters .dk-picker .lucide-users-round { display: none; } }
+
+/* An underlined "1" is seven pixels wide. Its press area is not. */
+:is(.sg, .sg-panel-drawer) .sg-link { position: relative; }
+:is(.sg, .sg-panel-drawer) .sg-link::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 36px; translate: -50% -50%; }
+
+/* Four names on one line keep the four figures level. */
+@container docket (max-width: 885px) { .sg-summary dt .lucide { display: none; } }
