@@ -11,6 +11,7 @@ import { appBreakdown, insightSample, ratio, type InsightSample, type SamplePers
 import { InsightSourcesPage } from "./InsightSourcesPage";
 import type { SourceScope } from "./insightSources";
 import "./insights-preview.css";
+import { initialPrint, EditionSwitch, Signal, Stats, InkFace } from "./InsightPrints";
 
 const ranges: AdminInsightRange[] = ["7d", "30d", "90d"];
 const views = ["Activity", "Trends", "People", "Apps & sites"];
@@ -21,6 +22,7 @@ type Props = {
 };
 
 export function InsightsPreview({ source, setSource, snapshot, retry, initialRange, initialPerson, initialView }: Props) {
+  const [edition,setEdition] = useState(initialPrint);
   const back = useCallback(() => setSource(null), [setSource]);
   const { scenario, at } = snapshot;
   const [range, setRange] = useState(ranges.find(item => item === initialRange) ?? "7d");
@@ -45,9 +47,10 @@ export function InsightsPreview({ source, setSource, snapshot, retry, initialRan
   if (scenario === "error") return <div className="insight-preview insight-sheet insight-empty" role="alert">Insights couldn’t load.
     <button onClick={recover}>Retry</button></div>;
   return <>
-    <div hidden={!!source} ref={root} className="insight-preview" onClickCapture={e => { pointer.current = e.detail > 0; }}>
+    <div hidden={!!source} ref={root} data-print={edition} className={edition?"insight-preview in-print":"insight-preview"} onClickCapture={e => { pointer.current = e.detail > 0; }}>
     <div className="insight-tools">
-      <b>{period(data.from, today)}</b>
+      {edition && <EditionSwitch edition={edition} change={setEdition}/>}
+      {!edition && <b>{period(data.from, today)}</b>}
       <div role="group" className="insight-switch" aria-label="Insight range">
         {ranges.map(item => <button key={item} aria-pressed={range === item} onClick={() => setRange(item)}>{parseInt(item, 10)} days</button>)}
       </div>
@@ -66,29 +69,35 @@ export function InsightsPreview({ source, setSource, snapshot, retry, initialRan
         <p>{personId ? "Try a different person or range." : "Workdays will appear when the team records sessions, check-ins or completed tasks."}</p>
         {!!personId && <button onClick={() => { setPerson(""); root.current?.querySelector("select")?.focus(); }}>Show everyone</button>}</div>
       : <>
-        <div className="insight-totals" aria-live="polite">
+        {!edition && <div className="insight-totals" aria-live="polite">
           <div><span>Tasks completed</span><b>{t.outcomesCompleted}</b>
             <small>{delta === null ? "No prior data" : (delta > 0 ? "+" : "") + delta + " vs previous " + parseInt(range, 10) + " days"}</small></div>
           <div><span>Planned items completed</span><b>{ratio(t.plannedCompleted, t.planned)}</b>
             <small>{t.plannedCompleted} of {t.planned} planned</small></div>
           <div><span>Active employees</span><b>{active} <em>/ {people.length}</em></b><small>{time(t.observedMinutes)} in sessions</small></div>
           <div><span>Reports submitted</span><b>{t.eodSubmitted}</b><small>{t.eodApproved} approved · {t.eodRejected} returned</small></div>
-        </div>
+        </div>}
         <div className="insight-nav">
           <div role="group" aria-label="Insight sections">
             {views.map(label => <button key={label} onClick={() => setView(label)} aria-pressed={view === label}>{label}</button>)}
           </div>
-          {view === "Activity" && <select aria-label="Activity measure" value={measure} onChange={e => setMeasure(e.target.value as Measure)}>
+          {edition && <b>{period(data.from,today)}</b>}
+          {!edition && view === "Activity" && <select aria-label="Activity measure" value={measure} onChange={e => setMeasure(e.target.value as Measure)}>
             {measures.map(label => <option key={label}>{label}</option>)}</select>}
         </div>
         <section className="insight-section" aria-label={view}>
           {view === "Activity" && <>
-            <InsightMatrix data={data} key={range + personId} open={open} measure={measure}/>
+            {edition && edition!=="Mosaic" && <Signal data={data} key={edition+personId} open={open} prism={edition==="Prism"}/>}
+            {edition==="Mosaic" && <Stats data={data}/>}
+            {edition && <div className="in-matrix-head"><h2>Team activity</h2><div role="group" aria-label="Activity measure">
+              {measures.map(m=><button key={m} aria-pressed={measure===m} onClick={()=>setMeasure(m)}>{m}</button>)}
+            </div></div>}
+            <InsightMatrix data={data} key={range + personId} open={open} measure={measure} printed={!!edition}/>
             <FollowUp data={data} open={open}/>
           </>}
           {view === "Trends" && <Trends key={range + personId} data={data} open={open}/>}
-          {view === "People" && <People data={data} open={open}/>}
-          {view === "Apps & sites" && <Apps key={personId} data={data}/>}
+          {view === "People" && <People data={data} open={open} printed={!!edition}/>}
+          {view === "Apps & sites" && <Apps key={personId} data={data} printed={!!edition}/>}
         </section>
       </>}
     </div>
@@ -176,14 +185,14 @@ function Trends({ data, open }: Content) {
   </div>;
 }
 
-function People({ data, open }: Content) {
+function People({ data, open, printed }: Content & {printed:boolean}) {
   return <div className="insight-people">
     <div className="insight-columns" aria-hidden="true">{["Person", "Tasks completed", "Plan completed", "Check-ins", "EOD", "Evidence", "App / site time", "Last activity"].map(label => <span key={label}>{label}</span>)}</div>
     {data.people.map(person => {
       const t = person.totals;
       const last = [...person.days].reverse().find(day => day.updates || day.observedMinutes);
       return <button className="insight-person" key={person.id} onClick={() => open(person)}>
-        <span className="insight-name"><Avatar name={person.name} size={32}/><span>{person.name}<small>{person.role}</small></span></span>
+        <span className="insight-name">{printed?<InkFace person={person}/>:<Avatar name={person.name} size={32}/>}<span>{person.name}<small>{person.role}</small></span></span>
         <span><small>Tasks completed</small>{t.outcomesCompleted} · {t.outcomesLate} late</span>
         <span><small>Plan completed</small>{ratio(t.plannedCompleted, t.planned)}</span>
         <span><small>Check-ins</small>{t.updates}</span>
@@ -196,7 +205,7 @@ function People({ data, open }: Content) {
     })}</div>;
 }
 
-function Apps({ data }: { data: InsightSample }) {
+function Apps({ data, printed }: { data: InsightSample;printed:boolean }) {
   const [team, setTeam] = useState(false);
   const single = data.people.length === 1;
   return <div className="insight-usage">
@@ -215,7 +224,7 @@ function Apps({ data }: { data: InsightSample }) {
         const top = apps.slice(0, 2).map(item => item.label).join(" · ");
         return <details key={person.id} open={single}>
           <summary>
-            <Avatar name={person.name} size={32}/>
+            {printed?<InkFace person={person}/>:<Avatar name={person.name} size={32}/>}
             <span>{person.name}<small>{data.sparse ? "Tracking unavailable" : top || "No usage recorded"}</small></span>
             <b>{data.sparse ? "—" : time(person.totals.trackedMinutes)}</b>
             <ChevronDown size={16} aria-hidden/>

@@ -1,0 +1,1039 @@
+.admin-workspace:has(.in-print) {
+  --ground: #f3f1e9;
+  --paper: #fffef7;
+  --ink: #191b15;
+  --muted: #606259;
+  --line: #191b1529;
+  --blue: #334ce2;
+  --lime: #d5fc6c;
+  background: var(--ground);
+  color: var(--ink);
+  font-family: TrailInter, sans-serif;
+}
+[data-theme="dark"] .admin-workspace:has(.in-print) {
+  --ground: #212320;
+  --paper: #2c2e2a;
+  --ink: #f7f5ee;
+  --muted: #c0c3ba;
+  --line: #fffef72e;
+  color-scheme: dark;
+}
+.admin-workspace .admin-stage:has(.in-print) {
+  background: var(--ground);
+  padding-top: 24px;
+}
+.admin-stage:has(.in-print) :is(.admin-masthead, .page.admin-page) {
+  width: 100%;
+  max-width: 1220px;
+  margin: 0 auto;
+}
+.admin-stage:has(.in-print) .admin-masthead {
+  border: none;
+  padding: 0 0 19px;
+}
+.admin-stage:has(.in-print) .admin-masthead h1 {
+  font:
+    745 clamp(36px, 3.7vw, 46px)/1.1 TrailInter,
+    sans-serif;
+  letter-spacing: -0.066em;
+}
+.admin-stage:has(.in-print) .mast-actions button {
+  border-radius: 25px;
+}
+.admin-stage:has(.in-print) .page.admin-page {
+  padding: 0 0 88px;
+}
+.in-print,
+.in-print :is(button, select, .insight-record) {
+  font-family: TrailInter, sans-serif;
+  letter-spacing: -0.017em;
+  font-variant-numeric: normal;
+}
+.in-print .insight-tools {
+  margin: 0;
+  border-top: 1px solid var(--line);
+  padding: 13px 0 8px;
+  gap: 9px;
+}
+.in-print .insight-tools select {
+  border-radius: 28px;
+  height: 44px;
+}
+.in-editions,
+.in-editions > div,
+.in-metrics,
+.in-walk,
+.in-list button,
+.in-stats b,
+.in-roll,
+.in-matrix-head,
+.in-matrix-head > div {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.in-editions {
+  margin-right: auto;
+}
+.in-editions > div,
+.in-print .insight-tools .insight-switch {
+  padding: 3px;
+  border-radius: 28px;
+  border: 1px solid var(--line);
+  gap: 0;
+}
+.in-print :is(.in-editions, .in-metrics, .in-matrix-head, .insight-tools) button {
+  color: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0 15px;
+  font-weight: 590;
+  border-radius: 23px;
+  white-space: nowrap;
+  font-size: 13px;
+}
+.in-print :is(.in-editions > div, .in-metrics, .in-matrix-head) button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+.in-print .in-editions > button {
+  width: 40px;
+  padding: 0;
+}
+.in-print .insight-sheet {
+  background: none;
+  box-shadow: none;
+  border: none;
+}
+.in-print .insight-nav {
+  padding: 0;
+  border: 0;
+  min-height: 46px;
+  margin-bottom: 12px;
+}
+.in-print .insight-nav > div {
+  gap: 8px;
+}
+.in-print .insight-nav button {
+  font-size: 14px;
+  background: transparent;
+  border-radius: 24px;
+  min-height: 40px;
+  padding: 0 14px;
+}
+.in-print .insight-nav button[aria-pressed="true"] {
+  box-shadow: none;
+  background: var(--ink);
+  color: var(--paper);
+}
+.in-print .insight-nav b {
+  font-size: 14px;
+  letter-spacing: -0.03em;
+}
+.in-print .insight-section {
+  padding: 0;
+}
+.in-print .insight-section:not([aria-label="Activity"]) {
+  background: var(--paper);
+  border: 1px solid var(--line);
+  padding: 12px 22px;
+  border-radius: 20px;
+}
+.in-print .in-face {
+  display: grid;
+  align-items: end;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex: none;
+}
+.in-face .pa-face {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.in-spread {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(298px, 32%, 368px);
+  border: 1px solid var(--line);
+  border-radius: 23px;
+  box-shadow: 0 10px 25px #181b1005;
+  background: var(--paper);
+}
+.in-print .in-chart {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 22px clamp(18px, 2.65cqw, 34px) 17px;
+}
+.in-print[data-print="Signal"] .in-chart {
+  background: var(--lime);
+  color: #191b15;
+  --ink: #191b15;
+  --paper: #fffef7;
+  --muted: #30342a;
+  --line: #191b1540;
+  border-radius: 22px 0 0 22px;
+}
+.in-print .in-metrics {
+  gap: 2px;
+  flex-wrap: wrap;
+}
+.in-print .in-metrics button {
+  padding: 0 12px;
+  font-size: 13px;
+}
+.in-number {
+  margin: 12px 0 2px;
+  position: relative;
+  display: grid;
+  align-content: center;
+  min-height: 158px;
+  justify-items: start;
+}
+.in-number strong {
+  font-size: clamp(52px, 8.2cqw, 100px);
+  line-height: 1;
+  letter-spacing: -0.09em;
+  font-weight: 735;
+}
+.in-number b {
+  font-size: clamp(18px, 2.1cqw, 24px);
+  letter-spacing: -0.052em;
+  margin: 4px 0 1px;
+}
+.in-number small {
+  color: inherit;
+  font-size: 13px;
+}
+.in-dish {
+  width: 43%;
+  max-height: 100%;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  pointer-events: none;
+}
+.in-number:has(strong[data-long]) .in-dish {
+  width: 29%;
+}
+.in-plot-scroll {
+  overflow: auto hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+  margin-top: auto;
+}
+.in-plot {
+  display: flex;
+  position: relative;
+  padding-top: 27px;
+}
+.in-print .in-plot button {
+  flex: 1;
+  flex-direction: column;
+  padding: 0 5px;
+  gap: 8px;
+  border: none;
+  background: none;
+  color: inherit;
+  border-radius: 7px;
+  z-index: 1;
+  position: relative;
+}
+.in-stack {
+  display: flex;
+  align-items: end;
+  position: relative;
+  height: 149px;
+  width: 100%;
+  justify-content: center;
+  border-bottom: 1px solid var(--line);
+}
+.in-stack > span {
+  display: flex;
+  flex-direction: column-reverse;
+  width: 100%;
+  max-width: 85px;
+  position: relative;
+}
+.in-stack > span > i {
+  border: 1.5px solid #191b15;
+  border-bottom: none;
+}
+.in-stack > span > i:first-of-type {
+  border-bottom: 1.5px solid #191b15;
+}
+.in-stack > span > i:last-of-type {
+  border-radius: 8px 8px 0 0;
+}
+.in-stack b {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(100% + 6px);
+  white-space: nowrap;
+  font-size: 14px;
+  letter-spacing: -0.04em;
+}
+.in-plot button > span:last-child {
+  display: block;
+  padding: 5px 9px;
+  border-radius: 16px;
+  white-space: nowrap;
+}
+.in-plot button[aria-pressed="true"] > span:last-child {
+  background: var(--ink);
+  color: var(--paper);
+}
+.in-walk {
+  border-top: 1px solid var(--line);
+  margin-top: 16px;
+  padding-top: 13px;
+}
+.in-walk div {
+  display: grid;
+  gap: 2px;
+  margin-right: auto;
+}
+.in-walk b {
+  font-size: 14px;
+  letter-spacing: -0.03em;
+}
+.in-print .in-walk button:not(.in-cta) {
+  width: 40px;
+  border-radius: 50%;
+  padding: 0;
+  background: none;
+  color: inherit;
+  flex: none;
+}
+.in-walk button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.in-list {
+  padding: 24px 21px 16px;
+}
+.in-print .in-list h2 {
+  font-size: 25px;
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+}
+.in-print .in-list p {
+  margin: 4px 0 12px;
+  font-size: 13px;
+}
+.in-print .in-list button {
+  width: 100%;
+  border: 0;
+  border-top: 1px solid var(--line);
+  justify-content: start;
+  padding: 10px 0;
+  min-height: 56px;
+  border-radius: 0;
+  font-size: 13px;
+  gap: 9px;
+  text-align: left;
+}
+.in-list button b {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.in-list button i {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  border: 1px solid #17191466;
+  flex: none;
+}
+.in-list button > svg {
+  color: var(--muted);
+  flex: none;
+}
+.in-stats {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 19px 0 24px;
+  padding: 18px 0;
+  border: 1px solid var(--line);
+  border-radius: 19px;
+}
+.in-stats > div {
+  display: grid;
+  gap: 4px;
+  padding: 0 2cqw;
+}
+.in-stats > div + div {
+  border-left: 1px dashed var(--line);
+}
+.in-stats b {
+  font-size: 14px;
+  letter-spacing: -0.034em;
+}
+.in-stats svg {
+  color: var(--blue);
+}
+.in-stats strong {
+  font-size: 34px;
+  letter-spacing: -0.06em;
+  line-height: 1.2;
+}
+.in-print[data-print="Mosaic"] .in-stats {
+  margin: 0 0 16px;
+  background: #334ce2;
+  color: white;
+  position: relative;
+  overflow: hidden;
+  border: 0;
+  padding: 22px 0;
+}
+.in-print[data-print="Mosaic"] .in-stats > div + div {
+  border-color: #ffffff6b;
+}
+.in-print[data-print="Mosaic"] .in-stats strong {
+  font-size: clamp(42px, 5.1cqw, 66px);
+  letter-spacing: -0.075em;
+}
+.in-print[data-print="Mosaic"] .in-stats small {
+  color: white;
+}
+.in-print[data-print="Mosaic"] .in-stats b svg {
+  color: var(--lime);
+  width: 19px;
+  height: 19px;
+}
+.in-print[data-print="Mosaic"] .in-stats:after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, #fffef7 1px, transparent 1.5px) 0 0/7px 7px;
+  mask: linear-gradient(315deg, #000b, transparent 18%);
+  pointer-events: none;
+}
+.in-print .in-matrix-head {
+  border: 1px solid var(--line);
+  border-radius: 21px 21px 0 0;
+  border-bottom: 0;
+  padding: 16px 21px 8px;
+  justify-content: space-between;
+  background: var(--paper);
+  flex-wrap: wrap;
+}
+.in-print .in-matrix-head h2 {
+  font-size: 23px;
+  letter-spacing: -0.055em;
+}
+.in-print .in-matrix-head > div {
+  gap: 0;
+}
+.in-print .in-matrix-head button {
+  padding: 0 13px;
+}
+.in-print .insight-matrix {
+  padding: 0 20px 8px;
+  background: var(--paper);
+  border-radius: 0 0 21px 21px;
+  border: 1px solid var(--line);
+  border-top: 0;
+}
+.in-print .insight-cell {
+  border-radius: 9px;
+  font-size: 13px;
+}
+.in-print .insight-matrix-row {
+  min-height: 55px;
+}
+.in-print .insight-matrix [data-level="1"] {
+  background: #ebe9f6;
+  color: #191b15;
+}
+.in-print .insight-matrix [data-level="2"] {
+  background: #d1d0ff;
+  color: #191b15;
+}
+.in-print .insight-matrix [data-level="3"] {
+  background: #a2abff;
+  color: #191b15;
+}
+.in-print .insight-matrix [data-level="4"] {
+  background: #384ee1;
+  color: white;
+}
+.in-print .insight-matrix [data-level="5"] {
+  background: #202451;
+  color: white;
+}
+.in-print .insight-breakdowns {
+  padding-inline: 15px;
+}
+.in-print .insight-record {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.in-print .insight-record::backdrop {
+  background: #16181066;
+  backdrop-filter: blur(4px);
+}
+.in-print .in-roll {
+  overflow: auto;
+  scrollbar-width: thin;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding-bottom: 3px;
+}
+.in-print .in-roll button {
+  flex: 1 0 auto;
+  padding: 6px 10px 6px 6px;
+  gap: 8px;
+  border-radius: 30px;
+  font-size: 13px;
+}
+.in-print .in-roll button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+  border-color: var(--ink);
+}
+.in-print[data-print="Prism"] .in-spread {
+  grid-template-columns: 32% minmax(0, 1fr);
+  margin-bottom: 20px;
+}
+.in-print .in-pass {
+  background: #cbc5ff;
+  --ink: #191b15;
+  --paper: #fffdf7;
+  color: #191b15;
+  text-align: center;
+  padding: 21px 22px 23px;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  border-radius: 22px 0 0 22px;
+}
+.in-cover {
+  position: relative;
+  width: min(95%, 229px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+}
+.in-cover > svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  pointer-events: none;
+}
+.in-print .in-cover .in-face {
+  width: 65%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 2px solid #191b15;
+}
+.in-pass h2 {
+  margin-top: 13px;
+  font-size: clamp(23px, 2.65cqw, 35px);
+  letter-spacing: -0.06em;
+  line-height: 1.1;
+}
+.in-print .in-pass p {
+  color: inherit;
+  margin: 5px 0 18px;
+}
+.in-plan {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  text-align: left;
+  width: 100%;
+  margin: auto 0 22px;
+  border-top: 1px dashed #191b1577;
+  padding-top: 17px;
+  gap: 7px;
+  font-weight: 650;
+}
+.in-plan small,
+.in-plan i {
+  grid-column: span 2;
+  color: inherit;
+}
+.in-plan i {
+  background: #191b1520;
+  height: 8px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.in-plan em {
+  display: block;
+  height: 100%;
+  background: #191b15;
+}
+.in-print button.in-cta {
+  background: var(--ink);
+  color: var(--paper);
+  border: none;
+  padding: 0 17px;
+  min-height: 43px;
+  border-radius: 24px;
+  font-size: 13px;
+}
+.in-pass .in-cta {
+  width: 100%;
+}
+.in-print[data-print="Prism"] .in-number {
+  min-height: 117px;
+}
+.in-plot > svg {
+  position: absolute;
+  top: 27px;
+  left: 0;
+  width: 100%;
+  height: 173px;
+}
+.in-print[data-print="Prism"] .in-stack {
+  height: 173px;
+  background: linear-gradient(to right, transparent 49.6%, var(--line) 50%, transparent 50.4%);
+  border-bottom: 1px solid var(--ink);
+}
+.in-print .in-stack > i {
+  position: absolute;
+  transform: translateY(50%);
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+}
+.in-plot button[aria-pressed="true"] .in-stack > i {
+  background: var(--blue);
+  box-shadow:
+    0 0 0 4px var(--paper),
+    0 0 0 5px var(--ink);
+}
+.in-stack > i b {
+  bottom: calc(100% + 10px);
+}
+.in-print[data-print="Prism"] .in-walk {
+  flex-wrap: wrap;
+}
+.in-print .in-blocks {
+  display: none;
+}
+.in-print[data-print="Mosaic"] .in-stats {
+  padding-right: 18%;
+}
+.in-print[data-print="Mosaic"] .in-blocks {
+  display: block;
+  position: absolute;
+  right: 1%;
+  top: 4%;
+  width: 17%;
+  height: 92%;
+  z-index: 1;
+}
+.in-print[data-print="Mosaic"] .in-stats > div {
+  padding: 0 1.55cqw;
+  align-content: start;
+}
+.in-print[data-print="Mosaic"] .in-stats b {
+  font-size: 13px;
+  gap: 5px;
+}
+.in-print[data-print="Mosaic"] .in-stats svg:not(.in-blocks) {
+  flex: none;
+}
+.in-print .in-pass h2 {
+  margin-top: 15px;
+}
+.in-print .in-number strong[data-long] {
+  font-size: clamp(32px, 5.6cqw, 78px);
+}
+.in-print .in-number strong[data-long] + b {
+  margin-top: 10px;
+}
+.in-print .insight-person .in-face svg {
+  position: static;
+}
+.in-print .in-plot button[aria-pressed="true"] .in-stack > span {
+  outline: 2px solid #191b15;
+  outline-offset: -1px;
+  border-radius: 8px 8px 0 0;
+}
+.in-print .in-plot button[aria-pressed="true"] .in-stack > span:not(:has(i)) {
+  outline: 0;
+}
+.in-print .in-plot button:focus-visible,
+.in-print .in-roll button:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+}
+.in-print .in-plot button:focus-visible .in-stack b {
+  text-decoration: underline;
+}
+.in-print .in-roll button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--paper);
+  outline-offset: -4px;
+}
+.in-print .in-list button:focus-visible {
+  outline-offset: -1px;
+}
+.in-print .in-plot-scroll {
+  padding-bottom: 3px;
+}
+.in-print .insight-matrix .insight-cell:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -4px;
+}
+.in-print .in-plot button[aria-pressed="true"] .in-stack > i b {
+  bottom: calc(100% + 8px);
+}
+.in-print .insight-record header button {
+  border-radius: 50%;
+}
+.in-print .insight-nav button[aria-pressed="true"]:hover {
+  background: var(--ink);
+}
+.in-print .in-stats > div:first-of-type {
+  border: 0;
+}
+[data-theme="dark"] .in-print[data-print="Signal"] .in-stats svg {
+  color: #b8bcff;
+}
+@container insight (max-width:960px) {
+  .in-print .in-metrics button {
+    padding-inline: 8px;
+    font-size: 12.5px;
+    gap: 4px;
+  }
+  .in-print .in-stats b {
+    font-size: 13px;
+  }
+  .in-print[data-print="Mosaic"] .in-stats > div {
+    padding: 0 1.2cqw;
+  }
+  .in-print[data-print="Mosaic"] .in-stats b svg {
+    display: none;
+  }
+}
+@container insight (max-width:835px) {
+  .in-print .in-metrics button {
+    padding-inline: 7px;
+    font-size: 12px;
+  }
+  .in-print .in-metrics svg {
+    display: none;
+  }
+  .in-print .in-dish {
+    width: 37%;
+    bottom: 20px;
+  }
+  .in-print .in-number small {
+    max-width: 64%;
+  }
+  .in-print .in-stats > div {
+    padding-inline: 12px;
+  }
+  .in-print[data-print="Mosaic"] .in-stats {
+    padding-right: 0;
+  }
+  .in-print[data-print="Mosaic"] .in-blocks {
+    display: none;
+  }
+  .in-print .in-matrix-head button {
+    padding: 0 10px;
+  }
+  .in-print .in-list {
+    padding-inline: 14px;
+  }
+  .in-print .insight-nav > div {
+    gap: 2px;
+  }
+  .in-print .insight-tools select {
+    min-width: 140px;
+  }
+  .in-print .insight-tools button {
+    padding-inline: 10px;
+  }
+  .in-print .in-list button {
+    gap: 7px;
+  }
+}
+@container insight (max-width:735px) {
+  .in-print .in-spread,
+  .in-print[data-print="Prism"] .in-spread {
+    display: flex;
+    flex-direction: column;
+  }
+  .in-print[data-print="Signal"] .in-chart {
+    border-radius: 22px 22px 0 0;
+  }
+  .in-print .in-list {
+    padding: 18px;
+  }
+  .in-print .in-pass {
+    padding: 16px;
+    border-radius: 21px 21px 0 0;
+    display: grid;
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 4px 14px;
+    text-align: left;
+  }
+  .in-print .in-cover {
+    grid-row: 1/5;
+    justify-self: center;
+    max-width: 154px;
+  }
+  .in-print .in-pass h2,
+  .in-print .in-pass p {
+    margin: 0;
+  }
+  .in-print .in-plan {
+    margin: 0;
+    padding: 6px 0;
+    gap: 4px;
+  }
+  .in-print .in-plan small {
+    display: none;
+  }
+  .in-print .in-pass button {
+    min-height: 40px;
+  }
+  .in-print .in-number {
+    min-height: 138px;
+  }
+  .in-print .in-number strong {
+    font-size: 62px;
+  }
+  .in-print .in-number strong[data-long] {
+    font-size: 8cqw;
+  }
+  .in-print .in-metrics {
+    justify-content: space-between;
+  }
+  .in-print .insight-nav b {
+    font-size: 13px;
+  }
+  .in-print .insight-nav button {
+    font-size: 13px;
+    padding: 0 10px;
+    white-space: nowrap;
+  }
+  .in-print .in-editions {
+    width: 100%;
+  }
+  .in-print .in-editions button {
+    padding-inline: 16px;
+  }
+  .in-print .insight-tools .insight-switch {
+    flex: auto;
+    max-width: 375px;
+  }
+  .in-print .insight-switch button {
+    flex: 1;
+  }
+  .in-print .in-stats {
+    grid-template-columns: repeat(2, 1fr);
+    row-gap: 16px;
+  }
+  .in-print .in-stats > div:nth-of-type(3) {
+    border-left: none;
+  }
+  .in-print[data-print="Mosaic"] .in-stats > div {
+    padding-inline: 15px;
+  }
+  .in-print .in-matrix-head > div {
+    flex-wrap: wrap;
+  }
+  .in-print .insight-cell {
+    font-size: 11px;
+  }
+  .in-print .insight-matrix {
+    padding: 0 10px 6px;
+  }
+}
+@container insight (max-width:540px) {
+  .in-print .insight-nav {
+    gap: 8px;
+  }
+  .in-print .insight-nav b {
+    padding-left: 6px;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .in-print .insight-nav button {
+    padding: 0 7px;
+    font-size: 12px;
+  }
+  .in-print .insight-tools select {
+    width: 32%;
+    min-width: 0;
+  }
+  .in-print .insight-tools .insight-switch button {
+    font-size: 12px;
+    padding-inline: 5px;
+  }
+  .in-print .in-chart {
+    padding: 12px;
+  }
+  .in-print .in-metrics button {
+    padding-inline: 6px;
+    font-size: 11.5px;
+  }
+  .in-print .in-dish {
+    width: 40%;
+  }
+  .in-print .in-number {
+    min-height: 111px;
+    padding-left: 3px;
+  }
+  .in-print .in-number small {
+    font-size: 11px;
+  }
+  .in-print .in-list h2 {
+    font-size: 22px;
+  }
+  .in-print .in-plan {
+    font-size: 12px;
+  }
+  .in-print .in-pass {
+    padding: 14px;
+    gap: 4px 7px;
+  }
+  .in-print .in-pass h2 {
+    font-size: 21px;
+  }
+  .in-print .in-plot button {
+    padding: 0 2px;
+  }
+  .in-print .in-plot button > span:last-child {
+    padding-inline: 5px;
+    font-size: 11px;
+  }
+  .in-print .in-plot b {
+    font-size: 12px;
+  }
+  .in-print .in-walk .in-cta {
+    width: 100%;
+  }
+  .in-print .in-walk div {
+    flex: 1;
+  }
+  .in-print .in-stats b {
+    font-size: 12px;
+  }
+  .in-print .in-stats b svg {
+    display: none;
+  }
+  .in-print .in-stats small {
+    font-size: 11px;
+  }
+  .in-print .in-matrix-head {
+    padding: 13px 10px 5px;
+  }
+  .in-print .in-matrix-head > div {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: 100%;
+  }
+  .in-print .in-matrix-head button {
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .in-print .insight-section:not([aria-label="Activity"]) {
+    padding: 10px;
+  }
+  .in-print .insight-matrix .insight-cell {
+    font-size: 10.5px;
+  }
+}
+@media (hover: hover) {
+  .in-print .in-list button:hover,
+  .in-print .in-metrics button:not([aria-pressed="true"]):hover,
+  .in-print .in-matrix-head button:not([aria-pressed="true"]):hover,
+  .in-print .in-editions button:not([aria-pressed="true"]):hover {
+    background: var(--line);
+  }
+  .in-print .in-plot button:hover .in-stack b {
+    text-decoration: underline;
+  }
+  .in-print .in-roll button:hover .in-face,
+  .in-print .in-list button:hover .in-face {
+    transform: translateY(-2px);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .in-print button,
+  .in-print .in-face {
+    transition:
+      background-color 130ms ease-out,
+      transform 130ms ease-out;
+  }
+  .in-print button:active {
+    transform: scale(0.98);
+  }
+  .in-print :is(.in-spread, .in-blocks, .insight-section:not([aria-label="Activity"])) {
+    animation: in-open 0.17s ease-out;
+  }
+  .in-plan em {
+    transition: width 0.17s ease-out;
+  }
+}
+@keyframes in-open {
+  from {
+    opacity: 0.7;
+    transform: translateY(4px);
+  }
+}
+.in-print .in-roll button {
+  position: relative;
+}
+.in-print .in-editions > button {
+  padding: 0;
+  flex: none;
+}
+.in-print .in-plot-scroll {
+  scrollbar-gutter: auto;
+}
+.in-print .in-stack i[data-dim="true"] {
+  opacity: 0.26;
+}
+.in-print .in-stack i[data-dim="false"] {
+  box-shadow: inset 0 0 0 1px #191b15;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .in-stack i {
+    transition: opacity 0.12s ease-out;
+  }
+}
+@container insight (max-width:540px) {
+  .in-print .in-number strong[data-long] {
+    font-size: 9.7cqw;
+  }
+  .in-print .in-metrics button {
+    padding-inline: 5px;
+  }
+  .in-print .in-plot button > span:last-child {
+    font-size: 11.5px;
+  }
+  .in-print .in-list button {
+    min-height: 51px;
+  }
+}
+.in-print .in-plot-scroll {
+  scroll-snap-type: x mandatory;
+}
+.in-print .in-plot button {
+  scroll-snap-align: start;
+}
+.in-print .in-plan small {
+  color: #191b15;
+}
+.insight-preview.in-print .insight-nav button[aria-pressed="true"]:hover {
+  background: var(--ink);
+  color: var(--paper);
+}
+.in-print .insight-nav button[aria-pressed="true"]:focus-visible,
+.in-print .in-metrics button[aria-pressed="true"]:focus-visible,
+.in-print .in-cta:focus-visible,
+.in-print .in-editions button[aria-pressed="true"]:focus-visible,
+.in-print .in-matrix-head button[aria-pressed="true"]:focus-visible {
+  outline-color: var(--paper);
+}
