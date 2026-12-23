@@ -1,0 +1,1536 @@
+/* Paper Trail Settings — the Folio (docs/design/areas/settings.md).
+ *
+ * One stylesheet for the employee and administration Settings. Every rule is
+ * gated by `body.folio-settings-open`, which SettingsSidebar sets only while
+ * the Settings index is on screen, or names a dialog that Settings owns.
+ * My Day, Tasks, EOD, Insights and the rest of Administration never match.
+ *
+ * TrailInter is already declared by entries/paperTrail.css. */
+
+body.folio-settings-open {
+  --fs-canvas: #f3f1e9;
+  --fs-raised: #fffef9;
+  --fs-inset: #e9e7de;
+  --fs-deep: #e2dfd4;
+  --fs-ink: #191b16;
+  --fs-soft: #45483f;
+  --fs-low: #5f6156;
+  --fs-line: rgba(28, 29, 24, .16);
+  --fs-line-strong: rgba(28, 29, 24, .4);
+  --fs-lime: #d4fb67;
+  --fs-lime-ink: #171912;
+  --fs-peach: #ffc89c;
+  --fs-engrave: #3949eb;
+  --fs-action-hover: #3949eb;
+  --fs-track-on: #1a1c17;
+  --fs-danger: #a5332a;
+  --fs-danger-soft: #f7e4df;
+  --fs-warning: #7d5208;
+  --fs-warning-soft: #fbf0d5;
+  --fs-ok: #3f6212;
+  --fs-ok-soft: #e6f3c8;
+  --fs-focus: #5a63f2;
+  --fs-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+:root[data-theme="dark"] body.folio-settings-open {
+  --fs-canvas: #232422;
+  --fs-raised: #2c2d2b;
+  --fs-inset: #30312f;
+  --fs-deep: #1d1e1c;
+  --fs-ink: #f6f4ec;
+  --fs-soft: #d6d4c9;
+  --fs-low: #b6b5a9;
+  --fs-line: rgba(246, 244, 236, .2);
+  --fs-line-strong: rgba(246, 244, 236, .44);
+  --fs-lime: #c3ef58;
+  --fs-engrave: #adadff;
+  --fs-action-hover: #adadff;
+  --fs-track-on: #1d1e1c;
+  --fs-danger: #ffb4ac;
+  --fs-danger-soft: #3b2724;
+  --fs-warning: #f0c36b;
+  --fs-warning-soft: #3a3120;
+  --fs-ok: #c3ef58;
+  --fs-ok-soft: #343c22;
+  --fs-focus: #adadff;
+}
+
+/* The shared component tokens, re-inked for Settings-owned surfaces only. The
+   notification panel keeps its own material when it opens over Settings. */
+body.folio-settings-open :is(.settings-sidebar, .stage > :is(main, .masthead), .profile-leave-dialog) {
+  --paper: var(--fs-raised);
+  --white: var(--fs-raised);
+  --canvas: var(--fs-canvas);
+  --surface: var(--fs-inset);
+  --surface-raised: var(--fs-raised);
+  --inset: var(--fs-inset);
+  --line: var(--fs-line);
+  --line-strong: var(--fs-line-strong);
+  --ink: var(--fs-ink);
+  --ink-soft: var(--fs-soft);
+  --muted: var(--fs-low);
+  --faint: var(--fs-low);
+  --danger: var(--fs-danger);
+  --danger-soft: var(--fs-danger-soft);
+  --warning-ink: var(--fs-warning);
+  --warning-soft: var(--fs-warning-soft);
+  --signal: var(--fs-lime);
+  --focus: var(--fs-focus);
+  --tool-success: var(--fs-ok);
+  --tool-success-soft: var(--fs-ok-soft);
+}
+
+/* ── Shell ──────────────────────────────────────────────────────────── */
+body.folio-settings-open,
+body.folio-settings-open .workspace:has(> .settings-sidebar),
+body.folio-settings-open .workspace:has(> .settings-sidebar) > .stage {
+  background: var(--fs-canvas);
+  color: var(--fs-ink);
+}
+body.folio-settings-open .workspace:has(> .settings-sidebar) {
+  --settings-sidebar-width: clamp(232px, 22vw, 292px);
+  grid-template-columns: var(--settings-sidebar-width) minmax(0, 1fr);
+}
+body.folio-settings-open .workspace:has(> .settings-sidebar) > .stage {
+  min-width: 0;
+  padding: 18px clamp(24px, 4.3vw, 68px) 56px;
+  font-family: var(--fs-face);
+}
+body.folio-settings-open .stage > :is(.masthead, main.page) {
+  width: 100%;
+  max-width: 1000px;
+  margin-inline: auto;
+  padding-inline: 0;
+}
+body.folio-settings-open .stage > main.page { padding-block: 0; }
+
+/* The page title names the page, so the shell header keeps only its tools.
+   Its own heading stays for assistive technology. */
+body.folio-settings-open .stage > .masthead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  height: auto;
+  min-height: 40px;
+  margin-bottom: 14px;
+  padding: 0;
+  border: 0;
+}
+body.folio-settings-open .stage > .masthead > div:first-child {
+  width: auto;
+  flex: 0 0 auto;
+}
+body.folio-settings-open .stage > .masthead > div:first-child > p { display: none; }
+body.folio-settings-open .stage > .masthead h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+body.folio-settings-open .stage > .masthead .mast-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  width: auto;
+  margin: 0;
+  padding: 0;
+}
+body.folio-settings-open .stage > .masthead :is(.admin-switch, .admin-switch-ghost, button.icon) {
+  min-height: 40px;
+  border: 1px solid transparent;
+  border-radius: 40px;
+  background: transparent;
+  color: var(--fs-soft);
+  box-shadow: none;
+  font: 590 13px/1 var(--fs-face);
+  letter-spacing: -.02em;
+}
+body.folio-settings-open .stage > .masthead button.icon {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  padding: 0;
+  place-items: center;
+}
+body.folio-settings-open .stage > .masthead :is(.admin-switch, .admin-switch-ghost, button.icon):hover:not(:disabled) {
+  border-color: transparent;
+  background: var(--fs-line);
+  color: var(--fs-ink);
+}
+body.folio-settings-open .stage > .masthead .notifications-bell-count { top: 0; right: 0; border-color: var(--fs-canvas); font-family: var(--fs-face); }
+body.folio-settings-open .stage > .masthead .admin-ask-otto {
+  border-color: var(--fs-line);
+  background: var(--fs-raised);
+}
+
+/* ── Type and focus shared by everything on the sheet ───────────────── */
+body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .settings-finder, .settings-confirm, .profile-leave-dialog, .admin-confirm-dialog) {
+  font-family: var(--fs-face);
+  letter-spacing: -.018em;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fs-line-strong) transparent;
+}
+body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .stage > .masthead, .profile-leave-dialog) :is(button, input, select, summary, a, [tabindex]:not(h2)):focus-visible {
+  outline: 3px solid var(--fs-focus);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+body.folio-settings-open .settings-content-page .settings-content-head h2:focus { outline: 0; }
+
+/* ── Index ──────────────────────────────────────────────────────────── */
+body.folio-settings-open .settings-sidebar {
+  width: var(--settings-sidebar-width);
+  overflow: hidden;
+  padding: 0 14px;
+  border-right: 1px solid var(--fs-line);
+  background: var(--fs-raised);
+  color: var(--fs-ink);
+}
+body.folio-settings-open .settings-sidebar-head {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 0;
+  padding: 14px 2px 4px;
+}
+body.folio-settings-open .settings-back {
+  min-height: 40px;
+  padding: 0 12px 0 8px;
+  border-radius: 10px;
+  color: var(--fs-low);
+  font: 570 13px/1.2 var(--fs-face);
+  letter-spacing: -.02em;
+}
+body.folio-settings-open .settings-brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 8px 18px;
+  font: 720 23px/1.1 var(--fs-face);
+  letter-spacing: -.06em;
+}
+body.folio-settings-open .settings-brand img {
+  width: 31px;
+  height: 31px;
+  border-radius: 9px;
+}
+body.folio-settings-open .settings-find {
+  display: flex;
+  width: 100%;
+  min-height: 42px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 12px;
+  border: 1px solid var(--fs-line);
+  border-radius: 12px;
+  background: transparent;
+  color: var(--fs-low);
+  font: 510 13px/1.2 var(--fs-face);
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+body.folio-settings-open .settings-find kbd {
+  margin-left: auto;
+  font: 510 11px/1 var(--fs-face);
+}
+body.folio-settings-open :is(.settings-back, .settings-find, .settings-nav-item:not(.is-active), button.settings-profile-row):hover {
+  background: var(--fs-line);
+  color: var(--fs-ink);
+}
+
+/* One segmented control for the scope, theme-independent pills, and tabs. */
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) {
+  display: inline-flex;
+  max-width: 100%;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--fs-line);
+  border-radius: 30px;
+  background: transparent;
+}
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button {
+  min-height: 34px;
+  padding: 0 15px;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  color: var(--fs-low);
+  box-shadow: none;
+  font: 600 13px/1.1 var(--fs-face);
+  letter-spacing: -.02em;
+  cursor: pointer;
+  transform: none;
+}
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button:not([aria-pressed="true"], [aria-checked="true"], :disabled):hover {
+  background: var(--fs-line);
+  color: var(--fs-ink);
+}
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--fs-ink);
+  color: var(--fs-raised);
+}
+/* The printed control stays slim; its press area reaches 40px. */
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button,
+body.folio-settings-open .profile-pill button { position: relative; }
+body.folio-settings-open :is(.settings-scope, .settings-choice:not(.is-cards)) button::after,
+body.folio-settings-open .profile-pill button::after { content: ""; position: absolute; inset: -3px 0; }
+body.folio-settings-open .profile-pill button::after { inset: -7px; }
+body.folio-settings-open .settings-scope {
+  display: flex;
+  margin-top: 12px;
+}
+body.folio-settings-open .settings-scope button { flex: 1; padding: 0 6px; }
+
+body.folio-settings-open .settings-sidebar-nav {
+  display: block;
+  min-height: 0;
+  flex: 1;
+  overflow-y: auto;
+  padding: 0 4px 16px;
+  margin: 0 -4px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--fs-line) transparent;
+}
+body.folio-settings-open .settings-nav-group-label {
+  margin: 20px 12px 6px;
+  padding: 0;
+  color: var(--fs-low);
+  font: 675 11px/1.4 var(--fs-face);
+  letter-spacing: .085em;
+}
+body.folio-settings-open .settings-nav-item {
+  min-height: 40px;
+  gap: 12px;
+  padding: 0 12px;
+  border-radius: 10px;
+  color: var(--fs-ink);
+  font: 550 14px/1.25 var(--fs-face);
+  letter-spacing: -.022em;
+}
+body.folio-settings-open .settings-nav-item > svg { flex: none; }
+body.folio-settings-open .settings-nav-item.is-active,
+body.folio-settings-open .settings-nav-item.is-active:hover {
+  background: var(--fs-lime);
+  color: var(--fs-lime-ink);
+  font-weight: 665;
+}
+body.folio-settings-open .settings-nav-item.is-active::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  flex: none;
+  margin-left: auto;
+  border-radius: 50%;
+  background: currentColor;
+}
+body.folio-settings-open .settings-nav-item.is-active:has(.settings-nav-count)::after { margin-left: 0; }
+body.folio-settings-open .settings-nav-count { font-family: var(--fs-face); font-size: 11px; }
+
+body.folio-settings-open .settings-profile-row {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  width: auto;
+  margin: 0 -14px;
+  padding: 14px 22px;
+  border: 0;
+  border-top: 1px solid var(--fs-line);
+  border-radius: 0;
+  background: transparent;
+  color: var(--fs-ink);
+  cursor: default;
+}
+body.folio-settings-open button.settings-profile-row { cursor: pointer; outline-offset: -4px; }
+body.folio-settings-open .settings-profile-row .profile-avatar {
+  width: 37px;
+  height: 37px;
+  flex: none;
+  border-radius: 50%;
+  background: #ffc298;
+  color: #181913;
+  font: 650 13px/1 var(--fs-face);
+}
+body.folio-settings-open .settings-profile-copy strong { font: 650 14px/1.3 var(--fs-face); letter-spacing: -.025em; }
+body.folio-settings-open .settings-profile-copy small { color: var(--fs-low); font: 480 12px/1.3 var(--fs-face); }
+
+/* ── Page header ────────────────────────────────────────────────────── */
+body.folio-settings-open .settings-content-page {
+  container: folio / inline-size;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  font-size: 14px;
+  color: var(--fs-ink);
+}
+body.folio-settings-open .settings-content-head {
+  --stamp: var(--fs-lime);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  max-width: none;
+  padding: 0 12px 24px 0;
+}
+body.folio-settings-open .settings-content-head[data-scope="workspace"] { --stamp: var(--fs-peach); }
+body.folio-settings-open .settings-content-copy { min-width: 0; }
+body.folio-settings-open .settings-content-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin: 0 0 12px;
+  color: var(--fs-low);
+  font: 675 11px/1.3 var(--fs-face);
+  letter-spacing: .085em;
+}
+body.folio-settings-open .settings-content-eyebrow svg { width: 14px; height: 14px; flex: none; }
+body.folio-settings-open .settings-content-head h2 {
+  margin: 0;
+  color: var(--fs-ink);
+  font-family: var(--fs-face);
+  font-size: calc(clamp(38px, 4.2vw, 58px) * var(--text-scale, 1));
+  font-weight: 715;
+  line-height: 1.02;
+  letter-spacing: -.068em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+body.folio-settings-open .settings-content-head .settings-content-description {
+  max-width: 49ch;
+  margin: 12px 0 0;
+  color: var(--fs-low);
+  font: 480 15px/1.5 var(--fs-face);
+  letter-spacing: -.02em;
+  text-wrap: pretty;
+}
+body.folio-settings-open .settings-rosette {
+  position: relative;
+  display: grid;
+  width: clamp(126px, 14vw, 178px);
+  flex: none;
+  aspect-ratio: 1;
+  place-items: center;
+  color: var(--fs-engrave);
+}
+body.folio-settings-open .settings-rosette > svg:first-child {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+body.folio-settings-open .settings-rosette ellipse { fill: none; stroke: currentColor; stroke-width: 1.2; }
+body.folio-settings-open .settings-rosette circle { fill: var(--stamp); stroke: currentColor; stroke-width: 2; }
+body.folio-settings-open .settings-rosette > svg:last-child {
+  position: relative;
+  width: 23%;
+  height: 23%;
+  color: var(--fs-lime-ink);
+}
+body.folio-settings-open .settings-view-back {
+  min-height: 40px;
+  gap: 8px;
+  margin: 0 0 6px -10px;
+  padding: 0 12px 0 10px;
+  border-radius: 10px;
+  color: var(--fs-low);
+  font: 600 13px/1.2 var(--fs-face);
+}
+body.folio-settings-open .settings-view-back:hover { background: var(--fs-line); }
+
+/* ── The sheet ──────────────────────────────────────────────────────── */
+body.folio-settings-open .settings-content-body {
+  max-width: none;
+  margin: 0;
+  border: 1px solid var(--fs-line);
+  border-radius: 20px;
+  background: var(--fs-raised);
+  box-shadow: 0 4px 0 -1px var(--fs-inset), 0 4px 0 var(--fs-line), 0 14px 34px rgba(40, 26, 9, .024);
+}
+body.folio-settings-open :is(.settings-content-body .settings-group, .profile-editor-page .profile-editor-section, .admin-settings-body .admin-card) {
+  display: grid;
+  grid-template-columns: minmax(105px, 21%) minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  min-width: 0;
+  margin: 0;
+  padding: 14px clamp(20px, 2.5vw, 34px);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+body.folio-settings-open .settings-content-body > * + :is(.settings-group, .memory-summary, .suggestion-summary) { border-top: 1px dashed var(--fs-line-strong); }
+body.folio-settings-open :is(.settings-group-head, .profile-editor-section > header, .admin-settings-body .admin-card-title) {
+  display: block;
+  min-height: 0;
+  padding: 23px 0 14px;
+  border: 0;
+  background: transparent;
+}
+body.folio-settings-open :is(.settings-group-head h3, .profile-editor-section > header h3) {
+  color: var(--fs-ink);
+  font: 685 15px/1.35 var(--fs-face);
+  letter-spacing: -.038em;
+}
+body.folio-settings-open .settings-content-body .settings-group.danger .settings-group-head h3 { color: var(--fs-ink); }
+body.folio-settings-open .profile-editor-section > header p { display: none; }
+body.folio-settings-open .settings-panel { min-width: 0; }
+
+/* Rows */
+body.folio-settings-open :is(.setting, .settings-follow .setting, .profile-preference-row, .profile-readonly-row) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+  min-height: 77px;
+  padding: 17px 0;
+  border: 0;
+}
+body.folio-settings-open :is(.setting + .setting, .setting + .agent-access-inline-error) { border-top: 1px solid var(--fs-line); }
+body.folio-settings-open :is(.setting-copy, .profile-preference-row > div, .profile-readonly-row > div) {
+  display: block;
+  min-width: 0;
+  flex: 1 1 210px;
+  overflow-wrap: anywhere;
+}
+body.folio-settings-open :is(.setting-copy strong, .profile-preference-row strong, .profile-readonly-row strong) {
+  display: block;
+  color: var(--fs-ink);
+  font: 670 15px/1.4 var(--fs-face);
+  letter-spacing: -.031em;
+}
+body.folio-settings-open :is(.setting-copy small, .profile-preference-row small, .profile-readonly-row small) {
+  max-width: 54ch;
+  margin-top: 4px;
+  color: var(--fs-low);
+  font: 480 13px/1.5 var(--fs-face);
+  letter-spacing: -.012em;
+}
+body.folio-settings-open :is(.setting-action, .profile-preference-row > button, .profile-readonly-row > .status-chip) {
+  max-width: 100%;
+  margin-left: auto;
+}
+body.folio-settings-open .setting-action { flex-wrap: wrap; }
+body.folio-settings-open .setting-icon {
+  display: grid;
+  width: 32px;
+  flex: none;
+  place-items: center;
+}
+body.folio-settings-open .setting-icon > svg { width: 20px; height: 20px; stroke-width: 1.65; }
+body.folio-settings-open .setting-mascot { display: grid; place-items: center; width: 32px; height: 32px; }
+body.folio-settings-open .setting-mascot[data-size="small"] { width: 21px; height: 21px; }
+body.folio-settings-open .setting-mascot :is(.chat-mascot-mark, .chat-mascot-art) { display: block; width: 100%; height: 100%; }
+body.folio-settings-open .status-chip {
+  min-height: 28px;
+  padding: 0 11px;
+  background: var(--fs-inset);
+  color: var(--fs-soft);
+  font: 600 12px/1 var(--fs-face);
+}
+body.folio-settings-open .status-chip.attention { background: var(--fs-warning-soft); color: var(--fs-warning); }
+body.folio-settings-open .status-chip.is-positive { background: var(--fs-ok-soft); color: var(--fs-ok); }
+
+/* ── Buttons ────────────────────────────────────────────────────────── */
+body.folio-settings-open :is(.settings-content-body, .settings-finder) :is(.quiet-action, .settings-follow-save, .admin-button, .memory-summary-view, .suggestion-summary-view, .memory-summary-error button, .suggestion-summary-error button, .agent-access-create .primary, .profile-editor-actions button, .admin-card-help),
+body.folio-settings-open :is(.settings-confirm-actions, .profile-leave-actions, .admin-confirm-dialog-actions) button {
+  display: inline-flex;
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 1px solid transparent;
+  border-radius: 40px;
+  background: var(--fs-ink);
+  color: var(--fs-raised);
+  box-shadow: none;
+  font: 600 13px/1.1 var(--fs-face);
+  letter-spacing: -.02em;
+  white-space: nowrap;
+  cursor: pointer;
+  transform: none;
+  transition: background-color .14s ease-out, color .14s ease-out;
+}
+body.folio-settings-open :is(.settings-content-body, .settings-finder) :is(.quiet-action, .settings-follow-save, .admin-button, .memory-summary-view, .suggestion-summary-view, .memory-summary-error button, .suggestion-summary-error button, .agent-access-create .primary, .profile-editor-actions button, .admin-card-help):not(:disabled):hover,
+body.folio-settings-open :is(.settings-confirm-actions, .profile-leave-actions, .admin-confirm-dialog-actions) button:not(:disabled):hover {
+  border-color: transparent;
+  background: var(--fs-action-hover);
+  color: var(--fs-raised);
+  transform: none;
+}
+:root[data-theme="dark"] body.folio-settings-open :is(.settings-content-body, .settings-finder, .settings-confirm, .profile-leave-dialog, .admin-confirm-dialog) button:not(:disabled):hover { --fs-raised: #1d1e1c; }
+
+/* Second choices are outlined, so one row never carries two solid pills. */
+body.folio-settings-open .settings-content-body :is(.setting-controls > .settings-switch + .quiet-action, .setting-controls > .quiet-action + .quiet-action, .admin-button.secondary, .admin-card-help, .agent-access-token-action .quiet-action, .agent-access-secret .quiet-action, .settings-follow-directory-foot .quiet-action, .profile-discard),
+body.folio-settings-open :is(.settings-confirm-cancel, .profile-leave-keep, .admin-confirm-dialog-actions .secondary) {
+  border-color: var(--fs-line-strong);
+  background: transparent;
+  color: var(--fs-ink);
+}
+body.folio-settings-open .settings-content-body :is(.setting-controls > .settings-switch + .quiet-action, .setting-controls > .quiet-action + .quiet-action, .admin-button.secondary, .admin-card-help, .agent-access-token-action .quiet-action, .agent-access-secret .quiet-action, .settings-follow-directory-foot .quiet-action, .profile-discard):not(:disabled):hover,
+body.folio-settings-open :is(.settings-confirm-actions .settings-confirm-cancel, .profile-leave-actions .profile-leave-keep, .admin-confirm-dialog-actions .secondary):not(:disabled):hover {
+  border-color: var(--fs-line-strong);
+  background: var(--fs-line);
+  color: var(--fs-ink);
+}
+/* Destructive actions say so in words and red ink; they are never filled until
+   the confirmation asks. */
+body.folio-settings-open .settings-content-body .quiet-action.danger,
+body.folio-settings-open .profile-leave-actions .profile-leave-discard {
+  border-color: color-mix(in srgb, var(--fs-danger) 46%, transparent);
+  background: transparent;
+  color: var(--fs-danger);
+}
+body.folio-settings-open .settings-content-body .quiet-action.danger:not(:disabled):hover,
+body.folio-settings-open .profile-leave-actions .profile-leave-discard:not(:disabled):hover {
+  border-color: var(--fs-danger);
+  background: var(--fs-danger-soft);
+  color: var(--fs-danger);
+}
+body.folio-settings-open .settings-confirm-actions .settings-confirm-accept,
+body.folio-settings-open .settings-confirm-actions .settings-confirm-accept:not(:disabled):hover {
+  background: #a5332a;
+  color: #fffef9;
+}
+body.folio-settings-open .settings-confirm-actions .settings-confirm-accept:hover { background: #8a241c; }
+body.folio-settings-open :is(.settings-content-body, .settings-finder, .profile-leave-dialog) button:disabled {
+  opacity: .5;
+  cursor: default;
+}
+body.folio-settings-open .agent-access-guide,
+body.folio-settings-open .setting-action > .agent-access-guide {
+  min-height: 40px;
+  padding: 0 4px;
+  color: var(--fs-ink);
+  font: 600 13px/1.2 var(--fs-face);
+  text-decoration: underline;
+  text-decoration-color: var(--fs-line-strong);
+  text-underline-offset: 4px;
+}
+body.folio-settings-open .agent-access-guide:hover { background: transparent; text-decoration-color: currentColor; transform: none; }
+
+/* ── Switches: a real button, a native checkbox, and a follow row ───── */
+body.folio-settings-open .settings-content-body :is(.settings-switch, .setting-action > .settings-switch) {
+  min-height: 40px;
+  gap: 9px;
+  padding: 0;
+  border: 0;
+  border-radius: 24px;
+  background: transparent;
+  flex-direction: row-reverse;
+  transform: none;
+  cursor: pointer;
+}
+body.folio-settings-open .settings-content-body :is(.settings-switch-state, .admin-toggle em) {
+  min-width: 0;
+  color: var(--fs-low);
+  font: 550 12px/1 var(--fs-face);
+  letter-spacing: -.01em;
+  text-transform: none;
+}
+body.folio-settings-open .settings-content-body .admin-toggle {
+  flex: none;
+  flex-direction: row-reverse;
+  gap: 9px;
+  min-height: 40px;
+}
+body.folio-settings-open .settings-content-body :is(.settings-switch-track, .admin-toggle > span) {
+  width: 46px;
+  height: 26px;
+  flex: none;
+  border-radius: 20px;
+  background: var(--fs-inset);
+  box-shadow: inset 0 0 0 1px var(--fs-line-strong);
+}
+body.folio-settings-open .settings-content-body .settings-switch-knob,
+body.folio-settings-open .settings-content-body .admin-toggle > span::after {
+  top: 4px;
+  left: 4px;
+  width: 18px;
+  height: 18px;
+  background: var(--fs-low);
+  box-shadow: none;
+  transition: transform 165ms cubic-bezier(.2, .8, .2, 1);
+}
+body.folio-settings-open .settings-content-body :is(.settings-switch.on .settings-switch-track, .admin-toggle input:checked + span) {
+  background: var(--fs-track-on);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .4);
+}
+body.folio-settings-open .settings-content-body .settings-switch.on .settings-switch-knob,
+body.folio-settings-open .settings-content-body .admin-toggle input:checked + span::after {
+  background: var(--fs-lime);
+  transform: translateX(20px);
+}
+body.folio-settings-open .settings-content-body :is(.settings-switch:not(:disabled):hover .settings-switch-track, .admin-toggle:hover input:not(:disabled) + span) { outline: 3px solid var(--fs-line); }
+body.folio-settings-open .settings-content-body .admin-toggle input:focus-visible + span { outline: 3px solid var(--fs-focus); outline-offset: 2px; }
+body.folio-settings-open .settings-content-body .admin-toggle:has(input:disabled) { opacity: .55; cursor: default; }
+
+/* Checkboxes that are choices in a list keep a printed square. */
+body.folio-settings-open .settings-content-body :is(.admin-check, .agent-access-scope, .profile-specialties label, .settings-follow-person) input {
+  position: relative;
+  display: grid;
+  width: 20px;
+  height: 20px;
+  min-height: 0;
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 1.5px solid var(--fs-line-strong);
+  border-radius: 6px;
+  appearance: none;
+  background: transparent;
+  place-items: center;
+  cursor: inherit;
+}
+body.folio-settings-open .settings-content-body :is(.admin-check, .agent-access-scope, .profile-specialties label, .settings-follow-person) input:checked {
+  border-color: var(--fs-track-on);
+  background: var(--fs-track-on);
+}
+body.folio-settings-open .settings-content-body :is(.admin-check, .agent-access-scope, .profile-specialties label, .settings-follow-person) input:checked::after {
+  content: "";
+  width: 9px;
+  height: 5px;
+  margin-top: -3px;
+  border: solid var(--fs-lime);
+  border-width: 0 0 2px 2px;
+  transform: rotate(-45deg);
+}
+:root[data-theme="dark"] body.folio-settings-open .settings-content-body :is(.admin-check, .agent-access-scope, .profile-specialties label, .settings-follow-person) input:checked { border-color: var(--fs-line-strong); }
+body.folio-settings-open .settings-content-body input:disabled { opacity: .55; }
+
+/* ── Fields ─────────────────────────────────────────────────────────── */
+body.folio-settings-open .settings-content-body :is(.profile-field, .admin-field, .agent-access-field, .work-arrangement-fields label[style]) {
+  color: var(--fs-low);
+  font: 550 13px/1.35 var(--fs-face);
+  letter-spacing: -.012em;
+  text-transform: none;
+}
+body.folio-settings-open .settings-content-body :is(.profile-field, .admin-field, .agent-access-field) > span { color: var(--fs-low); font: inherit; letter-spacing: inherit; text-transform: none; }
+body.folio-settings-open .settings-content-body :is(.profile-specialties, .profile-pill-group, .work-arrangement-group, .agent-access-scopes) > legend {
+  padding: 0;
+  margin-bottom: 10px;
+  color: var(--fs-ink);
+  font: 650 14px/1.3 var(--fs-face);
+  letter-spacing: -.025em;
+  text-transform: none;
+}
+body.folio-settings-open .settings-content-body :is(.profile-field input, .profile-field select, .admin-field input, .admin-field select, .agent-access-field input, .agent-access-field select, .profile-editor .profile-schedule .time-field input, .profile-pill-custom-form input) {
+  width: 100%;
+  height: auto;
+  min-height: 42px;
+  padding: 0 13px;
+  border: 1px solid var(--fs-line-strong);
+  border-radius: 10px;
+  background-color: var(--fs-raised);
+  color: var(--fs-ink);
+  font: 510 14px/1.3 var(--fs-face);
+  letter-spacing: -.02em;
+}
+body.folio-settings-open .settings-content-body :is(input, select)::placeholder { color: var(--fs-low); opacity: .85; }
+body.folio-settings-open .settings-content-body :is(.profile-field, .admin-field, .agent-access-field, .time-field) :is(input, select):not(:disabled, [readonly]):hover { border-color: var(--fs-ink); }
+body.folio-settings-open .settings-content-body .profile-field input[readonly] { border-color: var(--fs-line); background-color: var(--fs-inset); color: var(--fs-low); }
+body.folio-settings-open .settings-content-body .profile-field small { color: var(--fs-low); font: 480 12px/1.45 var(--fs-face); }
+body.folio-settings-open .settings-content-body :is(.profile-field, .admin-field, .agent-access-field) select {
+  padding-right: 36px;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-repeat: no-repeat;
+  background-size: 5px 5px;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+/* Kept as broad as the printed-menu rule below, which must be able to win. */
+body.folio-settings-open .settings-content-body select { appearance: none; }
+body.folio-settings-open .settings-content-body select option { background: var(--fs-raised); color: var(--fs-ink); }
+
+.time-field { position: relative; display: block; }
+.time-field input::-webkit-calendar-picker-indicator { display: none; }
+.time-field-list {
+  position: absolute;
+  inset: 1px 1px 1px auto;
+  display: grid;
+  width: 40px;
+  place-items: center;
+  border-radius: 9px;
+  pointer-events: none;
+}
+.time-field-list svg { grid-area: 1 / 1; }
+.time-field-list select {
+  grid-area: 1 / 1;
+  width: 40px;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  appearance: none;
+  background: transparent;
+  color: transparent;
+  font-size: 13px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.time-field-list:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+body.folio-settings-open .settings-content-body .profile-editor .profile-schedule .time-field input { min-width: 124px; padding-right: 44px; }
+body.folio-settings-open .time-field input::-webkit-datetime-edit-fields-wrapper { padding: 0; }
+body.folio-settings-open .time-field input::-webkit-datetime-edit-text { color: var(--fs-low); }
+
+/* Where the platform can print the list itself, the open menu matches the
+   sheet. Other engines keep their own list behind the same closed control. */
+body.folio-settings-open .settings-section-picker { display: none; min-width: 0; }
+body.folio-settings-open .settings-section-picker select {
+  width: 100%;
+  min-height: 42px;
+  padding: 0 34px 0 14px;
+  border: 1px solid var(--fs-line-strong);
+  border-radius: 999px;
+  appearance: none;
+  background: var(--fs-raised) none 0 0 / 5px 5px no-repeat;
+  background-image: linear-gradient(45deg, transparent 50%, currentColor 50%), linear-gradient(135deg, currentColor 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  color: var(--fs-ink);
+  font: 620 14px/1.3 var(--fs-face);
+  letter-spacing: -.02em;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+body.folio-settings-open .settings-section-picker select option { background: var(--fs-raised); color: var(--fs-ink); }
+
+@supports (appearance: base-select) {
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select,
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select::picker(select) { appearance: base-select; }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select { align-items: center; }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select::picker-icon { display: none; }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select::picker(select) {
+    max-height: min(320px, 60vh);
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--fs-line);
+    border-radius: 14px;
+    background: var(--fs-raised);
+    box-shadow: 0 4px 0 -1px var(--fs-inset), 0 4px 0 var(--fs-line), 0 18px 40px rgba(20, 18, 12, .16);
+    color: var(--fs-ink);
+    font: 510 14px/1.3 var(--fs-face);
+    scrollbar-width: thin;
+    scrollbar-color: var(--fs-line-strong) transparent;
+  }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select option {
+    display: flex;
+    min-height: 38px;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    border-radius: 9px;
+    background: transparent;
+    letter-spacing: -.02em;
+    text-transform: none;
+    white-space: nowrap;
+  }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select option:is(:hover, :focus-visible):not(:checked) { outline: 0; background: var(--fs-line); }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select option:checked { background: var(--fs-lime); color: var(--fs-lime-ink); font-weight: 650; }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select option:checked:focus-visible { outline: 2px solid var(--fs-ink); outline-offset: -2px; }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select option::checkmark { order: 1; margin-left: auto; }
+  body.folio-settings-open :is(.settings-content-body, .settings-section-picker) select option[hidden] { display: none; }
+  body.folio-settings-open .settings-section-picker select optgroup { padding: 4px 0; color: var(--fs-low); font: 680 11px/1.3 var(--fs-face); letter-spacing: .08em; text-transform: uppercase; }
+  body.folio-settings-open .settings-section-picker select optgroup option { color: var(--fs-ink); font: 510 14px/1.3 var(--fs-face); }
+  body.folio-settings-open .settings-section-picker select optgroup option:checked { color: var(--fs-lime-ink); font-weight: 650; }
+}
+
+/* ── Appearance ─────────────────────────────────────────────────────── */
+body.folio-settings-open .settings-choice.is-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+body.folio-settings-open .settings-choice.is-cards button {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  padding: 8px;
+  border: 1px solid var(--fs-line);
+  border-radius: 14px;
+  background: transparent;
+  color: var(--fs-ink);
+  box-shadow: none;
+  font: 600 14px/1.3 var(--fs-face);
+  letter-spacing: -.02em;
+  text-align: left;
+  cursor: pointer;
+}
+body.folio-settings-open .settings-choice.is-cards button:hover { background: var(--fs-line); }
+body.folio-settings-open .settings-choice.is-cards button[aria-checked="true"] { border-color: var(--fs-ink); background: transparent; box-shadow: inset 0 0 0 1px var(--fs-ink); }
+body.folio-settings-open .settings-choice-name { display: flex; align-items: center; gap: 8px; padding: 11px 5px 4px; }
+body.folio-settings-open .settings-choice-name svg { width: 18px; height: 18px; flex: none; }
+body.folio-settings-open .settings-choice-name svg + svg,
+body.folio-settings-open .settings-choice-name svg:last-child:not(:first-child) { margin-left: auto; }
+.theme-preview {
+  display: block;
+  padding: 15px;
+  border-radius: 8px;
+  background: #f3f1e9;
+}
+.theme-preview[data-theme-preview="dark"] { background: #232422; }
+.theme-preview[data-theme-preview="system"] { background: linear-gradient(120deg, #f3f1e9 50%, #232422 50%); }
+.theme-preview i { display: block; width: 80%; height: 6px; margin: 7px; border-radius: 10px; background: #9c9e96; }
+.theme-preview i:first-child { width: 30%; height: 18px; background: #94b336; }
+.theme-preview i:last-child { width: 60%; }
+
+/* ── Voice ──────────────────────────────────────────────────────────── */
+body.folio-settings-open .settings-voice { gap: 0; padding: 18px 0; }
+body.folio-settings-open .voice-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+body.folio-settings-open .voice-picker-row {
+  --voice: #d5fc69;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  padding: 10px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--voice);
+  color: #1a1c17;
+  box-shadow: none;
+}
+body.folio-settings-open .voice-picker-row:nth-child(2) { --voice: #c6c6ff; }
+body.folio-settings-open .voice-picker-row:nth-child(3) { --voice: #ffc298; }
+body.folio-settings-open .voice-picker-row:nth-child(4) { --voice: #afe5ef; }
+body.folio-settings-open .voice-picker-row button { border: 0; border-radius: 10px; background: transparent; color: #1a1c17; }
+body.folio-settings-open .voice-picker-play { width: 40px; height: 40px; align-self: center; }
+body.folio-settings-open .voice-picker-play:hover,
+body.folio-settings-open .voice-picker-choose:not([aria-pressed="true"]):hover { background: rgba(28, 29, 24, .14); }
+body.folio-settings-open .settings-content-body .voice-picker-row button:focus-visible { outline-color: #1a1c17; outline-offset: 2px; border-radius: 10px; }
+body.folio-settings-open .voice-picker-wave {
+  display: flex;
+  height: 68px;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+body.folio-settings-open .voice-picker-wave i { width: 2px; max-height: 44px; border-radius: 2px; background: currentColor; opacity: .62; }
+body.folio-settings-open [data-playing] .voice-picker-wave i { opacity: 1; }
+body.folio-settings-open .voice-picker-choose { min-height: 58px; align-content: center; gap: 2px; padding: 7px 8px; text-align: center; }
+body.folio-settings-open .voice-picker-choose[aria-pressed="true"] { background: #191b16; color: #fffef9; }
+body.folio-settings-open .voice-picker-choose strong { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font: 650 14px/1.3 var(--fs-face); letter-spacing: -.025em; }
+body.folio-settings-open .voice-picker-choose small { color: inherit; font: 500 11px/1.35 var(--fs-face); letter-spacing: -.01em; text-wrap: balance; }
+.voice-picker-error { margin: 0; color: var(--danger); font-size: 13px; line-height: 1.5; }
+.voice-picker-error:not(:empty) { margin-top: 12px; }
+
+/* ── Profile ────────────────────────────────────────────────────────── */
+body.folio-settings-open .profile-editor-page { margin: 0; }
+body.folio-settings-open .profile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 10px clamp(12px, 2vw, 24px);
+  border-bottom: 1px solid var(--fs-line);
+}
+body.folio-settings-open .profile-tabs button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fs-low);
+  font: 600 13px/1.2 var(--fs-face);
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+body.folio-settings-open .profile-tabs button[aria-selected="true"] { background: var(--fs-inset); color: var(--fs-ink); }
+body.folio-settings-open .profile-tabs button:not([aria-selected="true"]):hover { background: var(--fs-line); color: var(--fs-ink); }
+body.folio-settings-open .profile-editor-page .profile-editor-section[hidden] { display: none; }
+body.folio-settings-open .profile-section-content { gap: 22px; padding: 20px 0 16px; }
+body.folio-settings-open .profile-identity { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+body.folio-settings-open .profile-photo-stack { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+body.folio-settings-open .profile-photo-preview {
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  background: #ffc298;
+  color: #181913;
+  box-shadow: none;
+  font: 670 20px/1 var(--fs-face);
+}
+body.folio-settings-open :is(.profile-photo-button, .profile-remove-photo) {
+  min-height: 40px;
+  gap: 8px;
+  padding: 0 14px;
+  border: 1px solid var(--fs-line-strong);
+  border-radius: 40px;
+  background: transparent;
+  color: var(--fs-ink);
+  font: 600 13px/1.1 var(--fs-face);
+}
+body.folio-settings-open :is(.profile-photo-button, .profile-remove-photo):hover { background: var(--fs-line); }
+body.folio-settings-open .profile-photo-button:focus-within { outline: 3px solid var(--fs-focus); outline-offset: 2px; }
+body.folio-settings-open .profile-remove-photo { border-color: transparent; color: var(--fs-danger); }
+body.folio-settings-open :is(.profile-identity-fields, .profile-field-grid) { grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 18px; }
+body.folio-settings-open .profile-field { align-content: start; gap: 7px; }
+body.folio-settings-open :is(.profile-schedule-note, .profile-muted, .profile-account-note, .profile-pill-empty, .work-arrangement-fields p) { color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); }
+body.folio-settings-open .profile-schedule { gap: 18px; }
+body.folio-settings-open :is(.profile-preference-row, .profile-readonly-row, .profile-accounts) { padding: 14px 0 0; border-top: 1px solid var(--fs-line); min-height: 64px; }
+body.folio-settings-open .work-arrangement-fields { gap: 22px; color: var(--fs-ink); }
+body.folio-settings-open .settings-content-body fieldset.work-arrangement-group:first-child { display: flex; flex-wrap: wrap; gap: 8px; }
+body.folio-settings-open .settings-content-body fieldset.work-arrangement-group:first-child > legend { float: left; width: 100%; margin-bottom: 2px; }
+body.folio-settings-open :is(.work-arrangement-choice, .work-arrangement-day) {
+  position: relative;
+  min-height: 40px;
+  gap: 0;
+  padding: 0 16px;
+  border: 1px solid var(--fs-line-strong);
+  border-radius: 40px;
+  color: var(--fs-ink);
+  font: 600 13px/1.1 var(--fs-face);
+  letter-spacing: -.02em;
+  cursor: pointer;
+}
+body.folio-settings-open .work-arrangement-day { min-width: 52px; justify-content: center; padding: 0 12px; }
+body.folio-settings-open .settings-content-body :is(.work-arrangement-choice, .work-arrangement-day) input { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; border-radius: inherit; appearance: none; background: transparent; cursor: inherit; }
+body.folio-settings-open :is(.work-arrangement-choice, .work-arrangement-day):has(input:checked) { border-color: var(--fs-ink); background: var(--fs-ink); color: var(--fs-raised); }
+body.folio-settings-open :is(.work-arrangement-choice, .work-arrangement-day):not(:has(input:checked)):hover { background: var(--fs-line); }
+body.folio-settings-open .work-arrangement-fields fieldset > button,
+body.folio-settings-open .work-arrangement-fields fieldset > div > button {
+  min-height: 40px !important;
+  padding: 0 14px !important;
+  border: 1px solid var(--fs-line-strong) !important;
+  border-radius: 40px !important;
+  color: var(--fs-ink) !important;
+  font: 600 13px/1.1 var(--fs-face) !important;
+  cursor: pointer;
+}
+body.folio-settings-open .work-arrangement-fields fieldset button:hover { background: var(--fs-line) !important; }
+body.folio-settings-open :is(.profile-specialties label, .profile-pill, .profile-pill-add, .profile-pill-custom, .profile-pill-custom-add, .profile-account-pill) {
+  min-height: 36px;
+  gap: 8px;
+  padding: 0 13px;
+  border-color: var(--fs-line-strong);
+  background: transparent;
+  color: var(--fs-ink);
+  font: 550 13px/1.2 var(--fs-face);
+}
+body.folio-settings-open :is(.profile-specialties > div, .profile-pill-picked, .profile-pill-offer, .profile-account-pills) { gap: 8px; }
+body.folio-settings-open .profile-specialties label { cursor: pointer; }
+body.folio-settings-open .settings-content-body .profile-specialties label input { width: 16px; height: 16px; border-radius: 5px; }
+body.folio-settings-open :is(.profile-specialties label:has(input:checked), .profile-pill) { border-color: transparent; background: var(--fs-inset); color: var(--fs-ink); }
+body.folio-settings-open .profile-pill { padding-right: 4px; }
+body.folio-settings-open .profile-pill button { width: 28px; height: 28px; color: var(--fs-ink); }
+body.folio-settings-open .profile-pill button:hover { background: var(--fs-line); color: var(--fs-ink); }
+body.folio-settings-open .settings-content-body :is(.profile-pill-add, .profile-pill-custom, .profile-pill-custom-add) { min-height: 40px; }
+body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom) { color: var(--fs-low); }
+body.folio-settings-open :is(.profile-pill-add, .profile-pill-custom):hover { background: var(--fs-line); }
+body.folio-settings-open .profile-pill-custom-add:not(:disabled) { border-color: var(--fs-ink); background: var(--fs-ink); color: var(--fs-raised); }
+body.folio-settings-open .profile-account-pill.is-worktivity .profile-account-mark { color: inherit; }
+body.folio-settings-open .profile-account-state { background: var(--fs-warning-soft); color: var(--fs-warning); font: 650 11px/1.6 var(--fs-face); letter-spacing: 0; text-transform: none; }
+
+body.folio-settings-open .profile-editor-page :is(input, select, button) { scroll-margin-block: 24px 96px; }
+
+/* The draft bar floats on the sheet and never covers the last field. */
+body.folio-settings-open .profile-editor-page > .profile-editor-actions.is-page {
+  bottom: 18px;
+  width: min(560px, calc(100% - 32px));
+  margin: 8px auto 18px;
+  padding: 8px 8px 8px 18px;
+  border: 1px solid var(--fs-line-strong);
+  border-radius: 30px;
+  background: var(--fs-raised);
+  box-shadow: 0 14px 34px rgba(20, 18, 12, .16);
+  backdrop-filter: none;
+}
+body.folio-settings-open .profile-save-state { color: var(--fs-soft); font: 550 13px/1.4 var(--fs-face); }
+body.folio-settings-open .profile-save-state.is-error { color: var(--fs-danger); }
+body.folio-settings-open .profile-editor-actions.is-page button { font: 600 13px/1.1 var(--fs-face); }
+
+/* ── Otto memory bands ──────────────────────────────────────────────── */
+body.folio-settings-open .settings-content-body :is(.memory-summary, .suggestion-summary) {
+  gap: 18px 28px;
+  padding: 26px clamp(20px, 2.5vw, 34px);
+}
+body.folio-settings-open .settings-content-body .memory-summary:first-child { border-top: 0; }
+body.folio-settings-open :is(.memory-summary-identity, .suggestion-summary-identity) { flex: 1 1 320px; gap: 16px; }
+body.folio-settings-open :is(.memory-summary-figure, .suggestion-summary-figure) { border: 0; border-radius: 50%; background: var(--fs-inset); }
+body.folio-settings-open :is(.memory-summary-copy, .suggestion-summary-copy) h3 { font: 670 16px/1.3 var(--fs-face); letter-spacing: -.035em; }
+body.folio-settings-open :is(.memory-summary-copy, .suggestion-summary-copy) p { font: 480 13px/1.5 var(--fs-face); }
+body.folio-settings-open :is(.memory-summary-stats, .suggestion-summary-stats) b { font: 690 22px/1 var(--fs-face); letter-spacing: -.04em; }
+body.folio-settings-open :is(.memory-summary-stats, .suggestion-summary-stats) small { font: 520 12px/1.4 var(--fs-face); letter-spacing: -.01em; text-transform: none; }
+body.folio-settings-open :is(.memory-summary-loading, .suggestion-summary-loading, .memory-summary-error, .suggestion-summary-error) { font-size: 13px; }
+
+/* ── Dialogs: finder, confirmations, memory, suggestions, changelog ─── */
+body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog) {
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--fs-line);
+  border-radius: 16px;
+  background: var(--fs-raised);
+  color: var(--fs-ink);
+  box-shadow: 0 24px 60px rgba(20, 18, 12, .24);
+  overscroll-behavior: contain;
+}
+body.folio-settings-open :is(dialog.settings-finder, dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog)::backdrop {
+  background: var(--scrim);
+}
+body.folio-settings-open dialog.settings-finder {
+  width: min(560px, calc(100% - 32px));
+  --finder-top: min(8dvh, 64px);
+  max-height: min(640px, calc(100% - var(--app-frame-top, 0px) - var(--finder-top) - 32px));
+  /* Held from the top, so the search field stays put as results change. */
+  margin-top: var(--finder-top);
+  overflow: hidden;
+}
+body.folio-settings-open dialog.settings-finder[open] { display: flex; }
+body.folio-settings-open .settings-finder-panel { display: flex; min-width: 0; min-height: 0; flex: 1; flex-direction: column; }
+body.folio-settings-open .settings-finder-search {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 10px 10px 20px;
+  border-bottom: 1px solid var(--fs-line);
+}
+body.folio-settings-open .settings-finder-search svg { width: 18px; height: 18px; flex: none; }
+body.folio-settings-open .settings-finder-search input {
+  min-width: 0;
+  min-height: 40px;
+  flex: 1;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--fs-ink);
+  font: 510 16px/1.3 var(--fs-face);
+  letter-spacing: -.025em;
+}
+body.folio-settings-open .settings-finder .settings-finder-search input:focus-visible { outline: 0 !important; box-shadow: none !important; }
+body.folio-settings-open .settings-finder-search:focus-within { border-bottom-color: var(--fs-ink); }
+body.folio-settings-open .settings-finder-search input::placeholder { color: var(--fs-low); }
+body.folio-settings-open .settings-finder-search button {
+  display: grid;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--fs-low);
+  cursor: pointer;
+}
+body.folio-settings-open .settings-finder-search button:hover { background: var(--fs-line); color: var(--fs-ink); }
+body.folio-settings-open .settings-finder-results {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 8px;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable both-edges;
+  scrollbar-color: var(--fs-line-strong) transparent;
+}
+body.folio-settings-open .settings-finder-results h3 {
+  margin: 0;
+  padding: 14px 12px 6px;
+  color: var(--fs-low);
+  font: 675 11px/1.4 var(--fs-face);
+  letter-spacing: .085em;
+  text-transform: uppercase;
+}
+body.folio-settings-open .settings-result {
+  display: flex;
+  min-height: 60px;
+  gap: 13px;
+  padding: 10px 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--fs-ink);
+}
+body.folio-settings-open .settings-result:not([aria-current], .is-best):hover { background: var(--fs-line); }
+body.folio-settings-open .settings-result.is-best { background: var(--fs-inset); }
+body.folio-settings-open .settings-result[aria-current="page"],
+body.folio-settings-open .settings-result[aria-current="page"]:hover { background: var(--fs-lime); color: var(--fs-lime-ink); }
+body.folio-settings-open .settings-result:focus-visible { outline: 3px solid var(--fs-focus); outline-offset: -3px; }
+body.folio-settings-open .settings-result svg { width: 18px; height: 18px; flex: none; }
+body.folio-settings-open .settings-result-open { width: 15px; opacity: .6; }
+body.folio-settings-open .settings-result-copy { flex: 1; gap: 2px; }
+body.folio-settings-open .settings-result-copy strong { font: 640 14px/1.35 var(--fs-face); letter-spacing: -.025em; }
+body.folio-settings-open .settings-result-copy small { color: inherit; font: 480 12px/1.45 var(--fs-face); letter-spacing: -.01em; opacity: .82; }
+body.folio-settings-open .settings-result-group {
+  display: inline-flex;
+  min-height: 24px;
+  flex: none;
+  align-items: center;
+  padding: 0 9px;
+  border-radius: 20px;
+  background: var(--fs-lime);
+  color: var(--fs-lime-ink);
+  font: 600 11px/1 var(--fs-face);
+  letter-spacing: 0;
+  text-transform: none;
+}
+body.folio-settings-open .settings-result-group[data-scope="workspace"] { background: var(--fs-peach); }
+body.folio-settings-open .settings-result[aria-current] .settings-result-group { box-shadow: inset 0 0 0 1px rgba(23, 25, 18, .4); }
+body.folio-settings-open .settings-result kbd { flex: none; color: inherit; font: 550 11px/1 var(--fs-face); opacity: .8; }
+body.folio-settings-open .settings-finder-empty { display: grid; justify-items: start; gap: 6px; padding: 22px 16px 20px; overflow-wrap: anywhere; }
+body.folio-settings-open .settings-finder-empty strong { font: 670 17px/1.3 var(--fs-face); letter-spacing: -.035em; }
+body.folio-settings-open .settings-finder-empty p { margin: 0 0 10px; color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); }
+
+body.folio-settings-open :is(dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog) { width: min(480px, calc(100% - 32px)); max-height: calc(100% - var(--app-frame-top, 0px) - 32px); overflow: auto; }
+body.folio-settings-open :is(.settings-confirm-panel, .profile-leave-panel, .admin-confirm-dialog-body) { display: grid; gap: 12px; padding: 26px; }
+body.folio-settings-open :is(.settings-confirm-panel h2, .profile-leave-panel h2, .admin-confirm-dialog-body h1) {
+  margin: 0;
+  font: 690 24px/1.12 var(--fs-face);
+  letter-spacing: -.05em;
+}
+body.folio-settings-open :is(.settings-confirm-panel p, .profile-leave-panel p, .admin-confirm-dialog-copy) { margin: 0; color: var(--fs-low); font: 480 14px/1.55 var(--fs-face); }
+body.folio-settings-open .profile-leave-panel .profile-leave-error { color: var(--fs-danger); font-weight: 600; }
+body.folio-settings-open .profile-leave-eyebrow { color: var(--fs-low); font: 675 11px/1.3 var(--fs-face); letter-spacing: .085em; }
+body.folio-settings-open :is(.settings-confirm-actions, .profile-leave-actions, .admin-confirm-dialog-actions) { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin: 8px 0 0; padding: 0; border: 0; }
+body.folio-settings-open .admin-confirm-dialog-meta { border: 0; border-radius: 14px; background: var(--fs-inset); font-size: 13px; }
+body.folio-settings-open .admin-confirm-dialog-meta :is(dt) { color: var(--fs-low); }
+body.folio-settings-open .admin-confirm-dialog-meta :is(dd) { color: var(--fs-ink); }
+
+/* Memory and Suggestion review take their colours from the shared paper sheet
+   (paper-tasks.css and paper-sheets.css); only size and layout are set here. */
+:is(.memory-modal-panel, .suggestion-modal-panel) { border-radius: 16px; letter-spacing: -.018em; }
+:is(.memory-modal-head, .suggestion-modal-head) { padding: 22px 16px 18px 24px; }
+:is(.memory-modal-head, .suggestion-modal-head) h2 { font: 700 24px/1.12 var(--pt-face); letter-spacing: -.052em; }
+:is(.memory-modal-head, .suggestion-modal-head) p { margin-top: 8px; font: 480 13px/1.5 var(--pt-face); }
+:is(.memory-modal-close, .suggestion-modal-close) { width: 40px; height: 40px; }
+:is(.memory-modal-body, .suggestion-modal-body) { padding: 18px 24px 24px; scrollbar-width: thin; scrollbar-color: var(--pt-rule-strong) transparent; }
+.memory-modal .memory-section-head h4,
+.suggestion-modal .suggestion-group-head h3 { font: 675 11px/1.4 var(--pt-face); letter-spacing: .085em; }
+.memory-modal .memory-count,
+.suggestion-modal .suggestion-group-head span { font: 650 11px/1.5 var(--pt-face); }
+.memory-modal .memory-card,
+.suggestion-modal .suggestion-card { align-items: center; flex-wrap: wrap; border-radius: 14px; box-shadow: none; }
+.memory-modal .memory-tabs { padding: 10px 20px; }
+.memory-modal .memory-tab { min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; font: 600 13px/1.2 var(--pt-face); }
+.memory-modal .memory-tab:not(.active):hover { background: var(--line); }
+.memory-modal .memory-tab-count { font: 650 11px/1.5 var(--pt-face); }
+.memory-modal .memory-tab.active .memory-tab-count:not(.attention) { background: var(--white); }
+.memory-modal .memory-cards { grid-template-columns: minmax(0, 1fr); }
+.memory-modal .memory-card { padding: 16px; }
+.memory-modal .memory-copy { flex: 1 1 220px; overflow-wrap: anywhere; }
+.memory-modal .memory-copy strong { font: 620 14px/1.45 var(--pt-face); letter-spacing: -.02em; }
+.memory-modal .memory-copy p { font: 510 14px/1.45 var(--pt-face); }
+.memory-modal .memory-copy small,
+.memory-modal .memory-provenance { font: 480 12px/1.5 var(--pt-face); }
+.memory-modal .memory-row { align-items: center; padding: 12px 0; }
+.memory-modal .memory-check { margin: 0; color: var(--tool-success); }
+.memory-modal .memory-kind { align-self: center; margin: 0; font: 600 12px/1.4 var(--pt-face); letter-spacing: 0; text-transform: none; }
+.memory-modal :is(.memory-empty, .memory-error) { font: 480 14px/1.5 var(--pt-face); }
+.memory-modal :is(.memory-actions button, .memory-forget, .memory-show-all),
+.suggestion-modal .suggestion-card-actions button {
+  min-height: 40px;
+  gap: 7px;
+  padding: 0 15px;
+  border: 1px solid var(--line-strong);
+  border-radius: 40px;
+  font: 600 13px/1.1 var(--pt-face);
+  letter-spacing: -.02em;
+}
+.memory-modal :is(.memory-reject, .memory-show-all) { background: transparent; color: var(--ink); }
+.memory-modal .memory-forget { border-color: transparent; }
+.memory-modal :is(.memory-reject, .memory-forget, .memory-show-all):hover:not(:disabled) { border-color: var(--line-strong); background: var(--line); color: var(--ink); }
+.memory-modal .memory-actions .memory-keep { border-color: var(--ink); background: var(--ink); color: var(--white); }
+.memory-modal .memory-actions .memory-keep:hover:not(:disabled) { border-color: var(--ink-soft); background: var(--ink-soft); }
+.suggestion-modal .suggestion-card-actions button.primary { border-color: var(--ink); }
+.suggestion-modal .suggestion-card h4 { font: 640 14px/1.4 var(--pt-face); letter-spacing: -.025em; }
+.suggestion-modal .suggestion-card-kind { font: 600 12px/1.4 var(--pt-face); letter-spacing: 0; text-transform: none; }
+.suggestion-modal .suggestion-status { font: 620 12px/1.3 var(--pt-face); letter-spacing: 0; text-transform: none; }
+.suggestion-modal .suggestion-quote { border: 0; border-radius: 10px; font-size: 13px; }
+.suggestion-modal :is(.suggestion-fields div, .suggestion-reason, .suggestion-modal-error, .suggestion-modal-empty span) { font-size: 13px; }
+.suggestion-modal .suggestion-card-foot { flex-wrap: wrap; }
+.suggestion-modal .suggestion-card-foot small { font-size: 12px; }
+.suggestion-modal .suggestion-modal-empty strong { font-size: 16px; }
+
+/* ── Agent access ───────────────────────────────────────────────────── */
+body.folio-settings-open .agent-access-view { max-width: none; gap: 0; }
+body.folio-settings-open .agent-access-view > * { margin: 0; padding: 24px clamp(20px, 2.5vw, 34px); border: 0; border-radius: 0; }
+body.folio-settings-open .agent-access-view > * + * { border-top: 1px dashed var(--fs-line-strong); }
+body.folio-settings-open .agent-access-view > :is(.agent-access-disabled, .agent-access-error, .agent-access-secret, .agent-access-inline-error) { font: 480 14px/1.55 var(--fs-face); }
+body.folio-settings-open .agent-access-view > .agent-access-disabled { background: transparent; }
+body.folio-settings-open .agent-access-view > .agent-access-waiting { margin: 0; padding: 16px clamp(20px, 2.5vw, 34px); border-radius: 19px 19px 0 0; background: var(--fs-warning-soft); color: var(--fs-warning); font: 480 14px/1.55 var(--fs-face); }
+body.folio-settings-open .agent-access-view > .agent-access-error { border-radius: 19px 19px 0 0; background: var(--fs-danger-soft); color: var(--fs-danger); }
+body.folio-settings-open .agent-access-view > .agent-access-secret { background: var(--fs-ok-soft); }
+body.folio-settings-open .agent-access-view > .agent-access-secret:first-child { border-radius: 19px 19px 0 0; }
+body.folio-settings-open .agent-access-secret > strong { font: 660 15px/1.4 var(--fs-face); }
+body.folio-settings-open .agent-access-secret > p { font-size: 13px; }
+body.folio-settings-open .agent-access-secret-row code { min-height: 40px; padding: 11px 13px; border-color: var(--fs-line-strong); border-radius: 10px; font-size: 13px; }
+body.folio-settings-open :is(.agent-access-create-block > h3, .agent-access-list-head h3) { font: 685 16px/1.3 var(--fs-face); letter-spacing: -.035em; }
+body.folio-settings-open .agent-access-create { grid-template-columns: minmax(170px, 1fr) 130px auto; }
+body.folio-settings-open .agent-access-scopes legend { display: flex; gap: 7px; }
+body.folio-settings-open .agent-access-scope-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 2px 20px; }
+body.folio-settings-open .agent-access-scope { min-height: 40px; align-items: center; gap: 11px; color: var(--fs-ink); font: 520 13px/1.4 var(--fs-face); cursor: pointer; }
+body.folio-settings-open .agent-access-scope code { color: var(--fs-low); font-size: 12px; }
+body.folio-settings-open :is(.agent-access-scopes > p, .agent-access-list-head small, .agent-access-view-foot small, .agent-access-confirm, .agent-access-count, .agent-access-empty p, .agent-access-inactive li, .agent-access-token-copy small, .agent-access-inline-error) { font: 480 13px/1.5 var(--fs-face); }
+body.folio-settings-open .agent-access-token { gap: 12px 18px; padding: 16px 0; border-color: var(--fs-line); overflow-wrap: anywhere; }
+body.folio-settings-open .agent-access-token-copy strong { font: 670 15px/1.4 var(--fs-face); }
+body.folio-settings-open .agent-access-token-copy small code { font-size: 12px; }
+body.folio-settings-open .agent-access-chips code { min-height: 24px; border: 0; border-radius: 12px; color: var(--fs-soft); font-size: 11px; }
+body.folio-settings-open .agent-access-empty { margin-top: 14px; padding: 20px; border-color: var(--fs-line-strong); border-radius: 14px; background: transparent; }
+body.folio-settings-open .agent-access-empty strong { font: 660 15px/1.4 var(--fs-face); }
+body.folio-settings-open .agent-access-inactive summary { min-height: 40px; color: var(--fs-ink); font: 600 13px/1.3 var(--fs-face); }
+body.folio-settings-open .agent-access-inactive li { border-color: var(--fs-line); }
+body.folio-settings-open .agent-access-inactive li code { font-size: 12px; }
+body.folio-settings-open .agent-access-pill { min-height: 25px; padding: 0 10px; font: 600 12px/1 var(--fs-face); }
+
+/* ── Recap follows ──────────────────────────────────────────────────── */
+body.folio-settings-open .settings-follow { gap: 14px; padding: 4px 0 18px; }
+body.folio-settings-open .settings-follow .setting { padding-bottom: 4px; }
+body.folio-settings-open .settings-follow > .settings-group-note { padding-top: 18px; }
+body.folio-settings-open :is(.settings-group-note, .settings-follow-status, .settings-follow-quiet, .settings-follow-note, .settings-follow-empty) { color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); }
+body.folio-settings-open .settings-follow-state { padding: 12px 14px; border: 0; border-radius: 12px; background: var(--fs-inset); font: 480 13px/1.5 var(--fs-face); }
+body.folio-settings-open .settings-follow-search { min-height: 42px; gap: 10px; padding: 0 13px; border-color: var(--fs-line-strong); border-radius: 12px; background: transparent; }
+body.folio-settings-open .settings-follow-search:focus-within { border-color: transparent; outline: 3px solid var(--fs-focus); box-shadow: none; }
+body.folio-settings-open .settings-content-page .settings-follow-search input,
+body.folio-settings-open .settings-content-page .settings-follow-search input:focus-visible { min-height: 40px; outline: 0; font: 510 14px/1.3 var(--fs-face); }
+body.folio-settings-open .settings-follow-list { max-height: 336px; margin: 0 -8px; padding: 0 8px; border-color: var(--fs-line); scrollbar-width: thin; scrollbar-color: var(--fs-line-strong) transparent; }
+body.folio-settings-open .settings-follow-list li + li { border-color: var(--fs-line); }
+body.folio-settings-open .settings-follow-person { display: flex; min-height: 56px; gap: 12px; padding: 8px 4px; }
+body.folio-settings-open .settings-follow-person > span:not(.person-ink) { flex: 1; overflow-wrap: anywhere; }
+body.folio-settings-open .settings-follow-person b { font: 640 14px/1.35 var(--fs-face); letter-spacing: -.025em; }
+body.folio-settings-open .settings-follow-person small { font: 480 12px/1.4 var(--fs-face); }
+body.folio-settings-open .settings-content-body .settings-follow-person input { order: 1; width: 22px; height: 22px; }
+body.folio-settings-open .settings-follow-actions { padding-top: 16px; border-color: var(--fs-line); }
+body.folio-settings-open .settings-follow-error { padding: 14px 16px; border: 0; border-radius: 12px; background: var(--fs-danger-soft); color: var(--fs-danger); font: 520 13px/1.5 var(--fs-face); }
+body.folio-settings-open .settings-follow-error .settings-follow-quiet { color: inherit; }
+body.folio-settings-open .settings-follow-success { color: var(--fs-ok); font: 600 13px/1.5 var(--fs-face); }
+
+/* People keep one printed ink each across follows, exclusions and members. */
+.person-ink {
+  display: grid !important;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  place-items: center;
+  border-radius: 50%;
+  background: #d5fc69;
+  color: #1a1c17;
+  font: 640 12px/1 var(--fs-face, inherit);
+  letter-spacing: -.01em;
+}
+.person-ink[data-ink="1"] { background: #c6c6ff; }
+.person-ink[data-ink="2"] { background: #ffc298; }
+.person-ink[data-ink="3"] { background: #afe5ef; }
+body:not(.folio-settings-open) .person-ink { display: none !important; }
+
+/* ── Workspace cards ────────────────────────────────────────────────── */
+body.folio-settings-open .admin-settings-body .admin-settings-page { display: block; }
+body.folio-settings-open .admin-settings-body .admin-card { overflow: visible; }
+body.folio-settings-open .admin-grid[data-active-card="status"] .admin-card:not(.admin-card-status),
+body.folio-settings-open .admin-grid[data-active-card="features"] .admin-card:not(.admin-card-features),
+body.folio-settings-open .admin-grid[data-active-card="insights"] .admin-card:not(.admin-card-insights),
+body.folio-settings-open .admin-grid[data-active-card="members"] .admin-card:not(.admin-card-members),
+body.folio-settings-open .admin-grid[data-active-card="teams"] .admin-card:not(.admin-card-teams),
+body.folio-settings-open .admin-grid[data-active-card="connections"] .admin-card:not(.admin-card-connections),
+body.folio-settings-open .admin-grid[data-active-card="blueprints"] .admin-card:not(.admin-card-blueprints) { display: none; }
+body.folio-settings-open .admin-settings-body .admin-card-title > span { display: block; color: var(--fs-ink); font: 685 15px/1.35 var(--fs-face); letter-spacing: -.038em; white-space: normal; }
+body.folio-settings-open .admin-settings-body .admin-card-title > span > svg { display: none; }
+body.folio-settings-open .admin-settings-body .admin-card-meta { display: block; margin: 6px 0 0; text-align: left; }
+body.folio-settings-open .admin-settings-body .admin-card-meta small { display: block; color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); text-align: left; white-space: normal; }
+body.folio-settings-open .admin-settings-body .admin-card-meta .admin-card-help { margin-top: 14px; }
+body.folio-settings-open .admin-settings-body .admin-card-body,
+body.folio-settings-open .admin-settings-body .admin-card-body.is-padded { display: grid; min-width: 0; gap: 14px; padding: 10px 0 14px; }
+body.folio-settings-open .admin-settings-body .admin-card-body > .admin-card-body { padding: 0; }
+body.folio-settings-open .admin-settings-body :is(.admin-quiet, .admin-empty-note) { margin: 0; color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .admin-card-body > :is(.admin-quiet, .admin-empty-note) { padding-top: 12px; }
+body.folio-settings-open .admin-settings-body .admin-disclaimer {
+  margin: 0;
+  padding: 16px clamp(20px, 2.5vw, 34px) 18px;
+  border-top: 1px dashed var(--fs-line-strong);
+  color: var(--fs-low);
+  font: 480 13px/1.5 var(--fs-face);
+  text-align: left;
+}
+body.folio-settings-open .admin-settings-body .admin-chips { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 0; }
+body.folio-settings-open .admin-settings-body .admin-pill { min-height: 30px; padding: 0 12px; background: var(--fs-inset); color: var(--fs-soft); font: 600 13px/1.1 var(--fs-face); white-space: normal; }
+body.folio-settings-open .admin-settings-body .admin-pill.ok { background: var(--fs-ok-soft); color: var(--fs-ok); }
+body.folio-settings-open .admin-settings-body .admin-pill.warn { background: var(--fs-warning-soft); color: var(--fs-warning); }
+body.folio-settings-open .admin-settings-body .admin-pill.err { background: var(--fs-danger-soft); color: var(--fs-danger); }
+body.folio-settings-open .admin-settings-body .admin-notice { margin: 0; padding: 14px 16px; border: 0; border-radius: 12px; background: var(--fs-inset); color: var(--fs-ink); font: 520 13px/1.5 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .admin-settings-page > .admin-notice { margin: 16px clamp(20px, 2.5vw, 34px) 0; }
+body.folio-settings-open .admin-settings-body .admin-notice.err { background: var(--fs-danger-soft); color: var(--fs-danger); }
+body.folio-settings-open .admin-settings-body .admin-notice.warn { background: var(--fs-warning-soft); color: var(--fs-warning); }
+body.folio-settings-open .admin-settings-body :is(.admin-feature-list, .admin-rows) { gap: 0; }
+body.folio-settings-open .admin-settings-body :is(.admin-feature-list, .admin-rows.spaced) > li {
+  display: flex;
+  min-height: 72px;
+  gap: 14px;
+  padding: 15px 0;
+  border: 0;
+}
+body.folio-settings-open .admin-settings-body :is(.admin-feature-list, .admin-rows.spaced) > li + li { border-top: 1px solid var(--fs-line); }
+body.folio-settings-open .admin-settings-body :is(.admin-feature-list, .admin-rows.spaced) > li > span:not(.person-ink, .admin-pill) { min-width: 0; flex: 1; overflow: visible; overflow-wrap: anywhere; }
+body.folio-settings-open .admin-settings-body :is(.admin-feature-list b, .admin-rows > li > span:not(.person-ink, .admin-pill)) { color: var(--fs-ink); font: 670 15px/1.4 var(--fs-face); letter-spacing: -.031em; }
+body.folio-settings-open .admin-settings-body :is(.admin-feature-list small, .admin-rows > li small) { max-width: 54ch; margin-top: 3px; color: var(--fs-low); font: 480 13px/1.5 var(--fs-face); letter-spacing: -.012em; }
+body.folio-settings-open .admin-settings-body .admin-rows > li > small { margin: 0; }
+body.folio-settings-open .admin-settings-body .admin-inline-fields { align-items: flex-end; gap: 12px; padding: 12px 0; }
+body.folio-settings-open .admin-settings-body .admin-inline-fields .admin-field { min-width: 0; flex: 1 1 170px; gap: 7px; }
+body.folio-settings-open .admin-settings-body .admin-inline-fields .admin-button { min-height: 42px; }
+body.folio-settings-open .admin-settings-body .admin-card-teams .admin-inline-fields:not(:first-child) { padding-top: 20px; border-top: 1px dashed var(--fs-line-strong); }
+body.folio-settings-open .admin-settings-body .admin-check { min-height: 42px; gap: 10px; color: var(--fs-ink); font: 550 13px/1.3 var(--fs-face); cursor: pointer; }
+body.folio-settings-open .admin-settings-body .admin-table-wrap { min-width: 0; overflow: visible; border-radius: 0; }
+body.folio-settings-open .admin-settings-body .admin-table { min-width: 0; table-layout: auto; font: 510 14px/1.4 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .admin-table thead th { padding: 10px 12px 10px 0; border-bottom: 1px solid var(--fs-line); background: transparent; color: var(--fs-low); font: 600 12px/1.3 var(--fs-face); letter-spacing: -.01em; text-transform: none; }
+body.folio-settings-open .admin-settings-body .admin-table tbody td { padding: 13px 12px 13px 0; border-color: var(--fs-line); color: var(--fs-ink); }
+body.folio-settings-open .admin-settings-body .admin-table tr :is(th, td):last-child { padding-right: 0; }
+body.folio-settings-open .admin-settings-body .admin-member-identity { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; }
+body.folio-settings-open .admin-settings-body .admin-member-identity .person-ink { grid-row: 1 / 3; align-self: center; }
+body.folio-settings-open .admin-settings-body .admin-member-identity :is(b, small) { overflow: visible; overflow-wrap: anywhere; white-space: normal; }
+body.folio-settings-open .admin-settings-body .admin-member-identity b { font: 660 14px/1.35 var(--fs-face); letter-spacing: -.025em; }
+body.folio-settings-open .admin-settings-body .admin-member-identity small { color: var(--fs-low); font: 480 12px/1.4 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .admin-member-reset-receipt { color: var(--fs-ok); font: 600 13px/1.3 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .admin-member-reset-resend { min-height: 40px; color: var(--fs-ink); font: 600 13px/1.2 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .admin-blueprint-help { grid-column: 1 / -1; gap: 18px; padding: 20px 0 10px; border-top: 1px dashed var(--fs-line-strong); }
+body.folio-settings-open .admin-settings-body .admin-blueprint-help h3 { color: var(--fs-ink); font: 670 15px/1.4 var(--fs-face); letter-spacing: -.031em; text-transform: none; }
+body.folio-settings-open .admin-settings-body .admin-blueprint-help p { color: var(--fs-low); font: 480 13px/1.55 var(--fs-face); }
+body.folio-settings-open :is(.settings-content-body, .memory-modal) .skeleton { background-color: var(--fs-inset); }
+
+/* The members ledger reads as one row per person whenever the sheet is
+   narrower than its five columns. */
+@container folio (max-width: 899px) {
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table,
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody { display: block; padding: 0; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(130px, 1fr) auto auto;
+    align-items: end;
+    gap: 12px 18px;
+    padding: 18px 0;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody tr + tr { border-top: 1px solid var(--fs-line); }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td { display: block; width: auto; min-width: 0; padding: 0; border: 0; text-align: left; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td::before { display: none; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:first-child { grid-column: 1 / 3; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:nth-child(2) { align-self: center; text-align: right; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:nth-child(3) .admin-field { max-width: 230px; }
+}
+
+/* ── Sheet width classes ────────────────────────────────────────────── */
+@container folio (max-width: 859px) {
+  body.folio-settings-open :is(.settings-content-body .settings-group, .profile-editor-page .profile-editor-section, .admin-settings-body .admin-card:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 22px 12px; }
+  body.folio-settings-open :is(.settings-group-head, .profile-editor-section > header, .admin-settings-body .admin-card-title) { padding: 20px 0 2px; }
+  body.folio-settings-open :is(.settings-group-head h3, .profile-editor-section > header h3, .admin-settings-body .admin-card-title > span) { color: var(--fs-low); font-size: 13px; }
+  body.folio-settings-open .setting { padding: 15px 0; }
+  body.folio-settings-open .profile-section-content { padding-top: 14px; }
+  body.folio-settings-open .admin-settings-body .admin-card-body,
+  body.folio-settings-open .admin-settings-body .admin-card-body.is-padded { padding-top: 0; }
+  body.folio-settings-open .settings-follow > .settings-group-note { padding-top: 6px; }
+  body.folio-settings-open :is(.settings-voice, .settings-choice.is-cards) { margin: 0; padding: 12px 0; }
+  body.folio-settings-open .settings-content-body :is(.memory-summary, .suggestion-summary), body.folio-settings-open .agent-access-view > * { padding-inline: 22px; }
+  body.folio-settings-open .admin-settings-body .admin-disclaimer { padding-inline: 22px; }
+  body.folio-settings-open .admin-settings-body .admin-card-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+  body.folio-settings-open .admin-settings-body .admin-card-meta .admin-card-help { margin: 0; }
+}
+@container folio (max-width: 700px) {
+  body.folio-settings-open .voice-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  body.folio-settings-open .agent-access-create { grid-template-columns: minmax(0, 1fr) 130px; }
+  body.folio-settings-open .agent-access-create .primary { grid-column: 1 / -1; }
+}
+@container folio (max-width: 520px) {
+  body.folio-settings-open .settings-content-head { gap: 8px; padding: 0 0 20px; }
+  body.folio-settings-open .settings-content-head h2 { font-size: calc(35px * var(--text-scale, 1)); }
+  body.folio-settings-open .settings-content-head .settings-content-description { font-size: 14px; }
+  body.folio-settings-open .settings-rosette { width: 84px; align-self: flex-start; }
+  body.folio-settings-open :is(.settings-content-body .settings-group, .profile-editor-page .profile-editor-section, .admin-settings-body .admin-card:not([hidden])) { padding-inline: 18px; }
+  body.folio-settings-open .settings-content-body :is(.memory-summary, .suggestion-summary), body.folio-settings-open .agent-access-view > * { padding-inline: 18px; }
+  body.folio-settings-open .setting-icon:has(> svg) { display: none; }
+  body.folio-settings-open :is(.setting, .settings-follow .setting) { flex-direction: row; }
+  body.folio-settings-open .setting-copy { flex-basis: 170px; }
+  body.folio-settings-open .setting-action { width: auto; justify-content: flex-start; }
+  /* A wider control wraps under its label and starts where the label does. */
+  body.folio-settings-open .setting-action:has(.settings-choice, .setting-controls, .agent-access-counts) { margin-left: 0; }
+  body.folio-settings-open :is(.memory-summary-identity, .suggestion-summary-identity) { flex: none; }
+  body.folio-settings-open .admin-settings-body .admin-card-blueprints .admin-table :is(tbody, tr) { padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  body.folio-settings-open .settings-choice.is-cards { gap: 6px; }
+  body.folio-settings-open .settings-choice.is-cards button { padding: 5px; }
+  body.folio-settings-open .settings-choice-name { gap: 4px; padding: 9px 3px 4px; font-size: 13px; }
+  body.folio-settings-open .settings-choice-name svg:first-child { display: none; }
+  body.folio-settings-open .theme-preview { padding: 5px; }
+  body.folio-settings-open .voice-picker { gap: 8px; }
+  body.folio-settings-open .profile-tabs { padding-inline: 10px; gap: 2px; }
+  body.folio-settings-open .profile-tabs button { padding: 0 10px; }
+  body.folio-settings-open .agent-access-token { grid-template-columns: minmax(0, 1fr); }
+  body.folio-settings-open .agent-access-token-action { justify-content: flex-start; }
+  body.folio-settings-open :is(.memory-summary-side, .suggestion-summary-side) { width: 100%; justify-content: space-between; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:first-child { grid-column: 1 / -1; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:nth-child(2) { display: none; }
+  body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:last-child { grid-column: 1 / -1; }
+}
+
+/* ── Narrow windows: the index becomes a bar over the page ──────────── */
+@media (max-width: 900px) {
+  body.folio-settings-open .workspace:has(> .settings-sidebar) { display: block; }
+  body.folio-settings-open .settings-sidebar {
+    position: sticky;
+    top: 0;
+    width: auto;
+    height: auto;
+    min-height: 0;
+    padding: 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--fs-line);
+  }
+  body.folio-settings-open :is(.settings-sidebar-nav, .settings-sidebar > .settings-profile-row, .settings-brand, .settings-find kbd) { display: none; }
+  body.folio-settings-open .settings-sidebar-head {
+    flex-flow: row wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 8px clamp(14px, 3vw, 28px);
+  }
+  body.folio-settings-open .settings-find { width: auto; min-width: 0; min-height: 40px; flex: 1 1 140px; }
+  body.folio-settings-open .settings-scope { width: auto; flex: 1 1 180px; margin: 0; }
+  body.folio-settings-open .settings-section-picker { display: block; flex: 1 1 130px; }
+  body.folio-settings-open .workspace:has(> .settings-sidebar) > .stage { padding: 12px clamp(18px, 4.3vw, 39px) 56px; }
+}
+@media (min-width: 901px) {
+  /* The index already shows who is signed in. */
+  body.folio-settings-open .stage > .masthead .mast-actions > .avatar { display: none; }
+}
+@media (max-width: 560px) {
+  body.folio-settings-open .stage > .masthead { margin-bottom: 14px; }
+  body.folio-settings-open :is(.settings-confirm-panel, .profile-leave-panel, .admin-confirm-dialog-body) { padding: 22px 18px 18px; }
+  body.folio-settings-open :is(.settings-confirm-actions, .profile-leave-actions, .admin-confirm-dialog-actions) { flex-direction: column-reverse; align-items: stretch; }
+  :is(.memory-modal-head, .suggestion-modal-head) { padding: 18px 10px 14px 18px; }
+  .memory-modal .memory-tabs { padding-inline: 12px; }
+  :is(.memory-modal-body, .suggestion-modal-body) { padding-inline: 18px; }
+  body.folio-settings-open .settings-result kbd { display: none; }
+}
+/* A short window gives the index's height to its pages. */
+@media (min-width: 901px) and (max-height: 640px) {
+  body.folio-settings-open .settings-sidebar-head { padding-top: 8px; }
+  body.folio-settings-open .settings-brand { padding: 2px 8px 10px; }
+  body.folio-settings-open .settings-profile-row { padding-block: 9px; }
+}
+
+/* ── Motion: dialogs only; pages and rows change at once ────────────── */
+@media (prefers-reduced-motion: no-preference) and (pointer: fine) {
+  body.folio-settings-open :is(dialog.settings-confirm, dialog.profile-leave-dialog, dialog.admin-confirm-dialog)[open] { animation: folio-dialog 180ms cubic-bezier(.2, .8, .2, 1); }
+}
+@keyframes folio-dialog { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) {
+  body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .settings-finder, .settings-confirm) *,
+  body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .settings-finder, .settings-confirm) *::before,
+  body.folio-settings-open :is(.settings-sidebar, .settings-content-page, .settings-finder, .settings-confirm) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

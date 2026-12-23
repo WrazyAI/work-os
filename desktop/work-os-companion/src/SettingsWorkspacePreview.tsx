@@ -25,10 +25,8 @@ export default function SettingsWorkspacePreview() {
   return <div className="workspace preview-workspace">
     <SettingsSidebar
       active={nav.active}
-      visiblePages={nav.visiblePages}
-      query={nav.query}
-      onQuery={nav.setQuery}
-      onSelect={nav.selectPage}
+      pages={nav.pages}
+      onSelect={(page) => nav.selectPage(page)}
       onBack={() => { window.location.href = "/?offline&guides=seen"; }}
       hasPersonalRecord
       displayName={profileData.profile.displayName}
@@ -48,10 +46,7 @@ export default function SettingsWorkspacePreview() {
       <main className="page settings-page settings-workspace-page">
         <SettingsContent
           active={nav.active}
-          visiblePages={nav.visiblePages}
-          query={nav.query}
-          onSelect={nav.selectPage}
-          onQuery={nav.setQuery}
+          pages={nav.pages}
           hasPersonalRecord
           adminOttoSettings={undefined}
           profileSettings={<ProfileSettings data={profileData} mode="page" busy={false} onSave={async () => undefined} onNotify={() => undefined} />}

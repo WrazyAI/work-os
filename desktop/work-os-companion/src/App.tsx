@@ -134,7 +134,7 @@ import { buildOttoViewState, OTTO_RECORD_NAV_EVENT, OTTO_VIEW_REQUEST_EVENT, OTT
 import { createWorkspaceOwner, effectiveWorkspaceMode, type WorkspaceOwner } from "./adminOtto/workspaceOwner";
 import { createViewWorkFence } from "./adminOtto/viewWorkFence";
 import type { AdminOttoEntryRecovery } from "./adminOtto/chatEntry";
-import { ADMIN_SHELL_SESSION, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, isAdminShellBoot, type AdminShellNotificationState, type AdminShellOttoState, type AdminShellOverlay, type AdminShellSettingsState } from "./adminShell";
+import { ADMIN_SHELL_SESSION, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, adminShellUnmappedFor, isAdminShellBoot, type AdminShellNotificationState, type AdminShellOttoState, type AdminShellOverlay, type AdminShellSettingsState } from "./adminShell";
 import type { PlanAnnotation, PlanDraftEdit } from "./planningAnnotations";
 import { overlayScrollLockActive } from "./modalScrollLock";
 import { ActiveWorkdayDashboard, OffShiftDashboard } from "./DashboardSurface";
@@ -240,6 +240,7 @@ const ADMIN_SHELL_SETTINGS: AdminShellSettingsState | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsStateFor(window.location.search, import.meta.env.DEV)
   : null;
 const UPDATE_FIXTURE = typeof window === "undefined" ? null : updateFixtureFor(window.location.search, import.meta.env.DEV);
+const ADMIN_SHELL_UNMAPPED = ADMIN_SHELL_BOOT && adminShellUnmappedFor(window.location.search, import.meta.env.DEV);
 const ADMIN_SHELL_SETTINGS_ACCOUNT: string | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsAccountFor(window.location.search, import.meta.env.DEV)
   : null;
@@ -663,7 +664,8 @@ export default function App() {
   /* The onboarding record and the session that gates the shell are read early:
    * which workspace branch is on screen decides which overlays mount, and that
    * decision feeds the App-level scroll lock below (design §9). */
-  const visibleOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const scenarioOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : scenarioOnboarding;
   const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
@@ -694,10 +696,7 @@ export default function App() {
     pending?.run();
   }, [profileLeaveRequest]);
   const selectSettingsPage = (page: Parameters<typeof settingsNav.selectPage>[0]) => {
-    if (page === settingsNav.active) {
-      settingsNav.setQuery("");
-      return;
-    }
+    if (page === settingsNav.active) return;
     requestProfileLeave(() => settingsNav.selectPage(page));
   };
   const visibleSession = debugScenario.enabled
@@ -865,7 +864,7 @@ export default function App() {
     dayFailed: !!dayLoadFailed,
     adminOtto: workSessionQuery.data?.role === "admin" && !syncBypass && !ADMIN_SHELL_BOOT
       ? { ...(adminContextState ?? { status: "loading" as const, personId: null }), active: adminOttoBootstrap.adminShell }
-      : undefined,
+      : ADMIN_SHELL_UNMAPPED ? { status: "ready", personId: null, active: true } : undefined,
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const adminWorkspaceReady = useAdminWorkspaceReady(landing === "admin");
@@ -4024,6 +4023,11 @@ export default function App() {
 
   async function logout() {
     if (!window.confirm("Sign out of Work OS? You will need to sign in again to file updates and reach your workspace.")) return;
+    await signOut();
+  }
+
+  /** The Settings row asks with its own dialog; every other entry uses logout(). */
+  async function signOut() {
     setBusy(true); setError("");
     try {
       if (session && !debugRef.current.enabled) await apiRequest("/api/work-os/desktop/session", { method: "DELETE" });
@@ -4039,8 +4043,8 @@ export default function App() {
     }
   }
 
+  /** Settings confirms before calling this; it clears personal setup answers only. */
   async function resetOnboarding() {
-    if (!window.confirm("Restart onboarding? Your personal setup answers will be cleared. Your role, team, manager, official schedule, and consent history will remain intact.")) return;
     if (debugRef.current.enabled) {
       setScenario({ ...debugRef.current, onboardingState: "missing", invalidateOnboardingData: true });
       setView("day");
@@ -6044,7 +6048,7 @@ export default function App() {
       sessionApiBase: visibleSession?.apiBase ?? "",
       agentAccessSurface: surface,
       adminAgentApiEnabled: workSessionQuery.data?.featureFlags?.admin_agent_api === true,
-      onSignOut: () => void logout(),
+      onSignOut: () => void signOut(),
       memory: {
         facts: memoryQuery.data?.facts ?? [],
         factTotals: memoryQuery.data?.factTotals,
@@ -6378,9 +6382,7 @@ export default function App() {
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
-      visiblePages={settingsNav.visiblePages}
-      query={settingsNav.query}
-      onQuery={settingsNav.setQuery}
+      pages={settingsNav.pages}
       onSelect={selectSettingsPage}
       onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}
       hasPersonalRecord={!!visibleOnboarding}
@@ -6705,10 +6707,7 @@ export default function App() {
           <SettingsContent
             {...settingsPropsFor("employee")}
             active={settingsNav.active}
-            visiblePages={settingsNav.visiblePages}
-            query={settingsNav.query}
-            onSelect={selectSettingsPage}
-            onQuery={settingsNav.setQuery}
+            pages={settingsNav.pages}
           />
         </main>
       )}
