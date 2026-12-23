@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import {
-  normalizePersonPhotos, normalizePortraitDirectory, normalizePortraitRecord, portraitSubjectKey, samePortrait, withSavedPortrait,
+  normalizePersonPhotos, normalizePortraitDirectory, normalizePortraitRecord, portraitSubjectKey, samePortrait, withOwnPicture, withSavedPortrait,
   type PersonPhotos, type PictureChoice, type PortraitConfig, type PortraitDirectory, type PortraitRecord, type PortraitSaveRequest,
   type PortraitSaveResponse, type PortraitSubject,
 } from "@wrazy/work-os-shared/portrait";
@@ -21,7 +21,7 @@ const PORTRAIT_STALE_MS = 5 * 60_000;
 
 export type PortraitTransport = {
   load: (scope: PortraitScope) => Promise<unknown>;
-  /** Small copies of the photos people picked over their portraits. */
+  /** Small copies of the photos people show. */
   photos: (scope: PortraitScope) => Promise<unknown>;
   save: (scope: PortraitScope, request: PortraitSaveRequest) => Promise<PortraitSaveResponse>;
 };
@@ -37,10 +37,17 @@ export const apiPortraitTransport: PortraitTransport = {
 
 /** After the profile page saved the account's own picture, so every avatar
  * changes with it instead of at the next read. */
-export async function ownPictureSaved(client: QueryClient, scope: PortraitScope, picture: PictureChoice | undefined) {
+export async function ownPictureSaved(client: QueryClient, scope: PortraitScope, { picture, photoRemoved }: {
+  picture?: PictureChoice; photoRemoved: boolean;
+}) {
   const queryKey = portraitKeys.directory(scope);
   await client.cancelQueries({ queryKey });
-  if (picture) client.setQueryData<PortraitDirectory>(queryKey, (value) => value && { ...value, selfPicture: picture });
+  client.setQueryData<PortraitDirectory>(queryKey, (value) => {
+    if (!value) return value;
+    // Removing the photo ends a choice that showed it, and leaves initials be.
+    const next = picture ?? (photoRemoved && value.selfPicture === "photo" ? "portrait" : null);
+    return next ? withOwnPicture(value, next) : value;
+  });
   void client.invalidateQueries({ queryKey });
 }
 
@@ -115,7 +122,7 @@ export function WorkOsPortraits({ scope, transport = apiPortraitTransport, child
   });
   const directory = scopeKey !== null && query.data ? query.data : null;
 
-  // The photos people picked, in one read. The versions are part of the key, so
+  // The photos people show, in one read. The versions are part of the key, so
   // a new upload is fetched once and an unchanged one never again.
   const versions = JSON.stringify(Object.entries(directory?.photos ?? {}).sort(([left], [right]) => left < right ? -1 : 1));
   const photos = useQuery<PersonPhotos>({

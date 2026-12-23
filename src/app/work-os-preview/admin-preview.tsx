@@ -27,7 +27,7 @@ const NOW = `${TODAY}T15:20:00.000Z`;
 
 // Made-up portraits for made-up people; the last two keep initials.
 const PORTRAITS = {
-  scope: { organizationId: "preview", userId: "preview" }, available: true, self: null, selfPicture: "portrait", photos: {}, members: {},
+  scope: { organizationId: "preview", userId: "preview" }, available: true, self: null, selfSubject: null, selfPicture: "portrait", choices: {}, photos: {}, members: {},
   people: {
     "p-ada": { config: { ...PORTRAIT_STARTER, hair: "Coils", skin: "chestnut", paper: "lime" }, revision: 1 },
     "p-luis": { config: { ...PORTRAIT_STARTER, hair: "Sweep", skin: "honey", beard: "Full", paper: "sky" }, revision: 1 },

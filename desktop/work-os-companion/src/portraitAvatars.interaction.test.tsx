@@ -18,7 +18,7 @@ import * as api from "./api";
 
 const config = { ...PORTRAIT_STARTER, hair: "Bun" as const };
 const directory: PortraitDirectory = {
-  scope: { organizationId: "org-1", userId: "u-1" }, available: true, self: config, selfPicture: "portrait", members: {}, photos: {},
+  scope: { organizationId: "org-1", userId: "u-1" }, available: true, self: config, selfSubject: { personId: "p-1" }, selfPicture: "portrait", members: {}, choices: {}, photos: {},
   people: { "p-1": { config, revision: 1 }, "p-3": { config: null, revision: 2 } },
 };
 let host: HTMLElement;
@@ -72,7 +72,7 @@ it("keeps initials for a cleared, unknown, or unmapped person, never matching by
 });
 
 it("shows the photo a person picked instead of their portrait, and never flashes the portrait first", async () => {
-  const picked: PortraitDirectory = { ...directory, selfPicture: "photo", photos: { "p-1": "7" } };
+  const picked: PortraitDirectory = { ...directory, selfPicture: "photo", choices: { "p-1": "photo" }, photos: { "p-1": "7" } };
   const faces = <>
     <Avatar name="Ada Okafor" personId="p-1" />
     <PersonMark name="Ada Okafor" personId="p-1" />
@@ -87,6 +87,18 @@ it("shows the photo a person picked instead of their portrait, and never flashes
   await show(<ProfileAvatar name="Ada Okafor" avatarUrl="/api/avatar" />, picked);
   expect(photo).toHaveBeenCalledTimes(1);
   expect(drawn()).toBe(0);
+});
+
+it("shows an uploaded photo for someone without a portrait, and initials when they are chosen", async () => {
+  const image = { "p-1": "data:image/webp;base64,AAAA", "p-3": "data:image/webp;base64,BBBB" };
+  await show(<><Avatar name="Cleared Person" personId="p-3" /><Avatar name="Ada Okafor" personId="p-1" /></>, { ...directory, photos: { "p-3": "2" } }, image);
+  expect(host.querySelector("img")!.getAttribute("src")).toBe(image["p-3"]);
+  expect(drawn()).toBe(1);
+  const initials: PortraitDirectory = { ...directory, selfPicture: "initials", choices: { "p-1": "initials" } };
+  await show(<><Avatar name="Ada Okafor" personId="p-1" /><PersonMark name="Ada Okafor" self /><ProfileAvatar name="Ada Okafor" avatarUrl="/api/avatar" /></>, initials, image);
+  expect(host.textContent).toBe("AOAOAO");
+  expect(host.querySelector("img, .portrait-badge")).toBeNull();
+  expect(photo).not.toHaveBeenCalled();
 });
 
 it.each(["Passes", "Index", "Roundtable"] as const)("draws only saved portraits in the People %s layout", async (study) => {

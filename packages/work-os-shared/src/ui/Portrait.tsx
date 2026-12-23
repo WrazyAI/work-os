@@ -158,28 +158,34 @@ export type PortraitIdentity = {
   self?: boolean;
 };
 
-/** What a person's circle shows: the illustrated portrait, or the photo they
- * picked over it. */
+/** What a person's circle shows besides initials: the illustrated portrait, or
+ * their uploaded photo. */
 export type PersonPicture = { portrait: PortraitConfig; photo?: undefined } | { photo: string; portrait?: undefined };
 
-/** Null keeps the host's own photo or initials. That includes a picked photo
- * that has not arrived yet, so the portrait it replaces never flashes first. */
+/** Null leaves the host's own initials. That includes a photo that has not
+ * arrived yet, so the portrait it replaces never flashes first. */
 export function resolvePicture(directory: PortraitDirectory | null, photos: PersonPhotos, identity: PortraitIdentity): PersonPicture | null {
   if (!directory) return null;
   const { personId, membershipId, self } = identity;
-  const drawn = (config: PortraitConfig | null | undefined) => config ? { portrait: config } : null;
-  // Hosts of the account's own circle already hold its full-size photo.
-  if (self) return directory.selfPicture === "photo" ? null : drawn(directory.self);
-  // An employee record always answers for itself. An administrator who chose
-  // initials there must not see an older account portrait return.
-  if (personId) {
-    if (directory.photos[personId]) return photos[personId] ? { photo: photos[personId] } : null;
-    return drawn(directory.people[personId]?.config);
-  }
-  return membershipId ? drawn(directory.members[membershipId]?.config) : null;
+  // Hosts of the account's own circle already hold its full-size photo, and ask
+  // `useOwnPhotoAllowed` before they show it.
+  if (self) return directory.selfPicture === "portrait" && directory.self ? { portrait: directory.self } : null;
+  // An employee record always answers for itself: a portrait removed there must
+  // not bring back an older one from the account.
+  const id = personId || membershipId;
+  if (!id) return null;
+  const choice = directory.choices[id];
+  if (choice === "initials") return null;
+  const config = (personId ? directory.people[id] : directory.members[id])?.config;
+  if (config && !choice) return { portrait: config };
+  return directory.photos[id] && photos[id] ? { photo: photos[id] } : null;
 }
 
-/** The picture for one identity, or null to keep the photo or initials.
+/** False once the signed-in account chose initials: its own circle must then
+ * leave out the full-size photo it holds. */
+export const useOwnPhotoAllowed = () => useContext(Directory).directory?.selfPicture !== "initials";
+
+/** The picture for one identity, or null to keep initials.
  * Names are never used to match: two people can share one. */
 export function usePicture(identity: PortraitIdentity): PersonPicture | null {
   const { directory, photos } = useContext(Directory);

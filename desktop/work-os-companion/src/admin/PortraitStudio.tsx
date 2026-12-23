@@ -119,10 +119,14 @@ function revealRow(list: HTMLElement | null, key: string) {
 
 const LINES = Array.from({ length: 25 }, (_, index) => index * 2 - 31);
 
-/** Settings → Members → Edit portrait. The pass shows exactly what every
- * avatar in the app will draw once the portrait is saved. */
-export function PortraitStudio({ members, initialKey, onClose }: {
-  members: readonly PortraitMember[]; initialKey: string; onClose: (lastKey: string) => void;
+/** Settings → Members → Edit portrait, and one person's own editor in Profile
+ * settings. The pass shows exactly what every avatar in the app will draw once
+ * the portrait is saved. */
+export function PortraitStudio({ members, initialKey, solo = false, onClose }: {
+  members: readonly PortraitMember[]; initialKey: string;
+  /** The signed-in person's own editor: no member list, and no stepping. */
+  solo?: boolean;
+  onClose: (lastKey: string) => void;
 }) {
   const editor = usePortraitEditor();
   const directory = usePortraitDirectory();
@@ -165,7 +169,8 @@ export function PortraitStudio({ members, initialKey, onClose }: {
   const saving = edit?.saving === true;
   const ready = editor.status === "ready";
   const idle = !edit || saving;
-  const showsPhoto = "personId" in subject && !!directory?.photos[subject.personId];
+  const choice = directory?.choices["personId" in subject ? subject.personId : subject.membershipId];
+  const own = !!directory?.selfSubject && portraitSubjectKey(directory.selfSubject) === member.key;
   const position = filtered.findIndex((entry) => entry.key === member.key);
 
   const select = (key: string) => { setSelected(key); setConfirmed(null); };
@@ -189,14 +194,15 @@ export function PortraitStudio({ members, initialKey, onClose }: {
     const removed = edit.config === null;
     const outcome = await editor.save(subject);
     if (outcome === "saved") {
-      const receipt = removed ? `${name} now appears with their profile photo or initials.` : showsPhoto
-        ? `${name}’s portrait is saved. They chose to show their photo.` : `${name}’s portrait now shows across Work OS.`;
+      const receipt = own ? (removed ? "Your photo or initials show instead." : "Your portrait now shows across Work OS.")
+        : removed ? `${name} now appears with their profile photo or initials.`
+          : choice ? `${name}’s portrait is saved. They chose to show their ${choice}.` : `${name}’s portrait now shows across Work OS.`;
       // The editor confirms beside its own buttons. A flyout would cover them,
       // so it is only for a save that lands after the administrator moved on.
       if (shown.current === member.key) setConfirmed(removed ? "Portrait removed" : "Portrait saved");
       else notifications.success(receipt, removed ? "Portrait removed" : "Portrait saved");
     } else if (outcome === "failed" && shown.current !== member.key) {
-      notifications.error(`${name}’s changes are still in the portrait editor.`, "Portrait not saved");
+      notifications.error(`${own ? "Your" : `${name}’s`} changes are still in the portrait editor.`, "Portrait not saved");
     }
   };
   const onKeyDown = (event: KeyboardEvent) => {
@@ -213,13 +219,13 @@ export function PortraitStudio({ members, initialKey, onClose }: {
   const status = saving ? "Saving…" : edit ? (edit.config ? "Unsaved changes" : "Unsaved: portrait will be removed") : confirmed ?? "";
 
   return (
-    <section className="mp" aria-labelledby={headingId} onKeyDown={onKeyDown}>
+    <section className={cx("mp", solo && "is-solo")} aria-labelledby={headingId} onKeyDown={onKeyDown}>
       <div className="mp-heading">
-        <button type="button" onClick={() => onClose(member.key)}><ArrowLeft size={17} aria-hidden /> Back to members</button>
-        <h3 id={headingId} ref={heading} tabIndex={-1}>Edit portrait</h3>
+        <button type="button" onClick={() => onClose(member.key)}><ArrowLeft size={17} aria-hidden /> {solo ? "Back to profile" : "Back to members"}</button>
+        <h3 id={headingId} ref={heading} tabIndex={-1}>{solo ? "Your portrait" : "Edit portrait"}</h3>
       </div>
       <div className="mp-grid">
-        <aside aria-label="Members">
+        {solo ? null : <aside aria-label="Members">
           <label>
             <Search size={16} aria-hidden />
             <input type="search" aria-label="Find a member" placeholder="Find a member" value={query} onChange={(event) => setQuery(event.target.value)} />
@@ -233,7 +239,7 @@ export function PortraitStudio({ members, initialKey, onClose }: {
             ))}
             {!filtered.length ? <button type="button" className="mp-clear" onClick={() => setQuery("")}>No matches · Clear search <X size={14} aria-hidden /></button> : null}
           </div>
-        </aside>
+        </aside>}
         <article aria-label={`Portrait for ${name}`} aria-busy={saving || editor.status === "loading"}>
           <div className="mp-cover" style={{ background: portrait ? PORTRAIT_PALETTES.paper[portrait.paper] : PORTRAIT_PALETTES.paper.stone }}>
             <svg className="mp-lines" aria-hidden viewBox="0 0 400 200" preserveAspectRatio="xMidYMid slice">
@@ -248,7 +254,7 @@ export function PortraitStudio({ members, initialKey, onClose }: {
           <div className="mp-who">
             <Face name={name} portrait={portrait} />
             <div><b title={name}>{name}</b><small>{member.detail}</small></div>
-            {([[-1, "Previous member", ChevronLeft], [1, "Next member", ChevronRight]] as const).map(([offset, label, Icon]) => (
+            {solo ? null : ([[-1, "Previous member", ChevronLeft], [1, "Next member", ChevronRight]] as const).map(([offset, label, Icon]) => (
               <button
                 key={label} type="button" aria-label={label} title={label}
                 disabled={!filtered.length || (filtered.length < 2 && position >= 0)} onClick={() => step(offset)}
@@ -263,7 +269,9 @@ export function PortraitStudio({ members, initialKey, onClose }: {
           ) : null}
           {edit?.problem ? <p className="mp-notice is-problem" role="alert">{edit.problem.message}</p> : null}
 
-          {ready && showsPhoto ? <p className="mp-notice" role="status">{name} chose to show their photo. The portrait appears if they switch back in Profile settings.</p> : null}
+          {ready && choice ? <p className="mp-notice" role="status">{own
+            ? `You chose to show your ${choice}. Saving a portrait shows it instead.`
+            : `${name} chose to show their ${choice}. The portrait appears if they switch back in Profile settings.`}</p> : null}
 
           {ready && portrait ? <>
             <nav aria-label="Portrait options" ref={sections}>
@@ -280,14 +288,15 @@ export function PortraitStudio({ members, initialKey, onClose }: {
           {ready && !portrait ? (
             <div className="mp-empty">
               <b>{edit ? "Portrait will be removed" : "No portrait yet"}</b>
-              <p>{name} {edit ? "will appear" : "appears"} with their profile photo or initials. {edit ? "Their photo is not changed." : "Nothing is drawn until you choose it."}</p>
+              <p>{own ? (edit ? "Your profile photo or initials will show instead." : "Your profile photo or initials show for now.")
+                : `${name} ${edit ? "will appear" : "appears"} with their profile photo or initials.`} {edit ? `${own ? "Your" : "Their"} photo is not changed.` : "Nothing is drawn until you choose it."}</p>
               <button type="button" ref={create} disabled={saving} onClick={begin}>{saved.config ? "Keep portrait" : "Create portrait"}</button>
             </div>
           ) : null}
 
           {ready ? (
             <footer>
-              {portrait ? <button type="button" disabled={saving} onClick={clear}>Use initials</button> : null}
+              {portrait ? <button type="button" disabled={saving} onClick={clear}>Remove</button> : null}
               <span className={cx("mp-status", !!confirmed && !edit && "is-saved")} role="status">{status}</span>
               <button type="button" aria-disabled={idle} onClick={() => { if (!idle) { setConfirmed(null); editor.revert(subject); } }}><RotateCcw size={15} aria-hidden /> Revert</button>
               <button type="button" className="mp-save" aria-disabled={idle} onClick={() => void save()}>

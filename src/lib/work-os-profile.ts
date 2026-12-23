@@ -34,7 +34,7 @@ export type WorkOsProfileUpdate = {
   removeAvatar?: boolean;
   avatarBytes?: Uint8Array;
   avatarContentType?: string;
-  /** Which of the employee's own pictures Work OS shows: "portrait" or "photo". */
+  /** What Work OS shows for the employee: "portrait", "photo" or "initials". */
   picture?: unknown;
   settings?: Json;
 };
@@ -100,7 +100,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
   }
   if (hasAvatar && shouldRemoveAvatar) throw new Error("choose an avatar or remove the current avatar, not both");
   const { picture } = input;
-  if (picture !== undefined && !isPictureChoice(picture)) throw new WorkOsValidationError("Choose the portrait or the photo.");
+  if (picture !== undefined && !isPictureChoice(picture)) throw new WorkOsValidationError("Choose the portrait, the photo, or initials.");
   if (picture === "photo" && shouldRemoveAvatar) throw new WorkOsValidationError("Choose the photo or remove it, not both.");
 
   if (hasSettings) await saveEmployeeAccountSettings(access, settings);

@@ -117,7 +117,8 @@ test("a saved portrait updates one person and the viewer's own identity only whe
 test("an administrator saves, edits, and clears a portrait that later reads return", async (t) => {
   const { db } = await open(t);
   assert.deepEqual((await read("admin")).body, {
-    scope: { organizationId: org, userId: users.admin }, available: true, self: null, selfPicture: "portrait", people: {}, members: {}, photos: {},
+    scope: { organizationId: org, userId: users.admin }, available: true, self: null, selfSubject: { personId: people.admin }, selfPicture: "portrait",
+    people: {}, members: {}, choices: {}, photos: {},
   });
   const first = await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   assert.equal(first.status, 200);
@@ -131,7 +132,7 @@ test("an administrator saves, edits, and clears a portrait that later reads retu
   const cleared = await save("admin", { personId: people.report, expectedRevision: 2, config: null });
   assert.deepEqual(cleared.body.portrait, { config: null, revision: 3 });
   assert.deepEqual((await read("admin")).body.people, { [people.report]: { config: null, revision: 3 } });
-  assert.deepEqual((await read("report")).body.people, {}, "an employee cannot tell a removed portrait from none");
+  assert.deepEqual((await read("colleague")).body.people, {}, "a coworker cannot tell a removed portrait from none");
 
   const audit = await db.query<{ action: string; actor_user_id: string; target_type: string; target_id: string; metadata: unknown }>(
     `select action, actor_user_id, target_type, target_id, metadata from work_audit_log order by id`,
@@ -141,11 +142,15 @@ test("an administrator saves, edits, and clears a portrait that later reads retu
   assert.deepEqual(audit.rows.map((row) => row.metadata), [{ revision: 1 }, { revision: 2 }, { revision: 3 }], "appearance never reaches the audit trail");
 });
 
-test("only administrators can save, and a refusal changes nothing", async (t) => {
+test("everyone designs their own portrait, and only administrators another person's", async (t) => {
   const { db } = await open(t);
-  for (const user of ["manager", "report"] as const) {
-    const refused = await save(user, { personId: people[user], expectedRevision: 0, config: curls });
-    assert.equal(refused.status, 403, `${user} cannot edit even their own portrait`);
+  // A manager sees their report, and co-assignees see each other. Neither edits.
+  for (const [user, subject] of [
+    ["manager", { personId: people.report }], ["report", { personId: people.colleague }], ["report", { personId: people.admin }],
+    ["report", { membershipId: members.report }], ["report", { membershipId: members.unmapped }], ["report", { personId: people.other }],
+  ] as const) {
+    const refused = await save(user, { ...subject, expectedRevision: 0, config: curls });
+    assert.equal(refused.status, 403, `${user} cannot edit ${JSON.stringify(subject)}`);
   }
   const anonymous = await PUT(new Request(url, { method: "PUT", headers: { authorization: "Bearer nope" }, body: "{}" }));
   assert.equal(anonymous.status, 401);
@@ -153,6 +158,19 @@ test("only administrators can save, and a refusal changes nothing", async (t) =>
   assert.equal(crossSite.status, 403, "a cookie write from another site is refused before the session is read");
   assert.equal((await db.query(`select 1 from work_portraits`)).rows.length, 0);
   assert.equal((await db.query(`select 1 from work_audit_log`)).rows.length, 0);
+
+  const made = await save("report", { personId: people.report, expectedRevision: 0, config: curls });
+  assert.deepEqual([made.status, made.body.own], [200, true]);
+  const mine = (await read("report")).body;
+  assert.deepEqual([mine.self, mine.people[people.report]], [curls, { config: curls, revision: 1 }], "their own revision, so they can save again");
+  assert.deepEqual((await read("colleague")).body.people, { [people.report]: { config: curls, revision: 0 } });
+  assert.equal((await save("admin", { personId: people.report, expectedRevision: 1, config: { ...curls, hair: "Bun" } })).status, 200);
+  const stale = await save("report", { personId: people.report, expectedRevision: 1, config: null });
+  assert.deepEqual([stale.status, stale.body.current.revision], [409, 2], "an administrator's change is not overwritten unseen");
+  assert.equal((await save("report", { personId: people.report, expectedRevision: 2, config: null })).status, 200);
+  assert.deepEqual((await read("report")).body.people, { [people.report]: { config: null, revision: 3 } });
+  const audit = (await db.query<{ actor_user_id: string }>(`select actor_user_id from work_audit_log order by id`)).rows.map((row) => row.actor_user_id);
+  assert.deepEqual(audit, [users.report, users.admin, users.report]);
 });
 
 test("no request reads or writes another workspace", async (t) => {
@@ -191,7 +209,7 @@ test("each role reads the portraits of people it already sees", async (t) => {
   const employee = (await read("report")).body;
   assert.deepEqual(employee.self, curls);
   assert.deepEqual(employee.members, {});
-  assert.ok(Object.values(employee.people as Record<string, { revision: number }>).every((entry) => entry.revision === 0));
+  assert.deepEqual([employee.people[people.report].revision, employee.people[people.colleague].revision], [1, 0], "a revision only for what they can edit");
   const unmapped = (await read("unmapped")).body;
   assert.equal(unmapped.self.paper, "sky", "an unmapped administrator still has an identity");
   assert.equal(unmapped.members[members.unmapped].revision, 1);
@@ -270,7 +288,7 @@ test("a stored portrait this version cannot draw reads as none, but keeps its re
   await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   await db.query(`update work_portraits set config = '{"version": 9, "hair": "Mohawk"}'::jsonb`);
   assert.deepEqual((await read("admin")).body.people[people.report], { config: null, revision: 1 });
-  assert.deepEqual((await read("report")).body.people, {});
+  assert.deepEqual((await read("colleague")).body.people, {});
   assert.equal((await save("admin", { personId: people.report, expectedRevision: 1, config: curls })).status, 200);
 });
 
@@ -278,13 +296,13 @@ test("a server ahead of its migration keeps photos and initials, and refuses a s
   await open(t, { migrate: false });
   const directory = await read("report");
   assert.equal(directory.status, 200);
-  assert.deepEqual(directory.body, { scope: { organizationId: org, userId: users.report }, available: false, self: null, selfPicture: "portrait", people: {}, members: {}, photos: {} });
+  assert.deepEqual(directory.body, { scope: { organizationId: org, userId: users.report }, available: false, self: null, selfSubject: { personId: people.report }, selfPicture: "portrait", people: {}, members: {}, choices: {}, photos: {} });
   const refused = await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   assert.equal(refused.status, 503);
   assert.equal(refused.body.reason, "portraits_unavailable");
 });
 
-/* --- Portrait or photo --------------------------------------------------- */
+/* --- Portrait, photo or initials --------------------------------------------------- */
 
 const accessOf = async (user: PortraitUser, organizationId = org) => {
   const auth = await requireWorkOsAccess({ authorization: bearer(user, organizationId), organizationId });
@@ -325,8 +343,8 @@ test("someone with both shows the portrait until they pick the photo, and can go
   await withPhotos(t, db, ["report"]);
   await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   const before = (await read("report")).body;
-  assert.deepEqual([before.selfPicture, before.photos], ["portrait", {}], "an uploaded photo alone changes nothing");
-  assert.deepEqual(await photosFor("admin"), {}, "and coworkers cannot read it");
+  assert.deepEqual([before.selfPicture, before.photos], ["portrait", {}], "a portrait comes before an uploaded photo");
+  assert.deepEqual(await photosFor("admin"), {}, "and the photo it covers is not sent to anyone");
 
   await chooseOwnPicture(await accessOf("report"), "photo");
   const after = (await read("report")).body;
@@ -344,6 +362,49 @@ test("someone with both shows the portrait until they pick the photo, and can go
   await chooseOwnPicture(await accessOf("report"), "portrait");
   assert.deepEqual((await read("admin")).body.photos, {});
   assert.deepEqual(await photosFor("admin"), {});
+});
+
+test("without a portrait the uploaded photo shows, until a portrait is made", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report", "stranger", "unmapped"]);
+  assert.deepEqual((await read("report")).body.photos, { [people.report]: "7" });
+  assert.deepEqual(Object.keys(await photosFor("colleague")), [people.report], "a coworker sees it, and only for people they see");
+  assert.deepEqual(Object.keys(await photosFor("admin")).sort(), [people.report, people.stranger, members.unmapped].sort());
+  assert.equal((await db.query(`select 1 from work_portraits`)).rows.length, 0, "showing a photo stores nothing");
+  await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
+  assert.deepEqual((await read("colleague")).body.photos, {});
+  assert.deepEqual((await read("colleague")).body.people[people.report].config, curls);
+  await save("admin", { personId: people.report, expectedRevision: 1, config: null });
+  assert.deepEqual((await read("colleague")).body.photos, { [people.report]: "7" });
+});
+
+test("someone can choose initials over a portrait and a photo, and coworkers are sent neither", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report", "unmapped"]);
+  const report = await accessOf("report");
+  await chooseOwnPicture(report, "initials");
+  await chooseOwnPicture(report, "initials");
+  assert.deepEqual((await read("colleague")).body.photos, {}, "with only a photo");
+  assert.deepEqual((await read("admin")).body.people, { [people.report]: { config: null, revision: 0 } });
+  // A choice alone is not a change to the portrait an editor has open.
+  assert.equal((await save("admin", { personId: people.report, expectedRevision: 0, config: curls })).body.portrait.revision, 1);
+  const coworker = (await read("colleague")).body;
+  assert.deepEqual([coworker.people, coworker.photos, coworker.choices], [{}, {}, {}], "no sign of what was set aside");
+  const admin = (await read("admin")).body;
+  assert.deepEqual([admin.people[people.report].config, admin.choices, admin.photos[people.report]], [curls, { [people.report]: "initials" }, undefined]);
+  const mine = (await read("report")).body;
+  assert.deepEqual([mine.selfPicture, mine.self, mine.choices], ["initials", curls, { [people.report]: "initials" }]);
+  await forgetPickedPhoto(users.report);
+  assert.equal((await read("report")).body.selfPicture, "initials", "removing a photo leaves initials be");
+
+  // Saving your own portrait shows it; an administrator saving it does not.
+  assert.equal((await save("report", { personId: people.report, expectedRevision: 1, config: { ...curls, hair: "Bun" } })).status, 200);
+  assert.equal((await read("report")).body.selfPicture, "portrait");
+  assert.equal((await read("colleague")).body.people[people.report].config.hair, "Bun");
+
+  await chooseOwnPicture(await accessOf("unmapped"), "initials");
+  const unmapped = (await read("unmapped")).body;
+  assert.deepEqual([unmapped.selfPicture, unmapped.selfSubject, unmapped.photos], ["initials", { membershipId: members.unmapped }, {}]);
 });
 
 test("a picked photo reaches only the people who already see that person", async (t) => {
@@ -364,12 +425,10 @@ test("a picked photo reaches only the people who already see that person", async
   assert.equal(anonymous.status, 401);
 });
 
-test("a pick needs a portrait, belongs to the person, and ends with the photo", async (t) => {
+test("a photo choice belongs to the person, and ends with the photo", async (t) => {
   const { db } = await open(t);
   await withPhotos(t, db, ["report"]);
   const report = await accessOf("report");
-  await chooseOwnPicture(report, "photo");
-  assert.equal((await db.query(`select 1 from work_portraits`)).rows.length, 0, "nothing to pick between");
   await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   await save("admin", { personId: people.colleague, expectedRevision: 0, config: curls });
   await chooseOwnPicture(report, "photo");
@@ -383,7 +442,7 @@ test("a pick needs a portrait, belongs to the person, and ends with the photo", 
   await forgetPickedPhoto(users.colleague);
   assert.deepEqual((await read("admin")).body.photos, { [people.report]: "8" });
   await forgetPickedPhoto(users.report);
-  assert.deepEqual((await read("admin")).body.photos, {}, "a later upload is not shown without a new pick");
+  assert.deepEqual((await read("admin")).body.photos, {}, "the portrait returns, and stays over a later upload");
   await assert.rejects(db.query(`update work_portraits set picture = 'other'`), /picture_check/);
 });
 
@@ -441,7 +500,7 @@ test("the profile page's save uploads a photo and the pick together, and removin
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {
   await open(t);
   const report = await accessOf("report");
-  await assert.rejects(updateWorkOsProfile(report, { displayName: "New", picture: "banner" }), /portrait or the photo/);
+  await assert.rejects(updateWorkOsProfile(report, { displayName: "New", picture: "banner" }), /or initials/);
   await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true, picture: "photo" }), /not both/);
 });
 

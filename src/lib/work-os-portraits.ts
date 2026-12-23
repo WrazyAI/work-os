@@ -5,6 +5,7 @@ import { execSql, queryOne, queryRows, withTransaction, type Queryable } from "@
 import {
   accessibleWorkOsPersonIds,
   WorkOsConflictError,
+  WorkOsForbiddenError,
   WorkOsNotFoundError,
   WorkOsValidationError,
   type WorkOsAccess,
@@ -14,8 +15,10 @@ import { profileAvatarObjectPath, PROFILE_AVATAR_BUCKET, PROFILE_AVATAR_PATH } f
 import {
   normalizePortraitConfig,
   parsePortraitConfig,
+  portraitSubjectKey,
   type PersonPhotos,
   type PictureChoice,
+  type PictureOverride,
   type PortraitConfig,
   type PortraitDirectory,
   type PortraitRecord,
@@ -26,9 +29,9 @@ import {
 
 type PortraitRow = {
   person_id: string | null; member_id: string | null; mapped_person_id: string | null; config: unknown; revision: number;
-  photo_user_id: string | null; photo_url: string | null;
+  picture: PictureChoice;
 };
-type PickedPhoto = { userId: string; version: string };
+type UploadedPhoto = { userId: string; version: string };
 type EffectiveRow = { id: string; person_id: string | null; config: unknown; revision: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -98,87 +101,100 @@ export async function loadPortraitDirectory(access: WorkOsAccess, db: Queryable 
   return (await readDirectory(access, db)).directory;
 }
 
-async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ directory: PortraitDirectory; picked: Record<string, PickedPhoto> }> {
+const ownSubject = (access: WorkOsAccess): PortraitSubject =>
+  access.personId ? { personId: access.personId } : { membershipId: access.membershipId };
+const isOwnSubject = (access: WorkOsAccess, subject: PortraitSubject) =>
+  portraitSubjectKey(subject) === portraitSubjectKey(ownSubject(access));
+
+async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ directory: PortraitDirectory; shown: Record<string, UploadedPhoto> }> {
   const scope = { organizationId: access.organizationId, userId: access.ctx.user.id };
+  const selfSubject = ownSubject(access);
   let rows: PortraitRow[];
-  // Only photos uploaded on the profile page count. An avatar address from
-  // anywhere else is not one the employee added here.
   try {
     rows = await queryRows<PortraitRow>(db, `
-      select p.person_id, p.member_id, m.person_id as mapped_person_id, p.config, p.revision,
-             photo.user_id as photo_user_id, photo.avatar_url as photo_url
+      select p.person_id, p.member_id, m.person_id as mapped_person_id, p.config, p.revision, p.picture
         from work_portraits p
         left join work_org_members m
           on m.organization_id = p.organization_id and m.id = p.member_id
-        left join lateral (
-          select account.user_id, profile.avatar_url
-            from work_org_members account
-            join profiles profile on profile.id = account.user_id
-           where p.picture = 'photo'
-             and account.organization_id = p.organization_id
-             and account.person_id = coalesce(p.person_id, m.person_id)
-             and account.active
-             and profile.avatar_url like $2
-           order by account.id
-           limit 1
-        ) photo on true
        where p.organization_id = $1
        order by p.updated_at
-    `, [access.organizationId, `${PROFILE_AVATAR_PATH}?%`]);
+    `, [access.organizationId]);
   } catch (error) {
     // Avatars are decoration: a server ahead of its migration keeps photos and
     // initials instead of failing every screen that names a person.
     if (pgCode(error) === "42P01") return {
-      directory: { scope, available: false, self: null, selfPicture: "portrait", people: {}, members: {}, photos: {} }, picked: {},
+      directory: {
+        scope, available: false, self: null, selfSubject, selfPicture: "portrait", people: {}, members: {}, choices: {}, photos: {},
+      }, shown: {},
     };
     throw error;
   }
+  // Only photos uploaded on the profile page count. An avatar address from
+  // anywhere else is not one the employee added here.
+  const uploads = new Map<string, UploadedPhoto>();
+  for (const row of await queryRows<{ id: string; user_id: string; avatar_url: string }>(db, `
+    select coalesce(account.person_id, account.id) as id, account.user_id, profile.avatar_url
+      from work_org_members account
+      join profiles profile on profile.id = account.user_id
+     where account.organization_id = $1 and account.active and profile.avatar_url like $2
+     order by account.id
+  `, [access.organizationId, `${PROFILE_AVATAR_PATH}?%`])) {
+    if (!uploads.has(row.id)) uploads.set(row.id, { userId: row.user_id, version: photoVersion(row.avatar_url) });
+  }
+
   const people: Record<string, PortraitRecord> = {};
   const members: Record<string, PortraitRecord> = {};
-  const picked: Record<string, PickedPhoto> = {};
-  const employee = (id: string, row: PortraitRow) => {
-    people[id] = record(row);
-    if (row.photo_user_id) picked[id] = { userId: row.photo_user_id, version: photoVersion(row.photo_url) };
-    else delete picked[id];
+  const choices: Record<string, PictureOverride> = {};
+  const add = (into: Record<string, PortraitRecord>, id: string, row: PortraitRow) => {
+    into[id] = record(row);
+    // A chosen photo that is gone leaves the default, not a blank.
+    if (row.picture === "initials" || (row.picture === "photo" && uploads.has(id))) choices[id] = row.picture;
+    else delete choices[id];
   };
   // An account's portrait follows it to the employee it is mapped to, until
   // that employee has a record of its own.
   for (const row of rows) {
     if (!row.member_id) continue;
-    if (row.mapped_person_id) employee(row.mapped_person_id, row);
-    else members[row.member_id] = record(row);
+    if (row.mapped_person_id) add(people, row.mapped_person_id, row);
+    else add(members, row.member_id, row);
   }
-  for (const row of rows) if (row.person_id) employee(row.person_id, row);
-  const self = (access.personId ? people[access.personId] : members[access.membershipId])?.config ?? null;
-  const selfPicture: PictureChoice = access.personId && picked[access.personId] ? "photo" : "portrait";
-  const versions = (photos: Record<string, PickedPhoto>) =>
+  for (const row of rows) if (row.person_id) add(people, row.person_id, row);
+
+  const shown: Record<string, UploadedPhoto> = {};
+  for (const [id, photo] of uploads) {
+    if (choices[id] === "photo" || (!choices[id] && !(people[id] ?? members[id])?.config)) shown[id] = photo;
+  }
+  const ownId = access.personId ?? access.membershipId;
+  const own = (access.personId ? people : members)[ownId];
+  const mine = { scope, available: true, self: own?.config ?? null, selfSubject, selfPicture: choices[ownId] ?? "portrait" as const };
+  const versions = (photos: Record<string, UploadedPhoto>) =>
     Object.fromEntries(Object.entries(photos).map(([id, photo]) => [id, photo.version]));
 
   if (access.role === "admin") {
-    return { directory: { scope, available: true, self, selfPicture, people, members, photos: versions(picked) }, picked };
+    return { directory: { ...mine, people, members, choices, photos: versions(shown) }, shown };
   }
-  // Everyone else reads finished portraits only: no revisions, and no sign
-  // that someone's portrait was removed.
+  // Everyone else reads only what each coworker shows: no revisions, no
+  // choices, and no sign of a portrait that was removed or set aside. Their own
+  // record is complete, because they can edit it.
   const visible = await visiblePersonIds(access, db);
-  const seen = (id: string) => !visible || visible.has(id);
-  const seenPhotos = Object.fromEntries(Object.entries(picked).filter(([id]) => seen(id)));
+  const seen = (id: string) => id === ownId || !visible || visible.has(id);
+  const seenPhotos = Object.fromEntries(Object.entries(shown).filter(([id]) => seen(id)));
+  const finished = Object.fromEntries(Object.entries(people)
+    .filter(([id, entry]) => entry.config && !choices[id] && seen(id))
+    .map(([id, entry]) => [id, { config: entry.config, revision: 0 }]));
   return {
-    picked: seenPhotos,
+    shown: seenPhotos,
     directory: {
-      scope,
-      available: true,
-      self,
-      selfPicture,
-      people: Object.fromEntries(Object.entries(people)
-        .filter(([id, entry]) => entry.config && seen(id))
-        .map(([id, entry]) => [id, { config: entry.config, revision: 0 }])),
-      members: {},
+      ...mine,
+      people: own && access.personId ? { ...finished, [ownId]: own } : finished,
+      members: own && !access.personId ? { [ownId]: own } : {},
+      choices: choices[ownId] ? { [ownId]: choices[ownId] } : {},
       photos: versions(seenPhotos),
     },
   };
 }
 
-/* --- Picked photos ------------------------------------------------------- */
+/* --- Uploaded photos ------------------------------------------------------- */
 
 const photoVersion = (url: string | null) => new URLSearchParams(url?.split("?")[1] ?? "").get("v") || "1";
 /** Sharp in a list on a dense screen, and still clean on a large cover. */
@@ -187,7 +203,7 @@ const PHOTO_CACHE_LIMIT = 500;
 /** Keyed by account and photo version, so a new upload never reuses the old one. */
 const photoCache = new Map<string, string>();
 
-async function thumbnail({ userId, version }: PickedPhoto): Promise<string | null> {
+async function thumbnail({ userId, version }: UploadedPhoto): Promise<string | null> {
   const key = `${userId}:${version}`;
   const cached = photoCache.get(key);
   if (cached) return cached;
@@ -206,43 +222,50 @@ async function thumbnail({ userId, version }: PickedPhoto): Promise<string | nul
   }
 }
 
-/** Small copies of the photos people picked, for everyone this account's
- * directory lists and nobody else. */
+/** Small copies of the photos Work OS shows, for the people this account already
+ * sees and nobody else. */
 export async function loadPersonPhotos(access: WorkOsAccess, db: Queryable = getPool()): Promise<PersonPhotos> {
-  const { picked } = await readDirectory(access, db);
-  const images = await Promise.all(Object.entries(picked).map(async ([id, photo]) => [id, await thumbnail(photo)] as const));
+  const { shown } = await readDirectory(access, db);
+  const images = await Promise.all(Object.entries(shown).map(async ([id, photo]) => [id, await thumbnail(photo)] as const));
   return Object.fromEntries(images.filter((entry): entry is [string, string] => entry[1] !== null));
 }
 
-/** The signed-in employee's own choice between their portrait and photo. It
- * needs both to exist, and nobody can make it for them. */
+/** What the signed-in account shows: its portrait, its photo, or initials.
+ * Nobody can choose for someone else, and a photo needs an upload to show. */
 export async function chooseOwnPicture(access: WorkOsAccess, picture: PictureChoice, db: Queryable = getPool()): Promise<void> {
-  if (!access.personId) return;
+  const own = [access.organizationId, access.personId, access.personId ? null : access.membershipId];
   try {
-    await execSql(db, `
+    if (picture === "photo" && !await queryOne(db, `select 1 from profiles where id = $1 and avatar_url like $2`,
+      [access.ctx.user.id, `${PROFILE_AVATAR_PATH}?%`])) return;
+    const updated = await queryOne(db, `
       update work_portraits
-         set picture = $3
+         set picture = $4
        where id = (
          select p.id
            from work_portraits p
            left join work_org_members m on m.organization_id = p.organization_id and m.id = p.member_id
-          where p.organization_id = $1 and (p.person_id = $2 or m.person_id = $2)
+          where p.organization_id = $1 and (p.person_id = $2::uuid or m.person_id = $2::uuid or p.member_id = $3::uuid)
           order by (p.person_id is not null) desc, p.updated_at desc
           limit 1
        )
-         and ($3 = 'portrait' or (
-           config is not null
-           and exists (select 1 from profiles where id = $4 and avatar_url like $5)
-         ))
-    `, [access.organizationId, access.personId, picture, access.ctx.user.id, `${PROFILE_AVATAR_PATH}?%`]);
+      returning id
+    `, [...own, picture]);
+    if (updated || picture === "portrait") return;
+    // Nobody drew them a portrait yet. Revision 0 is what an editor that found
+    // no portrait names, so this never looks like someone else's change.
+    await execSql(db, `
+      insert into work_portraits (organization_id, person_id, member_id, picture, revision)
+      values ($1, $2, $3, $4, 0)
+      on conflict (organization_id, ${access.personId ? "person_id" : "member_id"}) do update set picture = excluded.picture
+    `, [...own, picture]);
   } catch (error) {
     if (pgCode(error) === "42P01") throw new PortraitsUnavailableError();
     throw error;
   }
 }
 
-/** A removed photo ends every choice that showed it, so a later upload is not
- * shown to coworkers without being picked again. */
+/** A removed photo ends every choice that showed it, so a later upload does not
+ * replace a portrait without being chosen again. */
 export async function forgetPickedPhoto(userId: string, db: Queryable = getPool()): Promise<void> {
   try {
     await execSql(db, `
@@ -292,13 +315,16 @@ async function lockSubject(db: Queryable, organizationId: string, subject: Portr
   `, [organizationId, subject.personId]);
 }
 
-/** Saves one portrait, or returns the person to their photo or initials. The
- * route has already authorized an administrator of `access.organizationId`. */
+/** Saves one portrait, or returns the person to their photo or initials.
+ * Administrators can edit anyone in `access.organizationId`; everyone else only
+ * themselves. */
 export async function savePortrait(access: WorkOsAccess, request: PortraitSaveRequest): Promise<PortraitSaveResponse> {
   const { subject, expectedRevision } = request;
   const personId = "personId" in subject ? subject.personId : null;
   const memberId = "membershipId" in subject ? subject.membershipId : null;
   const config: PortraitConfig | null = request.config;
+  const own = isOwnSubject(access, subject);
+  if (!own && access.role !== "admin") throw new WorkOsForbiddenError("You can only edit your own portrait.");
   const stored = config ? JSON.stringify(config) : null;
   const actor = workOsActorUserId(access);
   try {
@@ -311,10 +337,11 @@ export async function savePortrait(access: WorkOsAccess, request: PortraitSaveRe
         ? await queryOne<{ id: string; revision: number }>(client, `
             update work_portraits
                set person_id = $2, member_id = $3, config = $4::jsonb,
+                   picture = case when $6 then 'portrait' else picture end,
                    revision = revision + 1, updated_by = $5, updated_at = now()
              where id = $1
              returning id, revision
-          `, [current.id, personId, memberId, stored, actor])
+          `, [current.id, personId, memberId, stored, actor, own && config !== null])
         : await queryOne<{ id: string; revision: number }>(client, `
             insert into work_portraits (organization_id, person_id, member_id, config, updated_by)
             values ($1, $2, $3, $4::jsonb, $5)
@@ -332,7 +359,7 @@ export async function savePortrait(access: WorkOsAccess, request: PortraitSaveRe
       return {
         subject,
         portrait: { config, revision: Number(saved!.revision) },
-        own: access.personId ? personId === access.personId : memberId === access.membershipId,
+        own,
       };
     });
   } catch (error) {

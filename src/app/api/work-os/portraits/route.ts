@@ -28,7 +28,8 @@ export async function GET(req: Request) {
   }
 }
 
-/** Saves or clears one employee's portrait. Administrators only. */
+/** Saves or clears one portrait: any employee's for an administrator, and only
+ * their own for everyone else. `savePortrait` checks which. */
 export async function PUT(req: Request) {
   try {
     const authorization = req.headers.get("authorization");
@@ -36,7 +37,6 @@ export async function PUT(req: Request) {
       return NextResponse.json({ error: "forbidden" }, { status: 403 });
     }
     const auth = await requireWorkOsAccess({
-      roles: ["admin"],
       authorization,
       organizationId: req.headers.get("x-work-os-organization-id"),
     });

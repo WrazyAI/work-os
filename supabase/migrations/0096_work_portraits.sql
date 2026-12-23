@@ -1,20 +1,23 @@
 -- Illustrated employee portraits.
 --
--- A portrait is a small versioned set of option keys an administrator chose in
--- Settings > Members. No image, markup, or free text is stored. The uploaded
--- profile photo is separate state and is never changed here.
+-- A portrait is a small versioned set of option keys. The employee draws their
+-- own in Profile settings, and an administrator can draw anyone's in Settings >
+-- Members. No image, markup, or free text is stored. The uploaded profile photo
+-- is separate state and is never changed here.
 --
 -- A row belongs to exactly one subject in one organization: the employee
 -- record, or the membership while that account has no employee record. The
 -- first save after a membership is mapped moves its row to the employee.
 --
--- `config` is null once an administrator chose the person's photo or initials
--- instead. The row stays so its revision keeps guarding concurrent edits.
--- Readers treat a missing row, a null, and an unknown version the same way.
+-- `config` is null once a portrait was removed, or before one exists. The row
+-- stays so its revision keeps guarding concurrent edits. Readers treat a missing
+-- row, a null, and an unknown version the same way.
 --
--- `picture` is the employee's own choice when they have both: the portrait
--- until they pick their uploaded photo. It never changes `config` or `revision`,
--- and an administrator's save never changes it.
+-- `picture` is what the employee chose to show. The default, 'portrait', means
+-- the portrait when there is one, then their uploaded photo, then initials.
+-- Choosing never changes `config` or `revision`, and an administrator's save of
+-- someone else's portrait never changes the choice. A row that only holds a
+-- choice has revision 0, the revision of a portrait that was never saved.
 
 create table if not exists work_portraits (
   id uuid primary key default gen_random_uuid(),
@@ -22,8 +25,8 @@ create table if not exists work_portraits (
   person_id uuid,
   member_id uuid,
   config jsonb,
-  picture text not null default 'portrait' check (picture in ('portrait', 'photo')),
-  revision integer not null default 1 check (revision > 0),
+  picture text not null default 'portrait' check (picture in ('portrait', 'photo', 'initials')),
+  revision integer not null default 1 check (revision >= 0),
   -- Better Auth user id; no cross-schema FK, matching work_admin_concerns.
   updated_by uuid,
   created_at timestamptz not null default now(),

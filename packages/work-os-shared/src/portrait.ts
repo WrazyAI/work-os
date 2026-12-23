@@ -114,16 +114,17 @@ export function samePortrait(left: PortraitConfig | null, right: PortraitConfig 
  * account has no employee record yet. */
 export type PortraitSubject = { personId: string } | { membershipId: string };
 
-/** Someone with both an uploaded photo and a portrait picks which one shows.
- * Until they do, it is the portrait. */
-export const PICTURE_CHOICES = ["portrait", "photo"] as const;
+/** What a person chose to show. "portrait" is also the default, and then means
+ * the portrait when there is one, their uploaded photo, or initials. */
+export const PICTURE_CHOICES = ["portrait", "photo", "initials"] as const;
 export type PictureChoice = typeof PICTURE_CHOICES[number];
+export type PictureOverride = Exclude<PictureChoice, "portrait">;
 export const isPictureChoice = (value: unknown): value is PictureChoice =>
   (PICTURE_CHOICES as readonly unknown[]).includes(value);
 
 export type PortraitRecord = {
   config: PortraitConfig | null;
-  /** Administrators only: the revision a save must name. */
+  /** The revision a save must name. Zero for a portrait the reader cannot edit. */
   revision: number;
 };
 
@@ -134,16 +135,21 @@ export type PortraitDirectory = {
   available: boolean;
   /** The signed-in account's own portrait in this workspace. */
   self: PortraitConfig | null;
-  /** "photo" only when the account has a photo and picked it over a portrait. */
+  /** Whose portrait `self` is, and the only one a non-administrator can save. */
+  selfSubject: PortraitSubject | null;
+  /** The account's own saved choice. "photo" only while it has a photo. */
   selfPicture: PictureChoice;
   people: Record<string, PortraitRecord>;
   members: Record<string, PortraitRecord>;
-  /** Employees who picked their uploaded photo to show in Work OS, with the
-   * photo's version. A photo nobody picked is never listed. */
+  /** Explicit choices over the default, by employee or membership id.
+   * Administrators read everyone's; anyone else reads only their own. */
+  choices: Record<string, PictureOverride>;
+  /** People whose uploaded photo is what Work OS shows, with its version: they
+   * chose it, or they have no portrait. */
   photos: Record<string, string>;
 };
 
-/** Small photo thumbnails by employee, read in one batch. */
+/** Small photo thumbnails by employee or membership, read in one batch. */
 export type PersonPhotos = Record<string, string>;
 
 export type PortraitSaveRequest = {
@@ -156,12 +162,20 @@ export type PortraitSaveRequest = {
 export type PortraitSaveResponse = {
   subject: PortraitSubject;
   portrait: PortraitRecord;
-  /** True when the administrator changed their own portrait. */
+  /** True when the account changed its own portrait, which also shows it. */
   own: boolean;
 };
 
 export const portraitSubjectKey = (subject: PortraitSubject) =>
   "personId" in subject ? `person:${subject.personId}` : `member:${subject.membershipId}`;
+
+const isOverride = (value: unknown): value is PictureOverride => isPictureChoice(value) && value !== "portrait";
+
+function normalizeSubject(value: unknown): PortraitSubject | null {
+  if (!isRecord(value)) return null;
+  if (typeof value.personId === "string") return { personId: value.personId };
+  return typeof value.membershipId === "string" ? { membershipId: value.membershipId } : null;
+}
 
 function normalizeRecords(value: unknown): Record<string, PortraitRecord> {
   if (!isRecord(value)) return {};
@@ -187,7 +201,11 @@ export function normalizePortraitDirectory(
     self: normalizePortraitConfig(value.self),
     people: normalizeRecords(value.people),
     members: normalizeRecords(value.members),
-    selfPicture: value.selfPicture === "photo" ? "photo" : "portrait",
+    selfSubject: normalizeSubject(value.selfSubject),
+    selfPicture: isPictureChoice(value.selfPicture) ? value.selfPicture : "portrait",
+    choices: isRecord(value.choices)
+      ? Object.fromEntries(Object.entries(value.choices).filter((entry): entry is [string, PictureOverride] => isOverride(entry[1])))
+      : {},
     photos: isRecord(value.photos)
       ? Object.fromEntries(Object.entries(value.photos).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
       : {},
@@ -204,9 +222,20 @@ export function normalizePersonPhotos(value: unknown): PersonPhotos {
 /** The directory after one confirmed save, so every avatar updates at once. */
 export function withSavedPortrait(directory: PortraitDirectory, saved: PortraitSaveResponse): PortraitDirectory {
   const next = saved.own ? { ...directory, self: saved.portrait.config } : { ...directory };
+  // Someone who saves their own portrait wants it seen.
+  if (saved.own && saved.portrait.config) Object.assign(next, withOwnPicture({ ...next, selfSubject: saved.subject }, "portrait"));
   if ("personId" in saved.subject) next.people = { ...directory.people, [saved.subject.personId]: saved.portrait };
   else next.members = { ...directory.members, [saved.subject.membershipId]: saved.portrait };
   return next;
+}
+
+/** The directory after the signed-in account changed what it shows. */
+export function withOwnPicture(directory: PortraitDirectory, picture: PictureChoice): PortraitDirectory {
+  const { selfSubject } = directory;
+  if (!selfSubject) return { ...directory, selfPicture: picture };
+  const id = "personId" in selfSubject ? selfSubject.personId : selfSubject.membershipId;
+  const { [id]: _previous, ...others } = directory.choices;
+  return { ...directory, selfPicture: picture, choices: picture === "portrait" ? others : { ...others, [id]: picture } };
 }
 
 /** One entry of the save contract's responses, or null when it is unusable. */

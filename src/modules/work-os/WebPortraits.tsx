@@ -26,7 +26,7 @@ export default function WebPortraits({ scope, children }: { scope: WebPortraitSc
     retry: 1,
     queryFn: async ({ signal }) => normalizePortraitDirectory(await read("/api/work-os/portraits", scope!, signal), scope!),
   });
-  // The photos people picked over a portrait. Their versions are in the key, so
+  // The photos people show. Their versions are in the key, so
   // an unchanged photo is read once.
   const versions = JSON.stringify(Object.entries(directory.data?.photos ?? {}).sort(([left], [right]) => left < right ? -1 : 1));
   const photos = useQuery<PersonPhotos>({

@@ -30,6 +30,9 @@
 .mp-grid { display: grid; grid-template-columns: 30% minmax(0, 1fr); gap: 18px; }
 .mp-grid > :is(article, aside) { min-width: 0; border: 1px solid var(--rule); border-radius: 21px; background: var(--leaf); }
 
+.mp.is-solo .mp-grid { grid-template-columns: minmax(0, 1fr); }
+.settings-content-page .settings-content-body > .mp.is-solo { max-width: 820px; }
+
 /* The two-pane editor needs more room than a settings form. */
 .settings-content-page.settings-content-page:has(.mp) { width: min(100%, 1120px); }
 .settings-content-page .settings-content-body:has(> .mp) { max-width: none; }

@@ -166,7 +166,7 @@ it("returns someone to initials only after the removal is saved", async () => {
   await render();
   await until(() => find("Create portrait"));
   await choose("person:p-2");
-  await click("Use initials");
+  await click("Remove");
   expect(status()).toBe("Unsaved: portrait will be removed");
   expect(faces()[1]).toBe("portrait");
   await click("Remove portrait");

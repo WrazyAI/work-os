@@ -4081,7 +4081,7 @@ export default function App() {
     if (picture) form.append("picture", picture);
     const next = await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", body: form });
     if (portraitScope && (avatar || removeAvatar || picture)) {
-      await ownPictureSaved(queryClient, portraitScope, removeAvatar ? "portrait" : picture);
+      await ownPictureSaved(queryClient, portraitScope, { picture, photoRemoved: removeAvatar });
     }
     queryClient.setQueryData(workOsKeys.onboarding(), next);
     setOnboarding(next);

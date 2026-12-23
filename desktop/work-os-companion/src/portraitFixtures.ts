@@ -39,8 +39,8 @@ export const portraitFixtureTransport: PortraitTransport = {
       .filter(([key]) => key.startsWith(`${kind}:`))
       .map(([key, record]) => [key.slice(kind.length + 1), record]));
     const people = entries("person");
-    const self = Object.entries(people).find(([id]) => VIEWERS.has(id))?.[1].config ?? null;
-    return { scope, available: state !== "unavailable", self, selfPicture: "portrait", photos: {}, people: state === "unavailable" ? {} : people, members: entries("member") };
+    const [viewer, mine] = Object.entries(people).find(([id]) => VIEWERS.has(id)) ?? [null, null];
+    return { scope, available: state !== "unavailable", self: mine?.config ?? null, selfSubject: viewer ? { personId: viewer } : null, selfPicture: "portrait", choices: {}, photos: {}, people: state === "unavailable" ? {} : people, members: entries("member") };
   },
   photos: async () => ({}),
   save: async (_scope, { subject, expectedRevision, config }) => {

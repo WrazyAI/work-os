@@ -150,8 +150,8 @@ function initials(name: string) {
   return picked.map((word) => Array.from(word)[0]!.toUpperCase()).join("") || "?";
 }
 
-/** The portrait an administrator saved, then the person's photo when the
- * workspace has one, otherwise their initials over a printed pattern drawn from their record id. The pattern says nothing about
+/** The picture the person shows, then the viewer's own full photo, otherwise
+ * initials over a printed pattern drawn from their record id. The pattern says nothing about
  * the person: no face, age, gender or skin is ever guessed from a name. */
 export function PersonPrint({ personId, name, photo }: { personId: string; name: string; photo?: string | null }) {
   const picture = usePicture({ personId });
