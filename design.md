@@ -65,6 +65,7 @@ own [record and access contract](docs/design/admin/evidence.md).
 | Actions, forms, search/filter controls, menus, tabs, shortcuts | [Controls and keyboard behavior](docs/design/patterns/controls.md) |
 | Task-row layout, status, selection, text overflow, completion cascade | [Task rows](docs/design/patterns/task-rows.md) |
 | Task drawer, completion uploads, file preview/download | [Task details and evidence](docs/design/patterns/task-details.md) |
+| Information dialogs (What's New, workday detail), side-panel geometry | [Paper sheets and detached panels](docs/design/patterns/paper-sheets.md) |
 | Input/drafted workflow dialogs or submission receipts | [Workflow dialogs](docs/design/patterns/workflow-dialogs.md) |
 | Provenance, loading/error/queued states, dates, pagination | [Data and state](docs/design/patterns/data-and-state.md) |
 | Layout, breakpoints, density, overlays, zoom | [Responsive matrix](docs/design/patterns/responsive.md) |

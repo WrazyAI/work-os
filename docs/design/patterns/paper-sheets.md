@@ -1,0 +1,52 @@
+# Paper sheets and detached panels
+
+**Use when:** Adding or changing a companion dialog that only informs, or the geometry of any side panel.
+
+**Owns:** The general information dialog and the gap every side panel keeps from the window edges.
+
+**Requires:** [Shared foundations](../foundations.md) (read each once per task).
+
+**Read next only if:**
+
+- Changing what a task drawer contains: [Task drawers and completion evidence](task-details.md).
+- Changing a dialog that collects input: [Workflow dialogs](workflow-dialogs.md).
+- Changing the caption bar or its height: [Desktop shell and navigation](../areas/desktop-shell.md).
+
+**Implementation starting points:** [paper-sheets.css](../../../desktop/work-os-companion/src/styles/paper-sheets.css), [WhatsNewModal.tsx](../../../desktop/work-os-companion/src/WhatsNewModal.tsx), `.work-os-side-panel-layer` in [dashboard.css](../../../desktop/work-os-companion/src/styles/dashboard.css).
+
+## Paper sheets
+
+A paper sheet is a centred dialog that tells the reader something and asks for
+nothing: release notes, the workday detail. It wears the employee pages'
+stationery (sheet, ink, lime, cobalt, and orange) in both themes, wherever it
+opens, administration included.
+
+- The frame starts below the title bar and update strip and keeps 24px around
+  the sheet, 12px on narrow windows. A tall sheet scrolls inside itself while its
+  header and footer stay put.
+- Corners are 16px. One hairline border and one soft shadow; no cards nested
+  inside cards.
+- The title is the only heading above the content. No label sits above it.
+- Lime marks what is new or on the reader's plate, cobalt marks focus, and
+  orange marks confirmed working time. Each keeps that one meaning.
+- Release notes lead with the clause that says what changed; the detail after it
+  is quieter, so a long release can be scanned.
+- Escape, the backdrop, and the close button all close it, and focus returns to
+  what opened it. Reduced motion removes the entrance.
+
+## Detached side panels
+
+A side panel never touches the top, right, or bottom of the window.
+
+- Its layer starts at `--app-frame-top`, which is the caption bar plus the update
+  strip, so the header and close button never sit under the window controls.
+- It keeps a 12px gap on every side it floats beside, 8px on narrow windows.
+- Corners are 16px on all four sides, with a full hairline border. Do not round
+  only the leading edge.
+- Its height comes from that padded layer (`max-height: 100%`), never from `100vh`
+  or `100dvh`, which ignore the title bar.
+- As a bottom sheet it keeps the same gap and all four corners.
+
+Build new side panels from `.work-os-side-panel-layer` and `.work-os-side-panel`.
+Administration drawers, payroll dialogs, and the EOD evidence drawer predate this
+pattern and still use their own geometry; move them onto it when they next change.

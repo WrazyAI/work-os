@@ -19,6 +19,21 @@ describe("changelog modal", () => {
     expect(markup).toContain('aria-label="Close changelog"');
   });
 
+  it("leads each note with what changed and leaves the detail quieter", () => {
+    const markup = renderToStaticMarkup(createElement(WhatsNewModal, {
+      displayVersion: "0.5.75",
+      bullets: [
+        "The sidebar has a fresh look: counts line up in one column.",
+        "Choose Later and the update waits. The strip returns the next day.",
+        "Version 0.5.7 is out.",
+      ],
+      onClose: () => undefined,
+    }));
+    expect(markup).toContain("<strong>The sidebar has a fresh look:</strong> <span>counts line up in one column.</span>");
+    expect(markup).toContain("<strong>Choose Later and the update waits.</strong> <span>The strip returns the next day.</span>");
+    expect(markup).toContain("<strong>Version 0.5.7 is out.</strong>");
+  });
+
   it("falls back to deliberate copy when the build shipped without notes", () => {
     const markup = renderToStaticMarkup(createElement(WhatsNewModal, {
       displayVersion: "0.3.09",

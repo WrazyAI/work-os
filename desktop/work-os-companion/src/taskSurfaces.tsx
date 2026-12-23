@@ -1,6 +1,6 @@
 import { WaitElapsed, WaitNoteLine } from "./EodWait";
 import type { ProgressMeter, WaitNote } from "./eodLoadingProgress";
-import { useCallback, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { FadeArc, Skeleton, TaskDetailSkeleton } from "./LoadingUi";
 import { createPortal } from "react-dom";
 import { Archive, AlertCircle, CalendarDays, Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, CirclePause, ListChecks, MoreHorizontal, MoveRight, Pencil, Plus, RotateCcw, Search, Target, Trash2, UserRound, Video, X } from "lucide-react";
@@ -241,6 +241,12 @@ export function taskSourceLabel(task: AnyTask): string {
   return String(task?.provider ?? "") === "local" ? "Work OS" : "Work OS";
 }
 
+const personInitials = (name: string) =>
+  name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
+
+/** New task: the title and notes are written straight onto the lime card the
+ *  task becomes in its panel. Assignees read as names; the full list of people
+ *  opens only when someone wants to change them. */
 export function TaskComposerModal({ busy, closing = false, title, description, assignees, options, optionsLoading, onTitle, onDescription, onToggleAssignee, onClose, onSubmit }: {
   busy: boolean; closing?: boolean; title: string; description: string; assignees: string[];
   options: Array<{ id: string; displayName: string; email: string | null }>; optionsLoading: boolean;
@@ -248,86 +254,109 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
   onClose: () => void; onSubmit: () => void;
 }) {
   const [query, setQuery] = useState("");
+  const [peopleOpen, setPeopleOpen] = useState(false);
+  const titleRef = useRef<HTMLTextAreaElement | null>(null);
   const searchRef = useRef<HTMLInputElement | null>(null);
+  const peopleButtonRef = useRef<HTMLButtonElement | null>(null);
+  const peopleId = useId();
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const initial = useRef({ title, description, assignees: assignees.join("\u0000") });
   const dirty = title !== initial.current.title || description !== initial.current.description || assignees.join("\u0000") !== initial.current.assignees;
+  const canSubmit = !busy && title.trim().length > 0;
   const requestClose = useCallback(() => {
     if (busy) return;
     if (dirty) { setConfirmDiscard(true); return; }
     onClose();
   }, [busy, dirty, onClose]);
+  const closePeople = useCallback(() => {
+    setPeopleOpen(false);
+    setQuery("");
+    peopleButtonRef.current?.focus();
+  }, []);
   useEffect(() => {
-    if (!dirty) return;
+    if (!dirty && !peopleOpen) return;
+    // Escape steps back one layer at a time: the discard question, then the
+    // people list, then the draft itself.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || document.querySelector(".paper-datepicker")) return;
+      if (event.key !== "Escape") return;
       event.preventDefault();
       event.stopPropagation();
       if (confirmDiscard) setConfirmDiscard(false);
+      else if (peopleOpen) closePeople();
       else requestClose();
     };
     document.addEventListener("keydown", onKey, true);
     return () => document.removeEventListener("keydown", onKey, true);
-  }, [confirmDiscard, dirty, requestClose]);
+  }, [closePeople, confirmDiscard, dirty, peopleOpen, requestClose]);
+  // A long title wraps and the card grows with it, as it will in the task panel.
+  // CSS sizes the field where it can; older macOS web views need the measurement.
+  useLayoutEffect(() => {
+    const field = titleRef.current;
+    if (!field || (typeof CSS !== "undefined" && CSS.supports?.("field-sizing", "content"))) return;
+    field.style.height = "auto";
+    field.style.height = `${field.scrollHeight}px`;
+  }, [title]);
+  useEffect(() => {
+    if (peopleOpen) searchRef.current?.focus();
+  }, [peopleOpen]);
   const searchPeople = options.length > 5;
-  const matches = searchPeople ? options.filter(person =>
-    `${person.displayName} ${person.email ?? ""}`.toLowerCase().includes(query.trim().toLowerCase())) : options;
+  const needle = query.trim().toLowerCase();
+  const matches = searchPeople && needle ? options.filter((person) => `${person.displayName} ${person.email ?? ""}`.toLowerCase().includes(needle)) : options;
+  const chosen = assignees.flatMap((id) => options.find((person) => person.id === id) ?? []);
   return <div className={`task-modal-backdrop${closing ? " is-closing" : ""}`} onMouseDown={(event) => { if (event.currentTarget === event.target) requestClose(); }}>
-    <section className="task-modal task-composer-modal docket-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" onKeyDown={(event) => {
-      if (event.key !== "Enter" || event.shiftKey || event.nativeEvent.isComposing) return;
-      const target = event.target as HTMLElement;
-      if (target.tagName !== "INPUT" || target.classList.contains("task-person-search") || target.getAttribute("type") === "checkbox") return;
-      if (busy || !title.trim()) return;
+    <section className="task-modal task-draft-modal" role="dialog" aria-modal="true" aria-labelledby="task-modal-title" onKeyDown={(event) => {
+      if (event.key !== "Enter" || event.nativeEvent.isComposing) return;
+      // The title is one line of text that may wrap, so Enter creates the task.
+      // Notes keep Enter for new lines and submit with Ctrl or Cmd. Every other
+      // control, the discard question included, keeps its own Enter.
+      const inNotes = (event.target as HTMLElement).classList.contains("task-draft-notes");
+      if (event.target !== titleRef.current && !(inNotes && (event.ctrlKey || event.metaKey))) return;
       event.preventDefault();
-      onSubmit();
+      if (canSubmit) onSubmit();
     }}>
-      <header className="docket-head">
-        <div className="docket-title">
-          <span className="docket-stamp" aria-hidden="true"><Plus size={20} strokeWidth={2.4} /></span>
-          <h2 id="task-modal-title">New task</h2>
-        </div>
-        <div className="docket-head-actions">
-          <span className="docket-barcode" aria-hidden="true" />
-          <button type="button" aria-label="Close task composer" disabled={busy} onClick={requestClose}><X size={18} /></button>
-        </div>
+      <header>
+        <h2 id="task-modal-title">New task</h2>
+        <button type="button" aria-label="Close task composer" disabled={busy} onClick={requestClose}><X size={18} /></button>
       </header>
-      <div className="task-modal-body docket-body">
-        <div className="docket-main">
-          <label className="docket-field docket-title-field docket-outcome-ticket">
-            <span className="docket-label">Outcome</span>
-            <input autoFocus maxLength={240} value={title} onChange={(event) => onTitle(event.target.value)} placeholder="What needs to get done?" />
-          </label>
-          <label className="docket-field docket-notes-field"><span className="docket-label">Notes <em>optional</em></span><textarea maxLength={20000} value={description} onChange={(event) => onDescription(event.target.value)} placeholder="Add context, links, or what done looks like…" /></label>
+      <div className="task-modal-body task-draft-body">
+        <div className="task-draft-card">
+          <textarea ref={titleRef} className="task-draft-title" autoFocus rows={1} maxLength={240} aria-label="Task title" placeholder="What needs to get done?" value={title} onChange={(event) => onTitle(event.target.value.replace(/\s*\n\s*/g, " "))} />
+          <textarea className="task-draft-notes" rows={3} maxLength={20000} aria-label="Notes (optional)" placeholder="Add notes, links, or what done looks like" value={description} onChange={(event) => onDescription(event.target.value)} />
         </div>
-        <aside className="docket-side docket-routing" aria-label="Assignees">
-          <fieldset>
-            <legend className="docket-sr-only">Assignees</legend>
-            <div className="docket-routing-head">
-              <div className="docket-routing-title">
-                <UserRound size={14} aria-hidden="true" />
-                <span className="docket-label">Assignees</span>
-                <em>{assignees.length ? `${assignees.length} selected` : "Unassigned"}</em>
-              </div>
-              {searchPeople && !optionsLoading && <div className="docket-person-search">
-                <Search size={14} aria-hidden="true" />
-                <input ref={searchRef} className="task-person-search" type="search" aria-label="Find an assignee" placeholder="Find by name or email" value={query} onChange={event => setQuery(event.target.value)} />
-                {query && <button type="button" aria-label="Clear assignee search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>}
-              </div>}
+        <fieldset className="task-draft-people">
+          <legend>Assigned to</legend>
+          <div className="task-draft-chosen">
+            {optionsLoading
+              ? <Skeleton className="task-draft-chip-skeleton" />
+              : <>
+                {chosen.map((person) => <span className="task-draft-chip" key={person.id}>
+                  <i aria-hidden="true">{personInitials(person.displayName)}</i>
+                  <span title={person.email ?? undefined}>{person.displayName}</span>
+                  <button type="button" aria-label={`Remove ${person.displayName}`} disabled={busy} onClick={() => { onToggleAssignee(person.id); peopleButtonRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>
+                </span>)}
+                {!chosen.length && <span className="task-draft-unassigned">No one yet</span>}
+                {options.length > 0 && <button type="button" ref={peopleButtonRef} className="task-draft-add" aria-expanded={peopleOpen} aria-controls={peopleOpen ? peopleId : undefined} disabled={busy} onClick={() => (peopleOpen ? closePeople() : setPeopleOpen(true))}>
+                  {peopleOpen ? "Done" : <><Plus size={14} aria-hidden="true" /> Add people</>}
+                </button>}
+              </>}
+          </div>
+          {!optionsLoading && !options.length && <p className="task-draft-empty">No active organization members were found. You can still create this task unassigned.</p>}
+          {peopleOpen && <div className="task-draft-picker" id={peopleId}>
+            {searchPeople && <div className="task-draft-search">
+              <Search size={15} aria-hidden="true" />
+              <input ref={searchRef} type="search" aria-label="Find a person" placeholder="Find by name or email" value={query} onChange={(event) => setQuery(event.target.value)} />
+              {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>}
+            </div>}
+            <div className="task-draft-options">
+              {!matches.length && <p role="status" className="task-draft-empty">No one matches “{query.trim()}”.</p>}
+              {matches.map((person) => <label className="task-draft-option" key={person.id}>
+                <input type="checkbox" checked={assignees.includes(person.id)} disabled={busy} onChange={() => onToggleAssignee(person.id)} />
+                <strong>{person.displayName}</strong>
+                {person.email && person.email !== person.displayName ? <small>{person.email}</small> : null}
+              </label>)}
             </div>
-            {optionsLoading ? <div className="assignee-skeleton">{[0, 1, 2, 3].map((index) => <Skeleton key={index} className="skeleton-assignee" />)}</div> : options.length ? <div className="assignee-grid">
-              {!matches.length && <p role="status" className="assignee-empty">No matching people.</p>}
-              {matches.map((person) => {
-                const selected = assignees.includes(person.id);
-                const initials = person.displayName.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
-                return <label className={`assignee-option${selected ? " selected" : ""}`} key={person.id}>
-                  <span className="assignee-avatar" aria-hidden="true">{initials}</span>
-                  <span className="assignee-copy"><strong>{person.displayName}</strong>{person.email ? <small>{person.email}</small> : null}</span>
-                  <input type="checkbox" checked={selected} onChange={() => onToggleAssignee(person.id)} />
-                </label>;
-              })}
-            </div> : <p className="docket-empty">No active organization members were found. You can still create this task unassigned.</p>}
-          </fieldset>
-        </aside>
+          </div>}
+        </fieldset>
       </div>
       <footer>{confirmDiscard ? <>
         <span className="task-discard-note" role="status">Discard this task draft?</span>
@@ -335,7 +364,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
         <button type="button" className="primary is-discard" disabled={busy} onClick={onClose}>Discard draft</button>
       </> : <>
         <button type="button" disabled={busy} onClick={requestClose}>Cancel</button>
-        <button type="button" className="primary" disabled={busy || !title.trim()} onClick={onSubmit}>{busy ? <><FadeArc size={14} /> Creating…</> : "Create task"}</button>
+        <button type="button" className="primary" disabled={!canSubmit} onClick={onSubmit}>{busy ? <><FadeArc size={14} /> Creating…</> : "Create task"}</button>
       </>}</footer>
     </section>
   </div>;
@@ -681,7 +710,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
         </div>
       </header>
       <div className="task-modal-body">
-        {loading ? <><h2 className="task-detail-title" id="task-detail-title">{title}</h2><TaskDetailSkeleton /></> : <>
+        {loading ? <><section className="task-detail-intro"><h2 className="task-detail-title" id="task-detail-title">{title}</h2></section><TaskDetailSkeleton /></> : <>
           {readOnly && <div className="task-readonly-banner" role="note"><strong>Historical view</strong><span>Read-only record. Make changes from the current day in Tasks.</span></div>}
           <section className="task-detail-intro"><h2 className="task-detail-title" id="task-detail-title">{title}</h2>{description && <p>{description}</p>}</section>
           {String(task.expected_outcome ?? "").trim() ? <section className="task-detail-outcome" aria-label="Expected outcome"><span>Expected outcome</span><p>{safeTaskText(task.expected_outcome, "")}</p></section> : null}
