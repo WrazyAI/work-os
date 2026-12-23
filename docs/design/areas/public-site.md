@@ -132,10 +132,17 @@ day a lesson belongs to. Shared type and spacing live in
   film's own parts beside it. Nothing starts playback except the visitor, and
   **Up next** waits to be chosen. **Lights down** hides everything else without
   remounting the film; Escape brings the page back and restores focus.
+- **Films:** every film opens and closes on the landscape for its time of day,
+  with Otto on the hill. In between, the real app fills the frame. One caption
+  card carries the step, its number and a small sun that travels its arc as the
+  film goes on. `scripts/tutorial-film/film-look.mjs` owns this look and reads
+  the same scene as the lesson covers. The label "Actual desktop app with
+  demonstration data" stays on screen whenever the app does.
 - **When the app moves on:** films are not re-shot for each release. Written
-  steps always describe the current app, and **Since this was filmed** lists
-  what looks different. Update both in `tutorials.ts` and `lessons.ts` when a
-  release renames something a lesson mentions.
+  steps always describe the current app, and **If your app looks different**
+  lists where a version people still use differs from the film. Update both in
+  `tutorials.ts` and `lessons.ts` when a release renames something a lesson
+  mentions.
 - **Not found:** unknown public addresses return a real 404 on the site's own
   page. Missing files, framework paths and non-GET requests keep a plain reply.
 

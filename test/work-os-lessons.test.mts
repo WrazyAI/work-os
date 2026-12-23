@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import { TUTORIALS } from "../src/modules/work-os/tutorials.ts";
-import { lessonMatches, lessonParts, lessonsIn, lessonStills, momentOf, MOMENTS, sinceFilmed } from "../src/modules/work-os/marketing/lessons.ts";
+import { lessonMatches, lessonParts, lessonsIn, lessonStills, momentOf, MOMENTS, inOtherVersions } from "../src/modules/work-os/marketing/lessons.ts";
 
 const root = new URL("../", import.meta.url);
 
@@ -46,8 +46,8 @@ test("search reads the steps, ignores accidental fragments and can come up empty
   assert.deepEqual(find("zebra"), []);
 });
 
-test("notes about older films only name real lessons", () => {
-  const noted = TUTORIALS.filter((lesson) => sinceFilmed(lesson.slug).length > 0).map((lesson) => lesson.slug);
-  assert.deepEqual(noted.sort(), ["clock-in-out", "eod-draft", "eod-submit", "insights", "settings", "tasks"]);
-  assert.deepEqual(sinceFilmed("not-real"), []);
+test("notes about other app versions only name real lessons", () => {
+  const noted = TUTORIALS.filter((lesson) => inOtherVersions(lesson.slug).length > 0).map((lesson) => lesson.slug);
+  assert.deepEqual(noted.sort(), ["eod-submit", "insights"]);
+  assert.deepEqual(inOtherVersions("not-real"), []);
 });
