@@ -25,6 +25,8 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- The bar at the top and its Work OS menu have a new look on Windows and Mac, with your pages on one side and everything else beside them.
+
 ## 0.5.76 — 2026-12-23
 
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.

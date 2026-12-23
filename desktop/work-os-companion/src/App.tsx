@@ -70,11 +70,11 @@ import { applyMemoryReviewToCaches, requestMemoryFactPage, useMemoryFactsQuery }
 import { buildPlanItemsFromInterpretation } from "./planItems";
 import { WorktivityControlNotice } from "./WorktivityControlNotice";
 import { isMacOS, isWindows } from "./platform";
-import AppMenuBar, { type AppMenuGroup, type AppMenuItem } from "./AppMenuBar";
+import AppMenuBar, { type AppMenuGroup } from "./AppMenuBar";
+import { buildAppMenu } from "./appMenu";
 import NativeAppMenu from "./NativeAppMenu";
 import { installContextMenuSuppression } from "./contextMenu";
-import { SIDEBAR_TOGGLE_EVENT } from "./windowChrome";
-import { COMPANION_VISIBILITY_EVENT, ottoVisibilityMenuItem, shouldApplyVisibilityPoll } from "./ottoVisibility";
+import { COMPANION_VISIBILITY_EVENT, shouldApplyVisibilityPoll } from "./ottoVisibility";
 import { retryWorktivityConfirmation, runWorktivityControl, type WorktivityControlAction, type WorktivityControlPhase } from "./worktivityControl";
 import { MemoryModal } from "./MemorySettings";
 import { createSoundFeedbackPreferenceController, shouldPlayRecordedOutcomeCue, shouldPlayTaskCreationCue, useSoundFeedback } from "./soundFeedback";
@@ -6082,7 +6082,7 @@ export default function App() {
       <AppMenuBar
         pageLabel={page}
         statusLabel={status}
-        statusTone={adminWorkspaceBranch ? "admin" : "shift"}
+        statusTone={adminWorkspaceBranch ? "admin" : active ? "on" : "off"}
         menuGroups={groups}
         onQuit={() => requestProfileLeave(quitApp)}
         variant={macChrome ? "mac" : "windows"}
@@ -6792,56 +6792,22 @@ export default function App() {
   const statusLabel = adminWorkspaceBranch
     ? "Admin mode"
     : landing === "workspace" && visibleSession ? (active ? "On shift" : "Off shift") : null;
-  const menuGroups: AppMenuGroup[] = [];
-  if (landing === "workspace" || landing === "admin") {
-    const workspaceItems: AppMenuItem[] = [{
-      id: "workspace:organization",
-      label: workSessionQuery.data?.organizationName?.trim() || "Work OS workspace",
-      checked: true,
-      disabled: true,
-    }];
-    if (adminWorkspaceBranch) {
-      if (adminOttoBootstrap.switchToEmployeeAvailable) workspaceItems.push({ id: "workspace:employee", label: "Switch to my workspace", onSelect: () => requestProfileLeave(() => { void setWorkspaceMode("employee"); }) });
-    } else if (workSessionQuery.data?.role === "admin") {
-      workspaceItems.push({ id: "workspace:admin", label: "Switch to Administration", onSelect: () => requestProfileLeave(() => { void setWorkspaceMode("admin"); }) });
-    }
-    menuGroups.push({ label: "Workspace", items: workspaceItems });
-    const settingsShortcut = chromeUsesMacShortcuts ? "⌘," : "Ctrl ,";
-    const goItems: AppMenuItem[] = adminWorkspaceBranch
-      ? ADMIN_MENU_SECTIONS.map((section) => ({
-        id: `go:${section.id}`,
-        label: section.label,
-        checked: adminSection === section.id,
-        disabled: adminSection === section.id,
-        ...(section.id === "settings" ? { shortcut: settingsShortcut, accelerator: "CmdOrCtrl+," } : {}),
-        onSelect: () => requestProfileLeave(() => navigateAdmin(section.id)),
-      }))
-      : views.filter((item) => item.id !== "evidence" || FEATURES.evidence).map((item) => ({
-        id: `go:${item.id}`,
-        label: item.label,
-        checked: view === item.id,
-        disabled: view === item.id,
-        ...(item.id === "settings" ? { shortcut: settingsShortcut, accelerator: "CmdOrCtrl+," } : {}),
-        onSelect: () => requestProfileLeave(() => setView(item.id)),
-      }));
-    menuGroups.push({ label: "Go", items: goItems });
-    const viewItems: AppMenuItem[] = [{
-      id: "view:sidebar",
-      label: "Toggle sidebar",
-      shortcut: chromeUsesMacShortcuts ? "⌘B" : "Ctrl B",
-      accelerator: "CmdOrCtrl+B",
-      onSelect: () => window.dispatchEvent(new Event(SIDEBAR_TOGGLE_EVENT)),
-    }];
-    // The browser preview has no floating companion window, so it must not
-    // offer a command that could only fail there.
-    if (isTauri()) viewItems.push(ottoVisibilityMenuItem(avatarWindowVisible, () => void toggleOtto()));
-    menuGroups.push({ label: "View", items: viewItems });
-    const helpItems: AppMenuItem[] = [];
-    if (pageGuideView) helpItems.push({ id: "help:guide", label: "How Work OS works", onSelect: () => openGuide(pageGuideView) });
-    helpItems.push({ id: "help:new", label: "What’s new", onSelect: openChangelogFromAdmin });
-    if (isTauri()) helpItems.push({ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() });
-    menuGroups.push({ label: "Help", items: helpItems });
-  }
+  const canSwitchWorkspace = adminWorkspaceBranch ? adminOttoBootstrap.switchToEmployeeAvailable : workSessionQuery.data?.role === "admin";
+  const menuGroups: AppMenuGroup[] = landing === "workspace" || landing === "admin" ? buildAppMenu({
+    admin: adminWorkspaceBranch,
+    mac: chromeUsesMacShortcuts,
+    organizationName: workSessionQuery.data?.organizationName,
+    destinations: adminWorkspaceBranch ? ADMIN_MENU_SECTIONS : views.filter((item) => item.id !== "evidence" || FEATURES.evidence),
+    current: adminWorkspaceBranch ? adminSection : view,
+    onNavigate: (id) => requestProfileLeave(() => { if (adminWorkspaceBranch) navigateAdmin(id as AdminSection); else setView(id as View); }),
+    onSwitchWorkspace: canSwitchWorkspace ? () => requestProfileLeave(() => { void setWorkspaceMode(adminWorkspaceBranch ? "employee" : "admin"); }) : undefined,
+    // The browser preview has no floating companion window or debugger, so it
+    // must not offer a command that could only fail there.
+    otto: isTauri() ? { visible: avatarWindowVisible, onToggle: () => void toggleOtto() } : undefined,
+    onGuide: pageGuideView ? () => openGuide(pageGuideView) : undefined,
+    onWhatsNew: openChangelogFromAdmin,
+    onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
+  }) : [];
   return frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
 }
 

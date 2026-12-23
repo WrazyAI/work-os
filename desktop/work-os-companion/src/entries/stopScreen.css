@@ -21,9 +21,6 @@
   --ink: #f6f4ec;
   --muted: #b6b5a9;
 }
-/* The title bar joins the page instead of sitting on it in the older gray. */
-.window-chrome-frame:has(.stop-screen) { --wc-bar: #f3f1e9; --wc-border: transparent; }
-:root[data-theme="dark"] .window-chrome-frame:has(.stop-screen) { --wc-bar: #232422; }
 .stop-content {
   display: flex;
   flex-direction: column;

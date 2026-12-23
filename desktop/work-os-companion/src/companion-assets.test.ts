@@ -215,14 +215,14 @@ describe("floating companion integration", () => {
     expect(avatarCommands).toContain('"show_avatar"');
 
     const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
-    expect(app).toContain("ottoVisibilityMenuItem(avatarWindowVisible");
+    expect(app).toContain("visible: avatarWindowVisible");
     expect(app).toContain('await invoke("show_avatar")');
     expect(app).toContain('await invoke("hide_avatar")');
     expect(app).not.toContain('invoke(nextVisible ? "show_avatar" : "hide_avatar")');
     expect(app).toContain("listen<boolean>(COMPANION_VISIBILITY_EVENT");
     expect(app).toContain('from "./ottoVisibility"');
     // The browser preview must not render a dead desktop-only command.
-    expect(app).toMatch(/if \(isTauri\(\)\) viewItems\.push\(ottoVisibilityMenuItem/);
+    expect(app).toMatch(/otto: isTauri\(\) \? \{ visible: avatarWindowVisible/);
     // Command completion is not visibility truth: the event and poll own the
     // label, so a slow invoke cannot overwrite a newer tray/avatar transition.
     expect(app).not.toContain("setAvatarWindowVisible(nextVisible)");
