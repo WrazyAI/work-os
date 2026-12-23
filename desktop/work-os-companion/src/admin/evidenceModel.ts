@@ -415,7 +415,9 @@ export function evidenceSourceLabel(source: string): string {
 }
 
 export type EvidenceKindFilter = "all" | EvidenceKindBucket;
-export type EvidenceCounts = Record<EvidenceKindFilter, number>;
+/** A kind is null when the server gave a total but no split, and the loaded
+ * rows are only part of it. */
+export type EvidenceCounts = { all: number } & Record<Exclude<EvidenceKindFilter, "all">, number | null>;
 
 export const EVIDENCE_KIND_OPTIONS: Array<{ value: EvidenceKindFilter; label: string }> = [
   { value: "all", label: "All" },
@@ -443,10 +445,14 @@ export const UNATTRIBUTED = "unattributed";
 /** Counts for the whole filtered range. Only when a server sends no summary do
  * they fall back to the loaded rows. */
 export function evidenceCounts(summary: EvidenceSummary | undefined, rows: EvidenceRow[]): EvidenceCounts {
-  const counts: EvidenceCounts = { all: 0, calls: 0, emails: 0, texts: 0, work: 0, context: 0 };
+  const counts = { all: 0, calls: 0, emails: 0, texts: 0, work: 0, context: 0 };
   const add = (kind: EvidenceKind, count: number) => { counts.all += count; counts[evidenceKindBucket(kind)] += count; };
   if (summary?.kinds?.length) for (const entry of summary.kinds) add(entry.kind, entry.count);
-  else for (const row of rows) add(evidenceKindOf(row), 1);
+  else {
+    const recorded = summary?.sources.reduce((sum, entry) => sum + entry.count, 0) ?? 0;
+    if (recorded > rows.length) return { all: recorded, calls: null, emails: null, texts: null, work: null, context: null };
+    for (const row of rows) add(evidenceKindOf(row), 1);
+  }
   return counts;
 }
 

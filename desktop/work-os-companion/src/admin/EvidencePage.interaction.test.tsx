@@ -133,6 +133,59 @@ describe("evidence casefile", () => {
   });
 });
 
+describe("evidence reading details", () => {
+  const press = async (key: string) => { await act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })); }); };
+
+  it("closes a call group from one of its calls and lands on the heading", async () => {
+    await open();
+    await until(() => one(".cf-row.is-group"), "calls are grouped");
+    const heading = one(".cf-row.is-group")!;
+    await click(heading);
+    await act(async () => { one(".cf-calls .cf-row")!.focus(); });
+    await press("ArrowLeft");
+    expect(heading.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(heading);
+  });
+
+  it("opens a recap's day without the recap search, and gives the search back", async () => {
+    await open({ initialTab: "recaps" });
+    await until(() => all(".cf-queue .cf-row").length, "recaps load");
+    const search = () => one('input[type="search"]') as HTMLInputElement;
+    await type(search(), "delivery log");
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 300)); });
+    await until(() => button("Open this day"), "a recap matches its detail");
+    await click(button("Open this day"));
+    await until(() => log("/evidence?").length && all(".cf-queue .cf-row").length, "that day's records load");
+    for (const { path } of log("/evidence?")) expect(new URL(path, "http://preview").searchParams.get("q") ?? "").toBe("");
+    expect(search().value).toBe("");
+    await click(button("Back to Recaps"));
+    expect(search().value).toBe("delivery log");
+  });
+
+  it("keeps stepping from the inspected record when a newer one arrives", async () => {
+    await open();
+    await until(() => all(".cf-queue .cf-row").length, "queue loads");
+    const title = one(".cf-queue .cf-row b")!.textContent!;
+    await click(one(".cf-inspect"));
+    await until(dialog, "record opens");
+    await act(async () => {
+      client.setQueriesData({ queryKey: ["work-os", "admin", "evidence"] }, (data: any) => data?.evidence?.length && ({ ...data, evidence: [{ ...data.evidence[0], id: "newer", title: "A newer record", recorded_at: new Date(Date.parse(data.evidence[0].recorded_at) + 60_000).toISOString() }, ...data.evidence] }));
+    });
+    await until(() => one(".cf-queue .cf-row b")!.textContent === "A newer record", "the newer record arrives");
+    expect(one('.cf-queue [aria-current="true"] b')!.textContent).toBe(title);
+  });
+
+  it("returns everyone when a linked person's folder is widened to all people", async () => {
+    await open({ initialPersonId: "p-4" });
+    await click(button("Employees"));
+    await until(() => all("[data-folder]").length === 1, "one folder");
+    await click(one("[data-folder]"));
+    await click(one('[aria-label^="Employee:"]'));
+    await click(all('[role="option"]').find((option) => option.textContent?.includes("All people")));
+    await until(() => all("[data-folder]").length > 1, "every folder returns");
+  });
+});
+
 describe("links into evidence", () => {
   it("opens the whole range a link carries, for that person only", async () => {
     await open({ initialPersonId: "p-1", initialDate: "2026-11-02", initialThrough: "2026-12-04" });

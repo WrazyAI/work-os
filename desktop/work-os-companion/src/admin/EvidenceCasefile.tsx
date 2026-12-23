@@ -112,6 +112,14 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
       if (opened.has(key) !== (event.key === "ArrowRight")) toggle(key, group.rows);
       return;
     }
+    // Left from a call inside an open group closes it and lands on its heading.
+    const parent = event.key === "ArrowLeft" ? entries.find((entry) => opened.has(entry.key) && entry.entry.type === "group" && entry.entry.rows.some((row) => rowKey(row.id) === key)) : undefined;
+    if (parent?.entry.type === "group") {
+      event.preventDefault();
+      moveFocus.current = true;
+      toggle(parent.key, parent.entry.rows);
+      return;
+    }
     const stops = entries.flatMap((entry) => entry.key.startsWith("group:") && opened.has(entry.key) && entry.entry.type === "group"
       ? [{ key: entry.key, row: null }, ...entry.entry.rows.map((row) => ({ key: rowKey(row.id), row }))]
       : [{ key: entry.key, row: entry.entry.type === "group" ? entry.entry.rows[0]! : entry.entry.row }]);
@@ -165,7 +173,7 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
             <button type="button" aria-label="Next record" disabled={!step(1)} onClick={step(1)}><ChevronRight size={17} aria-hidden /></button>
           </header>
           <Reading row={current} role={current.person?.id ? roles.get(current.person.id) : null} viewerPersonId={viewerPersonId} />
-          <button type="button" className="cf-inspect" onClick={() => setDetail(current)}>Inspect record <ArrowUpRight size={16} aria-hidden /></button>
+          <button type="button" className="cf-inspect" onClick={() => { setPicked(current.id); setDetail(current); }}>Inspect record <ArrowUpRight size={16} aria-hidden /></button>
         </section>
       </div>
       <p className="cf-foot"><span>{partial ? "Partial view · " : ""}{rows.length.toLocaleString("en-US")} of {total.toLocaleString("en-US")}{capped ? "+" : ""} records loaded</span><span>{note}</span></p>
@@ -180,6 +188,9 @@ function rowsOn(entries: Entry[], date: string) {
   return count;
 }
 
+/** An assignee is never written as though they did it. */
+const creditLabel = (person: ReturnType<typeof evidencePerson>) => person.tone === "context" ? `Assigned to ${person.name}` : person.name;
+
 const QueueRow = memo(function QueueRow({ row, current, nested = false, onOpen }: { row: EvidenceRow; current: boolean; nested?: boolean; onOpen: (row: EvidenceRow) => void }) {
   const person = evidencePerson(row);
   const disputed = row.event?.correction_status === "disputed";
@@ -188,7 +199,7 @@ const QueueRow = memo(function QueueRow({ row, current, nested = false, onOpen }
       <EvidenceGlyph row={row} />
       <span>
         <b>{row.title || UNTITLED}</b>
-        <small>{nested ? evidenceSubtitle(row) : `${person.tone === "context" ? `Assigned to ${person.name}` : person.name} · ${evidenceSourceLabel(row.source)}`}</small>
+        <small>{nested ? evidenceSubtitle(row) : `${creditLabel(person)} · ${evidenceSourceLabel(row.source)}`}</small>
       </span>
       <span className="cf-when">
         <time dateTime={evidenceOccurrence(row) || undefined}>{evidenceTime(row)}</time>
@@ -200,13 +211,16 @@ const QueueRow = memo(function QueueRow({ row, current, nested = false, onOpen }
 
 const CallGroup = memo(function CallGroup({ groupKey: key, direction, rows, open, current, onToggle }: { groupKey: string; direction: string | null; rows: EvidenceRow[]; open: boolean; current: boolean; onToggle: (key: string, rows: EvidenceRow[]) => void }) {
   const Icon = direction === "inbound" ? PhoneIncoming : Phone;
-  const names = [...new Set(rows.map((row) => evidencePerson(row).name))];
+  const who = rows.map(evidencePerson);
+  const names = [...new Set(who.map(creditLabel))];
+  // Automation, shared accounts and assignees are not people who made a call.
+  const noun = who.every((person) => person.tone === "actor") ? "people" : "accounts";
   return (
     <button type="button" className="cf-row is-group" data-key={key} aria-expanded={open} aria-current={current || undefined} tabIndex={current ? 0 : -1} onClick={() => onToggle(key, rows)}>
       <span className="cf-glyph" data-source={rows[0]!.source}><Icon size={18} aria-hidden /></span>
       <span>
         <b>{rows.length} {direction ? `${direction} ` : ""}calls</b>
-        <small>{names.length > 1 ? `${names.length} people` : names[0]} · {evidenceStatusMix(rows)}</small>
+        <small>{names.length > 1 ? `${names.length} ${noun}` : names[0]} · {evidenceStatusMix(rows)}</small>
       </span>
       <span className="cf-when"><time dateTime={evidenceOccurrence(rows[0]!) || undefined}>{evidenceTime(rows[0]!)}</time><ChevronDown size={15} aria-hidden /></span>
     </button>

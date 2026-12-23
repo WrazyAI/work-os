@@ -103,7 +103,7 @@ export function EvidenceKinds({ kind, counts, capped, disputed, children, onKind
       <div role="group" aria-label="Evidence kind">
         {EVIDENCE_KIND_OPTIONS.map((option) => (
           <button key={option.value} type="button" aria-pressed={kind === option.value} onClick={() => onKind(option.value)}>
-            {option.label} <span>{counts ? `${counts[option.value].toLocaleString("en-US")}${capped ? "+" : ""}` : "–"}</span>
+            {option.label} <span>{counts?.[option.value] != null ? `${counts[option.value]!.toLocaleString("en-US")}${capped ? "+" : ""}` : "–"}</span>
           </button>
         ))}
       </div>

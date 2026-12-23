@@ -20,6 +20,7 @@ import {
   groupEvidenceEntries,
   isAutomationLogin,
   screenshotState,
+  evidenceCounts,
 } from "./evidenceModel";
 import type { EvidenceRow, EvidenceSummary } from "./types";
 
@@ -229,5 +230,16 @@ describe("evidence safety", () => {
   it("links only to plain web addresses", () => {
     expect(evidenceLink("https://github.com/example/pull/1")).toBe("https://github.com/example/pull/1");
     for (const url of ["javascript:alert(1)", "https://user:pass@example.com/", "not a link", "", null]) expect(evidenceLink(url)).toBeNull();
+  });
+});
+
+describe("evidence counts without a split by kind", () => {
+  const row = { id: "r1", source: "github", title: "Pushed 1 commit" } as never;
+  it("keeps the server's total and leaves unknown kinds blank", () => {
+    const counts = evidenceCounts({ sources: [{ source: "github", count: 900 }], days: [] } as never, [row]);
+    expect(counts).toEqual({ all: 900, calls: null, emails: null, texts: null, work: null, context: null });
+  });
+  it("counts the rows when they are all there is", () => {
+    expect(evidenceCounts({ sources: [{ source: "github", count: 1 }], days: [] } as never, [row])).toMatchObject({ all: 1, work: 1 });
   });
 });

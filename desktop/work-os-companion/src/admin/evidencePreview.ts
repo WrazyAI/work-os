@@ -129,7 +129,7 @@ function recaps(scenario: EvidenceScenario): Row[] {
     const status = statuses[index % statuses.length]!;
     const failed = index === 5;
     rows.push({
-      id: `recap-${index + 1}`, personId: person, personName: team.find((entry) => entry.id === person)?.name ?? null, localDate: day, timezone: "UTC",
+      id: `recap-${index + 1}`, personId: person, personName: team.find((entry) => entry.id === person)?.name ?? null, localDate: day, timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
       windowStart: stamp(day, hour - 1, 0), windowEnd: stamp(day, hour, 0), label: `${(hour + 10) % 12 + 1}:00–${hour - 12}:00 PM`, promptKind: "follow_up", generationStatus: failed ? "failed" : "ready", revision: 1, reviewVersion: 1,
       reviewStatus: failed ? "inferred" : status, reviewSource: status === "inferred" ? null : index % 7 === 1 ? "payroll_auto" : "employee",
       headline: failed ? null : scenario === "long" && index === 0 ? `${headline}, checked the invoice schedule against the contract, and wrote up every remaining question for the finance team` : headline,
@@ -197,6 +197,7 @@ export function installEvidencePreview(scenario: EvidenceScenario) {
   ];
   setDebugSession({ token: "preview-local", expiresAt: new Date(Date.now() + 28_800_000).toISOString(), organizationId: "org-preview", apiBase: window.location.origin });
 
+  const accounts = [...["p-2", "p-3"].map((person, index) => ({ id: `a-${index}`, provider: "github", person_id: person, verified: true })), ...["p-1", "p-4", "p-7"].map((person, index) => ({ id: `b-${index}`, provider: "ghl", person_id: person, verified: true }))];
   const ok = (body: unknown) => ({ status: 200, body });
   const refuse = (status: number, error: string) => ({ status, body: { error } });
 
@@ -231,7 +232,7 @@ export function installEvidencePreview(scenario: EvidenceScenario) {
       }
       case "/api/work-os/integrations/connections": return ok({
         connections: bare ? [] : [{ id: "c-1", provider: "github", active: true, external_workspace_id: "example-org" }, { id: "c-2", provider: "ghl", active: true, external_workspace_id: "location-example" }],
-        accounts: bare ? [] : [...["p-2", "p-3"].map((person, index) => ({ id: `a-${index}`, provider: "github", person_id: person, verified: true })), ...["p-1", "p-4", "p-7"].map((person, index) => ({ id: `b-${index}`, provider: "ghl", person_id: person, verified: true }))],
+        accounts: bare ? [] : accounts,
       });
       case "/api/work-os/admin/integrations/github/actors": return ok({ actors: githubActors, people: [], totals: { unattributedEvents: githubActors.reduce((sum, actor) => sum + actor.events, 0), lastEventAt: bare ? null : stamp(todayIso(), 8, 0) }, configuration: { webhookReceiverReady: !bare, repositoryManagementReady: scenario !== "manual" } });
       case "/api/work-os/admin/integrations/github/repos": return ok({ connection: { id: "c-1", workspace: "example-org" }, organization: "example-org", repos: scenario === "manual" ? [] : repos, connectedRepos: connected, webhookUrl: "https://work-os.example.com/api/webhooks/github", configuration: { repositoryManagementReady: scenario !== "manual", webhookReceiverReady: true, orgWebhook: false, reason: scenario === "manual" ? "Automatic webhook setup is not available for this deployment. Add the webhook to each repository by hand." : null } });
@@ -260,6 +261,7 @@ export function installEvidencePreview(scenario: EvidenceScenario) {
       if (!actor || !account.person_id) return refuse(400, "Choose an account and a person.");
       if (body.provider === "github") githubActors = githubActors.filter((entry) => entry !== actor);
       else ghlActors = ghlActors.filter((entry) => entry !== actor);
+      accounts.push({ id: `m-${accounts.length}`, provider: String(body.provider), person_id: String(account.person_id), verified: true });
       return ok({ attributed: actor.events });
     }
     if (url.pathname === "/api/work-os/admin/integrations/github/repos") {

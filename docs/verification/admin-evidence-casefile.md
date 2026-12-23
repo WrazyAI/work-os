@@ -65,9 +65,15 @@ the Cabinet needs one read instead of one per employee. No migration.
   drawer: no sideways overflow or clipped control. 200% zoom was checked on Records only.
 - **Contrast:** eight views in both themes; the lowest text contrast was 5.57:1 light and
   5.63:1 dark.
-- **Tests:** full companion suite, 3,187 tests, on the merge with Insights Signal. Two failed on the first run because they
+- **Tests:** full companion suite, 3,193 tests, on the merge with Insights Signal. Two failed on the first run because they
   described the old layout, and passed after being updated. 88 evidence, route-contract, static and release-gate
   tests passed. Companion and Work OS typechecks and the companion production build passed.
+
+- **Review:** one CodeRabbit pass, nine minor findings, all fixed; five have regression
+  tests.
+- **Production build:** contains none of the preview's sample records. The administration
+  preview used to be bundled with the app, though only development could open it. It is
+  now left out of the build.
 
 ## Not checked
 

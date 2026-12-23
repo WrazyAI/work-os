@@ -2,7 +2,7 @@
   "id": "admin-evidence-casefile",
   "type": "feature",
   "summary": "Admin Evidence is now a casefile: records by day beside the open record, with employee folders, coverage, recaps and connections in one place.",
-  "verification": "Ledger 3259992d-65cc-4e86-a025-f4eab62ff23f; record in docs/verification/admin-evidence-casefile.md. Companion suite (3,187 tests; two layout guards updated after the first run), typechecks and production build passed. Chromium over a scripted backend: 249 behaviour checks, eight widths, both themes, reduced motion, links from Overview, People and EOD Review. Not run against real provider data or in an installed Windows or Mac build.",
+  "verification": "Ledger 3259992d-65cc-4e86-a025-f4eab62ff23f; record in docs/verification/admin-evidence-casefile.md. Companion suite (3,193 tests; two layout guards updated after the first run), typechecks and production build passed. Chromium over a scripted backend: 249 behaviour checks, eight widths, both themes, reduced motion, links from Overview, People and EOD Review. Not run against real provider data or in an installed Windows or Mac build.",
   "macosSpecific": false,
   "notes": [
     "Admins: Evidence now opens as a casefile, with records by day on the left and the full record on the right.",

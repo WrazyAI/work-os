@@ -46,6 +46,8 @@ type Scope = {
   name: string;
   date?: string;
   kind?: EvidenceKindFilter;
+  /** A recap search reads other text, so its day opens with a search of its own. */
+  search?: string;
 };
 
 const SECTIONS = [
@@ -97,12 +99,13 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const [recapId, setRecapId] = useState<string | null>(null);
   const [folderLimit, setFolderLimit] = useState(FOLDER_PAGE);
   const [activity, setActivity] = useState(false);
+  const typed = (scope?.search ?? filters.search).trim();
   const [search, setSearch] = useState("");
   useEffect(() => {
     // Clearing answers at once; typing waits for a pause.
-    const timer = window.setTimeout(() => setSearch(filters.search.trim()), filters.search.trim() ? 250 : 0);
+    const timer = window.setTimeout(() => setSearch(typed), typed ? 250 : 0);
     return () => window.clearTimeout(timer);
-  }, [filters.search]);
+  }, [typed]);
 
   const people = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, select: normalizePeople, staleTime: ADMIN_STALE_MS });
   const directory = useMemo(() => (people.data?.people ?? []).map((person) => ({
@@ -116,6 +119,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   const view: EvidenceFilters = scope ? {
     ...filters,
     personId: scope.personId,
+    search: scope.search ?? filters.search,
     ...(scope.date ? { from: scope.date, to: scope.date, kind: scope.kind ?? "all" } : {}),
   } : filters;
   const folders = section === "records" && browse === "employees" && !scope;
@@ -162,12 +166,15 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
 
   const patch = (next: Partial<EvidenceFilters>) => {
     if (!scope) { setFilters((now) => ({ ...now, ...next })); return; }
-    const { kind, personId, from, to, ...rest } = next;
+    const { kind, personId, from, to, ...shared } = next;
+    const { search: words, ...others } = shared;
+    const rest = scope.search === undefined ? shared : others;
+    if (scope.search !== undefined && words !== undefined) setScope({ ...scope, search: words });
     if (Object.keys(rest).length) setFilters((now) => ({ ...now, ...rest }));
     if (scope.from === "employees") {
       if (kind || from || to) setFilters((now) => ({ ...now, ...(kind && { kind }), ...(from && { from }), ...(to && { to }) }));
       // Another person is another folder; everyone is the cabinet itself.
-      if (personId === "") setScope(null);
+      if (personId === "") { setFilters((now) => ({ ...now, personId: "" })); setScope(null); }
       else if (personId) setScope({ ...scope, personId, name: personId === UNATTRIBUTED ? "Not attributed" : directory.find((person) => person.id === personId)?.name ?? "Linked person" });
       return;
     }
@@ -190,12 +197,14 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     let scroller = root.current?.parentElement ?? null;
     while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) scroller = scroller.parentElement;
     origin.current = { selector, scroller, top: scroller?.scrollTop ?? 0 };
+    if (next.search !== undefined) setSearch(next.search);
     setScope(next);
     setSection("records");
   };
   const leave = () => {
     if (!scope) return;
     setSection(scope.from === "employees" ? "records" : scope.from);
+    setSearch(filters.search.trim());
     setScope(null);
     setReturning((now) => now + 1);
   };
@@ -211,7 +220,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     opener?.scrollIntoView?.({ block: "nearest", inline: "center" });
     if (from.scroller) from.scroller.scrollTop = from.top;
   }, [returning]);
-  const go = (next: Section) => { setSection(next); setScope(null); };
+  const go = (next: Section) => { setSection(next); setSearch(filters.search.trim()); setScope(null); };
 
   const filtered = !!(filters.personId || filters.source || filters.search.trim() || filters.disputed || filters.kind !== "all");
   const range = defaultEvidenceRange();
@@ -343,7 +352,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
         filtered={recapsFiltered}
         onSelect={setRecapId}
         onClear={() => { if (recapStatus === "awaiting" && !search) setRecapStatus("all"); else clear(); }}
-        onOpenRecords={(recap) => { setRecapId(recap.id); enter({ from: "recaps", personId: recap.personId, name: recap.personName ?? "Unmapped person", date: adminRecapDayKey(recap) || today }, `[data-key="${CSS.escape(recap.id)}"]`); }}
+        onOpenRecords={(recap) => { setRecapId(recap.id); enter({ from: "recaps", personId: recap.personId, name: recap.personName ?? "Unmapped person", date: adminRecapDayKey(recap) || today, search: "" }, `[data-key="${CSS.escape(recap.id)}"]`); }}
       /> : null}
     </div>
   );
@@ -357,7 +366,7 @@ function Activity({ summary, counts, source, onDay, onSource }: { summary: Evide
   const plus = summary.capped ? "+" : "";
   return (
     <section className="cf-activity" id="evidence-activity" aria-label="Activity">
-      <p>{counts?.all.toLocaleString("en-US")}{plus} {counts?.all === 1 ? "record" : "records"}{summary.peopleCount !== undefined ? ` · ${summary.peopleCount} ${summary.peopleCount === 1 ? "person" : "people"}` : ""} · {days.length} active {days.length === 1 ? "day" : "days"}</p>
+      <p>{counts?.all.toLocaleString("en-US")}{plus} {counts?.all === 1 ? "record" : "records"}{summary.peopleCount !== undefined ? ` · ${summary.peopleCount} ${summary.peopleCount === 1 ? "person" : "people"}` : ""} · {summary.days.length} active {summary.days.length === 1 ? "day" : "days"}</p>
       <ul className="cf-sources" aria-label="Records by source">
         {summary.sources.map((entry) => <li key={entry.source}><button type="button" aria-pressed={source === entry.source} onClick={() => onSource(source === entry.source ? "" : entry.source)}><i data-source={entry.source} aria-hidden />{evidenceSourceLabel(entry.source)} <span>{entry.count.toLocaleString("en-US")}{plus}</span></button></li>)}
       </ul>
