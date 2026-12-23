@@ -46,8 +46,9 @@ const PERSISTED_ROOT = "work-os";
 export function isPersistedQueryKey(key: QueryKey): boolean {
   // Administration reads (roster, evidence, review state, organization
   // settings) stay out of the on-disk cache: they belong to the workspace
-  // record, not to this device's employee session.
-  return key[0] === PERSISTED_ROOT && key[1] !== "admin" && !(key[1] === "activity-intervals" && key[2] === "latest");
+  // record, not to this device's employee session. Portraits describe other
+  // people, so they are read again each launch rather than kept on disk.
+  return key[0] === PERSISTED_ROOT && key[1] !== "admin" && key[1] !== "portraits" && !(key[1] === "activity-intervals" && key[2] === "latest");
 }
 
 export function createWorkOsQueryClient(): QueryClient {
@@ -80,6 +81,7 @@ export function resetSessionScopedReads(client: QueryClient): void {
   client.removeQueries({ queryKey: ["work-os", "session"] });
   client.removeQueries({ queryKey: ["work-os", "activity-intervals", "latest"] });
   client.removeQueries({ queryKey: ["work-os", "notification-reads"] });
+  client.removeQueries({ queryKey: ["work-os", "portraits"] });
 }
 
 /** Sign-out is ordered after an already-started vault save, not raced with it.

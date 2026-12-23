@@ -35,6 +35,7 @@ const adminOttoChat = readText(resolve(root, "src/adminOtto/AdminOttoChat.tsx"))
 const queryClientSource = readText(resolve(root, "src/queryClient.ts"));
 const insightMath = readText(resolve(root, "src/insights.ts"));
 const planningSession = readText(resolve(root, "src/PlanningSession.tsx"));
+const planningStyles = readText(resolve(root, "src/styles/paper-planning.css"));
 const planningSave = readText(resolve(root, "src/planningSave.ts"));
 const modalScrollLock = readText(resolve(root, "src/modalScrollLock.ts"));
 const memoryPanel = readText(resolve(root, "src/MemorySettings.tsx"));
@@ -206,7 +207,7 @@ describe("operational visualizations", () => {
     expect(app).toContain("Due from yesterday");
     expect(app).toContain('type ComposerMode = "progress" | "agenda"');
     expect(app).toContain('mode={sessionActive && view === "day" ? "progress" : "agenda"}');
-    expect(app).toContain('performWorktivityControl("clock_in")');
+    expect(app).toContain('performWorktivityControl("clock_in", sent, id)');
     expect(app).toContain('performWorktivityControl("clock_out"');
     expect(app).toContain("retryWorktivityConfirmation");
     expect(app).not.toContain('sendOrQueue("/api/work-os/me/workday", "POST"');
@@ -386,12 +387,12 @@ describe("operational visualizations", () => {
     expect(workspaceStyles).toContain(".pending-retry");
     expect(workspaceStyles).toContain(".goal-retry");
     expect(planningSession).toContain("Here is the day, shaped.");
-    expect(planningSession).toContain('className="planning-back"');
+    expect(planningSession).toContain('className="paper-sheet-close planning-back"');
     expect(planningSession).toContain("Review draft");
     expect(planningSession).toContain("Remove the Loom source");
     expect(planningSession).toContain('className="planning-document-line"');
-    expect(workspaceStyles).toContain(".planning-document-line::before");
-    expect(workspaceStyles).toContain(".planning-review:focus");
+    expect(planningStyles).toContain(".planning-document-line::before");
+    expect(planningStyles).toContain(".planning-review:focus");
     expect(planningSession).toContain("Your daily commitments are on the record.");
     expect(planningSession).toContain("planning-confirmation-title");
     expect(planningSession).toContain("queued locally");
@@ -400,7 +401,7 @@ describe("operational visualizations", () => {
     expect(planningSession).toContain("clarificationAnswers");
     expect(app).toContain("clarification_answers");
     expect(app).toContain("confirm: active");
-    expect(workspaceStyles).toContain(".planning-session");
+    expect(planningStyles).toContain(".planning-session");
   });
 
   it("keeps the task drawer open while a subtask completion refreshes", () => {
@@ -483,7 +484,7 @@ describe("operational visualizations", () => {
     expect(app).toContain("if (!themePromptSaving) dismissThemePrompt()");
     expect(app).toContain("themeRequestRef.current !== request");
     expect(app).toContain("if (themePromptSaving) return");
-    expect(app).toContain("if (themePromptOpen || !themePromptSeen) return");
+    expect(app).toContain("if (themePromptOpen || !themePromptSeen || lateClockIn) return");
     expect(app).toContain("themeSettingsLoaded");
     expect(app).toContain("confirmedThemeRef.current = next");
     expect(app).toContain("const confirmed = confirmedThemeRef.current");
@@ -760,11 +761,11 @@ describe("operational visualizations", () => {
 
   it("animates plan-view changes and the recorded confirmation without motion overrides", () => {
     const confirmationStyles = readText(resolve(root, "src/checked-moment.css"));
-    expect(workspaceStyles).toContain(".planning-session-body.is-compose");
-    expect(workspaceStyles).toContain(".planning-session-body.is-review");
-    expect(workspaceStyles).toContain("planning-compose-enter");
-    expect(workspaceStyles).toContain("planning-review-enter");
-    expect(workspaceStyles).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*?\.planning-session-body/);
+    expect(planningStyles).toContain(".planning-session-body.is-compose");
+    expect(planningStyles).toContain(".planning-session-body.is-review");
+    expect(planningStyles).toContain("planning-compose-enter");
+    expect(planningStyles).toContain("planning-review-enter");
+    expect(planningStyles).toMatch(/prefers-reduced-motion:\s*reduce[\s\S]*?\.planning-session-body/);
     expect(confirmationStyles).toContain(".planning-confirmation-backdrop .checked-confirmation");
     expect(confirmationStyles).toContain("planning-recorded-enter");
   });

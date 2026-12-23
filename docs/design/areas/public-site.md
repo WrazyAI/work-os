@@ -22,9 +22,8 @@ the Open Graph image by serving it from `src/app/work-os/opengraph-image.tsx`
 at the stable public URL.
 
 The authenticated workspace, login, APIs and adjacent employee/admin routes
-stay on **https://app.wrazyhq.com** (`app.wrazyos.com` is retained as an app
-host alias). Session cookies remain app-origin-scoped; the public site's
-workspace links point to `https://app.wrazyhq.com/work-os/workspace`, and
+stay on **https://app.wrazyhq.com**. Session cookies remain app-origin-scoped;
+the public site's workspace links point to `https://app.wrazyhq.com/work-os/workspace`, and
 privacy, terms and Wrazy HQ links stay on the app origin. Legacy public
 `app.wrazyhq.com/work-os`, `/work-os/downloads*`, `/work-os/tutorials*`,
 `/work-os/welcome*` and `/work-os/opengraph-image` links permanently redirect
@@ -99,7 +98,8 @@ day a lesson belongs to. Shared type and spacing live in
   one download action on the stub. Version, date and size come from the same
   approved release listing as the download route (`work-os-release-catalog.ts`,
   refreshed every five minutes). They only decorate: if the listing is
-  unreachable the page renders without them and the download still works.
+  unreachable the page still renders with its download button, but the download
+  itself needs that listing unless the installer is already cached.
   Phones offer to send the link to a computer. **Developer builds (Nightly)**
   sits in the night section after a full comparison table, never beside the
   main ticket. When no Mac Nightly exists the page says that button gives the

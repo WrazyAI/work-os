@@ -61,11 +61,12 @@ export default function TutorialPlayer({ tutorial, next }: { tutorial: Tutorial;
 
   useEffect(() => {
     // Keep the current part in view inside the list only, never the page.
+    // The list is hidden while the lights are down, so catch up afterwards.
     const box = list.current;
     const row = box?.children[current] as HTMLElement | undefined;
     if (!box || !row || box.scrollHeight <= box.clientHeight) return;
     box.scrollTop = row.offsetTop - box.offsetTop - (box.clientHeight - row.offsetHeight) / 2;
-  }, [current]);
+  }, [current, dark]);
 
   if (!tutorial.video || !tutorial.poster || !tutorial.captions) return null;
 
@@ -81,7 +82,7 @@ export default function TutorialPlayer({ tutorial, next }: { tutorial: Tutorial;
             poster={tutorial.poster}
             aria-label={`${tutorial.title} walkthrough`}
             onTimeUpdate={(event) => setTime(event.currentTarget.currentTime)}
-            onSeeked={(event) => { setTime(event.currentTarget.currentTime); setStarted(true); }}
+            onSeeked={(event) => { setTime(event.currentTarget.currentTime); setStarted(true); setEnded(event.currentTarget.ended); }}
             onPlay={() => { setStarted(true); setEnded(false); }}
             onEnded={() => { setEnded(true); setAnnouncement(next ? `That’s the lesson. Up next: ${next.title}.` : "That’s the last lesson."); }}
           >

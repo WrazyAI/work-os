@@ -55,7 +55,7 @@ export default async function WorkOsRoute({ searchParams }: { searchParams: Sear
     }
   }
   return (
-    <WorkOsProviders>
+    <WorkOsProviders portraits={resolved.ok ? { organizationId: resolved.access.organizationId, userId: resolved.access.ctx.user.id } : null}>
       <Suspense fallback={null}>
         <WorkOsHome />
       </Suspense>

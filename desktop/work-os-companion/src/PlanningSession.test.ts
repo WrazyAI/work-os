@@ -136,12 +136,12 @@ describe("PlanningSession two-view flow", () => {
 
   it("opens on the input view without the removed helper copy", () => {
     const markup = renderToStaticMarkup(createElement(PlanningSession, props));
-    expect(markup).toContain('class="planning-session-body is-compose planning-brief-body"');
+    expect(markup).toContain('class="paper-sheet-body planning-session-body is-compose"');
     expect(markup).toContain("What is today for?");
     expect(markup).toContain("Build my plan");
-    // The brief's date rail and prompt are the input view's structure.
-    expect(markup).toContain("planning-brief-margin");
-    expect(markup).toContain("The day");
+    // The question and its answer share the cobalt focus panel, under the date.
+    expect(markup).toMatch(/class="planning-focus"><label[^>]*>What is today for\?/);
+    expect(markup).toMatch(/<h2 id="planning-session-title">Plan your day<\/h2><p>[A-Z][a-z]+, [A-Z][a-z]+ \d+<\/p>/);
     // The drafted plan is its own view: the input view never renders the
     // review screen or the back control that returns from it.
     expect(markup).not.toContain("Review commitments");

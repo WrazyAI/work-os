@@ -21,6 +21,7 @@ import { isAnnotationCommentValid, sanitizeComment } from "./planningAnnotations
 import { EodScreenshotPanel, type PreviewResolver } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_LINK_LABEL, EOD_SHIFT_OPEN_REBUILD_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery, EodScreenshotHour } from "./types";
+import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
 import { displayTaskState, taskActionItems, taskCheckboxA11y, taskStatusLabel, taskStatusOptions } from "./taskActions";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
 
@@ -241,8 +242,6 @@ export function taskSourceLabel(task: AnyTask): string {
   return String(task?.provider ?? "") === "local" ? "Work OS" : "Work OS";
 }
 
-const personInitials = (name: string) =>
-  name.trim().split(/\s+/).filter(Boolean).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("") || "?";
 
 /** New task: the title and notes are written straight onto the lime card the
  *  task becomes in its panel. Assignees read as names; the full list of people
@@ -330,7 +329,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, a
               ? <Skeleton className="task-draft-chip-skeleton" />
               : <>
                 {chosen.map((person) => <span className="task-draft-chip" key={person.id}>
-                  <i aria-hidden="true">{personInitials(person.displayName)}</i>
+                  <PersonMark as="i" personId={person.id} name={person.displayName} />
                   <span title={person.email ?? undefined}>{person.displayName}</span>
                   <button type="button" aria-label={`Remove ${person.displayName}`} disabled={busy} onClick={() => { onToggleAssignee(person.id); peopleButtonRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>
                 </span>)}
@@ -929,9 +928,8 @@ export function TaskCarryOverFlyout({ groups, busy, onClose, onSurfaceTask, onTa
 export function AssigneeTags({ task }: { task: AnyTask }) {
   const assignees = Array.isArray(task.assignees) ? task.assignees.filter((item) => item && typeof item.displayName === "string") : [];
   if (!assignees.length) return null;
-  const initials = (value: string) => value.trim().split(/\s+/).slice(0, 2).map((part) => part[0]?.toUpperCase() ?? "").join("");
   return <div className="task-assignee-tags" aria-label={`Assigned to ${assignees.map((person) => person.displayName).join(", ")}`}>
-    {assignees.slice(0, 3).map((person) => <span key={person.personId || person.displayName} title={person.email || person.displayName}><i>{initials(person.displayName)}</i>{person.displayName}</span>)}
+    {assignees.slice(0, 3).map((person) => <span key={person.personId || person.displayName} title={person.email || person.displayName}><PersonMark as="i" personId={person.personId} name={person.displayName} />{person.displayName}</span>)}
     {assignees.length > 3 && <span title={assignees.slice(3).map((person) => person.displayName).join(", ")}>+{assignees.length - 3}</span>}
   </div>;
 }

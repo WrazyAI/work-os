@@ -15,7 +15,8 @@ export type TaskDeletionRequest = { task: Record<string, any>; closeParent: bool
 export type TaskEditRequest = { task: Record<string, any>; kind: "task" | "subtask" };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export type TaskEvidenceRequest = { task: Record<string, any>; mode: "complete" | "attach"; refreshDetails: boolean; savedEvidence?: TaskEvidenceRecord | null };
-export type ClockInConfirmation = { kind: "late" | "exception"; reason: string; operationId?: string };
+/** A start with no shift to clock in to. A late start never asks anything. */
+export type ClockInConfirmation = { reason: string; operationId?: string };
 export type PendingWorktivityControl = { action: WorktivityControlAction; operationId: string; body: Record<string, unknown>; message: string };
 export type MissedClockOutCorrection = { sessionId: string; date: string; clockedInAt: string | null };
 export type ProgressUpdateKind = "material_progress" | "completion_claim" | "blocked" | "priority_change" | "new_task";

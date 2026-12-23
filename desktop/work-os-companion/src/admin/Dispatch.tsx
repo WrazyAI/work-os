@@ -3,6 +3,7 @@ import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { ArrowRight, ArrowUpRight, ChevronRight, RefreshCw, ShieldAlert, TriangleAlert, Users } from "lucide-react";
 import type { AdminReadiness } from "@wrazy/work-os-shared/admin-readiness";
 import { formatWorkOsTime } from "../dateFormat";
+import { useOwnPhotoAllowed } from "@wrazy/work-os-shared/ui/Portrait";
 import { useProfileAvatar } from "../ProfileSettings";
 import { relativeTime } from "./data";
 import { ClosedFolderPrint, InboxPrint, PersonPrint } from "./DispatchArt";
@@ -136,7 +137,7 @@ export default function Dispatch(props: DispatchProps) {
   const [moved, setMoved] = useState<{ code: string; text: string } | null>(null);
   const [panel, setPanel] = useState<DispatchPanel | null>(null);
   const lead = useRef<HTMLElement>(null);
-  const photo = useProfileAvatar(props.viewer?.avatarUrl);
+  const photo = useProfileAvatar(useOwnPhotoAllowed() ? props.viewer?.avatarUrl : null);
   const latest = useRef(selection);
   latest.current = selection;
   useLayoutEffect(() => {

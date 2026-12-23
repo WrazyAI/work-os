@@ -3,6 +3,8 @@ import { act, type ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { PORTRAIT_STARTER } from "@wrazy/work-os-shared/portrait";
+import { PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { installDaybookPreview, type DaybookScenario } from "./daybookPreview";
 import ReviewPage from "./ReviewPage";
@@ -18,14 +20,14 @@ let close = async () => undefined as void;
 beforeEach(() => { vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true); });
 afterEach(async () => { await close(); uninstall(); vi.unstubAllGlobals(); });
 
-async function mount(scenario: DaybookScenario = "dense", props: Props = {}) {
+async function mount(scenario: DaybookScenario = "dense", props: Props = {}, portraits: ComponentProps<typeof PortraitProvider>["directory"] = null) {
   uninstall = installDaybookPreview(scenario);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host);
   const render = (key = "page") => act(async () => {
-    root.render(<QueryClientProvider client={client}><NotificationProvider><ReviewPage key={key} {...props} /></NotificationProvider></QueryClientProvider>);
+    root.render(<QueryClientProvider client={client}><PortraitProvider directory={portraits}><NotificationProvider><ReviewPage key={key} {...props} /></NotificationProvider></PortraitProvider></QueryClientProvider>);
   });
   close = async () => { await act(async () => root.unmount()); client.clear(); host.remove(); close = async () => undefined; };
   await render();
@@ -57,6 +59,16 @@ describe("EOD Review", () => {
     expect(names()).toEqual(["Ben Sato", "Amara Okafor", "Hugo Berg", "Chloe Marin", "Daniel Osei"]);
     expect(reader()).toBe("Ben Sato");
     expect(all(".db-days-strip button").map((node) => node.textContent)).toEqual(["All days 5", "Wed, Oct 14 2", "Tue, Oct 13 1", "Sun, Oct 11 1", "Wed, Oct 7 1"]);
+  });
+
+  it("shows saved portraits in the queue, and initials without one", async () => {
+    await mount("dense", {}, {
+      scope: { organizationId: "o", userId: "u" }, available: true, self: null, selfSubject: null, selfPicture: "portrait",
+      people: { "p-2": { config: PORTRAIT_STARTER, revision: 1 } }, members: {}, choices: {}, photos: {},
+    });
+    await ready();
+    const faces = () => Object.fromEntries(all(".db-queue li").map((row) => [row.querySelector("b")!.textContent, !!row.querySelector(".portrait-badge")]));
+    expect(faces()).toEqual({ "Ben Sato": true, "Amara Okafor": false, "Hugo Berg": false, "Chloe Marin": false, "Daniel Osei": false });
   });
 
   it("narrows to one day without asking the server again, and keeps the day only while it applies", async () => {

@@ -75,13 +75,12 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
   /** The development preview keeps people records read-only. */
   writesDisabled?: boolean;
-  payrollPreview?: { page: ReactNode; refresh: () => void };
   insightsPreview?: { showSource?: boolean; page: ReactNode; refresh: () => void };
   session: SessionResponse;
   /** Absent (or a session with no mapped personal workday) renders no bell:
@@ -287,7 +286,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
             />
           : section === "payroll"
-            ? payrollPreview?.page ?? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
+            ? <PayrollPage key={`${session.organizationId}:${session.userId}`} organizationId={session.organizationId} userId={session.userId} />
           : section === "insights"
             ? insightsPreview?.page ?? <InsightsPage key={focus.personId ?? "insights"} initialPersonId={focus.personId} />
             : section === "evidence"
@@ -401,7 +400,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
+                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
                 {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>

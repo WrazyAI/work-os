@@ -924,7 +924,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
       const tasks = Array.from({ length: row.tasksCompletedToday }, (_, index) => ({
         id: `done-${person.id}-${index}`, completed: true, updated_at: row.lastUpdateAt,
         title: index ? "Review release checklist" : "Confirm workspace settings",
-        assignees: [{ displayName: person.name }], assignee_person_ids: [person.id],
+        assignees: [{ personId: person.id, displayName: person.name }], assignee_person_ids: [person.id],
       }));
       const filters = { filter: "completed", personId: person.id, projectId: "", limit: "100", completed: "true", date: today };
       queryClient.setQueryData(adminKeys.tasks(filters), { pages: [{ tasks, nextOffset: null }], pageParams: [0] });
@@ -1342,7 +1342,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
         project: index % 3 === 0 ? { id: "proj-1", name: "Platform" } : index % 3 === 1 ? { id: "proj-2", name: "Product" } : { id: "proj-3", name: "Operations" },
         assignee_person_ids: [PEOPLE[index % PEOPLE.length].id],
         assigned_by_person_id: index === 0 ? "p-2" : "p-1",
-        assignees: [{ displayName: PEOPLE[index % PEOPLE.length].name }],
+        assignees: [{ personId: PEOPLE[index % PEOPLE.length].id, displayName: PEOPLE[index % PEOPLE.length].name }],
         updated_at: `${DATES[DATES.length - 1]}T08:${String(40 - index).padStart(2, "0")}:00.000Z`,
         completion_evidence: index === 0 ? PREVIEW_ATTACHMENTS : [],
       };

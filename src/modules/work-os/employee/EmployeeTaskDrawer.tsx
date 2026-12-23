@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { taskIsOverdue } from "@/lib/work-os-task-permissions";
 import { calendarDateLabel, fetchJson, operationLabel, requestId, type AnyRow } from "./model";
+import { PortraitDot } from "@/modules/work-os/PortraitDot";
 import styles from "./EmployeeTasks.module.css";
 
 export type TaskDraft = {
@@ -405,6 +406,7 @@ export default function EmployeeTaskDrawer({
                             onChange={() => toggleAssignee(person.id)}
                             disabled={!canAssign}
                           />
+                          <PortraitDot personId={person.id} size={24} />
                           <span className={styles.personCopy}>
                             <strong>{person.displayName}</strong>
                             <small>{person.email || "Organization member"}</small>
@@ -479,7 +481,7 @@ export default function EmployeeTaskDrawer({
                 <div className={styles.assigneeRow} aria-label="Assignees">
                   {detailTask.assignees.map((person: AnyRow) => (
                     <span key={person.personId ?? person.displayName} className={styles.assigneeChip}>
-                      <UserRound size={11} aria-hidden /> <strong>{person.displayName}</strong>
+                      <PortraitDot personId={person.personId} size={16} fallback={<UserRound size={11} aria-hidden />} /> <strong>{person.displayName}</strong>
                     </span>
                   ))}
                 </div>

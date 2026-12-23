@@ -33,6 +33,8 @@
     "./ui/ArrangementReview": "./src/ui/ArrangementReview.tsx",
     "./eod-structured": "./src/eod-structured.ts",
     "./engagement": "./src/engagement.ts",
-    "./admin-concerns": "./src/admin-concerns.ts"
+    "./admin-concerns": "./src/admin-concerns.ts",
+    "./portrait": "./src/portrait.ts",
+    "./ui/Portrait": "./src/ui/Portrait.tsx"
   }
 }

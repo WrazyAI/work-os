@@ -23,6 +23,8 @@ type Props = {
   update: (start: string, end: string) => void;
 };
 
+/** One calendar for a range with two explicit ends. The pressed end is the one
+ * the next day fills; choosing a start before the end hands over to the end. */
 export function PayrollCalendar({ today, from, through, update, limited }: Props) {
   const [endpoint, setEndpoint] = useState<"From" | "Through">("From");
   const [cursor, setCursor] = useState(from || through || today);
@@ -68,12 +70,12 @@ export function PayrollCalendar({ today, from, through, update, limited }: Props
     setCursor(day);
   }
 
-  return <div className="pl-calendar">
-    <div className="pl-dates" role="group" aria-label="Choose date to edit">
+  return <div className="pr-calendar">
+    <div className="pr-cal-ends" role="group" aria-label="Choose date to edit">
       {(["From", "Through"] as const).map(label => {
         const value = label === "From" ? from : through;
         const placeholder = limited ? "Select date" : label === "From" ? "Any start" : "Any end";
-        return <button key={label} aria-pressed={endpoint === label} onClick={() => {
+        return <button type="button" key={label} aria-pressed={endpoint === label} onClick={() => {
           setEndpoint(label);
           setCursor(value || cursor);
         }}>
@@ -82,30 +84,30 @@ export function PayrollCalendar({ today, from, through, update, limited }: Props
         </button>;
       })}
     </div>
-    <div className="pl-month">
-      <button aria-label="Previous month" onClick={() => setCursor(shiftMonth(cursor, -1))}><ChevronLeft size={17} aria-hidden/></button>
+    <div className="pr-cal-month">
+      <button type="button" aria-label="Previous month" onClick={() => setCursor(shiftMonth(cursor, -1))}><ChevronLeft size={17} aria-hidden/></button>
       <b aria-live="polite">{month}</b>
-      <button aria-label="Next month" aria-disabled={limited && start >= monthStart(today) || undefined}
+      <button type="button" aria-label="Next month" aria-disabled={limited && start >= monthStart(today) || undefined}
         onClick={() => { if (!limited || start < monthStart(today)) setCursor(clamp(shiftMonth(cursor, 1))); }}>
         <ChevronRight size={17} aria-hidden/>
       </button>
     </div>
-    <div ref={grid} className="pl-days" role="group" aria-label={month + ", selecting " + endpoint} onKeyDown={move}>
+    <div ref={grid} className="pr-cal-days" role="group" aria-label={month + ", selecting " + endpoint} onKeyDown={move}>
       {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(day => <span aria-hidden key={day}>{day}</span>)}
       {dates.map(day => {
         const selected = day === from || day === through;
         const inside = !!from && !!through && day >= from && day <= through;
         const outside = monthStart(day) !== start;
         if (outside) return <span key={day} aria-hidden/>;
-        return <button key={day} tabIndex={cursor === day ? 0 : -1}
+        return <button type="button" key={day} tabIndex={cursor === day ? 0 : -1}
           aria-label={payrollFullDate(day)} aria-pressed={selected} aria-current={day === today ? "date" : undefined}
           data-range={inside || undefined} data-start={day === from || undefined} data-end={day === through || undefined}
           disabled={limited && day > today} onClick={() => pick(day)}>{Number(day.slice(-2))}</button>;
       })}
     </div>
-    <div className="pl-shortcuts">
+    <div className="pr-cal-quick">
       {([["Last pay period", previous], ["Current period", current]] as const).map(([label, period]) =>
-        <button key={label} onClick={() => {
+        <button type="button" key={label} onClick={() => {
           update(period.from, period.through);
           setCursor(period.from);
           setEndpoint("From");
