@@ -36,6 +36,7 @@ const MemoryPreview = lazy(() => import("../MemoryPreview"));
 const SettingsPreview = lazy(() => import("../SettingsPreview"));
 const SettingsWorkspacePreview = lazy(() => import("../SettingsWorkspacePreview"));
 const ProfilePreview = lazy(() => import("../ProfilePreview"));
+const WinterPreview = import.meta.env.DEV ? lazy(() => import("../winter/WinterPreview")) : null;
 import "../styles/tokens-base.css";
 import "../styles/notifications.css";
 import "../styles/legacy-surfaces.css";
@@ -101,5 +102,5 @@ export function mountApp(container: HTMLElement): void {
 
   startWorkOsQueryPersistence(workOsQueryClient);
 
-  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary fallback={(error) => <RestartScreen error={error} />}><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
+  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary fallback={(error) => <RestartScreen error={error} />}><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}{WinterPreview && Root !== App && params.has("season") && <WinterPreview />}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
 }
