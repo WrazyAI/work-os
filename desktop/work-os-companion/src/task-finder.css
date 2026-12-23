@@ -22,9 +22,7 @@
 }
 .task-finder-dialog[open] { display: flex; justify-content: center; align-items: flex-start; }
 .task-finder-dialog::backdrop {
-  background: rgba(24, 32, 24, .34);
-  backdrop-filter: blur(9px);
-  -webkit-backdrop-filter: blur(9px);
+  background: var(--scrim);
 }
 .task-finder-dialog[open]::backdrop { animation: task-finder-backdrop-in 220ms ease-out both; }
 .task-finder-dialog.is-closing::backdrop { animation: task-finder-backdrop-out 160ms ease-in both; }
