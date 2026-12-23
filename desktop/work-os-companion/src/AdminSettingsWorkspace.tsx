@@ -1,7 +1,7 @@
 import { Bell, Cable, Gauge, PlugZap, ShieldCheck, SlidersHorizontal, Users, UsersRound } from "lucide-react";
 import SettingsPage, { type AdminSettingsCardId } from "./admin/SettingsPage";
 import { SettingsContent } from "./SettingsContent";
-import { SettingsPageHead, SETTINGS_TITLE_ID } from "./SettingsPageHead";
+import { SettingsPageHead, SETTINGS_TITLE_ID, useSettingsPageTop } from "./SettingsPageHead";
 import { SETTINGS_PAGES, type SettingsNavPage, type SettingsPageId } from "./settingsSections";
 import type { PersonalSettingsProps } from "./PersonalSettings";
 
@@ -57,6 +57,8 @@ export function AdminSettingsContent({ active, pages, personalSettingsProps }: {
   personalSettingsProps: PersonalSettingsProps;
 }) {
   const page = pages.find((entry) => entry.id === active) ?? pages[0];
+  // Personal and workspace pages have different roots, so the header remounts.
+  useSettingsPageTop(page?.id);
   if (!page) return null;
   const card = ADMIN_CARD_BY_PAGE[page.id];
   const followSettings = page.id === "recap-follows" ? personalSettingsProps.adminOttoSettings : null;

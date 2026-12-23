@@ -149,7 +149,7 @@ export default function SettingsPaper() {
   const initials = name
     .split(/\s+/)
     .slice(0, 2)
-    .map((n) => n[0])
+    .map((n) => Array.from(n)[0])
     .join("");
   useEffect(() => {
     const m = matchMedia("(prefers-color-scheme: dark)");
@@ -1135,6 +1135,7 @@ export default function SettingsPaper() {
         onKeyDown={(e) => {
           if (
             e.key === "Enter" &&
+            !e.nativeEvent.isComposing &&
             e.target instanceof HTMLInputElement &&
             results.length
           ) {

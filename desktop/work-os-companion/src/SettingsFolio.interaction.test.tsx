@@ -208,6 +208,19 @@ describe("a confirmed settings action", () => {
     expect(onConfirm).toHaveBeenCalledTimes(1);
     expect($(".settings-confirm")).toBeNull();
   });
+
+  it("cannot be confirmed once the action becomes unavailable", async () => {
+    const onConfirm = vi.fn();
+    const render = (disabled: boolean) => act(async () => root.render(<SettingsConfirmAction disabled={disabled} title="Sign out?" detail="You will need to sign in again." confirmLabel="Sign out" onConfirm={onConfirm}>Leave</SettingsConfirmAction>));
+    await render(false);
+    await click(host.querySelector("button"));
+    await render(true);
+    await click($(".settings-confirm-accept"));
+    expect(onConfirm).not.toHaveBeenCalled();
+    await render(false);
+    await click($(".settings-confirm-accept"));
+    expect(onConfirm).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe("auditioning a voice", () => {

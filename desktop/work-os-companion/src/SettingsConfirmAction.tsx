@@ -1,10 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useModalScrollLock } from "./modalScrollLock";
 
-function ConfirmDialog({ title, detail, confirmLabel, onDone }: {
+function ConfirmDialog({ title, detail, confirmLabel, disabled, onDone }: {
   title: string;
   detail: string;
   confirmLabel: string;
+  disabled: boolean;
   onDone: (confirmed: boolean) => void;
 }) {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -36,14 +37,15 @@ function ConfirmDialog({ title, detail, confirmLabel, onDone }: {
       <p id={detailId}>{detail}</p>
       <div className="settings-confirm-actions">
         <button ref={keepRef} type="button" className="settings-confirm-cancel" onClick={() => finish(false)}>Cancel</button>
-        <button type="button" className="settings-confirm-accept" onClick={() => finish(true)}>{confirmLabel}</button>
+        <button type="button" className="settings-confirm-accept" disabled={disabled} onClick={() => finish(true)}>{confirmLabel}</button>
       </div>
     </div>
   </dialog>;
 }
 
 /** A Settings action that asks before it runs. Cancel holds the first focus,
- * so Enter can never confirm by accident. */
+ * so Enter can never confirm by accident, and an action that becomes
+ * unavailable while the question is open cannot be confirmed. */
 export function SettingsConfirmAction({ children, disabled, title, detail, confirmLabel, onConfirm }: {
   children: ReactNode;
   disabled?: boolean;
@@ -60,6 +62,7 @@ export function SettingsConfirmAction({ children, disabled, title, detail, confi
       title={title}
       detail={detail}
       confirmLabel={confirmLabel}
+      disabled={!!disabled}
       onDone={(confirmed) => { setOpen(false); if (confirmed) onConfirm(); }}
     /> : null}
   </>;

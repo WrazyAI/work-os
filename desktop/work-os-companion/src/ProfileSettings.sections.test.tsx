@@ -59,6 +59,23 @@ it("opens the section that blocks a save and keeps what was typed", async () => 
   expect(host.querySelector(".profile-save-state")!.textContent).toContain("Add a display name before saving.");
 });
 
+it("opens the hidden section that holds an unfinished time instead of failing silently", async () => {
+  await enterName("Jamie M.");
+  const starts = panel("workday").querySelector<HTMLInputElement>('input[aria-label="Shift starts"]')!;
+  // A half-typed time reports bad input; the test DOM cannot type one.
+  Object.defineProperty(starts, "validity", { configurable: true, value: { valid: false, badInput: true } });
+  Object.defineProperty(starts, "willValidate", { configurable: true, value: true });
+  expect(host.querySelector("form")!.noValidate || host.querySelector("form")!.hasAttribute("novalidate")).toBe(true);
+  expect(panel("workday").hidden).toBe(true);
+  await act(async () => { host.querySelector("form")!.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true })); });
+  await act(async () => { await new Promise((resolve) => setTimeout(resolve, 5)); });
+  expect(onSave).not.toHaveBeenCalled();
+  expect(panel("workday").hidden).toBe(false);
+  expect(document.activeElement).toBe(starts);
+  expect(host.querySelector(".profile-save-state")!.textContent).toContain("Shift starts");
+  expect(name().value).toBe("Jamie M.");
+});
+
 it("keeps the draft and says why when the server refuses the save", async () => {
   onSave.mockRejectedValueOnce(new Error("Could not reach Work OS."));
   await enterName("Jamie M.");

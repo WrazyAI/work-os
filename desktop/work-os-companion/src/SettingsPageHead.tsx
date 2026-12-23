@@ -19,6 +19,19 @@ function SettingsRosette({ page }: { page: SettingsNavPage }) {
   </div>;
 }
 
+/** Opens each newly chosen page at its title. The first render keeps the
+ * shell's scroll. A workspace whose pages remount the header calls this itself. */
+export function useSettingsPageTop(pageId: string | undefined) {
+  const previous = useRef(pageId);
+  useEffect(() => {
+    if (previous.current === pageId) return;
+    previous.current = pageId;
+    let parent = document.getElementById(SETTINGS_TITLE_ID)?.parentElement ?? null;
+    while (parent && parent.scrollTop === 0) parent = parent.parentElement;
+    parent?.scrollTo?.({ top: 0 });
+  }, [pageId]);
+}
+
 /** One header for every Settings page in both workspaces: who the page
  * affects, its name, and what it holds. */
 export function SettingsPageHead({ page, title, description, lead, headingRef }: {
@@ -29,20 +42,10 @@ export function SettingsPageHead({ page, title, description, lead, headingRef }:
   lead?: ReactNode;
   headingRef?: Ref<HTMLHeadingElement>;
 }) {
-  const head = useRef<HTMLElement | null>(null);
-  const previous = useRef(page.id);
   const scope = settingsScope(page);
+  useSettingsPageTop(page.id);
 
-  // A new page starts at its title; the first render keeps the shell's scroll.
-  useEffect(() => {
-    if (previous.current === page.id) return;
-    previous.current = page.id;
-    let parent = head.current?.parentElement ?? null;
-    while (parent && parent.scrollTop === 0) parent = parent.parentElement;
-    parent?.scrollTo?.({ top: 0 });
-  }, [page.id]);
-
-  return <header className="settings-content-head" data-scope={scope} ref={head}>
+  return <header className="settings-content-head" data-scope={scope}>
     <div className="settings-content-copy">
       {lead ?? <p className="settings-content-eyebrow">
         {scope === "workspace" ? <ShieldCheck aria-hidden="true" /> : <SlidersHorizontal aria-hidden="true" />}

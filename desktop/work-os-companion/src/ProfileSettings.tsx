@@ -404,16 +404,35 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   }
 
   /** A blocked save opens the section that needs the fix, on the field itself. */
-  function revealSection(id: ProfileSectionId, selector: string) {
+  function revealSection(id: ProfileSectionId, field: string | HTMLElement) {
     if (mode !== "page") return;
     setSection(id);
     window.setTimeout(() => {
       if (document.querySelector("dialog[open]")) return;
-      formElementRef.current?.querySelector<HTMLElement>(selector)?.focus();
+      (typeof field === "string" ? formElementRef.current?.querySelector<HTMLElement>(field) : field)?.focus();
     }, 0);
   }
 
+  /** The page form opts out of the browser's own check: it cannot point at a
+   * field in a hidden section, so a half-typed time would block Save silently. */
+  function invalidField(): { field: HTMLInputElement; section: ProfileSectionId } | null {
+    const fields = Array.from(formElementRef.current?.querySelectorAll<HTMLInputElement>('[id^="profile-panel-"] :is(input, select, textarea)') ?? []);
+    const field = fields.find((entry) => entry.willValidate && !entry.validity.valid);
+    const owner = field?.closest('[id^="profile-panel-"]')?.id.replace("profile-panel-", "");
+    const target = PROFILE_SECTIONS.find((entry) => entry.id === owner);
+    return field && target ? { field, section: target.id } : null;
+  }
+
   async function saveProfile(): Promise<boolean> {
+    const invalid = invalidField();
+    if (invalid) {
+      const label = invalid.field.getAttribute("aria-label") ?? invalid.field.labels?.[0]?.textContent?.trim();
+      const message = label ? `Finish or correct “${label}” before saving.` : "Finish or correct the highlighted field before saving.";
+      revealSection(invalid.section, invalid.field);
+      setSaveError(message);
+      onNotify("error", message, "Settings not saved");
+      return false;
+    }
     if (!form.displayName.trim()) {
       const message = "Add a display name before saving.";
       revealSection("identity", 'input[autocomplete="name"]');
@@ -581,5 +600,5 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
 
   return mode === "modal"
     ? <form className="profile-editor profile-editor-modal" onSubmit={submit}><div className="task-modal-body profile-editor-body">{content}</div>{actions}</form>
-    : <form ref={formElementRef} className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
+    : <form ref={formElementRef} noValidate className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
 }
