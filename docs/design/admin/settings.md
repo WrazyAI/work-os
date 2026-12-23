@@ -1,6 +1,6 @@
 # Administration settings and recap follows
 
-**Use when:** Changing workspace settings, personal settings reuse, agent access summary, or recap-follow preferences.
+**Use when:** Changing workspace settings, members, employee portraits, personal settings reuse, agent access summary, or recap-follow preferences.
 
 **Owns:** Administration configuration groups and explicit recap-follow saves.
 
@@ -11,7 +11,7 @@
 - Changing category navigation or personal-settings reuse: [Settings categories and layout](../areas/settings.md).
 - Changing inbox invalidation or notifications: [Notifications and review reminders](../areas/notifications.md).
 
-**Implementation starting points:** [SettingsPage.tsx](../../../desktop/work-os-companion/src/admin/SettingsPage.tsx), [AdminSettingsWorkspace.tsx](../../../desktop/work-os-companion/src/AdminSettingsWorkspace.tsx), [AdminOttoSettings.tsx](../../../desktop/work-os-companion/src/adminOtto/AdminOttoSettings.tsx).
+**Implementation starting points:** [SettingsPage.tsx](../../../desktop/work-os-companion/src/admin/SettingsPage.tsx), [AdminSettingsWorkspace.tsx](../../../desktop/work-os-companion/src/AdminSettingsWorkspace.tsx), [AdminOttoSettings.tsx](../../../desktop/work-os-companion/src/adminOtto/AdminOttoSettings.tsx), [PortraitStudio.tsx](../../../desktop/work-os-companion/src/admin/PortraitStudio.tsx), [portraits.tsx](../../../desktop/work-os-companion/src/portraits.tsx), [portrait.ts](../../../packages/work-os-shared/src/portrait.ts).
 
 ## Settings groups
 
@@ -29,6 +29,63 @@ record appear only for accounts that have one.
 A workspace change made offline is held and says it is not saved yet; it is
 sent once on reconnect. A failed change restores the recorded value and keeps
 the error on the page that owns it.
+
+## Members and Portrait Studio
+
+**Members.** Each row shows the member's avatar, name, email, and **Edit
+portrait**. The avatar opens the same editor. Adding members, roles, activation,
+password resets, and mapping keep their own controls and receipts.
+
+**Edit portrait.** The editor replaces the table inside Settings → Members and
+returns to the row that opened it. A searchable list holds everyone: members
+first, then employees without a login. The Pass is the only layout: a punched
+slot, a short record number, a barcode, curved lines on the chosen background,
+and one large centered character. The small circle beside the name is exactly
+what every other page draws.
+
+- **Nothing is guessed.** Everyone starts with initials. **Create portrait**
+  starts from one neutral drawing that is the same for all. Never derive a
+  feature from a name, email, role, photo, or list position.
+- **Drafts belong to one person.** Changing person, page, or workspace view keeps
+  each draft; changing account or organization drops them. The list and the
+  Members table both say which are unsaved. A draft never shows on other pages.
+- **Save portrait** confirms beside the button only after the server accepts it.
+  A failed save keeps the draft and says why. If another administrator saved
+  first, the editor says so and the next save replaces theirs knowingly.
+- **Remove** is also a draft; **Remove portrait** saves it. It never touches an
+  uploaded photo.
+- **The person's choice stays.** When someone chose their photo or initials, the
+  editor says the portrait is not showing. An administrator's save never changes
+  that choice.
+- **Everyone has their own editor.** Settings → Profile opens the same pass for
+  the signed-in person only, without the member list or stepping. Saving your
+  own portrait also shows it.
+- **Sheets.** The member list and the pass are sheets of their own, so the
+  Settings sheet steps back while the editor is open.
+- **Small and dark sizes.** Light hair, a cream shirt, gold earrings and dark
+  glasses keep an outline so no feature disappears against its neighbour. Hair
+  thumbnails stay on a light ground in dark mode.
+- Below 820px of content the list becomes a horizontal strip. Previous and Next
+  scroll that strip only, never the editor. Filtering never stretches a row.
+
+## Portraits across the app
+
+Every avatar shows what the person chose: **portrait, photo, or initials**. Until
+they choose, it is **their portrait, then their uploaded photo, then initials**.
+Use the shared
+`usePicture`, `PictureBadge`, or `PersonMark` from
+`@wrazy/work-os-shared/ui/Portrait`, or a surface's own `Avatar`, `PersonPrint`,
+or `PersonInk`, and always pass the employee id. Names never match a portrait. A row
+that only carries a name must gain the id at its source, not guess it. Otto,
+the companion mascot, and product or provider marks are not people.
+
+One read per account and organization feeds every avatar. It is never written
+to disk, and a save updates it in place. Photos arrive as small copies in one
+more read, only when someone shows one; until then that person keeps initials,
+so a portrait they set aside never flashes. The server does not send coworkers a
+portrait or photo that someone set aside. Portraits are optional: while they load,
+fail, or are unsupported by the server, photos and initials stand in without an
+error on the page.
 
 ## Insights exclusions
 

@@ -5,7 +5,7 @@ import { currentPayrollWindowForDate, payrollIsStandardWindow, payrollPayDateFor
 import { payrollDateRange, payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import type { PayrollAuditFilters, PayrollAuditPage, PayrollAuditRow, PayrollReviewStatus } from "@wrazy/work-os-shared/payroll/contracts";
 import { ADMIN_STALE_MS, statusLabel } from "../data";
-import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Drawer, Empty, Notice, Pill, SelectField, TextField } from "../ui";
+import { AdminButton, AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Empty, Notice, Pill, SelectField, TextField } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import { PayrollDeleteControl, type PayrollDeleteStage } from "./PayrollDeleteControl";
@@ -184,8 +184,8 @@ export default function PayrollPage({ organizationId, userId }: {
                 return (
                   <tr key={row.reviewId} className="payroll-open-row" onClick={open}>
                     <td data-label="Employee">
-                      <b>{row.displayName}</b>
-                      {row.active ? null : <small className="admin-quiet"> Inactive</small>}
+                      <span className="admin-name-mark"><Avatar name={row.displayName} personId={row.personId} size={28} /><span><b>{row.displayName}</b>
+                      {row.active ? null : <small className="admin-quiet"> Inactive</small>}</span></span>
                     </td>
                     <td data-label="Audit period">{dates}</td>
                     <td data-label="Pay date">{payrollFullDate(row.payDate)}</td>

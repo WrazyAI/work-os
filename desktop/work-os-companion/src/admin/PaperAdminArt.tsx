@@ -32,34 +32,3 @@ export function InboxPrint({index}:{index:number}) {
     </g>
   </svg>;
 }
-
-const inks=["#8e472d","#f1ae78","#efb68d","#87442a","#d38b60","#cb8153","#edaa80","#efb991"];
-export const papers=["#d6fc72","#ffd2bd","#dad8ff","#a7dafa","#ffe39b","#c9e9c4","#fbc2cb","#e2dfd7"];
-export function Portrait({index:i}:{index:number}) {
-  const skin=inks[i], dark="#1c1c18", hair=i===7?"#bb692a":i===2?"#763524":dark;
-  const long=[0,2,4,6].includes(i);
-  return <svg viewBox="0 0 120 116" aria-hidden="true" className="pa-face">
-    <g fill={hair}>
-      {long && <path d="M23 95Q13 76 23 51Q17 7 61 7Q100 7 98 49L104 92Z"/>}
-      {i===0 && Array.from({length:11},(_,j)=><circle key={j} r="17" cx={60+31*Math.cos(j*.57)} cy={48+28*Math.sin(j*.57)}/>)}
-      {i===4 && <circle cx="75" cy="18" r="17"/>}
-      {i===3 && <rect x="29" y="11" width="62" height="45" rx="20"/>}
-    </g>
-    <path fill={i%3===1?dark:i===2?"#faf9ef":"#354ce1"} d="M5 118Q6 92 46 84H74Q114 91 115 118Z"/>
-    <path fill={skin} stroke={dark} strokeWidth="1.8" d="M48 72V85Q60 100 72 85V72"/>
-    <path fill={dark} d="M48 71H73V79L48 85Z"/>
-    <g transform={`rotate(${[-6,4,6,-4,4,-2,6,3][i]} 60 51)`}>
-      <path fill={skin} stroke={dark} strokeWidth="1.8" d="M32 48C17 38 19 66 34 64Q40 82 61 82Q81 82 86 64C102 64 101 39 88 48V38Q86 15 60 15Q32 15 32 43Z"/>
-      <path fill={hair} d={i===1||i===7?"M31 53Q20 35 28 17L38 21Q64 -5 93 17L88 20Q99 28 87 52L81 32Q53 42 38 32Z":i===3?"M30 53V27H90V51L82 33Q59 29 38 33Z":i===5?"M31 53Q14 18 45 16Q78 -5 92 26L87 53L79 32Q51 48 37 31Z":"M31 54Q15 7 58 9Q103 3 89 53Q77 48 67 25Q58 40 34 42Z"}/>
-      {(i===3||i===5||i===7)&&<path fill={hair} d="M33 51Q38 69 50 65Q60 59 70 65Q81 70 87 51Q86 84 60 84Q33 82 33 51"/>}
-      <g fill="none" stroke={dark} strokeWidth="2" strokeLinecap="round">
-        <path d="M41 45q5 -3 10 -1M68 44q6 -3 11 1M60 53l-3 8 5 1"/>
-        <path d="M46 52v2M74 52v2" strokeWidth="4"/>
-        <path d="M52 68q8 7 16 -1" stroke={i===3||i===5||i===7||i===0?"#fff9ed":dark}/>
-        {(i===1||i===4||i===6)&&<><circle cx="46" cy="54" r="10"/><circle cx="74" cy="54" r="10"/><path d="M56 54h8M36 52l-7 -3m55 3 6 -3"/></>}
-        {long&&<g stroke="#fbe665" strokeWidth="4"><path d="M28 62v7M93 62v7"/></g>}
-      </g>
-    </g>
-    <path d="M40 87Q60 111 80 87" fill="none" stroke={i===2?dark:"#fffdeb"} strokeWidth="3"/>
-  </svg>;
-}

@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { PictureBadge, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 import { isTopDrawerLayer, pushDrawerLayer, removeDrawerLayer } from "./drawerStack";
 import { acquirePageScrollLock } from "./scrollLock";
 import { Skeleton } from "../LoadingUi";
@@ -72,14 +73,40 @@ export function Pill({ tone = "neutral", icon: Icon, children, title }: {
   return <span className={`admin-pill ${tone}`} title={title}>{Icon ? <Icon size={11} aria-hidden /> : null}{children}</span>;
 }
 
-export function Avatar({ name, size = 30 }: { name: string; size?: number }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
-  return <span className="admin-avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden>{initials}</span>;
+export const nameInitials = (name: string) => name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => part[0]?.toUpperCase() ?? "")
+  .join("") || "?";
+
+/** One person's circle: their saved portrait, otherwise their initials. Pass
+ * the employee id wherever the record has one; a name alone never matches a
+ * portrait, because two people can share it. */
+export function Avatar({ name, size = 30, personId, membershipId }: {
+  name: string; size?: number; personId?: string | null; membershipId?: string | null;
+}) {
+  const picture = usePicture({ personId, membershipId });
+  return (
+    <span
+      className={cx("admin-avatar", !!picture && "has-portrait")}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
+      aria-hidden
+    >{picture ? <PictureBadge value={picture} /> : nameInitials(name)}</span>
+  );
+}
+
+/** The people on a task: a small mark and the full name for each. */
+export function AssigneeNames({ people, empty = "Unassigned" }: {
+  people?: ReadonlyArray<{ displayName?: string | null; personId?: string | null }> | null; empty?: string;
+}) {
+  const named = Array.isArray(people) ? people.filter((person) => person?.displayName) : [];
+  if (!named.length) return <>{empty}</>;
+  return <span className="admin-assignees">{named.map((person, index) => (
+    <span className="admin-name-mark" key={person.personId ?? `${person.displayName}-${index}`}>
+      <Avatar name={person.displayName!} personId={person.personId} size={20} /><span>{person.displayName}</span>
+    </span>
+  ))}</span>;
 }
 
 export function Notice({ tone = "info", children, action }: { tone?: "info" | "ok" | "warn" | "err"; children: ReactNode; action?: ReactNode }) {
@@ -210,9 +237,11 @@ export function cycleFocus(event: KeyboardEvent, panel: HTMLElement | null) {
  * backdrop press, and returns focus to the opener. Drawers layer in the order
  * they open: only the topmost answers Escape, so a detail drawer opened over
  * another surface closes alone. */
-export function Drawer({ open, onClose, title, subtitle, actions, children, footer, width = 560, backdropClassName }: {
+export function Drawer({ open, onClose, lead, title, subtitle, actions, children, footer, width = 560, backdropClassName }: {
   open: boolean;
   onClose: () => void;
+  /** The person's avatar, when the drawer is one person's record. */
+  lead?: ReactNode;
   title: string;
   subtitle?: string;
   /** A compact record action that belongs beside the close control, such as
@@ -274,9 +303,12 @@ export function Drawer({ open, onClose, title, subtitle, actions, children, foot
     >
       <aside ref={panelRef} className="admin-drawer" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
         <header className="admin-drawer-head">
-          <div className="min-w-0">
-            <h2>{title}</h2>
-            {subtitle ? <p>{subtitle}</p> : null}
+          <div className={lead ? "admin-drawer-identity" : "min-w-0"}>
+            {lead}
+            <div className="min-w-0">
+              <h2>{title}</h2>
+              {subtitle ? <p>{subtitle}</p> : null}
+            </div>
           </div>
           <div className="admin-drawer-head-actions">
             {actions}

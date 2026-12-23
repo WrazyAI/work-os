@@ -5,6 +5,8 @@ import { InsightsPreview } from "./InsightsPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
+import { portraitFixtureTransport } from "../portraitFixtures";
+import { WorkOsPortraits } from "../portraits";
 import { useNotifications } from "../NotificationFlyouts";
 import { peoplePreview } from "./PeoplePreview";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
@@ -529,5 +531,9 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       ) : null}
     </>
   );
-  return frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page;
+  return (
+    <WorkOsPortraits scope={SCOPE} transport={portraitFixtureTransport}>
+      {frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page}
+    </WorkOsPortraits>
+  );
 }

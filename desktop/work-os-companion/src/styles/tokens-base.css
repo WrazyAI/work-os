@@ -758,3 +758,6 @@ select:focus-visible {
     animation: none !important;
   }
 }/* High-end application polish */
+
+/* A portrait paints its own ground, so every host keeps its size and place. */
+.has-portrait { overflow: hidden; border-radius: 50%; }

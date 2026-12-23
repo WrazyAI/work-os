@@ -194,7 +194,7 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
 
           <section className="admin-block">
             <div className="admin-activity-person">
-              <Avatar name={personName} size={34} />
+              <Avatar name={personName} personId={record.personId} size={34} />
               <span className="min-w-0">
                 <b>{personName}</b>
                 <small>Recorded {relativeTime(record.at, readAt)}</small>

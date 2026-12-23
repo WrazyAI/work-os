@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Filter, Info, X } from "lucide-react";
 import type { ReactNode } from "react";
+import { PictureBadge, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 
 /* Shared primitives for the Work OS administration surface. They follow the
  * design.md blueprint and the refined employee language: one paper surface,
@@ -219,15 +220,18 @@ export function Skeleton({ className }: { className?: string }) {
   return <div className={cx("animate-pulse rounded-lg", className)} style={{ background: "var(--bg-tertiary)" }} aria-hidden />;
 }
 
-export function Avatar({ name, size = 32 }: { name: string; size?: number }) {
+export function Avatar({ name, size = 32, personId, membershipId }: {
+  name: string; size?: number; personId?: string | null; membershipId?: string | null;
+}) {
+  const picture = usePicture({ personId, membershipId });
   const label = initials(name);
   return (
     <span
       aria-hidden
-      className="grid shrink-0 place-items-center rounded-full border text-[11px] font-semibold"
+      className="grid shrink-0 place-items-center overflow-hidden rounded-full border text-[11px] font-semibold"
       style={{ width: size, height: size, borderColor: "var(--border)", background: "var(--bg-secondary)", color: "var(--text-secondary)" }}
     >
-      {label}
+      {picture ? <PictureBadge value={picture} /> : label}
     </span>
   );
 }

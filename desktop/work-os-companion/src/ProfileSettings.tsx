@@ -1,15 +1,25 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
-import { Camera, Check, Trash2, UserRound } from "lucide-react";
+import { lazy, Suspense, useEffect, useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import { Camera, Check, Pencil, Trash2, UserRound } from "lucide-react";
+import { portraitSubjectKey, type PictureChoice } from "@wrazy/work-os-shared/portrait";
+import { PictureBadge, PortraitBadge, useOwnPhotoAllowed, usePicture, usePortraitDirectory } from "@wrazy/work-os-shared/ui/Portrait";
 import { WorkArrangementFields } from "@wrazy/work-os-shared/ui/WorkArrangementFields";
 import { apiRequestBlob } from "./api";
 import { ItemPillGroup, ProviderAccountPills } from "./ProfilePills";
+import "./profile-picture.css";
 import { SettingsSwitch } from "./SettingsSwitch";
 import { TimeField } from "./TimeField";
 import type { OnboardingData, OnboardingSchedule, WorkProfileItem } from "./types";
 import { supportedTimezones, timezoneLabel } from "@wrazy/work-os-shared/timezones";
 
+const PortraitStudio = lazy(() => import("./admin/PortraitStudio").then((module) => ({ default: module.PortraitStudio })));
+
 const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const AVATAR_TYPES = new Set(["image/jpeg", "image/png", "image/webp"]);
+const PICTURE_LABELS: Record<PictureChoice, readonly [string, string]> = {
+  portrait: ["Portrait", "Your illustration"],
+  photo: ["Photo", "Your upload"],
+  initials: ["Initials", "From your name"],
+};
 const LANGUAGE_OPTIONS = [
   ["en", "English"],
   ["fr", "French"],
@@ -55,8 +65,9 @@ export function profileFormIsDirty(
   baseline: ProfileFormState,
   hasPendingAvatar = false,
   removeAvatar = false,
+  pictureChanged = false,
 ) {
-  return hasPendingAvatar || removeAvatar || JSON.stringify(profileFormSnapshot(form)) !== JSON.stringify(profileFormSnapshot(baseline));
+  return hasPendingAvatar || removeAvatar || pictureChanged || JSON.stringify(profileFormSnapshot(form)) !== JSON.stringify(profileFormSnapshot(baseline));
 }
 
 export type ProfileSettingsPatch = {
@@ -84,7 +95,8 @@ type ProfileSettingsProps = {
   data: OnboardingData;
   mode: "page" | "modal";
   busy?: boolean;
-  onSave: (patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean) => Promise<void>;
+  /** `picture` is sent only when the person changed which one Work OS shows. */
+  onSave: (patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean, picture?: PictureChoice) => Promise<void>;
   onNotify: (tone: "success" | "error" | "info", message: string, title?: string) => void;
   /** Page mode reports its dirty state so the shell can guard navigation. */
   onDirtyChange?: (dirty: boolean) => void;
@@ -142,10 +154,14 @@ export function useProfileAvatar(avatarUrl: string | null | undefined) {
   return source;
 }
 
+/** The signed-in account's own circle: what the person chose to show, or by
+ * default their portrait, then their uploaded photo, then initials. */
 export function ProfileAvatar({ name, avatarUrl, className = "" }: { name: string; avatarUrl?: string | null; className?: string }) {
-  const source = useProfileAvatar(avatarUrl);
-  return <span className={`profile-avatar ${className}`} aria-hidden="true">
-    {source ? <img src={source} alt="" /> : <>{initials(name) || <UserRound size={16} />}</>}
+  const picture = usePicture({ self: true });
+  const photoAllowed = useOwnPhotoAllowed();
+  const source = useProfileAvatar(picture || !photoAllowed ? null : avatarUrl);
+  return <span className={`profile-avatar ${picture ? "has-portrait " : ""}${className}`} aria-hidden="true">
+    {picture ? <PictureBadge value={picture} /> : source ? <img src={source} alt="" /> : <>{initials(name) || <UserRound size={16} />}</>}
   </span>;
 }
 
@@ -267,11 +283,18 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   const [avatar, setAvatar] = useState<File | null>(null);
   const [removeAvatar, setRemoveAvatar] = useState(false);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  /** An unsaved choice of what to show; null keeps the saved one. */
+  const [picture, setPicture] = useState<PictureChoice | null>(null);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [leaveOpen, setLeaveOpen] = useState(false);
   const [section, setSection] = useState<ProfileSectionId>("identity");
+  const pictureName = useId();
+  /** The person's own portrait editor, in place of the form. Everything typed in
+   * the form stays in this component meanwhile. */
+  const [drawing, setDrawing] = useState(false);
+  const drawButtonRef = useRef<HTMLButtonElement | null>(null);
   const formElementRef = useRef<HTMLFormElement | null>(null);
   const leaveTokenRef = useRef(0);
   const saveButtonRef = useRef<HTMLButtonElement | null>(null);
@@ -292,11 +315,25 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   avatarRef.current = avatar;
   const removeAvatarRef = useRef(removeAvatar);
   removeAvatarRef.current = removeAvatar;
+  const submittedPictureRef = useRef<PictureChoice | null>(null);
+  const pictureRef = useRef(picture);
+  pictureRef.current = picture;
   const avatarSource = useProfileAvatar(removeAvatar ? null : data.profile.avatarUrl);
   const previewSource = avatarPreview ?? avatarSource;
+  const directory = usePortraitDirectory();
+  const portrait = directory?.self ?? null;
+  const savedPicture = directory?.selfPicture ?? "portrait";
+  const hasPhoto = avatar !== null || (!removeAvatar && !!data.profile.avatarUrl);
+  /* Until the person chooses, their portrait shows, then their photo, then
+     initials. A choice counts only while the picture behind it exists. */
+  const options = ([portrait && "portrait", hasPhoto && "photo", "initials"] as const).filter((option) => !!option) as PictureChoice[];
+  const savedShown = savedPicture !== "portrait" && options.includes(savedPicture) ? savedPicture : options[0]!;
+  const shown = picture && options.includes(picture) ? picture : savedShown;
+  const pictureChanged = shown !== savedShown;
+  const canPick = options.length > 1 && directory?.available === true;
   const timezones = useMemo(() => supportedTimezones(), []);
   const selectedArchetype = data.catalog.archetypes.find((entry) => entry.id === form.archetypeId) ?? null;
-  const dirty = profileFormIsDirty(form, baseline, avatar !== null, removeAvatar);
+  const dirty = profileFormIsDirty(form, baseline, avatar !== null, removeAvatar, pictureChanged);
 
   useEffect(() => {
     // A save response can land after another field changed. Preserve that
@@ -308,10 +345,12 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
       baselineRef.current,
       avatarRef.current !== null,
       removeAvatarRef.current,
+      pictureRef.current !== null,
     );
     const changedAfterSubmit = profileFormIsDirty(formRef.current, lastSubmittedRef.current)
       || avatarRef.current !== submittedAvatarRef.current
-      || removeAvatarRef.current !== submittedRemoveAvatarRef.current;
+      || removeAvatarRef.current !== submittedRemoveAvatarRef.current
+      || pictureRef.current !== submittedPictureRef.current;
     if (localDraft && (!savePendingRef.current || changedAfterSubmit)) {
       setBaseline(initialForm);
       return;
@@ -320,11 +359,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     setBaseline(initialForm);
     setAvatar(null);
     setRemoveAvatar(false);
+    setPicture(null);
     setSaved(false);
     setSaveError(null);
     lastSubmittedRef.current = initialForm;
     submittedAvatarRef.current = null;
     submittedRemoveAvatarRef.current = false;
+    submittedPictureRef.current = null;
   }, [initialForm]);
 
   useEffect(() => {
@@ -340,6 +381,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   useEffect(() => {
     if (mode !== "page" || !leaveRequestToken || leaveRequestToken === leaveTokenRef.current) return;
     leaveTokenRef.current = leaveRequestToken;
+    setDrawing(false);
     setSaveError(null);
     setLeaveOpen(true);
   }, [leaveRequestToken, mode]);
@@ -385,6 +427,9 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     }
     setAvatar(file);
     setRemoveAvatar(false);
+    // Someone adding a photo most likely wants to see it. The choice appears
+    // right beside it, unsaved, so anything else is one click away.
+    setPicture("photo");
     setSaved(false);
     setSaveError(null);
   }
@@ -395,11 +440,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     setAvatar(null);
     setAvatarPreview(null);
     setRemoveAvatar(false);
+    setPicture(null);
     setSaved(false);
     setSaveError(null);
     lastSubmittedRef.current = baseline;
     submittedAvatarRef.current = null;
     submittedRemoveAvatarRef.current = false;
+    submittedPictureRef.current = null;
     if (notify) onNotify("info", "Your unsaved profile changes were discarded.", "Changes discarded");
   }
 
@@ -453,6 +500,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     lastSubmittedRef.current = submittedForm;
     submittedAvatarRef.current = avatar;
     submittedRemoveAvatarRef.current = removeAvatar;
+    submittedPictureRef.current = picture;
     savePendingRef.current = true;
     setSaving(true);
     setSaveError(null);
@@ -479,13 +527,15 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
         revision: data.draft.revision,
         clientMutationKey: crypto.randomUUID(),
         source: "desktop",
-      }, avatar, removeAvatar);
+      }, avatar, removeAvatar, ...(pictureChanged ? [shown] : []));
       setBaseline(submittedForm);
       setAvatar(null);
       setAvatarPreview(null);
       setRemoveAvatar(false);
+      setPicture(null);
       submittedAvatarRef.current = null;
       submittedRemoveAvatarRef.current = false;
+      submittedPictureRef.current = null;
       setSaved(true);
       setSaveError(null);
       onNotify("success", "Your profile and workspace preferences are synced.", "Settings saved");
@@ -527,19 +577,41 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     }
   }
 
+  function closeDrawing() {
+    setDrawing(false);
+    window.setTimeout(() => drawButtonRef.current?.focus({ preventScroll: true }), 0);
+  }
+
   const visibleSection = mode === "page" ? section : null;
+  const photoImage = previewSource ? <img src={previewSource} alt="" /> : null;
+  const face = (option: PictureChoice) => option === "portrait" && portrait ? <PortraitBadge value={portrait} />
+    : option === "photo" && photoImage ? photoImage : initials(form.displayName);
   const content = <>
     <Section id="identity" active={visibleSection} title="Identity" description="The details Work OS uses across your workspace.">
       <div className="profile-identity">
         <div className="profile-photo-stack">
-          <span className="profile-photo-preview">{previewSource ? <img src={previewSource} alt="" /> : initials(form.displayName)}</span>
+          <span className={`profile-photo-preview${shown === "portrait" ? " has-portrait" : ""}`}>{face(shown)}</span>
           <div className="profile-photo-actions">
             <label className="profile-photo-button">
-              <Camera size={14} /> Change photo
+              <Camera size={14} /> {hasPhoto ? "Change photo" : "Upload photo"}
               <input type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || saving} onChange={selectAvatar} />
             </label>
-            {(avatar || data.profile.avatarUrl) && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove</button>}
+            {hasPhoto && <button type="button" className="profile-remove-photo" disabled={busy || saving} onClick={() => { setAvatar(null); setPicture(null); setRemoveAvatar(true); setSaved(false); setSaveError(null); }}><Trash2 size={13} /> Remove photo</button>}
+            {directory?.available && directory.selfSubject && <button type="button" ref={drawButtonRef} className="profile-photo-button" disabled={busy || saving} onClick={() => setDrawing(true)}><Pencil size={13} /> {portrait ? "Edit portrait" : "Design portrait"}</button>}
           </div>
+          {canPick ? <fieldset className="profile-picture-pick" disabled={busy || saving}>
+            <legend>Show in Work OS</legend>
+            {options.map((value) => (
+              <label key={value}>
+                <input type="radio" name={pictureName} value={value} checked={shown === value} onChange={() => { setPicture(value); setSaved(false); setSaveError(null); }} />
+                <span className="profile-picture-face" aria-hidden="true">{face(value)}</span>
+                <span><b>{PICTURE_LABELS[value][0]}</b><small>{PICTURE_LABELS[value][1]}</small></span>
+              </label>
+            ))}
+            <p>Coworkers see the one you pick.</p>
+          </fieldset> : !hasPhoto ? <p className="profile-picture-note">{directory?.available
+            ? "Your initials show until you upload a photo or design a portrait. Coworkers see what you add."
+            : "Your initials show until you upload a photo."}</p> : null}
         </div>
         <div className="profile-identity-fields">
           <Field label="Display name" hint="Shown across Work OS."><input value={form.displayName} maxLength={120} onChange={(event) => patchForm({ displayName: event.target.value })} autoComplete="name" /></Field>
@@ -597,6 +669,15 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     onDiscard={discardAndLeave}
     onSave={() => void saveAndLeave()}
   /> : null;
+
+  if (drawing && directory?.selfSubject) {
+    const key = portraitSubjectKey(directory.selfSubject);
+    const name = form.displayName.trim() || data.profile.email;
+    const studio = <Suspense fallback={<p className="profile-picture-note" role="status">Loading portrait editor…</p>}>
+      <PortraitStudio solo members={[{ key, subject: directory.selfSubject, name, detail: "Your portrait", search: "" }]} initialKey={key} onClose={closeDrawing} />
+    </Suspense>;
+    return mode === "modal" ? <div className="profile-editor profile-editor-modal"><div className="task-modal-body profile-editor-body">{studio}</div></div> : studio;
+  }
 
   return mode === "modal"
     ? <form className="profile-editor profile-editor-modal" onSubmit={submit}><div className="task-modal-body profile-editor-body">{content}</div>{actions}</form>

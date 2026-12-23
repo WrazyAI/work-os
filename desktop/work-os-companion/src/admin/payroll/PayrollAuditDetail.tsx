@@ -6,7 +6,7 @@ import type { PayrollFinding, PayrollReview, PayrollUsageStatus } from "@wrazy/w
 import { payrollCorrectionOptions, type PayrollCorrectionCode } from "@wrazy/work-os-shared/payroll/corrections";
 import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
-import { AdminButton, AdminRowsSkeleton, Drawer, Notice, Pill } from "../ui";
+import { AdminButton, AdminRowsSkeleton, Avatar, Drawer, Notice, Pill } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { groupBreakFindings } from "@wrazy/work-os-shared/payroll/break-groups";
 import { PayrollAuditSkeleton, PayrollProgress } from "./PayrollProgress";
@@ -335,7 +335,7 @@ function AuditRecord({ record, name, userId, writesDisabled, onRestart, restartE
       <header className="payroll-report-cover">
         <div className="payroll-report-cover-copy">
           <p className="payroll-eyebrow">Payroll audit</p>
-          <h2>{name}</h2>
+          <h2 className="admin-name-mark"><Avatar name={name} personId={record.scope.personId} size={40} /><span>{name}</span></h2>
           <p className="payroll-report-period">
             {payrollFullDate(record.period.from)} – {payrollFullDate(record.period.through)}
             <span aria-hidden="true"> · </span>

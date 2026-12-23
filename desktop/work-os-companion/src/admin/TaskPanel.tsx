@@ -7,7 +7,7 @@ import { TaskEvidenceList } from "../CompletionEvidence";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskActions";
 import { adminKeys, normalizeAdminTaskDetails, statusLabel, type AdminTaskRow } from "./data";
-import { AdminButton, Drawer } from "./ui";
+import { AdminButton, AssigneeNames, Drawer } from "./ui";
 import { adminTaskStatusRecord, taskCreatedDate, taskEffectiveDueDate } from "./TasksPage";
 import type { Roster } from "./taskPreviewModel";
 
@@ -102,7 +102,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
         {card.parentTitle && <p>Part of {card.parentTitle}</p>}
         <dl>
           <dt>Status at capture</dt><dd>{statusLabel(card.status)}</dd>
-          <dt>Assignees</dt><dd>{card.assignees.map(a => a.displayName).join(", ") || "Unassigned"}</dd>
+          <dt>Assignees</dt><dd><AssigneeNames people={card.assignees} /></dd>
           <dt>Created</dt><dd>{formatWorkOsFullDate(card.createdDate)}</dd>
           <dt>Effective due</dt><dd>{formatWorkOsFullDate(card.effectiveDueDate)}</dd>
         </dl>
@@ -115,7 +115,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
           {task.description && <p>{task.description}</p>}
           <dl>
             <dt>Status</dt><dd>{typeof task.completed === "boolean" ? taskStatusLabel(displayTaskState(record, today)) : "Unknown"}</dd>
-            <dt>Assignees</dt><dd>{task.assignees?.map(a => a.displayName).join(", ") || "Unassigned"}</dd>
+            <dt>Assignees</dt><dd><AssigneeNames people={task.assignees} /></dd>
             {assignedBy && <><dt>Assigned by</dt><dd>{assignedBy.display_name}</dd></>}
             <dt>Priority</dt><dd>{task.priority ? statusLabel(task.priority) : "—"}</dd>
             <dt>Created</dt><dd>{formatWorkOsFullDate(taskCreatedDate(task))}</dd>
