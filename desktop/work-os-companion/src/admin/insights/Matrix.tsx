@@ -141,7 +141,7 @@ export function Matrix({ data, team, measure, onMeasure, openRecord }: {
   // Wide enough for "33h 11m" in a week and "7h 46m" in a day.
   const cell = measure === "time" ? data.range === "7d" ? narrow ? 58 : 68 : 68 : 50;
   const room = narrow ? width : width - 292;
-  const count = Math.min(buckets.length, Math.max(3, Math.floor(room / cell) || 5));
+  const count = Math.min(buckets.length, Math.max(3, room > 0 ? Math.floor(room / cell) : 5));
   const maxBack = buckets.length - count;
   const offset = Math.min(back, maxBack);
   const end = buckets.length - offset;

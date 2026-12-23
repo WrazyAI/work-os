@@ -291,7 +291,7 @@ h2 + .sg-shares { margin-top: 8px; }
 .sg-shares dd > span { height: 10px; border-radius: 4px; background: var(--inset); }
 .sg-shares i { display: block; box-sizing: border-box; min-width: 4px; height: 100%; border-radius: 4px; background: var(--blue); }
 :root[data-theme="dark"] .sg-shares i { background: #8c9aff; }
-.sg-shares b { min-width: 34px; font-weight: 680; text-align: right; }
+.sg-shares b { min-width: 58px; font-weight: 680; text-align: right; }
 .sg-shares small { color: var(--muted); font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* Trends ------------------------------------------------------------------ */
@@ -383,6 +383,7 @@ summary.sg-use { cursor: pointer; list-style: none; }
 .sg-steps { display: flex; gap: 6px; }
 .sg-ledger { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; overflow: hidden; border: 1px solid var(--line); border-radius: 16px; background: var(--line); }
 .sg-ledger > div { padding: 12px 14px; background: var(--paper); }
+.sg-ledger > :last-child:nth-child(3n + 2) { grid-column: span 2; }
 .sg-ledger dt { color: var(--muted); font-size: 13px; }
 .sg-ledger dd b { display: block; margin-top: 2px; font-size: 21px; font-weight: 680; letter-spacing: -0.045em; line-height: 1.25; }
 .sg-ledger dd small { color: var(--muted); font-size: 12.5px; }
@@ -541,4 +542,9 @@ summary.sg-use { cursor: pointer; list-style: none; }
   .sg-panel-drawer .admin-drawer-body { padding-inline: 14px; }
   .sg-scope { margin: 0 -14px; padding-inline: 14px; }
   .sg-ledger { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sg-ledger > :last-child:nth-child(3n + 2) { grid-column: auto; }
+  .sg-ledger > :last-child:nth-child(odd) { grid-column: span 2; }
 }
+
+/* The filter's words matter more than its icon beside three ranges. */
+@container docket (max-width: 430px) { .sg-filters .dk-picker .lucide-users-round { display: none; } }

@@ -1682,6 +1682,10 @@ test("read_routes_wire_schema_version_no_store_and_parsed_inputs", async () => {
   const recordsResponse = await records.GET(request(`records?windows=${encodeURIComponent(JSON.stringify(f.windows))}`));
   assert.equal(recordsResponse.status, 200);
   assert.deepEqual(f.calls.records, [{ windows: f.windows, cursor: undefined }]);
+  // Insights lists one kind of record; it narrows the read before paging.
+  const narrowedResponse = await records.GET(request(`records?source=task&source=update&windows=${encodeURIComponent(JSON.stringify(f.windows))}`));
+  assert.equal(narrowedResponse.status, 200);
+  assert.deepEqual(f.calls.records[1], { windows: f.windows, sources: ["task", "update"], cursor: undefined });
 
   const recapsResponse = await recaps.GET(request(`recaps?latest=true&windows=${encodeURIComponent(JSON.stringify(f.windows))}`));
   assert.equal(recapsResponse.status, 200);
