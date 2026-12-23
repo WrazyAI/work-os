@@ -1,5 +1,7 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { getPool } from "@/lib/db/pool";
+import { adminTaskScopeValues, type AdminTaskScope } from "@/lib/work-os-admin-task-docket";
+import { adminTaskScopeSql } from "@/lib/work-os-admin-task-pagination";
 import { WorkOsConflictError, WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
 import { loadReviewedRecap } from "@/lib/work-os-reviewed-recaps";
 import { listGithubActivity } from "@/lib/work-os-github-activity";
@@ -583,50 +585,43 @@ export async function listAdminOttoTasks(access: WorkOsAccess, input: {
   };
 }
 
-/** Exact administration-record counts for the same person attribution and
- * effective-due predicate the rows use. */
-export async function countAdminTaskRecord(access: WorkOsAccess, input: {
-  ownerId: string; personId: string | null; today: string;
-}): Promise<{ open: number; overdue: number; overdueRecorded: number; completedWeek: number }> {
-  if (access.role !== "admin") throw new WorkOsConflictError("Administration access is required.");
+/** Exact administration-record counts for the same membership, filters and
+ * effective-due predicate the rows use. `completed` is every completed task in
+ * the scope; `completedWeek` is the last seven days of completion events. */
+export async function countAdminTaskRecord(access: WorkOsAccess, input: AdminTaskScope & { today: string }): Promise<{
+  open: number; overdue: number; overdueRecorded: number; completed: number; completedWeek: number;
+}> {
   const today = calendarDate(input.today, "today");
-  const personId = input.personId === null ? null : input.personId.toLowerCase();
-  if (personId !== null && !UUID.test(personId)) throw new WorkOsValidationError("personId must be a person id");
-  const { rows } = await getPool().query<{ open: number | string; overdue: number | string; overdue_recorded: number | string }>(`WITH selected_person AS (
-      SELECT p.id, p.nifty_member_id FROM work_people p
-      WHERE p.organization_id = $1 AND p.id = $3::uuid
-    ), base AS (
-      SELECT t.completed,
-        t.due_date AS recorded_due,
-        coalesce(t.due_date, (coalesce(t.provider_created_at, t.created_at) AT TIME ZONE 'UTC')::date + 1) AS effective_due
-      FROM work_tasks t
-      WHERE t.organization_id = $1 AND t.user_id = $2
-        AND coalesce(t.status, '') NOT IN ('archived', 'deleted')
-        AND ($3::uuid IS NULL OR EXISTS (
-          SELECT 1 FROM selected_person sp
-          WHERE sp.id = ANY(t.assignee_person_ids)
-            OR (sp.nifty_member_id IS NOT NULL AND btrim(sp.nifty_member_id) <> '' AND (
-              t.assignee_provider_ids @> ARRAY[btrim(sp.nifty_member_id)]
-              OR coalesce(t.raw, '{}'::jsonb) ->> 'created_by' = btrim(sp.nifty_member_id)
-              OR (coalesce(t.raw, '{}'::jsonb) -> 'subscribers') ? btrim(sp.nifty_member_id)
-            ))
-        ))
-    )
+  const values = adminTaskScopeValues(access, input);
+  const personId = values[2];
+  const { rows } = await getPool().query<Record<"open" | "overdue" | "overdue_recorded" | "completed", number | string>>(`${adminTaskScopeSql}
     SELECT
       count(*) FILTER (WHERE NOT completed)::int AS open,
-      count(*) FILTER (WHERE NOT completed AND effective_due IS NOT NULL AND effective_due < $4::date)::int AS overdue,
-      count(*) FILTER (WHERE NOT completed AND recorded_due IS NOT NULL AND recorded_due < $4::date)::int AS overdue_recorded
-    FROM base`, [access.organizationId, input.ownerId, personId, today]);
-  const { rows: completed } = await getPool().query<{ n: number | string }>(`SELECT count(*)::int AS n
-    FROM work_task_day_events
-    WHERE organization_id = $1 AND event_type = 'completed'
-      AND local_date >= $3::date - 6
-      AND ($2::uuid IS NULL OR person_id = $2::uuid)`,
-  [access.organizationId, personId, today]);
+      count(*) FILTER (WHERE NOT completed AND effective_due < $6::date)::int AS overdue,
+      count(*) FILTER (WHERE NOT completed AND recorded_due < $6::date)::int AS overdue_recorded,
+      count(*) FILTER (WHERE completed)::int AS completed
+    FROM scoped`, [...values, today]);
+  // The day events carry no project or title, so a project or search scope
+  // resolves its tasks first; the unscoped count stays one indexed read.
+  const narrowed = values[3] !== null || values[4] !== null;
+  const { rows: completed } = narrowed
+    ? await getPool().query<{ n: number | string }>(`${adminTaskScopeSql}
+      SELECT count(*)::int AS n
+      FROM work_task_day_events e JOIN scoped ON scoped.id = e.task_id
+      WHERE e.organization_id = $1 AND e.event_type = 'completed'
+        AND e.local_date >= $6::date - 6
+        AND ($3::uuid IS NULL OR e.person_id = $3::uuid)`, [...values, today])
+    : await getPool().query<{ n: number | string }>(`SELECT count(*)::int AS n
+      FROM work_task_day_events
+      WHERE organization_id = $1 AND event_type = 'completed'
+        AND local_date >= $3::date - 6
+        AND ($2::uuid IS NULL OR person_id = $2::uuid)`,
+    [access.organizationId, personId, today]);
   return {
     open: Number(rows[0]?.open ?? 0),
     overdue: Number(rows[0]?.overdue ?? 0),
     overdueRecorded: Number(rows[0]?.overdue_recorded ?? 0),
+    completed: Number(rows[0]?.completed ?? 0),
     completedWeek: Number(completed[0]?.n ?? 0),
   };
 }
