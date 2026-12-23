@@ -60,7 +60,7 @@ counted from the same dated rows it lists. No real account or record was used.
 | States | Dense, sparse, empty, first period, no daily series, loading, slow, first read failed, refresh failed, no permission, 64 people, very large values |
 | Reads | One to open the page; none for a metric, day or highlight. Session time and Trends add one for the earlier period. Records load when opened |
 | Speed | 64 people over 90 days: 130 to 290 ms per control in an unoptimised development build |
-| Review | One CodeRabbit pass, nine findings, all fixed. Tests cover skipped rows between batches, false zero bars, changed check-in text, the EOD Review filter and lost focus |
+| Review | Two CodeRabbit passes. The first had nine findings, all fixed. The second had fifteen: fourteen fixed, and one explained on the page (a check-in sent after midnight on an overnight shift counts on the day the shift began and is listed on the day it was sent, because the list shares its query with Otto). Tests cover skipped rows between batches, false zero bars, changed check-in text, the EOD Review filter and lost focus |
 | Release build | The preview backend and its sample records are absent from the output |
 
 Walkthrough: [insights-walkthrough.mp4](admin-insights-signal/insights-walkthrough.mp4).

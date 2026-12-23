@@ -205,8 +205,9 @@ it("lets go of a pinned person who leaves the chart", async () => {
   await show();
   await press(all(".sg-pin").find((node) => node.getAttribute("aria-label")!.includes(records.people.find((person) => person.id === "p-2")!.name))!);
   expect(all('.sg-part[data-dim="true"]').length).toBeGreaterThan(0);
-  await act(async () => { root.render(<QueryClientProvider client={client}><InsightsPage key="solo" initialPersonId="p-1" /></QueryClientProvider>); });
-  await settle();
+  await press(all(".sg-filters button").find((node) => node.getAttribute("aria-label")?.startsWith("Employee"))!);
+  await press(all('[role="option"]').find((node) => node.textContent!.includes(records.people.find((person) => person.id === "p-1")!.name))!);
+  expect(all(".sg-part").length).toBeGreaterThan(0);
   expect(all('.sg-part[data-dim="true"]')).toHaveLength(0);
 });
 
@@ -229,8 +230,7 @@ it("comes back to a later page of records after the list was let go", async () =
   await press(row);
   expect(opened).toHaveBeenCalled();
   await act(async () => { root.render(null); });
-  client.removeQueries({ queryKey: ["work-os", "admin", "insight-records"] });
-  client.removeQueries({ predicate: (query) => JSON.stringify(query.queryKey).includes("tasks") });
+  client.removeQueries({ queryKey: ["work-os", "admin", "insights", "records"] });
   memory.resume = true;
   await show({ memory, onOpenSection: opened });
   await settle();
