@@ -26,6 +26,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 ## Unreleased
 
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.
+- Read the day's screenshots panel and Suggestion review in dark mode: both now have dark backgrounds instead of pale text on cream.
 
 ## 0.5.75 — 2026-12-23
 

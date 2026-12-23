@@ -120,3 +120,67 @@ describe("soft ash theme tokens", () => {
     expect(darkNames.has("mascot-scale")).toBe(false);
   });
 });
+
+describe("screenshots panel and suggestion review", () => {
+  const read = (file: string) => readFileSync(resolve(root, file), "utf8").replace(/\r\n/g, "\n");
+  const surfaces = read("styles/workspace-surfaces.css").replace(/\/\*[\s\S]*?\*\//g, "");
+  // The light palette is layered: each sheet's :root overrides the one before.
+  const light = new Map(["styles/tokens-base.css", "styles/workspace-shell.css", "theme.css"].flatMap((file) => [
+    ...tokens(read(file).match(/:root\s*\{([\s\S]*?)\n\}/)?.[1] ?? ""),
+  ]));
+  const rules = [...surfaces.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((match) => ({
+    selectors: match[1]!.split(",").map((selector) => selector.trim()),
+    body: match[2]!,
+  }));
+
+  /** The token a rule paints with, so a fixed colour fails before any maths. */
+  function token(selector: string, property: "background" | "color"): string {
+    const values = rules
+      .filter((rule) => rule.selectors.includes(selector))
+      .flatMap((rule) => [...rule.body.matchAll(new RegExp(`(?:^|;)\\s*${property}:\\s*([^;]+)`, "g"))].map((match) => match[1]!.trim()));
+    const name = values.at(-1)?.match(/^var\(--([\w-]+)\)$/)?.[1];
+    expect(name, `${selector} ${property} is ${values.at(-1) ?? "missing"}, not a theme token`).toBeDefined();
+    return name!;
+  }
+
+  // [text, the surface it sits on]. The panel heading inherits the page ink.
+  const text: [string | null, string][] = [
+    [null, ".eod-shot-modal-panel"],
+    [".eod-shot-grid-item", ".eod-shot-modal-panel"],
+    [".suggestion-modal-head h2", ".suggestion-modal-panel"],
+    [".suggestion-modal-head p", ".suggestion-modal-panel"],
+    [".suggestion-modal-error", ".suggestion-modal-panel"],
+    [".suggestion-group-head h3", ".suggestion-modal-panel"],
+    [".suggestion-group-head span", ".suggestion-group-head span"],
+    [".suggestion-card h4", ".suggestion-card"],
+    [".suggestion-card-kind", ".suggestion-card"],
+    [".suggestion-fields dt", ".suggestion-card"],
+    [".suggestion-fields dd", ".suggestion-card"],
+    [".suggestion-card-foot small", ".suggestion-card"],
+    [".suggestion-quote", ".suggestion-quote"],
+    [".suggestion-reason", ".suggestion-reason"],
+    [".suggestion-status.waiting", ".suggestion-status.waiting"],
+    [".suggestion-status.failed", ".suggestion-status.failed"],
+    [".suggestion-status.stale", ".suggestion-status.stale"],
+    [".suggestion-card-actions button", ".suggestion-card-actions button"],
+    [".suggestion-card-actions button.primary", ".suggestion-card-actions button.primary"],
+  ];
+
+  it.each([["light", light], ["dark", dark]] as const)("keeps every label at 4.5:1 or better in %s", (_, palette) => {
+    for (const [label, surface] of text) {
+      const foreground = label ? token(label, "color") : "ink";
+      const background = token(surface, "background");
+      expect(palette.get(foreground), `--${foreground} has no value`).toBeDefined();
+      expect(palette.get(background), `--${background} has no value`).toBeDefined();
+      expect(contrast(palette.get(foreground)!, palette.get(background)!), `${label ?? "heading"} on ${surface}`).toBeGreaterThanOrEqual(4.5);
+    }
+  });
+
+  it("paints no fixed colour outside the shade behind the dialog", () => {
+    const owned = /^\.(?:suggestion-(?!modal$)|eod-shot-(?:modal-panel|grid))/;
+    const offenders = rules
+      .filter((rule) => rule.selectors.some((selector) => owned.test(selector)))
+      .flatMap((rule) => [...rule.body.matchAll(/(?:^|;)\s*((?:background|color|border)[\w-]*:[^;]*(?:#[0-9a-f]{3,8}\b|rgba?\()[^;]*)/gi)].map((match) => `${rule.selectors.join(", ")} { ${match[1]!.trim()} }`));
+    expect(offenders).toEqual([]);
+  });
+});
