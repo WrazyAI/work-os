@@ -47,16 +47,21 @@ function carries(release: GitHubRelease, platform: Platform, channel: ReleaseCha
 }
 
 /** One entry per version, newest first. A version promoted to Stable is listed
- * once, as Stable. Releases without written notes are left out. */
+ * once, as Stable, even when only its Nightly carried the written notes.
+ * Versions without notes anywhere are left out. */
 function logEntries(releases: GitHubRelease[]): ReleaseEntry[] {
   const byVersion = new Map<string, ReleaseEntry>();
   for (const release of releases) {
     const tag = tagChannelAndRawVersion(release.tag_name);
     if (!tag) continue;
     const key = canonicalInternalVersion(tag.rawVersion);
-    if (byVersion.get(key)?.channel === "stable") continue;
-    const sections = parseReleaseNotes(release.body, tag.rawVersion);
-    if (sections.length === 0) continue;
+    const known = byVersion.get(key);
+    const written = parseReleaseNotes(release.body, tag.rawVersion);
+    if (known && (known.channel === "stable" || tag.channel !== "stable")) {
+      if (known.sections.length === 0) byVersion.set(key, { ...known, sections: written });
+      continue;
+    }
+    const sections = written.length ? written : known?.sections ?? [];
     byVersion.set(key, {
       version: tag.rawVersion,
       channel: tag.channel,
@@ -65,7 +70,7 @@ function logEntries(releases: GitHubRelease[]): ReleaseEntry[] {
       sections,
     });
   }
-  return [...byVersion.values()].sort((left, right) => compareInternalReleaseVersions(right.version, left.version) ?? 0);
+  return [...byVersion.values()].filter((entry) => entry.sections.length > 0).sort((left, right) => compareInternalReleaseVersions(right.version, left.version) ?? 0);
 }
 
 export async function readReleaseCatalog(

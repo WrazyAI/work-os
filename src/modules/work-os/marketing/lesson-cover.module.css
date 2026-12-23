@@ -63,3 +63,10 @@
 :global([data-motion-paused="true"]) .cover:hover .still {
   transform: none;
 }
+
+/* Also holds before the page's own motion state has loaded. */
+@media (prefers-reduced-motion: reduce) {
+  .cover:hover .still {
+    transform: none;
+  }
+}

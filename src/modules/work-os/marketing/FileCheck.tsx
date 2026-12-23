@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useRef, useState, type DragEvent } from "react";
-import { checksumsHref, downloadGuide, publishedChecksum, type DownloadGuidePlatform } from "./download-guides";
+import { checksumsHref, downloadGuide, publishedChecksum, type DownloadChannel, type DownloadGuidePlatform } from "./download-guides";
 import { useGuideChannel } from "./guide-channel";
 import styles from "./download-guide.module.css";
 
@@ -54,6 +54,11 @@ export function ChannelFileVerification({ platform }: { platform: DownloadGuideP
  * own computer. The file is read by the browser and never uploaded. */
 export default function FileCheck({ platform }: { platform: DownloadGuidePlatform }) {
   const channel = useGuideChannel();
+  // A verdict belongs to one channel's file, so changing channel starts over.
+  return <ChannelFileCheck key={`${platform}-${channel}`} platform={platform} channel={channel} />;
+}
+
+function ChannelFileCheck({ platform, channel }: { platform: DownloadGuidePlatform; channel: DownloadChannel }) {
   const run = useRef(0);
   const describedBy = useId();
   const [result, setResult] = useState<Result>({ kind: "idle" });

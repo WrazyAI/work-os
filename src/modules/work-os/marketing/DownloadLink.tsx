@@ -53,11 +53,13 @@ export default function DownloadLink({ platform, channel = "stable", children, o
 
     const openGuide = () => router.push(downloadGuidePath(platform, channel));
     const wait = onStarted?.() ?? 0;
+    // The latest click decides which guide opens.
+    if (departure.current !== null) window.clearTimeout(departure.current);
+    departure.current = null;
     if (wait <= 0) {
       openGuide();
       return;
     }
-    if (departure.current !== null) window.clearTimeout(departure.current);
     departure.current = window.setTimeout(openGuide, wait);
   }
 

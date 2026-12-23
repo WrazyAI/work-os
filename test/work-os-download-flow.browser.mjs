@@ -124,6 +124,17 @@ try {
     await picker.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
     await page.getByText(/That isn’t a Work OS installer/).waitFor();
     assert.deepEqual(sent, [], "nothing about the file leaves the browser");
+
+    // Leaving the Nightly guide for the Stable one changes every instruction and drops the old verdict.
+    await page.goto(`${base}/downloads/thank-you/${platform}?channel=nightly`);
+    const command = page.locator("main details code").first();
+    await page.waitForFunction(() => document.querySelector("main details code")?.textContent?.includes("Companion-Nightly-"));
+    await picker.setInputFiles({ ...installer, buffer: installer.buffer.subarray(0, 4096) });
+    await page.getByText("It doesn’t match. Don’t open it.", { exact: true }).waitFor();
+    await page.locator("footer").getByRole("link", { name: `Install on ${label}` }).click();
+    await page.waitForFunction(() => !document.querySelector("main details code")?.textContent?.includes("Companion-Nightly-"));
+    assert.doesNotMatch(await command.textContent() ?? "", /Nightly/);
+    assert.equal(await page.getByText("It doesn’t match. Don’t open it.", { exact: true }).count(), 0, "a Nightly verdict never carries over to Stable");
     await page.screenshot({ path: `${evidence}/${platform}-guide-wide.png`, fullPage: true });
     for (const width of [1024, 720, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });

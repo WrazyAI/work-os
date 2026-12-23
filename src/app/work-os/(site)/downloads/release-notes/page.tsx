@@ -7,7 +7,7 @@ import SitePage from "@/modules/work-os/marketing/SitePage";
 import page from "@/modules/work-os/marketing/site-page.module.css";
 import styles from "@/modules/work-os/marketing/release-log.module.css";
 
-const description = "What changed in each published release of the Work OS desktop companion.";
+const description = "What changed in recent releases of the Work OS desktop companion.";
 
 export const metadata: Metadata = {
   title: "Work OS release notes",

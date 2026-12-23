@@ -613,7 +613,7 @@
   animation-play-state: paused;
 }
 
-:global([data-motion-paused="true"]) :is(.platformName, .stub) {
+:global([data-motion-paused="true"]) :is(.platformName, .stub, .ticket[data-torn] .stub) {
   animation: none;
 }
 

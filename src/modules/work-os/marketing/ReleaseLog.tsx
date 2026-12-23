@@ -36,10 +36,9 @@ export default function ReleaseLog({ entries }: { entries: readonly ReleaseEntry
         {visible.map((entry) => {
           // In the full list each version has its own row, so a Stable roll-up
           // doesn't repeat the Nightly notes printed below it.
-          const own = view === "all"
+          const sections = view === "all"
             ? entry.sections.filter((section) => section.version === entry.version || !ownEntry.has(section.version))
             : entry.sections;
-          const sections = own.length ? own : entry.sections;
           return (
             <li key={entry.version} data-channel={entry.channel}>
               <div className={styles.stamp}>
@@ -56,6 +55,7 @@ export default function ReleaseLog({ entries }: { entries: readonly ReleaseEntry
                 {entry.version === current ? <Link href="/downloads">Get this version</Link> : null}
               </div>
               <div className={styles.changes}>
+                {sections.length === 0 ? <p>Brings the Nightly changes below to everyone.</p> : null}
                 {sections.map((section) => (
                   <section key={section.version} aria-label={`Changes in ${section.version}`}>
                     {sections.length > 1 ? <h3>{section.version}</h3> : null}

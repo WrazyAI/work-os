@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { DOWNLOAD_GUIDES, downloadGuide, downloadHref } from "@/modules/work-os/marketing/download-guides";
 import FileCheck, { ChannelChecksumsLink, ChannelFileVerification } from "@/modules/work-os/marketing/FileCheck";
+import { GuideChannelSync } from "@/modules/work-os/marketing/guide-channel";
 import InstallSteps from "@/modules/work-os/marketing/InstallSteps";
 import NightlyGuideNotice, { ChannelDownloadAgainLink, GuidePlatformSwitch } from "@/modules/work-os/marketing/NightlyGuideNotice";
 import PlatformMark from "@/modules/work-os/marketing/PlatformMark";
@@ -35,6 +37,7 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
 
   return (
     <SitePage current="/downloads" sunX={520}>
+      <Suspense fallback={null}><GuideChannelSync /></Suspense>
       <div className={`${page.shell} ${styles.guide}`}>
         <div className={styles.head}>
           <p><Link className={page.crumbs} href="/downloads"><span aria-hidden="true">← </span>All downloads</Link></p>

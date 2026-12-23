@@ -55,6 +55,21 @@ test("the log lists published versions once, newest first, without drafts or pri
   assert.doesNotMatch(JSON.stringify(result), /api\.github\.com|token|Not published/);
 });
 
+test("a promoted version stays Stable when only its Nightly carries the notes", async () => {
+  const stable = release("work-os-companion-internal-v0.5.72", [WINDOWS, MACOS], "", { published_at: "2026-12-21T10:00:00Z" });
+  const nightly = release("work-os-companion-nightly-v0.5.72", [NIGHTLY_WINDOWS], notes("0.5.72", "- Nightly wording"));
+  for (const order of [[stable, nightly], [nightly, stable]]) {
+    const { entries } = await catalog(order);
+    assert.deepEqual(entries, [{
+      version: "0.5.72",
+      channel: "stable",
+      publishedAt: "2026-12-21T10:00:00Z",
+      platforms: ["windows", "macos"],
+      sections: [{ version: "0.5.72", notes: ["Nightly wording"] }],
+    }]);
+  }
+});
+
 test("a missing build is null rather than invented, and an unreachable catalogue throws for the cache to skip", async () => {
   const { files, entries } = await catalog([]);
   assert.equal(files.stable.windows, null);

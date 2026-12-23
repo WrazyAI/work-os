@@ -2,6 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import type { Tutorial } from "@/modules/work-os/tutorials";
+import { useLandingMotion } from "./LandingMotion";
 import { lightAt, SCENE, SCENE_PALETTES, SCENE_PATHS, STILL } from "./lesson-scene";
 import { lessonParts, lessonStills, momentOf } from "./lessons";
 import styles from "./lesson-cover.module.css";
@@ -15,15 +16,17 @@ const PLACE: CSSProperties = {
 };
 
 /** A lesson's plate: its time of day with a real frame from its film. Moving a
- * mouse across it leafs through the film's parts while the light moves on. */
+ * mouse across it leafs through the film's parts while the light moves on, unless
+ * motion is paused. */
 export default function LessonCover({ tutorial, eager = false }: { tutorial: Tutorial; eager?: boolean }) {
+  const { paused, reduced } = useLandingMotion();
   const [frame, setFrame] = useState<number | null>(null);
   const box = useRef<DOMRect | null>(null);
   const moment = momentOf(tutorial.slug);
   const palette = SCENE_PALETTES[moment.id];
   const stills = lessonStills(tutorial);
   const parts = lessonParts(tutorial);
-  const drift = frame === null || stills.frames < 2 ? 0 : (frame / (stills.frames - 1) - 0.5) * 0.16;
+  const drift = frame === null || stills.frames < 2 || paused || reduced ? 0 : (frame / (stills.frames - 1) - 0.5) * 0.16;
   const light = lightAt(moment.arc + drift);
 
   return (
