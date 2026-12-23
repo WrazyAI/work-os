@@ -162,7 +162,6 @@ export function StudioOtto({
 }: MascotRendererProps) {
   const full = crop === "full";
   const shown = full ? moment : null;
-  const dressed = winter && mode === "employee";
   const palette = studioOttoPalette(pose);
   const colors = STUDIO_PALETTES[palette];
   const artStyle = {
@@ -177,8 +176,8 @@ export function StudioOtto({
     data-speaking={speaking ? "true" : undefined}
     data-moment={shown ?? undefined} data-live={live ? "true" : undefined}
     data-mode={mode} data-attire-transition={attireTransition ?? undefined}
-    data-winter={dressed ? "true" : undefined}
-    viewBox={dressed && !full ? WINTER_HEAD : VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
+    data-winter={winter ? "true" : undefined}
+    viewBox={winter && !full ? WINTER_HEAD : VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
     aria-label={ariaLabel ?? `Studio Otto, ${pose === "rest" ? "on break" : pose}${tone === "late" ? ", late start" : ""}`}>
     {full && <ellipse className="studio-shadow" cx="80" cy="174" rx="38" ry="4.5" fill="#101510" fillOpacity=".2" />}
     <g className="studio-rig"><g className="studio-breath">
@@ -195,7 +194,8 @@ export function StudioOtto({
           <g className="studio-blazer-panel studio-blazer-left">
             <path d="M63 106 73 105 68 122 68 160 59 158Q46 154 48 136Q51 112 63 106Z" fill={CLOTH} />
             <path className="studio-admin-lapel" d="m62 107 12-2-6 20-7-7 3-3-4-3Z" fill={CLOTH_LIGHT} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
-            <path className="studio-admin-pocket" d="m57 143 1-7 3 3 4-3v7Z" fill="#a8f15b" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+            {/* The scarf hangs over the pocket. */}
+            {!winter && <path className="studio-admin-pocket" d="m57 143 1-7 3 3 4-3v7Z" fill="#a8f15b" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />}
             <circle className="studio-admin-pin" cx="68" cy="114" r="2.2" fill={BRASS} />
           </g>
           <g className="studio-blazer-panel studio-blazer-right">
@@ -204,21 +204,21 @@ export function StudioOtto({
           </g>
         </g>
         <path d={BODY} fill="none" {...outline} />
-        {dressed && <Scarf full />}
+        {winter && <Scarf full />}
       </g>}
 
       <g className="studio-head">
-        {!full && dressed && <Scarf full={false} />}
         {!full && <g className="studio-admin-accessory studio-admin-collar" aria-hidden="true">
           <path d="m52 107 28 11-19 8-14-14Zm56 0-28 11 19 8 14-14Z" fill={CLOTH} stroke={INK} strokeWidth="2" />
         </g>}
+        {!full && winter && <Scarf full={false} />}
         <rect x="3" y="38" width="17" height="46" rx="8.5" fill={COAL} {...outline} />
         <rect x="140" y="38" width="17" height="46" rx="8.5" fill={COAL} {...outline} />
         <path d="M8 54v14M152 54v14" stroke="var(--studio-accent)" strokeWidth="3" strokeLinecap="round" />
         <path d={HEAD} fill={IVORY} />
         <path d={HEAD_SHADE} fill={SHADE} />
         <path d={HEAD} fill="none" {...outline} />
-        {dressed && <Beanie />}
+        {winter && <Beanie />}
         <path d={SCREEN} fill={INK} />
         <path d="M39 46Q40 35 53 34" stroke="#fff" strokeOpacity=".28" strokeWidth="4" strokeLinecap="round" fill="none" />
         <g className="studio-glance"><g className="studio-gaze">

@@ -1,0 +1,10 @@
+{
+  "id": "admin-otto-winter-outfit",
+  "type": "feature",
+  "summary": "Otto also wears his winter beanie and scarf in the Administration view, over his blazer and glasses.",
+  "verification": "Ledger a76524ae-8681-44c2-a7ef-0c9ecf7b7bc7. StudioOtto.test.tsx covers every pose, crop and view in and out of season. Chromium: every Administration pose and size in the mascot preview, and his reply in the Administration chat at 1280 and 420px, in and out of season. Not run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Otto now wears his winter beanie and scarf in the Administration view too."
+  ]
+}

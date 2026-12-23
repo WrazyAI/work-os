@@ -33,8 +33,9 @@ a scarf. It must never get in the way of work.
 ## Otto
 
 Cranberry knitted beanie and scarf in his ink style, in every pose and in both
-crops, wherever `MascotPet` or `MascotMark` draws him as an employee companion.
-Administration Otto keeps his blazer and glasses. Bundled still art never changes.
+crops, wherever `MascotPet` or `MascotMark` draws him. Administration Otto wears
+them over his blazer and glasses (added after the operator tested Nightly 0.5.77).
+Bundled still art never changes.
 
 ## Structure
 
