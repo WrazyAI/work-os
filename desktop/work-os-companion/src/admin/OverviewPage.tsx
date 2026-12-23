@@ -5,14 +5,16 @@ import { useNotifications } from "../NotificationFlyouts";
 import { ADMIN_OVERVIEW_STALE_KEY, overviewStaleMessage } from "./adminNotifications";
 import { adminKeys, adminReadinessQueryOptions, fetchAdminOverview, normalizeAdminOverview, todayIso } from "./data";
 import { readinessAttention } from "@wrazy/work-os-shared/admin-readiness";
-import { AdminButton, Notice } from "./ui";
-import OverviewSignal, { OverviewSignalSkeleton } from "./OverviewSignal";
-import type { AdminOverview, AdminSection, AdminSectionFocus } from "./types";
+import Dispatch, { DispatchSkeleton } from "./Dispatch";
+import type { AdminConcernSummary, AdminOverview, AdminSection, AdminSectionFocus } from "./types";
 
-export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps }: {
+export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps, concerns, viewer }: {
   onOpenSection: (section: AdminSection, focus?: AdminSectionFocus) => void;
   onOpenPerson: (personId: string) => void;
   onOpenRecaps: () => void;
+  /** The shell already reads this for the rail badge; the page adds no request. */
+  concerns?: AdminConcernSummary | null;
+  viewer?: { personId: string | null; avatarUrl: string | null };
 }) {
   const notifications = useNotifications();
   const readiness = useQuery(adminReadinessQueryOptions());
@@ -42,31 +44,43 @@ export default function OverviewPage({ onOpenSection, onOpenPerson, onOpenRecaps
     notifications.persistent(ADMIN_OVERVIEW_STALE_KEY, message, "Overview snapshot is stale", "info");
   }, [generatedAt, notifications]);
 
-  if (overview.isLoading) return <OverviewSignalSkeleton />;
-  if (overview.error || !overview.data) {
+  // A failed refresh keeps the last snapshot on the desk, labelled as such.
+  // Only a first load with nothing to show becomes a full-page error.
+  const data = overview.data;
+  if (!data) {
+    if (overview.isPending && !overview.isError) return <DispatchSkeleton />;
     return (
-      <Notice tone="err">
-        The workspace overview could not be loaded.
-        <AdminButton variant="ghost" icon={RefreshCw} onClick={() => void overview.refetch()}>Retry</AdminButton>
-      </Notice>
+      <div className="dispatch">
+        <div className="dp-unavailable" role="alert">
+          <h2>The overview didn’t load</h2>
+          <p>Decisions, attendance and activity aren’t available yet, so nothing here can be counted as clear. Check your connection, then try again.</p>
+          <button type="button" className="dp-action" disabled={overview.isFetching} onClick={() => void overview.refetch()}>
+            {overview.isFetching ? "Trying again" : "Try again"}<RefreshCw aria-hidden />
+          </button>
+        </div>
+      </div>
     );
   }
 
-  const data = overview.data;
-  const attention = [
-    ...data.attention.filter((item) => item.code !== "readiness_blocked"),
-    ...readinessAttention(readiness.data),
-  ];
-
   return (
-    <OverviewSignal
+    <Dispatch
       data={data}
-      attention={attention}
+      attention={[
+        ...data.attention.filter((item) => item.code !== "readiness_blocked"),
+        ...readinessAttention(readiness.data),
+      ]}
       readiness={{
+        report: readiness.data ?? null,
         pending: readiness.isPending,
-        error: readiness.isError,
+        // Setup that loaded once stays usable when its own refresh fails.
+        error: readiness.isError && !readiness.data,
         onRetry: () => void readiness.refetch(),
       }}
+      concerns={concerns}
+      failed={overview.isError}
+      refreshing={overview.isFetching}
+      onRefresh={() => void overview.refetch()}
+      viewer={viewer}
       onOpenSection={onOpenSection}
       onOpenPerson={onOpenPerson}
       onOpenRecaps={onOpenRecaps}

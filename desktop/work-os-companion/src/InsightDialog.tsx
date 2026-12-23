@@ -14,6 +14,7 @@ export function InsightDialog({
   size = "medium",
   children,
   resetKey,
+  layerClass = "press-insights",
 }: {
   open: boolean;
   onClose: () => void;
@@ -22,6 +23,8 @@ export function InsightDialog({
   size?: "medium" | "wide";
   children: ReactNode;
   resetKey?: string | number;
+  /** The page scope that styles this portal, for pages other than Insights. */
+  layerClass?: string;
 }) {
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -89,7 +92,7 @@ export function InsightDialog({
 
   return createPortal(
     <div
-      className="press-insights ip-modal-layer"
+      className={`${layerClass} ip-modal-layer`}
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCloseRef.current();
       }}

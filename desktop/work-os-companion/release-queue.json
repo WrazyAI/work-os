@@ -1122,6 +1122,13 @@
       "macosSpecific": false
     },
     {
+      "id": "admin-overview-dispatch",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Overview that leads with the next decision and a button to the right records, shows who is on shift, and keeps the last snapshot on screen when a refresh fails.",
+      "verification": "docs/verification/admin-overview-dispatch.md; full companion and Work OS suites; https://github.com/WrazyAI/work-os/pull/377",
+      "macosSpecific": false
+    },
+    {
       "id": "detached-panels-paper-sheets",
       "type": "feature",
       "summary": "Task panels float clear of the title bar and window edges, My Day opens the same task panel as Tasks, and What's New and Your workday have the Paper Trail look.",

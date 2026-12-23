@@ -28,6 +28,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Switching to administration has a new opening screen with People, Payroll, and Insights cards. It leaves as soon as administration is ready.
 - Opening an EOD now tells you what is happening: frames analyzed so far, how long it has taken, and when it is trying again.
 - If Work OS stops answering, your EOD list says so and offers Try again instead of loading for minutes.
+- Admins get a redesigned Overview. It shows the next decision with a button that opens the right records, and who is on shift beside it.
 - Task panels now float clear of the window edges, so the title bar no longer covers their buttons.
 - Opening a task on My Day shows the same panel as the Tasks page, with the details easier to read.
 - What's New and Your workday have the Paper Trail look, in light and dark.
