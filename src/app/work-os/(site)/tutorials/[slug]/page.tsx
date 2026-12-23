@@ -63,7 +63,7 @@ export default async function TutorialPage({ params }: { params: Promise<{ slug:
               {changes.length ? (
                 <>
                   <ul>{changes.map((change) => <li key={change}>{change}</li>)}</ul>
-                  <p>The film shows the newest app. Everything else works the same.</p>
+                  <p>The film shows the newest app, so some screens may look different in yours.</p>
                 </>
               ) : (
                 <p>The film shows the newest app. The steps are the same in yours.</p>
