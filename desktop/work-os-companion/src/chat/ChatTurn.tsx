@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { ChatMarkdown } from "../ChatMarkdown";
 import { CopyMessageButton } from "./CopyMessageButton";
@@ -54,6 +54,7 @@ export function ChatTurn({
   timestamp?: string | null;
   mascotMode?: MascotMode;
 }) {
+  const [speaking, setSpeaking] = useState(false);
   const copyText = turnCopyText(copySource ?? { role, text });
   // The hover clock follows the actions, so the row reads `Copy`, any
   // destination action, then the local time — and never shifts the thread.
@@ -93,13 +94,13 @@ export function ChatTurn({
     <div className={cx("chat-turn-shell", variant === "tool" && "is-tool", "chat-enter", className)}>
       <div className={receipt ? "chat-receipt" : "chat-turn assistant"}>
         <span className={cx("chat-turn-mark", !showTurnMark && "is-hidden")} aria-hidden="true">
-          {showTurnMark ? (receipt ? <CheckCircle2 size={14} /> : <MascotMark mode={mascotMode} />) : null}
+          {showTurnMark ? (receipt ? <CheckCircle2 size={14} /> : <MascotMark mode={mascotMode} speaking={speaking} />) : null}
         </span>
         <div className="chat-turn-body">
           {meta ? <small className="chat-turn-note">{meta}</small> : null}
           {text ? (
             stream ? (
-              <StreamingText text={text} stream onSettled={onSettled} onRetry={onRetry} />
+              <StreamingText text={text} stream onSettled={onSettled} onRevealing={setSpeaking} onRetry={onRetry} />
             ) : (
               <ChatMarkdown text={text} />
             )
