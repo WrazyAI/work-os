@@ -95,6 +95,9 @@ describe("EOD Review", () => {
     expect(reader()).toBe("Amara Okafor");
     expect(one('[role="tab"][aria-selected="true"]')?.textContent).toBe("Report");
     expect(document.body.textContent).not.toContain("GoHighLevel1 record");
+    // Going back starts at Report too, not where the reviewer last was.
+    await click(button("Previous report"));
+    expect(one('[role="tab"][aria-selected="true"]')?.textContent).toBe("Report");
     await press(one(".db-queue li button[aria-current]"), "End");
     expect(reader()).toBe("Daniel Osei");
     expect(button("Next report")?.getAttribute("aria-disabled")).toBe("true");
@@ -226,6 +229,26 @@ describe("EOD Review", () => {
     expect(requests("POST", "/api/work-os/reports/eod")).toHaveLength(1);
     expect(one(".db-who p")?.textContent).toContain("Draft");
     expect(button("Approve", one(".db-decide")!)).toBeUndefined();
+  });
+
+  it("leaves a reopened draft dialog alone when an earlier draft arrives", async () => {
+    await mount();
+    await ready();
+    const pick = async (name: string) => {
+      await click(dialog().querySelector(".dk-picker"));
+      await click(all('[role="option"]').find((node) => node.textContent?.includes(name)));
+    };
+    await click(button("Draft report"));
+    await pick("Elif Kaya");
+    await until(() => expect(dialog().textContent).toContain("No report exists for this day yet."));
+    await click(button("Draft report", dialog()));
+    await click(button("Close", dialog().querySelector(".dk-foot")!));
+    await click(button("Draft report"));
+    expect(button("Drafting…", dialog())?.hasAttribute("disabled")).toBe(true);
+    await until(() => expect(document.body.textContent).toContain("is ready to review."));
+    expect(dialog()).toBeTruthy();
+    expect(reader()).toBe("Ben Sato");
+    expect(requests("POST", "/api")).toHaveLength(1);
   });
 
   it("opens a linked report whatever its status, and says so when it does not exist", async () => {

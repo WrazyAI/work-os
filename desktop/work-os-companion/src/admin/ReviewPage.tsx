@@ -229,14 +229,16 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
     review.mutate({ report, decision, body: decisionBody(report, decision, notes.get(noteKey(report.id, decision))) });
   };
 
-  const drafting = useRef(false);
+  // The dialog that asked for the draft now being prepared, if any.
+  const drafting = useRef<OpenDialog | null>(null);
   const draft = useMutation({
-    mutationFn: (request: { person: string; date: string }) => draftAdminReport(request.person, request.date),
-    onSettled: () => { drafting.current = false; },
-    onSuccess: async (result, { person, date }) => {
+    mutationFn: (request: { person: string; date: string; asked: OpenDialog }) => draftAdminReport(request.person, request.date),
+    onSettled: () => { drafting.current = null; },
+    onSuccess: async (result, { person, date, asked }) => {
       await queryClient.invalidateQueries({ queryKey: ["work-os", "admin"] });
       notifications.success(`A draft for ${formatWorkOsFullDate(date)} is ready to review.`, "EOD draft created");
-      if (live.current.dialog?.kind !== "draft") return;
+      // Closed, or closed and opened again for someone else: leave the reviewer where they are.
+      if (live.current.dialog !== asked) return;
       setDialog(null);
       if (result.report?.id) reveal({ ...result.report, person_id: result.report.person_id ?? person, report_date: result.report.report_date ?? date });
     },
@@ -289,7 +291,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
         <div className="db-filters">
           <ReportRangeControl from={range.from} to={range.to} onChange={(next) => { setRange(next); unpin(); }} />
           <Picker ariaLabel="Filter by person" value={personId} align="right" placeholder="All people" searchLabel="Search people" options={[{ value: "", label: "All people" }, ...personOptions]} onChange={(next) => { setPersonId(next); unpin(); }} />
-          <button type="button" className="dk-add" aria-label="Draft report" onClick={() => { draft.reset(); setDialog({ kind: "draft" }); }}><FilePlus2 size={16} aria-hidden /><b>Draft<span> report</span></b></button>
+          <button type="button" className="dk-add" aria-label="Draft report" onClick={() => { if (!draft.isPending) draft.reset(); setDialog({ kind: "draft" }); }}><FilePlus2 size={16} aria-hidden /><b>Draft<span> report</span></b></button>
         </div>
       </div>
       <ReportDays
@@ -379,8 +381,8 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
           error={draft.error ? (draft.error as Error).message : null}
           onDraft={(person, date) => {
             if (drafting.current) return;
-            drafting.current = true;
-            draft.mutate({ person, date });
+            drafting.current = dialog;
+            draft.mutate({ person, date, asked: dialog });
           }}
           onOpenReport={(report) => { setDialog(null); reveal(report); }}
           onClose={() => setDialog(null)}

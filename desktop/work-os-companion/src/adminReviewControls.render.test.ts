@@ -104,7 +104,7 @@ describe("review queue order", () => {
       report("r-undated", { report_date: "", person: person("Undated row") }),
       report("r-new", { report_date: "2026-10-03", submitted_at: "2026-10-03T09:00:00.000Z", person: person("Newest submission") }),
       report("r-draft", { report_date: "2026-10-02", person: person("Draft day") }),
-      report("r-late", { report_date: "2026-10-01", submitted_at: "2026-10-04T09:00:00.000Z", person: person("Late older day") }),
+      report("r-late", { report_date: "2026-10-01", submitted_at: "2026-10-04T12:00:00.000Z", person: person("Late older day") }),
     ]);
     expect(queueOf(markup)).toEqual(["Newest submission", "Draft day", "Late older day", "Oldest submission", "Undated row"]);
     // A late submission says which day it really came in.

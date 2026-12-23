@@ -67,6 +67,11 @@ accepted one), and recap provenance, employee notes and recorded activity.
   this page and on Tasks. It now does.
 - A fast double click could send two draft requests.
 - Opening a dialog on a narrow screen dropped the pinned decision bar.
+- CodeRabbit reported eight minor findings. All were valid and are fixed: links ending
+  in a bracket, focus on an off-screen day, Last 30 days after midnight, a late draft
+  closing a newer dialog, a revisited report reopening its old section, a manager
+  version missing until the refresh, a decision counted twice, and one test that
+  depended on the time zone.
 
 ## Not verified
 

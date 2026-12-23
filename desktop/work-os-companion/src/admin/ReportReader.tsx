@@ -74,6 +74,7 @@ export function ReportReader({ report, position, total, drafts, saving, error, o
   const id = useId();
   // A newly opened report always starts at its own first section.
   const [shown, setShown] = useState<{ report: string; section: ReportSection }>({ report: report.id, section: "Report" });
+  if (shown.report !== report.id) setShown({ report: report.id, section: "Report" });
   const section = shown.report === report.id ? shown.section : "Report";
   const scroller = useRef<HTMLDivElement | null>(null);
   const settled = useSettled(report.id);

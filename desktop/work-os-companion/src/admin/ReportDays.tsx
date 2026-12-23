@@ -32,16 +32,18 @@ export function ReportDays({ days, total, value, current, onChange }: {
     return () => { node.removeEventListener("scroll", measure); observer?.disconnect(); };
   }, [days]);
 
-  // Bring the marked day into the strip without moving the page itself.
-  useLayoutEffect(() => {
+  // Bring a day into the strip without moving the page itself.
+  const bringIn = (chip: HTMLElement | null | undefined) => {
     const node = strip.current;
-    const chip = node?.querySelector<HTMLElement>(marked === null ? "button" : `[data-day="${marked}"]`);
     if (!node || !chip) return;
     const room = 48;
     const left = chip.offsetLeft - room;
     const right = chip.offsetLeft + chip.offsetWidth + room;
     if (left < node.scrollLeft) node.scrollLeft = Math.max(0, left);
     else if (right > node.scrollLeft + node.clientWidth) node.scrollLeft = right - node.clientWidth;
+  };
+  useLayoutEffect(() => {
+    bringIn(strip.current?.querySelector<HTMLElement>(marked === null ? "button" : `[data-day="${marked}"]`));
   }, [days, marked]);
 
   const choices = [null, ...days.map((entry) => entry.day)];
@@ -52,7 +54,10 @@ export function ReportDays({ days, total, value, current, onChange }: {
     event.preventDefault();
     if (target === index) return;
     onChange(choices[target]!);
-    strip.current?.querySelectorAll<HTMLElement>("button")[target]?.focus({ preventScroll: true });
+    const chip = strip.current?.querySelectorAll<HTMLElement>("button")[target];
+    chip?.focus({ preventScroll: true });
+    // Choosing All days keeps the open report, so nothing else would scroll to it.
+    bringIn(chip);
   };
   const page = (direction: 1 | -1) => {
     const node = strip.current;

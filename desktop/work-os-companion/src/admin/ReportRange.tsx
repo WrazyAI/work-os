@@ -6,6 +6,8 @@ import { isoDaysAgo, todayIso } from "./data";
 import { ExitMotion } from "./ExitMotion";
 import { AdminButton } from "./ui";
 
+const lastThirtyDays = () => ({ from: isoDaysAgo(30), to: todayIso() });
+
 /** The queue's one range filter: an icon-only filter-cone button beside the
  * status views that opens a small popup with the shared From/To calendars. The
  * popup anchors under the button, clamps to the viewport (and flips above when
@@ -29,7 +31,7 @@ export function ReportRangeControl({ from, to, onChange, initialOpen = false }: 
   const rangeLabel = `${formatWorkOsFullDate(from)} – ${formatWorkOsFullDate(to)}`;
   // Captured at mount, so a date rollover while the page stays open never
   // fakes an applied filter.
-  const [standard] = useState(() => ({ from: isoDaysAgo(30), to: todayIso() }));
+  const [standard, setStandard] = useState(lastThirtyDays);
   const isStandard = from === standard.from && to === standard.to;
 
   useEffect(() => {
@@ -106,7 +108,7 @@ export function ReportRangeControl({ from, to, onChange, initialOpen = false }: 
             <div><span aria-hidden>To</span><PaperDatePicker showIcon value={to} min={from} label="Reports to date" triggerClassName="dk-date" onChange={(next) => { if (next) onChange({ from, to: next }); }} /></div>
           </div>
           <div className="db-range-foot">
-            {isStandard ? null : <AdminButton variant="ghost" onClick={() => { popupRef.current?.querySelector<HTMLElement>("button")?.focus(); onChange(standard); }}>Last 30 days</AdminButton>}
+            {isStandard ? null : <AdminButton variant="ghost" onClick={() => { popupRef.current?.querySelector<HTMLElement>("button")?.focus(); const fresh = lastThirtyDays(); setStandard(fresh); onChange(fresh); }}>Last 30 days</AdminButton>}
             <AdminButton variant="primary" onClick={() => setOpen(false)}>Done</AdminButton>
           </div>
           <ExitMotion layer=".admin-range-popup" duration={120} />

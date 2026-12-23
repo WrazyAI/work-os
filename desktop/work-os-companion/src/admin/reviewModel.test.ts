@@ -51,6 +51,27 @@ describe("review model", () => {
     expect(client.getQueryData<ReportsResponse>(other)?.counts.pending_review).toBe(1);
   });
 
+  it("does not count a decision twice when a refresh brought it first", () => {
+    const client = new QueryClient();
+    const all = adminKeys.reports({ status: "", ...scope });
+    const pending = adminKeys.reports({ status: "pending_review", ...scope });
+    client.setQueryData(all, answer([row("a", { status: "approved" })], { approved: 1 }));
+    client.setQueryData(pending, answer([], { approved: 1, total: 1 }));
+    applyDecision(client, row("a"), { status: "approved" });
+    for (const key of [all, pending]) expect(client.getQueryData<ReportsResponse>(key)?.counts).toMatchObject({ pending_review: 0, approved: 1, total: 1 });
+  });
+
+  it("shows a manager version as soon as it is saved", () => {
+    const client = new QueryClient();
+    const key = adminKeys.reports({ status: "", ...scope });
+    const report = row("a", { markdown: "filed", submitted_markdown: "filed", versions: [] });
+    client.setQueryData(key, answer([report], { pending_review: 1 }));
+    applyDecision(client, report, { status: "approved", markdown: "edited", reviewed_at: "2026-12-10T18:00:00.000Z" });
+    const saved = client.getQueryData<ReportsResponse>(key)!.reports[0]!;
+    expect(managerVersion(saved)).toBe("edited");
+    expect(saved.versions).toMatchObject([{ version_kind: "manager_edit", created_at: "2026-12-10T18:00:00.000Z" }]);
+  });
+
   it("names a manager version only when one was saved beside the filed text", () => {
     const edit = [{ id: "v", version_kind: "manager_edit", created_at: "2026-12-10T09:00:00.000Z" }];
     expect(managerVersion(row("a", { markdown: "new", submitted_markdown: "old", versions: edit }))).toBe("new");

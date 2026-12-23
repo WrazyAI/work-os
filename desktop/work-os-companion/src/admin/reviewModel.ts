@@ -140,17 +140,29 @@ export function placeholderReports(client: QueryClient, filters: ReportFilters):
  * the report, so the queue and its counts move at once instead of after the
  * refresh that follows. */
 export function applyDecision(client: QueryClient, report: WorkOsReportRow, saved: Partial<WorkOsReportRow> & { status: ReportStatus }) {
-  const decided: WorkOsReportRow = { ...report, ...saved, id: report.id, person: report.person, versions: report.versions };
+  // The answer carries no version list, so a saved manager text is named here;
+  // the refresh that follows brings the real record.
+  const versions = saved.versions ?? (saved.markdown !== undefined && saved.markdown !== report.markdown
+    ? [...(report.versions ?? []), { id: `${report.id}-manager-edit`, version_kind: "manager_edit", created_at: saved.reviewed_at ?? new Date().toISOString() }]
+    : report.versions);
+  const decided: WorkOsReportRow = { ...report, ...saved, id: report.id, person: report.person, versions };
   const day = reportDay(report);
   for (const [key, data] of client.getQueriesData<ReportsResponse>({ queryKey: REPORTS_KEY })) {
     const read = key[3] as ReportFilters | undefined;
     if (!data?.counts || !read || !day || day < read.from || day > read.to) continue;
     if (read.personId && read.personId !== personIdOf(report)) continue;
+    // A refresh may have brought the decision already. Counts move only when this
+    // list shows they have not; otherwise they wait for the next read.
+    const held = data.reports.find((row) => row.id === report.id);
+    const complete = data.reports.length >= (read.status ? data.counts[read.status as ReportStatus] : data.counts.total);
+    const before = held?.status ?? (complete && read.status === decided.status ? report.status : null);
     const reports = data.reports.filter((row) => row.id !== report.id);
     if (!read.status || read.status === decided.status) reports.push(decided);
     const counts = { ...data.counts };
-    counts[report.status] = Math.max(0, counts[report.status] - 1);
-    counts[decided.status] += 1;
+    if (before && before !== decided.status) {
+      counts[before] = Math.max(0, counts[before] - 1);
+      counts[decided.status] += 1;
+    }
     client.setQueryData<ReportsResponse>(key, { ...data, reports, counts });
   }
 }
