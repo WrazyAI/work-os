@@ -33,6 +33,15 @@
 /* The two-pane editor needs more room than a settings form. */
 .settings-content-page.settings-content-page:has(.mp) { width: min(100%, 1120px); }
 .settings-content-page .settings-content-body:has(> .mp) { max-width: none; }
+/* The member list and the pass are sheets of their own, so the Settings sheet
+   steps back while they are open instead of framing them a second time. */
+body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp) {
+  overflow: visible;
+  border-color: transparent;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
 
 /* --- Members ------------------------------------------------------------- */
 

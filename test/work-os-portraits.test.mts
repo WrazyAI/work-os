@@ -18,6 +18,7 @@ import {
 } from "@wrazy/work-os-shared/portrait";
 import { bearer, closePortraitDatabase, members, org, otherOrg, people, portraitFixture, users, type PortraitUser } from "./helpers/work-os-portraits-fixture.mts";
 import { GET, PUT } from "../src/app/api/work-os/portraits/route";
+import { PATCH as SAVE_PROFILE } from "../src/app/api/work-os/me/profile/route";
 import { GET as GET_PHOTOS } from "../src/app/api/work-os/portraits/photos/route";
 import { getStorageBackend } from "../src/lib/db/storage";
 import { requireWorkOsAccess } from "../src/lib/work-os-api";
@@ -394,6 +395,46 @@ test("a missing photo file leaves initials instead of failing everyone's", async
     await chooseOwnPicture(await accessOf(user), "photo");
   }
   assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
+});
+
+test("the profile page's save uploads a photo and the pick together, and removing it ends the pick", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, []);
+  await db.exec(`
+    create table work_role_profiles (id uuid primary key, slug text, name text);
+    alter table work_people add column role_profile_id uuid references work_role_profiles(id), add column nifty_member_id text,
+      add column worktivity_employee_id text, add column github_username text, add column work_profile jsonb, add column raw jsonb;
+    alter table work_teams add column active boolean not null default true;
+    alter table work_team_members add foreign key (team_id) references work_teams(id);
+    alter table profiles add column updated_at timestamptz;
+    create table work_employee_onboarding (organization_id uuid, person_id uuid, draft_revision int);
+    create table work_consent_records (organization_id uuid, person_id uuid, purpose text, policy_version text, decision text, occurred_at timestamptz);
+    create table work_schedules (organization_id uuid, person_id uuid, active boolean, effective_from date);
+    create table work_source_accounts (organization_id uuid, person_id uuid, provider text, external_account_id text, verified boolean, metadata jsonb);
+    create table work_provider_connections (organization_id uuid, provider text, status text, enabled boolean, metadata jsonb, config jsonb);
+    update work_organizations set feature_flags = '{"employee_companion": true}'::jsonb;
+  `);
+  await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
+  const profile = async (fields: Record<string, string | File>) => {
+    const form = new FormData();
+    for (const [key, value] of Object.entries(fields)) form.append(key, value);
+    const response = await SAVE_PROFILE(new Request("https://work.example.test/api/work-os/me/profile", {
+      method: "PATCH", headers: { authorization: bearer("report") }, body: form,
+    }));
+    return { status: response.status, body: await response.json() };
+  };
+  const image = await sharp({ create: { width: 40, height: 40, channels: 3, background: "#cc6633" } }).png().toBuffer();
+  const saved = await profile({ avatar: new File([new Uint8Array(image)], "me.png", { type: "image/png" }), picture: "photo" });
+  assert.equal(saved.status, 200, JSON.stringify(saved.body));
+  assert.match(saved.body.profile.avatarUrl, /^\/api\/work-os\/me\/profile\/avatar\?v=/);
+  assert.equal((await read("report")).body.selfPicture, "photo");
+  assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
+
+  assert.equal((await profile({ picture: "banner" })).status, 400);
+  assert.equal((await read("report")).body.selfPicture, "photo");
+  assert.equal((await profile({ removeAvatar: "true" })).status, 200);
+  const after = (await read("report")).body;
+  assert.deepEqual([after.selfPicture, after.photos, after.self], ["portrait", {}, curls]);
 });
 
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {
