@@ -1,79 +1,140 @@
-import { useId, type CSSProperties } from "react";
-import type { MascotPose, MascotRendererProps } from "./mascotTypes";
+import type { CSSProperties, ReactNode } from "react";
+import type { MascotMoment, MascotPose, MascotRendererProps } from "./mascotTypes";
 import { STUDIO_PALETTES, studioOttoPalette } from "./studioOttoPalette";
 import "./studio-otto.css";
 
-const VIEWBOX = { full: "0 0 160 180", head: "9 10 142 110" } as const;
+const VIEWBOX = { full: "0 0 160 180", head: "-1 1 162 118" } as const;
 
-/** The mouth while Otto reads: one bar that steps between closed and open, so
+/** Ink cartoon paint: one outline, one flat body colour, one shadow tone. */
+const INK = "#191b16";
+const IVORY = "#fffdf4";
+const SHADE = "#dcd8c8";
+const COAL = "#4a5254";
+const CLOTH = "#4d5963";
+const CLOTH_LIGHT = "#7b8994";
+const BRASS = "#d9b765";
+const outline = { stroke: INK, strokeWidth: 4, strokeLinejoin: "round" } as const;
+
+const HEAD = "M44 10Q80 4 116 10Q144 15 147 44Q149 64 146 82Q142 107 116 110Q80 115 44 110Q18 107 14 82Q11 64 13 44Q16 15 44 10Z";
+const HEAD_SHADE = "M147 44Q149 64 146 82Q142 107 116 110Q80 115 44 110Q26 108 18 95Q50 104 92 101Q132 97 137 62Q139 38 126 13Q144 20 147 44Z";
+const SCREEN = "M50 26Q80 22 110 26Q129 29 130 46Q131 62 129 78Q127 94 110 96Q80 100 50 96Q33 94 31 78Q29 62 30 46Q31 29 50 26Z";
+const BODY = "M63 106Q80 103 97 106Q109 112 112 136Q114 154 101 158Q80 163 59 158Q46 154 48 136Q51 112 63 106Z";
+const BODY_SHADE = "M112 136Q114 154 101 158Q80 163 59 158Q52 156 50 151Q75 156 91 149Q102 142 101 109Q110 116 112 136Z";
+
+/** The mouth while Otto reads: one shape that steps between closed and open, so
  * the figure looks like it is the one talking rather than a player playing.
  * Drawn only on the resting face — a working or alerting pose keeps its own
  * glyphs, and the bubble's dots carry the reading state there. */
 function SpeakingMouth() {
-  return <path className="studio-speak-mouth" d="M69 74h22v4H69z" />;
+  return <path className="studio-speak-mouth" d="M74 77h12q6 0 6 6t-6 6H74q-6 0-6-6t6-6Z" />;
 }
 
-/** Terminal glyphs are paths, not font-dependent text or an image of a face. */
-function TerminalFace({ pose, speaking }: { pose: MascotPose; speaking: boolean }) {
+function Eyes({ left, right }: { left: string; right: string }) {
+  return <>
+    <path className="studio-eye eye-left" d={left} />
+    <path className="studio-eye eye-right" d={right} />
+  </>;
+}
+
+/** Terminal glyphs are paths, not font-dependent text or an image of a face.
+ * Otto keeps his eyes in every pose; the mouth and brows carry the state. */
+function TerminalFace({ pose, speaking, moment }: { pose: MascotPose; speaking: boolean; moment: MascotMoment | null }) {
+  if (moment === "lift") {
+    return <g className="studio-terminal-lifted">
+      <Eyes left="M57 49v17" right="M103 49v17" />
+      <circle cx="80" cy="84" r="5" />
+    </g>;
+  }
+  if (moment === "greet" || moment === "farewell") {
+    return <g className="studio-terminal-greeting">
+      <path d="M48 62q9-15 18 0M94 62q9-15 18 0M69 77q11 13 22 0" />
+    </g>;
+  }
   switch (pose) {
     case "think":
       return <g className="studio-terminal-working">
-        <path d="m56 49 14 11-14 11" />
-        <path className="studio-cursor" d="M83 73h16" />
+        <Eyes left="M57 56v8" right="M103 56v8" />
         <g className="studio-dot-fill">
-          <circle className="studio-dot dot-1" cx="70" cy="88" r="2.2" />
-          <circle className="studio-dot dot-2" cx="81" cy="88" r="2.2" />
-          <circle className="studio-dot dot-3" cx="92" cy="88" r="2.2" />
+          <circle className="studio-dot dot-1" cx="69" cy="84" r="3.4" />
+          <circle className="studio-dot dot-2" cx="80" cy="84" r="3.4" />
+          <circle className="studio-dot dot-3" cx="91" cy="84" r="3.4" />
         </g>
       </g>;
     case "alert":
       return <g className="studio-terminal-question">
-        <path d="M70 50c0-12 22-12 22 0 0 8-11 7-11 17" />
-        <path d="M81 79v1M98 87h12" />
+        <Eyes left="M50 48v17" right="M110 48v17" />
+        <path className="studio-question" d="M72 56c0-11 16-11 16 0 0 7-8 6-8 14M80 82v.1" />
       </g>;
     case "celebrate":
       return <g className="studio-terminal-ready">
-        <path d="m51 63 8-11 8 11m24 0 8-11 8 11M71 81l7 6 13-13" />
+        <path d="M48 62q9-15 18 0M94 62q9-15 18 0M69 77q11 13 22 0" />
+        <g className="studio-cheeks">
+          <ellipse cx="47" cy="76" rx="6" ry="3.5" /><ellipse cx="113" cy="76" rx="6" ry="3.5" />
+        </g>
       </g>;
     case "recover":
       return <g className="studio-terminal-error">
-        <path d="m57 49 19 20m0-20L57 69M89 81h15" />
+        <Eyes left="M57 63v5" right="M103 63v5" />
+        <path d="m48 53 14-7m50 7-14-7M69 87q5.5-8 11 0t11 0" />
       </g>;
     case "sleep":
     case "rest":
       return <g className="studio-terminal-rest">
-        <path d="M49 63h15m30 0h15M74 83h12" />
+        <path d="M48 59q9 7 18 0M94 59q9 7 18 0M75 82h10" />
       </g>;
     default:
       return <g className="studio-terminal-idle">
-        <path className="studio-eye eye-left" d="M57 50v16" />
-        <path className="studio-eye eye-right" d="M101 50v16" />
-        {speaking ? <><SpeakingMouth /><path className="studio-cursor" d="M85 91h10" /></> : <>
-          <path className="studio-prompt" d="m72 79 7 6-7 6" />
-          <path className="studio-cursor" d="M85 91h10" />
+        <Eyes left="M57 50v13" right="M103 50v13" />
+        {speaking ? <SpeakingMouth /> : <>
+          <path className="studio-prompt" d="m73 77 7 6-7 6" />
+          <path className="studio-cursor" d="M85 89h8" />
         </>}
       </g>;
   }
 }
 
-/** Approved Studio Otto: large retro monitor, compact ivory chassis.
+/** Two joints: the upper arm turns at the shoulder and carries the forearm.
+ * The outline is laid under both parts so the elbow never shows a seam. */
+function Arm({ side }: { side: "left" | "right" }) {
+  const x = side === "left" ? 55 : 105;
+  const limb = (from: number, length: number, stroke: string, width: number) =>
+    <path d={`M${x} ${from}v${length}`} stroke={stroke} strokeWidth={width} strokeLinecap="round" fill="none" />;
+  return <g className={`studio-arm studio-arm-${side}`}>
+    <g className="studio-upper">
+      {limb(121, 12, INK, 19)}
+      <g className="studio-fore">
+        {limb(133, 9, INK, 19)}
+        <circle cx={x} cy="147" r="8" fill={COAL} {...outline} />
+        {limb(133, 7, IVORY, 12)}
+        <g className="studio-admin-accessory studio-admin-sleeve" aria-hidden="true">{limb(133, 3, CLOTH, 12)}</g>
+      </g>
+      {limb(121, 12, IVORY, 12)}
+      <g className="studio-admin-accessory studio-admin-sleeve" aria-hidden="true">{limb(121, 12, CLOTH, 12)}</g>
+    </g>
+  </g>;
+}
+
+function Prop({ className, fill, children }: { className: string; fill: string; children: ReactNode }) {
+  return <g className={className}>
+    <path d="M55 130h50q4 0 3 4l-4 18q-1 4-5 4H61q-4 0-5-4l-4-18q-1-4 3-4Z" fill={fill} {...outline} strokeWidth="3.5" />
+    {children}
+  </g>;
+}
+
+/** Studio Otto: a big friendly monitor head on a small ink-outlined body.
  * Local SVG renderer; no network, random values, timers, or animation runtime.
- * Full/head crops share identity but the mark omits props, filters, and motion. */
+ * Full/head crops share identity but the mark omits limbs, props and motion. */
 export function StudioOtto({
   pose = "idle", tone = "signal", crop = "full", mode = "employee", attireTransition = null,
-  className = "", style, ariaLabel, speaking = false,
+  className = "", style, ariaLabel, speaking = false, moment = null, live = false,
 }: MascotRendererProps) {
-  const uid = `studio-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
-  const id = (part: string) => `${uid}-${part}`;
-  const fill = (part: string) => `url(#${id(part)})`;
   const full = crop === "full";
-  const working = pose === "think";
-  const palette = studioOttoPalette(pose, tone);
+  const shown = full ? moment : null;
+  const palette = studioOttoPalette(pose);
   const colors = STUDIO_PALETTES[palette];
   const artStyle = {
     "--studio-phosphor": colors.phosphor,
     "--studio-accent": colors.accent,
-    "--studio-wash": colors.wash,
     ...style,
   } as CSSProperties;
 
@@ -81,159 +142,84 @@ export function StudioOtto({
     className={`studio-otto${className ? ` ${className}` : ""}`}
     data-pose={pose} data-tone={tone} data-crop={crop} data-palette={palette}
     data-speaking={speaking ? "true" : undefined}
+    data-moment={shown ?? undefined} data-live={live ? "true" : undefined}
     data-mode={mode} data-attire-transition={attireTransition ?? undefined}
     viewBox={VIEWBOX[crop]} style={artStyle} role="img" focusable="false"
     aria-label={ariaLabel ?? `Studio Otto, ${pose === "rest" ? "on break" : pose}${tone === "late" ? ", late start" : ""}`}>
-    <defs>
-      <linearGradient id={id("shell")} x1="15%" y1="0%" x2="85%" y2="100%">
-        <stop stopColor="#fffefa" /><stop offset=".42" stopColor="#efede7" />
-        <stop offset=".8" stopColor="var(--studio-wash)" /><stop offset="1" stopColor="#b9b7ae" />
-      </linearGradient>
-      <linearGradient id={id("edge")} x1="0%" y1="15%" x2="95%" y2="85%">
-        <stop stopColor="#c5c3ba" /><stop offset=".4" stopColor="#eeeae3" />
-        <stop offset="1" stopColor="#93968f" />
-      </linearGradient>
-      <linearGradient id={id("metal")} x1="0%" y1="0%" x2="100%" y2="25%">
-        <stop stopColor="#161c20" /><stop offset=".38" stopColor="#576164" />
-        <stop offset=".65" stopColor="#313a3e" /><stop offset="1" stopColor="#151b1e" />
-      </linearGradient>
-      <linearGradient id={id("glass")} x1="0%" y1="0%" x2="85%" y2="100%">
-        <stop stopColor="#343c3c" /><stop offset=".48" stopColor="#21292a" />
-        <stop offset="1" stopColor="#11191c" />
-      </linearGradient>
-      <linearGradient id={id("reflection")} x1="0%" y1="0%" x2="30%" y2="100%">
-        <stop stopColor="#fff" stopOpacity=".12" /><stop offset="1" stopColor="#fff" stopOpacity="0" />
-      </linearGradient>
-      <clipPath id={id("screen")}>
-        <path d="M48 34Q80 29 111 34Q123 36 124 49L124 83Q124 96 111 99Q80 104 48 99Q35 97 35 83V49Q35 36 48 34Z" />
-      </clipPath>
-      {full && <filter id={id("phosphor")} x="-25%" y="-25%" width="150%" height="150%" colorInterpolationFilters="sRGB">
-        <feGaussianBlur stdDeviation="1.25" result="bloom" />
-        <feMerge><feMergeNode in="bloom" /><feMergeNode in="SourceGraphic" /></feMerge>
-      </filter>}
-    </defs>
-
-    {full && <ellipse className="studio-shadow" cx="80" cy="170" rx="37" ry="4.5" fill="#19221e" fillOpacity=".16" />}
-    <g className="studio-rig">
+    {full && <ellipse className="studio-shadow" cx="80" cy="174" rx="38" ry="4.5" fill="#101510" fillOpacity=".2" />}
+    <g className="studio-rig"><g className="studio-breath">
       {full && <g className="studio-chassis">
-        <rect x="56" y="148" width="20" height="13" rx="6" fill={fill("metal")} />
-        <rect x="85" y="148" width="20" height="13" rx="6" fill={fill("metal")} />
-        <path d="M55 154Q62 150 74 155L75 164Q73 170 57 168Q50 167 51 163Z" fill={fill("shell")} stroke="#a7aba3" strokeWidth=".8" />
-        <path d="M87 154Q97 150 104 155L109 163Q110 169 94 169Q85 168 85 164Z" fill={fill("shell")} stroke="#a7aba3" strokeWidth=".8" />
-        <rect x="62" y="101" width="37" height="14" rx="6" fill={fill("metal")} />
-        {!working && <g className="studio-arm studio-arm-left">
-          <path d="M51 113Q40 114 35 131L33 140Q34 145 44 146L55 123Z" fill={fill("edge")} stroke="#a1a79f" strokeWidth=".7" />
-          <path d="M37 125Q48 124 48 133L45 146Q43 151 35 149Q28 148 30 142Z" fill={fill("shell")} />
-          <ellipse cx="37" cy="149" rx="6" ry="6.5" fill={fill("metal")} />
-          <path d="M34 128l11 4" stroke="#b5bab1" strokeWidth=".7" />
-          <g className="studio-admin-accessory studio-admin-sleeve" aria-hidden="true">
-            <path d="M51 113Q41 115 35 130L48 135 55 123Z" fill="#303438" stroke="#555b5d" strokeWidth=".8" />
-            <path d="m36 130 11 4" stroke="#777c7b" strokeWidth=".7" />
-          </g>
-        </g>}
-        {working && <g className="studio-working-arms">
-          <path d="M55 115Q42 118 42 139L52 141L61 126Z" fill={fill("shell")} stroke="#a1a79f" strokeWidth=".7" />
-          <path d="M103 115q15 5 15 23l-10 4-9-17Z" fill={fill("shell")} stroke="#a1a79f" strokeWidth=".7" />
-          <g className="studio-admin-accessory studio-admin-sleeve" aria-hidden="true">
-            <path d="M55 115Q44 118 43 133l11 2 7-9Zm48 0q12 4 14 17l-10 4-8-11Z" fill="#303438" stroke="#555b5d" strokeWidth=".8" />
-          </g>
-        </g>}
-        <path d="M60 109Q80 106 99 109Q109 115 111 137Q113 153 101 158Q81 164 58 157Q48 154 49 140Q50 117 60 109Z" fill={fill("shell")} stroke="#abb0a6" strokeWidth=".8" />
-        <path d="M61 115Q79 112 99 115" stroke="#fffef7" strokeWidth="1.3" fill="none" />
-        {/* Nested tailoring transforms never replace the chassis/arm pose rig. */}
+        <path className="studio-leg studio-leg-left" d="M57 153h16q4 0 4 6v7q0 5-5 5H53q-6 0-5-6 1-9 9-12Z" fill={COAL} {...outline} />
+        <path className="studio-leg studio-leg-right" d="M103 153H87q-4 0-4 6v7q0 5 5 5h19q6 0 5-6-1-9-9-12Z" fill={COAL} {...outline} />
+        <path d={BODY} fill={IVORY} />
+        <path d={BODY_SHADE} fill={SHADE} />
+        <path d="M61 126h15M61 133h15" stroke={INK} strokeWidth="3.2" strokeLinecap="round" />
+        <circle cx="92" cy="130" r="8" fill={INK} />
+        <circle className="studio-power" cx="92" cy="130" r="4.8" fill="var(--studio-phosphor)" />
+        {/* Nested tailoring transforms never replace the body or arm pose rig. */}
         <g className="studio-admin-accessory studio-admin-blazer" aria-hidden="true">
           <g className="studio-blazer-panel studio-blazer-left">
-            <path d="M59 108 72 110 64 122 60 153 53 158Q47 151 49 138L51 119Z" fill="#303438" stroke="#555b5d" strokeWidth=".8" />
-            <path className="studio-admin-lapel" d="m61 109 9 2-8 13-5-5 3-3-3-2Z" fill="#474e51" stroke="#777c7b" strokeWidth=".6" />
-            <path className="studio-admin-pocket" d="m52 139 1-6 3 2 4-3-1 7Z" fill="#a8f15b" />
-            <path d="m51 139 9 1" stroke="#171e22" strokeWidth="1.5" />
-            <circle className="studio-admin-pin" cx="58" cy="122" r="1.8" fill="#cfb675" stroke="#f0db9d" strokeWidth=".5" />
-            <path d="m52 146 6 1" stroke="#747a79" strokeWidth=".6" />
+            <path d="M63 106 73 105 68 122 68 160 59 158Q46 154 48 136Q51 112 63 106Z" fill={CLOTH} />
+            <path className="studio-admin-lapel" d="m62 107 12-2-6 20-7-7 3-3-4-3Z" fill={CLOTH_LIGHT} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
+            <path className="studio-admin-pocket" d="m57 143 1-7 3 3 4-3v7Z" fill="#a8f15b" stroke={INK} strokeWidth="1.2" strokeLinejoin="round" />
+            <circle className="studio-admin-pin" cx="68" cy="114" r="2.2" fill={BRASS} />
           </g>
           <g className="studio-blazer-panel studio-blazer-right">
-            <path d="m89 110 11-2 8 7q5 15 5 28l-3 13-6 2-2-35Z" fill="#303438" stroke="#555b5d" strokeWidth=".8" />
-            <path className="studio-admin-lapel" d="m98 109-9 2 12 13 4-5-4-3 3-2Z" fill="#474e51" stroke="#777c7b" strokeWidth=".6" />
-            <path d="m106 145 4-1" stroke="#747a79" strokeWidth=".6" />
+            <path d="m88 105 9 1q12 6 15 30 2 18-11 22l-2-34Z" fill={CLOTH} />
+            <path className="studio-admin-lapel" d="m98 107-12-2 9 19 7-6-3-3 4-3Z" fill={CLOTH_LIGHT} stroke={INK} strokeWidth="1.6" strokeLinejoin="round" />
           </g>
         </g>
-        <g stroke="#46504f" strokeWidth="2.5" strokeLinecap="round">
-          <path d="M62 127h17m-17 5h17m-17 5h17" />
-        </g>
-        <circle cx="95" cy="130" r="7" fill={fill("metal")} />
-        <circle className="studio-power" cx="95" cy="130" r="4.5" fill="var(--studio-phosphor)" />
-        <path d="M57 150Q81 157 103 151" stroke="#a1a89e" strokeWidth=".8" fill="none" opacity=".5" />
-        {!working && <g className="studio-arm studio-arm-right">
-          <path d="M105 113Q117 117 122 134L125 142Q123 147 115 146L103 123Z" fill={fill("edge")} stroke="#a1a79f" strokeWidth=".7" />
-          <path d="M113 126Q120 124 124 134L128 143Q129 149 121 151Q114 153 112 145Z" fill={fill("shell")} />
-          <ellipse cx="123" cy="150" rx="6" ry="6.5" fill={fill("metal")} />
-          <path d="m115 130 9-3" stroke="#b5bab1" strokeWidth=".7" />
-          <g className="studio-admin-accessory studio-admin-sleeve" aria-hidden="true">
-            <path d="M105 113q11 4 16 16l-11 6-7-12Z" fill="#303438" stroke="#555b5d" strokeWidth=".8" />
-            <path d="m111 134 9-5" stroke="#777c7b" strokeWidth=".7" />
-          </g>
-        </g>}
+        <path d={BODY} fill="none" {...outline} />
       </g>}
 
       <g className="studio-head">
         {!full && <g className="studio-admin-accessory studio-admin-collar" aria-hidden="true">
-          <path d="m64 109 15 4-10 6-8-3Zm32 0-15 4 10 6 8-3Z" fill="#303438" stroke="#777c7b" strokeWidth=".7" />
+          <path d="m52 107 28 11-19 8-14-14Zm56 0-28 11 19 8 14-14Z" fill={CLOTH} stroke={INK} strokeWidth="2" />
         </g>}
-        <path d="M42 15Q79 8 119 15Q140 18 141 40L141 84Q139 108 119 111Q80 117 40 109Q21 106 20 86V43Q20 21 42 15Z" fill={fill("edge")} stroke="#adb2a9" strokeWidth=".8" />
-        <path d="M43 16Q79 11 115 17Q136 20 137 41V85Q136 105 116 110Q80 115 44 109Q23 106 23 85V43Q23 23 43 16Z" fill={fill("shell")} />
-        <path d="M38 27Q44 19 65 19L110 20Q122 21 127 26" stroke="#fffef9" strokeWidth="1.8" strokeLinecap="round" fill="none" opacity=".9" />
-        <ellipse cx="22" cy="65" rx="9" ry="25" fill="#8c9591" />
-        <ellipse cx="20" cy="65" rx="8" ry="24" fill={fill("metal")} />
-        <path d="M20 43C11 46 11 84 20 88" stroke="var(--studio-accent)" strokeWidth="1.8" fill="none" />
-        <ellipse cx="139" cy="65" rx="7" ry="23" fill={fill("metal")} />
-        <path d="M141 44c6 4 6 37 0 42" stroke="var(--studio-accent)" strokeWidth="1.4" fill="none" />
-        <path d="M47 30Q80 25 113 30Q128 32 129 48L129 85Q128 101 113 103Q80 108 47 103Q31 101 31 85V48Q31 32 47 30Z" fill="#969d95" />
-        <path d="M48 32Q80 27 112 32Q126 34 126 49L126 84Q126 99 112 101Q80 106 48 101Q33 99 33 84V49Q33 34 48 32Z" fill="#111b1c" />
-        <g clipPath={fill("screen")}>
-          <rect x="34" y="29" width="92" height="77" fill={fill("glass")} />
-          {full && <g className="studio-screen-texture">
-            <path d="M35 46h89M35 50h89M35 54h89M35 58h89M35 62h89M35 66h89M35 70h89M35 74h89M35 78h89M35 82h89M35 86h89M35 90h89M35 94h89" stroke="#d8e6d9" strokeWidth=".35" opacity=".045" />
-            <path d="M36 45Q67 26 124 35V57Q72 46 36 65Z" fill={fill("reflection")} />
-          </g>}
-          <g className="studio-gaze">
-            <g className="studio-face" filter={full ? fill("phosphor") : undefined}>
-              <TerminalFace pose={pose} speaking={speaking} />
-            </g>
+        <rect x="3" y="38" width="17" height="46" rx="8.5" fill={COAL} {...outline} />
+        <rect x="140" y="38" width="17" height="46" rx="8.5" fill={COAL} {...outline} />
+        <path d="M8 54v14M152 54v14" stroke="var(--studio-accent)" strokeWidth="3" strokeLinecap="round" />
+        <path d={HEAD} fill={IVORY} />
+        <path d={HEAD_SHADE} fill={SHADE} />
+        <path d={HEAD} fill="none" {...outline} />
+        <path d={SCREEN} fill={INK} />
+        <path d="M39 46Q40 35 53 34" stroke="#fff" strokeOpacity=".28" strokeWidth="4" strokeLinecap="round" fill="none" />
+        <g className="studio-glance"><g className="studio-gaze">
+          {/* Keyed so a new face opens like the second half of a blink. */}
+          <g className="studio-face" key={shown ?? pose}>
+            <TerminalFace pose={pose} speaking={speaking} moment={shown} />
           </g>
-        </g>
-        <path d="M48 103Q80 108 113 103" stroke="#fffef6" strokeWidth="1.3" fill="none" opacity=".8" />
-        <g className="studio-admin-accessory studio-admin-specs" aria-hidden="true" fill="none" stroke="#cfb675" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-          <path d="m39 49-11-3m93 3 11-3" />
-          <rect x="39" y="40" width="37" height="35" rx="10" />
-          <rect x="84" y="40" width="37" height="35" rx="10" />
-          <path d="M76 49q4-5 8 0" />
-          <path d="M44 44h12m33 0h12" stroke="#f0db9d" strokeWidth=".7" />
+        </g></g>
+        <g className="studio-admin-accessory studio-admin-specs" aria-hidden="true" fill="none" stroke={BRASS} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+          <path d="m37 50-9-3m95 3 9-3" />
+          <rect x="37" y="40" width="39" height="34" rx="12" />
+          <rect x="84" y="40" width="39" height="34" rx="12" />
+          <path d="M76 52q4-5 8 0" />
         </g>
       </g>
 
-      {full && pose === "rest" && <g className="studio-break-clock" aria-hidden="true">
-        <circle cx="142" cy="24" r="14" />
-        <path className="studio-break-clock-hands" d="M142 15v9l6 4" />
-        <circle className="studio-break-clock-pin" cx="142" cy="24" r="1.6" />
-      </g>}
+      {full && pose === "think" && <Prop className="studio-taskpad" fill="#2a3234">
+        <path d="M66 139h20M66 146h12" stroke="var(--studio-phosphor)" strokeWidth="3" strokeLinecap="round" />
+      </Prop>}
+      {full && shown === "recap" && <Prop className="studio-sheet" fill="#fff">
+        <path d="M67 139h26M67 146h16" stroke="#8a8f86" strokeWidth="3" strokeLinecap="round" />
+      </Prop>}
+      {full && <><Arm side="left" /><Arm side="right" /></>}
 
-      {full && pose === "sleep" && <g className="studio-sleep-zs" aria-hidden="true">
-        <path className="studio-sleep-z z-1" d="M121 41h11l-11 11h11" />
-        <path className="studio-sleep-z z-2" d="M132 25h13l-13 13h13" />
-        <path className="studio-sleep-z z-3" d="M140 8h16l-16 16h16" />
+      {full && !shown && pose === "rest" && <g className="studio-break-clock" aria-hidden="true">
+        <circle cx="144" cy="17" r="13" />
+        <path className="studio-break-clock-hands" d="M144 9v8l6 4" />
+        <circle className="studio-break-clock-pin" cx="144" cy="17" r="1.6" />
       </g>}
-
-      {full && working && <g className="studio-taskpad">
-        <path d="M53 124h53q4 0 3 5l-5 22H50l-2-21q-1-6 5-6Z" fill={fill("metal")} stroke="#7f8983" strokeWidth=".9" />
-        <path d="M54 128h48l-3 18H55Z" fill="#222c2b" />
-        <path d="M65 135h20M65 140h12" stroke="var(--studio-phosphor)" strokeWidth="1.7" strokeLinecap="round" />
-        <rect className="studio-pad-cursor" x="88" y="134" width="5" height="3" rx=".5" fill="var(--studio-accent)" />
-        <ellipse cx="49" cy="141" rx="5.5" ry="7" fill={fill("shell")} stroke="#9fa69e" strokeWidth=".7" />
-        <g className="studio-typing-hand"><ellipse cx="105" cy="141" rx="5.5" ry="7" fill={fill("shell")} stroke="#9fa69e" strokeWidth=".7" /></g>
+      {full && !shown && pose === "sleep" && <g className="studio-sleep-zs" aria-hidden="true">
+        <path className="studio-sleep-z z-1" d="M132 22h9l-9 10h9" />
+        <path className="studio-sleep-z z-2" d="M142 6h11l-11 12h11" />
+        <path className="studio-sleep-z z-3" d="M152-12h13l-13 14h13" />
       </g>}
       {full && tone === "late" && <g className="studio-late" aria-hidden="true">
-        <circle cx="133" cy="112" r="8" fill="#fbfaf5" stroke="#c94e43" strokeWidth="1.4" />
-        <path d="M133 108v4l3 2" stroke="#c94e43" strokeWidth="1.6" fill="none" strokeLinecap="round" />
+        <circle cx="139" cy="101" r="11" fill={IVORY} stroke={INK} strokeWidth="3" />
+        <path d="M139 95v6l4 2.5" stroke="#c94e43" strokeWidth="2.8" fill="none" strokeLinecap="round" />
       </g>}
-    </g>
+    </g></g>
   </svg>;
 }

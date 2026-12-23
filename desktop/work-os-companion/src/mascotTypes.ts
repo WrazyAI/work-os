@@ -7,6 +7,8 @@ export type MascotTone = "signal" | "late";
 export type MascotCrop = "full" | "head";
 export type MascotMode = "employee" | "admin";
 export type MascotAttireTransition = "on" | "off" | null;
+/** A one-shot gesture above the resolved pose; see mascotMoments.ts. */
+export type MascotMoment = "lift" | "greet" | "farewell" | "recap";
 
 export interface MascotRendererProps {
   pose?: MascotPose;
@@ -21,6 +23,9 @@ export interface MascotRendererProps {
    * (a reading is not a new posture, and the pose set never learns a special
    * case for it). */
   speaking?: boolean;
+  moment?: MascotMoment | null;
+  /** A head mark whose face may move: the turn being thought about or spoken. */
+  live?: boolean;
 }
 
 export type MascotRenderer = ComponentType<MascotRendererProps>;

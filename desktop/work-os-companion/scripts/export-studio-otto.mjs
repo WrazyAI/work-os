@@ -12,8 +12,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const temp = mkdtempSync(join(root, ".studio-export-"));
-// Static SVGs have no timers, CSS animations, filters for the mark, or font dependencies.
-const css = '.studio-otto{display:block;width:100%;height:100%}.studio-face{fill:none;stroke:var(--studio-phosphor);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round}.studio-dot-fill{fill:var(--studio-phosphor);stroke:none}';
+// Static SVGs have no timers, CSS animations, filters, or font dependencies. The arm angles are the resting pose targets.
+const css = '.studio-otto{display:block;width:100%;height:100%}.studio-face{fill:none;stroke:var(--studio-phosphor);stroke-width:5.6;stroke-linecap:round;stroke-linejoin:round}.studio-eye{stroke-width:10}.studio-upper,.studio-fore{transform-box:view-box}.studio-arm-left .studio-upper{transform-origin:55px 121px;transform:rotate(30deg)}.studio-arm-left .studio-fore{transform-origin:55px 133px;transform:rotate(-14deg)}.studio-arm-right .studio-upper{transform-origin:105px 121px;transform:rotate(-30deg)}.studio-arm-right .studio-fore{transform-origin:105px 133px;transform:rotate(14deg)}.studio-admin-accessory{display:none}';
 try {
   writeFileSync(join(temp, "package.json"), '{"type":"commonjs"}');
   for (const [name, ext] of [["studioOttoPalette", "ts"], ["StudioOtto", "tsx"]]) {

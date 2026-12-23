@@ -8,60 +8,151 @@
   --studio-sleep-blue: #2f54d7;
   --studio-break-yellow: #f5d278;
   --studio-break-ink: #42351b;
+  --studio-settle: 550ms cubic-bezier(.3, 1.5, .5, 1);
+  /* Pose targets. Each pose only names where the joints go; the transitions
+   * below carry Otto there, so every state change is a movement. */
+  --head-x: 0px; --head-y: 0px; --head-r: 0deg;
+  --left-upper: 30deg; --left-fore: -14deg;
+  --right-upper: -30deg; --right-fore: 14deg;
   display: block;
   width: 100%;
   height: 100%;
   overflow: visible;
   isolation: isolate;
 }
-.studio-otto .studio-head,
-.studio-otto .studio-arm,
-.studio-otto .studio-eye,
-.studio-otto .studio-typing-hand {
-  transform-box: view-box;
-}
-.studio-otto .studio-head { transform-origin: 80px 107px; }
-.studio-otto .studio-arm-left { transform-origin: 50px 116px; }
-.studio-otto .studio-arm-right { transform-origin: 110px 118px; }
-.studio-otto .studio-eye { transform-origin: 80px 58px; }
-.studio-otto .studio-typing-hand { transform-origin: 105px 141px; }
+.studio-otto :is(.studio-rig, .studio-breath, .studio-chassis, .studio-head, .studio-arm,
+  .studio-upper, .studio-fore, .studio-leg, .studio-eye, .studio-face, .studio-shadow) { transform-box: view-box; }
+.studio-otto .studio-rig, .studio-otto .studio-breath { transform-origin: 80px 170px; }
+.studio-otto .studio-head { transform-origin: 80px 110px; }
+.studio-otto .studio-eye { transform-origin: 80px 57px; }
+.studio-otto .studio-face { transform-origin: 80px 62px; }
+.studio-otto .studio-leg { transform-origin: 80px 152px; }
+.studio-otto .studio-shadow { transform-origin: 80px 174px; }
+.studio-otto .studio-arm-left, .studio-otto .studio-arm-left .studio-upper { transform-origin: 55px 121px; }
+.studio-otto .studio-arm-right, .studio-otto .studio-arm-right .studio-upper { transform-origin: 105px 121px; }
+.studio-otto .studio-arm-left .studio-fore { transform-origin: 55px 133px; }
+.studio-otto .studio-arm-right .studio-fore { transform-origin: 105px 133px; }
+
 .studio-otto .studio-face {
   fill: none;
   stroke: var(--studio-phosphor);
-  stroke-width: 4.2;
+  stroke-width: 5.6;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+.studio-otto .studio-eye { stroke-width: 10; }
 .studio-otto .studio-dot-fill { fill: var(--studio-phosphor); stroke: none; }
+.studio-otto .studio-cheeks { fill: var(--studio-phosphor); stroke: none; opacity: .45; }
+
+.studio-otto .studio-head {
+  transform: translate(var(--head-x), var(--head-y)) rotate(calc(var(--head-r) + var(--mascot-lean, 0deg)));
+  transition: transform var(--studio-settle);
+}
+.studio-otto .studio-arm-left .studio-upper { transform: rotate(var(--left-upper)); }
+.studio-otto .studio-arm-left .studio-fore { transform: rotate(var(--left-fore)); }
+.studio-otto .studio-arm-right .studio-upper { transform: rotate(var(--right-upper)); }
+.studio-otto .studio-arm-right .studio-fore { transform: rotate(var(--right-fore)); }
+.studio-otto :is(.studio-upper, .studio-fore, .studio-leg, .studio-rig) { transition: transform var(--studio-settle); }
+.studio-otto .studio-shadow { transition: transform 300ms ease-out, opacity 300ms ease-out; }
 .studio-otto .studio-gaze {
   transform: translate(var(--mascot-look-x, 0px), var(--mascot-look-y, 0px));
   transition: transform 150ms ease-out;
 }
-/* Idle stays planted. A blink gives presence without continuous whole-body drift. */
-.studio-otto[data-pose="idle"] .studio-eye,
-.studio-otto[data-pose="focus"] .studio-eye { animation: studio-blink 6.8s ease-in-out infinite; }
-.studio-otto[data-pose="think"] .studio-head { transform: rotate(-2deg); }
-.studio-otto[data-pose="think"] .studio-dot { animation: studio-process 1.8s ease-in-out infinite; }
-.studio-otto[data-pose="think"] .dot-2 { animation-delay: .2s; }
-.studio-otto[data-pose="think"] .dot-3 { animation-delay: .4s; }
-.studio-otto[data-pose="think"] .studio-typing-hand { animation: studio-type 1.8s ease-in-out infinite; }
-.studio-otto[data-pose="alert"] .studio-arm-right { transform: rotate(-63deg); }
-.studio-otto[data-pose="alert"] .studio-head { transform: rotate(2deg); }
-.studio-otto[data-pose="celebrate"] .studio-head { animation: studio-nod 700ms ease-out 1; }
-.studio-otto[data-pose="celebrate"] .studio-arm-right { transform: rotate(-48deg); animation: studio-done 700ms ease-out 1; }
-.studio-otto[data-pose="recover"] .studio-head { transform: rotate(-4deg) translateY(1px); }
-.studio-otto[data-pose="sleep"] .studio-head { transform: translateY(2px) rotate(3deg); }
-.studio-otto[data-pose="sleep"] .studio-face { opacity: .5; }
+/* A new face opens its eyes; glyphs never cross-fade through each other. */
+.studio-otto .studio-face { animation: studio-face-open 140ms ease-out 1; }
+
+.studio-otto[data-pose="think"] { --head-y: 2px; --head-r: -2deg; --left-upper: 34deg; --left-fore: -100deg; --right-upper: -34deg; --right-fore: 100deg; }
+.studio-otto[data-pose="alert"] { --head-y: -2px; --head-r: -6deg; --right-upper: -112deg; --right-fore: -44deg; }
+.studio-otto[data-pose="celebrate"] { --head-y: -2px; --left-upper: 116deg; --left-fore: 34deg; --right-upper: -116deg; --right-fore: -34deg; }
+.studio-otto[data-pose="recover"] { --head-y: 3px; --head-r: 5deg; --right-upper: -70deg; --right-fore: -112deg; }
+.studio-otto[data-pose="sleep"] { --head-y: 4px; --head-r: 7deg; --left-upper: 16deg; --right-upper: -16deg; }
+.studio-otto[data-pose="rest"] { --head-r: 3deg; }
+/* His glasses own the middle of the face: the question moves below them. */
+.studio-otto[data-mode="admin"] .studio-question { transform: translate(35.2px, 49.5px) scale(.56); stroke-width: 9; }
+.studio-otto[data-mode="admin"][data-pose="alert"] .eye-left { transform: translateX(6.5px); }
+.studio-otto[data-mode="admin"][data-pose="alert"] .eye-right { transform: translateX(-6.5px); }
+.studio-otto[data-pose="sleep"] .studio-face { opacity: .7; }
 .studio-otto[data-pose="sleep"] .studio-power { opacity: .4; }
-.studio-otto[data-pose="rest"] .studio-head { transform: rotate(2deg); }
+
+/* Moments sit on top of the resolved pose and never replace it. */
+.studio-otto[data-moment="greet"], .studio-otto[data-moment="farewell"] { --head-y: -2px; --head-r: -5deg; --right-upper: -112deg; --right-fore: -44deg; }
+.studio-otto[data-moment="recap"] { --head-y: 1px; --head-r: -3deg; --left-upper: 34deg; --left-fore: -100deg; --right-upper: -34deg; --right-fore: 100deg; }
+.studio-otto[data-moment="lift"] { --head-r: 0deg; --left-upper: 70deg; --left-fore: 20deg; --right-upper: -70deg; --right-fore: -20deg; }
+.studio-otto[data-moment] .studio-face, .studio-otto[data-moment] .studio-power { opacity: 1; }
+
+/* Hover or keyboard focus: he notices, without a loop. */
+:is(.avatar-orb:hover, .avatar-orb:focus-visible) .studio-otto:is([data-pose="idle"], [data-pose="focus"]):not([data-moment]) { --head-y: -4px; --left-upper: 40deg; --right-upper: -40deg; }
+
+/* Resting poses only blink. */
+.studio-otto:is([data-pose="idle"], [data-pose="focus"]) .studio-eye { animation: studio-blink 6.8s ease-in-out infinite; }
+
+/* Active work: hands alternate on the pad while real work is in flight. */
+.studio-otto[data-pose="think"] .studio-arm-left { animation: studio-type 440ms ease-in-out infinite; }
+.studio-otto[data-pose="think"] .studio-arm-right { animation: studio-type 440ms ease-in-out -220ms infinite; }
+.studio-otto .studio-dot { animation: studio-process 1.2s ease-in-out infinite; }
+.studio-otto .dot-2 { animation-delay: .2s; }
+.studio-otto .dot-3 { animation-delay: .4s; }
+.studio-otto :is(.studio-taskpad, .studio-sheet) { animation: studio-prop-in 260ms ease-out 1; }
+
+/* Wave during each five-second attention window. The shared runtime inserts a
+ * one-second cooldown between three windows, then Otto holds his hand up. */
+.mascot-pet[data-attention-playing="true"] .studio-otto[data-pose="alert"] .studio-arm-right .studio-fore { animation: studio-attention-wave 560ms ease-in-out infinite; }
+.mascot-pet[data-attention-playing="true"] .studio-otto[data-pose="alert"] .studio-rig { animation: studio-attention-rig 1120ms ease-in-out infinite; }
+
+/* Confirmed outcomes hop three times, never as an ambient celebration loop. */
+.studio-otto[data-pose="celebrate"] .studio-rig { animation: studio-celebrate-rig 720ms cubic-bezier(.3, .1, .4, 1) 3; }
+.studio-otto[data-pose="celebrate"] .studio-shadow { animation: studio-celebrate-shadow 720ms cubic-bezier(.3, .1, .4, 1) 3; }
+
+/* Failure/blocker: one worried scratch, then a held pose. */
+.studio-otto[data-pose="recover"] .studio-arm-right .studio-fore { animation: studio-recover-scratch 500ms ease-in-out 400ms 3; }
+
+.studio-otto:is([data-moment="greet"], [data-moment="farewell"]) .studio-arm-right .studio-fore { animation: studio-attention-wave 560ms ease-in-out 300ms 4; }
+.studio-otto[data-moment="lift"] .studio-rig { transform-origin: 80px 10px; animation: studio-lift-swing 1.5s ease-in-out infinite; }
+.studio-otto[data-moment="lift"] .studio-leg { animation: studio-lift-kick 750ms ease-in-out infinite alternate; }
+.studio-otto[data-moment="lift"] .studio-leg-right { animation-delay: -400ms; }
+.studio-otto[data-moment="lift"] .studio-shadow { transform: scale(.6); opacity: .4; }
+
+/* Quietly alive: only the floating companion opts in, and only at rest. The
+ * breath is stepped finely so it repaints far less often than the display. */
+.mascot-pet[data-ambient="true"] .studio-otto:is([data-pose="idle"], [data-pose="focus"], [data-pose="rest"]) .studio-breath { animation: studio-breathe 3.6s infinite; }
+.mascot-pet[data-ambient="true"] .studio-otto[data-pose="sleep"] .studio-breath { animation: studio-breathe 5.2s infinite; }
+.mascot-pet[data-ambient="true"] .studio-otto:is([data-pose="idle"], [data-pose="focus"]):not([data-moment]) .studio-glance { animation: studio-glance 58s linear infinite; }
+.studio-otto[data-moment="lift"] .studio-breath { animation: none !important; }
+.mascot-pet[data-hidden="true"] * { animation-play-state: paused !important; }
+
+@keyframes studio-blink { 0%, 44%, 48%, 78%, 82%, 86%, 100% { transform: scaleY(1); } 46%, 80%, 84% { transform: scaleY(.08); } }
+@keyframes studio-face-open { from { transform: scaleY(.08); } to { transform: scaleY(1); } }
+@keyframes studio-process { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+@keyframes studio-type { 50% { transform: translateY(-3px); } }
+@keyframes studio-prop-in { from { opacity: 0; transform: translateY(8px); } }
+@keyframes studio-breathe {
+  0%, 100% { transform: scale(1); animation-timing-function: steps(20, end); }
+  50% { transform: scale(1.01, .98); animation-timing-function: steps(20, end); }
+}
+@keyframes studio-glance {
+  0%, 38%, 41.5%, 87%, 90.5%, 100% { transform: translate(0, 0); }
+  38.6%, 40.9% { transform: translate(-6px, 1px); }
+  87.6%, 89.9% { transform: translate(6px, -1px); }
+}
+@keyframes studio-attention-wave { 50% { transform: rotate(-4deg); } }
+@keyframes studio-attention-rig { 25% { transform: rotate(-1.5deg); } 75% { transform: rotate(1.5deg); } }
+@keyframes studio-celebrate-rig {
+  0%, 100% { transform: none; }
+  18% { transform: scale(1.08, .88); }
+  48% { transform: translateY(-14px) scale(.95, 1.06); }
+  80% { transform: scale(1.06, .93); }
+}
+@keyframes studio-celebrate-shadow { 48% { transform: scale(.7); opacity: .5; } }
+@keyframes studio-recover-scratch { 50% { transform: rotate(-128deg); } }
+@keyframes studio-lift-swing { 0%, 100% { transform: translateY(-8px) rotate(-6deg); } 50% { transform: translateY(-8px) rotate(6deg); } }
+@keyframes studio-lift-kick { from { transform: rotate(-7deg); } to { transform: rotate(7deg); } }
 
 /* A break keeps the resting face, with a static clock that stays readable at
  * floating-companion size. It is a status cue, not a countdown or a control. */
 .studio-otto .studio-break-clock {
   fill: var(--studio-break-yellow);
-  stroke: #9a701b;
-  stroke-width: 1.5;
-  filter: drop-shadow(0 1px 2px rgba(66, 53, 27, .22));
+  stroke: #191b16;
+  stroke-width: 3;
   pointer-events: none;
 }
 .studio-otto .studio-break-clock-hands {
@@ -78,10 +169,9 @@
 .studio-otto .studio-sleep-zs {
   fill: none;
   stroke: var(--studio-sleep-blue);
-  stroke-width: 3.2;
+  stroke-width: 3.6;
   stroke-linecap: round;
   stroke-linejoin: round;
-  filter: drop-shadow(0 1px 3px rgba(47, 84, 215, .34));
   pointer-events: none;
 }
 .studio-otto .studio-sleep-z {
@@ -100,17 +190,10 @@
   88% { opacity: .4; transform: translate(4px, -8px) scale(1.07); }
 }
 
-@keyframes studio-blink {
-  0%, 44%, 48%, 100% { transform: scaleY(1); }
-  46% { transform: scaleY(.1); }
-}
-@keyframes studio-process { 0%, 100% { opacity: .3; } 50% { opacity: 1; } }
-@keyframes studio-type { 0%, 30%, 65%, 100% { transform: translateY(0); } 48% { transform: translateY(-2px); } }
-@keyframes studio-done { from { transform: rotate(0); } to { transform: rotate(-48deg); } }
-@keyframes studio-nod { 0%, 100% { transform: rotate(0); } 45% { transform: rotate(3deg) translateY(1px); } }
-/* Tiny identity marks are static, light renderers, not hidden animated pets. */
+/* Identity marks are static, light renderers. Only the turn Otto is speaking or
+ * thinking in is live, and even then only his face moves. */
 .studio-otto[data-crop="head"] { overflow: hidden; }
-.studio-otto[data-crop="head"] *,
+.studio-otto[data-crop="head"]:not([data-live="true"]) *,
 .studio-otto[data-static="true"] * { animation: none !important; transition: none !important; }
 .studio-otto[data-crop="head"] .studio-head,
 .studio-otto[data-crop="head"] .studio-gaze,
@@ -124,6 +207,21 @@
   .studio-otto * { animation: none !important; transition: none !important; }
   .studio-otto .studio-gaze { transform: none !important; }
 }
+
+/* The mouth while Otto reads or replies. Two frames, stepped, so it reads as
+   speech and never as a loading shimmer; reduced motion holds it open. */
+.studio-speak-mouth {
+  fill: var(--studio-phosphor, #edf4ee);
+  stroke: none;
+  transform-box: view-box;
+  transform-origin: 80px 83px;
+  animation: studio-speak 340ms steps(2, end) infinite;
+}
+@keyframes studio-speak { 0% { transform: scaleY(.35); } 100% { transform: scaleY(1); } }
+@media (prefers-reduced-motion: reduce) {
+  .studio-speak-mouth { animation: none; }
+}
+
 /* Lab-only sizing: production wrapper geometry is deliberately unchanged. */
 .mascot-lab.studio-lab .mascot-lab-state-grid { grid-template-columns: repeat(auto-fit, minmax(128px, 1fr)); }
 .mascot-lab.studio-lab .mascot-lab-state .mascot-pet-art { width: 100px; height: 112.5px; }
@@ -134,182 +232,6 @@
 .mascot-lab.studio-lab .mascot-lab-controls button { min-height: 40px; }
 .mascot-lab.studio-lab button:focus-visible { outline: 2px solid var(--color-ink, #182018); outline-offset: 3px; }
 
-
-/* Event-driven stop-motion body acting.
- * Otto stays calm at rest; working may loop while real work is in flight and
- * attention/result states play a short 3-5-frame gesture when they arrive.\n * Attention repeats only a few times so peripheral motion is noticeable, then stops. */
-.studio-otto .studio-rig,
-.studio-otto .studio-chassis,
-.studio-otto .studio-working-arms,
-.studio-otto .studio-taskpad {
-  transform-box: view-box;
-}
-.studio-otto .studio-rig { transform-origin: 80px 154px; }
-.studio-otto .studio-chassis,
-.studio-otto .studio-working-arms,
-.studio-otto .studio-taskpad { transform-origin: 80px 128px; }
-
-/* Active work: five held drawings per cycle instead of smooth 60fps drift. */
-.studio-otto[data-pose="think"] .studio-rig {
-  animation: studio-work-rig 600ms steps(5, end) infinite;
-}
-.studio-otto[data-pose="think"] .studio-working-arms {
-  animation: studio-work-arms 600ms steps(5, end) infinite;
-}
-.studio-otto[data-pose="think"] .studio-typing-hand {
-  animation: studio-type-stop 600ms steps(5, end) infinite;
-}
-.studio-otto[data-pose="think"] .studio-dot {
-  animation-timing-function: steps(3, end);
-}
-
-/* Loop the familiar fast gesture during each five-second attention window.
- * The shared runtime inserts a one-second cooldown between three windows. */
-.mascot-pet[data-attention-playing="true"] .studio-otto[data-pose="alert"] .studio-rig {
-  animation: studio-attention-rig 520ms steps(5, end) infinite;
-}
-.mascot-pet[data-attention-playing="true"] .studio-otto[data-pose="alert"] .studio-head {
-  animation: studio-attention-head 520ms steps(5, end) infinite;
-}
-.mascot-pet[data-attention-playing="true"] .studio-otto[data-pose="alert"] .studio-arm-right {
-  animation: studio-attention-wave 520ms steps(5, end) infinite;
-}
-
-/* Confirmed outcomes get a compact whole-body hop. It plays once, never as an
- * ambient celebration loop. */
-.studio-otto[data-pose="celebrate"] .studio-rig {
-  animation: studio-celebrate-rig 520ms steps(5, end) 4 both;
-}
-.studio-otto[data-pose="celebrate"] .studio-head {
-  animation: studio-celebrate-head 520ms steps(5, end) 4 both;
-}
-.studio-otto[data-pose="celebrate"] .studio-arm-left {
-  animation: studio-celebrate-left 520ms steps(5, end) 4 both;
-}
-.studio-otto[data-pose="celebrate"] .studio-arm-right {
-  animation: studio-celebrate-right 520ms steps(5, end) 4 both;
-}
-
-/* Failure/blocker: a visible shake and settle, again bounded to one gesture. */
-.studio-otto[data-pose="recover"] .studio-rig {
-  animation: studio-recover-rig 560ms steps(5, end) 2 both;
-}
-.studio-otto[data-pose="recover"] .studio-head {
-  animation: studio-recover-head 560ms steps(5, end) 2 both;
-}
-.studio-otto[data-pose="recover"] .studio-arm-left,
-.studio-otto[data-pose="recover"] .studio-arm-right {
-  animation: studio-recover-arms 560ms steps(5, end) 2 both;
-}
-
-@keyframes studio-work-rig {
-  0%, 100% { transform: translate(0, 0); }
-  20% { transform: translate(-1px, -1px) rotate(-.8deg); }
-  40% { transform: translate(1px, 0) rotate(.5deg); }
-  60% { transform: translate(0, -2px) rotate(-.4deg); }
-  80% { transform: translate(1px, -1px) rotate(.7deg); }
-}
-@keyframes studio-work-arms {
-  0%, 100% { transform: translateY(0) rotate(0); }
-  20% { transform: translateY(1px) rotate(-2deg); }
-  40% { transform: translateY(-1px) rotate(2deg); }
-  60% { transform: translateY(1px) rotate(1deg); }
-  80% { transform: translateY(-1px) rotate(-1deg); }
-}
-@keyframes studio-type-stop {
-  0%, 100% { transform: translateY(0); }
-  20% { transform: translate(-1px, -2px); }
-  40% { transform: translate(1px, 0); }
-  60% { transform: translate(-1px, -1px); }
-  80% { transform: translate(1px, -2px); }
-}
-@keyframes studio-attention-rig {
-  0% { transform: translate(0, 0) rotate(0); }
-  20% { transform: translate(0, -4px) rotate(-2deg); }
-  40% { transform: translate(2px, -5px) rotate(2deg); }
-  60% { transform: translate(-1px, -3px) rotate(-1deg); }
-  80% { transform: translate(0, -2px) rotate(.5deg); }
-  100% { transform: translate(0, 0) rotate(0); }
-}
-@keyframes studio-attention-head {
-  0% { transform: rotate(2deg); }
-  20% { transform: translateY(-2px) rotate(-5deg); }
-  40% { transform: translateY(-3px) rotate(4deg); }
-  60% { transform: translateY(-2px) rotate(-2deg); }
-  80%, 100% { transform: rotate(2deg); }
-}
-@keyframes studio-attention-wave {
-  0% { transform: rotate(-32deg); }
-  20% { transform: rotate(-70deg); }
-  40% { transform: rotate(-48deg); }
-  60% { transform: rotate(-72deg); }
-  80%, 100% { transform: rotate(-63deg); }
-}
-@keyframes studio-celebrate-rig {
-  0% { transform: translateY(0) scale(1); }
-  20% { transform: translateY(2px) scale(.99, 1.01); }
-  40% { transform: translateY(-6px) scale(1.02, .99); }
-  60% { transform: translateY(-4px) rotate(2deg); }
-  80% { transform: translateY(1px) scale(1.01, .99); }
-  100% { transform: translateY(0) scale(1); }
-}
-@keyframes studio-celebrate-head {
-  0% { transform: rotate(0); }
-  20% { transform: rotate(-4deg); }
-  40% { transform: translateY(-2px) rotate(5deg); }
-  60% { transform: rotate(-3deg); }
-  80%, 100% { transform: rotate(0); }
-}
-@keyframes studio-celebrate-left {
-  0% { transform: rotate(0); }
-  20% { transform: rotate(34deg); }
-  40%, 60% { transform: rotate(48deg); }
-  80% { transform: rotate(18deg); }
-  100% { transform: rotate(0); }
-}
-@keyframes studio-celebrate-right {
-  0% { transform: rotate(-20deg); }
-  20% { transform: rotate(-58deg); }
-  40%, 60% { transform: rotate(-72deg); }
-  80%, 100% { transform: rotate(-48deg); }
-}
-@keyframes studio-recover-rig {
-  0% { transform: translate(0, 0); }
-  20% { transform: translate(-4px, 1px) rotate(-3deg); }
-  40% { transform: translate(4px, 2px) rotate(3deg); }
-  60% { transform: translate(-3px, 3px) rotate(-2deg); }
-  80% { transform: translate(1px, 2px) rotate(1deg); }
-  100% { transform: translate(0, 1px); }
-}
-@keyframes studio-recover-head {
-  0% { transform: rotate(-4deg) translateY(1px); }
-  20% { transform: rotate(5deg) translateY(2px); }
-  40% { transform: rotate(-6deg) translateY(3px); }
-  60% { transform: rotate(3deg) translateY(3px); }
-  80%, 100% { transform: rotate(-4deg) translateY(1px); }
-}
-@keyframes studio-recover-arms {
-  0% { transform: rotate(0); }
-  20% { transform: rotate(7deg); }
-  40% { transform: rotate(-7deg); }
-  60% { transform: rotate(4deg); }
-  80%, 100% { transform: rotate(0); }
-}
-
-/* The mouth while Otto reads. Two frames, stepped, so it reads as speech and
-   never as a loading shimmer; reduced motion holds the mouth open instead. */
-.studio-speak-mouth {
-  fill: var(--studio-accent, #a8f15b);
-  transform-origin: 80px 76px;
-  animation: studio-speak 340ms steps(2, end) infinite;
-}
-@keyframes studio-speak {
-  0% { transform: scaleY(0.35); }
-  100% { transform: scaleY(1); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .studio-speak-mouth { animation: none; }
-}
 
 /* Administration is the same chassis, tailored around its controls. Accessories
  * inherit the pose rig, then animate on their own nested transform layer. */
@@ -326,7 +248,7 @@
 .studio-otto .studio-admin-collar,
 .studio-otto .studio-blazer-panel,
 .studio-otto .studio-admin-lapel { transform-origin: 80px 110px; }
-.studio-otto .studio-admin-specs { transform-origin: 80px 42px; }
+.studio-otto .studio-admin-specs { transform-origin: 80px 46px; }
 .studio-otto .studio-blazer-left { --studio-jacket-open: 7deg; }
 .studio-otto .studio-blazer-right { --studio-jacket-open: -7deg; }
 .studio-otto[data-attire-transition="on"] .studio-admin-blazer,

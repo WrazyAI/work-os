@@ -80,6 +80,7 @@ import { AvatarPromptBubble } from "./AvatarPromptBubble";
 import { AvatarReminderActions } from "./AvatarReminderActions";
 import { MascotPet } from "./MascotPet";
 import { type MascotAgentActivity, type MascotWorkdayState } from "./mascotState";
+import { useMascotLift, useMascotMoment } from "./useMascotMoment";
 import { useMascotRuntime, useMascotScenarioMirror } from "./useMascotRuntime";
 import {
   agendaAutoExpandKey, avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, dismissPrompt, eodAlertDue, hasOpenShiftSession, isHeaderDragStart, isPromptDismissed, mergeAvatarChatEntries, modeScopedMascot, nextAgendaAutoExpand, nextStepState, nextStepsSettleMs, planHoldExpired, promptDismissalToken, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, shiftElapsedFraction, snoozeUntil, stripPromptReminderTurns,
@@ -2657,11 +2658,13 @@ export default function AvatarApp(): React.ReactElement {
   }, [toggleExpanded]);
 
   // ── Persist position after drags settle ──
+  const { lifted, armLift, windowMoved } = useMascotLift();
   useEffect(() => {
     if (!win) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
     const unlisten = win.onMoved(() => {
       if (expanded) return;
+      windowMoved();
       if (timer) clearTimeout(timer);
       timer = setTimeout(async () => {
         try {
@@ -2682,7 +2685,7 @@ export default function AvatarApp(): React.ReactElement {
       }, 600);
     });
     return () => { unlisten.then((fn) => fn()).catch(() => { /* noop */ }); if (timer) clearTimeout(timer); };
-  }, [win, expanded]);
+  }, [win, expanded, windowMoved]);
 
   // ── Composer: interpret + approve, same flow as the main window ──
   const sendUpdate = useCallback(async () => {
@@ -3456,10 +3459,11 @@ export default function AvatarApp(): React.ReactElement {
   }, [lastEntry?.id, lastEntry?.receipt]);
   // A recorded receipt is the one transient celebration: show it while the
   // day refresh settles, then return to active work or queued attention.
+  const mascotScope = debugScenario.enabled ? "debug:scenario" : desktopSession && facts.personId && facts.shiftDate
+    ? `${desktopSession.organizationId}/${facts.personId}/${facts.shiftDate}` : "";
   const mascotVisual = useMascotRuntime({
     window: "avatar",
-    scope: debugScenario.enabled ? "debug:scenario" : desktopSession && facts.personId && facts.shiftDate
-      ? `${desktopSession.organizationId}/${facts.personId}/${facts.shiftDate}` : "",
+    scope: mascotScope,
     scenario: debugScenario,
     facts: { ...facts, connected: connected === true && facts.loaded,
       promptKind: contextualPrompt.kind, promptRequired: promptLeads, eodOutstanding: eodDue },
@@ -3481,6 +3485,15 @@ export default function AvatarApp(): React.ReactElement {
     employeeAgent: agentActivity,
     employeeWorkday: workdayState,
     adminAttention: adminAttentionVisible,
+  });
+  // One-shot gestures above the resolved pose. Admin view keeps only the pick-up,
+  // and leaving it sets a new baseline instead of replaying the shift.
+  const employeeMoments = workspaceView === "employee";
+  const mascotMoment = useMascotMoment({
+    lifted,
+    shift: { scope: mascotScope, ready: employeeMoments && connected === true && facts.loaded, open: showShiftTime },
+    pose: mascotVisual.pose,
+    recap: employeeMoments && bubble === "recap",
   });
   const showBadge = workspaceView === "admin" ? scopedMascot.adminAttention : mascotVisual.pose === "alert";
   const statusText = daySyncState === "unmapped"
@@ -3847,7 +3860,7 @@ export default function AvatarApp(): React.ReactElement {
           />
         )}
         {employeeReminderContent && !adminAttentionVisible && <div className="avatar-prompt-bubble avatar-workspace-reminder">{employeeReminderContent}</div>}
-        <span className="avatar-drag-surface" data-tauri-drag-region title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
+        <span className="avatar-drag-surface" data-tauri-drag-region onPointerDown={armLift} title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
         <button
           className="avatar-orb"
           onClick={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}
@@ -3868,6 +3881,8 @@ export default function AvatarApp(): React.ReactElement {
             artClassName="avatar-pet-art"
             replayKey={snoozeReplayId}
             speaking={workspaceView === "employee" && recapSpeech.status === "playing"}
+            ambient
+            moment={mascotMoment}
           />
           {/* One marker, one meaning: it appears when Otto needs attention.
               Shift progress lives in the elapsed pill; the old pie marker read

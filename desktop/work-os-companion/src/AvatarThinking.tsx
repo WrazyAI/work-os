@@ -81,7 +81,7 @@ export function AvatarThinking({
         onClick={() => setManualExpanded((current) => !(current ?? working))}
         className="avatar-thinking-head"
       >
-        <MascotMark pose={MASCOT.thinkingPose} className="chat-thinking-mark" />
+        <MascotMark pose={MASCOT.thinkingPose} animated={working} className="chat-thinking-mark" />
         <span className="avatar-thinking-copy">
           <span className="avatar-thinking-kicker">{working ? "Working now" : "Completed"}</span>
           {working ? (

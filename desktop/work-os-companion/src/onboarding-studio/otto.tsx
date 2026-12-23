@@ -47,20 +47,20 @@ export function Otto({ pose = "idle", gesture = "still", prop, className = "", s
   </span>;
 }
 
-/** Drawn at the resting right hand (123, 152); the group turns with the arm. */
+/** Drawn at the resting right hand (115, 145); the group turns with the arm. */
 const PROPS: Record<string, ReactNode> = {
-  loupe: <g transform="translate(123 152) rotate(-94)">
+  loupe: <g transform="translate(115 145) rotate(-94)">
     <path d="M0 -4V22" stroke="var(--prop, #191b16)" strokeWidth="7" strokeLinecap="round" />
     <circle cx="0" cy="42" r="21" fill="#f3f1e9" fillOpacity=".35" stroke="var(--prop, #191b16)" strokeWidth="6" />
     <path d="M-10 34a13 13 0 0 1 9-6" stroke="#fff" strokeWidth="3" strokeLinecap="round" fill="none" />
   </g>,
-  lantern: <g transform="translate(123 152) rotate(64)">
+  lantern: <g transform="translate(115 145) rotate(64)">
     <path d="M-9 14Q0 -10 9 14" fill="none" stroke="#191b16" strokeWidth="3" />
     <path d="M-12 14H12L15 44H-15Z" fill="#ffd9a8" stroke="#191b16" strokeWidth="3.5" strokeLinejoin="round" />
     <path d="M-16 45H16" stroke="#191b16" strokeWidth="5" strokeLinecap="round" />
     <path className="otto-flame" d="M0 20q8 9 0 18q-8 -9 0 -18Z" fill="#ff643a" />
   </g>,
-  knife: <g transform="translate(123 152) rotate(40)">
+  knife: <g transform="translate(115 145) rotate(40)">
     <path d="M0 -8V24" stroke="#ff643a" strokeWidth="8" strokeLinecap="round" />
     <path d="M-4 27H4V38L-4 46Z" fill="#dfe3dc" stroke="#191b16" strokeWidth="2" strokeLinejoin="round" />
   </g>,
