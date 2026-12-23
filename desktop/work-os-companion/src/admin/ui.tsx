@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
+import { PortraitBadge, usePortrait } from "@wrazy/work-os-shared/ui/Portrait";
 import { isTopDrawerLayer, pushDrawerLayer, removeDrawerLayer } from "./drawerStack";
 import { acquirePageScrollLock } from "./scrollLock";
 import { Skeleton } from "../LoadingUi";
@@ -72,14 +73,27 @@ export function Pill({ tone = "neutral", icon: Icon, children, title }: {
   return <span className={`admin-pill ${tone}`} title={title}>{Icon ? <Icon size={11} aria-hidden /> : null}{children}</span>;
 }
 
-export function Avatar({ name, size = 30 }: { name: string; size?: number }) {
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase() ?? "")
-    .join("") || "?";
-  return <span className="admin-avatar" style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }} aria-hidden>{initials}</span>;
+export const nameInitials = (name: string) => name
+  .split(/\s+/)
+  .filter(Boolean)
+  .slice(0, 2)
+  .map((part) => part[0]?.toUpperCase() ?? "")
+  .join("") || "?";
+
+/** One person's circle: their saved portrait, otherwise their initials. Pass
+ * the employee id wherever the record has one; a name alone never matches a
+ * portrait, because two people can share it. */
+export function Avatar({ name, size = 30, personId, membershipId }: {
+  name: string; size?: number; personId?: string | null; membershipId?: string | null;
+}) {
+  const portrait = usePortrait({ personId, membershipId });
+  return (
+    <span
+      className={cx("admin-avatar", !!portrait && "has-portrait")}
+      style={{ width: size, height: size, fontSize: Math.round(size * 0.38) }}
+      aria-hidden
+    >{portrait ? <PortraitBadge value={portrait} /> : nameInitials(name)}</span>
+  );
 }
 
 export function Notice({ tone = "info", children, action }: { tone?: "info" | "ok" | "warn" | "err"; children: ReactNode; action?: ReactNode }) {

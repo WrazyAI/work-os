@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Cable, CircleHelp, Gauge, KeyRound, PlugZap, ShieldCheck, Users, UsersRound } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
@@ -25,7 +25,10 @@ import {
   updateAdminPerson,
 } from "./data";
 import type { OrganizationMembershipRow } from "./types";
-import { AdminButton, AdminCard, AdminRowsSkeleton, Notice, Pill, SelectField, TextField } from "./ui";
+import { portraitSubjectKey } from "@wrazy/work-os-shared/portrait";
+import { usePortraitEditor } from "../portraits";
+import { memberSubject, portraitMembers, PortraitStudio } from "./PortraitStudio";
+import { AdminButton, AdminCard, AdminRowsSkeleton, Avatar, Notice, Pill, SelectField, TextField } from "./ui";
 
 const FEATURES: Array<{ key: string; label: string; detail: string }> = [
   { key: "employee_companion", label: "Employee workspace", detail: "Plans, updates, EOD reports, and the employee companion login." },
@@ -106,6 +109,10 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
   const [memberRole, setMemberRole] = useState("employee");
   const [confirmResetMember, setConfirmResetMember] = useState<OrganizationMembershipRow | null>(null);
   const [sentResets, setSentResets] = useState<Record<string, { sentAt: string; email: string }>>({});
+  /** The member whose portrait is being edited; the editor replaces the page. */
+  const [portraitKey, setPortraitKey] = useState<string | null>(null);
+  const portraitReturn = useRef<string | null>(null);
+  const portraits = usePortraitEditor();
   const [teamName, setTeamName] = useState("");
   const [teamId, setTeamId] = useState("");
   const [teamPersonId, setTeamPersonId] = useState("");
@@ -204,6 +211,22 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
     notifications.persistent(ADMIN_STATUS_DEGRADED_KEY, degradedMessage, degradedTitle, "warning");
   }, [degradedTitle, degradedMessage, notifications]);
 
+  const studioMembers = useMemo(
+    () => portraitMembers(organization.data?.memberships ?? [], people.data?.people ?? []),
+    [organization.data?.memberships, people.data?.people],
+  );
+  useEffect(() => {
+    // Leaving the editor returns to the row of the member last worked on, or
+    // to the first row when that person has no login.
+    const key = portraitReturn.current;
+    if (portraitKey || !key) return;
+    portraitReturn.current = null;
+    const trigger = document.querySelector<HTMLElement>(`[data-portrait-trigger="${CSS.escape(key)}"]`)
+      ?? document.querySelector<HTMLElement>("[data-portrait-trigger]");
+    trigger?.scrollIntoView?.({ block: "nearest" });
+    trigger?.focus({ preventScroll: true });
+  }, [portraitKey]);
+
   // Each settings page owns the reads and mutations its card shows. A failure
   // in one optional card must never headline a page that does not read it.
   const actionCard: AdminSettingsCardId | null =
@@ -224,6 +247,19 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
   const teamMembers = organization.data?.teamMembers ?? [];
   const personOptions = (people.data?.people ?? []).map((person) => ({ value: String(person.id), label: String(person.display_name ?? "Unnamed") }));
   const teamOptions = teams.map((team) => ({ value: String(team.id), label: String(team.name ?? "Team") }));
+
+  if (portraitKey && studioMembers.length) {
+    return (
+      <PortraitStudio
+        members={studioMembers}
+        initialKey={portraitKey}
+        onClose={(lastKey) => {
+          portraitReturn.current = lastKey;
+          setPortraitKey(null);
+        }}
+      />
+    );
+  }
 
   return (
     <div className="admin-grid admin-settings-page" data-active-card={activeCard ?? "all"}>
@@ -336,9 +372,25 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                 return (
                   <tr key={member.id} className="static">
                     <td data-label="Member">
-                      <span className="admin-member-identity">
-                        <b>{displayName}</b>
-                        <small>{loginEmail ?? member.user_id}</small>
+                      <span className="admin-member-cell">
+                        <button
+                          type="button" className="admin-member-portrait" tabIndex={-1}
+                          aria-label={`Open ${displayName}’s portrait`} title="Edit portrait"
+                          onClick={() => setPortraitKey(portraitSubjectKey(memberSubject(member)))}
+                        >
+                          <Avatar name={displayName} size={36} personId={member.person_id} membershipId={member.id} />
+                        </button>
+                        <span className="admin-member-identity">
+                          <b>{displayName}</b>
+                          <small>{loginEmail ?? member.user_id}</small>
+                          <button
+                            type="button" className="admin-member-edit" data-portrait-trigger={portraitSubjectKey(memberSubject(member))}
+                            onClick={() => setPortraitKey(portraitSubjectKey(memberSubject(member)))}
+                          >
+                            Edit portrait<span className="sr-only"> for {displayName}</span>
+                            {portraits?.edit(memberSubject(member)) ? <em> · Unsaved</em> : null}
+                          </button>
+                        </span>
                       </span>
                     </td>
                     <td data-label="Person" className="admin-quiet">{member.person_id ? "Mapped" : "No person mapping"}</td>

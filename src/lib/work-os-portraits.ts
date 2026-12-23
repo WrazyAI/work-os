@@ -199,7 +199,11 @@ export async function savePortrait(access: WorkOsAccess, request: PortraitSaveRe
         access.organizationId, actor, config ? "member.portrait_saved" : "member.portrait_cleared",
         personId ? "person" : "membership", personId ?? memberId, JSON.stringify({ revision: Number(saved!.revision) }),
       ]);
-      return { subject, portrait: { config, revision: Number(saved!.revision) } };
+      return {
+        subject,
+        portrait: { config, revision: Number(saved!.revision) },
+        own: access.personId ? personId === access.personId : memberId === access.membershipId,
+      };
     });
   } catch (error) {
     if (pgCode(error) === "42P01") throw new PortraitsUnavailableError();

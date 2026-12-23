@@ -89,6 +89,8 @@ import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./r
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
+import { WorkOsPortraits } from "./portraits";
+import { portraitFixtureTransport } from "./portraitFixtures";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
@@ -711,6 +713,16 @@ export default function App() {
     enabled: (signedIn || ADMIN_SHELL_BOOT) && !syncBypass,
     staleTime: 5 * 60_000,
   });
+  // Portraits follow the connected workspace. A session read still answering
+  // for another one gives no scope, so no avatar can show the wrong person.
+  const portraitUserId = workSessionQuery.data?.userId;
+  const portraitOrganizationId = ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : session?.organizationId;
+  const portraitScope = useMemo(
+    () => portraitUserId && portraitOrganizationId && workSessionQuery.data?.organizationId === portraitOrganizationId
+      ? { organizationId: portraitOrganizationId, userId: portraitUserId }
+      : null,
+    [portraitOrganizationId, portraitUserId, workSessionQuery.data?.organizationId],
+  );
   /* Administration reads its own explicit context before any personal
      bootstrap. The POST is the first-use activation and recovery seam; its
      response stays in the non-persisted admin Otto query namespace. */
@@ -6835,7 +6847,9 @@ export default function App() {
     if (isTauri()) helpItems.push({ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() });
     menuGroups.push({ label: "Help", items: helpItems });
   }
-  return frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
+  return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
+    {frameWindow(<BootOverlay surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel)}
+  </WorkOsPortraits>;
 }
 
 /** Attendance acknowledgements share one decision card: the change being

@@ -138,7 +138,12 @@ export type PortraitSaveRequest = {
   config: PortraitConfig | null;
 };
 
-export type PortraitSaveResponse = { subject: PortraitSubject; portrait: PortraitRecord };
+export type PortraitSaveResponse = {
+  subject: PortraitSubject;
+  portrait: PortraitRecord;
+  /** True when the administrator changed their own portrait. */
+  own: boolean;
+};
 
 export const portraitSubjectKey = (subject: PortraitSubject) =>
   "personId" in subject ? `person:${subject.personId}` : `member:${subject.membershipId}`;
@@ -171,16 +176,14 @@ export function normalizePortraitDirectory(
 }
 
 /** The directory after one confirmed save, so every avatar updates at once. */
-export function withSavedPortrait(
-  directory: PortraitDirectory,
-  saved: PortraitSaveResponse,
-  viewer: { personId: string | null; membershipId?: string | null },
-): PortraitDirectory {
-  const own = "personId" in saved.subject
-    ? !!viewer.personId && saved.subject.personId === viewer.personId
-    : !viewer.personId && !!viewer.membershipId && saved.subject.membershipId === viewer.membershipId;
-  const self = own ? saved.portrait.config : directory.self;
-  return "personId" in saved.subject
-    ? { ...directory, self, people: { ...directory.people, [saved.subject.personId]: saved.portrait } }
-    : { ...directory, self, members: { ...directory.members, [saved.subject.membershipId]: saved.portrait } };
+export function withSavedPortrait(directory: PortraitDirectory, saved: PortraitSaveResponse): PortraitDirectory {
+  const next = saved.own ? { ...directory, self: saved.portrait.config } : { ...directory };
+  if ("personId" in saved.subject) next.people = { ...directory.people, [saved.subject.personId]: saved.portrait };
+  else next.members = { ...directory.members, [saved.subject.membershipId]: saved.portrait };
+  return next;
+}
+
+/** One entry of the save contract's responses, or null when it is unusable. */
+export function normalizePortraitRecord(value: unknown): PortraitRecord | null {
+  return normalizeRecords({ value }).value ?? null;
 }

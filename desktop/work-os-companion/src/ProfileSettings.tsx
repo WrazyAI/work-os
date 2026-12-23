@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useRef, useState, type FormEvent } from "react";
 import { Camera, Check, Trash2, UserRound } from "lucide-react";
+import { PortraitBadge, usePortrait } from "@wrazy/work-os-shared/ui/Portrait";
 import { WorkArrangementFields } from "@wrazy/work-os-shared/ui/WorkArrangementFields";
 import { apiRequestBlob } from "./api";
 import { ItemPillGroup, ProviderAccountPills } from "./ProfilePills";
@@ -141,10 +142,13 @@ export function useProfileAvatar(avatarUrl: string | null | undefined) {
   return source;
 }
 
+/** The signed-in account's own circle: the portrait an administrator drew for
+ * this workspace, then the uploaded photo, then initials. */
 export function ProfileAvatar({ name, avatarUrl, className = "" }: { name: string; avatarUrl?: string | null; className?: string }) {
-  const source = useProfileAvatar(avatarUrl);
-  return <span className={`profile-avatar ${className}`} aria-hidden="true">
-    {source ? <img src={source} alt="" /> : <>{initials(name) || <UserRound size={16} />}</>}
+  const portrait = usePortrait({ self: true });
+  const source = useProfileAvatar(portrait ? null : avatarUrl);
+  return <span className={`profile-avatar ${portrait ? "has-portrait " : ""}${className}`} aria-hidden="true">
+    {portrait ? <PortraitBadge value={portrait} /> : source ? <img src={source} alt="" /> : <>{initials(name) || <UserRound size={16} />}</>}
   </span>;
 }
 

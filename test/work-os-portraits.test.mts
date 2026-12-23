@@ -92,11 +92,11 @@ test("a saved portrait updates one person and the viewer's own identity only whe
   const scope = { organizationId: org, userId: users.admin };
   const base = normalizePortraitDirectory({ scope, people: { [people.report]: { config: curls, revision: 1 } } }, scope)!;
   const next = { config: { ...curls, hair: "Bun" as const }, revision: 1 };
-  const other = withSavedPortrait(base, { subject: { personId: people.colleague }, portrait: next }, { personId: people.admin });
+  const other = withSavedPortrait(base, { subject: { personId: people.colleague }, portrait: next, own: false });
   assert.equal(other.self, null);
   assert.ok(samePortrait(other.people[people.report].config, curls));
   assert.ok(samePortrait(other.people[people.colleague].config, next.config));
-  const own = withSavedPortrait(base, { subject: { personId: people.admin }, portrait: next }, { personId: people.admin });
+  const own = withSavedPortrait(base, { subject: { personId: people.admin }, portrait: next, own: true });
   assert.ok(samePortrait(own.self, next.config));
 });
 
@@ -109,7 +109,7 @@ test("an administrator saves, edits, and clears a portrait that later reads retu
   });
   const first = await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   assert.equal(first.status, 200);
-  assert.deepEqual(first.body, { subject: { personId: people.report }, portrait: { config: curls, revision: 1 } });
+  assert.deepEqual(first.body, { subject: { personId: people.report }, portrait: { config: curls, revision: 1 }, own: false });
   const edited = await save("admin", { personId: people.report, expectedRevision: 1, config: { ...curls, hair: "Bun" } });
   assert.equal(edited.body.portrait.revision, 2);
   const directory = await read("admin");
@@ -170,7 +170,7 @@ test("each role reads the portraits of people it already sees", async (t) => {
   for (const person of [people.admin, people.manager, people.report, people.colleague, people.stranger]) {
     assert.equal((await save("admin", { personId: person, expectedRevision: 0, config: curls })).status, 200);
   }
-  await save("admin", { membershipId: members.unmapped, expectedRevision: 0, config: { ...curls, paper: "sky" } });
+  assert.equal((await save("unmapped", { membershipId: members.unmapped, expectedRevision: 0, config: { ...curls, paper: "sky" } })).body.own, true);
   const visible = async (user: PortraitUser) => Object.keys((await read(user)).body.people).sort();
   assert.deepEqual(await visible("report"), [people.report, people.colleague].sort(), "self and co-assignees");
   assert.deepEqual(await visible("stranger"), [people.stranger], "a deleted task shares nothing");
