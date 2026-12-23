@@ -25,6 +25,9 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+- Refreshing or reopening Work OS now brings you back to the page you were on, instead of the first page.
+- Work OS now opens in the mode you last chose. Opening a reminder from administration no longer changes it to your employee view.
+
 ## 0.5.76 — 2026-12-23
 
 - Open EOD evidence, your profile, a screenshot, or an administration drawer, and the title bar no longer covers its close button.

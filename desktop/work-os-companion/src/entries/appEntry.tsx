@@ -2,6 +2,7 @@ import React, { lazy, Suspense } from "react";
 import ReactDOM from "react-dom/client";
 import App from "../App";
 import ErrorBoundary from "../ErrorBoundary";
+import { forgetLastPosition } from "../lastPosition";
 import { PaperTrail } from "../PaperTrail";
 import RestartScreen from "../RestartScreen";
 import { NotificationProvider } from "../NotificationFlyouts";
@@ -99,5 +100,5 @@ export function mountApp(container: HTMLElement): void {
 
   startWorkOsQueryPersistence(workOsQueryClient);
 
-  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary fallback={(error) => <RestartScreen error={error} />}><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
+  ReactDOM.createRoot(container).render(<React.StrictMode><QueryClientProvider client={workOsQueryClient}><NotificationProvider><ErrorBoundary onCrash={forgetLastPosition} fallback={(error) => <RestartScreen error={error} />}><Suspense fallback={<PaperTrail stage="Opening Work OS" />}>{withDevFrame(<Root />)}</Suspense></ErrorBoundary></NotificationProvider></QueryClientProvider></React.StrictMode>);
 }

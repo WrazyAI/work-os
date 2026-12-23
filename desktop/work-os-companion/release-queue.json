@@ -1190,6 +1190,13 @@
       "summary": "Update history keeps each version and date beside its notes, drops the dividing lines, and scrolls smoothly.",
       "verification": "Ledger 812e08a9-4431-4ced-b5c9-0c1008879ba5. Chromium preview at 760 and 400px, light and dark; median scroll frame fell from about 70ms to 17ms in software rendering at 1400x900. Companion typecheck and build passed; full companion Vitest passed (2,832 of 2,832). CodeRabbit: one finding, addressed. The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "remember-last-page-and-mode",
+      "type": "feature",
+      "summary": "Refreshing or reopening the app returns to the last page and the last chosen mode, and a reminder opened from administration no longer changes that mode.",
+      "verification": "Ledger 6467d819-969d-457f-9229-c8d3356ec915. Companion typecheck and focused tests passed. Chromium run of the real app shell with simulated server replies: refresh in both modes, a reminder opened from administration, relaunch after it, relaunch after switching modes, a crashed page, and sign out. The full suites are left to the pull request's GitHub checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

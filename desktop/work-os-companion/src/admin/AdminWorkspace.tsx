@@ -74,7 +74,7 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, reviewPreview, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, reviewPreview, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onPageChange, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
@@ -97,6 +97,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   section: AdminSection;
   focus: AdminSectionFocus;
   onNavigate: (section: AdminSection, focus?: AdminSectionFocus) => void;
+  /** Reports the page and the tab on screen, so the shell can reopen there. */
+  onPageChange?: ((section: AdminSection, tab: AdminSectionFocus) => void) | undefined;
   /** Absent when this administrator has no mapped personal workday. */
   onSwitchToEmployee?: (() => void) | undefined;
   /** The administration New chat entry. It starts the shared admin Otto
@@ -124,7 +126,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
    * its draft before an administrator leaves it. */
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
-  const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
+  const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>((focus.settingsPage as AdminSettingsPageId | undefined) ?? "workspace-status");
   const [settingsQuery, setSettingsQuery] = useState("");
   // A fresh navigation focus remounts Tasks & Recaps even when it repeats the
   // same recap target, so Otto's View in App cannot inherit a locally
@@ -135,6 +137,9 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
     setTaskRecordView(taskRecordViewFromFocus(focus));
   }
+  useEffect(() => {
+    onPageChange?.(section, { peopleView: focus.peopleView, taskRecordView, settingsPage });
+  }, [onPageChange, section, focus.peopleView, taskRecordView, settingsPage]);
   const mastheadCopyRef = useRef<HTMLDivElement>(null);
   const mastheadTitleRowRef = useRef<HTMLDivElement>(null);
   const taskViewProbeRef = useRef<HTMLSpanElement>(null);

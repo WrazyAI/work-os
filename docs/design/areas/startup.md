@@ -94,6 +94,17 @@ most switches go straight across. A launch that opens into administration keeps
 the launch cards and changes only the stage line. Never put a Suspense fallback
 here: React holds one on screen after the code has arrived.
 
+### Where it opens
+
+The splash lifts onto the page the person was last on, never My Day or Overview
+first. A refresh keeps the mode on screen; a fresh launch uses the mode last
+chosen. Only a deliberate switch changes that saved mode: a reminder that opens
+the other workspace does not. Restore the page and its tab, not the record,
+date, filter or draft. Signing out or a crash of the main window returns the
+next launch to home. [lastPosition.ts](../../../desktop/work-os-companion/src/lastPosition.ts)
+owns this memory; role, setup and the administration context still decide what
+may open.
+
 ### When the window appears
 
 The main window starts hidden because Windows caches its taskbar icon on first

@@ -84,6 +84,7 @@ import { useSettingsNavigation } from "./settingsNavigation";
 import PageGuide from "./PageGuide";
 import GuideTour, { ADMIN_TOUR_PAGES } from "./GuideTour";
 import { usePageGuides } from "./usePageGuides";
+import { forgetLastPosition, readLastPosition, readWorkspaceMode, rememberAdminPage, rememberEmployeePage, rememberWorkspaceChoice, rememberWorkspaceOnScreen } from "./lastPosition";
 import { adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
@@ -172,7 +173,6 @@ import {
   readSeenIds,
   timeRemaining,
   views,
-  WORKSPACE_MODE_KEY,
   worktivityControlTransport,
   writeAdminAttentionSeen,
   writeOverdueDigestState,
@@ -255,15 +255,17 @@ export default function App() {
   /** One silent structured-EOD prepare attempt per day; the timer normally did it. */
   const preparedReviewDates = useRef(new Set<string>());
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
-  const [view, setView] = useState<View>("day");
+  // Where this device was before the refresh or relaunch (lastPosition.ts).
+  const [launchPosition] = useState(readLastPosition);
+  const [view, setView] = useState<View>(launchPosition.view);
   // The settings rail replaces the app rail while Settings is on screen; Back
   // to app returns to whichever workspace page opened it.
-  const lastNonSettingsView = useRef<View>("day");
+  const lastNonSettingsView = useRef<View>(launchPosition.view === "settings" ? "day" : launchPosition.view);
   function navigateToView(nextView: View) {
     if (nextView !== "settings") lastNonSettingsView.current = nextView;
     setView(nextView);
   }
-  const [workspace, setWorkspace] = useState<"employee" | "admin">(() => (ADMIN_SHELL_BOOT || localStorage.getItem(WORKSPACE_MODE_KEY) === "admin" ? "admin" : "employee"));
+  const [workspace, setWorkspace] = useState<"employee" | "admin">(() => (ADMIN_SHELL_BOOT || readWorkspaceMode() === "admin" ? "admin" : "employee"));
   const [input, setInput] = useState("");
   const [progressComposerOpen, setProgressComposerOpen] = useState(false);
   const [progressPanel, setProgressPanel] = useState<ProgressPanel>("update");
@@ -438,7 +440,7 @@ export default function App() {
   const taskDatePinnedRef = useRef(false);
   const [historicalPlan, setHistoricalPlan] = useState<DailyPlan | null>(null);
   const [historicalTasks, setHistoricalTasks] = useState<Array<Record<string, any>>>([]);
-  const [taskView, setTaskView] = useState<TaskView>("today");
+  const [taskView, setTaskView] = useState<TaskView>(launchPosition.taskView);
   const [taskViewFocusRequest, setTaskViewFocusRequest] = useState(0);
   const [taskWorkspaceSort, setTaskWorkspaceSort] = useState<TaskSort>(() => readTaskSort(TASKS_SORT_STORAGE_KEY));
   const [taskSearch, setTaskSearch] = useState("");
@@ -560,8 +562,8 @@ export default function App() {
   /** Where the administration workspace is. The app owns it because the
    * page-guide seam keys first-visit flags by section and the tour drives the
    * section for real; the workspace renders it and never keeps a second copy. */
-  const [adminSection, setAdminSection] = useState<AdminSection>("overview");
-  const [adminFocus, setAdminFocus] = useState<AdminSectionFocus>({});
+  const [adminSection, setAdminSection] = useState<AdminSection>(launchPosition.adminSection);
+  const [adminFocus, setAdminFocus] = useState<AdminSectionFocus>(launchPosition.adminFocus);
   const [connecting, setConnecting] = useState(false);
   /** True after the browser is opened, until the deep-link callback lands or
    *  the employee starts over. The connect screen keeps asking for the browser
@@ -824,14 +826,14 @@ export default function App() {
   useEffect(() => {
     if (workspaceDefaultApplied.current || !workSessionQuery.data) return;
     workspaceDefaultApplied.current = true;
-    if (!localStorage.getItem(WORKSPACE_MODE_KEY) && workSessionQuery.data.role === "admin") setWorkspace("admin");
+    if (!readWorkspaceMode() && workSessionQuery.data.role === "admin") setWorkspace("admin");
   }, [workSessionQuery.data]);
   useEffect(() => {
     // A saved employee workspace cannot strand an admin with no person record.
     if (workSessionQuery.data?.role !== "admin" || workspace !== "employee") return;
     if (adminContextState?.status === "ready" && adminContextState.personId === null) {
       setWorkspace("admin");
-      try { localStorage.setItem(WORKSPACE_MODE_KEY, "admin"); } catch { /* best effort */ }
+      rememberWorkspaceChoice("admin");
     }
   }, [workSessionQuery.data?.role, workspace, adminContextState?.status, adminContextState?.personId]);
 
@@ -864,6 +866,10 @@ export default function App() {
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const adminWorkspaceReady = useAdminWorkspaceReady(landing === "admin");
   const employeeWorkspaceBranch = landing === "workspace";
+  // Administration reports its own page, because it owns that page's tabs.
+  useEffect(() => {
+    if (employeeWorkspaceBranch) rememberEmployeePage(view, taskView);
+  }, [employeeWorkspaceBranch, view, taskView]);
   // One task panel everywhere: My Day, Tasks and Evidence open the same panel,
   // dialogs, menus and date pickers, and a task opened over any other employee
   // page brings the same material with it. Administration stays untouched.
@@ -1731,7 +1737,9 @@ export default function App() {
       },
       commit: (next) => {
         setWorkspace(next);
-        try { localStorage.setItem(WORKSPACE_MODE_KEY, next); } catch { /* best effort */ }
+        // Reminders and record links switch through here too, so only the
+        // person's own switch (chooseWorkspaceMode) becomes the saved mode.
+        rememberWorkspaceOnScreen(next);
         setAdminOttoEntryOpen(false);
         if (next === "admin") {
           setAdminSection("overview");
@@ -1775,7 +1783,10 @@ export default function App() {
       }
       const result = request.action === "retry-context"
         ? requestContextRetry()
-        : requestWorkspaceMode(request.mode);
+        : requestWorkspaceMode(request.mode).then((outcome) => {
+          if (outcome.ok) rememberWorkspaceChoice(request.mode);
+          return outcome;
+        });
       void result.then((outcome) => emit(OTTO_VIEW_RESULT_EVENT, {
         requestId: request.requestId,
         scope: request.scope,
@@ -1901,6 +1912,12 @@ export default function App() {
       };
       notifications.info(copy[result.reason] ?? "The view could not be changed.", "View unavailable");
     }
+    return result;
+  });
+  /** The person's own switch, as opposed to a reminder that opens the other
+   * workspace: later launches open in this mode. */
+  const chooseWorkspaceMode = (next: "employee" | "admin") => setWorkspaceMode(next).then((result) => {
+    if (result.ok) rememberWorkspaceChoice(next);
     return result;
   });
 
@@ -4012,7 +4029,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setTaskView("today"); navigateAdmin("overview"); forgetLastPosition(); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -6131,7 +6148,7 @@ export default function App() {
     employeeReason={viewState.employeeAvailable ? null : viewState.adminStatus === "loading" ? "Loading your workspace…" : viewState.adminStatus === "failed" ? "Your workspace is unavailable until Administration connects." : "No personal workday is mapped."}
     adminReason={viewState.adminAvailable ? null : viewState.adminStatus === "loading" ? "Loading Administration…" : "Administration is unavailable."}
     switchable={viewState.role === "admin"}
-    onSwitch={(next) => requestProfileLeave(() => { void setWorkspaceMode(next); })}
+    onSwitch={(next) => requestProfileLeave(() => { void chooseWorkspaceMode(next); })}
   /> : undefined;
   const renderAdmin = () => {
     // The administration branch only renders with a session; the seam's string
@@ -6194,6 +6211,7 @@ export default function App() {
         section={adminSection}
         focus={adminFocus}
         onNavigate={navigateAdmin}
+        onPageChange={rememberAdminPage}
         guideView={pageGuideView}
         onOpenGuide={openGuide}
         onNewChat={openAdminOtto}
@@ -6212,7 +6230,7 @@ export default function App() {
             ? { name: adminOttoContextQuery.data.displayName, avatarUrl: adminOttoContextQuery.data.avatarUrl, onOpen: openProfileFromAdmin }
             : null}
         onOpenWhatsNew={openChangelogFromAdmin}
-        onSwitchToEmployee={adminOttoBootstrap.switchToEmployeeAvailable ? () => setWorkspaceMode("employee") : undefined}
+        onSwitchToEmployee={adminOttoBootstrap.switchToEmployeeAvailable ? () => chooseWorkspaceMode("employee") : undefined}
         onSignOut={() => { void logout(); }}
       /></Suspense>
       {adminOttoEntryOpen && (adminOttoContextQuery.data || ADMIN_SHELL_BOOT) ? (
@@ -6351,7 +6369,7 @@ export default function App() {
       onNavigate={navigateToView}
       onNewChat={startNewChat}
       onSignOut={() => { void logout(); }}
-      onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => setWorkspaceMode("admin")) : undefined}
+      onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => chooseWorkspaceMode("admin")) : undefined}
       switchLabel="Switch to admin view"
       counts={employeeSidebarCounts}
       notifications={notificationsBell("rail")}
@@ -6362,7 +6380,7 @@ export default function App() {
       }}
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
+      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => chooseWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
       {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
@@ -6801,9 +6819,9 @@ export default function App() {
       disabled: true,
     }];
     if (adminWorkspaceBranch) {
-      if (adminOttoBootstrap.switchToEmployeeAvailable) workspaceItems.push({ id: "workspace:employee", label: "Switch to my workspace", onSelect: () => requestProfileLeave(() => { void setWorkspaceMode("employee"); }) });
+      if (adminOttoBootstrap.switchToEmployeeAvailable) workspaceItems.push({ id: "workspace:employee", label: "Switch to my workspace", onSelect: () => requestProfileLeave(() => { void chooseWorkspaceMode("employee"); }) });
     } else if (workSessionQuery.data?.role === "admin") {
-      workspaceItems.push({ id: "workspace:admin", label: "Switch to Administration", onSelect: () => requestProfileLeave(() => { void setWorkspaceMode("admin"); }) });
+      workspaceItems.push({ id: "workspace:admin", label: "Switch to Administration", onSelect: () => requestProfileLeave(() => { void chooseWorkspaceMode("admin"); }) });
     }
     menuGroups.push({ label: "Workspace", items: workspaceItems });
     const settingsShortcut = chromeUsesMacShortcuts ? "⌘," : "Ctrl ,";
