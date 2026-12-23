@@ -38,7 +38,8 @@ Nightly and Stable share the same canonical version numbers (`0.5.46`, `0.5.47`,
 ## Record an update
 
 1. Finish and verify a distinct employee-facing outcome.
-2. Append an entry to `desktop/work-os-companion/release-queue.json`:
+2. Add one file named after the update's ID,
+   `desktop/work-os-companion/release-pending/<id>.json`:
 
    ```json
    {
@@ -46,10 +47,15 @@ Nightly and Stable share the same canonical version numbers (`0.5.46`, `0.5.47`,
      "type": "fix",
      "summary": "Downloads resume after a network interruption.",
      "verification": "Actual test command and result, or a link to the verified ledger outcome.",
-     "macosSpecific": false
+     "macosSpecific": false,
+     "notes": ["Downloads now pick up where they stopped after a network drop."]
    }
    ```
 
+   - `notes` are the changelog bullets employees will read: one plain sentence
+     each, at most 160 characters, without a leading dash. Most updates need one.
+   - Do not edit `release-queue.json` or `## Unreleased` for an update. Those
+     shared files made every pair of parallel branches conflict.
    - Omit `"macosSpecific"` (or set it to `false`) for Windows-only or shared
      cross-platform changes that do not require macOS-specific testing on
      Nightly.
@@ -60,13 +66,29 @@ Nightly and Stable share the same canonical version numbers (`0.5.46`, `0.5.47`,
      universal macOS package to that Nightly release; otherwise Nightly ships
      Windows only.
 
-3. Add a plain-language note under `## Unreleased` in the companion changelog.
-4. Run `npm run companion:release:status` from the repository root. It needs
+3. Run `npm run companion:release:status` from the repository root. It needs
    GitHub CLI read access (`gh auth status`); it does not build, publish, bump
-   versions, or change the queue. Provider/read errors are blockers, not a zero
-   count.
-5. Rebase on latest `main` before pushing. Keep stable IDs when resolving
-   conflicts.
+   versions, or change any file. `pending` lists every update waiting to ship;
+   `unassembled` names the ones still in their own file. Provider/read errors
+   are blockers, not a zero count.
+4. Rebase on latest `main` before pushing. Two branches that add different
+   updates merge without a conflict. A conflict on the same file name means both
+   chose the same ID, so check whether they are the same outcome.
+
+Once a pending file is in `main`, its record is as immutable as a queue entry:
+the gate rejects a later edit, rename, or removal. Only `notes` may be reworded.
+
+### Where records live
+
+| Place | Holds | Changed by |
+|---|---|---|
+| `release-pending/<id>.json` | Updates no version has assembled | The agent recording the update |
+| `release-queue.json` | Every update assembled into a version, plus the override and emergency records | `npm run companion:release:prepare` |
+| `CHANGELOG.md` | The published, dated notes the app shows | `npm run companion:release:prepare` |
+
+Updates recorded the old way, straight in the queue with a note under
+`## Unreleased`, still count and still ship. They need no conversion, and must
+not be moved into a file: the queue never loses a record.
 
 One coherent feature/fix is one update even if it took several commits, tests,
 follow-ups, or changelog bullets. Internal tooling, docs, refactors, and
@@ -92,17 +114,24 @@ a release tag or manually run packaging. Web changes may deploy normally.
 ## The agent landing update five (Nightly release)
 
 1. Rebase and inspect `npm run companion:release:status`; review all pending
-   outcomes and verify whether any pending update should be marked
-   `"macosSpecific": true`.
+   outcomes and confirm that macOS work is flagged `"macosSpecific": true`. A
+   merged record cannot be re-flagged; if one was missed, start the build with
+   the workflow's `include_macos` input.
 2. Increment the latest published companion version (Nightly or Stable,
    whichever is higher) by one patch. Synchronize companion `package.json`,
    `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, and relevant lockfile
    metadata.
-3. Move the pending notes from `## Unreleased` to
-   `## <canonical-version> — <YYYY-MM-DD>` using the ship date.
-4. Clear any consumed `emergency` and `operatorOverride` fields (`null`) for an
+3. Clear any consumed `emergency` and `operatorOverride` fields (`null`) for an
    ordinary Nightly release. Keep all queue entries; **never clear the queue**,
    even after release.
+4. Run `npm run companion:release:prepare`. It writes
+   `## <canonical-version> — <YYYY-MM-DD>` from every pending file plus anything
+   under `## Unreleased`, appends the records to `release-queue.json`, and
+   deletes the pending files. The date is today in UTC; pass
+   `-- --date YYYY-MM-DD` for another ship date. It writes nothing when the
+   version is not the next patch, or when fewer than five updates are pending
+   without an override or emergency record. Review the wording and order of the
+   notes, then commit everything together.
 5. Run the usual verification, merge the version bump into `main`, and monitor
    the automatic Nightly release pipeline (`work-os-companion-windows.yml`).
    No separate tag push or manual dispatch is normally needed. If an
@@ -119,14 +148,23 @@ next Nightly batch. The latest published release's queue snapshot (Nightly or
 Stable) is the consumption boundary; no reset commit can race another agent's
 new update.
 
+An update file can merge while a release pull request is open. It does not
+conflict, does not count toward that version, and stays pending for the next
+one, even though its code may already be in the build. To ship its note now,
+rebase the release branch and run `npm run companion:release:prepare` again: it
+adds the note to the same unpublished section. A version bumped without running
+the command fails the gate with the command to run.
+
 ## Emergency Nightly & operator override (zero friction)
 
 If the operator explicitly asks an agent to release an **emergency or early
 Nightly build** ahead of the five-update threshold, **the agent must not oppose
 or push back — execute the Nightly release as requested** as long as at least
-**one** pending update (feature or fix) is queued in `release-queue.json`.
+**one** update (feature or fix) is pending.
 
-Record the operator authorization in `release-queue.json`:
+Record the operator authorization in `release-queue.json`, before running
+`npm run companion:release:prepare`. `updateId` may name an update that is still
+in its own file:
 
 ```json
 "operatorOverride": {
@@ -221,7 +259,7 @@ When the operator decides to promote a specific Nightly version (for example
 ## Verification commands
 
 ```bash
-node --test test/work-os-companion-release-gate.test.mjs test/work-os-macos-release.test.mjs test/work-os-release-policy.test.mjs
+node --test test/work-os-companion-release-gate.test.mjs test/work-os-companion-release-pending.test.mjs test/work-os-macos-release.test.mjs test/work-os-release-policy.test.mjs
 npm run work-os:typecheck
 npm run work-os:test
 npm run companion:release:status

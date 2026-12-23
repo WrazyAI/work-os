@@ -20,6 +20,7 @@
     "work-os:test:tear": "node --import tsx --test test/tear/*.probe.mts && tear test test/tear/payroll-decisions.tear.ts --runs 200",
     "work-os:test:site": "node scripts/run-work-os-tests.mjs --suite=site",
     "companion:release:status": "node scripts/work-os-companion-release-gate.mjs status",
+    "companion:release:prepare": "node scripts/work-os-companion-release-prepare.mjs",
     "lint": "eslint src",
     "db:verify": "node scripts/dryrun-migration.mjs && node scripts/dryrun-data.mjs && node scripts/dryrun-rls.mjs",
     "migrate:data": "tsx scripts/migrate-vault.ts",
