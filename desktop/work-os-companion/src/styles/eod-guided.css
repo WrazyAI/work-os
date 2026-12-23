@@ -848,12 +848,14 @@
 /* ---------- Confirmation dialog ---------- */
 
 .eod-guided-dialog {
-  width: min(calc(100% - 32px), 480px);
-  max-height: min(88dvh, 720px);
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
+  width: min(480px, calc(100% - 32px));
+  max-height: min(88dvh, 720px, calc(100% - var(--app-frame-top, 0px) - 32px));
   margin: auto;
   padding: 0;
   border: 0;
-  border-radius: 18px;
+  border-radius: 16px;
   background: var(--eod-sheet);
   color: var(--eod-ink);
   box-shadow: 0 24px 72px rgba(15, 18, 15, .28), 0 0 0 1px var(--eod-rule);
@@ -965,18 +967,19 @@
 
 .eod-evidence-drawer {
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(100%, 500px);
+  inset: calc(var(--app-frame-top, 0px) + var(--side-panel-gap, 12px)) var(--side-panel-gap, 12px) var(--side-panel-gap, 12px) auto;
+  box-sizing: border-box;
+  width: min(500px, calc(100% - 2 * var(--side-panel-gap, 12px)));
   max-width: 100%;
-  height: 100%;
+  height: auto;
   max-height: 100%;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-left: 1px solid var(--line-strong, #c5cec1);
+  border: 1px solid var(--line-strong, #c5cec1);
+  border-radius: 16px;
   background: var(--surface-raised, #fffef8);
   color: var(--ink, #191b16);
-  overflow: visible;
+  overflow: hidden;
 }
 .eod-evidence-drawer[open] {
   display: grid;

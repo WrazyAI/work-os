@@ -29,8 +29,14 @@ opens, administration included.
 - The title is the only heading above the content. No label sits above it.
 - Lime marks what is new or on the reader's plate, cobalt marks focus, and
   orange marks confirmed working time. Each keeps that one meaning.
+- The scrim is a plain tint. Never blur behind a sheet that scrolls: the window
+  is re-filtered for every scrolled frame.
 - Release notes lead with the clause that says what changed; the detail after it
-  is quieter, so a long release can be scanned.
+  is quieter. A small mark and space separate notes, never a rule.
+- Update history gives each release its own row: version and date in a left
+  column that stays in view while its notes scroll, notes on the right. Forty
+  pixels of space separate releases, and the version is the only bold text. On
+  narrow windows the version sits above its notes and sticks to the top.
 - Escape, the backdrop, and the close button all close it, and focus returns to
   what opened it. Reduced motion removes the entrance.
 
@@ -48,5 +54,30 @@ A side panel never touches the top, right, or bottom of the window.
 - As a bottom sheet it keeps the same gap and all four corners.
 
 Build new side panels from `.work-os-side-panel-layer` and `.work-os-side-panel`.
-Administration drawers, payroll dialogs, and the EOD evidence drawer predate this
-pattern and still use their own geometry; move them onto it when they next change.
+A panel that has to be a native `<dialog>` has no layer of its own, so it puts the
+same offsets in its `inset`, with `height: auto` and `max-height: 100%`:
+administration's insight record and payroll audit, and the EOD evidence drawer.
+They share this geometry and keep their own colours and content.
+
+The administration recap folio sits in the page beside its ledger where there is
+room and opens as a detached side panel (`.dk-folio-layer`) where there is not. In
+both it leaves room for the title bar and update strip.
+
+## Centred dialogs
+
+Every centred dialog's backdrop starts at `--app-frame-top`, never `inset: 0`, and
+its single grid row is `minmax(0, 1fr)`. The panel can then use
+`max-height: min(<its cap>, 100%)` and scroll inside itself. Keep at least 8px
+between the panel and the window on narrow layouts, with all four corners round.
+
+A small native `<dialog>` has no backdrop element to pad: the browser centres it
+in the whole window, title bar included. Give it the offsets itself, with
+`margin: auto` and these three:
+
+- `inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px`
+- `width: min(<its width>, calc(100% - 32px))`
+- `max-height: min(<its cap>, calc(100% - var(--app-frame-top, 0px) - 32px))`
+
+A rule that restates the cap, for a theme or a narrow window, restates the last
+part too. Submit EOD, today's focus, unsaved profile changes, and administration
+confirmations work this way.

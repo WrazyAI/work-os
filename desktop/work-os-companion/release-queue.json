@@ -1155,6 +1155,48 @@
       "summary": "Adding a task is one short card: the title and notes are typed where they will appear, assignees read as names, and the list of people opens only when asked for.",
       "verification": "Ledger 274718f1-e7de-4f71-b4a8-ab577348b608; https://github.com/WrazyAI/work-os/pull/380. Companion typecheck and build passed; full companion Vitest passed (2,807 of 2,807). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium preview at 1000 and 420px, light and dark: empty, long title, people list and discard states, keyboard order, Escape order, short window, reduced motion, and creating a task. CodeRabbit: two findings fixed. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "detached-overlays",
+      "type": "fix",
+      "summary": "More side panels and dialogs, including administration drawers, payroll, evidence, screenshots and profile, stay clear of the title bar and window edges.",
+      "verification": "Ledger 17da9635-f55e-4c4b-bbed-0f7d707c6663; https://github.com/WrazyAI/work-os/pull/384. Companion and root typechecks and the companion build passed. Full companion Vitest passed (2,829 of 2,829). Root Work OS suite passed (1,961 passed, 16 opt-in skipped). Chromium previews with a simulated 34px title bar at 1000 and 420px, light and dark, with a 44px update strip and in a 480px-tall window: side panels keep 12px or 8px on every edge and centred dialogs at least 8px. Tab, Escape and focus return passed where the preview runs the app's focus handling; completion evidence, New task, delete draft and theme choice were mounted without it. CodeRabbit: two questions tested, no change needed. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "tasks-summary-caption-overlap",
+      "type": "fix",
+      "summary": "On administration Tasks & Recaps, the summary card's caption no longer runs under the overdue or awaiting-review box in narrower windows.",
+      "verification": "Ledger b6631d2d-df8f-44a2-966e-cea8f7dceb98. Chromium layout check of the summary card's real stylesheet and font with sample counts, before and after, at eight widths from 370 to 1300px: the caption overlapped the box by up to 54px before and keeps at least 20px after, or stacks above it, for both tasks and recaps and for four-digit counts. Release gate tests passed. Styles only; not checked in the full page or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "detached-small-dialogs",
+      "type": "fix",
+      "summary": "The submit EOD, today's focus, unsaved profile changes and password reset pop-ups, and the Evidence record in a narrow window, stay clear of the title bar and window edges.",
+      "verification": "Ledger d239ac4d-6a4f-4b06-9ea9-5880c074636b; https://github.com/WrazyAI/work-os/pull/388. Companion and root typechecks and the companion build passed. Focused companion tests passed (118 of 118). An earlier full companion Vitest run, before main was merged in, passed 2,836 of 2,839; the three 5-second timeouts under load passed on rerun. The full suites were not completed locally on the final commit and are left to the pull request's GitHub checks. Chromium previews with a simulated 34px title bar at 1000 and 420px, light and dark, with a 44px update strip, in a 480px-tall window and with overlong content: dialogs keep at least 16px on every edge and the narrow Evidence record 8px. Tab, Escape and focus return passed. CodeRabbit: no findings. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "restart-and-recovery-screens",
+      "type": "feature",
+      "summary": "If Work OS crashes, a clear screen offers Restart and keeps the window controls. If its saved data can't be opened, a device check shows which step stopped, beside Try again.",
+      "verification": "Ledger 8640f51c-e62c-4f8a-9908-ab71840b1130 and 8f9ee00a-c819-4636-838c-ba7a3ea68bc4; https://github.com/WrazyAI/work-os/pull/385. Chromium preview at 940 and 420px and in a 420px-tall window, light and dark: crash, unreadable key, macOS permission, undecryptable data and armed reset. Text contrast at least 5.6:1; Tab order and reduced motion checked. Companion typecheck and build passed; full companion Vitest passed (2,862 of 2,862). The full Work OS suite runs in the pull request's checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": true
+    },
+    {
+      "id": "update-history-readable-smooth",
+      "type": "fix",
+      "summary": "Update history keeps each version and date beside its notes, drops the dividing lines, and scrolls smoothly.",
+      "verification": "Ledger 812e08a9-4431-4ced-b5c9-0c1008879ba5. Chromium preview at 760 and 400px, light and dark; median scroll frame fell from about 70ms to 17ms in software rendering at 1400x900. Companion typecheck and build passed; full companion Vitest passed (2,832 of 2,832). CodeRabbit: one finding, addressed. The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "otto-ink-character",
+      "type": "feature",
+      "summary": "Otto is redrawn as an ink cartoon who moves smoothly between moods, breathes and glances while floating, and reacts to being moved, to shifts opening and closing, and to a waiting recap.",
+      "verification": "Ledger 0b37733d-ed85-44c7-9c98-1b9404ac4e31; https://github.com/WrazyAI/work-os/pull/386. Companion typecheck, build and full Vitest; mascot browser check (176 checks) at four widths; every pose reviewed on light, dark and colored backgrounds in both outfits; idle motion measured at 0.77% of one core and zero running animations under reduced motion in Chromium. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

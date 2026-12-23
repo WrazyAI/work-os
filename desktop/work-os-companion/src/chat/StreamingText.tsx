@@ -21,11 +21,14 @@ export function StreamingText({
   text,
   stream,
   onSettled,
+  onRevealing,
   onRetry,
 }: {
   text: string;
   stream: boolean;
   onSettled?: () => void;
+  /** True only while words are actually being revealed. */
+  onRevealing?: (revealing: boolean) => void;
   /** Only provided when the parent can actually resend — no fake retry. */
   onRetry?: () => void;
 }) {
@@ -40,6 +43,7 @@ export function StreamingText({
       return;
     }
     setCount(0);
+    onRevealing?.(true);
     settledRef.current = false;
     let index = 0;
     const timer = setInterval(() => {
@@ -47,13 +51,14 @@ export function StreamingText({
       setCount(index);
       if (index >= tokens.length) {
         clearInterval(timer);
+        onRevealing?.(false);
         if (!settledRef.current) {
           settledRef.current = true;
           onSettled?.();
         }
       }
     }, WORD_MS);
-    return () => clearInterval(timer);
+    return () => { clearInterval(timer); onRevealing?.(false); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tokens, canStream]);
 

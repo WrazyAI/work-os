@@ -479,8 +479,8 @@ summary {
   grid-template-rows: minmax(0, 1fr) auto;
   overflow: hidden;
 }.task-modal.profile-modal {
-  width: min(800px, calc(100vw - 32px));
-  max-height: min(840px, calc(100vh - 32px));
+  width: min(800px, 100%);
+  max-height: min(840px, 100%);
   border: 1px solid var(--line);
   border-radius: 24px;
   background: var(--paper);
@@ -1123,10 +1123,13 @@ summary {
 }
 /* Keep editing is the safe first action; the native dialog supplies the focus
    trap and Escape handling. */.profile-leave-dialog {
-  width: min(440px, calc(100vw - 32px));
+  inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px;
+  box-sizing: border-box;
+  width: min(440px, calc(100% - 32px));
+  max-height: calc(100% - var(--app-frame-top, 0px) - 32px);
   padding: 0;
   border: 1px solid var(--line);
-  border-radius: 20px;
+  border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
   box-shadow: 0 30px 90px rgba(18, 20, 16, 0.4);
@@ -1648,17 +1651,18 @@ summary {
   outline: none;
 }.task-modal-backdrop {
   position: fixed;
-  inset: 0;
+  inset: var(--app-frame-top, 0px) 0 0;
   z-index: 1100;
   background: rgba(18, 20, 16, 0.68);
   backdrop-filter: blur(9px);
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   animation: modalFade 0.18s ease both;
 }.task-modal {
   width: min(650px, 100%);
-  max-height: min(760px, calc(100vh - 48px));
+  max-height: min(760px, 100%);
   overflow: hidden;
   border: 1px solid var(--line);
   border-radius: 20px;
@@ -1943,6 +1947,8 @@ summary {
 }.confirmation-backdrop {
   z-index: 1200;
 }.delete-confirmation {
+  max-height: 100%;
+  overflow-y: auto;
   border: 1px solid rgba(255, 255, 255, 0.22);
   animation: modalRise 0.2s ease both;
 }.delete-confirmation button {
@@ -1985,12 +1991,11 @@ summary {
   .daily-goal-card > textarea { min-height: 62px; }
 }@media (max-width: 620px) {
   .task-modal-backdrop {
-    padding: 0;
+    padding: 8px;
     align-items: end;
   }
   .task-modal {
-    max-height: 94vh;
-    border-radius: 18px 18px 0 0;
+    border-radius: 16px;
   }
   .task-modal > header,
   .task-modal-body,
@@ -2609,8 +2614,7 @@ body.modal-open {
 }@media (max-width: 640px) {
   .task-modal.profile-modal {
     width: 100%;
-    max-height: 94vh;
-    border-radius: 20px 20px 0 0;
+    border-radius: 16px;
   }
   .task-modal.profile-modal > header {
     padding: 18px 18px 15px;
@@ -2672,8 +2676,8 @@ body.modal-open {
    something projected rather than another card in the stack. The split is the
    default; below 880px the plate returns to the top and the script follows in
    one readable column. */.task-modal.guide-modal {
-  width: min(1060px, calc(100vw - 32px));
-  max-height: min(760px, calc(100vh - 32px));
+  width: min(1060px, 100%);
+  max-height: min(760px, 100%);
   border: 1px solid var(--line);
   border-radius: 22px;
   background: var(--paper);
@@ -2689,7 +2693,7 @@ body.modal-open {
  * taller cap: the rail is content, not chrome, and truncating a page name to
  * fit a shorter box would be the wrong trade.
  */.task-modal.guide-modal.guide-tour {
-  max-height: min(800px, calc(100vh - 32px));
+  max-height: min(800px, 100%);
   grid-template-rows: auto auto minmax(0, 1fr) auto;
   grid-template-areas:
     "screen head"
@@ -3112,8 +3116,8 @@ body.modal-open {
    film, (tour rail), chapters, actions. */@media (max-width: 880px) {
   .task-modal.guide-modal,
   .task-modal.guide-modal.guide-tour {
-    width: min(680px, calc(100vw - 24px));
-    max-height: calc(100vh - 24px);
+    width: min(680px, 100%);
+    max-height: 100%;
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto auto auto minmax(0, 1fr) auto;
     grid-template-areas:
@@ -3162,7 +3166,6 @@ body.modal-open {
 }@media (max-width: 560px) {
   .task-modal.guide-modal {
     width: 100%;
-    max-height: calc(100vh - 24px);
     border-radius: 18px;
   }
   .guide-screen {

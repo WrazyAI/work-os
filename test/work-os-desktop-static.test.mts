@@ -175,7 +175,9 @@ assert.doesNotMatch(onboarding, /Saved · revision/);
 // The panel masthead is a label only; session controls live on the stage once.
 assert.match(onboarding, /<header><span>Workspace setup<\/span><\/header>/);
 assert.match(boot, /<PaperTrail/);
-assert.match(app, /agent="blocked" workday="active"/);
+// Recovery uses the shared stop surface, with the main window's crash screen.
+assert.match(app, /<StopScreen/);
+assert.match(read("src/entries/appEntry.tsx"), /<ErrorBoundary fallback=\{\(error\) => <RestartScreen error=\{error\} \/>\}>/);
 assert.match(boot, /Opening this device’s saved session/);
 assert.match(read("src/PaperTrail.tsx"), /Wrazy HQ/);
 // The boot seam: one persistent overlay over the landing surface, the hold
@@ -194,7 +196,7 @@ assert.match(app, /openDebuggerWindow/);
 assert.match(app, /onboardingState: "complete"/);
 assert.match(app, /notifications\.clearPersistent\("work-os-session-gate"\)/);
 assert.match(app, /Work OS needs another try/);
-assert.match(app, />Retry</);
+assert.match(app, />Try again</);
 assert.match(app, /\/api\/work-os\/me\/workday/);
 assert.doesNotMatch(app, /<ReviewWorkspace/);
 assert.doesNotMatch(app, /decideDayProposal/);

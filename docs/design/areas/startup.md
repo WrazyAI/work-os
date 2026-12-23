@@ -1,6 +1,6 @@
 # Startup and the local vault gate
 
-**Use when:** Changing launch loading, vault open/failure/retry/reset, or the ready-content handoff.
+**Use when:** Changing launch loading, vault open/failure/retry/reset, the crash screen, or the ready-content handoff.
 
 **Owns:** Truthful boot phases, bounded recovery actions, and Paper Trail motion.
 
@@ -23,7 +23,7 @@ build — so the gate that holds every screen until the vault opens always settl
 |---|---|
 | Opening | Loading screen: three printed cards, WrazyOS, the real stage line, three pulsing dots, no recovery controls |
 | Opened | The workspace, or whatever screen the workspace itself requires next |
-| Failed | Failure screen: the bounded reason as its explanation, `Retry`, and `Start fresh on this device` for an unreadable stored key, a confirmed `BadFileKey` decryption failure, or a host-reported lost open |
+| Failed | [Stop screen](#when-work-os-stops): the bounded reason as its explanation, `Try again`, and `Start fresh on this device` for an unreadable stored key, a confirmed `BadFileKey` decryption failure, or a host-reported lost open |
 
 The opening screen is one persistent overlay across the vault and day-read
 phases — only the stage line changes between them. It exits through the
@@ -45,6 +45,31 @@ not that the cause of the mismatch is known or that a Keychain dialog is still
 pending. Its explanation names sign-out and loss of unsent queued updates;
 unknown, timed-out, and transient startup errors never gain this reset option
 from their generic messages. No error classification itself replaces data.
+
+## When Work OS stops
+
+A crash and a vault that will not open share one full-window surface,
+[StopScreen.tsx](../../../desktop/work-os-companion/src/StopScreen.tsx): the
+redesigned pages' paper (`#f3f1e9` light, `#232422` dark, never the older
+`--canvas`) with the title bar in the same tint, a plain title, the bounded
+explanation, one lime action, and quieter alternatives beside it. Focus lands on
+the title, never a button, so a key already on its way presses nothing.
+
+- **Crash.** The opening screen's three cards lie knocked over above the title.
+  They topple once in 520ms and rest; reduced motion shows them already down, and
+  a window shorter than 460px drops them. `Restart Work OS` is always on the screen. If the restart itself
+  fails, the screen says so and adds `Quit Work OS`. The raw error sits closed
+  under `What went wrong`, with copy and the logs folder; it is never also a
+  pop-up. The crash removes the app's own title bar and Windows has no other, so
+  this screen draws one. It imports everything it needs up front, because code
+  that never arrived may be the cause.
+- **Vault.** A diagnosis, so no cards: the page is set left and lists the saved
+  key, this device's data, and work already sent, in the order the app opens them.
+  Each row reports only what the failure proves (`vaultChecks`); a step nothing
+  answered for says so. The reset rules above apply unchanged, and the line under the
+  buttons says what a reset deletes and what stays.
+- **Small windows.** The floating companion and the debugger show a compact note
+  with `Reload window` instead. No pop-up: it would cover the note.
 
 ## Paper Trail
 

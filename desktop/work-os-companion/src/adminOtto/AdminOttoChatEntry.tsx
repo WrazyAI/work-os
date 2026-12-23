@@ -99,7 +99,7 @@ export function AdminOttoChatEntry({ scope, initialConversationId = null, initia
         aria-modal="true"
         aria-labelledby="admin-otto-entry-title"
         className="task-modal"
-        style={{ width: "min(560px, calc(100vw - 32px))", maxHeight: "calc(100vh - 64px)" }}
+        style={{ width: "min(560px, 100%)" }}
       >
         <header>
           <div>

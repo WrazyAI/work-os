@@ -34,13 +34,13 @@ describe("Studio Otto", () => {
   });
 
   it("uses neutral/yellow/green/red without recoloring the entire casing", () => {
-    expect(studioOttoPalette("idle", "signal")).toBe("neutral");
-    expect(studioOttoPalette("focus", "signal")).toBe("neutral");
-    expect(studioOttoPalette("rest", "signal")).toBe("neutral");
-    expect(studioOttoPalette("think", "signal")).toBe("working");
-    expect(studioOttoPalette("alert", "signal")).toBe("working");
-    expect(studioOttoPalette("celebrate", "signal")).toBe("ready");
-    expect(studioOttoPalette("recover", "signal")).toBe("blocked");
+    expect(studioOttoPalette("idle")).toBe("neutral");
+    expect(studioOttoPalette("focus")).toBe("neutral");
+    expect(studioOttoPalette("rest")).toBe("neutral");
+    expect(studioOttoPalette("think")).toBe("working");
+    expect(studioOttoPalette("alert")).toBe("working");
+    expect(studioOttoPalette("celebrate")).toBe("ready");
+    expect(studioOttoPalette("recover")).toBe("blocked");
   });
 
   it.each(MASCOT_POSES)("keeps %s readable in both attire modes, crops and tones", (pose) => {
@@ -62,7 +62,7 @@ describe("Studio Otto", () => {
             expect(html).toContain("studio-power");
             if (pose === "think") expect(html).toContain("studio-taskpad");
           } else {
-            expect(html).toContain('viewBox="9 10 142 110"');
+            expect(html).toContain('viewBox="-1 1 162 118"');
             expect(html).toContain("studio-admin-collar");
             expect(html).not.toMatch(/studio-chassis|studio-taskpad|studio-admin-blazer|studio-arm|<filter/);
           }
@@ -93,19 +93,56 @@ describe("Studio Otto", () => {
     }
   });
 
-  it("keeps late as a secondary badge during work and completion", () => {
-    expect(studioOttoPalette("think", "late")).toBe("working");
-    expect(studioOttoPalette("celebrate", "late")).toBe("ready");
-    expect(studioOttoPalette("focus", "late")).toBe("blocked");
+  it("keeps late as a badge and never turns his face red for it", () => {
+    expect(render("focus", "full", "late")).toContain('data-palette="neutral"');
+    expect(render("focus", "full", "late")).toContain("studio-late");
     expect(render("think", "full", "late")).toContain("studio-late");
   });
 
   it("omits limbs, props, blur filters, texture and clock badges from compact marks", () => {
     for (const pose of MASCOT_POSES) {
       const html = render(pose, "head", "late");
-      expect(html).toContain('viewBox="9 10 142 110"');
+      expect(html).toContain('viewBox="-1 1 162 118"');
       expect(html).toContain("studio-head");
       expect(html).not.toMatch(/studio-chassis|studio-taskpad|studio-late|studio-break-clock|studio-shadow|studio-screen-texture|<filter/);
+    }
+  });
+
+  it("keeps his eyes in every waking pose", () => {
+    for (const pose of ["idle", "focus", "think", "alert", "recover"] as const) {
+      for (const crop of ["full", "head"] as const) expect(render(pose, crop).match(/class="studio-eye /g)).toHaveLength(2);
+    }
+  });
+
+  it("stays a flat ink cartoon with two-part arms", () => {
+    for (const pose of MASCOT_POSES) {
+      const html = render(pose);
+      expect(html).not.toMatch(/Gradient|<filter|url\(#/);
+      expect(html).toContain('stroke="#191b16"');
+      expect(html.match(/class="studio-upper"/g)).toHaveLength(2);
+      expect(html.match(/class="studio-fore"/g)).toHaveLength(2);
+    }
+  });
+
+  it("layers a moment on the resolved pose without changing it", () => {
+    const recap = renderToStaticMarkup(<StudioOtto pose="focus" moment="recap" />);
+    expect(recap).toContain('data-pose="focus"');
+    expect(recap).toContain('data-moment="recap"');
+    expect(recap).toContain("studio-sheet");
+    const bye = renderToStaticMarkup(<StudioOtto pose="sleep" moment="farewell" />);
+    expect(bye).toContain("studio-terminal-greeting");
+    expect(bye).not.toContain("studio-sleep-zs");
+    const head = renderToStaticMarkup(<StudioOtto crop="head" moment="lift" />);
+    expect(head).not.toContain("data-moment");
+  });
+
+  it("limits ambient life to the companion that asks for it", () => {
+    expect(renderToStaticMarkup(<MascotPet isolated ambient />)).toContain('data-ambient="true"');
+    expect(renderToStaticMarkup(<MascotPet isolated />)).not.toContain("data-ambient");
+    expect(renderToStaticMarkup(<MascotPet isolated ambient reducedMotion />)).not.toContain("data-ambient");
+    const css = readFileSync(new URL("./studio-otto.css", import.meta.url), "utf8");
+    for (const line of css.split("\n").filter((line) => /animation: studio-(breathe|glance)/.test(line))) {
+      expect(line).toContain('[data-ambient="true"]');
     }
   });
 
@@ -121,8 +158,8 @@ describe("Studio Otto", () => {
   it("distinguishes breaks from off-shift sleep on full figures", () => {
     const sleep = render("sleep");
     expect(sleep).toContain("studio-sleep-zs");
-    expect(sleep).toContain('d="M121 41h11l-11 11h11"');
-    expect(sleep).toContain('d="M140 8h16l-16 16h16"');
+    expect(sleep).toContain('d="M132 22h9l-9 10h9"');
+    expect(sleep).toContain('d="M152-12h13l-13 14h13"');
     expect(sleep).not.toContain("studio-break-clock");
     const rest = render("rest");
     expect(rest).toContain("studio-terminal-rest");
@@ -143,7 +180,7 @@ describe("Studio Otto", () => {
 
     const css = readFileSync(new URL("./studio-otto.css", import.meta.url), "utf8");
     expect(css).toContain("--studio-sleep-blue: #2f54d7");
-    expect(css).toContain("stroke-width: 3.2");
+    expect(css).toContain("stroke-width: 3.6");
     expect(css).toContain("studio-sleep-drift 4.8s ease-in-out infinite");
   });
 
@@ -180,7 +217,7 @@ describe("Studio Otto", () => {
     const css = readFileSync(new URL("./studio-otto.css", import.meta.url), "utf8");
     expect(css).toContain("prefers-reduced-motion: reduce");
     expect(css).toContain(".mascot-lab.reduced-motion");
-    expect(css).toContain('[data-crop="head"] *');
+    expect(css).toContain('[data-crop="head"]:not([data-live="true"]) *');
     expect(css).toContain('data-motion="renderer"');
     expect(css).not.toMatch(/will-change:\s*transform/);
   });
