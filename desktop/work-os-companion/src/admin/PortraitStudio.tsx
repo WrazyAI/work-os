@@ -118,7 +118,12 @@ export function PortraitStudio() {
           {[-1,1].map(n=><button disabled={(filtered.length<2 && position>=0) || !filtered.length} key={n}
             aria-label={n===1?"Next member":"Previous member"}
             onClick={()=>{const p=filtered[position<0?0:(position+n+filtered.length)%filtered.length];select(p);
-              document.getElementById("mp-"+p.id)?.scrollIntoView({block:"nearest",inline:"nearest"});}}>
+              const row=document.getElementById("mp-"+p.id);
+              const list=row?.parentElement;
+              if (row && list && list.scrollWidth > list.clientWidth) {
+                const target=row.getBoundingClientRect(), bounds=list.getBoundingClientRect();
+                list.scrollLeft += Math.min(0,target.left-bounds.left) + Math.max(0,target.right-bounds.right);
+              }}}>
             {n===1?<ChevronRight size={18}/>:<ChevronLeft size={18}/>}</button>)}
         </div>
         {draft ? <>
