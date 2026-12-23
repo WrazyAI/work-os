@@ -154,17 +154,11 @@ describe("detached panels", () => {
     expect(all.join(";")).not.toMatch(/(?:^|[ ;])(?:inset|width):/);
   });
 
-  it("floats the administration recap below the title bar, fixed or sticky", () => {
+  it("floats the administration recap below the title bar, beside its ledger or over it", () => {
     const css = read("admin/recap-ledger.css");
-    const folio = blocks(css, ".admin-recap-folio").join(";");
-    expect(folio).toContain("max-height: calc(100vh - var(--app-frame-top, 0px) - 32px)");
-    expect(folio).toContain("inset: calc(var(--app-frame-top, 0px) + var(--side-panel-gap, 12px)) var(--side-panel-gap, 12px) var(--side-panel-gap, 12px) auto");
-    expect(folio).toContain("border-radius: 16px");
-    expect(folio).not.toMatch(/(?:^|[ ;])(?:top|right|bottom|left): (?:8|12)px/);
-    const scrim = blocks(css, ".admin-recap-scrim").join(";");
-    expect(scrim).toContain("inset: var(--app-frame-top, 0px) 0 0");
-    // A button keeps its own height between two offsets, so it needs the sum.
-    expect(scrim).toContain("height: calc(100% - var(--app-frame-top, 0px))");
+    expect(rule(css, ".admin-recap-folio")).toContain("max-height: calc(100dvh - var(--app-frame-top, 0px) - 24px)");
+    expect(rule(css, ".dk-folio-layer")).toContain("inset: var(--app-frame-top, 0px) 0 0");
+    expect(blocks(read("admin/docket.css"), ".dk-folio-layer").join(";")).toContain("padding: 12px");
   });
 
   it("rounds all four corners of the phone-width Evidence record", () => {

@@ -25,6 +25,7 @@ import { parseAdminRecordHref } from "../adminOtto/recordLinks";
 import { useOverviewPreview } from "./OverviewPreview";
 import { seedOverviewRecords } from "./overviewPreviewData";
 import { dispatchScenario, installDispatchPreview, previewConcerns, previewOverview } from "./dispatchPreview";
+import { docketScenario, installDocketPreview } from "./docketPreview";
 import { seedPayrollPreview } from "./payroll/preview";
 
 const PREVIEW_SESSION: SessionResponse = {
@@ -95,7 +96,8 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     scenario: ["loading", "stale", "error"].includes(current.scenario ?? "") ? null : current.scenario,
     at: new Date(),
   }));
-  const dark = (directory || queue || reading || ledger || pulse) && params.get("theme") === "dark";
+  const docketPage = initialSection === "tasks" && !queue && !shellPreview && params.get("api") !== "stub";
+  const dark = (directory || queue || reading || ledger || pulse || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -316,13 +318,25 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
      `&original`, `&triage` and `&paper=`. */
   const desk = !prototype && !stubApi && !shellPreview && initialSection === "overview" ? dispatchScenario(params.get("state")) : null;
   const deskRecord = useMemo(() => desk ? previewOverview(desk) : null, [desk]);
+  /* `&section=tasks` does the same for Tasks & Recaps (see docketPreview.ts).
+     The earlier study stays behind `&queue`. */
+  const docket = desk || docketPage ? docketScenario(docketPage ? params.get("state") : null) : null;
   // Install while rendering, before the page's first read; the effect owns removal.
   const deskBackend = useRef<(() => void) | null>(null);
-  if (desk && !deskBackend.current) deskBackend.current = installDispatchPreview(desk);
+  const install = () => {
+    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null];
+    return () => { for (const remove of removers.reverse()) remove?.(); };
+  };
+  if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
   useEffect(() => {
-    if (desk && !deskBackend.current) deskBackend.current = installDispatchPreview(desk);
+    if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
     return () => { deskBackend.current?.(); deskBackend.current = null; };
-  }, [desk]);
+  }, [desk, docket]);
+  /** Tasks and recaps answer from the scripted backend, never from a seed. */
+  const releaseDocketReads = () => {
+    if (!docket) return;
+    for (const key of ["tasks", "task", "people", "projects", "intervals"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+  };
   const refreshDirectory = () => {
     setRequestedState(current => current === "loading" || current === "error" ? "dense" : current);
     seedAdminFixtures(queryClient, state, true);
@@ -340,6 +354,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       seedAdminFixtures(queryClient, state);
       seedOverviewRecords(queryClient, deskRecord);
       queryClient.setQueryData(adminKeys.overview(todayIso()), kept);
+      releaseDocketReads();
     }
     setSection(next);
     setFocus(target ?? {});
@@ -397,13 +412,14 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage") && !params.has("paper")) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage) return;
     seedAdminFixtures(queryClient, state, directory);
     if (deskRecord) {
       seedOverviewRecords(queryClient, deskRecord);
       // The page must earn its own snapshot from the scripted backend.
       queryClient.removeQueries({ queryKey: ["work-os", "admin", "overview"] });
     }
+    releaseDocketReads();
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
     if (reading && state === "dense") seedReviewRecaps(queryClient);

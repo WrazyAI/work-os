@@ -53,9 +53,9 @@ same offsets in its `inset`, with `height: auto` and `max-height: 100%`:
 administration's insight record and payroll audit, and the EOD evidence drawer.
 They share this geometry and keep their own colours and content.
 
-The administration recap folio sits in the page beside its ledger on wide windows
-and becomes a detached side panel at 1180px and below. In both it leaves room for
-the title bar and update strip.
+The administration recap folio sits in the page beside its ledger where there is
+room and opens as a detached side panel (`.dk-folio-layer`) where there is not. In
+both it leaves room for the title bar and update strip.
 
 ## Centred dialogs
 

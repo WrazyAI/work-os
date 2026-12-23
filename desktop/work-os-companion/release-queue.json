@@ -1136,6 +1136,13 @@
       "macosSpecific": false
     },
     {
+      "id": "admin-tasks-docket-calendar",
+      "type": "feature",
+      "summary": "Administrators get a redesigned Tasks & Recaps: whole-record counts, an Overdue view that matches its number, an optional week calendar, and forms that keep what was typed when a save fails.",
+      "verification": "docs/verification/admin-tasks-docket.md; Ledger bce07e08-a550-407e-9f15-6d2ff44affb9; companion and Work OS suites; scripted browser scenarios at seven widths in light and dark. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
       "id": "detached-panels-paper-sheets",
       "type": "feature",
       "summary": "Task panels float clear of the title bar and window edges, My Day opens the same task panel as Tasks, and What's New and Your workday have the Paper Trail look.",
