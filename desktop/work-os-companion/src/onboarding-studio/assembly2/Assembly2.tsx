@@ -13,7 +13,7 @@ import { Stage, type Nodes } from "./stage";
 import { InHand } from "./tools";
 import { useSuggestions } from "./useSuggestions";
 import { setSound, sound } from "./sound";
-import { Poster, oldDay } from "../reveal/poster";
+import { Poster, oldPage } from "../reveal/poster";
 import { Choice, LANDS, Poster as PosterSheet, Review, type Goal } from "../reveal/screens";
 
 /**
@@ -90,7 +90,7 @@ export default function Assembly2({ j, returning = false }: { j: Journey; return
   useEffect(() => {
     if (up !== "on") return;
     let gone = false, timer = 0;
-    const art = oldDay(root.current?.clientWidth ?? w, document.documentElement.dataset.theme === "dark", onShift);
+    const art = oldPage(root.current?.clientWidth ?? w, document.documentElement.dataset.theme === "dark", onShift ? "day-on" : "day-off");
     void art.decode().then(() => {
       const node = sheetRef.current; if (gone || !node) return;
       const poster = new Poster(node, art, document.documentElement.dataset.theme === "dark");

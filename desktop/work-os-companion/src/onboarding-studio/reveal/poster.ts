@@ -141,11 +141,11 @@ function program(gl: WebGLRenderingContext, vertex: string, fragment: string) {
   return null;
 }
 
-/** The old My Day, photographed at four widths. The nearest one is used. */
+/** The pages before the redesign, photographed at four widths. The nearest one is used. */
 const WIDTHS = [620, 1000, 1280, 1680];
-export function oldDay(width: number, dark: boolean, onShift: boolean) {
-  const near = WIDTHS.reduce((best, each) => (Math.abs(Math.log(each / width)) < Math.abs(Math.log(best / width)) ? each : best)), art = new Image();
+export function oldPage(width: number, dark: boolean, page: "day-on" | "day-off" | "overview") {
+  const near = WIDTHS.reduce((best, each) => (Math.abs(Math.log(each / width)) < Math.abs(Math.log(best / width)) ? each : best)), art = new Image(), theme = dark ? "dark" : "light";
   art.dataset.width = String(near);
-  art.src = `../old-day/${dark ? "dark" : "light"}-${onShift ? "on" : "off"}-${near}.webp`;
+  art.src = page === "overview" ? `../old-overview/${theme}-${near}.webp` : `../old-day/${theme}-${page.slice(4)}-${near}.webp`;
   return art;
 }

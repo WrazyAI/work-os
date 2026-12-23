@@ -1,8 +1,8 @@
 # Onboarding studio
 
-Four interactive directions for the companion's first run, and a reveal of the
-redesign for people who already set up. This is design
-exploration. Nothing here is imported by the app or included in its build.
+Four interactive directions for the companion's first run, and two reveals of
+the redesign for people who already set up: one for My Day, one for
+Administration. This is design exploration. Nothing here is imported by the app or included in its build.
 
 ```bash
 cd desktop/work-os-companion && npx vite --config vite.onboarding.config.ts
@@ -16,6 +16,7 @@ cd desktop/work-os-companion && npx vite --config vite.onboarding.config.ts
 | Assembly | http://127.0.0.1:5316/onboarding-studio/assembly/ |
 | Assembly 2.0 | http://127.0.0.1:5316/onboarding-studio/assembly-2/ |
 | Redesign reveal | http://127.0.0.1:5316/onboarding-studio/reveal/ |
+| Admin reveal | http://127.0.0.1:5316/onboarding-studio/reveal-admin/ |
 
 The **Prototype** button in the title bar changes the person, screen, theme,
 motion and simulated failures. The same settings work in the address:
@@ -26,6 +27,7 @@ motion and simulated failures. The same settings work in the address:
 - `auth`: `browser`, `expired`, `mismatch`, `offline`, `slow`
 - `save`: `conflict`, `offline`; `submit`: `fail`
 - `suggest` (Assembly 2.0 and the reveal): `slow`, `fail`
+- `queue` (admin reveal only): `clear`
 - `theme`: `light`, `dark`; `motion`: `reduced`; `text`: `medium`
 
 ## Simulated
@@ -113,5 +115,31 @@ code. In the address, `step=ready` is the check and `connect` is the old page.
 
 A production version also needs: a record that a person has seen it; saving one
 part through account settings, since submitting onboarding again would record a
-new agreement; the person's own My Day in the old look or this stock picture; and
-a shorter version for administrators, who open on a different page.
+new agreement; and the person's own My Day in the old look or this stock picture.
+
+## Admin reveal
+
+For someone whose app opens in Administration. The Overview of Stable 0.5.72 is
+folded and put in the folder from the new Overview's own artwork. "Open
+Overview" lands that folder and the green desk on the real Needs attention card.
+"See what moved" lists six old parts and points at each one's new place. In the
+address, `step=ready` is that list, `connect` the old page and `myday` the end.
+
+Which reveal plays follows the page the app is about to open on, not the
+person's role. `welcome.ts` holds the rule: once for each view, only on a plain
+opening, never on a refresh or from a reminder's link. An administrator who
+later switches to My Day and starts the app there gets that reveal then.
+
+- `desk/score.ts` is the whole movement as functions of time and window size.
+  `Desk.tsx` draws it, so skipping, hurrying and resizing need no special cases.
+- The new Overview is the real one with sample data, in a same-origin frame. The
+  ending measures `.dp-lead`, `.dp-print` and `.dp-team` there. If those names
+  change, change `Desk.tsx` and `moves.ts` too.
+- `old-overview/` holds the old page at four widths in both themes. The "Before"
+  cut-outs in `moves.ts` are positions on the 1280 picture.
+- If Overview is slow, the scene plays anyway and the button waits for it.
+- Here it plays on every load. What's new in the Work OS menu plays it again.
+
+A production version also needs: a record of which views a person has been
+welcomed to; the start-up rule from https://github.com/WrazyAI/work-os/pull/394;
+and the real Overview in place of the frame.

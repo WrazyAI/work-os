@@ -269,13 +269,16 @@ function scenarioFromQuery(params: URLSearchParams): Scenario {
 
 const doneBefore = (step: StepId): SetupStep[] => SETUP_STEPS.filter((entry) => ORDER.indexOf(entry) < ORDER.indexOf(step));
 
+/** Both reveals, the employee's and the administrator's: setup is behind them. */
+const settled = (concept: string) => concept === "reveal" || concept === "desk";
+
 function openingState(concept: string): Snapshot & { resumed: boolean } {
   const params = query();
   const scenario = scenarioFromQuery(params);
   const persona = PERSONAS[scenario.persona];
   const asked = params.get("step") as StepId | null;
   // The reveal is for people whose setup is finished, and it plays from the top.
-  if (concept === "reveal") return { step: asked && ORDER.includes(asked) ? asked : "connect", form: { ...persona.form, consent: true }, done: [...SETUP_STEPS], scenario, resumed: false };
+  if (settled(concept)) return { step: asked && ORDER.includes(asked) ? asked : "connect", form: { ...persona.form, consent: true }, done: [...SETUP_STEPS], scenario, resumed: false };
   if (asked && ORDER.includes(asked)) {
     const form = ORDER.indexOf(asked) > ORDER.indexOf("privacy") ? { ...persona.form, consent: true } : persona.form;
     return { step: asked, form, done: doneBefore(asked), scenario, resumed: false };
@@ -317,7 +320,7 @@ export function useJourney(concept: string) {
   /** Counts replays, so the reveal starts over with a clean table. */
   const [run, setRun] = useState(0);
   const failedOnce = useRef(false);
-  const reveal = concept === "reveal", coming = (concept === "assembly2" || reveal) && drafting(form);
+  const reveal = settled(concept), coming = (concept === "assembly2" || reveal) && drafting(form);
 
   const timers = useRef(new Set<number>());
   const later = useCallback((ms: number, run: () => void) => {
