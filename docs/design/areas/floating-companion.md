@@ -171,8 +171,8 @@ A pick-up outranks everything. Working, celebrating, and blocked outrank the
 other moments. A shift wave may lead a waiting ask for its one beat, since
 opening or closing a shift usually raises one; the bubble and badge stay up. A
 moment that loses is dropped, never queued. Hidden
-windows pause him, and reduced motion removes all of this while keeping his
-final pose.
+windows pause him. Reduced motion removes the quiet life and shows each moment as
+a still pose.
 
 In chat, only the turn in flight moves: his eyes and dots while thinking, his
 mouth while the reply is being revealed. The mark is still again once it settles.
