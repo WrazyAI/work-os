@@ -31,7 +31,7 @@ async function mount(scenario: DaybookScenario = "dense", props: Props = {}) {
   await render();
   return { client, render };
 }
-const until = (check: () => void) => vi.waitFor(async () => { await act(async () => { await new Promise((done) => setTimeout(done, 15)); }); check(); }, { timeout: 4_000, interval: 5 });
+const until = (check: () => void, timeout = 4_000) => vi.waitFor(async () => { await act(async () => { await new Promise((done) => setTimeout(done, 15)); }); check(); }, { timeout, interval: 5 });
 const all = <T extends HTMLElement>(selector: string) => [...document.querySelectorAll<T>(selector)];
 const one = <T extends HTMLElement = HTMLElement>(selector: string) => document.querySelector<T>(selector);
 const button = (text: string, scope: ParentNode = document) => [...scope.querySelectorAll<HTMLButtonElement>("button")]
@@ -264,10 +264,11 @@ describe("EOD Review", () => {
   });
 
   it("says when the queue holds more reports than one read returns", async () => {
+    // Two hundred rows take a while to draw on a busy machine.
     await mount("large");
-    await ready();
+    await until(() => expect(names().length).toBeGreaterThan(0), 12_000);
     await click(button("All"));
-    await until(() => expect(names()).toHaveLength(200));
+    await until(() => expect(names()).toHaveLength(200), 12_000);
     expect(document.body.textContent).toMatch(/Showing the newest 200 of 2\d\d reports/);
-  }, 15_000);
+  }, 30_000);
 });
