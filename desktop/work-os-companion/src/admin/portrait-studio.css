@@ -109,9 +109,10 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 .mp-empty { place-items: center; align-content: center; text-align: center; }
 .mp-empty b { font-size: 21px; font-weight: 670; letter-spacing: -.046em; }
 .mp-empty p { max-width: 44ch; margin: -6px 0 2px; color: var(--soft); line-height: 1.5; }
-.mp-options { min-width: 0; margin: 0; padding: 0; border: 0; }
-.mp-options legend { margin: 0 0 6px; padding: 0; font-size: 13px; font-weight: 620; }
-.mp-options legend span { color: var(--soft); font-weight: 460; }
+/* The profile dialog styles every fieldset inside it, so these name .mp too. */
+.mp .mp-options.mp-options { display: block; min-width: 0; margin: 0; padding: 0; border: 0; }
+.mp .mp-options.mp-options legend { margin: 0 0 6px; padding: 0; color: inherit; font: 620 13px/1.3 var(--mp-face); letter-spacing: inherit; }
+.mp .mp-options.mp-options legend span { color: var(--soft); font-weight: 460; }
 .mp-options > div { display: flex; flex-wrap: wrap; gap: 7px; }
 .mp .mp-cut { flex: 1; flex-direction: column; gap: 3px; padding: 5px 3px; border: 1px solid var(--rule); border-radius: 11px; font-size: 11.5px; }
 .mp .mp-cut svg { max-width: 48px; }

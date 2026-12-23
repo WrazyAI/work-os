@@ -3,15 +3,21 @@
    dialog outside them falls back to the shared ones. */
 .profile-photo-preview.has-portrait { background: none; }
 
+/* The dialog's fixed photo column is too narrow for the choices, so it stacks
+   like the Settings page. */
+.profile-modal .profile-identity { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+.profile-modal .profile-photo-stack { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-start; gap: 14px; }
+.profile-modal .profile-photo-actions { display: flex; flex-flow: row wrap; gap: 8px; width: auto; }
+
 .profile-picture-note,
 .profile-picture-pick p {
   margin: 0;
   color: var(--fs-low, var(--muted));
-  font: 480 13px/1.5 var(--fs-face, inherit);
+  font: 480 13px/1.5 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-note { flex-basis: 100%; }
 
-.profile-picture-pick {
+.profile-photo-stack .profile-picture-pick.profile-picture-pick {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr));
   gap: 10px;
@@ -22,14 +28,14 @@
   padding: 0;
   border: 0;
 }
-.profile-picture-pick legend {
+.profile-photo-stack .profile-picture-pick.profile-picture-pick legend {
   padding: 0;
   margin-bottom: 8px;
   color: var(--fs-ink, var(--ink));
-  font: 640 13px/1.4 var(--fs-face, inherit);
+  font: 640 13px/1.4 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-pick p { grid-column: 1 / -1; }
-.profile-picture-pick label {
+.profile-photo-stack .profile-picture-pick label {
   position: relative;
   display: flex;
   align-items: center;
@@ -67,8 +73,8 @@
   border-radius: 50%;
   background: #ffc298;
   color: #181913;
-  font: 640 14px/1 var(--fs-face, inherit);
+  font: 640 14px/1 var(--fs-face, Inter, sans-serif);
 }
 .profile-picture-face img { display: block; width: 100%; height: 100%; object-fit: cover; }
-.profile-picture-pick b { display: block; font: 640 14px/1.35 var(--fs-face, inherit); }
-.profile-picture-pick small { display: block; color: var(--fs-low, var(--muted)); font: 480 12px/1.4 var(--fs-face, inherit); }
+.profile-picture-pick b { display: block; font: 640 14px/1.35 var(--fs-face, Inter, sans-serif); }
+.profile-picture-pick small { display: block; color: var(--fs-low, var(--muted)); font: 480 12px/1.4 var(--fs-face, Inter, sans-serif); }

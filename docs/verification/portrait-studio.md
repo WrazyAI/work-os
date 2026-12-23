@@ -81,6 +81,7 @@ in-memory Postgres, unless a line says "sample data".
 | F. Scale | 68 people with long names: filtered rows keep their height |
 | F. Keyboard, reduced motion | 26 stops, all with a visible ring; Escape returns to the opening row; nothing animates with reduced motion |
 | G. Picture in Profile settings | As an employee at 1440px light and 390px dark, 12 checks each: initials first, design and save their own portrait, Escape returns focus, all three choices, a new photo preselected, arrow keys reach initials, removing the photo returns the portrait, removing the portrait, no overflow |
+| G2. Profile pop-up | At 1280 and 390px, 4 checks: the editor fits, Escape goes back one step, a portrait saves by keyboard, the choices have room |
 | G. Real profile save | Through the real route, storage and migration: upload and pick saved together, coworkers read the copy, removal ends the pick |
 | H. Redesigned Settings | Members and the editor inside the Settings redesign (#371) at 1440px light and 390px dark |
 | I. People layouts | Passes and Index (#376) at 1440 and 390px, Index in dark, Roundtable at 1440px: portraits, a photo for someone without a portrait, initials for someone who chose them, and initials for everyone else |
