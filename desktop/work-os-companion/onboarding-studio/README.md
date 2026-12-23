@@ -13,6 +13,7 @@ cd desktop/work-os-companion && npx vite --config vite.onboarding.config.ts
 | First Edition | http://127.0.0.1:5316/onboarding-studio/first-edition/ |
 | Arrival | http://127.0.0.1:5316/onboarding-studio/arrival/ |
 | Assembly | http://127.0.0.1:5316/onboarding-studio/assembly/ |
+| Assembly 2.0 | http://127.0.0.1:5316/onboarding-studio/assembly-2/ |
 
 The **Prototype** button in the title bar changes the person, screen, theme,
 motion and simulated failures. The same settings work in the address:
@@ -49,3 +50,17 @@ and which facts come from the workspace.
 | Week | `WorkArrangementFields.tsx` | None |
 | Privacy | `Onboarding.tsx` | None. Keep the wording verbatim |
 | Done | Paper Trail My Day | Assembly's model must follow My Day's layout |
+
+## Assembly 2.0
+
+The fourth prototype, built from Assembly with Arrival's playfulness and First
+Edition's privacy page. It takes the same URL parameters as the others and
+saves nothing outside this browser.
+
+- Every hand interaction (parts, hours, picking Otto up, the Lift tab) has an
+  ordinary control that does the same thing. Any key or click skips the ending.
+- The ending opens the companion's fixture My Day in a same-origin frame. A
+  production version would render the real page instead.
+- `geometry.ts` holds measured My Day positions. Measure them again when that
+  layout changes, or the parts will land beside their regions.
+- Sound is synthesised and off by default.
