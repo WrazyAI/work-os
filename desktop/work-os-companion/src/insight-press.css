@@ -2072,9 +2072,10 @@
 /* Modal + embedded scrollbar -------------------------------------------- */
 .press-insights.ip-modal-layer {
   position: fixed;
-  inset: 0;
+  inset: var(--app-frame-top, 0px) 0 0;
   z-index: 4000;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 18px;
   background: rgba(20, 22, 21, 0.46);
@@ -2089,7 +2090,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(580px, calc(100vw - 36px));
-  max-height: min(86dvh, 780px);
+  max-height: min(86dvh, 780px, 100%);
   overflow: hidden;
   border-radius: 18px;
   background: var(--press-stock);
@@ -3163,7 +3164,7 @@
   .press-insights .ip-modal,
   .press-insights .ip-modal-wide {
     width: calc(100vw - 24px);
-    max-height: 88dvh;
+    max-height: min(88dvh, 100%);
     --inset: 16px;
   }
   .press-insights .ip-modal-head h2 {

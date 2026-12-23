@@ -3,9 +3,10 @@
 
 .theme-prompt-backdrop {
   position: fixed;
-  inset: 0;
+  inset: var(--app-frame-top, 0px) 0 0;
   z-index: 11500;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   background: rgba(8, 9, 10, 0.32);
@@ -13,7 +14,7 @@
 
 .theme-prompt {
   width: min(560px, calc(100vw - 32px));
-  max-height: calc(100vh - 48px);
+  max-height: 100%;
   overflow-y: auto;
   padding: 26px 30px 24px;
   border: 1px solid var(--line);
@@ -288,7 +289,6 @@
     padding: 16px;
   }
   .theme-prompt {
-    max-height: calc(100vh - 32px);
     padding: 24px;
   }
 }

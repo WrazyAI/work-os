@@ -2108,15 +2108,20 @@
   z-index: 60;
   display: flex;
   justify-content: flex-end;
+  padding: var(--side-panel-gap, 12px);
   background: rgba(18, 27, 17, 0.28);
 }
 
 .admin-drawer {
   display: flex;
   flex-direction: column;
-  max-width: min(92vw, 720px);
+  box-sizing: border-box;
+  max-width: min(100%, 720px);
   height: 100%;
-  border-left: 1px solid var(--line);
+  max-height: 100%;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--paper, #fafaf6);
   box-shadow: -18px 0 48px rgba(18, 27, 17, 0.14);
   animation: admin-drawer-in 200ms var(--ease-product);
@@ -2690,9 +2695,10 @@
 
 .admin-shot-modal {
   position: fixed;
-  inset: 0;
+  inset: var(--app-frame-top, 0px) 0 0;
   z-index: 2000;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   background: rgba(18, 20, 16, 0.68);
@@ -2703,7 +2709,7 @@
   display: grid;
   grid-template-rows: auto minmax(0, 1fr);
   width: min(880px, 100%);
-  max-height: min(760px, calc(100vh - 48px));
+  max-height: min(760px, 100%);
   border: 1px solid var(--line);
   border-radius: 14px;
   background: var(--paper, var(--surface, #fff));
@@ -2739,7 +2745,7 @@
 .admin-shot-dialog img {
   display: block;
   width: 100%;
-  max-height: calc(100vh - 150px);
+  max-height: calc(min(808px, 100vh - var(--app-frame-top, 0px)) - 150px);
   object-fit: contain;
   background: #111;
 }

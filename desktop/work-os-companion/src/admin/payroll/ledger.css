@@ -176,14 +176,16 @@
 .pl-app i { background: var(--chart-1); height: 9px; border-radius: 3px; }
 .pl-dialog {
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(450px,100%);
-  height: 100dvh;
+  inset: calc(var(--app-frame-top, 0px) + var(--side-panel-gap, 12px)) var(--side-panel-gap, 12px) var(--side-panel-gap, 12px) auto;
+  box-sizing: border-box;
+  width: min(450px, calc(100% - 2 * var(--side-panel-gap, 12px)));
+  height: auto;
   max-width: 100%;
   max-height: 100%;
   margin: 0;
   padding: 0;
-  border: 0;
+  border: 1px solid var(--line);
+  border-radius: 16px;
   background: var(--paper);
   box-shadow: -12px 0 40px #1112;
 }

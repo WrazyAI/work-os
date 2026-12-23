@@ -474,20 +474,21 @@
 
 .paper-eod .eod-evidence-drawer {
   position: fixed;
-  inset: 0 0 0 auto;
-  width: min(100%, 500px);
+  inset: calc(var(--app-frame-top, 0px) + var(--side-panel-gap, 12px)) var(--side-panel-gap, 12px) var(--side-panel-gap, 12px) auto;
+  box-sizing: border-box;
+  width: min(500px, calc(100% - 2 * var(--side-panel-gap, 12px)));
   max-width: 100%;
-  height: 100%;
+  height: auto;
   max-height: 100%;
   margin: 0;
   padding: 0;
-  border: 0;
-  border-left: 1px solid var(--pe-rule-strong);
+  border: 1px solid var(--pe-rule-strong);
+  border-radius: 16px;
   background: var(--pe-sheet);
   color: var(--pe-ink);
   box-shadow: -22px 0 60px rgba(14, 17, 14, .16);
   font-family: var(--pe-face);
-  overflow: visible;
+  overflow: hidden;
 }
 .paper-eod .eod-evidence-drawer[open] {
   display: grid;
@@ -2214,9 +2215,10 @@
 
 .paper-eod.eod-draft-backdrop {
   position: fixed;
-  inset: 0;
+  inset: var(--app-frame-top, 0px) 0 0;
   z-index: 1150;
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   padding: 24px;
   background: rgba(17, 19, 16, .56);
@@ -2227,7 +2229,7 @@
   display: grid;
   gap: 12px;
   width: min(460px, 100%);
-  max-height: calc(100dvh - 32px);
+  max-height: 100%;
   padding: 24px;
   border: 0;
   border-radius: 16px;
