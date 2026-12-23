@@ -68,6 +68,74 @@
   scrollbar-width: thin;
   scrollbar-color: var(--pt-rule-strong) transparent;
 }
+/* One row of decisions: quiet buttons, and at most one lime action. */
+.paper-sheet-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 24px 20px;
+}
+.paper-sheet-actions > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--pt-ink);
+  font: 630 13px/1 var(--pt-face);
+  letter-spacing: -.005em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.paper-sheet-actions > button:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
+.paper-sheet-actions > button.primary { border-color: var(--pt-ticket); background: var(--pt-ticket); color: var(--pt-ticket-ink); box-shadow: none; font-weight: 690; }
+.paper-sheet-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ticket) 88%, #ffffff); box-shadow: none; }
+.paper-sheet-actions > button:disabled { opacity: .45; cursor: not-allowed; }
+.paper-sheet-actions > button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
+.paper-sheet .paper-sheet-actions > button:focus-visible { outline-color: var(--pt-focus); }
+
+/* ── Attendance ──────────────────────────────────────────────────────── */
+.attendance-sheet { width: min(420px, 100%); }
+.attendance-sheet .paper-sheet-body { padding: 26px 26px 10px; }
+.attendance-sheet h2 { font-size: 23px; line-height: 1.18; text-wrap: balance; }
+.attendance-sheet p { margin: 10px 0 0; color: var(--pt-muted); font: 450 14px/1.5 var(--pt-face); }
+.attendance-sheet .paper-sheet-actions { padding: 14px 26px 22px; }
+.attendance-sheet-times { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 20px 0 18px; }
+.attendance-sheet-times dt { color: var(--pt-muted); font: 520 12.5px/1.4 var(--pt-face); }
+.attendance-sheet-times dd { margin: 3px 0 0; font: 680 25px/1.2 var(--pt-face); letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.attendance-sheet-reason { display: grid; gap: 8px; margin-top: 18px; font: 600 13px/1.4 var(--pt-face); letter-spacing: 0; }
+.attendance-sheet-reason textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: 11px 13px;
+  border: 1px solid var(--pt-rule-strong);
+  border-radius: 10px;
+  background: var(--pt-raised);
+  color: var(--pt-ink);
+  font: 450 14px/1.5 var(--pt-face);
+  resize: vertical;
+}
+.attendance-sheet-reason textarea::placeholder { color: var(--pt-muted); opacity: 1; }
+.attendance-sheet-reason textarea:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 1px; box-shadow: none; }
+
+/* Memory, Suggestion review and the screenshots panel keep their own layout and take the
+   sheet's tint. These accents resolve on :root, so they are re-inked here. */
+.memory-modal-panel,
+.suggestion-modal-panel,
+.eod-shot-modal-panel {
+  --tool-success: var(--pt-ink-soft);
+  --tool-success-soft: var(--pt-inset);
+}
+.suggestion-modal-panel :is(h2, h4) { font-family: var(--pt-face); }
+.suggestion-modal-panel .suggestion-card-actions button.primary { box-shadow: none; }
+:is(.memory-modal-panel, .suggestion-modal-panel, .eod-shot-modal-panel) button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; box-shadow: none; }
 @keyframes paper-sheet-fade { from { opacity: 0; } }
 @keyframes paper-sheet-fade-out { to { opacity: 0; } }
 

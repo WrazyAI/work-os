@@ -683,7 +683,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
             {peopleForList.map((person) => (
               <li key={person.personId}>
                 <button type="button" className="ovp-person-row" onClick={() => onOpenPerson(person.personId)}>
-                  <Avatar name={person.displayName} size={28} />
+                  <Avatar name={person.displayName} personId={person.personId} size={28} />
                   <span className="ovp-person-copy">
                     <b>{person.displayName}</b>
                     <small>{person.roleProfile ?? "Unmapped role"}</small>

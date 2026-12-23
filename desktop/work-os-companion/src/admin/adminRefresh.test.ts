@@ -16,6 +16,8 @@ const PAGE_SECTIONS: Array<{ file: string; section: AdminRefreshSection }> = [
   { file: "TasksPage.tsx", section: "tasks" },
   { file: "RecapLedger.tsx", section: "tasks" },
   { file: "ReviewPage.tsx", section: "review" },
+  { file: "ReportReader.tsx", section: "review" },
+  { file: "ReviewDialogs.tsx", section: "review" },
   { file: "InsightsPage.tsx", section: "insights" },
   { file: "EvidencePage.tsx", section: "evidence" },
 ];

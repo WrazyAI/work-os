@@ -1,12 +1,12 @@
 import { TaskPreview } from "./TaskPreview";
-import { ReviewPreview, useReviewDrafts } from "./ReviewPreview";
-import { reviewSamples, seedReviewRecaps } from "./reviewSamples";
 import { PayrollLedger } from "./payroll/PayrollLedger";
 import { sources, type SourceScope } from "./insightSources";
 import { InsightsPreview } from "./InsightsPreview";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { setDebugSession } from "../api";
+import { portraitFixtureTransport } from "../portraitFixtures";
+import { WorkOsPortraits } from "../portraits";
 import { useNotifications } from "../NotificationFlyouts";
 import { peoplePreview } from "./PeoplePreview";
 import AdminWorkspace, { type AdminNotifications } from "./AdminWorkspace";
@@ -25,6 +25,7 @@ import { parseAdminRecordHref } from "../adminOtto/recordLinks";
 import { useOverviewPreview } from "./OverviewPreview";
 import { seedOverviewRecords } from "./overviewPreviewData";
 import { dispatchScenario, installDispatchPreview, previewConcerns, previewOverview } from "./dispatchPreview";
+import { daybookReports, daybookScenario, installDaybookPreview } from "./daybookPreview";
 import { docketScenario, installDocketPreview } from "./docketPreview";
 import { seedPayrollPreview } from "./payroll/preview";
 
@@ -81,15 +82,11 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const directory = params.has("directory");
   const queue = params.has("queue");
-  const reading = params.has("reader");
   const ledger = params.has("ledger");
   const pulse = params.has("pulse");
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
   const [taskNavigation, setTaskNavigation] = useState(0);
-  const [refresh, setRefresh] = useState(0);
-  const reviewDrafts = useReviewDrafts();
-  const [navigation, setNavigation] = useState(0);
   const [ledgerRefresh, setLedgerRefresh] = useState(0);
   const [snapshot, setSnapshot] = useState(() => ({ scenario: params.get("state"), at: new Date() }));
   const refreshSnapshot = () => setSnapshot(current => ({
@@ -97,7 +94,10 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     at: new Date(),
   }));
   const docketPage = initialSection === "tasks" && !queue && !shellPreview && params.get("api") !== "stub";
-  const dark = (directory || queue || reading || ledger || pulse || docketPage) && params.get("theme") === "dark";
+  /* `&section=review` renders the shipped Daybook over a scripted backend (see
+     daybookPreview.ts). */
+  const daybook = initialSection === "review" && !shellPreview && params.get("api") !== "stub" ? daybookScenario(params.get("state")) : null;
+  const dark = (directory || queue || daybook || ledger || pulse || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -113,10 +113,6 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   function refreshTasks() {
     setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
     setRevision(value => value + 1);
-  }
-  function refreshReview() {
-    setRequestedState(value => value === "loading" || value === "error" ? "dense" : value);
-    setRefresh(value => value + 1);
   }
   const state = requestedState === "empty" ? "empty" : requestedState === "sparse" ? "sparse" : "dense";
   const payrollRebuilding = params.get("payroll") === "rebuilding";
@@ -324,14 +320,19 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   // Install while rendering, before the page's first read; the effect owns removal.
   const deskBackend = useRef<(() => void) | null>(null);
   const install = () => {
-    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null];
+    const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null, daybook ? installDaybookPreview(daybook) : null];
     return () => { for (const remove of removers.reverse()) remove?.(); };
   };
-  if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
+  if ((desk || docket || daybook) && !deskBackend.current) deskBackend.current = install();
   useEffect(() => {
-    if ((desk || docket) && !deskBackend.current) deskBackend.current = install();
+    if ((desk || docket || daybook) && !deskBackend.current) deskBackend.current = install();
     return () => { deskBackend.current?.(); deskBackend.current = null; };
-  }, [desk, docket]);
+  }, [desk, docket, daybook]);
+  /** Reports answer from the scripted backend, never from a seed. */
+  const releaseDaybookReads = () => {
+    if (!daybook) return;
+    for (const key of ["reports", "report-evidence", "report-intervals"]) queryClient.removeQueries({ queryKey: ["work-os", "admin", key] });
+  };
   /** Tasks and recaps answer from the scripted backend, never from a seed. */
   const releaseDocketReads = () => {
     if (!docket) return;
@@ -356,10 +357,13 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       queryClient.setQueryData(adminKeys.overview(todayIso()), kept);
       releaseDocketReads();
     }
+    if (daybook && next !== section && next !== "review") {
+      seedAdminFixtures(queryClient, state);
+      releaseDaybookReads();
+    }
     setSection(next);
     setFocus(target ?? {});
     if (queue && next === "tasks") setTaskNavigation(value => value + 1);
-    if (reading && next === "review") setNavigation(value => value + 1);
   }
   const previewActive = Boolean(prototype);
   const previousSection = useRef(section);
@@ -371,8 +375,8 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     if (document.activeElement === document.body) document.getElementById("work-os-main")?.focus();
   }, [previewActive, section]);
   const overview = adminPreviewOverview(state);
-  const samples = useMemo(() => reading ? reviewSamples(state) : [], [reading, state, refresh]);
-  if (reading && state === "dense") overview.counts.reportsPendingReview = samples.filter(row => row.status === "pending_review").length;
+  const pendingReports = useMemo(() => daybook ? daybookReports(daybook).filter(row => row.status === "pending_review").length : null, [daybook]);
+  if (pendingReports !== null) overview.counts.reportsPendingReview = pendingReports;
   const notifications: AdminNotifications = {
     ...adminPreviewNotifications(state),
     loading: false,
@@ -412,7 +416,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   };
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
-    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage) return;
+    if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook) return;
     seedAdminFixtures(queryClient, state, directory);
     if (deskRecord) {
       seedOverviewRecords(queryClient, deskRecord);
@@ -420,10 +424,10 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       queryClient.removeQueries({ queryKey: ["work-os", "admin", "overview"] });
     }
     releaseDocketReads();
+    releaseDaybookReads();
     if (previewSnapshot) seedOverviewRecords(queryClient, previewSnapshot);
     seedPayrollPreview(queryClient, PREVIEW_SESSION, state === "empty", { rebuilding: payrollRebuilding });
-    if (reading && state === "dense") seedReviewRecaps(queryClient);
-  }, [directory, payrollRebuilding, queryClient, reading, refresh, requestedState, revision, state, params, previewSnapshot, deskRecord]);
+  }, [directory, payrollRebuilding, queryClient, requestedState, revision, state, params, previewSnapshot, deskRecord]);
   useEffect(() => {
     if (!stubApi) return;
     setDebugSession({
@@ -453,13 +457,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
           initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
           openEvidence={personId => navigate("evidence", { personId, evidenceSource: "ghl" })}
         /> } : undefined}
-        reviewPreview={reading ? { refresh: refreshReview, page: <ReviewPreview
-          key={navigation} drafts={reviewDrafts} samples={samples} scenario={requestedState} retry={refreshReview}
-          initialId={focus.reportId} initialPerson={focus.personId} initialView={navigation ? null : params.get("view")}
-          openEvidence={personId => navigate("evidence", { personId })}
-          openConcerns={(personId, personName) => navigate("people", { peopleView: "concerns", personId, personName })}
-          openRecaps={openRecaps}
-        /> } : undefined}
+        writesDisabled={!!daybook}
         payrollPreview={ledger ? {
           page: <PayrollLedger scenario={requestedState} initialId={params.get("audit")} rebuilding={payrollRebuilding}
             refresh={ledgerRefresh} retry={() => setRequestedState(null)} />,
@@ -477,7 +475,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
         section={source ? sources[source.metric][1] : section}
         focus={focus}
         onNavigate={navigate}
-        onSwitchToEmployee={prototype || directory || queue || reading || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
+        onSwitchToEmployee={prototype || directory || queue || daybook || (ledger && section === "payroll") || (pulse && section === "insights") ? undefined : () => undefined}
         onNewChat={startChat}
         onOpenOtto={() => { setOttoTab("chat"); setOttoTabRequest((current) => ({ tab: "chat", token: current.token + 1 })); setOttoOpen(true); }}
         onOpenRecaps={openRecaps}
@@ -533,5 +531,9 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
       ) : null}
     </>
   );
-  return frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page;
+  return (
+    <WorkOsPortraits scope={SCOPE} transport={portraitFixtureTransport}>
+      {frame ? frame({ page, section, navigate, chat: startChat, overview: prototype?.snapshot ?? overview }) : page}
+    </WorkOsPortraits>
+  );
 }

@@ -3,11 +3,17 @@ info:
   title: Work OS Agent API
   version: 1.0.0
   description: |
-    Scoped, self-minted access for external agents to the work assigned to one
-    person. Tokens are created in Work OS Settings and shown once. Every write
-    requires an `Idempotency-Key`; replays return the stored response with
-    `Idempotent-Replay: true`. A token never sees another person's work: an
-    out-of-scope task id answers 404.
+    Scoped, self-minted access for external agents acting as one person. Tokens
+    are created in Work OS Settings and shown once. A token is bound to one
+    organization, one person, and one user; the `employee_companion` feature
+    must be enabled. `GET /tasks` returns top-level tasks attributed to that
+    person, while a task lookup by id can also address work they assigned and
+    subtasks of an active accessible parent. Missing, deleted, or inaccessible
+    task ids answer 404; scope and feature checks can answer 403 before the
+    lookup. Every write requires an `Idempotency-Key` (evidence also accepts its
+    `idempotency_key` form field); replays return the stored response with
+    `Idempotent-Replay: true`. Deleted tasks leave tombstones in the change feed
+    when `include_archived=true`.
 servers:
   - url: https://app.wrazyhq.com/api/agent/v1
     description: Production
@@ -17,6 +23,7 @@ paths:
   /me:
     get:
       summary: The token's identity and scopes
+      description: Any valid employee token may call this endpoint regardless of its scopes.
       operationId: getMe
       x-required-scope: none
       responses:
@@ -74,24 +81,33 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
   /tasks:
     get:
-      summary: Tasks assigned to the token's person
+      summary: Top-level tasks attributed to the token's person
+      description: |
+        Returns top-level tasks attributed to the token's person; subtasks are
+        returned by `GET /tasks/{taskId}`. Without `updated_since` the page is
+        newest first (`updated_at desc`); with `updated_since` it switches to
+        the ascending change feed and returns rows updated after the timestamp.
+        The cursor is bound to the requested order; an invalid cursor, invalid
+        `updated_since`, or mismatched cursor returns 400 `validation_error`.
       operationId: listTasks
       x-required-scope: tasks:read
       parameters:
         - name: updated_since
           in: query
           schema: { type: string, format: date-time }
-          description: Switches to ascending row-change order for the change feed.
+          description: Return rows updated after this ISO timestamp and switch to ascending row-change order for the change feed.
         - name: include_archived
           in: query
           schema: { type: boolean, default: false }
-          description: Include archived and deleted tombstones with their status.
+          description: Include archived rows and deleted tombstones with their status.
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+          description: Values outside 1–100 are clamped; non-numeric values fall back to 50.
         - name: cursor
           in: query
           schema: { type: string }
+          description: Opaque cursor returned as `cursor.next` by the previous page; it must match the requested order.
       responses:
         "200":
           description: One page of tasks
@@ -107,6 +123,7 @@ paths:
                     type: object
                     properties:
                       next: { type: string, nullable: true }
+        "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "429": { $ref: "#/components/responses/RateLimited" }
@@ -138,6 +155,10 @@ paths:
   /tasks/{taskId}:
     get:
       summary: Task detail with subtasks, evidence, and blockers
+      description: |
+        Read work the token's person is attributed to, work they assigned, or a
+        subtask whose active parent is accessible. Pass `include_archived=true`
+        to read an archived task; deleted tombstones remain unavailable.
       operationId: getTask
       x-required-scope: tasks:read
       parameters:
@@ -153,6 +174,7 @@ paths:
             application/json:
               schema: { $ref: "#/components/schemas/TaskDetail" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
     patch:
@@ -185,7 +207,12 @@ paths:
         "429": { $ref: "#/components/responses/RateLimited" }
     delete:
       summary: Archive or delete a task
-      description: "mode=archive (the default) keeps the task recoverable; mode=delete tombstones it. A task already visible in the archive can still be removed."
+      description: |
+        `mode=archive` (the default) keeps the task recoverable; `mode=delete`
+        tombstones it. Both modes cascade to the task's open subtasks and report
+        the count. A task already visible in the archive can still be archived or
+        deleted. Deleted tombstones are no longer readable by id but remain in
+        the change feed when `include_archived=true`.
       operationId: removeTask
       x-required-scope: tasks:write
       parameters:
@@ -201,8 +228,16 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [task, providerStatus]
                 properties:
                   task: { $ref: "#/components/schemas/Task" }
+                  archivedSubtasks:
+                    type: integer
+                    description: Present when mode=archive; number of open subtasks archived with the task.
+                  deletedSubtasks:
+                    type: integer
+                    description: Present when mode=delete; number of open subtasks tombstoned with the task.
+                  providerStatus: { type: string }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
@@ -212,7 +247,12 @@ paths:
   /tasks/{taskId}/complete:
     post:
       summary: Complete a task
-      description: Completes an active or archived task. Deleted tombstones remain unavailable.
+      description: |
+        Completes an active or archived task. Completing a parent closes its open
+        subtasks first; if a subtask cannot close, the parent stays open. A task
+        with a non-empty `expected_outcome` or `definition_of_done` requires
+        completion evidence first (409 `evidence_required`). Deleted tombstones
+        remain unavailable.
       operationId: completeTask
       x-required-scope: tasks:write
       parameters:
@@ -225,15 +265,19 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [task]
                 properties:
                   task: { $ref: "#/components/schemas/Task" }
+                  providerStatus: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /tasks/{taskId}/reopen:
     post:
       summary: Reopen a completed task
+      description: Reopens a completed task without reopening its subtasks. Archived tasks remain unavailable, matching a lookup without include_archived=true.
       operationId: reopenTask
       x-required-scope: tasks:write
       parameters:
@@ -246,15 +290,22 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [task]
                 properties:
                   task: { $ref: "#/components/schemas/Task" }
+                  providerStatus: { type: string }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /tasks/{taskId}/progress:
     post:
       summary: Append a progress note
+      description: |
+        Appends an employee-authored progress note. A note is context, never
+        completion proof, and cannot satisfy the completion-evidence gate. The
+        response is the stored progress evidence record.
       operationId: logProgress
       x-required-scope: progress:write
       parameters:
@@ -267,26 +318,38 @@ paths:
             schema: { $ref: "#/components/schemas/ProgressNote" }
       responses:
         "201":
-          description: Progress evidence
+          description: Progress evidence saved
           content:
             application/json:
               schema:
                 type: object
+                required: [evidence]
                 properties:
-                  evidence: { $ref: "#/components/schemas/Evidence" }
+                  evidence: { $ref: "#/components/schemas/ProgressEvidence" }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /tasks/{taskId}/evidence:
     post:
       summary: Attach one completion evidence file
+      description: |
+        Attaches one non-empty file (up to 8 MiB) with an optional note. REST
+        defaults `complete` to true; send `complete=false` to attach only.
+        Completing after attachment also requires `tasks:write`. If attachment
+        succeeds but completion fails, the 502 carries the saved evidence so a
+        retry can complete with the same key.
       operationId: attachEvidence
       x-required-scope: evidence:write
       parameters:
         - $ref: "#/components/parameters/TaskId"
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Required unless idempotency_key is sent in the multipart form (1-160 characters).
+          schema: { type: string, minLength: 1, maxLength: 160 }
       requestBody:
         required: true
         content:
@@ -295,9 +358,17 @@ paths:
               type: object
               required: [file]
               properties:
-                file: { type: string, format: binary }
+                file:
+                  type: string
+                  format: binary
+                  description: One non-empty completion file, up to 8 MiB (8388608 bytes). Accepted types are PNG, JPEG, WebP, PDF, DOC, DOCX, TXT, Markdown, CSV, ZIP, and 7Z with matching content bytes.
                 note: { type: string, maxLength: 1000 }
                 complete: { type: boolean, default: true }
+                idempotency_key:
+                  type: string
+                  minLength: 1
+                  maxLength: 160
+                  description: Alternative to the Idempotency-Key header for multipart clients.
       responses:
         "201":
           description: Evidence saved
@@ -305,11 +376,14 @@ paths:
             application/json:
               schema:
                 type: object
+                required: [evidence]
                 properties:
                   evidence: { $ref: "#/components/schemas/Evidence" }
                   task: { $ref: "#/components/schemas/Task", nullable: true }
+                  providerStatus: { type: string }
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "409": { $ref: "#/components/responses/Conflict" }
         "413": { $ref: "#/components/responses/FileTooLarge" }
@@ -319,10 +393,22 @@ paths:
           description: Evidence saved, completion failed
           content:
             application/json:
-              schema: { $ref: "#/components/schemas/Error" }
+              schema:
+                type: object
+                required: [error, code, request_id, evidence]
+                properties:
+                  error: { type: string }
+                  code: { type: string, enum: [internal_error] }
+                  request_id: { type: string, format: uuid }
+                  evidence: { $ref: "#/components/schemas/Evidence" }
+                  task: { type: "null" }
   /tasks/{taskId}/activity:
     get:
       summary: Merged task timeline
+      description: |
+        Day events, evidence, and blockers in newest-first order. Each item
+        includes a `data` object with provenance-specific fields. Cursors are
+        opaque; pass the returned `next` value back unchanged on the next page.
       operationId: getActivity
       x-required-scope: tasks:read
       parameters:
@@ -330,9 +416,11 @@ paths:
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
+          description: Values outside 1–100 are clamped; non-numeric values fall back to 50.
         - name: cursor
           in: query
           schema: { type: string }
+          description: Opaque cursor from the previous page's cursor.next.
       responses:
         "200":
           description: Newest-first activity
@@ -349,6 +437,7 @@ paths:
                     properties:
                       next: { type: string, nullable: true }
         "401": { $ref: "#/components/responses/Unauthorized" }
+        "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /batch:
@@ -357,9 +446,14 @@ paths:
       operationId: runBatch
       x-required-scope: tasks:write
       description: |
-        One request key covers the batch. Each operation is applied with its own
-        derived key and reports its own result; a failed item does not roll back
-        its siblings.
+        One request key covers the batch and caches the batch response for
+        non-5xx outcomes; each item reports its own result, and a failed item
+        does not roll back its siblings. The route derives `<key>:<index>` per
+        item for its idempotent create and progress writes. The route accepts
+        any valid token and checks each operation's scope per item: a missing
+        scope becomes a failed result item in the HTTP 200 response, not a
+        top-level 403. Task operations need `tasks:write`; `log_progress` needs
+        `progress:write`.
       parameters:
         - $ref: "#/components/parameters/IdempotencyKey"
       requestBody:
@@ -412,22 +506,22 @@ components:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Forbidden:
-      description: The token is missing a required scope or its person lacks permission for the task action
+      description: The token is missing a required scope (insufficient_scope), a workspace feature is disabled (feature_disabled), or the person lacks permission for the action (forbidden). Scope and feature checks can run before a task lookup.
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     NotFound:
-      description: The task is not assigned to the token's person
+      description: The task is missing, deleted, archived for a lookup without include_archived=true, or outside this token's person
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     ValidationError:
-      description: The request body is not valid
+      description: The request body or parameters are not valid (validation_error), including an invalid cursor or updated_since value
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
     Conflict:
-      description: Idempotency conflict or a completion that needs evidence
+      description: Idempotency conflict or in-flight request, a completion that needs evidence, or evidence idempotency conflict
       content:
         application/json:
           schema: { $ref: "#/components/schemas/Error" }
@@ -466,6 +560,7 @@ components:
             - not_found
             - validation_error
             - evidence_required
+            - evidence_conflict
             - idempotency_conflict
             - idempotency_in_flight
             - rate_limited
@@ -509,6 +604,7 @@ components:
         start_date: { type: string, format: date }
         priority: { type: string }
         labels: { type: array, items: { type: string } }
+        story_points: { type: number }
         expected_outcome: { type: string }
         definition_of_done: { type: string }
         estimated_effort_minutes: { type: integer, minimum: 0 }
@@ -519,7 +615,7 @@ components:
         assignee_person_ids:
           type: array
           items: { type: string, format: uuid }
-          description: "Defaults to the token's own person when omitted. Assignment through a token is self-only: an explicit list may name only that same person, and any other id answers 400. An empty list creates an unassigned task."
+          description: "Defaults to the token's own person when omitted. Assignment through a token is self-only: an explicit list may name only that same person, and any other id answers 400. An empty list creates an unassigned task. A subtask created without assignee_person_ids defaults to the token's own person when available."
     TaskUpdate:
       type: object
       minProperties: 1
@@ -552,16 +648,43 @@ components:
       type: object
       required: [summary]
       properties:
-        title: { type: string, maxLength: 240 }
-        summary: { type: string, maxLength: 2000 }
-        url: { type: string, format: uri }
-    Evidence:
+        title:
+          type: string
+          description: Optional label stored with the note.
+        summary:
+          type: string
+          maxLength: 2000
+          description: Required context for the progress note, 1–2000 characters.
+        url:
+          type: string
+          description: Optional URL stored with the note.
+    ProgressEvidence:
       type: object
+      required: [id, title, summary, created_at]
+      description: The stored progress evidence record. Additional storage metadata may be present; rely on the documented fields.
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
-        summary: { type: string, nullable: true }
+        summary: { type: string }
+        task_id: { type: string, format: uuid }
+        source: { type: string }
+        url: { type: [string, "null"] }
+        created_at: { type: string, format: date-time }
+        metrics: { type: object, additionalProperties: true }
+      additionalProperties: true
+    Evidence:
+      type: object
+      required: [id, title, note, fileName, contentType, sizeBytes, createdAt, url]
+      description: Metadata for one completion evidence file. The URL is the authenticated read route.
+      properties:
+        id: { type: string, format: uuid }
+        title: { type: string }
+        note: { type: string }
+        fileName: { type: string }
+        contentType: { type: string }
+        sizeBytes: { type: integer }
         createdAt: { type: string, format: date-time }
+        url: { type: string }
     ActivityItem:
       type: object
       properties:
@@ -570,6 +693,10 @@ components:
         at: { type: string, format: date-time }
         actor: { type: string, enum: [agent, employee, system] }
         summary: { type: string }
+        data:
+          type: object
+          additionalProperties: true
+          description: Provenance metadata for this activity item.
     BatchRequest:
       type: object
       required: [operations]
@@ -577,14 +704,18 @@ components:
         operations:
           type: array
           maxItems: 20
+          description: 1–20 operations; each operation uses the same operation-specific body fields as the matching REST route.
           items:
             type: object
             required: [operation]
+            additionalProperties: true
             properties:
               operation:
                 type: string
                 enum: [create_task, update_task, complete_task, reopen_task, log_progress]
-              task_id: { type: string }
+              task_id:
+                type: string
+                description: Required for update_task, complete_task, reopen_task, and log_progress.
     BatchResponse:
       type: object
       properties:

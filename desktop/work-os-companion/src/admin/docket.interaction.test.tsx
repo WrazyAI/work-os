@@ -3,6 +3,8 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PORTRAIT_STARTER } from "@wrazy/work-os-shared/portrait";
+import { PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait";
 import { NotificationProvider } from "../NotificationFlyouts";
 import { installDocketPreview, type DocketScenario } from "./docketPreview";
 import TasksPage from "./TasksPage";
@@ -221,4 +223,40 @@ it("closes an open recap that the chosen day does not hold", async () => {
   await until(() => document.querySelector(".admin-recap-folio"));
   await click("Today", host);
   expect(document.querySelector(".admin-recap-folio")).toBeNull();
+});
+
+it("shows saved portraits everywhere the page shows a face, and initials only without one", async () => {
+  const saved = new Set(["p-1", "p-2", "p-3", "p-4"]);
+  const people = Object.fromEntries([...saved].map((id) => [id, { config: PORTRAIT_STARTER, revision: 1 }]));
+  // Cleared on purpose: this person is shown by initials.
+  const directory = { scope: { organizationId: "o", userId: "u" }, available: true, self: null, selfSubject: null, selfPicture: "portrait" as const, members: {}, choices: {}, photos: {}, people: { ...people, "p-5": { config: null, revision: 2 } } };
+  uninstall = installDocketPreview("dense");
+  client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const page = (props: Parameters<typeof TasksPage>[0]) => act(async () => root.render(
+    <PortraitProvider directory={directory}><QueryClientProvider client={client}><NotificationProvider><TasksPage key={JSON.stringify(props)} {...props} /></NotificationProvider></QueryClientProvider></PortraitProvider>));
+  const names = [["Amara Okafor", true], ["Ben Sato", true], ["Elif Kaya", false], ["Farid Haddad", false]] as const;
+  const check = (scope: string) => {
+    let seen = 0;
+    for (const face of document.querySelectorAll(`${scope} .dp-person`)) {
+      // Stacked faces follow the order of the names beside them.
+      const stack = face.closest(".dk-people");
+      const label = stack
+        ? (stack.getAttribute("title") ?? stack.textContent!).split(", ")[[...face.parentElement!.children].indexOf(face)]!
+        : face.closest("li")!.textContent!;
+      const named = names.find(([name]) => label.endsWith(name));
+      if (!named) continue;
+      seen += 1;
+      expect(!!face.querySelector(".portrait-badge"), `${scope}: ${named[0]}`).toBe(named[1]);
+    }
+    expect(seen, scope).toBeGreaterThan(0);
+  };
+  await page({});
+  await until(() => rows() === 100);
+  check("tr[data-task-row]");
+  await click(/^Filter by person/);
+  await until(() => document.querySelector(".dk-pop .dp-person"));
+  check(".dk-pop");
+  await page({ initialRecapView: true });
+  await until(() => host.querySelector(".admin-recap-row .dp-person"));
+  expect(host.querySelector(".admin-recap-row .portrait-badge")).not.toBeNull();
 });

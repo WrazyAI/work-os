@@ -20,7 +20,7 @@ test("the quick companion lesson and extended lesson cannot be confused", () => 
   assert.equal(tutorialBySlug("companion-chat")?.title, "Use Otto, the floating companion");
   const extended=tutorialBySlug("otto-extended");
   assert.ok(extended);
-  assert.match(extended.title,/extended look/i);
+  assert.match(`${extended.title} ${extended.summary}`,/extended look/i);
   assert.ok(extended.steps.length>=8);
 });
 

@@ -5,7 +5,7 @@ import { PlanReliability, type ReliabilityRow } from "../InsightCharts";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { ShareBars, StackedTimeBars } from "./charts";
 import { formatMinutes, relativeTime, shortDate, statusLabel } from "./data";
-import { Drawer, Notice, Segmented, SelectField } from "./ui";
+import { Avatar, Drawer, Notice, Segmented, SelectField } from "./ui";
 import type { AdminInsightPersonDay, AdminInsightPersonRow, AdminInsightRange, AdminInsights } from "./types";
 import "./insights-control.css";
 
@@ -463,7 +463,7 @@ export default function InsightsControlRoom({
                       return (
                         <Fragment key={person.personId}>
                           <button type="button" className="control-matrix-person" onClick={() => setSelectedPersonId(person.personId)}>
-                            <span>{person.displayName}</span>
+                            <span className="admin-name-mark"><Avatar name={person.displayName} personId={person.personId} size={22} /><span>{person.displayName}</span></span>
                             <small>{plural(person.outcomesCompleted, "completed task")} · {person.commitmentRate === null ? "no plan" : `${person.commitmentRate}%`}</small>
                           </button>
                           {buckets.map((bucket) => {
@@ -546,7 +546,7 @@ export default function InsightsControlRoom({
                   <tbody>
                     {derived.people.map((person) => (
                       <tr key={person.personId} onClick={() => setSelectedPersonId(person.personId)}>
-                        <td data-label="Person"><span className="control-person">{person.displayName}<small>{person.roleProfile ?? "Unmapped role"}</small></span></td>
+                        <td data-label="Person"><span className="admin-name-mark"><Avatar name={person.displayName} personId={person.personId} size={28} /><span className="control-person">{person.displayName}<small>{person.roleProfile ?? "Unmapped role"}</small></span></span></td>
                         <td data-label="Completed tasks">{person.outcomesCompleted}</td>
                         <td data-label="Late" className={person.outcomesLate ? "is-warn" : undefined}>{person.outcomesLate}</td>
                         <td data-label="Check-ins">{person.updates}</td>

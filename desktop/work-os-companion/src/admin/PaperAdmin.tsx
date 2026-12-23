@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, ChevronLeft, Moon, Sun, X, Users, Clock3, CircleCheck, MessagesSquare, Layers, Files, type LucideIcon } from "lucide-react";
 import type { AdminOverview, AdminOverviewPerson, AdminSection } from "./types";
 import type { OverviewSignalProps } from "./OverviewSignal";
-import { InboxPrint, Portrait, papers } from "./PaperAdminArt";
+import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
+import { InboxPrint } from "./PaperAdminArt";
 import "./paper-admin.css";
 
 const names=["Dispatch","Roster","Ledger"];
@@ -18,8 +19,7 @@ const date=(iso:string,weekday=false)=>new Date(iso+"T12:00:00Z").toLocaleDateSt
 type Queue={code:string;label:string;icon:LucideIcon;section:AdminSection;detail:string;action:string};
 type Props={initial:string;data:AdminOverview;queues:readonly Queue[];navigate:OverviewSignalProps["onOpenSection"];openRecaps:()=>void};
 function Face({person}:{person:AdminOverviewPerson}){
-  const i=(Number(person.personId.split("-")[1])||1)-1;
-  return <span className="pa-portrait" style={{background:papers[i]}}><Portrait index={i}/></span>;
+  return <PersonMark className="pa-portrait" personId={person.personId} name={person.displayName}/>;
 }
 
 export default function PaperAdmin({initial,data,queues,navigate,openRecaps}:Props){

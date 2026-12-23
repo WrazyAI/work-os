@@ -4,6 +4,7 @@ import { attendanceLabel, relativeTime, statusLabel } from "./data";
 import { Avatar, Empty, AdminRowsSkeleton } from "./ui";
 import { adminPreviewConcerns } from "./adminFixtures";
 import type { AdminOverview, PeopleResponse } from "./types";
+import { PeopleStudies, initialStudy, StudyPicker } from "./PeopleStudies";
 import "./people-preview.css";
 
 type Person = PeopleResponse["people"][number];
@@ -21,6 +22,7 @@ function Directory({ roster, statusById, open, state, retry }: {
   roster?: PeopleResponse; statusById: Map<string, Status>; open: (id: string, pointer: boolean) => void;
   state: string; retry: () => void;
 }) {
+  const [study, setStudy] = useState(initialStudy);
   const [filter, setFilter] = useState<Filter>("all");
   const [role, setRole] = useState("");
   const [query, setQuery] = useState("");
@@ -41,8 +43,9 @@ function Directory({ roster, statusById, open, state, retry }: {
   if (state === "loading") return <AdminRowsSkeleton label="Loading people" leading />;
   if (state === "error") return <div className="pd-error" role="alert">The directory is unavailable. <button onClick={retry}>Retry</button></div>;
 
-  return <section className="pd" aria-label="Team directory">
+  return <section className={study ? "pd ps" : "pd"} aria-label="Team directory">
     <div className="pd-tools">
+      {study && <StudyPicker study={study} select={setStudy} />}
       <label className="pd-search"><Search size={16} aria-hidden />
         <input ref={input} aria-label="Search people" type="search" placeholder="Search name, email or role" value={query} onChange={e => setQuery(e.target.value)} />
       </label>
@@ -60,7 +63,7 @@ function Directory({ roster, statusById, open, state, retry }: {
           {key === "all" ? "Everyone" : attendanceLabel(key)} <span>{matching(key).length}</span>
         </button>)}
       </div>
-      {rows.length ? <>
+      {rows.length ? study ? <PeopleStudies study={study} rows={rows} statusById={statusById} open={open} roleName={roleName} /> : <>
         <div className="pd-row pd-columns" aria-hidden="true">
           <span>Teammate</span><span>Attendance</span><span>Schedule</span><span>Recaps</span><span>Done</span><span>Evidence</span><span>Last recap</span><span>EOD</span>
         </div>
@@ -71,7 +74,7 @@ function Directory({ roster, statusById, open, state, retry }: {
           const report = status?.eodToday;
           return <li key={person.id}>
             <button className="pd-row" onClick={event => open(person.id, event.detail > 0)}>
-              <span className="pd-name"><Avatar name={person.display_name} size={36} />
+              <span className="pd-name"><Avatar name={person.display_name} personId={person.id} size={36} />
                 <span><b>{person.display_name}</b><small>{roleName(person)}{person.active === false && " · Inactive"}{person.excluded_from_concerns && " · Concerns excluded"}</small></span>
               </span>
               <span className="pd-attendance" data-state={attendance}>{attendanceLabel(attendance)}{status?.attendance.freshness === "stale" && <small>Stale</small>}</span>

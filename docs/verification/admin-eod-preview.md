@@ -1,5 +1,8 @@
 # EOD Review design assessment
 
+> Historical. This records the first preview-only reader study. The shipped page is
+> now the Daybook: see [its parity and verification record](admin-eod-daybook.md).
+
 ## Reviewer impact
 
 - At 1440px the separate drafting form occupies almost as much space as the review queue. Reading a report covers the queue. Use one toolbar, a day-ordered list and an adjacent reading pane. Make drafting secondary.

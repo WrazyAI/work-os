@@ -435,7 +435,7 @@ function PersonRow({ row, onOpen }: { row: BoardRow; onOpen: (id: string) => voi
       className="flex w-full items-center gap-3 border-b py-2.5 text-left transition last:border-b-0 hover:bg-[var(--bg-secondary)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent)]"
       style={{ borderColor: "var(--border-subtle)" }}
     >
-      <Avatar name={String(row.person.display_name ?? "")} size={26} />
+      <Avatar name={String(row.person.display_name ?? "")} personId={personId} size={26} />
       <span className="min-w-0 flex-1">
         <span className="flex flex-wrap items-baseline gap-x-2">
           <span className="truncate text-[12.5px] font-semibold text-[var(--text-primary)]">{String(row.person.display_name ?? "Unnamed person")}</span>

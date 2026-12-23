@@ -77,14 +77,14 @@ test("the shot list protects every approved decision and the capture gate enforc
           ? ["Mark done", "Edit new task", "Save title / Add task", "Add task", "Skip remaining suggestion"].map((label) => ({ type: "click", label }))
           : action.type === "olderReview"
             ? ["Earlier recap: Extra notes", "Earlier recap: close notes", "Earlier recap: Looks right"].map((label) => ({ type: "click", label }))
-          : [{ type: action.type, label: action.name ?? action.selector ?? action.type }]),
+          : [{ type: action.type, label: action.label ?? action.name ?? action.selector ?? action.type }]),
     })),
   }));
   assert.doesNotThrow(() => validateOttoTake({ parts: evidence, backendCalls: [], errors: [] }));
   const dropped = structuredClone(evidence);
   const droppedEod = dropped.find((part: any) => part.id === "eod");
-  for (const scene of droppedEod.scenes) scene.actions = scene.actions.filter((action: any) => action.label !== "Submit EOD");
-  assert.throws(() => validateOttoTake({ parts: dropped, backendCalls: [], errors: [] }), /Submit EOD/);
+  for (const scene of droppedEod.scenes) scene.actions = scene.actions.filter((action: any) => action.label !== "Send report");
+  assert.throws(() => validateOttoTake({ parts: dropped, backendCalls: [], errors: [] }), /Send report/);
   const noEarlier = structuredClone(evidence);
   const eodApp = noEarlier.find((part: any) => part.id === "eod").scenes[1];
   eodApp.actions = eodApp.actions.filter((action: any) => action.text !== "Earlier days");

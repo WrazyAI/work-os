@@ -27,12 +27,17 @@
   --dusk-violet: #34327e;
   --dusk-ink: #111026;
   --moon: #fff8db;
+  /* Security copy only. Never use for emphasis or decoration. */
+  --alert: #b3240b;
+  --alert-paper: #ffe6dc;
   --focus: #191b16;
   --skip-background: #191b16;
   --shell-pad: clamp(24px, 5vw, 76px);
   --font-sans: "Work OS Inter", Inter, "Helvetica Neue", Arial, sans-serif;
   --font-serif: "Instrument Serif", Georgia, "Times New Roman", serif;
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* The platform gives headings their own display stack; the site uses one. */
+  --font-display: var(--font-sans);
   position: relative;
   isolation: isolate;
   min-height: 100svh;

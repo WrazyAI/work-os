@@ -123,7 +123,7 @@ export function InsightMatrix({ data, measure, open }: { data: InsightSample; me
     </div>
     {rows.map(({ person, cells }, r) => <div className="insight-matrix-row" key={person.id}>
       <button className="insight-name" onClick={() => open(person)}>
-        <Avatar name={person.name} size={32}/><span>{person.name}
+        <Avatar name={person.name} personId={person.id} size={32}/><span>{person.name}
           <small>{person.totals.outcomesCompleted} {person.totals.outcomesCompleted === 1 ? "task completed" : "tasks completed"} · {person.totals.planned ? ratio(person.totals.plannedCompleted, person.totals.planned) + " of plan" : "No plan"}</small>
         </span>
       </button>

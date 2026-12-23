@@ -16,7 +16,7 @@ export const employees = [
 
 export type Status = "Needs review" | "Approved" | "Analyzing" | "Failed" | "Ready";
 export type Audit = {
-  id: string; name: string; status: Status; from: string; through: string; payDate: string;
+  id: string; name: string; personId: string; status: Status; from: string; through: string; payDate: string;
   revision: number; days: PayrollDayResult[]; work: typeof employees[number]; used: boolean;
 };
 export type Decisions = Record<string, "Approve" | "Reject" | PayrollCorrectionCode>;
@@ -58,7 +58,7 @@ export function ledgerSamples(today: string, rebuilding = false): Audit[] {
         });
       }
     }
-    return { id, work, name: work[0], from, through, payDate, days, status,
+    return { id, work, name: work[0], personId: "sample-" + (index % employees.length + 1), from, through, payDate, days, status,
       revision: status === "Failed" || (status === "Analyzing" && index !== 0) ? 0 : index % 3 === 0 ? 2 : 1,
       used: status === "Approved" && index % 2 === 1 };
   });

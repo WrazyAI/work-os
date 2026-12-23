@@ -30,8 +30,8 @@ paths:
     get:
       summary: The token's organization, admin identity, and scopes
       description: |
-        Available to any valid admin token, including one minted without
-        scopes. The response never contains the token secret, only the
+        Available to any valid admin token, regardless of which scopes it
+        holds. The response never contains the token secret, only the
         non-reversible prefix the settings list also shows.
       operationId: getAdminMe
       x-required-scope: none
@@ -66,7 +66,7 @@ paths:
         - name: role
           in: query
           schema: { type: string }
-          description: Role-profile slug or name.
+          description: Role-profile name (exact match).
         - name: limit
           in: query
           schema: { type: integer, minimum: 1, maximum: 100, default: 50 }
@@ -90,7 +90,6 @@ paths:
         "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
-        "422": { $ref: "#/components/responses/InvalidCursor" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /people/{personId}:
     get:
@@ -415,7 +414,11 @@ paths:
       x-required-scope: tasks:write
       parameters:
         - $ref: "#/components/parameters/TaskId"
-        - $ref: "#/components/parameters/IdempotencyKey"
+        - name: Idempotency-Key
+          in: header
+          required: false
+          description: Required unless idempotency_key is sent in the multipart form (1-160 characters).
+          schema: { type: string, minLength: 1, maxLength: 160 }
       requestBody:
         required: true
         content:
@@ -445,7 +448,11 @@ paths:
   /tasks/{taskId}/activity:
     get:
       summary: Merged task timeline
-      description: Day events, evidence, and blockers in newest-first order.
+      description: |
+        Day events, evidence, and blockers in newest-first order, with a `data`
+        object on each item. Archived work stays readable. Cursors are opaque;
+        pass the returned `cursor.next` value back unchanged. Limit values
+        outside 1–100 are clamped and non-numeric values fall back to 50.
       operationId: getAdminTaskActivity
       x-required-scope: tasks:read
       parameters:
@@ -456,6 +463,7 @@ paths:
         - name: cursor
           in: query
           schema: { type: string }
+          description: Opaque cursor from the previous page's cursor.next.
       responses:
         "200":
           description: One page of activity
@@ -469,11 +477,9 @@ paths:
                     type: array
                     items: { $ref: "#/components/schemas/ActivityItem" }
                   cursor: { $ref: "#/components/schemas/Cursor" }
-        "400": { $ref: "#/components/responses/ValidationError" }
         "401": { $ref: "#/components/responses/Unauthorized" }
         "403": { $ref: "#/components/responses/Forbidden" }
         "404": { $ref: "#/components/responses/NotFound" }
-        "422": { $ref: "#/components/responses/InvalidCursor" }
         "429": { $ref: "#/components/responses/RateLimited" }
   /evidence/{evidenceId}/file:
     get:
@@ -601,8 +607,11 @@ paths:
       description: |
         Authored updates, submitted EODs, canonical task events, reviewed
         recaps, and workday snapshots. An absent `person_ids` reads the whole
-        organization. `coverage` states which sources and local windows
-        produced the page.
+        organization. `from` and `to` are inclusive calendar dates that must be
+        provided together; windows are limited to 31 local days and default to
+        the last 7 days per person. `coverage` states which sources and local
+        windows produced the page. Cursors are bound to the window, sources,
+        query, and people scope; a mismatch answers 422 `invalid_cursor`.
       operationId: listAdminRecords
       x-required-scope: records:read
       parameters:
@@ -1166,16 +1175,17 @@ components:
         summary: { type: string, maxLength: 2000 }
     Evidence:
       type: object
-      required: [id, title, fileName, contentType, sizeBytes, createdAt, taskId, url]
+      required: [id, title, note, fileName, contentType, sizeBytes, createdAt, url]
+      description: Evidence metadata. `taskId` is present on an evidence upload response and omitted from task-detail completionEvidence items read through the shared task detail shape. Task-detail `url` values may be the employee workspace read path; use GET /evidence/{evidenceId}/file with the admin bearer token to download.
       properties:
         id: { type: string, format: uuid }
         title: { type: string }
-        note: { type: [string, "null"] }
+        note: { type: string }
         fileName: { type: string }
         contentType: { type: string }
         sizeBytes: { type: integer }
         createdAt: { type: string, format: date-time }
-        taskId: { type: [string, "null"], format: uuid }
+        taskId: { type: string, format: uuid }
         url: { type: string }
     EvidenceUpload:
       type: object
@@ -1204,14 +1214,17 @@ components:
         createdAt: { type: string, format: date-time }
     ActivityItem:
       type: object
-      required: [id, kind, at, actor, summary]
+      required: [id, kind, at, actor, summary, data]
       properties:
         id: { type: string }
         kind: { type: string }
         at: { type: string, format: date-time }
         actor: { type: string, enum: [agent, employee, system] }
         summary: { type: string }
-        url: { type: [string, "null"] }
+        data:
+          type: object
+          additionalProperties: true
+          description: Provenance metadata for this activity item.
     EodSummary:
       type: object
       required: [id, person, reportDate, status, title, excerpt, createdAt, updatedAt]
@@ -1253,11 +1266,12 @@ components:
                   reason: { type: string }
     EodVersion:
       type: object
-      required: [id, versionKind, markdown, createdAt]
+      required: [id, versionKind, markdown, createdBy, createdAt]
       properties:
         id: { type: string, format: uuid }
         versionKind: { type: string, enum: [employee_submission, manager_edit] }
         markdown: { type: string }
+        createdBy: { type: [string, "null"], format: uuid }
         createdAt: { type: string, format: date-time }
     EodCounts:
       type: object
@@ -1301,7 +1315,7 @@ components:
         through: { type: string, format: date }
     Preview:
       type: object
-      required: [id, action, summary, changes, warnings, expiresAt]
+      required: [id, action, summary, changes, warnings, state, expiresAt]
       properties:
         id: { type: string, format: uuid }
         action:

@@ -18,10 +18,10 @@ export function chooseCaptionBox(subjects, preferred='bottom-right') {
 export function validateTake(take) {
   if(take.actions.filter(a=>a.type==='click').length<3) throw new Error('Missing substantive interactions');
   if(take.backendCalls.length) throw new Error('Unexpected backend contact');
-  if(take.errors.length) throw new Error('Browser errors in take');
+  if(take.errors.length) throw new Error('Browser errors in take: '+take.errors.join('; '));
   if(new Set(take.chapters.map(c=>c.position)).size<2) throw new Error('Unchanging caption placement');
   if(take.slug==='insights') {
-    for(const range of ['Today','7d','30d']) if(!take.actions.some(a=>a.type==='click'&&a.label===range)) throw new Error(`Missing range ${range}`);
+    for(const range of ['Today','7 days','30 days']) if(!take.actions.some(a=>a.type==='click'&&a.label===range)) throw new Error(`Missing range ${range}`);
     if(!take.actions.some(a=>a.type==='scroll'&&Math.abs(a.distance)>400)) throw new Error('Missing real scroll');
   }
   if(take.slug==='activity-recaps'&&!take.actions.some(a=>a.type==='viewport'&&a.selector==='.chat-activity-github'&&a.fullyVisible)) throw new Error('Recap evidence must be in the viewport');

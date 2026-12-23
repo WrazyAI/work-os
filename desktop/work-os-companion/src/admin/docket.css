@@ -1,4 +1,5 @@
-/* Docket: administration Tasks & Recaps.
+/* Docket: administration Tasks & Recaps, and the base EOD Review builds on
+ * (daybook.css adds only its notebook).
  *
  * Tokens live on the page and on every layer it opens (panels, pickers, row
  * menus, the date picker), because those render at the document root. The shell

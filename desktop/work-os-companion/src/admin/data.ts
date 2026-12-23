@@ -1118,9 +1118,8 @@ export function attachAdminAssigneeNames(
     if (Array.isArray(task.assignees) && task.assignees.length) return task;
     const ids: unknown[] = Array.isArray(task.assignee_person_ids) ? task.assignee_person_ids : [];
     const assignees = ids
-      .map((id) => nameById.get(String(id)))
-      .filter((name): name is string => !!name)
-      .map((displayName) => ({ displayName }));
+      .map((id) => ({ personId: String(id), displayName: nameById.get(String(id)) ?? "" }))
+      .filter((person) => person.displayName);
     return assignees.length ? { ...task, assignees } : task;
   });
 }

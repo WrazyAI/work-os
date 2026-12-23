@@ -1,85 +1,98 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import { detectPlatform } from "@/lib/work-os-installers";
-import type { DownloadGuidePlatform } from "./download-guides";
+import { useState } from "react";
+import DaylightOtto from "./DaylightOtto";
 import DownloadLink from "./DownloadLink";
+import type { DownloadGuidePlatform } from "./download-guides";
+import { useLandingMotion } from "./LandingMotion";
+import { formatFileSize, formatReleaseDate, type ReleaseFile } from "./release-info";
+import LinuxMark from "./LinuxMark";
+import PlatformMark from "./PlatformMark";
+import SendToComputer from "./SendToComputer";
+import { useVisitorPlatform } from "./visitor-platform";
 import styles from "./downloads.module.css";
 
-// Browser identity is fixed for this visit. A server snapshot avoids both a
-// hydration mismatch and an effect that copies external state into React state.
-const subscribe = () => () => {};
-const serverPlatform = () => "unknown" as const;
-function browserPlatform() {
-  const nav = navigator as Navigator & { userAgentData?: { platform?: string } };
-  return detectPlatform({
-    platform: nav.userAgentData?.platform || navigator.platform,
-    userAgent: navigator.userAgent,
-  });
-}
+const PLATFORMS = [
+  { id: "windows", label: "Windows", yours: "For your Windows PC.", file: "64-bit installer", extension: ".exe", runsOn: "64-bit Windows" },
+  { id: "macos", label: "macOS", yours: "For your Mac.", file: "Intel and Apple silicon", extension: ".dmg", runsOn: "macOS 12 or newer" },
+] as const satisfies readonly { id: DownloadGuidePlatform; [key: string]: string }[];
 
-export default function DownloadChooser() {
-  const os = useSyncExternalStore(subscribe, browserPlatform, serverPlatform);
-  const detected = os === "windows" || os === "macos";
-  const platform: DownloadGuidePlatform = os === "macos" ? "macos" : "windows";
-  const [open, setOpen] = useState(false);
-  const container = useRef<HTMLDivElement>(null);
-  const trigger = useRef<HTMLButtonElement>(null);
-  const alternative = useRef<HTMLAnchorElement>(null);
-  const menuId = useId();
+/** Long enough to see the ticket tear, short enough not to feel like waiting. */
+const TEAR_MS = 420;
 
-  useEffect(() => {
-    if (!open) return;
-    function dismiss(event: PointerEvent) {
-      if (!container.current?.contains(event.target as Node)) setOpen(false);
-    }
-    document.addEventListener("pointerdown", dismiss);
-    return () => document.removeEventListener("pointerdown", dismiss);
-  }, [open]);
+/** The Stable download as a ticket. It is made out to the visitor's own
+ * computer, and either platform can always be chosen. */
+export default function DownloadChooser({ files }: { files: Readonly<Record<DownloadGuidePlatform, ReleaseFile | null>> | null }) {
+  const { os, handheld } = useVisitorPlatform();
+  const { paused, reduced } = useLandingMotion();
+  const [choice, setChoice] = useState<DownloadGuidePlatform | null>(null);
+  const [torn, setTorn] = useState(0);
 
-  const label = platform === "windows" ? "Windows" : "macOS";
-  const other = platform === "windows" ? "macos" : "windows";
-  const otherLabel = other === "windows" ? "Windows" : "macOS";
+  const detected = !handheld && (os === "windows" || os === "macos") ? os : null;
+  const platform = choice ?? detected ?? "windows";
+  const current = PLATFORMS.find((entry) => entry.id === platform)!;
+  const file = files?.[platform] ?? null;
+  const released = formatReleaseDate(file?.publishedAt);
+  const size = file ? formatFileSize(file.bytes) : null;
+
+  const addressed = detected === platform
+    ? current.yours
+    : detected
+      ? `You’re on ${detected === "macos" ? "a Mac" : "Windows"} now. This is the ${current.label} build.`
+      : handheld
+        ? `Install this one on your ${platform === "macos" ? "Mac" : "PC"}.`
+        : "Choose the computer you’ll use it on.";
 
   return (
-    <div className={styles.chooser}>
-      <div ref={container} className={styles.split} onBlur={(event) => {
-        if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);
-      }} onKeyDown={(event) => {
-        if (event.key === "Escape" && open) {
-          event.preventDefault();
-          setOpen(false);
-          trigger.current?.focus();
-        }
-      }}>
-        <DownloadLink className={styles.action} platform={platform}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5" /></svg>
-          Download for {label}
-        </DownloadLink>
-        <button ref={trigger} type="button" className={styles.toggle}
-          aria-label="Other platforms" title="Other platforms"
-          aria-expanded={open} aria-controls={menuId}
-          onClick={() => setOpen(!open)} onKeyDown={(event) => {
-            if (event.key === "ArrowDown") {
-              event.preventDefault();
-              setOpen(true);
-              // The panel stays mounted so focus can follow the disclosure.
-              requestAnimationFrame(() => alternative.current?.focus());
-            }
-          }}>
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="m6 9 6 6 6-6" /></svg>
-        </button>
-        <div id={menuId} className={styles.dropdown} hidden={!open}>
-          <DownloadLink ref={alternative} platform={other} aria-label={`Download for ${otherLabel}`} onClick={() => setOpen(false)}>
-            Download for {otherLabel}
-            <small>{other === "macos" ? "Intel and Apple Silicon · .dmg" : "64-bit installer · .exe"}</small>
-          </DownloadLink>
-        </div>
+    <div className={styles.issue}>
+      <div className={styles.passenger}>
+        <DaylightOtto mood="morning" celebrateSignal={torn} greeting="Hi, I’m Otto. I come with the app." label="Say hello to Otto" />
       </div>
-      <p className={styles.meta}>
-        {detected ? `For your ${label === "macOS" ? "Mac" : "Windows PC"}.` : "Windows selected. Choose the arrow for macOS."}
-        {platform === "macos" ? " Intel and Apple Silicon." : " 64-bit installer."}
-      </p>
+      <div className={styles.ticket} data-torn={torn > 0 ? "true" : undefined}>
+        <div className={styles.ticketBody}>
+          <div className={styles.ticketTop}>
+            <p>Desktop companion · Stable</p>
+            <div className={styles.switch} role="group" aria-label="Choose your computer">
+              {PLATFORMS.map((entry) => (
+                <button key={entry.id} type="button" aria-pressed={entry.id === platform} onClick={() => setChoice(entry.id)}>
+                  <PlatformMark platform={entry.id} />{entry.label}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className={styles.destination}>
+            <p className={styles.platformName} key={platform}>{current.label}</p>
+            <p className={styles.addressed} aria-live="polite">{detected || handheld ? <PlatformMark platform={platform} /> : null}{addressed}</p>
+          </div>
+          <dl className={styles.particulars}>
+            {file ? <div><dt>Version</dt><dd>{file.version}</dd></div> : null}
+            {released ? <div><dt>Released</dt><dd>{released}</dd></div> : null}
+            {size ? <div><dt>Size</dt><dd>{size}</dd></div> : null}
+            <div><dt>Runs on</dt><dd>{current.runsOn}</dd></div>
+          </dl>
+        </div>
+        <DownloadLink
+          className={styles.stub}
+          platform={platform}
+          aria-label={`Download for ${current.label}`}
+          onStarted={() => {
+            setTorn((count) => count + 1);
+            return paused || reduced ? 0 : TEAR_MS;
+          }}
+        >
+          <svg className={styles.stubArrow} viewBox="0 0 64 72" aria-hidden="true" focusable="false">
+            <path d="M32 4v44M12 31l20 19 20-19" />
+            <path d="M6 66h52" />
+          </svg>
+          <span className={styles.stubLabel}>Download</span>
+          <span className={styles.stubFile}>{current.file} · {current.extension}</span>
+          <span className={styles.barcode} aria-hidden="true" />
+        </DownloadLink>
+      </div>
+      {handheld ? <SendToComputer /> : null}
+      {!handheld && os === "linux" ? (
+        <p className={styles.aside}><LinuxMark />There’s no Linux build. Work OS runs on Windows and macOS.</p>
+      ) : null}
     </div>
   );
 }

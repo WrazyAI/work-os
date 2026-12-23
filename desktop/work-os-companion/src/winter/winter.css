@@ -1,0 +1,16 @@
+/* Seasonal snow. Nothing here takes space, focus or a click. */
+.winter-snow { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+.stage > .winter-snow { top: 0; left: 0; }
+.winter-sky { position: fixed; inset: 0; pointer-events: none; }
+.winter-drift {
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  left: 0;
+  pointer-events: none;
+  animation: winter-drift-in 500ms ease-out 1;
+}
+@keyframes winter-drift-in { from { opacity: 0; } }
+.snow-toggle:not([data-on="true"]) svg { opacity: .45; }
+@media (prefers-reduced-motion: reduce) { .winter-drift { animation: none; } }
+@media print { .winter-snow, .winter-drift { display: none; } }

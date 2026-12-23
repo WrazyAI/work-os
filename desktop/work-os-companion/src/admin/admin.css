@@ -320,10 +320,24 @@
   place-items: center;
   flex: 0 0 auto;
   border-radius: 50%;
-  background: color-mix(in srgb, var(--ink) 8%, #eceee6);
+  background: color-mix(in srgb, var(--ink) 12%, var(--paper));
   color: var(--ink);
   font-weight: 720;
 }
+
+/* A small mark beside a written name, for lists that name a person. */
+.admin-name-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.admin-name-mark > :not(.admin-avatar) { min-width: 0; }
+
+.admin-assignees { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.admin-assignees .admin-name-mark { gap: 6px; }
+
+.admin-drawer-identity { display: flex; align-items: center; gap: 12px; min-width: 0; }
 
 /* --- Buttons, fields, segmented ---------------------------------------- */
 
@@ -709,22 +723,6 @@
   animation: admin-range-in 140ms var(--ease-product) both;
 }
 
-.admin-range-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.admin-range-fields .admin-field {
-  flex: 1 1 130px;
-  min-width: 0;
-}
-
-.admin-range-actions {
-  display: flex;
-  justify-content: flex-end;
-}
-
 @keyframes admin-range-in {
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
@@ -878,46 +876,6 @@
   font-weight: 560;
 }
 
-/* The sortable header takes the same vertical air as the record rows. */
-
-/* The task record is the one dense table. Below the wide class, fixed columns
-   keep the title measure instead of letting the date and status cells squeeze
-   it; sort labels and status pills wrap rather than overflow. */
-
-/* The EOD queue is five columns. Below the wide class, fixed tracks keep the
-   report date on one line and give the report excerpt the remaining measure. */
-@media (max-width: 1200px) {
-  .admin-eod-table {
-    table-layout: fixed;
-  }
-
-  .admin-eod-table thead th,
-  .admin-eod-table tbody td {
-    padding-inline: 14px;
-  }
-
-  .admin-eod-table th:nth-child(1) { width: 22%; }
-  .admin-eod-table th:nth-child(2) { width: 38%; }
-  .admin-eod-table th:nth-child(3) { width: 13%; }
-  .admin-eod-table th:nth-child(4) { width: 13%; }
-  .admin-eod-table th:nth-child(5) { width: 14%; }
-
-  .admin-eod-table .admin-pill {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.25;
-  }
-}
-
-/* The draft card is a secondary form, so its field row and hint keep a clear
-   rhythm separate from the queue above. */
-.admin-eod-draft .admin-inline-fields {
-  gap: 12px;
-}
-
-.admin-eod-draft .admin-field-hint {
-  margin-top: 2px;
-}
 
 /* A task's attachment stack sits beside its status. The cards are deliberately
    small and tilted; hover/focus lifts them and reveals one fixed tooltip that
@@ -1636,8 +1594,7 @@
   text-transform: uppercase;
 }
 
-.admin-block h3.is-observed,
-.admin-report-section h3.is-observed {
+.admin-block h3.is-observed {
   color: #2e617d;
 }
 
@@ -2251,113 +2208,12 @@
   }
 }
 
-/* --- Report sections ---------------------------------------------------- */
-
-.admin-report-section {
-  display: grid;
-  gap: 7px;
-  margin-bottom: 14px;
-}
-
-.admin-report-section h3 {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin: 0;
-  color: var(--muted);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.admin-report-section h3 svg {
-  flex: none;
-  color: var(--muted);
-}
-
-.admin-report-appendix {
-  margin-top: 14px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.admin-report-appendix > summary {
-  color: var(--ink);
-  font: 650 11px/1.4 Manrope, Inter, sans-serif;
-  cursor: pointer;
-}
-
-.admin-report-appendix-body {
-  margin-top: 10px;
-}
-
 /* --- Drawer evidence and recap disclosures ----------------------------- */
 
 .admin-drawer-accordions {
   display: grid;
   gap: 0;
   border-top: 1px solid var(--line);
-}
-
-.admin-accordion {
-  border-bottom: 1px solid var(--line);
-}
-
-.admin-accordion-head {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 12px 0;
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-  font: 700 10px/1.2 Manrope, Inter, sans-serif;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  cursor: pointer;
-}
-
-.admin-accordion-head:focus-visible {
-  outline: 2px solid var(--focus, #4a7d22);
-  outline-offset: 2px;
-}
-
-.admin-accordion-title {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-width: 0;
-}
-
-.admin-accordion-title svg,
-.admin-accordion-chevron {
-  flex: none;
-  color: var(--muted);
-}
-
-.admin-accordion-chevron {
-  transition: transform 180ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.admin-accordion.is-open .admin-accordion-chevron {
-  transform: rotate(180deg);
-}
-
-.admin-accordion-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows 220ms cubic-bezier(.2, .8, .2, 1);
-}
-
-.admin-accordion.is-open .admin-accordion-body {
-  grid-template-rows: 1fr;
-}
-
-.admin-accordion-inner {
-  min-height: 0;
-  overflow: hidden;
 }
 
 .admin-drawer-quick {
@@ -2476,50 +2332,6 @@
   gap: 8px;
 }
 
-.admin-recap-card {
-  padding: 10px 12px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--surface);
-}
-
-.admin-recap-card header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 10px;
-}
-
-.admin-recap-card header strong {
-  min-width: 0;
-  color: var(--ink);
-  font-size: 12px;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
-}
-
-.admin-recap-card header span {
-  color: var(--muted);
-  font-size: 10px;
-  white-space: nowrap;
-}
-
-.admin-recap-card p {
-  margin: 6px 0 0;
-  color: var(--ink-soft);
-  font-size: 11.5px;
-  line-height: 1.55;
-}
-
-.admin-recap-meta {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 7px;
-  color: var(--muted);
-  font-size: 10px;
-}
-
 .admin-drawer-panel-foot {
   display: flex;
   justify-content: flex-end;
@@ -2588,31 +2400,6 @@
   .admin-shot-modal { padding: 12px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .admin-accordion-body,
-  .admin-accordion-chevron { transition: none; }
-}
-
-.admin-report-section ul {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.admin-report-section li {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  color: var(--ink-soft, #304033);
-  font-size: 12.5px;
-  line-height: 1.6;
-}
-
-.admin-report-section li.note {
-  color: var(--muted);
-}
 
 .admin-details {
   border-top: 1px solid var(--line);
@@ -3205,6 +2992,45 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+}
+
+.admin-member-portrait {
+  flex: none;
+  min-width: 0;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  transition: transform 160ms ease-out;
+}
+
+.admin-member-edit {
+  align-self: flex-start;
+  /* A 34px target that keeps the 24px line, so rows stay the same height. */
+  min-height: 34px;
+  margin-block: -5px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  font: inherit;
+  font-size: 11.5px;
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.admin-member-edit em { font-style: normal; color: var(--muted); }
+
+.admin-member-edit:hover { text-decoration-color: currentColor; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .admin-member-portrait:active { transform: scale(.97); }
 }
 
 .admin-member-identity b {

@@ -1,7 +1,7 @@
 import { hasPendingMascotApproval } from "./mascotApproval";
 import { useUpNext } from "./useUpNext";
 import type { InsightMetricKey } from "./insights";
-import { lazy, Suspense, useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { emit, listen } from "./tauriEvents";
 import { getCurrentWindow } from "@tauri-apps/api/window";
@@ -13,7 +13,7 @@ import { displayUpdateVersion, shouldAutoCheckUpdate, updateRowCopy } from "./up
 import { changelogBulletsFor, changelogHistory } from "./whatsNew";
 import { WhatsNewModal } from "./WhatsNewModal";
 import CHANGELOG_RAW from "../CHANGELOG.md?raw";
-import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CircleHelp, CirclePlay, Clock3, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CircleHelp, CirclePlay, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
 import { ApiRequestError, apiRequest, apiRequestBlob, discardReadyInterpretation, flushQueue, isQueuedResult, readyInterpretations, sendOrQueue, setDebugSession, setSyncBypass, updateTaskCompletion, uploadTaskCompletionEvidence } from "./api";
 import { TaskEvidenceDialog, type TaskEvidenceAttachResult } from "./CompletionEvidence";
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
@@ -86,9 +86,13 @@ import GuideTour, { ADMIN_TOUR_PAGES } from "./GuideTour";
 import { usePageGuides } from "./usePageGuides";
 import { adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
+import { SnowToggle, WinterSnow } from "./winter/WinterSnow";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
 import ThemePrompt from "./ThemePrompt";
 import { shouldOpenThemePrompt } from "./themePromptState";
+import type { PictureChoice } from "@wrazy/work-os-shared/portrait";
+import { ownPictureSaved, WorkOsPortraits } from "./portraits";
+import { portraitFixtureTransport } from "./portraitFixtures";
 import ErrorBoundary from "./ErrorBoundary";
 import type { SetupPatch } from "./welcome/useSetupCheck";
 import { useWelcome } from "./welcome/useWelcome";
@@ -133,7 +137,7 @@ import { buildOttoViewState, OTTO_RECORD_NAV_EVENT, OTTO_VIEW_REQUEST_EVENT, OTT
 import { createWorkspaceOwner, effectiveWorkspaceMode, type WorkspaceOwner } from "./adminOtto/workspaceOwner";
 import { createViewWorkFence } from "./adminOtto/viewWorkFence";
 import type { AdminOttoEntryRecovery } from "./adminOtto/chatEntry";
-import { ADMIN_SHELL_SESSION, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, isAdminShellBoot, type AdminShellNotificationState, type AdminShellOttoState, type AdminShellOverlay, type AdminShellSettingsState } from "./adminShell";
+import { ADMIN_SHELL_SESSION, adminShellGuideStateFor, adminShellNotificationStateFor, adminShellOttoStateFor, adminShellOverlayFor, adminShellSettingsAccountFor, adminShellSettingsStateFor, adminShellUnmappedFor, isAdminShellBoot, type AdminShellNotificationState, type AdminShellOttoState, type AdminShellOverlay, type AdminShellSettingsState } from "./adminShell";
 import type { PlanAnnotation, PlanDraftEdit } from "./planningAnnotations";
 import { overlayScrollLockActive } from "./modalScrollLock";
 import { ActiveWorkdayDashboard, OffShiftDashboard } from "./DashboardSurface";
@@ -142,6 +146,8 @@ import SidebarNav from "./SidebarNav";
 import { isSettingsHotkey } from "./settingsHotkey";
 import { TaskDateNavigator } from "./TaskDateNavigator";
 import { resolveDashboardShift } from "./dashboardModel";
+import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
+import { clockInTiming, confirmedLate, sendClockIn, type LateClockIn } from "./clockInTiming";
 import { shouldAutoOpenPlanning, shouldCloseAutoOpenedPlanning } from "./planningGate";
 import { attendanceWatchExpectation, attendanceWatchInput } from "./attendanceWatch";
 import { useAttendanceWatch } from "./useAttendanceWatch";
@@ -239,6 +245,7 @@ const ADMIN_SHELL_SETTINGS: AdminShellSettingsState | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsStateFor(window.location.search, import.meta.env.DEV)
   : null;
 const UPDATE_FIXTURE = typeof window === "undefined" ? null : updateFixtureFor(window.location.search, import.meta.env.DEV);
+const ADMIN_SHELL_UNMAPPED = ADMIN_SHELL_BOOT && adminShellUnmappedFor(window.location.search, import.meta.env.DEV);
 const ADMIN_SHELL_SETTINGS_ACCOUNT: string | null = ADMIN_SHELL_BOOT
   ? adminShellSettingsAccountFor(window.location.search, import.meta.env.DEV)
   : null;
@@ -608,6 +615,7 @@ export default function App() {
   const [editDescription, setEditDescription] = useState("");
   const [editDueDate, setEditDueDate] = useState("");
   const [clockInConfirmation, setClockInConfirmation] = useState<ClockInConfirmation | null>(null);
+  const [lateClockIn, setLateClockIn] = useState<LateClockIn | null>(null);
   const [clockOutConfirmation, setClockOutConfirmation] = useState(false);
   const [missedClockOut, setMissedClockOut] = useState<MissedClockOutCorrection | null>(null);
   const [missedClockOutAt, setMissedClockOutAt] = useState("");
@@ -662,7 +670,8 @@ export default function App() {
   /* The onboarding record and the session that gates the shell are read early:
    * which workspace branch is on screen decides which overlays mount, and that
    * decision feeds the App-level scroll lock below (design §9). */
-  const visibleOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const scenarioOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
+  const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : scenarioOnboarding;
   const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
@@ -693,10 +702,7 @@ export default function App() {
     pending?.run();
   }, [profileLeaveRequest]);
   const selectSettingsPage = (page: Parameters<typeof settingsNav.selectPage>[0]) => {
-    if (page === settingsNav.active) {
-      settingsNav.setQuery("");
-      return;
-    }
+    if (page === settingsNav.active) return;
     requestProfileLeave(() => settingsNav.selectPage(page));
   };
   const visibleSession = debugScenario.enabled
@@ -722,6 +728,16 @@ export default function App() {
     enabled: (signedIn || ADMIN_SHELL_BOOT) && !syncBypass,
     staleTime: 5 * 60_000,
   });
+  // Portraits follow the connected workspace. A session read still answering
+  // for another one gives no scope, so no avatar can show the wrong person.
+  const portraitUserId = workSessionQuery.data?.userId;
+  const portraitOrganizationId = ADMIN_SHELL_BOOT ? ADMIN_SHELL_SESSION.organizationId : session?.organizationId;
+  const portraitScope = useMemo(
+    () => portraitUserId && portraitOrganizationId && workSessionQuery.data?.organizationId === portraitOrganizationId
+      ? { organizationId: portraitOrganizationId, userId: portraitUserId }
+      : null,
+    [portraitOrganizationId, portraitUserId, workSessionQuery.data?.organizationId],
+  );
   /* Administration reads its own explicit context before any personal
      bootstrap. The POST is the first-use activation and recovery seam; its
      response stays in the non-persisted admin Otto query namespace. */
@@ -864,7 +880,7 @@ export default function App() {
     dayFailed: !!dayLoadFailed,
     adminOtto: workSessionQuery.data?.role === "admin" && !syncBypass && !ADMIN_SHELL_BOOT
       ? { ...(adminContextState ?? { status: "loading" as const, personId: null }), active: adminOttoBootstrap.adminShell }
-      : undefined,
+      : ADMIN_SHELL_UNMAPPED ? { status: "ready", personId: null, active: true } : undefined,
   });
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const adminWorkspaceReady = useAdminWorkspaceReady(landing === "admin");
@@ -1155,7 +1171,7 @@ export default function App() {
    * mount no overlays) can never freeze the window with no modal to close.
    * Employee-only flags are ignored, not closed, so a half-finished draft or
    * confirmation survives a visit to administration (design §9). */
-  const employeeOnlyOverlaysOpen = taskFinderOpen || taskComposerOpen || !!taskDetails || !!taskEvidenceRequest || !!deleteRequest || !!editRequest || !!clockInConfirmation || !!missedClockOut || !!clockOutConfirmation || !!eodDeleteConfirmation || carryOverOpen || planningSessionOpen || tourScope === "employee";
+  const employeeOnlyOverlaysOpen = taskFinderOpen || taskComposerOpen || !!taskDetails || !!taskEvidenceRequest || !!deleteRequest || !!editRequest || !!clockInConfirmation || !!lateClockIn || !!missedClockOut || !!clockOutConfirmation || !!eodDeleteConfirmation || carryOverOpen || planningSessionOpen || tourScope === "employee";
   /** The profile modal needs the onboarding record it edits; without it the
    * flag renders nothing and must therefore count for nothing. */
   const profileModalOpen = profileOpen && !!visibleOnboarding;
@@ -1473,6 +1489,7 @@ export default function App() {
     if (eodDeleteConfirmation) { setEodDeleteConfirmation(false); return; }
     if (editRequest) { setEditRequest(null); return; }
     if (clockInConfirmation) { setClockInConfirmation(null); return; }
+    if (lateClockIn) { setLateClockIn(null); return; }
     if (missedClockOut) { setMissedClockOut(null); return; }
     if (clockOutConfirmation) { setClockOutConfirmation(false); return; }
     if (taskDetails) { setTaskDetails(null); return; }
@@ -1481,7 +1498,7 @@ export default function App() {
     if (carryOverOpen) { setCarryOverOpen(false); return; }
     if (profileOpen) { setProfileOpen(false); return; }
     if (whatsNew) setWhatsNew(null);
-  }, [busy, carryOverOpen, clockInConfirmation, clockOutConfirmation, closeGuide, debugPageGuide, deleteRequest, dismissThemePrompt, editRequest, eodDeleteConfirmation, missedClockOut, moveMenuId, openPageGuide, planningSessionOpen, profileOpen, subtaskMenuId, taskComposerOpen, taskDetails, taskEvidenceRequest, themePromptOpen, themePromptSaving, tourScope, whatsNew]);
+  }, [busy, carryOverOpen, clockInConfirmation, clockOutConfirmation, closeGuide, debugPageGuide, deleteRequest, dismissThemePrompt, editRequest, eodDeleteConfirmation, lateClockIn, missedClockOut, moveMenuId, openPageGuide, planningSessionOpen, profileOpen, subtaskMenuId, taskComposerOpen, taskDetails, taskEvidenceRequest, themePromptOpen, themePromptSaving, tourScope, whatsNew]);
 
   // A compact refresh returns empty history/evidence/proposals arrays; the
   // details payload owns those records. Merge so a cheap poll never wipes
@@ -3044,7 +3061,7 @@ export default function App() {
 
   useEffect(() => {
     let cleanup: (() => void) | undefined;
-    void listenForAuthentication((saved) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); resetSessionScopedReads(queryClient); setSession(saved); setConnectNotice(null); notifications.success("This device is connected to your workspace.", "Workspace connected"); void emit("work-os://main-session-changed"); void refresh({ refreshAttendance: true, source: "sign_in" }); }, (value) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); showError(value, "Desktop authorization failed.", "Authorization failed"); }).then((fn) => { cleanup = fn; }).catch((value) => showError(value, "Could not listen for desktop sign-in.", "Sign-in listener failed"));
+    void listenForAuthentication((saved) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); resetSessionScopedReads(queryClient); setLateClockIn(null); setSession(saved); setConnectNotice(null); notifications.success("This device is connected to your workspace.", "Workspace connected"); void emit("work-os://main-session-changed"); void refresh({ refreshAttendance: true, source: "sign_in" }); }, (value) => { authResolutionHandledRef.current = true; setAwaitingApproval(false); showError(value, "Desktop authorization failed.", "Authorization failed"); }).then((fn) => { cleanup = fn; }).catch((value) => showError(value, "Could not listen for desktop sign-in.", "Sign-in listener failed"));
     return () => cleanup?.();
   }, [notifications, queryClient, refresh, showError]);
 
@@ -3056,6 +3073,7 @@ export default function App() {
       void emit(OTTO_CONTEXT_CLEARED_EVENT, adminOttoSnapshot ? ottoContextEvent(adminOttoSnapshot) : null);
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
+      setLateClockIn(null);
       setSession(null);
       setConnectNotice(sessionNotice("invalid"));
       notifications.error("This device's connection is no longer accepted. Connect it again to keep working.", "Connect this device");
@@ -3861,8 +3879,8 @@ export default function App() {
       }
       if (isWorktivityControlResult(result)) {
         if (result.status === "confirmation_required") {
-          if (result.requirement === "late" || result.requirement === "exception") {
-            setClockInConfirmation({ kind: result.requirement, reason: "", operationId: result.operation_id });
+          if (result.requirement === "exception") {
+            setClockInConfirmation({ reason: "", operationId: result.operation_id });
           } else if (result.requirement === "extended") {
             setClockOutExtendedPrompt(true);
             setClockOutConfirmation(true);
@@ -4023,6 +4041,11 @@ export default function App() {
 
   async function logout() {
     if (!window.confirm("Sign out of Work OS? You will need to sign in again to file updates and reach your workspace.")) return;
+    await signOut();
+  }
+
+  /** The Settings row asks with its own dialog; every other entry uses logout(). */
+  async function signOut() {
     setBusy(true); setError("");
     try {
       if (session && !debugRef.current.enabled) await apiRequest("/api/work-os/desktop/session", { method: "DELETE" });
@@ -4033,13 +4056,13 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
 
+  /** Settings confirms before calling this; it clears personal setup answers only. */
   async function resetOnboarding() {
-    if (!window.confirm("Restart onboarding? Your personal setup answers will be cleared. Your role, team, manager, official schedule, and consent history will remain intact.")) return;
     if (debugRef.current.enabled) {
       setScenario({ ...debugRef.current, onboardingState: "missing", invalidateOnboardingData: true });
       setView("day");
@@ -4056,7 +4079,7 @@ export default function App() {
     } finally { setBusy(false); }
   }
 
-  async function saveProfileSettings(patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean) {
+  async function saveProfileSettings(patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean, picture?: PictureChoice) {
     if (debugRef.current.enabled) {
       setOnboarding((current) => current ? {
         ...current,
@@ -4081,13 +4104,18 @@ export default function App() {
       } : current);
       void avatar;
       void removeAvatar;
+      void picture;
       return;
     }
     const form = new FormData();
     form.append("settings", JSON.stringify(patch));
     if (avatar) form.append("avatar", avatar, avatar.name);
     if (removeAvatar) form.append("removeAvatar", "true");
+    if (picture) form.append("picture", picture);
     const next = await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", body: form });
+    if (portraitScope && (avatar || removeAvatar || picture)) {
+      await ownPictureSaved(queryClient, portraitScope, { picture, photoRemoved: removeAvatar });
+    }
     queryClient.setQueryData(workOsKeys.onboarding(), next);
     setOnboarding(next);
   }
@@ -4552,7 +4580,7 @@ export default function App() {
   const extendedClockOut = !!dashboardShift?.endsAt && pulseNow.getTime() > Date.parse(dashboardShift.endsAt) + 15 * 60_000;
 
   useEffect(() => {
-    if (themePromptOpen || !themePromptSeen) return;
+    if (themePromptOpen || !themePromptSeen || lateClockIn) return;
     if (welcome.busy) return;
     const autoOpen = shouldAutoOpenPlanning({
       active,
@@ -4573,7 +4601,7 @@ export default function App() {
       openPlanningSession();
     }
     if (!debugScenario.enabled || debugScenario.dayState !== "shift_start") shiftStartScenarioOpened.current = false;
-  }, [active, dayLive, debugScenario.planningState, debugScenario.enabled, debugScenario.dayState, themePromptOpen, themePromptSeen, visibleDay?.plan?.status, visibleDay?.prompt.kind, visibleDay?.prompt.required, welcome.busy]);
+  }, [active, dayLive, debugScenario.planningState, debugScenario.enabled, debugScenario.dayState, lateClockIn, themePromptOpen, themePromptSeen, visibleDay?.plan?.status, visibleDay?.prompt.kind, visibleDay?.prompt.required, welcome.busy]);
 
   // The launch snapshot can auto-open the modal for a plan that the live read
   // then proves confirmed; close it again instead of leaving a stale demand.
@@ -5329,41 +5357,40 @@ export default function App() {
   }
 
   function clockIn() {
-    if (visibleDay?.arrangement?.kind === "flexible" && !syncBypassRef.current) {
-      void act("shift.clock_in", () => performWorktivityControl("clock_in"));
+    // The real time, not the display clock: late or off schedule is decided here.
+    const timing = clockInTiming(visibleDay, Date.now());
+    if (timing.kind === "off_schedule") {
+      setClockInConfirmation({ reason: "", operationId: crypto.randomUUID() });
       return;
     }
-    const shift = visibleDay?.shift;
-    // The real time, not the display clock: late/exception is decided here.
-    const now = Date.now();
-    const starts = shift ? Date.parse(shift.startsAt) : NaN;
-    const ends = shift ? Date.parse(shift.endsAt) : NaN;
-    const startable = Number.isFinite(starts) && now >= starts - 30 * 60_000 && now < ends;
-    if (!startable) {
-      setClockInConfirmation({ kind: "exception", reason: "", operationId: crypto.randomUUID() });
+    const startsAt = timing.kind === "late" ? timing.startsAt : visibleDay?.shift?.startsAt ?? null;
+    if (syncBypassRef.current) {
+      bypassClockIn();
+      if (timing.kind === "late") setLateClockIn({ startsAt, clockedInAt: new Date().toISOString() });
       return;
     }
-    if (now > starts + 15 * 60_000) {
-      setClockInConfirmation({ kind: "late", reason: "", operationId: crypto.randomUUID() });
-      return;
-    }
-    if (syncBypassRef.current) { bypassAct("shift.clock_in", (base) => ({ ...base, session: { id: base.session?.id ?? "debug-local", state: "active", scheduled_starts_at: base.shift?.startsAt ?? null, scheduled_ends_at: base.shift?.endsAt ?? null, clocked_in_at: new Date().toISOString(), clocked_out_at: null, paused_seconds: 0 } as DayData["session"] })); return; }
-    void act("shift.clock_in", () => performWorktivityControl("clock_in"));
+    submitClockIn(timing.body, startsAt);
+  }
+
+  function submitClockIn(body: Record<string, unknown>, startsAt: string | null, operationId?: string) {
+    void act("shift.clock_in", async () => {
+      const { result, late } = await sendClockIn((sent, id) => performWorktivityControl("clock_in", sent, id), body, operationId);
+      // Raised before the day refreshes, so it comes ahead of Plan your day.
+      if (late) setLateClockIn({ startsAt, clockedInAt: new Date().toISOString() });
+      return result;
+    });
+  }
+
+  function bypassClockIn() {
+    bypassAct("shift.clock_in", (base) => ({ ...base, session: { id: base.session?.id ?? "debug-local", state: "active", scheduled_starts_at: base.shift?.startsAt ?? null, scheduled_ends_at: base.shift?.endsAt ?? null, clocked_in_at: new Date().toISOString(), clocked_out_at: null, paused_seconds: 0 } as DayData["session"] }));
   }
 
   function confirmClockIn() {
-    if (!clockInConfirmation) return;
-    if (syncBypassRef.current) {
-      setClockInConfirmation(null);
-      bypassAct("shift.clock_in", (base) => ({ ...base, session: { id: base.session?.id ?? "debug-local", state: "active", scheduled_starts_at: base.shift?.startsAt ?? null, scheduled_ends_at: base.shift?.endsAt ?? null, clocked_in_at: new Date().toISOString(), clocked_out_at: null, paused_seconds: 0 } as DayData["session"] }));
-      return;
-    }
-    if (clockInConfirmation.kind === "exception" && !clockInConfirmation.reason.trim()) return;
+    if (!clockInConfirmation?.reason.trim()) return;
     const confirmation = clockInConfirmation;
     setClockInConfirmation(null);
-    void act("shift.clock_in", () => performWorktivityControl("clock_in", confirmation.kind === "late"
-      ? { late_acknowledged: true }
-      : { exception_acknowledged: true, exception_reason: confirmation.reason.trim() }, confirmation.operationId));
+    if (syncBypassRef.current) { bypassClockIn(); return; }
+    submitClockIn({ exception_acknowledged: true, exception_reason: confirmation.reason.trim() }, visibleDay?.shift?.startsAt ?? null, confirmation.operationId);
   }
 
   function confirmClockOut() {
@@ -5380,7 +5407,13 @@ export default function App() {
   function retryWorktivityStatus() {
     if (!worktivityPending) return;
     const pending = worktivityPending;
-    void act(`shift.verify_${pending.action}`, () => retryWorktivityConfirmation(pending.action, pending.operationId, worktivityControlTransport, pending.body));
+    void act(`shift.verify_${pending.action}`, async () => {
+      const result = await retryWorktivityConfirmation(pending.action, pending.operationId, worktivityControlTransport, pending.body);
+      if (pending.action === "clock_in" && confirmedLate(result, pending.body)) {
+        setLateClockIn({ startsAt: visibleDay?.dayShift?.startsAt ?? visibleDay?.shift?.startsAt ?? null, clockedInAt: new Date().toISOString() });
+      }
+      return result;
+    });
   }
 
   function correctMissedClockOut() {
@@ -6043,7 +6076,7 @@ export default function App() {
       sessionApiBase: visibleSession?.apiBase ?? "",
       agentAccessSurface: surface,
       adminAgentApiEnabled: workSessionQuery.data?.featureFlags?.admin_agent_api === true,
-      onSignOut: () => void logout(),
+      onSignOut: () => void signOut(),
       memory: {
         facts: memoryQuery.data?.facts ?? [],
         factTotals: memoryQuery.data?.factTotals,
@@ -6377,9 +6410,7 @@ export default function App() {
     <a className="skip-link" href="#work-os-main">Skip to content</a>
     {view === "settings" ? <SettingsSidebar
       active={settingsNav.active}
-      visiblePages={settingsNav.visiblePages}
-      query={settingsNav.query}
-      onQuery={settingsNav.setQuery}
+      pages={settingsNav.pages}
       onSelect={selectSettingsPage}
       onBack={() => requestProfileLeave(() => setView(lastNonSettingsView.current))}
       hasPersonalRecord={!!visibleOnboarding}
@@ -6402,7 +6433,8 @@ export default function App() {
       }}
     />}
     <div className={`stage${dockVisible ? " has-dock" : ""}`}>
-      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
+      <WinterSnow view={view} />
+      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}<SnowToggle />{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
       {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
@@ -6703,10 +6735,7 @@ export default function App() {
           <SettingsContent
             {...settingsPropsFor("employee")}
             active={settingsNav.active}
-            visiblePages={settingsNav.visiblePages}
-            query={settingsNav.query}
-            onSelect={selectSettingsPage}
-            onQuery={settingsNav.setQuery}
+            pages={settingsNav.pages}
           />
         </main>
       )}
@@ -6781,23 +6810,21 @@ export default function App() {
      <PlanningSession open={planningSessionOpen} plan={visibleDay?.plan ?? null} active={active} busy={busy} seedInput={planningSeed ?? undefined} onClose={() => { planningAutoOpenedRef.current = false; setPlanningSessionOpen(false); }} onInterpret={interpretPlanning} onRefine={refinePlanning} onConfirm={confirmPlanning} loomEnabled={visibleDay?.access?.featureFlags?.loom_updates === true} onLoomPreview={(url) => previewLoomLink(url, visibleDay?.shiftDate)} />
     {clockInConfirmation && (
       <AttendanceConfirmation
-        title={clockInConfirmation.kind === "late" ? "Clock in late?" : "Confirm exception start"}
-        description={clockInConfirmation.kind === "late"
-          ? "Your clock-in is after the scheduled start. You can still clock in; Work OS will note the late start."
-          : "No scheduled shift can be started right now. Add a reason, and Work OS will start an exception session for today."}
-        confirmLabel={clockInConfirmation.kind === "late" ? "Clock in anyway" : "Confirm clock-in"}
+        title="Clock in outside your schedule?"
+        description="You don’t have a shift to start right now. Add a reason to clock in anyway."
+        confirmLabel="Clock in"
         busy={busy}
-        reason={clockInConfirmation.kind === "exception" ? {
-          label: "Reason for the exception",
+        reason={{
+          label: "Reason",
           value: clockInConfirmation.reason,
-          required: true,
-          placeholder: "What happened, and what are you starting on?",
+          placeholder: "What are you starting on?",
           onChange: (reason) => setClockInConfirmation((current) => current ? { ...current, reason } : current),
-        } : undefined}
+        }}
         onCancel={() => setClockInConfirmation(null)}
         onConfirm={confirmClockIn}
       />
     )}
+    {lateClockIn && <LateClockInNotice late={{ ...lateClockIn, clockedInAt: workSession?.clocked_in_at ?? lateClockIn.clockedInAt }} timezone={dashboardTimezone ?? undefined} onClose={() => setLateClockIn(null)} />}
     {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDate(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><button aria-label="Close correction" onClick={() => setMissedClockOut(null)}><X size={18} /></button></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><button onClick={() => setMissedClockOut(null)}>Cancel</button><button className="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</button></footer></section></div>}
     {clockOutConfirmation && (
       <AttendanceConfirmation
@@ -6807,7 +6834,6 @@ export default function App() {
           : "Clock out and close today’s workspace?"}
         confirmLabel={extendedClockOut || clockOutExtendedPrompt ? "Confirm extended shift" : "Clock out"}
         busy={busy}
-        tone={extendedClockOut || clockOutExtendedPrompt ? "warning" : "neutral"}
         onCancel={() => { setClockOutConfirmation(false); setClockOutExtendedPrompt(false); }}
         onConfirm={confirmClockOut}
       />
@@ -6848,72 +6874,12 @@ export default function App() {
     onWhatsNew: openChangelogFromAdmin,
     onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
   }) : [];
-  return frameWindow(<BootOverlay hold={welcome.holding} surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel);
+  return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
+    {frameWindow(<BootOverlay hold={welcome.holding} surface={landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, pageLabel, statusLabel)}
+  </WorkOsPortraits>;
 }
 
 function WelcomeGone({ end }: { end: () => void }) {
   useEffect(end, [end]);
   return null;
-}
-
-/** Attendance acknowledgements share one decision card: the change being
- *  acknowledged, the reason (when the policy requires or accepts one), and one
- *  signal action. Task delete/archive confirmations keep their own destructive
- *  treatment. */
-export function AttendanceConfirmation({ title, description, confirmLabel, busy, tone = "warning", reason, onCancel, onConfirm }: {
-  title: string;
-  description: string;
-  confirmLabel: string;
-  busy: boolean;
-  tone?: "warning" | "neutral";
-  reason?: {
-    label: string;
-    value: string;
-    required: boolean;
-    placeholder: string;
-    onChange: (value: string) => void;
-  };
-  onCancel: () => void;
-  onConfirm: () => void;
-}) {
-  const titleId = useId();
-  const descriptionId = useId();
-  const reasonId = useId();
-  const reasonHintId = useId();
-  const reasonMissing = reason?.required === true && !reason.value.trim();
-  return <div className="task-modal-backdrop confirmation-backdrop">
-    <section className="delete-confirmation attendance-confirmation" role="alertdialog" aria-modal="true" aria-labelledby={titleId} aria-describedby={descriptionId} aria-busy={busy || undefined}>
-      <header className="attendance-confirmation-header">
-        <span className={`attendance-confirmation-icon${tone === "neutral" ? " is-neutral" : ""}`} aria-hidden="true">{tone === "neutral" ? <Clock3 size={19} /> : <AlertTriangle size={19} />}</span>
-        <div>
-          <h2 id={titleId}>{title}</h2>
-          <p id={descriptionId}>{description}</p>
-        </div>
-      </header>
-      {reason && <div className="attendance-reason">
-        <div className="attendance-reason-label">
-          <label htmlFor={reasonId}>{reason.label}</label>
-          <small>{reason.required ? "Required" : "Optional"}</small>
-        </div>
-        <textarea
-          id={reasonId}
-          autoFocus
-          maxLength={1000}
-          value={reason.value}
-          onChange={(event) => reason.onChange(event.target.value)}
-          placeholder={reason.placeholder}
-          aria-required={reason.required}
-          aria-describedby={reasonHintId}
-        />
-        <small className="attendance-reason-hint" id={reasonHintId}>
-          <span>Kept in today’s attendance record.</span>
-          <span aria-hidden="true">{reason.value.length}/1000</span>
-        </small>
-      </div>}
-      <div className="attendance-actions">
-        <button type="button" className="attendance-action attendance-cancel" disabled={busy} onClick={onCancel}>Cancel</button>
-        <button type="button" className="attendance-action primary" disabled={busy || reasonMissing} onClick={onConfirm} autoFocus={!reason}>{confirmLabel}</button>
-      </div>
-    </section>
-  </div>;
 }

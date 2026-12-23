@@ -55,16 +55,14 @@ assert.doesNotMatch(debugHost, /\?debug=1/);
 const frontend = read("src/main.tsx");
 assert.doesNotMatch(frontend, /getCurrentWindow\(\)\.label === "debug"/);
 
-const adminReview = read("src/admin/ReviewPage.tsx");
+const adminReview = read("src/admin/ReportReader.tsx");
 assert.match(adminReview, /EodSectionIcon/);
 assert.match(adminReview, /document\.appendix/);
-assert.match(adminReview, /AdminAccordion/);
-assert.match(adminReview, /ReportEvidencePanel/);
-assert.match(adminReview, /ReportRecapsPanel/);
-assert.match(adminReview, /More Evidence/);
+assert.match(adminReview, /See all evidence/);
 assert.match(adminReview, /See all recaps/);
-assert.match(adminReview, /mounted \? children : null/, "evidence and recap panels mount only when opened");
-assert.match(read("src/admin/admin.css"), /grid-template-rows 220ms/, "the drawer accordions animate");
+assert.match(adminReview, /section === "Evidence" \? <EvidenceBody/, "evidence is read only when its section opens");
+assert.match(adminReview, /section === "Recaps" \? <RecapsBody/, "recaps are read only when their section opens");
+assert.doesNotMatch(read("src/admin/ReviewPage.tsx"), /daybookPreview|reviewSamples/, "the production page never imports sample reports");
 assert.match(read("src/admin/admin.css"), /admin-shot-modal/, "evidence images expand in a dialog");
 assert.match(read("src/admin/AdminWorkspace.tsx"), /initialPersonId=\{focus\.personId\}/);
 assert.match(read("src/admin/EvidencePage.tsx"), /initialPersonId/);
@@ -206,7 +204,7 @@ assert.match(app, /worktivityControlTransport/);
 assert.match(app, /worktivity_control/);
 assert.match(app, /performWorktivityControl\("clock_in"/);
 assert.match(app, /exception_acknowledged: true/);
-assert.match(app, /late_acknowledged: true/);
+assert.match(read("src/clockInTiming.ts"), /late_acknowledged: true/);
 assert.match(app, /Confirm extended shift/);
 assert.match(app, /extendedAcknowledged \? \{ extended_acknowledged: true \} : \{\}/);
 assert.doesNotMatch(app, /action: "clock_out", extended_acknowledged: true/);
@@ -271,7 +269,9 @@ assert.match(app, /onOpenTask\(task, historical\)/);
 assert.match(taskSurfaces, /Saving…/);
 const queries = read("src/workOsQueries.ts");
 assert.match(queries, /\/api\/work-os\/me\/insights\?range=/);
-assert.match(app, /Restart onboarding/);
+// The reset is destructive, so Settings may only reach it through a confirmation.
+assert.match(settingsSections, /<SettingsConfirmAction[^>]*title="Restart onboarding\?"[\s\S]*?onConfirm=\{props\.onResetOnboarding\}/);
+assert.doesNotMatch(settingsSections, /onClick=\{props\.onResetOnboarding\}/);
 assert.match(app, /\/api\/work-os\/me\/onboarding[\s\S]*method: "DELETE"/);
 // Sign-out waits for any in-flight cache save, clears reads/cache, then erases
 // every account store. The ordered helper owns the secureState.clearAccount call.
@@ -363,7 +363,7 @@ assert.match(archiveSource, /onSelectOutstandingDay/, "earlier days stay reachab
 const eodPreview = read("src/EodPreview.tsx");
 assert.match(eodPreview, /EodStructuredComposer/, "the dev fixture renders the production desk composer");
 assert.match(eodPreview, /EodLetterPreview/, "the dev fixture keeps the Letter study states");
-const adminReviewPage = read("src/admin/ReviewPage.tsx");
+const adminReviewPage = read("src/admin/ReportReader.tsx");
 assert.match(adminReviewPage, /EodStructuredReadingView/, "the admin review renders the structured brief");
 assert.match(read("src/admin/data.ts"), /structured_report/, "the admin row keeps the structured payload");
 assert.match(read("src/EodSubmittedReport.tsx"), /EodLetterReadingView/, "the submitted report renders the employee Letter document");
@@ -531,7 +531,7 @@ assert.match(app, /shouldPlayRecordedOutcomeCue/);
 assert.match(avatarAppSource, /shouldPlayRecordedOutcomeCue/);
 assert.match(app, /work-os:\/\/sound-feedback-setting/);
 assert.match(avatarAppSource, /work-os:\/\/sound-feedback-setting/);
-assert.match(settingsSections, /<Setting title="Sound feedback" detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives\.">[\s\S]*?<SettingsSwitch label="Sound feedback" checked=\{props\.soundFeedbackEnabled\} onChange=\{props\.onSoundFeedback\} \/>/);
+assert.match(settingsSections, /<Setting title="Sound feedback" (?:icon=\{[^}]*\} )?detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives\.">[\s\S]*?<SettingsSwitch label="Sound feedback" checked=\{props\.soundFeedbackEnabled\} onChange=\{props\.onSoundFeedback\} \/>/);
 assert.match(settingsSections, /aria-label="Preview sound feedback" disabled=\{!props\.soundFeedbackEnabled\} onClick=\{props\.onPreviewSoundFeedback\}/);
 assert.match(app, /soundFeedback\.preview\(\)/);
 assert.match(app, /if \(completed\) soundFeedback\.play\("success"/);
@@ -796,9 +796,11 @@ assert.doesNotMatch(avatar, /Late start — add a reason/);
 assert.doesNotMatch(app, /lateReasonMissing|saveLateReason|late-attention-pill/);
 assert.doesNotMatch(app, /action: "late_reason"/);
 assert.doesNotMatch(app, /late_reason: confirmation\.reason/);
-assert.match(app, /title=\{clockInConfirmation\.kind === "late" \? "Clock in late\?"/);
-assert.match(app, /confirmLabel=\{clockInConfirmation\.kind === "late" \? "Clock in anyway"/);
-assert.match(app, /confirmation\.kind === "late"\s*\? \{ late_acknowledged: true \}/);
+// It clocks in first and tells the employee afterwards; nothing stops to ask.
+assert.doesNotMatch(app, /Clock in late\?|Clock in anyway/);
+assert.match(app, /sendClockIn\(\(sent, id\) => performWorktivityControl\("clock_in", sent, id\)/);
+assert.match(app, /<LateClockInNotice/);
+assert.match(app, /if \(themePromptOpen \|\| !themePromptSeen \|\| lateClockIn\) return;/);
 assert.doesNotMatch(planner, /lateReason|planning-late-reason|Late-start reason/);
 assert.equal(existsSync(resolve(root, "src/lateStart.ts")), false);
 

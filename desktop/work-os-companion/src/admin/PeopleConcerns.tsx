@@ -181,7 +181,7 @@ function ConcernRow({
         onClick={() => onOpenPerson(row.personId)}
         aria-label={`Open ${row.personName}'s record`}
       >
-        <Avatar name={row.personName} size={26} />
+        <Avatar name={row.personName} personId={row.personId} size={26} />
         <span><b>{row.personName}</b><small>{row.personEmail ?? "Teammate"}</small></span>
       </button>
       {(!hideAction || row.status === "resolved") && <div className="concern-action">

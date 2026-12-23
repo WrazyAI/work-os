@@ -12,6 +12,7 @@ import OverviewPage from "./OverviewPage";
 import type { PeoplePreview } from "./PeoplePreview";
 import PeoplePage from "./PeoplePage";
 import TasksPage from "./TasksPage";
+import type { DecisionNotes } from "./ReviewDialogs";
 import ReviewPage from "./ReviewPage";
 import PayrollPage from "./payroll/PayrollPage";
 import InsightsPage from "./InsightsPage";
@@ -19,7 +20,7 @@ import EvidencePage from "./EvidencePage";
 import SettingsPage from "./SettingsPage";
 import { AdminSettingsContent, adminSettingsPages, type AdminSettingsPageId } from "../AdminSettingsWorkspace";
 import { SettingsSidebar } from "../SettingsSidebar";
-import { filterSettingsPages } from "../settingsNavigation";
+import { useSettingsScopeMemory } from "../settingsNavigation";
 import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
 import { TaskRecordViewProvider, TaskRecordViewSwitch, taskRecordViewFits, type TaskRecordView } from "./TaskRecordView";
@@ -74,11 +75,12 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, reviewPreview, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, payrollPreview, insightsPreview, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
-  reviewPreview?: { page: ReactNode; refresh: () => void };
+  /** The development preview keeps people records read-only. */
+  writesDisabled?: boolean;
   payrollPreview?: { page: ReactNode; refresh: () => void };
   insightsPreview?: { showSource?: boolean; page: ReactNode; refresh: () => void };
   session: SessionResponse;
@@ -125,11 +127,13 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
-  const [settingsQuery, setSettingsQuery] = useState("");
   // A fresh navigation focus remounts Tasks & Recaps even when it repeats the
   // same recap target, so Otto's View in App cannot inherit a locally
   // switched tab or another selected recap.
   const [taskFocusNavigation, setTaskFocusNavigation] = useState({ focus, revision: 0 });
+  // Unsent review notes outlive a visit to another section, but never the
+  // account that typed them.
+  const reviewNotes = useMemo<DecisionNotes>(() => new Map(), [session.organizationId, session.userId]);
   const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(() => taskRecordViewFromFocus(focus));
   if (taskFocusNavigation.focus !== focus) {
     setTaskFocusNavigation({ focus, revision: taskFocusNavigation.revision + 1 });
@@ -146,19 +150,15 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   useEffect(() => {
     if (section !== "settings" || !focus.settingsPage) return;
     setSettingsPage(focus.settingsPage as AdminSettingsPageId);
-    setSettingsQuery("");
   }, [focus.settingsPage, section]);
   const settingsPages = useMemo(
     () => adminSettingsPages(!!personalSettingsProps?.hasPersonalRecord, !!personalSettingsProps?.adminOttoSettings),
     [personalSettingsProps?.adminOttoSettings, personalSettingsProps?.hasPersonalRecord],
   );
-  const visibleSettingsPages = useMemo(
-    () => filterSettingsPages(settingsPages, settingsQuery),
-    [settingsPages, settingsQuery],
-  );
-  const activeSettingsPage = visibleSettingsPages.some((page) => page.id === settingsPage)
+  const activeSettingsPage = settingsPages.some((page) => page.id === settingsPage)
     ? settingsPage
-    : visibleSettingsPages[0]?.id ?? "workspace-status";
+    : settingsPages[0]?.id ?? "workspace-status";
+  const { pageForScope } = useSettingsScopeMemory(settingsPages, activeSettingsPage);
   const navigate = (next: AdminSection, nextFocus?: Focus) => {
     const run = () => {
       if (next !== "settings") lastNonSettingsSection.current = next;
@@ -168,14 +168,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
     else run();
   };
   const selectSettingsPage = (page: AdminSettingsPageId) => {
-    if (page === activeSettingsPage) {
-      setSettingsQuery("");
-      return;
-    }
-    const run = () => {
-      setSettingsPage(page);
-      setSettingsQuery("");
-    };
+    if (page === activeSettingsPage) return;
+    const run = () => setSettingsPage(page);
     if (requestNavigation) requestNavigation(run);
     else run();
   };
@@ -264,7 +258,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
           initialPersonName={focus.personName}
           initialView={focus.peopleView}
           initialConcernId={focus.concernId}
-          writesDisabled={!!reviewPreview}
+          writesDisabled={writesDisabled}
           onOpenReport={(reportId) => navigate("review", { reportId, personId: focus.personId })}
           onOpenSection={(next, nextFocus) => navigate(next, nextFocus)}
           onOpenRecaps={onOpenRecaps}
@@ -282,11 +276,12 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}
           />)
         : section === "review"
-          ? reviewPreview?.page ?? <ReviewPage
+          ? <ReviewPage
               key={`review-${focus.reportId ?? ""}-${focus.personId ?? ""}-${focus.reportsFrom ?? ""}`}
               initialReportId={focus.reportId}
               initialPersonId={focus.personId}
               initialFrom={focus.reportsFrom}
+              notes={reviewNotes}
               onOpenEvidence={(personId) => navigate("evidence", { personId })}
               onOpenRecaps={onOpenRecaps}
               onOpenConcerns={(personId, personName) => navigate("people", { personId, personName: personName ?? undefined, peopleView: "concerns" })}
@@ -308,10 +303,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
               : section === "settings" && personalSettingsProps
                 ? <AdminSettingsContent
                     active={activeSettingsPage}
-                    visiblePages={visibleSettingsPages}
-                    query={settingsQuery}
-                    onSelect={selectSettingsPage}
-                    onQuery={setSettingsQuery}
+                    pages={settingsPages}
                     personalSettingsProps={personalSettingsProps}
                   />
                 : <SettingsPage personalSettings={personalSettings} />;
@@ -322,9 +314,9 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
       <a className="skip-link" href="#work-os-main">Skip to content</a>
       {railReplaced && personalSettingsProps ? <SettingsSidebar<AdminSettingsPageId>
         active={activeSettingsPage}
-        visiblePages={visibleSettingsPages}
-        query={settingsQuery}
-        onQuery={setSettingsQuery}
+        pages={settingsPages}
+        role="admin"
+        pageForScope={pageForScope}
         onSelect={selectSettingsPage}
         onBack={() => navigate(lastNonSettingsSection.current)}
         hasPersonalRecord={personalSettingsProps.hasPersonalRecord}
@@ -409,7 +401,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
                 title="Refresh this page"
                 aria-label="Refresh this page"
                 disabled={preview ? preview.busy : fetching > 0}
-                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "review" && reviewPreview ? reviewPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
+                onClick={preview?.refresh ?? directory?.retry ?? (section === "tasks" && taskPreview ? taskPreview.refresh : section === "payroll" && payrollPreview ? payrollPreview.refresh : section === "insights" && insightsPreview ? insightsPreview.refresh : () => void queryClient.refetchQueries({ predicate: (query) => adminSectionQueryMatches(section, query.queryKey), type: "active" }))}
               >
                 {(preview ? preview.busy : fetching > 0) ? <FadeArc size={17} /> : <RefreshCw size={17} />}
               </button>

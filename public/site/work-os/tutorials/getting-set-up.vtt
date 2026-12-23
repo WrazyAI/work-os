@@ -1,29 +1,29 @@
 WEBVTT
 
-00:00:02.767 --> 00:00:08.133 line:75% position:67% align:start size:30%
-Start your personal setup.
-After connecting your workspace, choose Start setup.
+00:00:03.967 --> 00:00:07.483 line:75% position:67% align:start size:30%
+Start your setup
+You see this once, after you connect your workspace.
 
-00:00:08.133 --> 00:00:14.500 line:75% position:3% align:start size:30%
-Confirm your identity.
-Check the name and work email imported from your workspace.
+00:00:07.483 --> 00:00:13.600 line:15% position:3% align:start size:30%
+Check that it’s you
+Your name and work email come from your workspace.
 
-00:00:14.500 --> 00:00:22.567 line:15% position:3% align:start size:30%
-Choose the closest work scope.
-The scope changes the companion’s context — not your official role.
+00:00:13.600 --> 00:00:22.117 line:15% position:3% align:start size:30%
+Say what you work on
+This gives Otto context. It doesn’t change your official role.
 
-00:00:22.567 --> 00:00:28.933 line:75% position:3% align:start size:30%
-Review what it listens for.
-Keep or remove the responsibilities, outputs, and evidence signals.
+00:00:22.117 --> 00:00:28.633 line:15% position:3% align:start size:30%
+Review what Otto listens for
+Keep or remove responsibilities, outputs and signals.
 
-00:00:28.933 --> 00:00:35.300 line:15% position:3% align:start size:30%
-Check your working schedule.
-Review your working days, timezone, and notification preferences.
+00:00:28.633 --> 00:00:35.150 line:15% position:3% align:start size:30%
+Check your working hours
+Look over your days, hours and timezone.
 
-00:00:35.300 --> 00:00:42.867 line:75% position:3% align:start size:30%
-Read the privacy policy.
-Understand screenshot analysis, retention, and sensitive exclusions before accepting.
+00:00:35.150 --> 00:00:41.867 line:15% position:3% align:start size:30%
+Read how your screen is used
+What is analyzed, how long it is kept and what is left out.
 
-00:00:42.867 --> 00:00:54.517 line:15% position:3% align:start size:30%
-Accept only when you are ready.
-This demonstration consents locally. No employee account is changed.
+00:00:41.867 --> 00:00:54.267 line:15% position:3% align:start size:30%
+Accept when you’re ready
+Nothing connects until you tick the box yourself.

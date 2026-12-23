@@ -1211,6 +1211,20 @@
       "summary": "Dialogs and side panels dim the page behind them instead of blurring it, so their contents scroll smoothly.",
       "verification": "Ledger c2324e40-c745-4cd3-a23c-3734e69a83ad. Chromium software rendering at 1400x900 with an animation behind the scrim, median scroll frame before and after: task panel 78ms to 17-22ms, task finder 108 to 17, profile 68 to 18, administration decision dialog 61 to 17, Insights day record 76 to 17. The EOD evidence and administration report drawers had no blur and stayed at 17ms. Changed scrims rendered at 1280 and 420px, light and dark. Companion typecheck and build passed; full companion Vitest passed (2,857 of 2,857). The full Work OS suite runs in the pull request's required checks. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "dark-dialog-surfaces",
+      "type": "fix",
+      "summary": "The day's screenshots panel and Suggestion review are readable in dark mode: their backgrounds, labels and notes now follow the theme.",
+      "verification": "Ledger 855ea85d-3ae8-4723-9613-9eef9221339f; https://github.com/WrazyAI/work-os/pull/391. Companion typecheck and build passed; 107 focused companion tests and 35 root desktop and release-gate tests passed. Full suites left to the pull request's GitHub checks. Chromium at 1280 and 420px, light and dark, with fixture suggestions: lowest text contrast 7.16:1 dark and 5.25:1 light in the screenshots panel (was 1.04:1 dark), 5.52:1 dark and 4.53:1 light in Suggestion review (was 1.12:1 dark). Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "winter-season-snow",
+      "type": "feature",
+      "summary": "From December 15 to January 7, light snow falls on the employee pages, settles on panels and brushes off under the pointer, with a button to turn it off. Otto wears a beanie and scarf.",
+      "verification": "Ledger 75fb5536-59e6-465f-bb5a-842951f28e45. Companion typecheck passed; focused companion tests and the mascot contract test passed; full suites left to the pull request's GitHub checks. Chromium: every employee page with full drifts at 1280px, four pages at 420px, light and dark, the window frame, and the real app with sample data; button, memory after reload, reduced motion, sticky panels and every Otto pose checked. In software rendering a flurry used about a quarter of one core and a pause stayed close to the page without snow. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

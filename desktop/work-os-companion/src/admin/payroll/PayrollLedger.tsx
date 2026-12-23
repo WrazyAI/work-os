@@ -91,7 +91,7 @@ export function PayrollLedger({ scenario, initialId, rebuilding, refresh, retry 
         const label = row.name + ", " + periodText(row);
         return <div key={row.id} className="pl-row">
           <button className="pl-open" value={row.id} onClick={() => navigate(row.id)}>
-            <span className="pl-person"><Avatar name={row.name} size={34}/><b>{row.name}</b></span>
+            <span className="pl-person"><Avatar name={row.name} personId={row.personId} size={34}/><b>{row.name}</b></span>
             <span className="pl-period"><span className="sr-only">Audit period </span>{periodText(row)}</span>
             <span className="pl-pay"><span>Pay date </span>{payrollFullDate(row.payDate)}</span>
             <ReviewState status={row.status}/>
