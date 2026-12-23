@@ -52,6 +52,14 @@
   padding: clamp(6px, 1.4svh, 16px) 0 clamp(16px, 2.6svh, 28px);
 }
 
+/* The logo stands at the height of the capital beside it. */
+.title.title h1 em svg[data-platform] {
+  width: .62em;
+  height: .62em;
+  margin: 0 .2em 0 .04em;
+  vertical-align: .01em;
+}
+
 .title > p {
   padding-bottom: 10px;
   color: var(--ink-soft);

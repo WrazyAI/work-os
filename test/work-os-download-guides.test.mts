@@ -7,6 +7,7 @@ import {
   downloadGuide,
   downloadGuidePath,
   downloadHref,
+  publishedChecksum,
 } from "../src/modules/work-os/marketing/download-guides.ts";
 import { adjacentTutorials, TUTORIALS } from "../src/modules/work-os/tutorials.ts";
 
@@ -67,7 +68,9 @@ test("every download button goes through the guided download rather than a bare 
   const link = read("src/modules/work-os/marketing/DownloadLink.tsx");
   const page = read("src/app/work-os/(site)/downloads/page.tsx");
   assert.match(chooser, /<DownloadLink/);
-  assert.equal((chooser.match(/<DownloadLink/g) ?? []).length, 2, "primary and alternate platform");
+  assert.match(chooser, /platform=\{platform\}/, "the ticket downloads the platform it is made out to");
+  assert.match(chooser, /aria-pressed=\{entry\.id === platform\}/, "either platform can be chosen");
+  assert.doesNotMatch(chooser, /channel="nightly"/, "the main ticket is always Stable");
   assert.doesNotMatch(chooser, /<a[^>]+download/);
   assert.match(page, /Developer builds \(Nightly\)/);
   assert.match(page, /channel="nightly"/);
@@ -79,6 +82,27 @@ test("every download button goes through the guided download rather than a bare 
   assert.match(link, /router\.push\(downloadGuidePath\(platform, channel\)\)/);
   assert.match(link, /event\.preventDefault\(\)/);
   assert.match(link, /event\.metaKey/);
+});
+
+test("the file check only trusts the checksum published for that exact installer", () => {
+  const a = "a".repeat(64);
+  const b = "B".repeat(64);
+  const sums = [
+    `${a}  Work-OS-Companion-Setup-UNSIGNED.exe`,
+    `${b} *Work-OS-Companion-macOS-Universal-UNSIGNED.dmg`,
+    "not a checksum line",
+  ].join("\r\n");
+  assert.equal(publishedChecksum(sums, "Work-OS-Companion-Setup-UNSIGNED.exe"), a);
+  assert.equal(publishedChecksum(sums, "Work-OS-Companion-macOS-Universal-UNSIGNED.dmg"), b.toLowerCase());
+  // A Mac Nightly can resolve to the newest Stable build and its file name.
+  assert.equal(publishedChecksum(sums, "Work-OS-Companion-Nightly-macOS-Universal-UNSIGNED.dmg"), b.toLowerCase());
+  assert.equal(publishedChecksum(sums, "Setup-UNSIGNED.exe"), null, "a partial name is not a match");
+  assert.equal(publishedChecksum("", "Work-OS-Companion-Setup-UNSIGNED.exe"), null);
+
+  const check = read("src/modules/work-os/marketing/FileCheck.tsx");
+  assert.match(check, /It doesn’t match\. Don’t open it\./);
+  assert.match(check, /still unverified/, "a failed check never reads as a pass");
+  assert.doesNotMatch(check, /method:\s*"POST"|body:/, "the file never leaves the computer");
 });
 
 test("the install guide is static for the two real platforms and fails closed for anything else", () => {

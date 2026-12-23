@@ -6,6 +6,8 @@ import DownloadLink from "./DownloadLink";
 import type { DownloadGuidePlatform } from "./download-guides";
 import { useLandingMotion } from "./LandingMotion";
 import { formatFileSize, formatReleaseDate, type ReleaseFile } from "./release-info";
+import LinuxMark from "./LinuxMark";
+import PlatformMark from "./PlatformMark";
 import SendToComputer from "./SendToComputer";
 import { useVisitorPlatform } from "./visitor-platform";
 import styles from "./downloads.module.css";
@@ -53,14 +55,14 @@ export default function DownloadChooser({ files }: { files: Readonly<Record<Down
             <div className={styles.switch} role="group" aria-label="Choose your computer">
               {PLATFORMS.map((entry) => (
                 <button key={entry.id} type="button" aria-pressed={entry.id === platform} onClick={() => setChoice(entry.id)}>
-                  {entry.label}
+                  <PlatformMark platform={entry.id} />{entry.label}
                 </button>
               ))}
             </div>
           </div>
           <div className={styles.destination}>
             <p className={styles.platformName} key={platform}>{current.label}</p>
-            <p className={styles.addressed} aria-live="polite">{addressed}</p>
+            <p className={styles.addressed} aria-live="polite">{detected || handheld ? <PlatformMark platform={platform} /> : null}{addressed}</p>
           </div>
           <dl className={styles.particulars}>
             {file ? <div><dt>Version</dt><dd>{file.version}</dd></div> : null}
@@ -89,7 +91,7 @@ export default function DownloadChooser({ files }: { files: Readonly<Record<Down
       </div>
       {handheld ? <SendToComputer /> : null}
       {!handheld && os === "linux" ? (
-        <p className={styles.aside}>There’s no Linux build. Work OS runs on Windows and macOS.</p>
+        <p className={styles.aside}><LinuxMark />There’s no Linux build. Work OS runs on Windows and macOS.</p>
       ) : null}
     </div>
   );

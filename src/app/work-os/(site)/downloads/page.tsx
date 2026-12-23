@@ -7,6 +7,7 @@ import DownloadLink from "@/modules/work-os/marketing/DownloadLink";
 import MoonMark from "@/modules/work-os/marketing/MoonMark";
 import { formatFileSize, formatReleaseDate } from "@/modules/work-os/marketing/release-info";
 import { RELEASE_NOTES_PATH } from "@/modules/work-os/marketing/site-pages";
+import PlatformMark from "@/modules/work-os/marketing/PlatformMark";
 import SitePage from "@/modules/work-os/marketing/SitePage";
 import WarningMark from "@/modules/work-os/marketing/WarningMark";
 import page from "@/modules/work-os/marketing/site-page.module.css";
@@ -61,11 +62,11 @@ export default async function DownloadsPage() {
             </p>
             <div className={styles.nightlyActions}>
               <DownloadLink className={styles.nightlyButton} platform="windows" channel="nightly">
-                <span>Download Nightly for Windows</span>
+                <span><PlatformMark platform="windows" />Download Nightly for Windows</span>
                 {nightly?.windows ? <small>{nightly.windows.version} · {formatReleaseDate(nightly.windows.publishedAt)}</small> : null}
               </DownloadLink>
               <DownloadLink className={styles.nightlyButton} platform="macos" channel="nightly">
-                <span>Download Nightly for macOS</span>
+                <span><PlatformMark platform="macos" />Download Nightly for macOS</span>
                 {nightly?.macos ? <small>{nightly.macos.version}{macNightlyIsStable ? " · same as Stable" : ` · ${formatReleaseDate(nightly.macos.publishedAt)}`}</small> : null}
               </DownloadLink>
             </div>
@@ -98,8 +99,8 @@ export default async function DownloadsPage() {
           <WarningMark size={30} />
           <p><strong>Expect a security warning.</strong> This internal build is unsigned, so Windows, macOS or your antivirus may pause or block it. The install guide opens with your download and shows what is safe to allow.</p>
           <span className={styles.warningLinks}>
-            <Link href={downloadGuidePath("windows")}>Windows guide</Link>
-            <Link href={downloadGuidePath("macos")}>macOS guide</Link>
+            <Link href={downloadGuidePath("windows")}><PlatformMark platform="windows" />Windows guide</Link>
+            <Link href={downloadGuidePath("macos")}><PlatformMark platform="macos" />macOS guide</Link>
           </span>
         </aside>
       </section>
@@ -127,7 +128,7 @@ export default async function DownloadsPage() {
         <div className={styles.tableFrame} data-motion-reveal>
           <table className={styles.table}>
             <thead>
-              <tr><td /><th scope="col">Windows</th><th scope="col">macOS</th></tr>
+              <tr><td /><th scope="col"><PlatformMark platform="windows" />Windows</th><th scope="col"><PlatformMark platform="macos" />macOS</th></tr>
             </thead>
             <tbody>
               <tr><th scope="row">Runs on</th><td>64-bit Windows</td><td>macOS 12 or newer, Intel and Apple silicon</td></tr>

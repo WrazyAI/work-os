@@ -122,7 +122,7 @@ try {
     await page.getByRole("heading", { level: 1, name: /A day with Otto\./ }).waitFor();
     await page.getByRole("link", { name: "Downloads", exact: true }).first().click();
     await page.waitForURL(`${base}/downloads`);
-    await page.getByRole("heading", { level: 1, name: /Get your Work OS companion/ }).waitFor();
+    await page.getByRole("heading", { level: 1, name: /Get\s+Work OS\./ }).waitFor();
     assert.match(await page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first().getAttribute("href"), /^\/downloads\/work-os\/(windows|macos)/);
     await page.getByRole("link", { name: /Work OS by Wrazy/ }).click();
     await page.waitForURL(`${base}/`);
@@ -243,7 +243,7 @@ try {
     assert.equal(await films.getByRole("button", { name: /Find what is still unfinished/ }).getAttribute("aria-current"), "true");
     await films.getByRole("button", { name: /Plan your day/ }).click();
     await page.waitForFunction(() => document.querySelector("#learn-the-product video source")?.getAttribute("src")?.includes("plan-your-day.mp4"));
-    assert.equal(await video.getAttribute("poster"), "/site/work-os/tutorials/plan-your-day.jpg");
+    assert.equal(await video.getAttribute("poster"), "/site/work-os/tutorials/posters/plan-your-day.jpg");
     assert.equal(await films.getByRole("link", { name: /Open the lesson/ }).getAttribute("href"), "/tutorials/plan-your-day");
     assert.equal(await films.getByRole("link", { name: /Browse all lessons/ }).getAttribute("href"), "/tutorials");
     await page.screenshot({ path: `${evidence}/films-desktop.png` });

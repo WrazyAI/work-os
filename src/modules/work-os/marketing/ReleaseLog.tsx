@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import PlatformMark from "./PlatformMark";
 import { formatReleaseDate, type ReleaseEntry } from "./release-info";
 import styles from "./release-log.module.css";
 
@@ -10,11 +11,6 @@ const VIEWS = [
   { id: "stable", label: "Stable" },
   { id: "all", label: "Every build" },
 ] as const;
-
-function platformNames(entry: ReleaseEntry): string {
-  const names = entry.platforms.map((platform) => (platform === "windows" ? "Windows" : "macOS"));
-  return names.length === 1 ? `${names[0]} only` : names.join(" and ");
-}
 
 export default function ReleaseLog({ entries }: { entries: readonly ReleaseEntry[] }) {
   const [view, setView] = useState<(typeof VIEWS)[number]["id"]>("stable");
@@ -50,7 +46,13 @@ export default function ReleaseLog({ entries }: { entries: readonly ReleaseEntry
                 <h2>{entry.version}</h2>
                 <p>{entry.channel === "stable" ? "Stable" : "Nightly"}{entry.version === current ? ", current" : ""}</p>
                 <p>{formatReleaseDate(entry.publishedAt)}</p>
-                {entry.platforms.length ? <p>{platformNames(entry)}</p> : null}
+                {entry.platforms.length ? (
+                  <ul className={styles.platforms} aria-label="Available for">
+                    {entry.platforms.map((platform) => (
+                      <li key={platform}><PlatformMark platform={platform} />{platform === "windows" ? "Windows" : "macOS"}{entry.platforms.length === 1 ? " only" : ""}</li>
+                    ))}
+                  </ul>
+                ) : null}
                 {entry.version === current ? <Link href="/downloads">Get this version</Link> : null}
               </div>
               <div className={styles.changes}>

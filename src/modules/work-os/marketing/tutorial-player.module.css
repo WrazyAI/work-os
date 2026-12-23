@@ -264,7 +264,8 @@
     padding: 10px 10px 0;
   }
   .screen video {
-    max-height: 72svh;
+    width: min(100%, calc(max(300px, 72svh) * 1.6));
+    margin-inline: auto;
   }
   .panel {
     grid-row: 3;

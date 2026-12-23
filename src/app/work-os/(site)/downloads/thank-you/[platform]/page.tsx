@@ -5,6 +5,7 @@ import { DOWNLOAD_GUIDES, downloadGuide, downloadHref } from "@/modules/work-os/
 import FileCheck, { ChannelChecksumsLink, ChannelFileVerification } from "@/modules/work-os/marketing/FileCheck";
 import InstallSteps from "@/modules/work-os/marketing/InstallSteps";
 import NightlyGuideNotice, { ChannelDownloadAgainLink, GuidePlatformSwitch } from "@/modules/work-os/marketing/NightlyGuideNotice";
+import PlatformMark from "@/modules/work-os/marketing/PlatformMark";
 import SitePage from "@/modules/work-os/marketing/SitePage";
 import WarningMark from "@/modules/work-os/marketing/WarningMark";
 import page from "@/modules/work-os/marketing/site-page.module.css";
@@ -41,7 +42,7 @@ export default async function DownloadGuidePage({ params }: { params: Promise<{ 
         </div>
         <header className={styles.title}>
           <h1 className={page.title}>
-            <span className={page.line}><span data-hero-line>Install on <em>{guide.label}.</em></span></span>
+            <span className={page.line}><span data-hero-line>Install on <em><PlatformMark platform={guide.platform} />{guide.label}.</em></span></span>
           </h1>
           <p>No file in your Downloads yet? <ChannelDownloadAgainLink platform={guide.platform} defaultHref={downloadHref(guide.platform)} /></p>
         </header>

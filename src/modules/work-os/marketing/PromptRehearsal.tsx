@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { downloadGuide, type DownloadGuidePlatform } from "./download-guides";
 import { useGuideChannel } from "./guide-channel";
+import PlatformMark from "./PlatformMark";
 import styles from "./prompt-rehearsal.module.css";
 
 interface Choice {
@@ -85,7 +86,7 @@ export default function PromptRehearsal({ platform }: { platform: DownloadGuideP
         <strong>Practise the prompt.</strong> This is a drawing, not the real window. Nothing here opens or installs anything.
       </figcaption>
       <div className={styles.window} ref={panel} tabIndex={-1} role="group" aria-label={`${stage.where}: ${stage.title}`}>
-        <p className={styles.where}>{stage.where}</p>
+        <p className={styles.where}><PlatformMark platform={platform} />{stage.where}</p>
         <div className={styles.stage} key={at}>
           <p className={styles.title}>{stage.title}</p>
           <p className={styles.body}>{stage.body}</p>

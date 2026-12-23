@@ -107,7 +107,7 @@
 
 .destination .platformName {
   margin-left: -.045em;
-  font-size: clamp(60px, min(8.4vw, 15svh), 136px);
+  font-size: clamp(60px, min(7.8vw, 15svh), 136px);
   font-weight: 750;
   line-height: .86;
   letter-spacing: -.078em;
@@ -399,6 +399,12 @@
   font-weight: 710;
   line-height: 1;
   letter-spacing: -.06em;
+}
+
+.table.table thead svg[data-platform] {
+  display: block;
+  height: 1em;
+  margin: 0 0 .22em;
 }
 
 .table tbody tr {

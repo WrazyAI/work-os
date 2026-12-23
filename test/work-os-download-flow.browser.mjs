@@ -64,31 +64,30 @@ try {
     await page.getByText(label === "Windows" ? "For your Windows PC." : "For your Mac.", { exact: false }).waitFor();
     const primary = page.getByRole("link", { name: `Download for ${label}`, exact: true });
     await primary.waitFor();
-    const toggle = page.getByRole("button", { name: "Other platforms", exact: true });
-    await toggle.waitFor({ timeout: 5000 });
-    await toggle.focus();
-    await page.keyboard.press("Enter");
-    const alternative = page.getByRole("link", { name: `Download for ${alternate}`, exact: true });
-    await alternative.waitFor();
-    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-    await page.keyboard.press("Escape");
-    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-    assert.equal(await toggle.evaluate((el) => document.activeElement === el), true);
+    const own = page.getByRole("button", { name: label, exact: true });
+    const other = page.getByRole("button", { name: alternate, exact: true });
+    assert.equal(await own.getAttribute("aria-pressed"), "true", "the ticket is made out to the visitor's own computer");
+    assert.equal(await other.getAttribute("aria-pressed"), "false");
+    // Each platform's own logo sits beside its name.
+    assert.equal(await own.locator("svg").getAttribute("data-platform"), platform);
+    assert.equal(await other.locator("svg").getAttribute("data-platform"), platform === "windows" ? "macos" : "windows");
     assert.doesNotMatch(await page.locator("main").innerText(), /Linux|Coming later/i);
     await page.screenshot({ path: `${evidence}/${platform}-downloads-wide.png` });
-    await page.setViewportSize({ width: 390, height: 844 });
-    await toggle.press("ArrowDown");
+
+    // The other platform is one key press away and never changes on its own.
+    const alternative = page.getByRole("link", { name: `Download for ${alternate}`, exact: true });
+    await other.focus();
+    await page.keyboard.press("Enter");
     await alternative.waitFor();
-    assert.equal(await alternative.evaluate((el) => document.activeElement === el), true);
+    assert.equal(await primary.count(), 0, "one ticket at a time");
+    assert.equal(await other.evaluate((el) => document.activeElement === el), true);
+    await page.setViewportSize({ width: 390, height: 844 });
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false);
-    await page.screenshot({ path: `${evidence}/${platform}-dropdown-narrow.png`, fullPage: true });
-    await page.getByRole("heading", { level: 1 }).click();
-    assert.equal(await toggle.getAttribute("aria-expanded"), "false", "outside click dismisses the dropdown");
-    await toggle.click();
+    await page.screenshot({ path: `${evidence}/${platform}-downloads-narrow.png`, fullPage: true });
     const [alternateDownload] = await Promise.all([page.waitForEvent("download", { timeout: 120000 }), alternative.click()]);
     await page.waitForURL(`**/downloads/thank-you/${platform === "windows" ? "macos" : "windows"}`);
     assert.match(alternateDownload.suggestedFilename(), platform === "windows" ? /\.dmg$/ : /\.exe$/);
-    await page.getByRole("link", { name: "← All downloads", exact: true }).click();
+    await page.getByRole("link", { name: "All downloads", exact: true }).click();
     await primary.waitFor();
     await page.setViewportSize({ width: 1440, height: 900 });
 
@@ -111,7 +110,22 @@ try {
     const box = await warnings.boundingBox();
     assert.ok(box && box.y < 420, "warnings lead the page rather than following install steps");
     assert.equal(await page.locator("main ol > li").count(), 3);
-    assert.equal(await page.getByText("More help with security prompts", { exact: true }).evaluate((el) => el.parentElement.open), false);
+    assert.equal(await page.locator("main details[open]").count(), 0, "extra help starts closed");
+
+    // The file check reads the installer locally and tells the truth both ways.
+    const installer = { name: download.suggestedFilename(), mimeType: "application/octet-stream", buffer: await downloadResponse.body() };
+    const picker = page.locator("main input[type='file']");
+    const sent = [];
+    page.on("request", (request) => { if (request.method() !== "GET") sent.push(request.url()); });
+    await picker.setInputFiles(installer);
+    await page.getByText("It matches.", { exact: true }).waitFor();
+    const altered = Buffer.from(installer.buffer);
+    altered[altered.length - 1] ^= 1;
+    await picker.setInputFiles({ ...installer, buffer: altered });
+    await page.getByText("It doesn’t match. Don’t open it.", { exact: true }).waitFor();
+    await picker.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
+    await page.getByText(/That isn’t a Work OS installer/).waitFor();
+    assert.deepEqual(sent, [], "nothing about the file leaves the browser");
     await page.screenshot({ path: `${evidence}/${platform}-guide-wide.png`, fullPage: true });
     for (const width of [1024, 720, 390, 320]) {
       await page.setViewportSize({ width, height: 844 });
@@ -121,8 +135,10 @@ try {
       if (width === 390) await page.screenshot({ path: `${evidence}/${platform}-guide-narrow.png`, fullPage: true });
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
-    await page.getByText("More help with security prompts", { exact: true }).click();
-    await page.getByText("Verify this download (SHA-256)", { exact: true }).click();
+    const help = page.getByText(platform === "windows" ? "Run anyway is missing" : "Open Anyway is missing", { exact: true });
+    await help.click();
+    assert.equal(await help.evaluate((el) => el.closest("details").open), true);
+    await page.getByText("Verify this download (SHA-256) yourself", { exact: true }).click();
     await page.locator("code").waitFor({ state: "visible" });
     assert.deepEqual(errors, []);
     await context.close();
@@ -130,11 +146,11 @@ try {
   const fallback = await browser.newContext({ userAgent: "Unknown device" });
   const page = await fallback.newPage();
   await page.goto(`${base}/downloads`);
-  await page.getByText("Windows selected. Choose the arrow for macOS.", { exact: false }).waitFor();
+  await page.getByText("Choose the computer you’ll use it on.", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Download for Windows", exact: true }).waitFor();
   assert.doesNotMatch(await page.locator("main").innerText(), /Linux|Coming later/i);
   await fallback.close();
 } finally {
   await browser.close();
 }
-console.log(`${engine.name()}: detected downloads, dropdown keyboard, real downloads, warning-first guides and responsive checks passed.`);
+console.log(`${engine.name()}: detected downloads, platform switch keyboard, real downloads, file check, warning-first guides and responsive checks passed.`);

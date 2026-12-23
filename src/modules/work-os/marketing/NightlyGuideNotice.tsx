@@ -9,6 +9,7 @@ import {
   type DownloadGuidePlatform,
 } from "./download-guides";
 import { useGuideChannel } from "./guide-channel";
+import PlatformMark from "./PlatformMark";
 import styles from "./download-guide.module.css";
 
 export function ChannelDownloadAgainLink({ platform, defaultHref }: { platform: DownloadGuidePlatform; defaultHref: string }) {
@@ -27,7 +28,7 @@ export function GuidePlatformSwitch({ current }: { current: DownloadGuidePlatfor
           href={downloadGuidePath(guide.platform, channel)}
           aria-current={guide.platform === current ? "page" : undefined}
         >
-          {guide.label}
+          <PlatformMark platform={guide.platform} />{guide.label}
         </Link>
       ))}
     </nav>

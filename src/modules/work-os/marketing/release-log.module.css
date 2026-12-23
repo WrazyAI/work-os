@@ -98,6 +98,15 @@
   font-weight: 640;
 }
 
+.stamp .platforms {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 16px;
+  margin: 0;
+  padding: 6px 0 0;
+  list-style: none;
+}
+
 .stamp a {
   display: inline-block;
   padding: 10px 0;

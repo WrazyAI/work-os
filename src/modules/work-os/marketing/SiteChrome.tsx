@@ -3,6 +3,7 @@ import Image from "next/image";
 import { LandingMotionControl } from "./LandingMotion";
 import { WORK_OS_SITE } from "./site";
 import { RELEASE_NOTES_PATH } from "./site-pages";
+import PlatformMark from "./PlatformMark";
 import styles from "./site.module.css";
 
 type NavItem = { readonly label: string; readonly href: string };
@@ -67,8 +68,8 @@ export function SiteFooter() {
             <span>Learn</span>
             <Link href={WORK_OS_SITE.tutorials}>Tutorials</Link>
             <Link href="/tutorials/getting-set-up">Getting set up</Link>
-            <Link href="/downloads/thank-you/windows">Install on Windows</Link>
-            <Link href="/downloads/thank-you/macos">Install on macOS</Link>
+            <Link href="/downloads/thank-you/windows"><PlatformMark platform="windows" />Install on Windows</Link>
+            <Link href="/downloads/thank-you/macos"><PlatformMark platform="macos" />Install on macOS</Link>
             <a href={WORK_OS_SITE.workspace}>Open workspace ↗</a>
           </div>
           <div>

@@ -15,6 +15,7 @@ import { NextRequest } from "next/server.js";
 import { proxy } from "../src/proxy.ts";
 import {
   isWorkOsSitePath,
+  PUBLIC_SITE_LOST,
   publicSitePathForLegacyAppPath,
   publicSiteRewriteTarget,
   WORK_OS_APP_ORIGIN,
@@ -34,6 +35,7 @@ const CANONICAL_PUBLIC_ROUTES: readonly [string, string][] = [
   ["/downloads", "/work-os/downloads"],
   ["/downloads/thank-you/windows", "/work-os/downloads/thank-you/windows"],
   ["/downloads/thank-you/macos", "/work-os/downloads/thank-you/macos"],
+  ["/downloads/release-notes", "/work-os/downloads/release-notes"],
   ["/tutorials", "/work-os/tutorials"],
   ["/tutorials/eod-draft", "/work-os/tutorials/eod-draft"],
   ["/opengraph-image", "/work-os/opengraph-image"],
@@ -45,6 +47,7 @@ const LEGACY_APP_PUBLIC_ROUTES: readonly [string, string][] = [
   ["/work-os/downloads?channel=nightly", "/downloads?channel=nightly"],
   ["/work-os/downloads/thank-you/windows", "/downloads/thank-you/windows"],
   ["/work-os/downloads/thank-you/macos?channel=nightly", "/downloads/thank-you/macos?channel=nightly"],
+  ["/work-os/downloads/release-notes", "/downloads/release-notes"],
   ["/work-os/tutorials", "/tutorials"],
   ["/work-os/tutorials/eod-draft", "/tutorials/eod-draft"],
   ["/work-os/opengraph-image", "/opengraph-image"],
@@ -139,6 +142,7 @@ test("the public site never opens the protected workspace or an adjacent path", 
     "/work-os/downloads/thank-you/windows/private",
     "/work-os/tutorials/eod-draft/private",
     "/work-os/welcome/internal",
+    "/work-os/lost",
     "/api/work-os/me/day",
   ]) {
     assert.equal(isWorkOsSitePath(route), false, `${route} must not be a legacy public site path`);
@@ -150,9 +154,18 @@ test("the public site never opens the protected workspace or an adjacent path", 
     "/downloads/thank-you/windows/private",
     "/tutorials/eod-draft/private",
     "/tutorials/not a slug",
+    "/downloads/thank-you/linux",
+    "/pricing",
   ]) {
     const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${route}`));
     assert.equal(response.status, 404, `${route} must not resolve on the public host`);
+    assert.equal(new URL(response.headers.get("x-middleware-rewrite")!).pathname, PUBLIC_SITE_LOST, `${route} shows the site's own not-found page`);
+  }
+  // Files, framework paths and writes get a plain answer, never a page.
+  for (const [route, method] of [["/missing.png", "GET"], ["/_next/nope", "GET"], ["/pricing", "POST"]] as const) {
+    const response = await proxy(new NextRequest(`${PUBLIC_SITE_ORIGIN}${route}`, { method }));
+    assert.equal(response.status, 404);
+    assert.equal(response.headers.get("x-middleware-rewrite"), null, `${method} ${route} is not rewritten to a page`);
   }
 });
 
@@ -161,8 +174,10 @@ test("the landing, downloads and tutorials are real standalone site routes", () 
     "src/app/work-os/(site)/page.tsx",
     "src/app/work-os/(site)/downloads/page.tsx",
     "src/app/work-os/(site)/downloads/thank-you/[platform]/page.tsx",
+    "src/app/work-os/(site)/downloads/release-notes/page.tsx",
     "src/app/work-os/(site)/tutorials/page.tsx",
     "src/app/work-os/(site)/tutorials/[slug]/page.tsx",
+    "src/app/work-os/(site)/not-found.tsx",
     "src/app/work-os/(site)/layout.tsx",
     "src/app/work-os/opengraph-image.tsx",
   ]) {
