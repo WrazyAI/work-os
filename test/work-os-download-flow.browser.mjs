@@ -154,6 +154,12 @@ try {
   }
   const fallback = await browser.newContext({ userAgent: "Unknown device" });
   const page = await fallback.newPage();
+  // Chromium fills in a "Windows" client hint for an unrecognised user agent,
+  // so say plainly that this computer is unknown.
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "userAgentData", { configurable: true, get: () => undefined });
+    Object.defineProperty(Navigator.prototype, "platform", { configurable: true, get: () => "" });
+  });
   await page.goto(`${base}/downloads`);
   await page.getByText("Choose the computer you’ll use it on.", { exact: true }).waitFor();
   await page.getByRole("link", { name: "Download for Windows", exact: true }).waitFor();
