@@ -11,7 +11,7 @@ import { PeopleStudies } from "./admin/PeopleStudies";
 import { PersonInk } from "./PersonInk";
 import { ProfileAvatar } from "./ProfileSettings";
 import { createWorkOsQueryClient, resetSessionScopedReads, isPersistedQueryKey } from "./queryClient";
-import { AssigneeTags } from "./taskSurfaces";
+import { AssigneeTags, TaskComposerModal } from "./taskSurfaces";
 import * as api from "./api";
 
 /** Portrait, then photo, then initials, in every avatar the app draws. */
@@ -49,6 +49,15 @@ it("draws one identical portrait in every kind of avatar", async () => {
   const faces = [...host.querySelectorAll(".portrait-badge svg")].map((node) => node.innerHTML);
   expect(faces).toHaveLength(7);
   expect(new Set(faces).size).toBe(1);
+});
+
+it("draws the people chosen for a new task", async () => {
+  const noop = () => undefined;
+  await show(<TaskComposerModal busy={false} title="" description="" assignees={["p-1", "p-3"]} optionsLoading={false}
+    options={[{ id: "p-1", displayName: "Ada Okafor" }, { id: "p-3", displayName: "Cleared Person" }] as never}
+    onTitle={noop} onDescription={noop} onToggleAssignee={noop} onClose={noop} onSubmit={noop} />);
+  const marks = [...host.querySelectorAll(".task-draft-chip > i")];
+  expect(marks.map((mark) => [!!mark.querySelector(".portrait-badge"), mark.textContent])).toEqual([[true, ""], [false, "CP"]]);
 });
 
 it("prefers a portrait to a photo, and brings the photo back without one", async () => {

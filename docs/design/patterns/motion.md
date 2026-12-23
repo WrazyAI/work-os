@@ -35,6 +35,7 @@ The default above allows the specifically approved loading-wait loops in
 [Paper Trail](../areas/startup.md#paper-trail), the bounded
 [Otto attention sequence](../areas/floating-companion.md#attention-sequence),
 the floating companion's [quiet life](../areas/floating-companion.md#quiet-life-and-moments),
+the dated [winter snow](../areas/winter-season.md),
 and the one-shot entrances described in the affected area guide. These do not
 authorize ambient animation elsewhere. Use the owning surface's exact timing
 when it specifies one; all reduced-motion requirements still apply.

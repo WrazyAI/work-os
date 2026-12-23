@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
-import { SiteFooter, SiteHeader } from "@/modules/work-os/marketing/SiteChrome";
+import Link from "next/link";
+import { tutorialBySlug } from "@/modules/work-os/tutorials";
+import { formatTutorialDuration } from "@/modules/work-os/tutorial-duration";
+import LessonCover from "@/modules/work-os/marketing/LessonCover";
+import SitePage from "@/modules/work-os/marketing/SitePage";
 import TutorialLibrary from "@/modules/work-os/marketing/TutorialLibrary";
+import page from "@/modules/work-os/marketing/site-page.module.css";
 import styles from "@/modules/work-os/marketing/tutorials.module.css";
 
 export const metadata: Metadata = {
@@ -17,24 +22,33 @@ export const metadata: Metadata = {
 };
 
 export default function TutorialsPage() {
+  const first = tutorialBySlug("getting-set-up");
   return (
-    <>
-      <SiteHeader current="/tutorials" />
-      <main id="main" className={styles.main}>
-        <header className={styles.intro}>
-          <p className={styles.eyebrow}><span aria-hidden="true" />The Work OS field guide</p>
-          <h1>See it.<br />Do it. Back to work.</h1>
-          <p>
-            Short videos. One task at a time. Real controls, clear closeups, and no need to watch everything.
-            Each lesson starts where its work begins, and the extended Otto walkthrough moves through a whole day.
-          </p>
-          <p className={styles.small}>
-            Eleven lessons: ten short films and one extended walkthrough. Every lesson is online now, and each page carries the written steps as well.
-          </p>
+    <SitePage current="/tutorials" sunX={700}>
+      <div className={page.shell}>
+        <header className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <h1 className={page.display}>
+              <span className={page.line}><span data-hero-line>See it. Do it.</span></span>{" "}
+              <span className={page.line}><span data-hero-line><em>Back to work.</em></span></span>
+            </h1>
+            <p className={page.lede} data-hero-details>
+              Eleven lessons filmed in the real app: ten that take under a minute each, and one extended look at a whole day. Every one has written steps too.
+            </p>
+          </div>
+          {first ? (
+            <Link className={styles.start} href={`/tutorials/${first.slug}`} data-hero-print>
+              <span className={styles.startCover}><LessonCover tutorial={first} eager /></span>
+              <span className={styles.startText}>
+                <span>New to Work OS? Start here.</span>
+                <strong>{first.title}</strong>
+                <span className={styles.startMeta}>Watch, {formatTutorialDuration(first.duration)} <i aria-hidden="true">→</i></span>
+              </span>
+            </Link>
+          ) : null}
         </header>
         <TutorialLibrary />
-      </main>
-      <SiteFooter />
-    </>
+      </div>
+    </SitePage>
   );
 }

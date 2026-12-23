@@ -89,6 +89,12 @@ replays the outfit transition, and reduced motion renders the final dressed
 state immediately. The collapsed Administration orb carries a small `Admin`
 text label so the state never depends on costume alone.
 
+From December 15 through January 7 Otto also wears a cranberry beanie and scarf
+in every pose and crop; the [winter season](winter-season.md) guide owns the
+dates. In Administration they go over his blazer and glasses, and his pocket
+square is left off because the scarf covers it. Bundled still art never changes
+with the date.
+
 The mascot is a quiet guide, not a dashboard card and not a status replacement.
 It may appear as:
 

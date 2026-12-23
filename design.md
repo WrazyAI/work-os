@@ -43,6 +43,7 @@ affected. Reopen an already-read guide when its content or the task scope change
 | Task suggestions after an approved recap | [Next steps](docs/design/areas/next-steps.md) |
 | Notification bell, flyouts, review reminders | [Notifications](docs/design/areas/notifications.md) |
 | Settings category navigation and page layout | [Settings](docs/design/areas/settings.md) |
+| Seasonal snow, its off button, Otto's winter outfit | [Winter season](docs/design/areas/winter-season.md) |
 | Theme, text/mascot size, first-login theme choice | [Appearance](docs/design/areas/appearance.md) |
 | Profile signals, connected accounts, scheduled/flexible hours | [Profile and work arrangements](docs/design/areas/profile-and-schedule.md) |
 | What Otto remembers, proposed/retained facts | [Work Memory](docs/design/areas/memory.md) |

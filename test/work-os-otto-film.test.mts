@@ -83,7 +83,7 @@ test("finishing rejects silent speech scenes and derives chapter starts from act
           ? ["Mark done", "Edit new task", "Save title / Add task", "Add task", "Skip remaining suggestion"].map((label) => ({ type: "click", label }))
           : action.type === "olderReview"
             ? ["Earlier recap: Extra notes", "Earlier recap: close notes", "Earlier recap: Looks right"].map((label) => ({ type: "click", label }))
-            : [{ type: action.type, label: action.name ?? action.selector ?? action.type }]),
+            : [{ type: action.type, label: action.label ?? action.name ?? action.selector ?? action.type }]),
     })),
   }));
   const timeline = buildOttoTimeline(parts);

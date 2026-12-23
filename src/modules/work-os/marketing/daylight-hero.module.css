@@ -413,8 +413,9 @@
   left: 26.5%;
   top: 14%;
   width: 47%;
-  --bubble-x: 68%;
-  --bubble-y: 17%;
+  --bubble-x: 84%;
+  --bubble-y: -2%;
+  --bubble-max: 142px;
 }
 
 .caption {
@@ -740,10 +741,10 @@
     display: none;
   }
   .otto {
-    --bubble-max: 148px;
+    --bubble-max: min(148px, 36vw);
     --bubble-font: 10px;
-    --bubble-x: 56%;
-    --bubble-y: 12%;
+    --bubble-x: 60%;
+    --bubble-y: -14%;
   }
 }
 

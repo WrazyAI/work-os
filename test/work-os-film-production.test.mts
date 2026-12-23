@@ -17,7 +17,7 @@ test('static overviews cannot pass as completed interactive tutorials', () => {
 });
 
 test('Insights requires three demonstrated ranges and a real scroll', () => {
-  const take={slug:'insights',actions:[{type:'click',label:'Today'},{type:'click',label:'7d'},{type:'click',label:'30d'}],chapters:[{position:'top-left'},{position:'bottom-right'}],backendCalls:[],errors:[]};
+  const take={slug:'insights',actions:[{type:'click',label:'Today'},{type:'click',label:'7 days'},{type:'click',label:'30 days'}],chapters:[{position:'top-left'},{position:'bottom-right'}],backendCalls:[],errors:[]};
   assert.throws(()=>validateTake(take),/scroll/);
   assert.doesNotThrow(()=>validateTake({...take,actions:[...take.actions,{type:'scroll',distance:700}]}));
 });

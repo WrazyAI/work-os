@@ -1,0 +1,90 @@
+.arc {
+  display: block;
+  width: 100%;
+  height: auto;
+  overflow: visible;
+  color: var(--ink);
+}
+
+.track,
+.travelled,
+.mark,
+.ground {
+  fill: none;
+  stroke: currentColor;
+}
+
+.track {
+  stroke-width: 1.2;
+  stroke-dasharray: .006 .018;
+  opacity: .5;
+}
+
+.travelled {
+  stroke-width: 1.6;
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 620ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.mark {
+  stroke-width: 1.2;
+  opacity: .7;
+}
+
+.ground {
+  stroke-width: 1;
+}
+
+.ground path:last-child {
+  opacity: .38;
+}
+
+/* The body turns with the arc and counter-turns so its rays stay upright. */
+.orbit {
+  transform-origin: 120px 104px;
+  transform: rotate(var(--arc-turn, 0deg));
+  transition: transform 620ms cubic-bezier(.2, .8, .2, 1);
+}
+
+.sun {
+  fill: var(--orange);
+}
+
+.sun circle {
+  stroke: var(--arc-paper, var(--paper));
+  stroke-width: 2.5;
+}
+
+.moon {
+  fill: var(--dusk);
+  opacity: 0;
+}
+
+.moon circle {
+  stroke: var(--arc-paper, var(--paper));
+  stroke-width: 2.5;
+}
+
+.moon path {
+  fill: none;
+  stroke: #fff8db;
+  stroke-width: 1;
+  opacity: .6;
+}
+
+.sun,
+.moon {
+  transition: opacity 320ms ease;
+}
+
+.arc[data-night="true"] .sun { opacity: 0; }
+.arc[data-night="true"] .moon { opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit,
+  .travelled,
+  .sun,
+  .moon {
+    transition: none;
+  }
+}

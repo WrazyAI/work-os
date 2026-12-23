@@ -68,6 +68,16 @@
   scrollbar-width: thin;
   scrollbar-color: var(--pt-rule-strong) transparent;
 }
+/* Suggestion review and the screenshots panel keep their own layout and take the
+   sheet's tint. These accents resolve on :root, so they are re-inked here. */
+.suggestion-modal-panel,
+.eod-shot-modal-panel {
+  --tool-success: var(--pt-ink-soft);
+  --tool-success-soft: var(--pt-inset);
+}
+.suggestion-modal-panel :is(h2, h4) { font-family: var(--pt-face); }
+.suggestion-modal-panel .suggestion-card-actions button.primary { box-shadow: none; }
+:is(.suggestion-modal-panel, .eod-shot-modal-panel) button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; box-shadow: none; }
 @keyframes paper-sheet-fade { from { opacity: 0; } }
 @keyframes paper-sheet-fade-out { to { opacity: 0; } }
 

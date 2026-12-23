@@ -3,6 +3,7 @@ import { ArrowRight, Check, ChevronDown, CircleDashed, ExternalLink, Lock } from
 import { formatWorkOsFullDate } from "./dateFormat";
 import { EodEvidenceIcon } from "./EodEvidenceIcon";
 import type { EodEvidenceGroup, EodStructuredReport } from "./eodStructured";
+import { LinkedText } from "./LinkedText";
 import "./styles/eod-reader.css";
 
 function statusLabel(status: string | null): string | null {
@@ -27,7 +28,7 @@ function Section({ icon, title, lines }: { icon: ReactNode; title: string; lines
         <h4>{title}</h4>
         <span className="eod-reading-section-count">{lines.length}</span>
       </header>
-      {lines.length ? <ul>{lines.map((line, index) => <li key={`${line}-${index}`}>{line}</li>)}</ul> : <p>No entry recorded.</p>}
+      {lines.length ? <ul>{lines.map((line, index) => <li key={`${line}-${index}`}><LinkedText text={line} /></li>)}</ul> : <p>No entry recorded.</p>}
     </section>
   );
 }
@@ -48,7 +49,7 @@ function EvidenceSource({ group }: { group: EodEvidenceGroup }) {
           return <li key={item.id}>
             <div>
               {item.url ? <a href={item.url} target="_blank" rel="noreferrer">{item.title} <ExternalLink size={12} aria-hidden /></a> : <strong>{item.title}</strong>}
-              {item.summary ? <p>{item.summary}</p> : null}
+              {item.summary ? <p><LinkedText text={item.summary} /></p> : null}
               {item.meta ? <small>{item.meta}</small> : null}
             </div>
             {time && item.at ? <time dateTime={item.at}>{time}</time> : null}
@@ -67,6 +68,7 @@ export function EodStructuredReadingView({
   date = null,
   status = null,
   fullRecord = null,
+  part = "all",
 }: {
   report: EodStructuredReport;
   variant?: "employee" | "admin";
@@ -74,6 +76,9 @@ export function EodStructuredReadingView({
   date?: string | null;
   status?: string | null;
   fullRecord?: ReactNode;
+  /** A reader that gives the report and its evidence separate sections asks for
+   * one at a time. */
+  part?: "all" | "report" | "evidence";
 }) {
   const id = useId();
   const summaryOwner = report.summarySource === "assembled"
@@ -92,25 +97,25 @@ export function EodStructuredReadingView({
         {date ? <span>{formatWorkOsFullDate(date)}</span> : null}
         {statusText ? <span>{statusText}</span> : null}
       </div> : null}
-      <section className="eod-reading-summary" aria-labelledby={`${id}-summary`}>
+      {part === "evidence" ? null : <section className="eod-reading-summary" aria-labelledby={`${id}-summary`}>
         <header>
           <h3 id={`${id}-summary`}>Day summary</h3>
           {summaryOwner && report.summary ? <span>{summaryOwner}</span> : null}
         </header>
-        <p>{report.summary || "No summary was written."}</p>
-      </section>
+        <p>{report.summary ? <LinkedText text={report.summary} /> : "No summary was written."}</p>
+      </section>}
 
       <div className="eod-reading-body">
-        <section className="eod-reading-entries" aria-labelledby={`${id}-entries`}>
+        {part === "evidence" ? null : <section className="eod-reading-entries" aria-labelledby={`${id}-entries`}>
           <h3 id={`${id}-entries`}>Work update</h3>
           <Section icon={<Check size={15} aria-hidden />} title="Completed" lines={report.completed} />
           <Section icon={<CircleDashed size={15} aria-hidden />} title="In progress" lines={report.inProgress} />
           <Section icon={<ArrowRight size={15} aria-hidden />} title="Next" lines={report.next} />
-        </section>
+        </section>}
 
-        <section className="eod-reading-evidence" aria-labelledby={`${id}-evidence`}>
+        {part === "report" ? null : <section className="eod-reading-evidence" aria-labelledby={`${id}-evidence`}>
           <header>
-            <h3 id={`${id}-evidence`}>Recorded evidence</h3>
+            <h3 id={`${id}-evidence`}>{part === "evidence" ? "Filed with the report" : "Recorded evidence"}</h3>
             <span><Lock size={12} aria-hidden /> Read-only</span>
           </header>
           {report.evidence.length ? (
@@ -129,7 +134,7 @@ export function EodStructuredReadingView({
               <a href={report.loomUrl} target="_blank" rel="noreferrer">Open recording <ExternalLink size={12} aria-hidden /></a>
             </div>
           </details> : null}
-        </section>
+        </section>}
       </div>
 
       {fullRecord}

@@ -1,0 +1,12 @@
+{
+  "id": "settings-folio-redesign",
+  "type": "feature",
+  "summary": "Settings has a new design for employees and administrators, with quick search, a Profile split into sections, and clearer confirmations.",
+  "verification": "https://github.com/WrazyAI/work-os/pull/371, merged through https://github.com/WrazyAI/work-os/pull/382. 76 scripted browser checks; all 30 role pages at nine widths from 360 to 1440px, light and dark; text contrast at least 4.5:1. Full suites run in the pull request's GitHub checks. Not run in an installed Windows or Mac build, or against a live workspace.",
+  "macosSpecific": false,
+  "notes": [
+    "Settings has a new design that matches the redesigned pages, in light and dark.",
+    "Press Ctrl+K (Cmd+K on Mac) in Settings to find any setting by name.",
+    "Your Profile is split into sections with one Save, and a save that can't finish opens the part that needs fixing."
+  ]
+}
