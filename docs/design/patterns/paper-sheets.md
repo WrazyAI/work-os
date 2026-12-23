@@ -60,8 +60,7 @@ its single grid row is `minmax(0, 1fr)`. The panel can then use
 `max-height: min(<its cap>, 100%)` and scroll inside itself. Keep at least 8px
 between the panel and the window on narrow layouts, with all four corners round.
 
-Still on their own geometry: the administration recap folio
-(`.admin-recap-folio`), the Evidence record on phone-width windows
-(`.evidence-folio`), and the small native dialogs the browser centres in the
-whole window (submit EOD, today's focus, unsaved profile changes, and
-administration confirmations). Move them when they next change.
+Still on their own geometry: the Evidence record on phone-width windows
+(`.evidence-folio`) and the small native dialogs the browser centres in the
+whole window (submit EOD, today's focus, unsaved profile changes, and the
+confirmations in administration settings). Move them when they next change.
