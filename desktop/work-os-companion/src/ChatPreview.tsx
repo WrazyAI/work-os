@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { SquarePen, X } from "lucide-react";
-import { ProgressComposer, AttendanceConfirmation } from "./App";
+import { ProgressComposer } from "./App";
+import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { workOsKeys } from "./queryClient";
@@ -82,32 +83,16 @@ export default function ChatPreview() {
     );
   }
   if (isolate === "attendance") {
-    return <AttendanceSection kind={params.get("kind") === "exception" ? "exception" : "late"} />;
+    return <AttendanceSection kind={params.get("kind")} />;
   }
-/** DEV-only: the shared clock-in confirmation in its late-start and exception
- * variants. The late variant must warn and offer the action without a reason
- * field; the exception variant keeps its required reason. */
-function AttendanceSection({ kind }: { kind: "late" | "exception" }) {
+/** DEV-only: the late clock-in notice (the default), which only informs, and
+ * the two confirmations that ask: `kind=exception` and `kind=clock-out`. */
+function AttendanceSection({ kind }: { kind: string | null }) {
   const [reason, setReason] = useState("");
-  return <div style={{ minHeight: "100vh", background: "#eef1eb" }}>
-    <AttendanceConfirmation
-      title={kind === "late" ? "Clock in late?" : "Confirm exception start"}
-      description={kind === "late"
-        ? "Your clock-in is after the scheduled start. You can still clock in; Work OS will note the late start."
-        : "No scheduled shift can be started right now. Add a reason, and Work OS will start an exception session for today."}
-      confirmLabel={kind === "late" ? "Clock in anyway" : "Confirm clock-in"}
-      busy={false}
-      reason={kind === "exception" ? {
-        label: "Reason for the exception",
-        value: reason,
-        required: true,
-        placeholder: "What happened, and what are you starting on?",
-        onChange: setReason,
-      } : undefined}
-      onCancel={() => undefined}
-      onConfirm={() => undefined}
-    />
-  </div>;
+  const ignore = () => undefined;
+  if (kind === "exception") return <AttendanceConfirmation title="Clock in outside your schedule?" description="You don’t have a shift to start right now. Add a reason to clock in anyway." confirmLabel="Clock in" busy={false} reason={{ label: "Reason", value: reason, placeholder: "What are you starting on?", onChange: setReason }} onCancel={ignore} onConfirm={ignore} />;
+  if (kind === "clock-out") return <AttendanceConfirmation title="Confirm clock-out" description="Clock out and close today’s workspace?" confirmLabel="Clock out" busy={false} onCancel={ignore} onConfirm={ignore} />;
+  return <LateClockInNotice late={{ startsAt: "2026-12-23T14:00:00Z", clockedInAt: "2026-12-23T15:12:00Z" }} timezone="America/New_York" onClose={ignore} />;
 }
 
 /** DEV-only: a persisted conversation that contains a stored double-save (the

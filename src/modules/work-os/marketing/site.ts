@@ -8,7 +8,7 @@ export const WORK_OS_PUBLIC_ORIGIN = "https://work-os.wrazyhq.com";
 export const WORK_OS_APP_ORIGIN = "https://app.wrazyhq.com";
 
 export const WORK_OS_PUBLIC_HOSTS = ["work-os.wrazyhq.com", "work-os.localhost"] as const;
-export const WORK_OS_APP_HOSTS = ["app.wrazyhq.com", "app.wrazyos.com"] as const;
+export const WORK_OS_APP_HOSTS = ["app.wrazyhq.com"] as const;
 
 export const WORK_OS_SITE = {
   product: "Work OS",

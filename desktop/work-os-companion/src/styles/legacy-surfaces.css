@@ -2571,7 +2571,6 @@ body.modal-open {
   overscroll-behavior: none;
   touch-action: pan-y;
 }.task-modal-backdrop > .task-modal,
-.task-modal-backdrop > .planning-session,
 .task-modal-backdrop > .delete-confirmation { touch-action: auto; }.task-modal,
 .delete-confirmation,
 .carry-flyout { outline: none; }.ellipsis-button,

@@ -33,10 +33,10 @@ export const stories={
  ]},
  'clock-in-out':{moment:'morning',label:'Clocking in and out on Windows',title:'Start. Pause.<br>Finish on time.',promise:'One shift, from the first click to the last.',url:'/?offline&day=real&seed=scheduled&guides=seen',end:'That’s your shift.',next:'On a Mac, clock in and out with Worktivity. Work OS follows along.',scenes:[
   {title:'Clock in from My Day',copy:'Check today’s schedule first, then choose Clock in.',position:'bottom-right',actions:[click('Clock in')],hold:1.4},
-  {title:'Starting late? Say so',copy:'Choose Clock in anyway. You don’t need to give a reason.',position:'top-left',actions:[click('Clock in anyway'),see('Pause')],hold:3},
+  {title:'Starting late? You’ll see a note',copy:'You’re already clocked in, and it doesn’t ask for a reason.',position:'top-left',actions:[see('You clocked in late today'),click('Got it'),see('Pause')],hold:3},
   {title:'Pause for a break',copy:'Wait for the status to change before you step away.',position:'bottom-right',actions:[click('Pause'),see('Resume')],hold:2.8},
   {title:'Resume when you’re back',copy:'Your shift carries on from where it stopped.',position:'bottom-right',actions:[click('Resume'),see('Pause')],hold:2.8},
-  {title:'Clock out and confirm',copy:'It asks once, so one stray click can’t end your day.',position:'bottom-left',actions:[click('Clock out'),press('[role="alertdialog"] button.attendance-action:has-text("Clock out"),[role="dialog"] button.attendance-action:has-text("Clock out")')],hold:3.4},
+  {title:'Clock out and confirm',copy:'It asks once, so one stray click can’t end your day.',position:'bottom-left',actions:[click('Clock out'),press('[role="alertdialog"] button:has-text("Clock out")')],hold:3.4},
  ]},
  'plan-your-day':{moment:'morning',label:'Planning your day',title:'Say it your way.<br>Get a plan back.',promise:'Write what matters today. Read the draft. Confirm it when it’s right.',service:'lesson',now:'2026-11-04T14:12:00Z',url:'/?token=demonstration-only&guides=seen',end:'Today has a direction.',next:'Your plan is waiting on My Day whenever you need it.',scenes:[
   {title:'Start from your focus',copy:'Press the focus line on My Day.',subject:'.day-focus-copy',position:'bottom-right',actions:[press('.day-focus-copy')]},

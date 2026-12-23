@@ -1,0 +1,12 @@
+{
+  "id": "plan-day-late-notice",
+  "type": "feature",
+  "summary": "A late clock-in goes straight through and shows a notice instead of asking a question or a reason; Plan your day and the clock-in and clock-out dialogs use the redesigned pages' tint and layout.",
+  "verification": "Ledger 8aa7a1bd-63ad-426b-913c-ebe40b93904a. clockInTiming.test.ts covers late, after-shift, day-off and flexible starts and the server's own late check. Chromium at 1200 and 420px, light and dark: planner, Loom, review, feedback cards, notice, clock-out and confirmation with text at 4.5:1 or better and no sideways overflow; a late clock-in in the offline preview showed the notice with no text box. Not run in an installed Windows or Mac build or against live Worktivity.",
+  "macosSpecific": false,
+  "notes": [
+    "Clocking in late no longer asks for a reason. You are clocked in, then told you started late today.",
+    "Plan your day has a new look: a clear space for the day's focus and an easier plan to read.",
+    "The clock-in, clock-out and plan confirmed messages match the redesigned pages, in light and dark."
+  ]
+}

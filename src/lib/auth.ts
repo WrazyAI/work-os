@@ -30,8 +30,6 @@ const trustedOrigins = [
   "http://localhost:3000",
   process.env.APP_PUBLIC_ORIGIN ?? "https://app.wrazyhq.com",
   "https://app.wrazyhq.com",
-  // Keep the legacy host trusted while existing links and sessions drain.
-  "https://app.wrazyos.com",
 ].filter((o, index, all): o is string => Boolean(o) && all.indexOf(o) === index);
 
 export const auth = betterAuth({
