@@ -15,7 +15,8 @@
 
 The season runs from December 15 through January 7, both included, every year, by
 the device's own date. Outside it nothing here renders. It covers the companion's
-employee pages only; Administration and the web workspace have no snow.
+employee pages only; Administration and the web workspace have no snow. Otto
+wears his beanie and scarf in both employee and Administration views.
 
 - **Decoration, never information.** Snow is hidden from assistive technology,
   never takes a click, focus, or space, and never covers text.

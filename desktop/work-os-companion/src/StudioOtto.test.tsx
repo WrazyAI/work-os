@@ -74,15 +74,19 @@ describe("Studio Otto", () => {
     }
   });
 
-  it.each(MASCOT_POSES)("dresses employee Otto for winter in %s, and never Administration", (pose) => {
-    for (const crop of ["full", "head"] as const) {
-      const html = renderToStaticMarkup(<StudioOtto pose={pose} crop={crop} winter />);
-      expect(html).toContain('data-winter="true"');
-      expect(html).toContain("studio-beanie");
-      expect(html).toContain("studio-scarf");
-      expect(html).not.toMatch(/NaN|undefined|<image\b|<text\b/);
-      for (const plain of [<StudioOtto key="off" pose={pose} crop={crop} />, <StudioOtto key="admin" pose={pose} crop={crop} mode="admin" winter />]) {
-        expect(renderToStaticMarkup(plain)).not.toMatch(/studio-winter|data-winter/);
+  it.each(MASCOT_POSES)("dresses Otto for winter in %s, in employee and Administration views", (pose) => {
+    for (const mode of ["employee", "admin"] as const) {
+      for (const crop of ["full", "head"] as const) {
+        const html = renderToStaticMarkup(<StudioOtto pose={pose} crop={crop} mode={mode} winter />);
+        expect(html).toContain('data-winter="true"');
+        expect(html).toContain("studio-beanie");
+        expect(html).toContain("studio-scarf");
+        expect(html).toContain("studio-admin-specs");
+        // The scarf hangs over the pocket and must cover the collar.
+        expect(html).not.toContain("studio-admin-pocket");
+        if (crop === "head") expect(html.indexOf("studio-scarf")).toBeGreaterThan(html.indexOf("studio-admin-collar"));
+        expect(html).not.toMatch(/NaN|undefined|<image\b|<text\b/);
+        expect(renderToStaticMarkup(<StudioOtto pose={pose} crop={crop} mode={mode} />)).not.toMatch(/studio-winter|data-winter/);
       }
     }
   });
