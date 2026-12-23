@@ -204,7 +204,7 @@ assert.match(app, /worktivityControlTransport/);
 assert.match(app, /worktivity_control/);
 assert.match(app, /performWorktivityControl\("clock_in"/);
 assert.match(app, /exception_acknowledged: true/);
-assert.match(app, /late_acknowledged: true/);
+assert.match(read("src/clockInTiming.ts"), /late_acknowledged: true/);
 assert.match(app, /Confirm extended shift/);
 assert.match(app, /extendedAcknowledged \? \{ extended_acknowledged: true \} : \{\}/);
 assert.doesNotMatch(app, /action: "clock_out", extended_acknowledged: true/);
@@ -796,9 +796,11 @@ assert.doesNotMatch(avatar, /Late start — add a reason/);
 assert.doesNotMatch(app, /lateReasonMissing|saveLateReason|late-attention-pill/);
 assert.doesNotMatch(app, /action: "late_reason"/);
 assert.doesNotMatch(app, /late_reason: confirmation\.reason/);
-assert.match(app, /title=\{clockInConfirmation\.kind === "late" \? "Clock in late\?"/);
-assert.match(app, /confirmLabel=\{clockInConfirmation\.kind === "late" \? "Clock in anyway"/);
-assert.match(app, /confirmation\.kind === "late"\s*\? \{ late_acknowledged: true \}/);
+// It clocks in first and tells the employee afterwards; nothing stops to ask.
+assert.doesNotMatch(app, /Clock in late\?|Clock in anyway/);
+assert.match(app, /sendClockIn\(\(body, operationId\) => performWorktivityControl\("clock_in", body, operationId\)/);
+assert.match(app, /<LateClockInNotice/);
+assert.match(app, /if \(themePromptOpen \|\| !themePromptSeen \|\| lateClockIn\) return;/);
 assert.doesNotMatch(planner, /lateReason|planning-late-reason|Late-start reason/);
 assert.equal(existsSync(resolve(root, "src/lateStart.ts")), false);
 
