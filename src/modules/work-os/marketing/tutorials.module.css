@@ -194,6 +194,7 @@
 .momentHead h2 + p {
   max-width: 19em;
   margin-top: 12px;
+  text-wrap: balance;
   color: var(--ink-soft);
   font-size: 16px;
   line-height: 1.45;

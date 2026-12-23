@@ -76,7 +76,7 @@ try {
     await page.goto(`${base}/downloads`);
     const download = page.getByRole("link", { name: /^Download for (Windows|macOS)$/ }).first();
     const stub = await colors(download);
-    assert.equal(stub.background, "rgb(23, 25, 20)", "the ticket stub is ink");
+    assert.equal(stub.background, INK, "the ticket stub is ink");
     assert.ok(stub.contrast >= 7);
     assert.equal(await download.evaluate((node) => getComputedStyle(node.parentElement.firstElementChild).backgroundColor), LIME, "the ticket is the landing's lime");
     await download.focus();

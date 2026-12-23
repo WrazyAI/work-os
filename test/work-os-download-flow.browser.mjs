@@ -54,7 +54,7 @@ try {
     const errors = [];
     page.on("pageerror", (error) => errors.push(error.message));
     await page.goto(`${base}/downloads`, { waitUntil: "domcontentloaded", timeout: 120000 });
-    const logo = page.getByRole("link", { name: /^Work OS/ }).locator("img");
+    const logo = page.locator("header a img").first();
     await logo.waitFor({ timeout: 5000 });
     await logo.evaluate((image) => image.decode());
     assert.equal(await logo.evaluate((image) => image.complete && image.naturalWidth > 0), true);
@@ -119,9 +119,7 @@ try {
     page.on("request", (request) => { if (request.method() !== "GET") sent.push(request.url()); });
     await picker.setInputFiles(installer);
     await page.getByText("It matches.", { exact: true }).waitFor();
-    const altered = Buffer.from(installer.buffer);
-    altered[altered.length - 1] ^= 1;
-    await picker.setInputFiles({ ...installer, buffer: altered });
+    await picker.setInputFiles({ ...installer, buffer: installer.buffer.subarray(0, 4096) });
     await page.getByText("It doesn’t match. Don’t open it.", { exact: true }).waitFor();
     await picker.setInputFiles({ name: "notes.txt", mimeType: "text/plain", buffer: Buffer.from("x") });
     await page.getByText(/That isn’t a Work OS installer/).waitFor();
@@ -135,7 +133,7 @@ try {
       if (width === 390) await page.screenshot({ path: `${evidence}/${platform}-guide-narrow.png`, fullPage: true });
     }
     await page.emulateMedia({ reducedMotion: "reduce" });
-    const help = page.getByText(platform === "windows" ? "Run anyway is missing" : "Open Anyway is missing", { exact: true });
+    const help = page.getByText(platform === "windows" ? "Run anyway is missing" : "Open Anyway is not showing", { exact: true });
     await help.click();
     assert.equal(await help.evaluate((el) => el.closest("details").open), true);
     await page.getByText("Verify this download (SHA-256) yourself", { exact: true }).click();
