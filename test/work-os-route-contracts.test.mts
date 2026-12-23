@@ -534,6 +534,7 @@ test("admin routes honor the selected organization", async () => {
     "src/app/api/work-os/people/route.ts",
     "src/app/api/work-os/evidence/route.ts",
     "src/app/api/work-os/portraits/route.ts",
+    "src/app/api/work-os/portraits/photos/route.ts",
   ]) {
     const text = await source(path);
     assert.match(text, /authorization: req\.headers\.get\("authorization"\)/);

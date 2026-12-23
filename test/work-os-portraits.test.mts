@@ -1,6 +1,11 @@
 import assert from "node:assert/strict";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import sharp from "sharp";
 import { after, test, type TestContext } from "node:test";
 import {
+  normalizePersonPhotos,
   normalizePortraitConfig,
   normalizePortraitDirectory,
   parsePortraitConfig,
@@ -13,6 +18,12 @@ import {
 } from "@wrazy/work-os-shared/portrait";
 import { bearer, closePortraitDatabase, members, org, otherOrg, people, portraitFixture, users, type PortraitUser } from "./helpers/work-os-portraits-fixture.mts";
 import { GET, PUT } from "../src/app/api/work-os/portraits/route";
+import { GET as GET_PHOTOS } from "../src/app/api/work-os/portraits/photos/route";
+import { getStorageBackend } from "../src/lib/db/storage";
+import { requireWorkOsAccess } from "../src/lib/work-os-api";
+import { chooseOwnPicture, forgetPickedPhoto } from "../src/lib/work-os-portraits";
+import { profileAvatarObjectPath, profileAvatarUrl, PROFILE_AVATAR_BUCKET } from "../src/lib/work-os-profile-photo";
+import { updateWorkOsProfile } from "../src/lib/work-os-profile";
 
 after(closePortraitDatabase);
 
@@ -105,7 +116,7 @@ test("a saved portrait updates one person and the viewer's own identity only whe
 test("an administrator saves, edits, and clears a portrait that later reads return", async (t) => {
   const { db } = await open(t);
   assert.deepEqual((await read("admin")).body, {
-    scope: { organizationId: org, userId: users.admin }, available: true, self: null, people: {}, members: {},
+    scope: { organizationId: org, userId: users.admin }, available: true, self: null, selfPicture: "portrait", people: {}, members: {}, photos: {},
   });
   const first = await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   assert.equal(first.status, 200);
@@ -266,8 +277,133 @@ test("a server ahead of its migration keeps photos and initials, and refuses a s
   await open(t, { migrate: false });
   const directory = await read("report");
   assert.equal(directory.status, 200);
-  assert.deepEqual(directory.body, { scope: { organizationId: org, userId: users.report }, available: false, self: null, people: {}, members: {} });
+  assert.deepEqual(directory.body, { scope: { organizationId: org, userId: users.report }, available: false, self: null, selfPicture: "portrait", people: {}, members: {}, photos: {} });
   const refused = await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
   assert.equal(refused.status, 503);
   assert.equal(refused.body.reason, "portraits_unavailable");
+});
+
+/* --- Portrait or photo --------------------------------------------------- */
+
+const accessOf = async (user: PortraitUser, organizationId = org) => {
+  const auth = await requireWorkOsAccess({ authorization: bearer(user, organizationId), organizationId });
+  assert.ok(auth.access);
+  return auth.access;
+};
+const photosFor = async (user: PortraitUser, organizationId = org) => {
+  const response = await GET_PHOTOS(new Request(`${url}/photos`, { headers: { authorization: bearer(user, organizationId) } }));
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  return (await response.json()).photos as Record<string, string>;
+};
+
+/** Real photos in local storage, exactly where the profile page puts them. The
+ * adapter keeps the folder it finds at first use, so one temporary folder
+ * serves the whole file. */
+let storageRoot: string | null = null;
+after(() => storageRoot ? rm(storageRoot, { recursive: true, force: true }) : undefined);
+const withPhotos = async (t: TestContext, db: Awaited<ReturnType<typeof open>>["db"], names: PortraitUser[]) => {
+  const driver = process.env.OBJECT_STORAGE_DRIVER;
+  const home = process.cwd();
+  storageRoot ??= await mkdtemp(join(tmpdir(), "work-os-photos-"));
+  process.env.OBJECT_STORAGE_DRIVER = "local";
+  process.chdir(storageRoot);
+  t.after(() => {
+    process.chdir(home);
+    if (driver === undefined) delete process.env.OBJECT_STORAGE_DRIVER; else process.env.OBJECT_STORAGE_DRIVER = driver;
+  });
+  const image = await sharp({ create: { width: 512, height: 512, channels: 3, background: "#3366cc" } }).webp().toBuffer();
+  for (const name of names) {
+    const stored = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(users[name]), image);
+    assert.equal(stored.error, null);
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users[name], profileAvatarUrl("7")]);
+  }
+};
+
+test("someone with both shows the portrait until they pick the photo, and can go back", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report"]);
+  await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
+  const before = (await read("report")).body;
+  assert.deepEqual([before.selfPicture, before.photos], ["portrait", {}], "an uploaded photo alone changes nothing");
+  assert.deepEqual(await photosFor("admin"), {}, "and coworkers cannot read it");
+
+  await chooseOwnPicture(await accessOf("report"), "photo");
+  const after = (await read("report")).body;
+  assert.equal(after.selfPicture, "photo");
+  assert.deepEqual(after.self, curls, "the portrait stays available to pick again");
+  assert.deepEqual((await read("admin")).body.photos, { [people.report]: "7" });
+  assert.deepEqual((await read("admin")).body.people[people.report], { config: curls, revision: 1 }, "the editor's revision does not move");
+  const photos = await photosFor("admin");
+  assert.deepEqual(Object.keys(normalizePersonPhotos(photos)), [people.report]);
+  const size = await sharp(Buffer.from(photos[people.report].split(",")[1], "base64")).metadata();
+  assert.deepEqual([size.format, size.width, size.height], ["webp", 192, 192]);
+
+  assert.equal((await save("admin", { personId: people.report, expectedRevision: 1, config: { ...curls, hair: "Bun" } })).status, 200);
+  assert.equal((await read("report")).body.selfPicture, "photo", "an administrator's save never overrides the person's pick");
+  await chooseOwnPicture(await accessOf("report"), "portrait");
+  assert.deepEqual((await read("admin")).body.photos, {});
+  assert.deepEqual(await photosFor("admin"), {});
+});
+
+test("a picked photo reaches only the people who already see that person", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report", "stranger"]);
+  for (const user of ["report", "stranger"] as const) {
+    await save("admin", { personId: people[user], expectedRevision: 0, config: curls });
+    await chooseOwnPicture(await accessOf(user), "photo");
+  }
+  const visible = async (user: PortraitUser, organizationId = org) => Object.keys(await photosFor(user, organizationId)).sort();
+  assert.deepEqual(await visible("admin"), [people.report, people.stranger].sort());
+  assert.deepEqual(await visible("manager"), [people.report]);
+  assert.deepEqual(await visible("colleague"), [people.report], "a co-assignee");
+  assert.deepEqual(await visible("stranger"), [people.stranger]);
+  assert.deepEqual((await read("manager")).body.photos, { [people.report]: "7" });
+  assert.deepEqual(await visible("other", otherOrg), []);
+  const anonymous = await GET_PHOTOS(new Request(`${url}/photos`, { headers: { authorization: "Bearer nope" } }));
+  assert.equal(anonymous.status, 401);
+});
+
+test("a pick needs a portrait, belongs to the person, and ends with the photo", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report"]);
+  const report = await accessOf("report");
+  await chooseOwnPicture(report, "photo");
+  assert.equal((await db.query(`select 1 from work_portraits`)).rows.length, 0, "nothing to pick between");
+  await save("admin", { personId: people.report, expectedRevision: 0, config: curls });
+  await save("admin", { personId: people.colleague, expectedRevision: 0, config: curls });
+  await chooseOwnPicture(report, "photo");
+  const picks = async () => (await db.query<{ person_id: string; picture: string }>(`select person_id, picture from work_portraits order by person_id`)).rows.map((row) => row.picture);
+  assert.deepEqual(await picks(), ["photo", "portrait"], "only the person's own row changes");
+
+  await db.query(`update profiles set avatar_url = 'https://elsewhere.example/me.png' where id = $1`, [users.report]);
+  assert.deepEqual((await read("admin")).body.photos, {}, "only a photo uploaded here can be shown");
+  await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, profileAvatarUrl("8")]);
+  await forgetPickedPhoto(users.colleague);
+  assert.deepEqual((await read("admin")).body.photos, { [people.report]: "8" });
+  await forgetPickedPhoto(users.report);
+  assert.deepEqual((await read("admin")).body.photos, {}, "a later upload is not shown without a new pick");
+  await assert.rejects(db.query(`update work_portraits set picture = 'other'`), /picture_check/);
+});
+
+test("a missing photo file leaves initials instead of failing everyone's", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, ["report"]);
+  await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.colleague, profileAvatarUrl("9")]);
+  for (const user of ["report", "colleague"] as const) {
+    await save("admin", { personId: people[user], expectedRevision: 0, config: curls });
+    await chooseOwnPicture(await accessOf(user), "photo");
+  }
+  assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
+});
+
+test("an unknown or contradictory picture is refused before anything is saved", async (t) => {
+  await open(t);
+  const report = await accessOf("report");
+  await assert.rejects(updateWorkOsProfile(report, { displayName: "New", picture: "banner" }), /portrait or the photo/);
+  await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true, picture: "photo" }), /not both/);
+});
+
+test("thumbnails are accepted only as our own inline images", () => {
+  assert.deepEqual(normalizePersonPhotos({ a: "data:image/webp;base64,AAAA", b: "https://x.example/a.png", c: "data:image/svg+xml;base64,AAAA", d: 3 }), { a: "data:image/webp;base64,AAAA" });
+  assert.deepEqual(normalizePersonPhotos(null), {});
 });

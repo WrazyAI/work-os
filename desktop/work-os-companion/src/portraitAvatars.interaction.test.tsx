@@ -7,6 +7,8 @@ import { PersonMark, PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait"
 import { attachAdminAssigneeNames } from "./admin/data";
 import { PersonPrint } from "./admin/DispatchArt";
 import { AssigneeNames, Avatar } from "./admin/ui";
+import { PeopleStudies } from "./admin/PeopleStudies";
+import { PersonInk } from "./PersonInk";
 import { ProfileAvatar } from "./ProfileSettings";
 import { createWorkOsQueryClient, resetSessionScopedReads, isPersistedQueryKey } from "./queryClient";
 import { AssigneeTags } from "./taskSurfaces";
@@ -16,7 +18,7 @@ import * as api from "./api";
 
 const config = { ...PORTRAIT_STARTER, hair: "Bun" as const };
 const directory: PortraitDirectory = {
-  scope: { organizationId: "org-1", userId: "u-1" }, available: true, self: config, members: {},
+  scope: { organizationId: "org-1", userId: "u-1" }, available: true, self: config, selfPicture: "portrait", members: {}, photos: {},
   people: { "p-1": { config, revision: 1 }, "p-3": { config: null, revision: 2 } },
 };
 let host: HTMLElement;
@@ -30,8 +32,8 @@ beforeEach(() => {
   root = createRoot(host);
 });
 afterEach(async () => { await act(async () => root.unmount()); host.remove(); vi.unstubAllGlobals(); });
-const show = (node: React.ReactNode, value: PortraitDirectory | null = directory) =>
-  act(async () => root.render(<PortraitProvider directory={value}>{node}</PortraitProvider>));
+const show = (node: React.ReactNode, value: PortraitDirectory | null = directory, photos?: Record<string, string>) =>
+  act(async () => root.render(<PortraitProvider directory={value} photos={photos}>{node}</PortraitProvider>));
 const drawn = () => host.querySelectorAll(".portrait-badge").length;
 
 it("draws one identical portrait in every kind of avatar", async () => {
@@ -42,9 +44,10 @@ it("draws one identical portrait in every kind of avatar", async () => {
     <AssigneeNames people={[{ displayName: "Ada Okafor", personId: "p-1" }]} />
     <AssigneeTags task={{ assignees: [{ displayName: "Ada Okafor", personId: "p-1" }] } as never} />
     <ProfileAvatar name="Ada Okafor" avatarUrl="/api/avatar" />
+    <PersonInk name="Ada Okafor" personId="p-1" />
   </>);
   const faces = [...host.querySelectorAll(".portrait-badge svg")].map((node) => node.innerHTML);
-  expect(faces).toHaveLength(6);
+  expect(faces).toHaveLength(7);
   expect(new Set(faces).size).toBe(1);
 });
 
@@ -66,6 +69,33 @@ it("keeps initials for a cleared, unknown, or unmapped person, never matching by
   </>);
   expect(drawn()).toBe(0);
   expect([...host.querySelectorAll(".admin-avatar")].map((node) => node.textContent)).toEqual(["CP", "AO", "AO"]);
+});
+
+it("shows the photo a person picked instead of their portrait, and never flashes the portrait first", async () => {
+  const picked: PortraitDirectory = { ...directory, selfPicture: "photo", photos: { "p-1": "7" } };
+  const faces = <>
+    <Avatar name="Ada Okafor" personId="p-1" />
+    <PersonMark name="Ada Okafor" personId="p-1" />
+    <PersonPrint name="Ada Okafor" personId="p-1" />
+    <PersonInk name="Ada Okafor" personId="p-1" />
+  </>;
+  await show(faces, picked);
+  expect(drawn()).toBe(0);
+  expect(host.querySelector(".admin-avatar")!.textContent).toBe("AO");
+  await show(faces, picked, { "p-1": "data:image/webp;base64,AAAA" });
+  expect(host.querySelectorAll('img[src="data:image/webp;base64,AAAA"]')).toHaveLength(4);
+  await show(<ProfileAvatar name="Ada Okafor" avatarUrl="/api/avatar" />, picked);
+  expect(photo).toHaveBeenCalledTimes(1);
+  expect(drawn()).toBe(0);
+});
+
+it.each(["Passes", "Index", "Roundtable"] as const)("draws only saved portraits in the People %s layout", async (study) => {
+  const rows = [{ id: "p-1", display_name: "Ada Okafor" }, { id: "p-404", display_name: "Bea Lindqvist" }] as never;
+  await show(<PeopleStudies study={study} rows={rows} statusById={new Map()} roleName={() => "Design"} open={() => undefined} />);
+  const row = (name: string) => [...host.querySelectorAll(study === "Passes" ? ".ps-pass" : ".ps-roster button")].find((node) => node.textContent!.includes(name))!;
+  expect(row("Ada").querySelector('.ps-face svg[viewBox="0 0 120 116"]')).not.toBeNull();
+  expect(row("Bea").querySelector(".ps-face")!.textContent).toBe("BL");
+  expect(row("Bea").querySelectorAll('svg[viewBox="0 0 120 116"]')).toHaveLength(0);
 });
 
 it("keeps the employee id when an administration task's assignees are named", () => {

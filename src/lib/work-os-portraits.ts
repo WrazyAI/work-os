@@ -181,8 +181,8 @@ async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ dir
 /* --- Picked photos ------------------------------------------------------- */
 
 const photoVersion = (url: string | null) => new URLSearchParams(url?.split("?")[1] ?? "").get("v") || "1";
-/** The largest circle is 64px, so this stays sharp on a dense screen. */
-const PHOTO_PIXELS = 128;
+/** Sharp in a list on a dense screen, and still clean on a large cover. */
+const PHOTO_PIXELS = 192;
 const PHOTO_CACHE_LIMIT = 500;
 /** Keyed by account and photo version, so a new upload never reuses the old one. */
 const photoCache = new Map<string, string>();

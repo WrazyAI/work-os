@@ -1,10 +1,13 @@
-import { useState, useRef } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, Moon, Sun } from "lucide-react";
-import { Portrait, papers } from "./PaperAdminArt";
+import { PORTRAIT_PALETTES } from "@wrazy/work-os-shared/portrait";
+import { personInitials, PortraitArt, usePicture } from "@wrazy/work-os-shared/ui/Portrait";
 import { attendanceLabel, relativeTime, statusLabel } from "./data";
 import type { AdminOverview, PeopleResponse } from "./types";
 import "./people-studies.css";
 
+/** Paper for someone without a portrait. It says nothing about the person. */
+const papers = Object.values(PORTRAIT_PALETTES.paper);
 const studies = ["Passes", "Index", "Roundtable"] as const;
 type Study = typeof studies[number];
 type Person = PeopleResponse["people"][number];
@@ -36,8 +39,27 @@ export function StudyPicker({study, select}: {study: Study; select: (s: Study) =
   </div>;
 }
 
-function Face({index}: {index: number}) {
-  return <span className="ps-face" style={{background: papers[index]}}><Portrait index={index}/></span>;
+/** The saved portrait, or the photo they picked, or initials. Nobody gets a
+ * drawn face an administrator did not make. */
+function Face({person, index}: {person: Person; index: number}) {
+  const picture = usePicture({personId: person.id});
+  if (picture?.portrait) return <span className="ps-face" style={{background: PORTRAIT_PALETTES.paper[picture.portrait.paper]}}><PortraitArt value={picture.portrait}/></span>;
+  return <span className="ps-face is-round" style={{background: papers[index]}} aria-hidden="true">
+    {picture ? <img src={picture.photo} alt=""/> : <svg viewBox="0 0 60 60" focusable="false">
+      <text x="30" y="37" textAnchor="middle" fontSize="20" fontWeight="720" letterSpacing="-1" fill="#191b15">{personInitials(person.display_name)}</text>
+    </svg>}
+  </span>;
+}
+
+/** The printed cover behind a large face, on that portrait's own paper. */
+function Cover({person, index, as: Tag, className, children}: {
+  person: Person; index: number; as: "span" | "div"; className: string; children: ReactNode;
+}) {
+  const portrait = usePicture({personId: person.id})?.portrait;
+  return <Tag className={className} style={{background: portrait ? PORTRAIT_PALETTES.paper[portrait.paper] : papers[index]}}>
+    <Rings index={index}/><Face person={person} index={index}/>
+    {children}
+  </Tag>;
 }
 
 function Presence({status}: {status?: Status}) {
@@ -116,10 +138,9 @@ export function PeopleStudies({study, rows, statusById, roleName, open}: {
   if (study === "Passes") return <div className="ps-passes">
     {people.map(({person, status, index, role}) =>
       <button key={person.id} className="ps-pass" onClick={e => open(person.id, e.detail > 0)}>
-        <span className="ps-art" style={{background:papers[index]}}>
-          <Rings index={index}/><Face index={index}/>
+        <Cover as="span" className="ps-art" person={person} index={index}>
           <span className="ps-id">Nº 0{index+1}</span><ArrowUpRight size={20}/>
-        </span>
+        </Cover>
         <span className="ps-info">
           <b>{person.display_name}</b><small>{role}</small>
           <Presence status={status}/><Numbers status={status}/>
@@ -145,7 +166,7 @@ export function PeopleStudies({study, rows, statusById, roleName, open}: {
             setSelection(rows[next].id);
             e.currentTarget.parentElement?.querySelectorAll("button")[next]?.focus();
           }}>
-          <Face index={index}/><span><b>{person.display_name}</b><small>{role}</small></span>
+          <Face person={person} index={index}/><span><b>{person.display_name}</b><small>{role}</small></span>
           <Presence status={status}/>
         </button>;
       })}
@@ -158,10 +179,9 @@ export function PeopleStudies({study, rows, statusById, roleName, open}: {
         <button disabled={rows.length === 1} aria-label="Next teammate" onClick={() => step(1)}><ChevronRight size={17}/></button>
       </div>
       <div aria-live="polite" aria-atomic="true">
-        <div className="ps-cover" key={person.id} style={{background:papers[index]}}>
-          <Rings index={index}/><Face index={index}/>
+        <Cover as="div" className="ps-cover" key={person.id} person={person} index={index}>
           <div><Presence status={status}/><h2>{person.display_name}</h2><small>{role}</small></div>
-        </div>
+        </Cover>
         <Numbers status={status}/>
         <dl>
           <div><dt>Schedule</dt><dd>{shift ? shift.arrangement === "flexible" ? "Flexible hours" : shift.start+"–"+shift.end : "No schedule"} {shift?.timezone}</dd></div>
