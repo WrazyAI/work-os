@@ -79,9 +79,10 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   const notifications = useNotifications();
   // A deep link (a report opened from a person's record) starts on the full
   // list so the requested record is present whatever its status; the queue
-  // keeps its awaiting-review default otherwise.
+  // keeps its awaiting-review default otherwise. A closed period does the same:
+  // it is opened from a count that includes approved and returned reports.
   const deepLinked = Boolean(initialReportId || initialPersonId);
-  const [status, setStatus] = useState<StatusFilter>(deepLinked ? "all" : "pending_review");
+  const [status, setStatus] = useState<StatusFilter>(deepLinked || initialTo ? "all" : "pending_review");
   const [personId, setPersonId] = useState(initialPersonId ?? "");
   // A person's "View all reports" action reaches past the queue's default
   // thirty-day window so it can show every report the drawer listed.

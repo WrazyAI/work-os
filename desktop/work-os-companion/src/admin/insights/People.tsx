@@ -67,6 +67,6 @@ export function People({ data, team, sort, onSort, openRecord }: {
       </button></li>;
     })}</ul> : <p className="sg-quiet" role="status">Nobody matches “{query.trim()}”. <button type="button" className="sg-link" onClick={() => setQuery("")}>Show everyone</button></p>}
     {matches.length > limit ? <button type="button" className="sg-more" onClick={() => setLimit(limit + PAGE)}>Showing {limit} of {matches.length}. Show more</button> : null}
-    <p className="sg-foot">Totals cover {data.range === "7d" ? "all seven days" : "every day in the range"}. Session time covers workdays. App and site time is separate: {trackedLabel(data.totals.trackedMinutes, 0).toLowerCase()} for this group.</p>
+    <p className="sg-foot">Totals cover {data.range === "7d" ? "all seven days" : "every day in the range"}. Session time covers workdays. App and site time is separate: {trackedLabel(data.totals.trackedMinutes, data.totals.evidenceActivity).toLowerCase()} for this group.</p>
   </section>;
 }

@@ -17,6 +17,8 @@ export interface InsightsView {
   measure: MeasureId;
   sort: PeopleSort;
   appsBy: "people" | "team";
+  /** People whose apps are unfolded. */
+  appsOpen: string[];
   record: RecordScope | null;
   source: SourceScope | null;
 }
@@ -26,6 +28,8 @@ export interface RecordScope {
   whole: boolean;
   /** Days unfolded in the daily record. */
   days: string[];
+  /** Whether its apps and sites are unfolded. */
+  apps?: boolean;
   /** The control that opened it, for returning focus. */
   from: string;
 }
@@ -43,5 +47,5 @@ export interface InsightsMemory {
 export const newMemory = (): InsightsMemory => ({ view: null, scroll: 0, under: 0, focus: null, resume: false });
 
 export const FIRST_VIEW: InsightsView = {
-  range: "7d", personId: "", section: "activity", metric: "tasks", interval: null, measure: "time", sort: "name", appsBy: "people", record: null, source: null,
+  range: "7d", personId: "", section: "activity", metric: "tasks", interval: null, measure: "time", sort: "name", appsBy: "people", appsOpen: [], record: null, source: null,
 };

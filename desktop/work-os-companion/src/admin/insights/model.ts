@@ -147,9 +147,11 @@ export interface Chart {
   weekend: number;
 }
 
+/** Bars come from the metric's own days. Without them there is no chart, which
+ * is not a row of zeros. */
 export function buildChart(data: AdminInsights, team: readonly Member[], metric: MetricId): Chart {
   const { day } = metricOf(metric);
-  const buckets = matrixBuckets(data.series.length ? data.series : data.timeSeries, data.range);
+  const buckets = matrixBuckets(metric === "time" ? data.timeSeries : data.series, data.range);
   const totals = new Map(metric === "time"
     ? data.timeSeries.map((point) => [point.date, point.totalMinutes])
     : data.series.map((point) => [point.date, point[day as "outcomesCompleted" | "updates" | "eodSubmitted"]]));

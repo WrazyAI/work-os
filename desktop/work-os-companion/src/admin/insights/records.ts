@@ -21,7 +21,8 @@ export interface SourceScope {
   to: string;
   /** The figure that opened it, for returning focus. */
   opener: string;
-  page?: number;
+  /** The first row in view. */
+  row?: number;
 }
 export interface Target { section: AdminSection; focus: AdminSectionFocus }
 export type OpenSection = (section: AdminSection, focus?: AdminSectionFocus) => void;
@@ -87,7 +88,7 @@ async function projectedPage(scope: SourceScope, start: { window: number; cursor
     const page = await fetchInsightRecords({ personId: scope.personId, ...windows[at.window]!, source, cursor: at.cursor });
     for (const item of page.items) {
       if (item.source !== source) continue;
-      const done = /^Completed: (.*)$/s.exec(item.text);
+      const done = source === "task" ? /^Completed: (.*)$/s.exec(item.text) : null;
       if (source === "task" && !done) continue;
       const target = source === "task" ? parseAdminRecordHref(item.recordUrl) : null;
       rows.push({ id: item.id, day: item.localDate, at: item.occurredAt, title: done?.[1] ?? item.text, detail: null, value: null, target });

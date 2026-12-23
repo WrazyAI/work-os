@@ -72,33 +72,36 @@ export function Sources({ data, member, scope, onScope, onBack, onOpenSection }:
       <button type="button" className="sg-cta" data-return="source:owner" onClick={() => onOpenSection(owner.section, owner.focus)}>Open in {source.owner} <ArrowUpRight size={16} aria-hidden /></button>
     </header>
     <div className="sg-tabs" role="group" aria-label="Record type">
-      {SOURCES.map(({ kind, label }) => <button key={kind} type="button" aria-pressed={kind === scope.kind} onClick={() => onScope({ ...scope, kind, page: 0 })}>{label}</button>)}
+      {SOURCES.map(({ kind, label }) => <button key={kind} type="button" aria-pressed={kind === scope.kind} onClick={() => onScope({ ...scope, kind, row: 0 })}>{label}</button>)}
     </div>
     <section className="sg-panel" aria-labelledby="sg-source-title">
       <h2 id="sg-source-title">{source.label}{number === null ? null : <small>{number} in Insights</small>}</h2>
       <p className="sg-quiet">{NOTES[scope.kind]}</p>
-      <Rows key={`${scope.kind}:${scope.from}:${scope.to}`} scope={scope} member={member} onPage={(page) => onScope({ ...scope, page })} owner={<button type="button" className="sg-link" onClick={() => onOpenSection(owner.section, owner.focus)}>Open {source.owner}</button>} onOpenSection={onOpenSection} />
+      <Rows key={`${scope.kind}:${scope.from}:${scope.to}`} scope={scope} member={member} onRow={(row) => onScope({ ...scope, row })} owner={<button type="button" className="sg-link" onClick={() => onOpenSection(owner.section, owner.focus)}>Open {source.owner}</button>} onOpenSection={onOpenSection} />
     </section>
   </div>;
 }
 
-function Rows({ scope, member, owner, onPage, onOpenSection }: { scope: SourceScope; member: Member; owner: ReactNode; onPage: (page: number) => void; onOpenSection: OpenSection }) {
+function Rows({ scope, member, owner, onRow, onOpenSection }: { scope: SourceScope; member: Member; owner: ReactNode; onRow: (row: number) => void; onOpenSection: OpenSection }) {
   const result = useSourceRecords(scope, member);
   const { rows, status, more, loadingMore } = result;
-  const last = Math.max(0, Math.ceil(rows.length / PAGE) - 1);
-  const at = Math.min(scope.page ?? 0, last);
-  const start = at * PAGE;
+  // Pages start at the first row not yet seen: the server's batches do not
+  // line up with a page. While more rows load, the last page stays up.
+  const asked = scope.row ?? 0;
+  const start = asked < rows.length ? asked : Math.max(0, Math.floor((rows.length - 1) / PAGE) * PAGE);
+  const end = Math.min(start + PAGE, rows.length);
+  const last = end === rows.length;
   if (status === "loading") return <AdminRowsSkeleton label="Loading records" rows={5} />;
   if (status === "denied") return <p className="sg-quiet" role="status">Your role can’t list these records here. {owner}</p>;
   if (status === "error") return <Notice tone="err" action={<button type="button" className="sg-link" onClick={result.retry}>Try again</button>}>These records couldn’t load.</Notice>;
   const next = () => {
-    if (at === last && more) result.loadMore();
-    onPage(at + 1);
+    if (last && more) result.loadMore();
+    onRow(end);
   };
   return <>
     {result.refreshFailed ? <Notice tone="warn" action={<button type="button" className="sg-link" onClick={result.retry}>Try again</button>}>{scope.kind === "time" ? "Clock times couldn’t load. Daily totals are shown." : "These records couldn’t refresh and may be out of date."}</Notice> : null}
     {result.capped ? <Notice tone="warn">There are more records on one day than can be listed here.</Notice> : null}
-    {rows.length ? <ul className="sg-rows">{rows.slice(start, start + PAGE).map((row) => <li key={row.id}>
+    {rows.length ? <ul className="sg-rows">{rows.slice(start, end).map((row) => <li key={row.id}>
       <time dateTime={row.day}>{fullDay(row.day)}{row.at ? <small>{clock(row.at)}</small> : null}</time>
       <span><b>{row.title}</b>{row.detail ? <small>{row.detail}</small> : null}</span>
       {row.value ? <strong>{row.value}</strong> : null}
@@ -106,9 +109,9 @@ function Rows({ scope, member, owner, onPage, onOpenSection }: { scope: SourceSc
     </li>)}</ul> : more ? <p className="sg-quiet">Nothing in the latest dates. <button type="button" className="sg-link" disabled={loadingMore} onClick={result.loadMore}>{loadingMore ? "Loading…" : "Look further back"}</button></p>
       : <p className="sg-quiet" role="status">{EMPTY[scope.kind]}</p>}
     {rows.length > PAGE || (more && rows.length > 0) ? <div className="sg-paging">
-      <button type="button" aria-label="Newer records" disabled={at === 0} onClick={() => onPage(at - 1)}><ChevronLeft size={16} aria-hidden /></button>
-      <span aria-live="polite">{loadingMore ? "Loading…" : `${start + 1}–${Math.min(start + PAGE, rows.length)} of ${rows.length}${more ? "+" : ""}`}</span>
-      <button type="button" aria-label="Older records" disabled={loadingMore || (at === last && !more)} onClick={next}><ChevronRight size={16} aria-hidden /></button>
+      <button type="button" aria-label="Newer records" disabled={start === 0} onClick={() => onRow(Math.max(0, start - PAGE))}><ChevronLeft size={16} aria-hidden /></button>
+      <span aria-live="polite">{loadingMore ? "Loading…" : `${start + 1}–${end} of ${rows.length}${more ? "+" : ""}`}</span>
+      <button type="button" aria-label="Older records" disabled={loadingMore || (last && !more)} onClick={next}><ChevronRight size={16} aria-hidden /></button>
     </div> : null}
   </>;
 }

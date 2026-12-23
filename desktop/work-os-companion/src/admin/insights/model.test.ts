@@ -76,6 +76,16 @@ describe("the chart", () => {
     expect(factsFor(team[0]!)).toBeNull();
   });
 
+  it("draws no bars for a metric whose own days are missing", () => {
+    const untimed = payload({ timeSeries: [] });
+    expect(buildChart(untimed, members(untimed), "time")).toMatchObject({ total: null, intervals: [] });
+    expect(buildChart(untimed, members(untimed), "tasks").intervals).toHaveLength(3);
+    const timedOnly = payload({ series: [] });
+    // The whole count must not be passed off as weekend work.
+    expect(buildChart(timedOnly, members(timedOnly), "tasks")).toMatchObject({ total: 7, weekend: 0, intervals: [] });
+    expect(buildChart(timedOnly, members(timedOnly), "time").total).toBe(90);
+  });
+
   it("marks a person without a daily record apart from one who recorded nothing", () => {
     const data = payload({ peopleSeries: [{ personId: "a", days: DATES.map((date) => day(date)) }] });
     const [first] = buildChart(data, members(data), "tasks").intervals;

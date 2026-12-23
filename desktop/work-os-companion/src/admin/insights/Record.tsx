@@ -30,7 +30,6 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
   onOpenSection: OpenSection;
 }) {
   const [allDays, setAllDays] = useState(scope.days.length > 0);
-  const [appsOpen, setAppsOpen] = useState(false);
   const today = todayIso();
   const buckets = matrixBuckets(data.series, data.range);
   const index = buckets.findIndex((bucket) => bucket.key === scope.interval);
@@ -84,9 +83,9 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
       {bucket ? <p className="sg-quiet">Late tasks, plans, approvals and app totals are kept for the full range. <button type="button" className="sg-link" onClick={() => onScope({ ...scope, whole: true })}>Show the full range</button></p>
         : <section className="sg-plan is-small"><h3>Planned items completed</h3><strong>{plan === null ? "No plan" : `${plan}%`}</strong><p>{row.planned ? `${row.plannedCompleted} of ${row.planned} planned` : "Nothing was planned in this period"}</p><Meter value={plan} label="Planned items completed" /></section>}
 
-      <details className="sg-item" onToggle={(event) => setAppsOpen(event.currentTarget.open)}>
+      <details className="sg-item" open={!!scope.apps} onToggle={(event) => { if (event.currentTarget.open !== !!scope.apps) onScope({ ...scope, apps: event.currentTarget.open }); }}>
         <summary>Apps & sites<b>{bucket ? "" : trackedLabel(row.trackedMinutes, row.evidenceActivity)}</b><ChevronDown size={16} aria-hidden /></summary>
-        <div><PersonApps member={member} from={days.from} to={days.to} open={appsOpen} openSource={openSource} returnKey="record:apps" /></div>
+        <div><PersonApps member={member} from={days.from} to={days.to} open={!!scope.apps} openSource={openSource} returnKey="record:apps" /></div>
       </details>
 
       <section className="sg-daily" aria-labelledby="sg-daily-title">

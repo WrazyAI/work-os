@@ -552,4 +552,4 @@ summary.sg-use { cursor: pointer; list-style: none; }
 
 /* An underlined "1" is seven pixels wide. Its press area is not. */
 :is(.sg, .sg-panel-drawer) .sg-link { position: relative; }
-:is(.sg, .sg-panel-drawer) .sg-link::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 36px; translate: -50% -50%; }
+:is(.sg, .sg-panel-drawer) .sg-link::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 40px; translate: -50% -50%; }

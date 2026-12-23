@@ -133,7 +133,9 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
     // an opener that may have left the page as it closes.
     const key = pendingFocus.current;
     pendingFocus.current = null;
-    if (key) queueMicrotask(() => focusReturn(key, !view.record));
+    if (key) queueMicrotask(() => {
+      if (!focusReturn(key, !view.record) && !view.record && !view.source) root.current?.querySelector<HTMLElement>('.sg-nav [aria-pressed="true"]')?.focus({ preventScroll: true });
+    });
   }, [view.record, view.source]);
 
   const ready = !!data;
@@ -195,7 +197,7 @@ export default function InsightsPage({ initialPersonId, memory, onOpenSection = 
               ? <Trends data={data} team={team} solo={solo} metric={metric} onMetric={(next) => change({ metric: next })} earlier={earlier} onRetryEarlier={() => void earlierQuery.refetch()} openSource={openSource} onOpenSection={leave} />
               : section === "people"
                 ? <People data={data} team={team} sort={view.sort} onSort={(sort) => change({ sort })} openRecord={openRecord} />
-                : <Apps key={shownPerson} data={data} team={team} by={view.appsBy} onBy={(appsBy) => change({ appsBy })} openSource={openSource} />}
+                : <Apps key={shownPerson} data={data} team={team} by={view.appsBy} onBy={(appsBy) => change({ appsBy })} unfolded={view.appsOpen} onUnfold={(appsOpen) => change({ appsOpen })} openSource={openSource} />}
           </div>}
     </div>
     {data && view.source && sourceMember ? <Sources data={data} member={sourceMember} scope={view.source} onScope={(source) => change({ source })} onBack={closeSource} onOpenSection={leave} /> : null}

@@ -17,12 +17,14 @@ const records = insightRecords("dense", today);
 let host: HTMLDivElement, root: Root, client: QueryClient, asked: string[];
 /** Holds or fails an Insights read, by its query. */
 let gate: (params: URLSearchParams) => Promise<void> | void;
+let batches: ((params: URLSearchParams) => unknown) | null;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useFakeTimers({ toFake: ["Date"], now: new Date(`${today}T15:00:00`) });
   asked = [];
   gate = () => undefined;
+  batches = null;
   vi.mocked(apiRequest).mockImplementation(async (path) => {
     asked.push(path);
     const url = new URL(path, "https://fixture.invalid");
@@ -32,11 +34,13 @@ beforeEach(() => {
       return insightsPayload(records, params.get("range") as "7d", params.get("personId") ?? "", params.get("through") ?? today);
     }
     if (url.pathname.endsWith("/otto/records")) {
+      if (batches) return batches(params);
       const items = records.done.filter((row) => row.personId === params.get("personIds") && row.date >= params.get("from")! && row.date <= params.get("through")!)
         .map((row) => ({ id: row.id, personId: row.personId, source: "task", localDate: row.date, occurredAt: `${row.date}T10:00:00.000Z`, text: `Completed: ${row.title}`, recordUrl: `/work-os/admin/tasks?task=${row.id}` }));
       return { items, nextCursor: null, total: items.length };
     }
-    if (url.pathname.endsWith("/evidence")) return { evidence: [] };
+    if (url.pathname.endsWith("/evidence")) return { evidence: records.evidence.filter((row) => row.personId === params.get("personId") && row.source === "worktivity" && row.date >= params.get("from")! && row.date <= params.get("to")!)
+      .map((row) => ({ id: row.id, person_id: row.personId, source: row.source, title: row.title, evidence_date: row.date, metrics: { totalMinutes: row.minutes, topApps: row.apps } })) };
     if (url.pathname.endsWith("/reports")) return { reports: [] };
     return {};
   });
@@ -160,4 +164,39 @@ it("opens on the person another page asked about", async () => {
   expect(asked[0]).toContain("personId=p-2");
   expect(one(".sg-portrait h2").textContent).toBe("Ben Sato");
   expect(one(".sg-headline strong").textContent).toBe(String(done("p-2", "2026-12-17")));
+});
+
+it("pages through every record when batches do not fill a page", async () => {
+  // Twenty-seven rows, then twenty: neither is a whole number of pages.
+  batches = (params) => {
+    const [start, size] = params.get("cursor") ? [27, 20] : [0, 27];
+    const items = Array.from({ length: size }, (_, index) => ({ id: `c-${start + index}`, personId: "p-2", source: "update", localDate: today, occurredAt: new Date(Date.UTC(2026, 11, 23, 12) - (start + index) * 60_000).toISOString(), text: `Completed: note ${start + index}`, recordUrl: "" }));
+    return { items, nextCursor: params.get("cursor") ? null : "next", total: 47 };
+  };
+  await show({ initialPersonId: "p-2" });
+  await press(one('[data-return="portrait"]'));
+  await press(button("Full range"));
+  await press(one('[data-return="record:checkins"]'));
+  const seen: string[] = [];
+  for (;;) {
+    seen.push(...all(".sg-rows li b").map((node) => node.textContent!));
+    const older = button("Older records") as HTMLButtonElement;
+    if (older.disabled) break;
+    await press(older);
+  }
+  // In order, none skipped, and a check-in keeps its own words.
+  expect(seen).toEqual(Array.from({ length: 47 }, (_, index) => `Completed: note ${index}`));
+});
+
+it("returns to app records inside a folded part of the employee record", async () => {
+  await show();
+  await press(one('[data-return="signal:p-2"]'));
+  await press(button("Full range"));
+  const fold = all('[role="dialog"] details').find((node) => node.textContent!.includes("Apps & sites")) as HTMLDetailsElement;
+  await act(async () => { fold.open = true; fold.dispatchEvent(new Event("toggle")); });
+  await settle();
+  await press(one('[data-return="record:apps"]'));
+  expect(one("#sg-source-title").textContent).toContain("Apps & sites");
+  await press(one(".sg-back"));
+  expect(returnKey()).toBe("record:apps");
 });

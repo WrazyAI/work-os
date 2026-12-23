@@ -29,23 +29,25 @@ export function PersonApps({ member, from, to, open, openSource, returnKey }: { 
   </>;
 }
 
-function PersonUse({ member, data, openSource }: { member: Member; data: AdminInsights; openSource: OpenSource }) {
-  const [open, setOpen] = useState(false);
+function PersonUse({ member, data, open, onOpen, openSource }: { member: Member; data: AdminInsights; open: boolean; onOpen: (open: boolean) => void; openSource: OpenSource }) {
   const minutes = member.row.trackedMinutes;
   const entries = worktivity(member);
   const label = trackedLabel(minutes, entries);
   if (!minutes && !entries) return <li className="sg-use"><Face member={member} size={38} /><span><b>{member.name}</b><small>No app or site tracking recorded</small></span><strong data-quiet>{label}</strong></li>;
-  return <li><details onToggle={(event) => setOpen(event.currentTarget.open)}>
+  return <li><details open={open} onToggle={(event) => { if (event.currentTarget.open !== open) onOpen(event.currentTarget.open); }}>
     <summary className="sg-use"><Face member={member} size={38} /><span><b>{member.name}</b><small>{plural(entries, "activity record")}</small></span><strong>{label}</strong><ChevronDown size={17} aria-hidden /></summary>
     <div><PersonApps member={member} from={data.from} to={data.through} open={open} openSource={openSource} returnKey={`apps:${member.id}`} /></div>
   </details></li>;
 }
 
-export function Apps({ data, team, by, onBy, openSource }: {
+export function Apps({ data, team, by, onBy, unfolded, onUnfold, openSource }: {
   data: AdminInsights;
   team: readonly Member[];
   by: "people" | "team";
   onBy: (by: "people" | "team") => void;
+  /** People whose apps are showing. */
+  unfolded: readonly string[];
+  onUnfold: (ids: string[]) => void;
   openSource: OpenSource;
 }) {
   const [limit, setLimit] = useState(PAGE);
@@ -70,11 +72,12 @@ export function Apps({ data, team, by, onBy, openSource }: {
         </div>}
       </header>
       {solo ? <PersonApps member={team[0]!} from={data.from} to={data.through} open openSource={openSource} returnKey={`apps:${team[0]!.id}`} />
-        : summary ? data.topApps.length
+        : summary ? data.topApps.length || data.totals.trackedMinutes
           ? <ShareList items={appItems(data.topApps, data.totals.trackedMinutes)} total={data.totals.trackedMinutes} format={hours} />
           : <p className="sg-quiet">No app or site time was recorded in this period.</p>
           : <>
-            <ul>{rows.slice(0, limit).map((member) => <PersonUse key={member.id} member={member} data={data} openSource={openSource} />)}</ul>
+            <ul>{rows.slice(0, limit).map((member) => <PersonUse key={member.id} member={member} data={data} open={unfolded.includes(member.id)}
+              onOpen={(open) => onUnfold(open ? [...unfolded, member.id] : unfolded.filter((id) => id !== member.id))} openSource={openSource} />)}</ul>
             {rows.length > limit ? <button type="button" className="sg-more" onClick={() => setLimit(limit + PAGE)}>Showing {limit} of {rows.length}. Show more</button> : null}
           </>}
       <p className="sg-foot">Time in apps and sites is recorded separately from session time. It doesn’t show whether a task was finished.</p>
