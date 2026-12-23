@@ -56,11 +56,19 @@ describe("last page", () => {
     expect(readLastPosition()).toEqual(home);
   });
 
-  it("remembers one page per workspace, across a restart", () => {
+  it("a refresh returns to each workspace's page", () => {
+    rememberEmployeePage("tasks", "overdue");
+    rememberAdminPage("payroll", {});
+    expect(readLastPosition()).toEqual({ view: "tasks", taskView: "overdue", adminSection: "payroll", adminFocus: {} });
+  });
+
+  it("quitting and reopening starts on home, in the chosen mode", () => {
+    rememberWorkspaceChoice("admin");
     rememberEmployeePage("tasks", "overdue");
     rememberAdminPage("payroll", {});
     restartApp();
-    expect(readLastPosition()).toEqual({ view: "tasks", taskView: "overdue", adminSection: "payroll", adminFocus: {} });
+    expect(readLastPosition()).toEqual(home);
+    expect(readWorkspaceMode()).toBe("admin");
   });
 
   it("restores only the tab that belongs to the administration page", () => {
@@ -74,12 +82,12 @@ describe("last page", () => {
 
   it("never stores which person or record was open", () => {
     rememberAdminPage("people", { personId: "person-1", personName: "Ada", concernId: "concern-1" });
-    expect(JSON.stringify({ ...localStorage })).not.toMatch(/person-1|Ada|concern-1/);
+    expect(JSON.stringify([{ ...localStorage }, { ...sessionStorage }])).not.toMatch(/person-1|Ada|concern-1/);
   });
 
   it("falls back to home for damaged, unknown or gated pages", () => {
     for (const raw of ["{", "null", "[]", '{"employee":{"view":"payroll","taskView":"later"},"admin":{"section":"billing"}}', '{"employee":{"view":"evidence"},"admin":3}']) {
-      localStorage.setItem("work-os.last-position", raw);
+      sessionStorage.setItem("work-os.last-position", raw);
       expect(readLastPosition()).toEqual(home);
     }
   });
@@ -93,7 +101,7 @@ describe("last page", () => {
     expect(readWorkspaceMode()).toBe("admin");
   });
 
-  it("the main window forgets the page when it crashes, so a restart escapes it", () => {
+  it("the main window forgets the page when it crashes, so a reload escapes it", () => {
     const entry = readFileSync(resolve(__dirname, "entries/appEntry.tsx"), "utf8");
     expect(entry).toContain("<ErrorBoundary onCrash={forgetLastPosition}");
   });

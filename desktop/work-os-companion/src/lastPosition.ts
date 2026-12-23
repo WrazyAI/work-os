@@ -4,7 +4,8 @@ import type { TaskView, View } from "./app/types";
 import { FEATURES } from "./features";
 
 /**
- * Where this device last was, so a refresh or relaunch reopens there.
+ * What the app returns to. A refresh keeps the mode and page on screen; a
+ * launch opens the last chosen mode on its home, My Day or Overview.
  *
  * Every value is a best-effort view preference: the account's role, setup and
  * administration context still decide what may open (see `bootSurface`).
@@ -73,7 +74,7 @@ function adminTab(section: AdminSection, value: unknown): AdminSectionFocus {
 }
 
 function stored(): Record<string, unknown> {
-  try { return asRecord(JSON.parse(read(device, LAST_POSITION_KEY) ?? "null")); } catch { return {}; }
+  try { return asRecord(JSON.parse(read(sitting, LAST_POSITION_KEY) ?? "null")); } catch { return {}; }
 }
 
 export function readLastPosition(): LastPosition {
@@ -91,15 +92,15 @@ export function readLastPosition(): LastPosition {
 }
 
 export function rememberEmployeePage(view: View, taskView: TaskView) {
-  write(device, LAST_POSITION_KEY, JSON.stringify({ ...stored(), employee: { view, taskView } }));
+  write(sitting, LAST_POSITION_KEY, JSON.stringify({ ...stored(), employee: { view, taskView } }));
 }
 
 export function rememberAdminPage(section: AdminSection, focus: AdminSectionFocus) {
-  write(device, LAST_POSITION_KEY, JSON.stringify({ ...stored(), admin: { section, focus: adminTab(section, focus) } }));
+  write(sitting, LAST_POSITION_KEY, JSON.stringify({ ...stored(), admin: { section, focus: adminTab(section, focus) } }));
 }
 
-/** The next launch starts on home: after signing out, and after a crash, so a
- * page that cannot open is never the one every restart returns to. */
+/** The next load starts on home: after signing out, and after a crash, so
+ * reloading never returns to a page that cannot open. */
 export function forgetLastPosition() {
-  try { device().removeItem(LAST_POSITION_KEY); } catch { /* best effort */ }
+  try { sitting().removeItem(LAST_POSITION_KEY); } catch { /* best effort */ }
 }

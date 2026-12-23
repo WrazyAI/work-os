@@ -255,7 +255,7 @@ export default function App() {
   /** One silent structured-EOD prepare attempt per day; the timer normally did it. */
   const preparedReviewDates = useRef(new Set<string>());
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
-  // Where this device was before the refresh or relaunch (lastPosition.ts).
+  // The page before a refresh; home on a fresh launch (lastPosition.ts).
   const [launchPosition] = useState(readLastPosition);
   const [view, setView] = useState<View>(launchPosition.view);
   // The settings rail replaces the app rail while Settings is on screen; Back
