@@ -39,6 +39,7 @@ describe("moment priority", () => {
   it("greets before it offers a recap, and only offers one while he is awake", () => {
     expect(resolveMascotMoment({ ...rest, edge: "greet", recap: true })).toBe("greet");
     expect(resolveMascotMoment({ ...rest, recap: true })).toBe("recap");
+    for (const pose of ["sleep", "rest"] as const) expect(resolveMascotMoment({ ...rest, pose, recap: true })).toBeNull();
     expect(resolveMascotMoment({ ...rest, pose: "sleep", edge: "farewell" })).toBe("farewell");
   });
 });

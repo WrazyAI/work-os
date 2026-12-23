@@ -165,7 +165,8 @@ sends data, or adds copy:
   the movement stops. Edge snapping and other app-driven moves never count.
 - **Shift opened or closed:** one wave, only when the change happens while he is
   watching. Restored state, a reconnect, a new day, and a view switch do not.
-- **Recap ready:** he holds the sheet for as long as its bubble is open.
+- **Recap ready:** while awake, he holds the sheet for as long as its bubble is
+  open.
 
 A pick-up outranks everything. Working, celebrating, and blocked outrank the
 other moments. A shift wave may lead a waiting ask for its one beat, since
