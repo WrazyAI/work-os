@@ -90,12 +90,12 @@ describe("connect error surfacing", () => {
     clearPendingAuth.mockRestore();
 
     const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
-    expect(app).toMatch(/saveSettings\(\{ apiBase \}\);[^}]*await discardPendingAuthentication\(\); setAwaitingApproval\(false\)/);
+    expect(app).toMatch(/saveSettings\(\{ apiBase: address \}\);[^}]*await discardPendingAuthentication\(\); setAwaitingApproval\(false\)/);
   });
 
   it("clears the waiting state after saving the server address", () => {
     const app = readFileSync(resolve(root, "src/App.tsx"), "utf8");
-    expect(app).toMatch(/saveSettings\(\{ apiBase \}\);[^}]*await discardPendingAuthentication\(\); setAwaitingApproval\(false\);/);
+    expect(app).toMatch(/saveSettings\(\{ apiBase: address \}\);[^}]*await discardPendingAuthentication\(\); setAwaitingApproval\(false\);/);
   });
 
   it("allows the main window to invoke open_work_os_auth", () => {

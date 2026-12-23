@@ -108,6 +108,13 @@ export async function reopenPendingAuthentication() {
   return true;
 }
 
+/** The address of the sign-in already waiting, for a browser that didn't open. */
+export async function pendingConnectUrl() {
+  const current = pending ?? await secureState.pendingAuth();
+  if (!current) throw new Error("No sign-in is waiting.");
+  return buildDesktopConnectUrl(current.apiBase, await challenge(current.verifier), current.state).toString();
+}
+
 export async function discardPendingAuthentication() {
   pending = null;
   await secureState.clearPendingAuth();
@@ -135,7 +142,7 @@ async function acceptCallback(raw: string) {
 }
 
 export async function listenForAuthentication(onSession: (session: DesktopSession) => void, onError: (error: Error) => void) {
-  if (!isTauri()) return () => undefined;
+  if (!isTauri() && !import.meta.env.DEV) return () => undefined;
   const handle = async (urls: string[]) => {
     for (const url of urls) {
       try {
@@ -148,6 +155,13 @@ export async function listenForAuthentication(onSession: (session: DesktopSessio
       }
     }
   };
+  if (import.meta.env.DEV && !isTauri()) {
+    // Development only: a browser can't be handed the app's own address, so a
+    // test hands it over and everything after that is the real exchange.
+    const given = (event: Event) => { event.stopImmediatePropagation(); void handle([(event as CustomEvent<string>).detail]); };
+    window.addEventListener("work-os:dev-auth-callback", given);
+    return () => window.removeEventListener("work-os:dev-auth-callback", given);
+  }
   const current = await getCurrent();
   if (current) await handle(current);
   return onOpenUrl((urls) => void handle(urls));

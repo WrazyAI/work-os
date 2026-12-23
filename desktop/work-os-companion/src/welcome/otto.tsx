@@ -1,6 +1,8 @@
 import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { StudioOtto } from "../StudioOtto";
-import type { MascotPose } from "../mascotTypes";
+import { isReduced } from "./behind";
+import { mascotGaze } from "../mascotGaze";
+import type { MascotMoment, MascotPose } from "../mascotTypes";
 
 /**
  * Otto for the onboarding studies: the approved Studio Otto rig, posed through
@@ -9,23 +11,21 @@ import type { MascotPose } from "../mascotTypes";
  */
 export type OttoGesture = "still" | "wave" | "hold" | "nod" | "apart";
 
-export function Otto({ pose = "idle", gesture = "still", prop, className = "", style, label = "", watch = true }: {
-  pose?: MascotPose; gesture?: OttoGesture; prop?: "loupe" | "lantern" | "knife"; className?: string; style?: CSSProperties; label?: string; watch?: boolean;
+export function Otto({ pose = "idle", gesture = "still", moment = null, prop, className = "", style, label = "", watch = true }: {
+  pose?: MascotPose; gesture?: OttoGesture; moment?: MascotMoment | null; prop?: "loupe" | "lantern" | "knife"; className?: string; style?: CSSProperties; label?: string; watch?: boolean;
 }) {
   const ref = useRef<HTMLSpanElement>(null);
   // He looks at the field being answered, and otherwise follows the pointer.
   useEffect(() => {
-    if (!watch || matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.dataset.motion === "reduced") return;
+    if (!watch || isReduced()) return;
     let frame = 0;
     const look = (x: number, y: number) => {
       cancelAnimationFrame(frame);
       frame = requestAnimationFrame(() => {
         const box = ref.current?.getBoundingClientRect();
         if (!box?.width) return;
-        const dx = x - (box.left + box.width / 2), dy = y - (box.top + box.height * 0.36);
-        const reach = Math.hypot(dx, dy) || 1, pull = Math.min(1, reach / 260);
-        ref.current!.style.setProperty("--mascot-look-x", `${((dx / reach) * 7 * pull).toFixed(2)}px`);
-        ref.current!.style.setProperty("--mascot-look-y", `${((dy / reach) * 6 * pull).toFixed(2)}px`);
+        const gaze = mascotGaze({ x, y }, box), { style } = ref.current!;
+        style.setProperty("--mascot-look-x", `${gaze.x}px`); style.setProperty("--mascot-look-y", `${gaze.y}px`); style.setProperty("--mascot-lean", `${gaze.lean}deg`);
       });
     };
     const onPointer = (event: PointerEvent) => {
@@ -41,9 +41,9 @@ export function Otto({ pose = "idle", gesture = "still", prop, className = "", s
     return () => { cancelAnimationFrame(frame); window.removeEventListener("pointermove", onPointer); window.removeEventListener("focusin", onFocus); };
   }, [watch]);
 
-  return <span ref={ref} className={`otto ${className}`} data-gesture={prop && gesture === "still" ? "hold" : gesture} style={style} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
-    <StudioOtto pose={pose} ariaLabel={label || "Otto"} />
-    {prop && <svg className="otto-prop" viewBox="0 0 160 180" aria-hidden="true"><g>{PROPS[prop]}</g></svg>}
+  return <span ref={ref} className={`wl-otto ${className}`} data-gesture={prop && gesture === "still" ? "hold" : gesture} style={style} role={label ? "img" : undefined} aria-label={label || undefined} aria-hidden={label ? undefined : true}>
+    <StudioOtto pose={pose} moment={moment} ariaLabel={label || "Otto"} />
+    {prop && <svg className="wl-otto-prop" viewBox="0 0 160 180" aria-hidden="true"><g>{PROPS[prop]}</g></svg>}
   </span>;
 }
 
@@ -58,7 +58,7 @@ const PROPS: Record<string, ReactNode> = {
     <path d="M-9 14Q0 -10 9 14" fill="none" stroke="#191b16" strokeWidth="3" />
     <path d="M-12 14H12L15 44H-15Z" fill="#ffd9a8" stroke="#191b16" strokeWidth="3.5" strokeLinejoin="round" />
     <path d="M-16 45H16" stroke="#191b16" strokeWidth="5" strokeLinecap="round" />
-    <path className="otto-flame" d="M0 20q8 9 0 18q-8 -9 0 -18Z" fill="#ff643a" />
+    <path className="wl-otto-flame" d="M0 20q8 9 0 18q-8 -9 0 -18Z" fill="#ff643a" />
   </g>,
   knife: <g transform="translate(115 145) rotate(40)">
     <path d="M0 -8V24" stroke="#ff643a" strokeWidth="8" strokeLinecap="round" />

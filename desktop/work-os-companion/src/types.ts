@@ -307,10 +307,12 @@ export interface OnboardingData {
   };
   status: string;
   submittedAt: string | null;
-  draft: { step: string; updatedAt: string | null; revision: number };
+  /** `preferredName`: typed during setup and not yet submitted. Older servers leave it out. */
+  draft: { step: string; updatedAt: string | null; revision: number; preferredName?: string | null };
   breakPolicy: { worktivityAuthoritative: boolean };
   screenshotPolicy: { retention: string; limitation: string; sensitiveCapture: string };
-  catalog: { version: string; archetypes: WorkArchetype[] };
+  /** `customSpecialties`: this server keeps and suggests specialties for a described role. */
+  catalog: { version: string; archetypes: WorkArchetype[]; customSpecialties?: boolean };
 }
 
 export type DebugOnboardingDetail = OnboardingRequirement | "roleAssigned" | "teamAssigned" | "managerAssigned" | "officialScheduleConfigured";

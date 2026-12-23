@@ -31,9 +31,16 @@ export const GUIDE_VIEWS = [...EMPLOYEE_GUIDE_VIEWS, ...ADMIN_GUIDE_VIEWS] as co
 export type EmployeeGuideView = (typeof EMPLOYEE_GUIDE_VIEWS)[number];
 export type AdminGuideView = (typeof ADMIN_GUIDE_VIEWS)[number];
 export type GuideView = (typeof GUIDE_VIEWS)[number];
+/** The redesign welcomes share this record because they need the same promise,
+ * once per account wherever it signs in. They are not guides: no page has one,
+ * and seeing one never counts as a first visit (src/welcome/launch.ts). */
+export const WELCOME_KEYS = ["welcome_day", "welcome_overview"] as const;
+export type WelcomeKey = (typeof WELCOME_KEYS)[number];
+export type SeenKey = GuideView | WelcomeKey;
+const SEEN_KEYS: readonly SeenKey[] = [...GUIDE_VIEWS, ...WELCOME_KEYS];
 
 export interface GuideState {
-  guides: Partial<Record<GuideView, string>>;
+  guides: Partial<Record<SeenKey, string>>;
   autoOpen: boolean;
 }
 
@@ -72,8 +79,8 @@ export function normalizeGuideState(raw: unknown): GuideState {
   const stored = row.guides && typeof row.guides === "object" && !Array.isArray(row.guides)
     ? (row.guides as Record<string, unknown>)
     : {};
-  const guides: Partial<Record<GuideView, string>> = {};
-  for (const guideView of GUIDE_VIEWS) {
+  const guides: GuideState["guides"] = {};
+  for (const guideView of SEEN_KEYS) {
     const value = stored[guideView];
     if (typeof value === "string" && value.trim()) guides[guideView] = value;
   }
@@ -87,7 +94,7 @@ export function guideAutoOpens(state: GuideState, view: GuideView): boolean {
 }
 
 /** Record an acknowledgement without changing an existing first-seen time. */
-export function markGuideSeen(state: GuideState, view: GuideView, seenAt: string): GuideState {
+export function markGuideSeen(state: GuideState, view: SeenKey, seenAt: string): GuideState {
   if (state.guides[view]) return state;
   return {
     ...state,
@@ -150,13 +157,13 @@ export function reconcileGuideState(
   server: GuideState,
   cache: CachedGuideState | null,
   organizationId: string,
-): { state: GuideState; pushGuides: GuideView[]; pushAutoOpen: boolean | null } {
+): { state: GuideState; pushGuides: SeenKey[]; pushAutoOpen: boolean | null } {
   if (!cache || cache.organizationId !== organizationId) {
     return { state: server, pushGuides: [], pushAutoOpen: null };
   }
   const guides = { ...server.guides };
-  const pushGuides: GuideView[] = [];
-  for (const guideView of GUIDE_VIEWS) {
+  const pushGuides: SeenKey[] = [];
+  for (const guideView of SEEN_KEYS) {
     const localSeen = cache.state.guides[guideView];
     if (!guides[guideView] && typeof localSeen === "string" && localSeen.trim()) {
       guides[guideView] = localSeen;

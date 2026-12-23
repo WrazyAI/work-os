@@ -300,6 +300,7 @@ export const AI_TOKEN_BUDGETS = {
   loom: 4_000,
   memoryFact: 3_000,
   nextSteps: 4_000,
+  roleSuggestions: 1_500,
   activityInterval: 6_000,
   screenshotHour: 4_000,
   screenshotVision: 2_000,
@@ -342,4 +343,6 @@ export const AI_TIMEOUTS = {
   payrollQuestion: 90_000,
   payrollVision: 30_000,
   goalSuggestion: 15_000,
+  // Someone is waiting on the page, and their own words will do.
+  roleSuggestions: 15_000,
 } as const;

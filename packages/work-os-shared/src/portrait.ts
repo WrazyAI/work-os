@@ -219,6 +219,15 @@ export function normalizePersonPhotos(value: unknown): PersonPhotos {
     typeof entry[1] === "string" && /^data:image\/webp;base64,[A-Za-z0-9+/]+=*$/.test(entry[1])));
 }
 
+/** How long to wait before reading photos again, or false once every one is
+ * here. A photo the server could not load is only absent from a successful
+ * read, so nothing else would ask for it again. The waits grow to half an hour,
+ * because a file can also be gone for good. */
+export function photoRetryDelay(expected: Record<string, string>, photos: PersonPhotos | undefined, reads: number): number | false {
+  if (Object.keys(expected).every((id) => photos?.[id])) return false;
+  return Math.min(15_000 * 2 ** reads, 30 * 60_000);
+}
+
 /** The directory after one confirmed save, so every avatar updates at once. */
 export function withSavedPortrait(directory: PortraitDirectory, saved: PortraitSaveResponse): PortraitDirectory {
   const next = saved.own ? { ...directory, self: saved.portrait.config } : { ...directory };

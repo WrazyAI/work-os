@@ -1,6 +1,7 @@
 import { defineConfig, mergeConfig } from "vite";
 import { resolve } from "node:path";
 import base from "./vite.config";
+import { roleSuggestions } from "./onboarding-studio/suggest.server";
 
 /**
  * Preview server for the Paper Trail onboarding studies (onboarding-studio/).
@@ -13,6 +14,7 @@ import base from "./vite.config";
 export default mergeConfig(
   base,
   defineConfig({
+    plugins: [roleSuggestions(resolve(__dirname, "../.."))],
     cacheDir: "dist/.vite-onboarding",
     server: {
       port: 5316,

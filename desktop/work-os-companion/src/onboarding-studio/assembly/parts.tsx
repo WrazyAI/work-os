@@ -1,6 +1,6 @@
 import type { CSSProperties } from "react";
 import { Bell, BellOff, Check, Mic } from "lucide-react";
-import { guilloche, range } from "../art";
+import { guilloche, range } from "../../welcome/art";
 import { DAY_NAMES, clockText, daysText, hoursText, initials, minutes, shiftLength, type Journey } from "../journey";
 import type { PartId } from "./geometry";
 

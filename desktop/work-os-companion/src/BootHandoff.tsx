@@ -25,10 +25,14 @@ const LIFT_WAIT_LIMIT_MS = 400;
 // the dashboard while moving a full-window sheet is what made the exit stutter.
 export function BootOverlay({
   surface,
+  hold = false,
   children,
 }: {
   /** `admin_loading`: administration is chosen and its code is still arriving. */
   surface: Exclude<BootSurface, "vault_failed"> | "admin_loading";
+  /** The page is ready and mounted, but what plays over it is still arriving.
+   *  The caller bounds this (welcome/useWelcome.ts). */
+  hold?: boolean;
   children?: ReactNode;
 }) {
   const loading = surface === "vault_loading" || surface === "data_loading" || surface === "admin_loading";
@@ -44,7 +48,7 @@ export function BootOverlay({
   const ready = !loading && stage !== null;
   const [painted, setPainted] = useState(false);
   if (loading && painted) setPainted(false);
-  const exiting = ready && painted;
+  const exiting = ready && painted && !hold;
 
   useLayoutEffect(revealSplashWindow, []);
 
