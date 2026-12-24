@@ -12,16 +12,36 @@
 - Changing report destinations: [Administration EOD review](eod-review.md).
 - Changing recap destinations: [Admin Otto tools and decisions](otto.md).
 
-**Implementation starting points:** [PeoplePage.tsx](../../../desktop/work-os-companion/src/admin/PeoplePage.tsx).
+**Implementation starting points:** [PeoplePage.tsx](../../../desktop/work-os-companion/src/admin/PeoplePage.tsx) for data and the record, [PeopleIndex.tsx](../../../desktop/work-os-companion/src/admin/PeopleIndex.tsx) for the team list, and [people.css](../../../desktop/work-os-companion/src/admin/people.css).
 
 ## People and person record
 
-**People** is a coverage table with a person drawer: mappings, today's
-record, schedule and exceptions, recent workdays, delivery and presence,
-reports, recaps, and a seven-day evidence summary. The roster names each person's recap count,
-completed-task count, evidence count, and latest recap; EOD shows the report
-status or a dash, never an invented state. Search, role, and attendance
-filters sit in one controls row. The drawer is where a mapping or role is set.
+**People** is an index: everyone on the left, the chosen teammate's day on the
+right, and one Open record action into the person drawer. It uses the docket
+shell shared with Tasks, EOD Review, and Evidence. Each row carries the
+portrait or initials, name, role, and shift state. The day shows recaps,
+completed tasks, evidence, schedule, latest recap, EOD report, and email from
+the already loaded team record, so choosing someone never sends a request. A
+missing value is a dash, never an invented state.
+
+The cover's paper follows the person's place in the full team, so filtering
+does not recolor anyone. It is decoration, never a status, and a portrait
+appears only when that person saved one. Search and role sit above the
+attendance filters, which carry their own counts. If a filter hides the chosen
+person, the first match shows; clearing the filter returns to the choice. The
+list is one tab stop with Up, Down, Home, and End. At 600px and below it becomes
+a strip above the day.
+
+A failed first load names the error and offers Retry. A failed refresh keeps the
+last team on screen, says so, and offers Retry.
+
+**Record tabs.** The drawer opens on Today and splits the record into Today,
+Workdays (schedule and recent workdays), Reports, Activity (engagement and
+evidence), and Profile (mappings, role, and concern detection). A work
+arrangement waiting for a decision appears first on Today and keeps its receipt
+there; a settled one sits in Workdays. The drawer is where a mapping or role is
+set.
+
 **Person record.** The drawer's Today record reads status now, observed time,
 Recaps (ready interval recaps recorded today), Completed tasks (tasks completed
 today), Evidence (today's evidence), and EOD (the day's report status, or a
@@ -64,7 +84,7 @@ without leaving the document.
 **Detect attendance, recap, and EOD concerns**. Unchecking it excludes the
 person from the concern sweep and resolves their pending concerns with an
 explicit `Excluded from concern detection` history entry; resolved rows stay
-readable. The roster email line names an excluded person, and re-checking the
+readable. The roster role line names an excluded person, and re-checking the
 control restarts detection without reopening an old concern.
 
 **Delivery and presence.** The drawer's seven-day Engagement section answers

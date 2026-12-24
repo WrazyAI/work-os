@@ -383,7 +383,7 @@ export default function PeopleConcerns({
   };
 
   return (
-    <div className={preview ? "admin-grid concerns-view pd-concerns" : "admin-grid concerns-view"} ref={rootRef}>
+    <div className={preview ? "dk admin-grid concerns-view pd-concerns" : "dk admin-grid concerns-view"} ref={rootRef}>
       <AdminCard
         icon={ShieldAlert}
         title="Concerns"
@@ -393,7 +393,7 @@ export default function PeopleConcerns({
           <AdminControls>
             <AdminControlsGroup>
               <button type="button" className="admin-button ghost concern-back" onClick={onBack}>
-                <ArrowLeft size={14} aria-hidden /> Roster
+                <ArrowLeft size={14} aria-hidden /> People
               </button>
             </AdminControlsGroup>
             <AdminControlsGroup>
@@ -486,7 +486,7 @@ export default function PeopleConcerns({
               {hasFilters ? (
                 <button type="button" className="admin-button ghost" onClick={clearFilters}>Clear filters</button>
               ) : (
-                <button type="button" className="admin-button ghost" onClick={onBack}>Back to roster</button>
+                <button type="button" className="admin-button ghost" onClick={onBack}>Back to People</button>
               )}
             </div>
           ) : null}
