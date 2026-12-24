@@ -448,6 +448,9 @@ describe("operational visualizations", () => {
     expect(appMenuBar).toContain("Quit Work OS");
     expect(appMenuBar).toContain('role="menuitem"');
     // macOS draws its own 12px lights; their inset keeps them centred in the bar.
+    // The blurred edge covers the page on every route, reduced motion included.
+    expect(windowChromeStyles).toMatch(/\.window-chrome-content::before \{[^}]*position: sticky;[^}]*backdrop-filter: blur\(/);
+    expect(windowChromeStyles).toMatch(/\.window-chrome-content \.workspace \{\s*isolation: isolate;/);
     const barHeight = Number(windowChromeStyles.match(/--window-chrome-height: ([1-9]\d*)px/)?.[1]);
     const lights = JSON.parse(tauriConfig).app.windows.find((item: { label: string }) => item.label === "main").trafficLightPosition;
     expect(barHeight).toBe(40);
