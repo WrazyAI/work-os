@@ -79,6 +79,10 @@ it("takes a resolved concern off the queue even when the next read fails", async
   expect(titles()).toEqual(["No clock-in after 2 hours", "EOD not submitted"]);
   expect(host.textContent).toContain("Showing the last concern record");
   expect(host.querySelector('.dk-views [aria-pressed="true"]')!.textContent).toBe("Pending 2");
+  // Leaving and coming back while the reads still fail must not revive it.
+  await act(async () => root.render(null));
+  await show();
+  expect(titles()).toEqual(["No clock-in after 2 hours", "EOD not submitted"]);
 });
 
 it("sends one decision at a time and never moves someone who chose another concern", async () => {

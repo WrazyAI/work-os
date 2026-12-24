@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Activity, ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Clock, FileWarning, MessageSquareOff, RefreshCw, Search, UserX, X } from "lucide-react";
 import {
   CONCERN_KINDS,
@@ -18,7 +18,7 @@ import { ADMIN_STALE_MS, adminKeys, fetchAdminConcerns, fetchPeople, isoDaysAgo,
 import { Face, PAPERS, Paper, PeopleIndexSkeleton, Rings, rovingTarget } from "./PeopleIndex";
 import { Picker } from "./Picker";
 import { AdminButton, Empty, Notice } from "./ui";
-import type { AdminConcernList, AdminConcernRow } from "./types";
+import type { AdminConcernList, AdminConcernRow, AdminConcernSummary } from "./types";
 import "./docket.css";
 import "./people.css";
 import "./concerns.css";
@@ -156,6 +156,26 @@ function concernFacts(row: AdminConcernRow, shift: ConcernShift | null): Array<[
   return facts.filter((fact): fact is [string, string] => !!fact[1]);
 }
 
+/** Record a confirmed resolution in every cached pending read, so it cannot
+ * come back as pending if the reads that follow fail. */
+function recordResolved(queryClient: QueryClient, target: AdminConcernRow) {
+  const less = (count: number) => Math.max(0, count - 1);
+  queryClient.setQueriesData<AdminConcernList>({ queryKey: ["work-os", "admin", "concerns", "list"] }, (list) => {
+    if (list?.status !== "pending") return list;
+    const concerns = list.concerns.filter((row) => row.id !== target.id);
+    const counts = { ...list.counts, pending: less(list.counts.pending) };
+    if (concerns.length !== list.concerns.length) counts.filtered = less(counts.filtered);
+    // Only a read holding every pending concern can say who has none left.
+    if (concerns.length === counts.pending) counts.pendingPeople = new Set(concerns.map((row) => row.personId)).size;
+    return { ...list, concerns, counts, pendingByKind: { ...list.pendingByKind, [target.kind]: less(list.pendingByKind[target.kind]) } };
+  });
+  queryClient.setQueryData<AdminConcernSummary>(adminKeys.concernSummary(), (summary) => summary && {
+    ...summary,
+    counts: { ...summary.counts, pending: less(summary.counts.pending) },
+    pendingByKind: { ...summary.pendingByKind, [target.kind]: less(summary.pendingByKind[target.kind]) },
+  });
+}
+
 /** Employee concerns, in the People index's shape: the queue by day on the
  * left, the open concern on the right. Pending is the work to do; Resolved is
  * the decision history. */
@@ -191,9 +211,6 @@ export default function PeopleConcerns({
   const [needle, setNeedle] = useState("");
   const [range, setRange] = useState<Range>("30");
   const [selection, setSelection] = useState(initialConcernId ?? "");
-  // Resolved here and confirmed by the server. They leave the queue at once
-  // instead of coming back until the next read lands.
-  const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
 
   useEffect(() => {
     const timer = window.setTimeout(() => setNeedle(query.trim()), 250);
@@ -224,10 +241,7 @@ export default function PeopleConcerns({
   const paperOf = (id: string) => papers.get(id) ?? PAPERS[0]!;
 
   const data = list.data;
-  const rows = useMemo(() => {
-    const open = (data?.concerns ?? []).filter((row) => status === "resolved" || !settled.has(row.id));
-    return groupConcernDays(open).flatMap((day) => day.rows);
-  }, [data, settled, status]);
+  const rows = useMemo(() => groupConcernDays(data?.concerns ?? []).flatMap((day) => day.rows), [data]);
   const days = groupConcernDays(rows);
   // A filter that hides the open concern shows the first match, and brings the
   // choice back when it is cleared.
@@ -243,7 +257,7 @@ export default function PeopleConcerns({
       // Someone who moved on while this was saving keeps their place.
       setSelection((chosen) => row?.id === target.id ? next?.id ?? "" : chosen);
       focusNext.current = true;
-      setSettled((ids) => new Set(ids).add(target.id));
+      recordResolved(queryClient, target);
       void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "concerns"] });
     },
     onError: () => notifications.error("That concern could not be resolved. Try again.", "Concern not resolved"),
@@ -256,7 +270,7 @@ export default function PeopleConcerns({
     const active = document.activeElement;
     if (active && active !== document.body && !active.classList.contains("pc-resolve")) return;
     (rootRef.current?.querySelector<HTMLElement>(".pc-resolve:not(:disabled)") ?? rootRef.current?.querySelector<HTMLElement>('.dk-views [aria-pressed="true"]'))?.focus();
-  }, [settled, resolve.isPending]);
+  }, [data, resolve.isPending]);
 
   useEffect(() => {
     if (!initialConcernId || linkShown.current || !data) return;
@@ -286,17 +300,15 @@ export default function PeopleConcerns({
     rootRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
   };
 
-  // The server's counts still include anything settled here since that read.
-  const settledInRead = status === "pending" ? (data?.concerns.length ?? 0) - rows.length : 0;
-  const pending = Math.max(0, (data?.counts.pending ?? 0) - settledInRead);
-  const matching = Math.max(0, (data?.counts.filtered ?? 0) - settledInRead);
+  const pending = data?.counts.pending ?? 0;
+  const matching = data?.counts.filtered ?? 0;
   const personName = personId ? data?.concerns.find((entry) => entry.personId === personId)?.personName ?? (initialPersonName?.trim() || "This teammate") : null;
   const filtered = !!(personId || kind || needle);
   const summary = !data ? ""
     : personName ? `${plural(matching, status === "pending" ? "unresolved concern" : "resolved concern")} for ${personName}`
     : filtered ? plural(matching, "match", "matches")
     : status === "resolved" ? `${data.counts.resolved} resolved in the last ${range} days`
-    : pending ? `${pending} unresolved${settledInRead ? "" : ` · ${plural(data.counts.pendingPeople, "teammate")}`}` : "";
+    : pending ? `${pending} unresolved · ${plural(data.counts.pendingPeople, "teammate")}` : "";
   const retry = <AdminButton variant="ghost" icon={RefreshCw} disabled={list.isFetching} onClick={() => void list.refetch()}>Retry</AdminButton>;
 
   const shift = row ? concernShift(row) : null;

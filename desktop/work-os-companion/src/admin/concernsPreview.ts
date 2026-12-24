@@ -68,11 +68,11 @@ function build(today: string, index: number, resolved: boolean): AdminConcernRow
 const pendingRows = (scenario: ConcernScenario) => ({ empty: 0, sparse: 1, large: 620 } as Record<string, number>)[scenario] ?? 13;
 
 /** The masthead count that matches the scripted record. */
-export function concernPreviewSummary(scenario: ConcernScenario, base: AdminConcernSummary): AdminConcernSummary {
-  return { ...base, counts: { ...base.counts, pending: pendingRows(scenario) } };
+export function concernPreviewSummary(scenario: ConcernScenario, resolved: number, base: AdminConcernSummary): AdminConcernSummary {
+  return { ...base, counts: { ...base.counts, pending: pendingRows(scenario) - resolved } };
 }
 
-export function installConcernsPreview(scenario: ConcernScenario) {
+export function installConcernsPreview(scenario: ConcernScenario, onResolved: () => void) {
   const passthrough = window.fetch;
   const today = todayIso();
   const decided = scenario === "empty" || scenario === "sparse" ? 0 : 9;
@@ -107,6 +107,7 @@ export function installConcernsPreview(scenario: ConcernScenario) {
       if (scenario === "readonly" || !row) answer = { status: scenario === "readonly" ? 403 : 404, body: { error: "This concern cannot be changed." } };
       else {
         Object.assign(row, { status: "resolved", resolution: "admin_resolved", resolvedAt: new Date().toISOString(), resolvedByName: "Preview Admin" });
+        onResolved();
         answer = { status: 200, body: { concern: row } };
       }
     } else {

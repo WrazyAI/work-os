@@ -81,6 +81,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const requestedPeopleView = params.get("people-view") === "concerns" ? "concerns" : undefined;
   const initialSection = SECTIONS.find((value) => value === requested) ?? "overview";
   const queue = params.has("queue");
+  const [concernsResolved, setConcernsResolved] = useState(0);
   const [requestedState, setRequestedState] = useState(params.get("state"));
   const [revision, setRevision] = useState(0);
   const [taskNavigation, setTaskNavigation] = useState(0);
@@ -327,7 +328,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const deskBackend = useRef<(() => void) | null>(null);
   const install = () => {
     const removers = [desk ? installDispatchPreview(desk) : null, docket ? installDocketPreview(docket) : null, daybook ? installDaybookPreview(daybook) : null,
-      payroll ? installPayrollPreview(payroll) : null, casefile ? installEvidencePreview(casefile) : null, signal ? installInsightsPreview(signal) : null, concerns ? installConcernsPreview(concerns) : null];
+      payroll ? installPayrollPreview(payroll) : null, casefile ? installEvidencePreview(casefile) : null, signal ? installInsightsPreview(signal) : null, concerns ? installConcernsPreview(concerns, () => setConcernsResolved((count) => count + 1)) : null];
     return () => { for (const remove of removers.reverse()) remove?.(); };
   };
   if ((desk || docket || daybook || payroll || casefile || signal || concerns) && !deskBackend.current) deskBackend.current = install();
@@ -475,7 +476,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
         writesDisabled={!!daybook || !!signal}
         session={PREVIEW_SESSION}
         notifications={notifications}
-        concernSummary={desk ? desk === "loading" ? null : previewConcerns(desk) : concerns ? concernPreviewSummary(concerns, adminPreviewConcernSummary("dense")) : adminPreviewConcernSummary(state)}
+        concernSummary={desk ? desk === "loading" ? null : previewConcerns(desk) : concerns ? concernPreviewSummary(concerns, concernsResolved, adminPreviewConcernSummary("dense")) : adminPreviewConcernSummary(state)}
         section={section}
         focus={focus}
         onNavigate={navigate}
