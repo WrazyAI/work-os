@@ -168,8 +168,10 @@ export function ActivityDetailDrawer({ record, onClose, onOpenPerson, onOpenSect
   }
   if (sectionAction && onOpenSection) {
     const SectionIcon = sectionAction.icon;
+    // One person's activity opens that person's evidence, never everyone's.
+    const focus = sectionAction.section === "evidence" && record?.personId ? { ...sectionAction.focus, personId: record.personId } : sectionAction.focus;
     actions.push(
-      <AdminButton key="section" icon={SectionIcon} onClick={() => onOpenSection(sectionAction.section, sectionAction.focus)}>
+      <AdminButton key="section" icon={SectionIcon} onClick={() => onOpenSection(sectionAction.section, focus)}>
         {sectionAction.label}
       </AdminButton>,
     );

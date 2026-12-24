@@ -42,18 +42,12 @@ describe("companion recap filter", () => {
   });
 
   it("ports the awaiting-review filter to the desktop evidence recaps list", () => {
-    const page = read("admin/EvidencePage.tsx");
-    expect(page).toContain("isUnreviewedRecap");
-    expect(page).toContain("RecapFilterButton");
-    expect(page).toContain("awaitingOnly");
-    expect(page).toContain("review_status");
-    expect(page).toContain("No recaps awaiting employee review");
-    expect(page).toContain("No ready recaps are awaiting employee review in this range");
-    expect(page).toContain("Showing only recaps awaiting employee review");
-    expect(page).toContain("Showing all recaps");
-    const awaitingBranch = page.indexOf("awaitingOnly && visibleRecapRows.length === 0");
-    expect(awaitingBranch).toBeGreaterThan(-1);
-    expect(awaitingBranch).toBeLessThan(page.indexOf("recapRows.length === 0"));
+    const recaps = read("admin/EvidenceRecaps.tsx");
+    expect(recaps).toContain("isUnreviewedRecap");
+    expect(recaps).toContain("review_status");
+    expect(recaps).toContain("No recaps awaiting employee review");
+    expect(recaps).toContain("No ready recaps are awaiting employee review in this range");
+    expect(read("admin/EvidencePage.tsx")).toContain('ariaLabel="Recap status"');
   });
 
   it("puts the filter in the in-app chat header and forwards it to the stream", () => {

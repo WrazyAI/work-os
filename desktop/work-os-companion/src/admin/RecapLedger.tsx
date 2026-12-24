@@ -108,14 +108,14 @@ function dateOnlyLabel(value: string | null | undefined): string {
   return new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" }).format(date);
 }
 
-function toneClass(recap: AdminRecapRow): string {
+export function toneClass(recap: AdminRecapRow): string {
   const key = adminRecapStatusKey(recap);
   return key === "awaiting" ? "tone-awaiting"
     : key === "auto" ? "tone-auto"
       : key === "amended" ? "tone-amended" : "tone-confirmed";
 }
 
-function toRecapRow(row: ActivityIntervalView & { personId: string; personName: string | null }): AdminRecapRow {
+export function toRecapRow(row: ActivityIntervalView & { personId: string; personName: string | null }): AdminRecapRow {
   return {
     id: row.id,
     personId: row.personId,
@@ -344,7 +344,7 @@ export function RecapLedgerView({ rows, selected, today, filters, people, banner
   </>;
 }
 
-function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
+export function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
   const counts = adminRecapEvidenceCounts(recap);
   if (!counts.total) return null;
   return (
@@ -363,6 +363,24 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
   onPrev?: () => void;
   onNext?: () => void;
 }) {
+  return (
+    <>
+      <header className="admin-recap-folio-head">
+        <div>
+          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
+          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
+        </div>
+        <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
+        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+      </header>
+      <RecapReading recap={recap} />
+    </>
+  );
+}
+
+/** Everything a recap records, in reading order. Evidence sets its headline on
+ * a printed cover; Tasks & Recaps reads it as plain text. */
+export function RecapReading({ recap, cover }: { recap: AdminRecapRow; cover?: ReactNode }) {
   const frames = recap.evidence ?? [];
   const recorded = recap.recordedActivity ?? [];
   const github = recorded.filter((entry) => entry.source !== "ghl");
@@ -380,97 +398,87 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
   if (recap.evidenceExpired) provenance.push(["Retention", "Screenshots expired after 30 days; the recap text is kept."]);
 
   return (
-    <>
-      <header className="admin-recap-folio-head">
-        <div>
-          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
-          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
-        </div>
-        <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
-        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
-      </header>
-      <div className="admin-recap-folio-body">
-        <div className="admin-recap-folio-person">
-          <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
-          <span><b className="admin-recap-person">{recap.personName ?? "Unmapped person"}</b><small>{recap.label}{recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}</small></span>
-          <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
-        </div>
-        {notReady ? (
-          <p className="admin-recap-folio-detail" role="status">
-            {recap.failureReason || (recap.generationStatus === "preparing" ? "This recap is still being prepared." : "This recap is not ready yet.")}
-          </p>
-        ) : (
-          <>
-            <h2 className="admin-recap-folio-headline">{recap.headline ?? "No headline recorded"}</h2>
-            {recap.detail ? <p className="admin-recap-folio-detail">{recap.detail}</p> : null}
-            {activities.length ? (
-              <ul className="admin-recap-activities" aria-label="Observed activity">
-                {activities.map((activity, index) => <li key={`${index}-${activity.slice(0, 24)}`}>{activity}</li>)}
-              </ul>
-            ) : null}
-            {workflow.length > 1 ? <p className="admin-recap-meta-line"><strong>Flow</strong> · {workflow.join(" → ")}</p> : null}
-            {recap.employeeFeedback ? (
-              <div className="admin-recap-correction">
-                <strong>Employee correction</strong>
-                <p>{recap.employeeFeedback}</p>
-              </div>
-            ) : null}
-            {uncertainties.length ? (
-              <div className="admin-recap-gaps">
-                <strong>Gaps noted</strong>
-                <ul>{uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
-              </div>
-            ) : null}
-            {frames.length ? (
-              <Disclosure title="Screenshots" count={frames.length} defaultOpen>
-                <ul className="admin-recap-frames">
-                  {frames.map((frame, index) => {
-                    const expired = frame.retained === false;
-                    return (
-                      <li key={`${frame.summaryId ?? frame.id ?? index}-${frame.capturedAt}`} className="admin-recap-frame">
-                        <span className="admin-recap-frame-time">{formatFrameTime(frame.capturedAt, recap.timezone)}</span>
-                        <span className="admin-recap-frame-copy">
-                          <span className="admin-recap-frame-meta">
-                            {frame.visibleApp ? <span className="admin-recap-frame-app">{frame.visibleApp}</span> : null}
-                            {frame.usedInModel === false ? <span className="admin-recap-frame-warning">Not used in recap</span> : null}
-                            {expired ? <span className="admin-recap-frame-warning">Image expired</span> : null}
-                          </span>
-                          <span className="admin-recap-frame-summary">{frame.frameSummary ?? frame.summary ?? "Frame retained without a text summary."}</span>
-                        </span>
-                      </li>
-                    );
-                  })}
-                </ul>
-                {coverage ? <p className="admin-recap-section-note">{coverage}</p> : null}
-              </Disclosure>
-            ) : null}
-            {github.length ? (
-              <Disclosure title="GitHub" count={github.length} defaultOpen>
-                <RecordedList entries={github} />
-              </Disclosure>
-            ) : null}
-            {ghl.length ? (
-              <Disclosure title="GoHighLevel" count={ghl.length}>
-                <RecordedList entries={ghl} />
-              </Disclosure>
-            ) : null}
-            {provenance.length ? (
-              <Disclosure title="Provenance">
-                <dl className="admin-recap-provenance">
-                  {provenance.map(([label, value]) => (
-                    <div key={label} style={{ display: "contents" }}>
-                      <dt>{label}</dt>
-                      <dd>{value}</dd>
-                    </div>
-                  ))}
-                </dl>
-                <p className="admin-recap-provenance-note">Observed activity is context, not task completion or attendance.</p>
-              </Disclosure>
-            ) : null}
-          </>
-        )}
+    <div className="admin-recap-folio-body">
+      <div className="admin-recap-folio-person">
+        <PersonPrint personId={recap.personId ?? ""} name={recap.personName ?? "Unmapped person"} />
+        <span><b className="admin-recap-person">{recap.personName ?? "Unmapped person"}</b><small>{recap.label}{recap.timezone ? ` · ${recap.timezone.replaceAll("_", " ")}` : ""}</small></span>
+        <span className={`admin-recap-status ${toneClass(recap)}`}>{adminRecapStatusLabel(recap)}</span>
       </div>
-    </>
+      {notReady ? (
+        <p className="admin-recap-folio-detail" role="status">
+          {recap.failureReason || (recap.generationStatus === "preparing" ? "This recap is still being prepared." : "This recap is not ready yet.")}
+        </p>
+      ) : (
+        <>
+          {cover ?? <h2 className="admin-recap-folio-headline">{recap.headline ?? "No headline recorded"}</h2>}
+          {recap.detail ? <p className="admin-recap-folio-detail">{recap.detail}</p> : null}
+          {activities.length ? (
+            <ul className="admin-recap-activities" aria-label="Observed activity">
+              {activities.map((activity, index) => <li key={`${index}-${activity.slice(0, 24)}`}>{activity}</li>)}
+            </ul>
+          ) : null}
+          {workflow.length > 1 ? <p className="admin-recap-meta-line"><strong>Flow</strong> · {workflow.join(" → ")}</p> : null}
+          {recap.employeeFeedback ? (
+            <div className="admin-recap-correction">
+              <strong>Employee correction</strong>
+              <p>{recap.employeeFeedback}</p>
+            </div>
+          ) : null}
+          {uncertainties.length ? (
+            <div className="admin-recap-gaps">
+              <strong>Gaps noted</strong>
+              <ul>{uncertainties.map((note) => <li key={note}>{note}</li>)}</ul>
+            </div>
+          ) : null}
+          {frames.length ? (
+            <Disclosure title="Screenshots" count={frames.length} defaultOpen>
+              <ul className="admin-recap-frames">
+                {frames.map((frame, index) => {
+                  const expired = frame.retained === false;
+                  return (
+                    <li key={`${frame.summaryId ?? frame.id ?? index}-${frame.capturedAt}`} className="admin-recap-frame">
+                      <span className="admin-recap-frame-time">{formatFrameTime(frame.capturedAt, recap.timezone)}</span>
+                      <span className="admin-recap-frame-copy">
+                        <span className="admin-recap-frame-meta">
+                          {frame.visibleApp ? <span className="admin-recap-frame-app">{frame.visibleApp}</span> : null}
+                          {frame.usedInModel === false ? <span className="admin-recap-frame-warning">Not used in recap</span> : null}
+                          {expired ? <span className="admin-recap-frame-warning">Image expired</span> : null}
+                        </span>
+                        <span className="admin-recap-frame-summary">{frame.frameSummary ?? frame.summary ?? "Frame retained without a text summary."}</span>
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+              {coverage ? <p className="admin-recap-section-note">{coverage}</p> : null}
+            </Disclosure>
+          ) : null}
+          {github.length ? (
+            <Disclosure title="GitHub" count={github.length} defaultOpen>
+              <RecordedList entries={github} />
+            </Disclosure>
+          ) : null}
+          {ghl.length ? (
+            <Disclosure title="GoHighLevel" count={ghl.length}>
+              <RecordedList entries={ghl} />
+            </Disclosure>
+          ) : null}
+          {provenance.length ? (
+            <Disclosure title="Provenance">
+              <dl className="admin-recap-provenance">
+                {provenance.map(([label, value]) => (
+                  <div key={label} style={{ display: "contents" }}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="admin-recap-provenance-note">Observed activity is context, not task completion or attendance.</p>
+            </Disclosure>
+          ) : null}
+        </>
+      )}
+    </div>
   );
 }
 

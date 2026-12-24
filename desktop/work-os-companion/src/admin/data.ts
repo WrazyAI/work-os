@@ -995,6 +995,12 @@ export function normalizeEvidence(raw: unknown): EvidenceResponse {
                 })),
               }
             : undefined,
+          folders: Array.isArray(summary.folders)
+            ? asRows(summary.folders).map((entry) => ({
+                personId: asTextOrNull(entry.personId),
+                counts: asRows(entry.counts).map((count) => ({ source: asText(count.source, "unknown"), kind: asText(count.kind, "other") as EvidenceKind, count: asNumber(count.count) })),
+              }))
+            : undefined,
         }
       : undefined,
   };

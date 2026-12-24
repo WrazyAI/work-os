@@ -1,100 +1,79 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { GitBranch, Grid3X3, List } from "lucide-react";
-import { isUnreviewedRecap } from "@wrazy/work-os-shared/recap-review";
-import { useNotifications } from "../NotificationFlyouts";
-import { RecapFilterButton, RecapFilterToast } from "../RecapFilter";
-import {
-  adminKeys,
-  ADMIN_STALE_MS,
-  connectGithubRepo,
-  disconnectGithubRepo,
-  fetchAdminEvidence,
-  fetchAdminIntervals,
-  fetchConnections,
-  fetchGhlActors,
-  fetchGhlStatus,
-  fetchGhlUsers,
-  fetchGithubActors,
-  fetchGithubRepos,
-  fetchPeople,
-  mapGhlActor,
-  mapGithubActor,
-  normalizeConnections,
-  normalizeEvidence,
-  normalizeGhlActors,
-  normalizeGhlStatus,
-  normalizeGhlUsers,
-  normalizeGithubActors,
-  normalizeGithubRepos,
-  normalizeIntervals,
-  normalizePeople,
-  relativeTime,
-  statusLabel,
-  isoDaysAgo,
-  todayIso,
-} from "./data";
-import { AdminButton, AdminRowsSkeleton, Drawer, Notice, Pill, SelectField, TextField } from "./ui";
-import EvidenceRecordView, { type EvidenceKindFilter, type EvidenceRecordFilters } from "./EvidenceRecordView";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ArrowLeft, ChartNoAxesColumn, Files, Flag, FolderOpen, Grid2X2, NotebookText, Plug, Rows3 } from "lucide-react";
+import { formatWorkOsFullDate } from "../dateFormat";
+import { Skeleton } from "../LoadingUi";
+import type { AdminRecapStatusFilter } from "@wrazy/work-os-shared/admin-recap-ledger";
+import { adminRecapDayKey } from "@wrazy/work-os-shared/admin-recap-ledger";
+import { adminKeys, ADMIN_STALE_MS, fetchAdminEvidence, fetchPeople, normalizeEvidence, normalizePeople, todayIso } from "./data";
+import EvidenceCabinet, { FOLDER_PAGE, FolderFace, folderCount } from "./EvidenceCabinet";
+import EvidenceCasefile, { CasefileSkeleton, EvidenceEmpty } from "./EvidenceCasefile";
+import EvidenceConnections, { useUnmappedAccounts } from "./EvidenceConnections";
 import EvidenceCoverageView from "./EvidenceCoverageView";
-import EvidenceDetailDrawer from "./EvidenceDetailDrawer";
+import { defaultEvidenceRange, EvidenceKinds, EvidenceToolbar } from "./EvidenceFilters";
+import EvidenceRecaps, { RECAP_STATUS_OPTIONS } from "./EvidenceRecaps";
+import { shiftDay } from "./docketDates";
+import { Picker } from "./Picker";
+import { AdminButton, Notice } from "./ui";
 import {
-  buildCoverageRows,
   buildDateRange,
-  coverageCell,
-  evidenceKindOf,
-  evidenceScreenshot,
+  buildEvidenceFolders,
+  COVERAGE_DAY_LIMIT,
+  daySpan,
+  evidenceCounts,
+  evidenceMatchesKind,
   evidenceShortDate,
+  evidenceSourceLabel,
+  UNATTRIBUTED,
+  type EvidenceFilters,
+  type EvidenceFolder,
+  type EvidenceKindFilter,
 } from "./evidenceModel";
-import { evidenceKindBucket } from "@wrazy/work-os-shared/evidence-kinds";
-import type { ActivityIntervalView, EvidenceRow, EvidenceSummary } from "./types";
-import "./evidence-hybrid.css";
+import type { EvidenceSummary } from "./types";
+import "./docket.css";
+import "./daybook.css";
+import "./evidence.css";
 
-type EvidenceTab = "evidence" | "recaps";
-type EvidenceView = "record" | "coverage";
+type Section = "records" | "coverage" | "recaps" | "connections";
+type Browse = "records" | "employees";
 
-const SOURCE_OPTIONS = [
-  { value: "worktivity", label: "Worktivity (activity)" },
-  { value: "github", label: "GitHub" },
-  { value: "ghl", label: "GoHighLevel" },
-  { value: "loom", label: "Loom" },
-  { value: "nifty", label: "Legacy import" },
-];
-
-const KIND_LABELS: Record<EvidenceKindFilter, string> = {
-  all: "All kinds",
-  calls: "Calls",
-  emails: "Emails",
-  texts: "Texts",
-  work: "Work",
-  context: "Context",
+/** Records opened from somewhere else: a folder, a coverage count or a recap.
+ * The scope sits over the page's filters and Back lifts it, so the view the
+ * reader came from is exactly as they left it. */
+type Scope = {
+  from: "employees" | "coverage" | "recaps";
+  personId: string;
+  name: string;
+  date?: string;
+  kind?: EvidenceKindFilter;
+  /** A recap search reads other text, so its day opens with a search of its own. */
+  search?: string;
 };
 
-function sourceLabel(source: string) {
-  return SOURCE_OPTIONS.find((option) => option.value === source)?.label ?? "All sources";
-}
+const SECTIONS = [
+  { value: "records", label: "Records", icon: Files },
+  { value: "coverage", label: "Coverage", icon: Grid2X2 },
+  { value: "recaps", label: "Recaps", icon: NotebookText },
+  { value: "connections", label: "Connections", icon: Plug },
+] as const;
 
-function countsFromSummary(summary: EvidenceSummary | undefined, rows: EvidenceRow[]) {
-  const counts = { all: 0, calls: 0, emails: 0, texts: 0, work: 0, context: 0 };
-  if (summary?.kinds?.length) {
-    for (const entry of summary.kinds) {
-      counts.all += entry.count;
-      counts[evidenceKindBucket(entry.kind)] += entry.count;
-    }
-    return counts;
-  }
-  for (const row of rows) {
-    counts.all += 1;
-    counts[evidenceKindBucket(evidenceKindOf(row))] += 1;
-  }
-  return counts;
-}
+/** What the server is asked for, before kind: the counts, folders and coverage
+ * of one set of filters all come from the same bounded read. */
+const readFilters = (filters: EvidenceFilters, search: string): Record<string, string> => ({
+  personId: filters.personId === UNATTRIBUTED ? "" : filters.personId,
+  unattributed: filters.personId === UNATTRIBUTED ? "1" : "",
+  source: filters.source,
+  from: filters.from,
+  to: filters.to,
+  correction: filters.disputed ? "disputed" : "",
+  q: search,
+});
 
-/** Evidence keeps observation, output artifacts, and activity recaps visibly
- * apart. The record is the default reading; coverage is the same record seen
- * as a team-by-day matrix. */
+/** Administration Evidence: the organization's recorded activity, read as a
+ * casefile, by employee folder, by day, or as recaps. Observation, output and
+ * recaps stay separate records, and none of them claims work was finished. */
 export default function EvidencePage({ initialTab = "evidence", initialPersonId = "", initialSource = "", initialDisputed = false, initialDate = "", initialThrough = "", viewerPersonId = "" }: {
-  initialTab?: EvidenceTab;
+  initialTab?: "evidence" | "recaps";
   initialPersonId?: string;
   initialSource?: string;
   initialDisputed?: boolean;
@@ -104,558 +83,299 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   initialThrough?: string;
   viewerPersonId?: string;
 } = {}) {
-  const queryClient = useQueryClient();
-  const notifications = useNotifications();
-  const [tab, setTab] = useState<EvidenceTab>(initialTab);
-  const [view, setView] = useState<EvidenceView>("record");
-  const [personId, setPersonId] = useState(initialPersonId);
-  const [source, setSource] = useState(SOURCE_OPTIONS.some((option) => option.value === initialSource) ? initialSource : "");
-  const [disputedOnly, setDisputedOnly] = useState(initialDisputed);
-  const [awaitingOnly, setAwaitingOnly] = useState(false);
-  const [filterNotice, setFilterNotice] = useState<string | null>(null);
-  const filterNoticeTimer = useRef<number | null>(null);
-  const [from, setFrom] = useState(() => initialDate || isoDaysAgo(13));
-  const [to, setTo] = useState(() => initialThrough || initialDate || todayIso());
+  const today = todayIso();
+  const [section, setSection] = useState<Section>(initialTab === "recaps" ? "recaps" : "records");
+  const [browse, setBrowse] = useState<Browse>("records");
+  const [filters, setFilters] = useState<EvidenceFilters>(() => ({
+    personId: initialPersonId,
+    source: initialSource,
+    ...(initialDate ? { from: initialDate, to: initialThrough || initialDate } : defaultEvidenceRange()),
+    search: "",
+    kind: "all",
+    disputed: initialDisputed,
+  }));
+  const [scope, setScope] = useState<Scope | null>(null);
+  const [recapStatus, setRecapStatus] = useState<AdminRecapStatusFilter>("all");
+  const [recapId, setRecapId] = useState<string | null>(null);
+  const [folderLimit, setFolderLimit] = useState(FOLDER_PAGE);
+  const [activity, setActivity] = useState(false);
+  const typed = (scope?.search ?? filters.search).trim();
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [kind, setKind] = useState<EvidenceKindFilter>("all");
-  const [selected, setSelected] = useState<EvidenceRow | null>(null);
-  const [connectionsOpen, setConnectionsOpen] = useState(false);
-  const [reposOpen, setReposOpen] = useState(false);
-  const [receipt, setReceipt] = useState<string | null>(null);
-  const [ghlUsersEnabled, setGhlUsersEnabled] = useState(false);
-  const [actorPerson, setActorPerson] = useState<Record<string, string>>({});
-  const [coverageSelection, setCoverageSelection] = useState<{ personId: string | null; date: string } | null>(null);
-
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 250);
+    // Clearing answers at once; typing waits for a pause.
+    const timer = window.setTimeout(() => setSearch(typed), typed ? 250 : 0);
     return () => window.clearTimeout(timer);
-  }, [search]);
+  }, [typed]);
 
   const people = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, select: normalizePeople, staleTime: ADMIN_STALE_MS });
-  const evidenceFilters = {
-    personId: personId === "unattributed" ? "" : personId,
-    unattributed: personId === "unattributed" ? "1" : "",
-    source,
-    from,
-    to,
-    correction: disputedOnly ? "disputed" : "",
-    q: debouncedSearch,
-    kind,
-    summary: "1",
-    limit: "500",
-  };
+  const directory = useMemo(() => (people.data?.people ?? []).map((person) => ({
+    id: String(person.id),
+    name: String(person.display_name ?? "Unnamed"),
+    role: person.role_profile?.name ? String(person.role_profile.name) : null,
+  })).sort((left, right) => left.name.localeCompare(right.name)), [people.data]);
+  const roles = useMemo(() => new Map(directory.map((person) => [person.id, person.role])), [directory]);
+  const unmapped = useUnmappedAccounts();
+
+  const view: EvidenceFilters = scope ? {
+    ...filters,
+    personId: scope.personId,
+    search: scope.search ?? filters.search,
+    ...(scope.date ? { from: scope.date, to: scope.date, kind: scope.kind ?? "all" } : {}),
+  } : filters;
+  const folders = section === "records" && browse === "employees" && !scope;
+  const reading = section === "records" && !folders;
+
+  const base = readFilters(view, search);
+  const recordFilters = { ...base, kind: view.kind, summary: "1", limit: "500" };
   const evidence = useQuery({
-    queryKey: adminKeys.evidence(evidenceFilters),
-    queryFn: () => fetchAdminEvidence(evidenceFilters),
+    queryKey: adminKeys.evidence(recordFilters),
+    queryFn: () => fetchAdminEvidence(recordFilters),
     select: normalizeEvidence,
     staleTime: ADMIN_STALE_MS,
-    enabled: view === "record" && tab === "evidence",
+    enabled: reading,
   });
-  const intervalsFilters = { personId: personId === "unattributed" ? "" : personId, from, to, limit: "60", review_status: awaitingOnly ? "inferred" : "" };
-  const intervals = useQuery({
-    queryKey: adminKeys.intervals(intervalsFilters),
-    queryFn: () => fetchAdminIntervals(intervalsFilters),
-    select: normalizeIntervals,
-    staleTime: ADMIN_STALE_MS,
-    enabled: tab === "recaps",
-  });
-
-  const pulseFrom = isoDaysAgo(13);
-  const pulseTo = todayIso();
-  const pulseFilters = { from: pulseFrom, to: pulseTo, limit: "1", summary: "1", pulse: "1" };
-  const pulse = useQuery({
-    queryKey: adminKeys.evidence(pulseFilters),
-    queryFn: () => fetchAdminEvidence(pulseFilters),
+  const limited = daySpan(filters.from, filters.to) > COVERAGE_DAY_LIMIT;
+  const sheetFrom = section === "coverage" && limited ? shiftDay(filters.to, 1 - COVERAGE_DAY_LIMIT) : filters.from;
+  // Folders and coverage are one read, so moving between them asks nothing new.
+  const totalsFilters = { ...readFilters({ ...filters, from: sheetFrom }, search), summary: "1", coverage: "1", folders: "1", limit: "1" };
+  const totals = useQuery({
+    queryKey: adminKeys.evidence(totalsFilters),
+    queryFn: () => fetchAdminEvidence(totalsFilters),
     select: normalizeEvidence,
     staleTime: ADMIN_STALE_MS,
-    enabled: view === "record" && tab === "evidence",
+    enabled: folders || section === "coverage",
   });
 
-  const coverageFrom = isoDaysAgo(13);
-  const coverageTo = todayIso();
-  const coverageFilters = { from: coverageFrom, to: coverageTo, limit: "1", summary: "1", coverage: "1" };
-  const coverage = useQuery({
-    queryKey: adminKeys.evidence(coverageFilters),
-    queryFn: () => fetchAdminEvidence(coverageFilters),
-    select: normalizeEvidence,
-    staleTime: ADMIN_STALE_MS,
-    enabled: view === "coverage",
-  });
+  const active = folders ? totals : evidence;
+  const loadedSummary = active.data?.summary;
+  // Kind never changes the counts, so they hold still while a kind loads.
+  const countKey = JSON.stringify(base);
+  const held = useRef<{ key: string; summary: EvidenceSummary } | null>(null);
+  useEffect(() => { if (loadedSummary) held.current = { key: countKey, summary: loadedSummary }; }, [countKey, loadedSummary]);
+  const summary = loadedSummary ?? (!active.data && held.current?.key === countKey ? held.current.summary : undefined);
+  const loaded = useMemo(() => evidence.data?.evidence ?? [], [evidence.data]);
+  const rows = useMemo(() => loaded.filter((row) => evidenceMatchesKind(row, view.kind)), [loaded, view.kind]);
+  const counts = active.data || summary ? evidenceCounts(summary, loaded) : null;
+  const capped = summary?.capped === true;
+  const total = Math.max(counts?.[view.kind] ?? 0, rows.length);
+  const dayCounts = useMemo(() => view.kind === "all" && loadedSummary && !loadedSummary.capped ? new Map(loadedSummary.days.map((day) => [day.date, day.count])) : null, [loadedSummary, view.kind]);
 
-  const coverageDates = useMemo(() => buildDateRange(coverageFrom, coverageTo), [coverageFrom, coverageTo]);
-  const coveragePeople = useMemo(
-    () => (people.data?.people ?? []).map((person) => ({ id: String(person.id), display_name: String(person.display_name ?? "Unnamed") })),
-    [people.data?.people],
-  );
-  const coverageRows = useMemo(
-    () => buildCoverageRows(coverage.data?.summary, coveragePeople, coverageDates),
-    [coverage.data?.summary, coveragePeople, coverageDates],
-  );
-  const effectiveCoverage = useMemo(() => {
-    if (coverageSelection) return coverageSelection;
-    if (!coverageRows.length || !coverageDates.length) return null;
-    const totals = coverageDates.map((date) => ({ date, total: coverageRows.reduce((sum, row) => sum + coverageCell(row, date).count, 0) }));
-    const busiest = totals.reduce((best, entry) => (entry.total > best.total ? entry : best), totals[0]);
-    const row = coverageRows.find((entry) => coverageCell(entry, busiest.date).count > 0) ?? coverageRows[0];
-    return row ? { personId: row.personId, date: busiest.date } : null;
-  }, [coverageSelection, coverageRows, coverageDates]);
-  const coverageDrillFilters = effectiveCoverage
-    ? {
-        ...(effectiveCoverage.personId ? { personId: effectiveCoverage.personId } : { unattributed: "1" }),
-        date: effectiveCoverage.date,
-        limit: "500",
-        summary: "1",
-      }
-    : {};
-  const coverageDrill = useQuery({
-    queryKey: adminKeys.evidence(coverageDrillFilters),
-    queryFn: () => fetchAdminEvidence(coverageDrillFilters),
-    select: normalizeEvidence,
-    staleTime: ADMIN_STALE_MS,
-    enabled: view === "coverage" && !!effectiveCoverage,
-  });
+  const dates = useMemo(() => buildDateRange(sheetFrom, filters.to), [sheetFrom, filters.to]);
+  const coveragePeople = useMemo(() => directory.map((person) => ({ id: person.id, display_name: person.name })), [directory]);
+  const drawer = useMemo(() => buildEvidenceFolders(totals.data?.summary, directory, filters.kind), [totals.data, directory, filters.kind]);
 
-  const connections = useQuery({ queryKey: adminKeys.connections(), queryFn: fetchConnections, select: normalizeConnections, staleTime: ADMIN_STALE_MS });
-  const githubActors = useQuery({ queryKey: adminKeys.githubActors(), queryFn: fetchGithubActors, select: normalizeGithubActors, staleTime: ADMIN_STALE_MS });
-  const githubRepos = useQuery({ queryKey: adminKeys.githubRepos(), queryFn: fetchGithubRepos, select: normalizeGithubRepos, staleTime: ADMIN_STALE_MS, enabled: reposOpen });
-  const ghlActors = useQuery({ queryKey: adminKeys.ghlActors(), queryFn: fetchGhlActors, select: normalizeGhlActors, staleTime: ADMIN_STALE_MS });
-  const ghlUsers = useQuery({ queryKey: adminKeys.ghlUsers(), queryFn: fetchGhlUsers, select: normalizeGhlUsers, staleTime: ADMIN_STALE_MS, enabled: ghlUsersEnabled });
-  const ghlConnectionForStatus = (connections.data?.connections ?? []).find((row) => row.provider === "ghl" && row.active !== false) ?? null;
-  const ghlStatus = useQuery({ queryKey: adminKeys.ghlStatus(), queryFn: fetchGhlStatus, select: normalizeGhlStatus, staleTime: ADMIN_STALE_MS, enabled: !!ghlConnectionForStatus });
-
-  const connect = useMutation({
-    mutationFn: (repo: string) => connectGithubRepo(repo),
-    onSuccess: (result, repo) => {
-      void queryClient.invalidateQueries({ queryKey: adminKeys.githubRepos() });
-      const adopted = (result as { adopted?: unknown } | null)?.adopted === true;
-      const message = adopted
-        ? `An existing webhook for “${repo}” was aligned with this deployment.`
-        : `A Work OS webhook was created for “${repo}”.`;
-      setReceipt(message);
-      notifications.success(message, adopted ? "Webhook adopted" : "Repository connected");
-    },
-    onError: () => setReceipt(null),
-  });
-  const disconnect = useMutation({
-    mutationFn: (repo: string) => disconnectGithubRepo(repo),
-    onSuccess: (_result, repo) => {
-      void queryClient.invalidateQueries({ queryKey: adminKeys.githubRepos() });
-      const message = `The Work OS webhook for “${repo}” was removed.`;
-      setReceipt(message);
-      notifications.success(message, "Repository removed");
-    },
-    onError: () => setReceipt(null),
-  });
-
-  const mapGithub = useMutation({
-    mutationFn: (input: { workspace: string; externalAccountId: string; personId: string; login: string | null; label: string }) => mapGithubActor(input),
-    onSuccess: (result, variables) => {
-      const message = `${variables.label} is mapped and verified.${result.attributed ? ` ${result.attributed} earlier event${result.attributed === 1 ? "" : "s"} attributed.` : ""}`;
-      setReceipt(message);
-      notifications.success(message, "Account mapped");
-      void queryClient.invalidateQueries({ queryKey: adminKeys.githubActors() });
-      void queryClient.invalidateQueries({ queryKey: adminKeys.connections() });
-      void queryClient.invalidateQueries({ queryKey: adminKeys.evidence({}) });
-    },
-    onError: () => setReceipt(null),
-  });
-  const mapGhl = useMutation({
-    mutationFn: (input: { workspace: string; externalAccountId: string; personId: string; label: string }) => mapGhlActor(input),
-    onSuccess: (result, variables) => {
-      const message = `${variables.label} is mapped and verified.${result.attributed ? ` ${result.attributed} earlier event${result.attributed === 1 ? "" : "s"} attributed.` : ""}`;
-      setReceipt(message);
-      notifications.success(message, "GHL account mapped");
-      void queryClient.invalidateQueries({ queryKey: adminKeys.ghlActors() });
-      void queryClient.invalidateQueries({ queryKey: adminKeys.ghlUsers() });
-      void queryClient.invalidateQueries({ queryKey: adminKeys.connections() });
-      void queryClient.invalidateQueries({ queryKey: adminKeys.evidence({}) });
-    },
-    onError: () => setReceipt(null),
-  });
-
-  const summary = evidence.data?.summary;
-  const rawRows = evidence.data?.evidence ?? [];
-  const counts = countsFromSummary(summary, rawRows);
-  const visibleRows = rawRows.filter((row) => kind === "all" || evidenceKindBucket(evidenceKindOf(row)) === kind);
-  const viewTotal = counts[kind];
-  const peopleCount = kind === "all"
-    ? summary?.peopleCount ?? new Set(rawRows.map((row) => row.person_id).filter(Boolean)).size
-    : summary?.peopleByBucket?.[kind] ?? new Set(visibleRows.map((row) => row.person_id).filter(Boolean)).size;
-  const personOptions = [
-    { value: "", label: "All people" },
-    ...(people.data?.people ?? []).map((person) => ({ value: String(person.id), label: String(person.display_name ?? "Unnamed") })),
-    { value: "unattributed", label: "Unattributed" },
-  ];
-  const sourceOptions = [{ value: "", label: "All sources" }, ...SOURCE_OPTIONS];
-  const personLabel = personId === "unattributed" ? "Unattributed" : personOptions.find((option) => option.value === personId)?.label ?? "All people";
-  const rangeLabel = from === to ? evidenceShortDate(from) : `${evidenceShortDate(from)} – ${evidenceShortDate(to)}`;
-  const scopeLabel = `${rangeLabel} · ${personLabel} · ${sourceLabel(source)} · ${KIND_LABELS[kind]}`;
-  const thumbnailIds = useMemo(() => {
-    const ids = new Set<string>();
-    let remaining = 24;
-    for (const row of rawRows) {
-      if (remaining <= 0) break;
-      if (row.source !== "worktivity") continue;
-      const shot = evidenceScreenshot(row);
-      if (!shot?.id || shot.deleted_at) continue;
-      ids.add(shot.id);
-      remaining -= 1;
+  const patch = (next: Partial<EvidenceFilters>) => {
+    if (!scope) { setFilters((now) => ({ ...now, ...next })); return; }
+    const { kind, personId, from, to, ...shared } = next;
+    const { search: words, ...others } = shared;
+    const rest = scope.search === undefined ? shared : others;
+    if (scope.search !== undefined && words !== undefined) setScope({ ...scope, search: words });
+    if (Object.keys(rest).length) setFilters((now) => ({ ...now, ...rest }));
+    if (scope.from === "employees") {
+      if (kind || from || to) setFilters((now) => ({ ...now, ...(kind && { kind }), ...(from && { from }), ...(to && { to }) }));
+      // Another person is another folder; everyone is the cabinet itself.
+      if (personId === "") { setFilters((now) => ({ ...now, personId: "" })); setScope(null); }
+      else if (personId) setScope({ ...scope, personId, name: personId === UNATTRIBUTED ? "Not attributed" : directory.find((person) => person.id === personId)?.name ?? "Linked person" });
+      return;
     }
-    return ids;
-  }, [rawRows]);
-  const githubConnection = (connections.data?.connections ?? []).find((row) => row.provider === "github" && row.active !== false) ?? null;
-  const githubAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "github");
-  const ghlConnection = ghlConnectionForStatus;
-  const ghlAccounts = (connections.data?.accounts ?? []).filter((row) => row.provider === "ghl" && row.verified === true);
-  const actors = githubActors.data?.actors ?? [];
-  const ghlUnmappedActors = ghlActors.data?.actors ?? [];
-  const ghlUsersById = new Map((ghlUsers.data?.users ?? []).map((user) => [user.id, user]));
-  const personMappingOptions = (people.data?.people ?? []).map((person) => ({ value: String(person.id), label: String(person.display_name ?? "Unnamed") }));
-  const recapRows = (intervals.data?.intervals ?? []) as Array<ActivityIntervalView & { personId: string; personName: string | null }>;
-  // Administration reviews what employees have not: the same rule as the web
-  // Evidence page, never the Admin Otto delivery inbox.
-  const visibleRecapRows = awaitingOnly ? recapRows.filter(isUnreviewedRecap) : recapRows;
-  const toggleAwaiting = () => {
-    setAwaitingOnly((current) => !current);
-    setFilterNotice(awaitingOnly ? "Showing all recaps" : "Showing only recaps awaiting employee review");
-    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
-    filterNoticeTimer.current = window.setTimeout(() => setFilterNotice(null), 2600);
+    if (kind) setScope({ ...scope, kind });
+    // Choosing other dates or people leaves the one cell behind.
+    if (personId !== undefined || from || to) { setFilters({ ...view, ...next }); setScope(null); setBrowse("records"); }
   };
-  useEffect(() => () => {
-    if (filterNoticeTimer.current !== null) window.clearTimeout(filterNoticeTimer.current);
-  }, []);
+  const clear = () => {
+    setFilters({ personId: "", source: "", ...defaultEvidenceRange(), search: "", kind: "all", disputed: false });
+    setSearch("");
+    setRecapStatus("all");
+    setScope(null);
+  };
 
-  const patchFilters = (patch: Partial<EvidenceRecordFilters>) => {
-    if (patch.personId !== undefined) setPersonId(patch.personId);
-    if (patch.source !== undefined) setSource(patch.source);
-    if (patch.from !== undefined) setFrom(patch.from);
-    if (patch.to !== undefined) setTo(patch.to);
-    if (patch.search !== undefined) setSearch(patch.search);
-    if (patch.kind !== undefined) setKind(patch.kind);
-    if (patch.disputed !== undefined) setDisputedOnly(patch.disputed);
-    setSelected(null);
+  // Where the reader was before a folder, count or recap opened.
+  const root = useRef<HTMLDivElement>(null);
+  const origin = useRef<{ selector: string; scroller: HTMLElement | null; top: number } | null>(null);
+  const [returning, setReturning] = useState(0);
+  const enter = (next: Scope, selector: string) => {
+    let scroller = root.current?.parentElement ?? null;
+    while (scroller && scroller.scrollHeight <= scroller.clientHeight + 1) scroller = scroller.parentElement;
+    origin.current = { selector, scroller, top: scroller?.scrollTop ?? 0 };
+    if (next.search !== undefined) setSearch(next.search);
+    setScope(next);
+    setSection("records");
   };
-  const clearFilters = () => {
-    setPersonId("");
-    setSource("");
-    setKind("all");
-    setSearch("");
-    setDebouncedSearch("");
-    setDisputedOnly(false);
-    setFrom(isoDaysAgo(13));
-    setTo(todayIso());
-    setSelected(null);
+  const leave = () => {
+    if (!scope) return;
+    setSection(scope.from === "employees" ? "records" : scope.from);
+    setSearch(filters.search.trim());
+    setScope(null);
+    setReturning((now) => now + 1);
   };
-  const pickDay = (date: string) => {
-    setFrom(date);
-    setTo(date);
-    setTab("evidence");
-    setView("record");
-    setSelected(null);
-  };
-  const openRecord = () => {
-    if (!effectiveCoverage) return;
-    setView("record");
-    setTab("evidence");
-    setPersonId(effectiveCoverage.personId ?? "unattributed");
-    setSource("");
-    setKind("all");
-    setDisputedOnly(false);
-    setSearch("");
-    setDebouncedSearch("");
-    setFrom(effectiveCoverage.date);
-    setTo(effectiveCoverage.date);
-    setSelected(null);
-  };
-  const openRepos = () => {
-    setConnectionsOpen(false);
-    setReposOpen(true);
-  };
+  const back = useRef<HTMLButtonElement>(null);
+  const scopeKey = scope ? `${scope.from}:${scope.personId}:${scope.date ?? ""}` : "";
+  useLayoutEffect(() => { if (!scopeKey) return; back.current?.focus({ preventScroll: true }); back.current?.scrollIntoView?.({ block: "nearest" }); }, [scopeKey]);
+  useLayoutEffect(() => {
+    const from = origin.current;
+    if (!returning || !from) return;
+    origin.current = null;
+    const opener = root.current?.querySelector<HTMLElement>(from.selector);
+    opener?.focus({ preventScroll: true });
+    opener?.scrollIntoView?.({ block: "nearest", inline: "center" });
+    if (from.scroller) from.scroller.scrollTop = from.top;
+  }, [returning]);
+  const go = (next: Section) => { setSection(next); setSearch(filters.search.trim()); setScope(null); };
+
+  const filtered = !!(filters.personId || filters.source || filters.search.trim() || filters.disputed || filters.kind !== "all");
+  const range = defaultEvidenceRange();
+  const dated = filters.from !== range.from || filters.to !== range.to;
+  const recapsFiltered = !!((filters.personId && filters.personId !== UNATTRIBUTED) || filters.search.trim() || recapStatus !== "all");
+  const failed = (query: typeof evidence) => (
+    <div className="cf-empty" role="alert">
+      <h2>Couldn’t load the evidence</h2>
+      <p>{(query.error as Error).message}</p>
+      <AdminButton onClick={() => void query.refetch()}>Retry</AdminButton>
+    </div>
+  );
+  const paused = (query: typeof evidence) => query.isPending && query.fetchStatus === "paused" ? <div className="cf-empty" role="status"><h2>You’re offline</h2><p>The record will load when the connection returns.</p></div> : null;
+  const stale = (query: typeof evidence) => query.isRefetchError ? <Notice tone="warn" action={<AdminButton onClick={() => void query.refetch()}>Refresh</AdminButton>}>Couldn’t refresh the record. You’re seeing the last one that loaded.</Notice> : null;
+  const empty = <EvidenceEmpty
+    title={filtered || scope ? "No matching records" : "No evidence in this range"}
+    body={filtered || scope ? "Nothing in these dates matches the filters." : "Choose earlier dates, or check that a source is connected."}
+    action={filtered || dated ? "Clear filters" : undefined}
+    onAction={clear}
+  />;
+  const scopeFolder: Pick<EvidenceFolder, "personId" | "name" | "count" | "paper"> | null = scope?.from === "employees"
+    ? { personId: scope.personId === UNATTRIBUTED ? null : scope.personId, name: scope.name, count: counts ? total : null, paper: scope.personId === UNATTRIBUTED ? -1 : Math.max(0, directory.findIndex((person) => person.id === scope.personId)) % 6 } : null;
 
   return (
-    <div className="evidence-hybrid">
-      <div className="evidence-viewbar">
-        <div className="evidence-view-toggle" role="group" aria-label="Evidence view">
-          <button type="button" aria-pressed={view === "record"} className={view === "record" ? "is-active" : ""} onClick={() => { setView("record"); setSelected(null); }}>
-            <List size={13} aria-hidden /> Record
-          </button>
-          <button type="button" aria-pressed={view === "coverage"} className={view === "coverage" ? "is-active" : ""} onClick={() => { setView("coverage"); setSelected(null); }}>
-            <Grid3X3 size={13} aria-hidden /> Coverage
-          </button>
-        </div>
-        <div className="evidence-viewbar-controls">
-          {view === "record" ? (
-            <>
-              <TextField label="From" type="date" value={from} onChange={setFrom} ariaLabel="Evidence from date" />
-              <TextField label="To" type="date" value={to} onChange={setTo} ariaLabel="Evidence to date" />
-              {tab === "evidence" ? (
-                <button type="button" className="admin-button ghost" onClick={() => { setTab("recaps"); setSelected(null); }}>Activity recaps</button>
-              ) : (
-                <button type="button" className="admin-button ghost" onClick={() => { setTab("evidence"); setSelected(null); }}>Back to evidence</button>
-              )}
-            </>
-          ) : <span className="evidence-viewbar-note">Last 14 days</span>}
-          <button type="button" className="admin-button ghost evidence-connections-button" onClick={() => setConnectionsOpen(true)}>
-            <GitBranch size={13} aria-hidden /> Connections
-            {actors.length ? <span className="evidence-alert">{actors.length}</span> : null}
-          </button>
-        </div>
+    <div className="dk cf" ref={root}>
+      <div className="cf-top">
+        <nav className="cf-nav" aria-label="Evidence sections">
+          {SECTIONS.map(({ value, label, icon: Icon }) => (
+            <button key={value} type="button" aria-current={section === value ? "page" : undefined} onClick={() => go(value)}>
+              <Icon size={15} aria-hidden /> {label}
+              {value === "connections" && unmapped.waiting ? <span title={`${unmapped.waiting} unmapped accounts`}>{unmapped.waiting}<span className="sr-only"> unmapped accounts</span></span> : null}
+            </button>
+          ))}
+        </nav>
+        {section === "records" ? (
+          <div className="dk-switch cf-browse" role="group" aria-label="Browse records by">
+            <button type="button" aria-pressed={browse === "records"} onClick={() => { setBrowse("records"); setScope(null); }}><Rows3 size={14} aria-hidden /> Records</button>
+            <button type="button" aria-pressed={browse === "employees"} onClick={() => { setBrowse("employees"); setScope(null); }}><FolderOpen size={14} aria-hidden /> Employees</button>
+          </div>
+        ) : null}
       </div>
 
-      {view === "coverage" ? (
-        <EvidenceCoverageView
-          summary={coverage.data?.summary}
-          people={coveragePeople}
-          dates={coverageDates}
-          selection={effectiveCoverage}
-          drillRows={coverageDrill.data?.evidence ?? []}
-          loading={coverage.isLoading}
-          error={coverage.error as Error | null}
-          drillLoading={coverageDrill.isLoading}
-          drillError={coverageDrill.error as Error | null}
-          thumbnailIds={thumbnailIds}
-          onSelect={(nextPersonId, date) => setCoverageSelection({ personId: nextPersonId, date })}
-          onOpenRecord={openRecord}
-          onSelectRow={setSelected}
-        />
-      ) : tab === "recaps" ? (
-        <section className="evidence-record" aria-label="Activity recaps">
-          <div className="evidence-coverage-head">
-            <div>
-              <h2>Activity recaps</h2>
-              <p>Reviewed activity intervals in the selected range. Evidence and recaps stay separate records.</p>
-            </div>
-            <div className="evidence-recap-tools">
-              <span className="recap-filter-anchor">
-                <RecapFilterButton state={{ unapprovedOnly: awaitingOnly, toggle: toggleAwaiting }} />
-                <RecapFilterToast message={filterNotice} />
-              </span>
-              <SelectField label="Person" value={personId === "unattributed" ? "" : personId} onChange={(value) => setPersonId(value)} options={personOptions.filter((option) => option.value !== "unattributed")} />
-            </div>
-          </div>
-          {intervals.isLoading ? (
-            <AdminRowsSkeleton label="Loading activity windows" />
-          ) : intervals.error ? (
-            <div className="evidence-loading"><Notice tone="err">{(intervals.error as Error).message}</Notice></div>
-          ) : awaitingOnly && visibleRecapRows.length === 0 ? (
-            <div className="evidence-empty">
-              <h3>No recaps awaiting employee review</h3>
-              <p>No ready recaps are awaiting employee review in this range.</p>
-              <button type="button" className="admin-button ghost" onClick={toggleAwaiting}>Show all recaps</button>
-            </div>
-          ) : recapRows.length === 0 ? (
-            <div className="evidence-empty"><h3>No activity recaps were recorded in this range</h3><p>Widen the date range or choose another person.</p></div>
-          ) : (
-            <ul className="admin-recap-list">
-              {visibleRecapRows.map((interval) => (
-                <li key={interval.id}>
-                  <div className="admin-recap-head">
-                    <span className="min-w-0"><b>{interval.personName ?? "Unmapped person"}</b><small>{interval.label} · {statusLabel(interval.reviewStatus)}</small></span>
-                    <Pill tone={interval.reviewStatus === "confirmed" ? "ok" : interval.reviewStatus === "amended" ? "info" : "neutral"}>{interval.evidenceCount} evidence item{interval.evidenceCount === 1 ? "" : "s"}</Pill>
-                  </div>
-                  <p>{interval.headline ?? "No headline was recorded for this interval."}</p>
-                  {interval.detail ? <p className="admin-quiet">{interval.detail}</p> : null}
-                  {interval.recordedActivity?.length ? (
-                    <ul className="admin-rows">
-                      {interval.recordedActivity.slice(0, 6).map((entry, index) => (
-                        <li key={index}><span>{entry.description}</span><Pill tone={entry.relation === "performed" ? "ok" : "observed"}>{entry.relation === "performed" ? "Performed" : "Triggered by their work"}</Pill></li>
-                      ))}
-                    </ul>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </section>
-      ) : (
-        <EvidenceRecordView
-          rows={visibleRows}
-          viewTotal={viewTotal}
-          loadedCount={visibleRows.length}
-          partial={viewTotal > visibleRows.length}
-          counts={counts}
-          peopleCount={peopleCount}
-          capped={summary?.capped === true}
-          pulseDays={pulse.data?.summary?.days ?? []}
-          pulseFrom={pulseFrom}
-          pulseTo={pulseTo}
-          pulseLoading={pulse.isLoading}
-          pulseError={pulse.error as Error | null}
-          filters={{ personId, source, from, to, search, kind, disputed: disputedOnly }}
-          personOptions={personOptions}
-          sourceOptions={sourceOptions}
-          scopeLabel={scopeLabel}
-          loading={evidence.isLoading}
-          error={evidence.error as Error | null}
-          thumbnailIds={thumbnailIds}
-          onFilters={patchFilters}
-          onPickDay={pickDay}
-          onSelect={setSelected}
-          onClearFilters={clearFilters}
-        />
+      {section === "connections" ? <EvidenceConnections people={directory} /> : (
+        <EvidenceToolbar
+          filters={view}
+          people={directory}
+          active={dated || (section === "recaps" ? recapsFiltered : filtered)}
+          placeholder={section === "recaps" ? "Search recaps" : undefined}
+          source={section !== "recaps"}
+          unattributed={section !== "recaps"}
+          onFilters={patch}
+          onClear={clear}
+        >
+          {section === "recaps" ? <Picker ariaLabel="Recap status" value={recapStatus} className={recapStatus === "all" ? "is-default" : undefined} options={RECAP_STATUS_OPTIONS} onChange={setRecapStatus} /> : null}
+          {section === "coverage" ? <button type="button" className="dk-picker cf-disputed" aria-pressed={filters.disputed} onClick={() => patch({ disputed: !filters.disputed })}><Flag size={14} aria-hidden /> Disputed only</button> : null}
+        </EvidenceToolbar>
       )}
 
-      <EvidenceDetailDrawer row={selected} viewerPersonId={viewerPersonId} onClose={() => setSelected(null)} />
+      {section === "records" ? (
+        <EvidenceKinds
+          kind={view.kind}
+          counts={counts}
+          capped={capped}
+          disputed={view.disputed}
+          onKind={(kind) => patch({ kind })}
+          onDisputed={(disputed) => patch({ disputed })}
+        >
+          {reading ? <button type="button" aria-expanded={activity} aria-controls="evidence-activity" onClick={() => setActivity((open) => !open)}><ChartNoAxesColumn size={15} aria-hidden /> Activity</button> : null}
+        </EvidenceKinds>
+      ) : null}
+      {reading && activity && summary ? <Activity summary={summary} counts={counts} source={view.source} onDay={(date) => patch({ from: date, to: date })} onSource={(source) => patch({ source })} /> : null}
 
-      <Drawer open={connectionsOpen} onClose={() => setConnectionsOpen(false)} title="Connections" subtitle="Provider evidence that feeds the record" width={560}>
-        <div className="admin-grid">
-          {connections.isLoading ? <AdminRowsSkeleton label="Loading provider connections" rows={3} /> : connections.error ? <Notice tone="err">{(connections.error as Error).message}</Notice> : (
-            <section className="admin-block">
-              <h3>GitHub</h3>
-              <div className="admin-kv-grid">
-                <div className="admin-kv"><span>Status</span><b>{githubConnection ? "Connected" : "Not connected"}</b></div>
-                <div className="admin-kv"><span>Workspace</span><b className="is-mono">{githubConnection ? String(githubConnection.external_workspace_id ?? "—") : "—"}</b></div>
-                <div className="admin-kv"><span>Mapped accounts</span><b>{githubAccounts.length}</b></div>
-                <div className="admin-kv"><span>Last event</span><b>{githubActors.data?.totals?.lastEventAt ? relativeTime(githubActors.data.totals.lastEventAt) : "none yet"}</b></div>
-              </div>
-              {githubConnection ? <AdminButton variant="secondary" onClick={openRepos}>Manage repositories</AdminButton> : null}
-              {receipt ? <Notice tone="ok">{receipt}</Notice> : null}
-              <p className="admin-quiet">Provider tokens and webhook secrets never reach this window.</p>
-            </section>
-          )}
-          {actors.length ? (
-            <section className="admin-block">
-              <h3>Unmapped GitHub accounts</h3>
-              <p className="admin-quiet">{githubActors.data?.totals?.unattributedEvents ?? 0} event{(githubActors.data?.totals?.unattributedEvents ?? 0) === 1 ? "" : "s"} waiting for a person. Mapping also attributes earlier events.</p>
-              <ul className="admin-rows spaced">
-                {actors.slice(0, 12).map((actor) => {
-                  const key = `github:${actor.key}`;
-                  const accountId = actor.id ?? actor.login;
-                  const workspace = githubConnection?.external_workspace_id ?? null;
-                  const value = actorPerson[key] ?? actor.suggestion?.personId ?? "";
-                  return (
-                    <li key={actor.key} className="admin-actor" style={{ flexWrap: "wrap" }}>
-                      <span className="min-w-0"><b>{actor.login ?? (actor.id ? `GitHub id ${actor.id}` : "Unmapped GitHub account")}</b><small>{actor.events} event{actor.events === 1 ? "" : "s"} · last {relativeTime(actor.lastSeen)}{actor.titles[0] ? ` · ${actor.titles[0]}` : ""}</small></span>
-                      <div className="admin-inline-fields">
-                        <SelectField
-                          label="Person"
-                          value={value}
-                          onChange={(next) => setActorPerson((current) => ({ ...current, [key]: next }))}
-                          options={personMappingOptions}
-                          placeholder="Select a person"
-                          ariaLabel={`Map ${actor.login ?? actor.id ?? "GitHub account"} to a person`}
-                        />
-                        <AdminButton
-                          variant="primary"
-                          disabled={!value || !workspace || !accountId || mapGithub.isPending}
-                          onClick={() => {
-                            if (!value || !workspace || !accountId) return;
-                            mapGithub.mutate({
-                              workspace,
-                              externalAccountId: accountId,
-                              personId: value,
-                              login: actor.login,
-                              label: actor.login ?? actor.id ?? accountId,
-                            });
-                          }}
-                        >
-                          Map &amp; backfill
-                        </AdminButton>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {mapGithub.error ? <Notice tone="err">{(mapGithub.error as Error).message}</Notice> : null}
-            </section>
-          ) : null}
-          {connections.data ? (
-            <section className="admin-block">
-              <h3>GoHighLevel</h3>
-              <div className="admin-kv-grid">
-                <div className="admin-kv"><span>Status</span><b>{ghlConnection ? "Connected" : "Not connected"}</b></div>
-                <div className="admin-kv"><span>Location</span><b className="is-mono">{ghlConnection ? String(ghlConnection.external_workspace_id ?? "—") : "—"}</b></div>
-                <div className="admin-kv"><span>Mapped accounts</span><b>{ghlAccounts.length}</b></div>
-                <div className="admin-kv"><span>Last sync</span><b>{ghlStatus.data?.lastSyncedAt ? relativeTime(ghlStatus.data.lastSyncedAt) : "—"}</b></div>
-              </div>
-              {ghlStatus.data?.coverage?.length ? <p className="admin-quiet">Coverage: {ghlStatus.data.coverage.map((entry) => `${entry.kind} ${entry.state}`).join(" · ")}</p> : null}
-              <p className="admin-quiet">Read-only PIT polling for calls, messages, email, appointments and CRM activity. Shared, automated and assigned-only records stay context, never personal work.</p>
-            </section>
-          ) : null}
-          {ghlUnmappedActors.length ? (
-            <section className="admin-block">
-              <h3>Unmapped GHL accounts</h3>
-              <p className="admin-quiet">{ghlUnmappedActors.length} GHL account{ghlUnmappedActors.length === 1 ? "" : "s"} with evidence waiting for a person. Mapping backfills only eligible outbound/manual activity; inbound, API and automation records stay context.</p>
-              <div className="admin-inline-fields">
-                <AdminButton variant="secondary" disabled={ghlUsers.isFetching} onClick={() => setGhlUsersEnabled(true)}>
-                  {ghlUsers.isFetching ? "Loading GHL names…" : "Load GHL names"}
-                </AdminButton>
-                {ghlUsers.error ? <Notice tone="err">{(ghlUsers.error as Error).message}</Notice> : null}
-              </div>
-              <ul className="admin-rows spaced">
-                {ghlUnmappedActors.slice(0, 12).map((actor) => {
-                  const key = `ghl:${actor.actorId}`;
-                  const user = ghlUsersById.get(actor.actorId);
-                  const workspace = ghlConnection?.external_workspace_id ?? null;
-                  const value = actorPerson[key] ?? actor.mappedPersonId ?? "";
-                  return (
-                    <li key={actor.actorId} className="admin-actor" style={{ flexWrap: "wrap" }}>
-                      <span className="min-w-0">
-                        <b>{user?.name ?? `GHL user ${actor.actorId}`}</b>
-                        <small>{user?.email ? `${user.email} · ` : `${actor.actorId} · `}{actor.events} event{actor.events === 1 ? "" : "s"} · last {relativeTime(actor.lastSeen)}{actor.titles[0] ? ` · ${actor.titles[0]}` : ""}</small>
-                      </span>
-                      <div className="admin-inline-fields">
-                        <SelectField
-                          label="Person"
-                          value={value}
-                          onChange={(next) => setActorPerson((current) => ({ ...current, [key]: next }))}
-                          options={personMappingOptions}
-                          placeholder="Select a person"
-                          ariaLabel={`Map ${actor.actorId} to a person`}
-                        />
-                        <AdminButton
-                          variant="primary"
-                          disabled={!value || !workspace || mapGhl.isPending}
-                          onClick={() => {
-                            if (!value || !workspace) return;
-                            mapGhl.mutate({
-                              workspace,
-                              externalAccountId: actor.actorId,
-                              personId: value,
-                              label: user?.name ?? actor.actorId,
-                            });
-                          }}
-                        >
-                          Map &amp; backfill
-                        </AdminButton>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-              {mapGhl.error ? <Notice tone="err">{(mapGhl.error as Error).message}</Notice> : null}
-            </section>
-          ) : null}
+      {scope && reading ? (
+        <div className="cf-scope" data-paper={scopeFolder?.paper}>
+          <button ref={back} type="button" onClick={leave}><ArrowLeft size={16} aria-hidden /> {scope.from === "employees" ? "All folders" : scope.from === "coverage" ? "Back to Coverage" : "Back to Recaps"}</button>
+          <FolderFace folder={{ personId: scope.personId === UNATTRIBUTED ? null : scope.personId, name: scope.name }} />
+          <h2>{scope.name}<small>{scope.date ? formatWorkOsFullDate(scope.date) : scope.personId === UNATTRIBUTED ? "Automation, shared accounts and unknown actors" : roles.get(scope.personId) ?? "No role recorded"}</small></h2>
+          {counts ? <span>{folderCount({ count: total }, capped)}</span> : null}
         </div>
-      </Drawer>
+      ) : null}
 
-      <Drawer open={reposOpen} onClose={() => setReposOpen(false)} title="GitHub repositories" subtitle={githubRepos.data?.organization ? `Organization ${githubRepos.data.organization}` : "Repository webhooks"} width={620}>
-        {githubRepos.isLoading ? <AdminRowsSkeleton label="Loading GitHub repositories" rows={3} /> : githubRepos.error ? <Notice tone="err">{(githubRepos.error as Error).message}</Notice> : (
-          <div className="admin-grid">
-            {connect.error || disconnect.error ? <Notice tone="err">{((connect.error || disconnect.error) as Error).message}</Notice> : null}
-            {githubRepos.data?.configuration?.repositoryManagementReady ? (
-              <ul className="admin-rows spaced">
-                {(githubRepos.data?.repos ?? []).map((repo) => {
-                  const connected = (githubRepos.data?.connectedRepos ?? []).some((entry) => entry.full_name === repo.full_name);
-                  return (
-                    <li key={repo.full_name} className="admin-actor">
-                      <span className="min-w-0"><b>{repo.full_name}</b><small>{repo.private ? "Private" : "Public"} · default {repo.default_branch} · pushed {repo.pushed_at ? relativeTime(repo.pushed_at) : "—"}</small></span>
-                      {connected ? <AdminButton variant="ghost" disabled={disconnect.isPending} onClick={() => disconnect.mutate(repo.full_name)}>Remove</AdminButton> : <AdminButton variant="secondary" disabled={connect.isPending} onClick={() => connect.mutate(repo.full_name)}>Connect</AdminButton>}
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <>
-                <Notice tone="warn">{githubRepos.data?.configuration?.reason ?? "Repository management is not configured; add repo webhooks manually."}</Notice>
-                <p className="admin-quiet">Webhook endpoint: <code>{githubRepos.data?.webhookUrl}</code></p>
-                <p className="admin-quiet">{githubRepos.data?.connectedRepos?.length ?? 0} repositories are already connected.</p>
-              </>
-            )}
-          </div>
-        )}
-      </Drawer>
+      {reading ? (paused(evidence) ?? (evidence.isPending ? <CasefileSkeleton label="Loading evidence" /> : evidence.isLoadingError ? failed(evidence) : <>
+        {stale(evidence)}
+        <EvidenceCasefile
+          key={JSON.stringify([recordFilters, scopeKey])}
+          rows={rows}
+          total={total}
+          partial={total > rows.length}
+          capped={capped}
+          dayCounts={dayCounts}
+          roles={roles}
+          viewerPersonId={viewerPersonId}
+          empty={empty}
+          note="Observed activity is context, not proof of completed work."
+        />
+      </>)) : null}
+
+      {folders ? (paused(totals) ?? (totals.isPending || people.isPending ? <div className="cf-cabinet is-loading" role="status" aria-busy="true" aria-label="Loading employee folders">{Array.from({ length: 6 }, (_, index) => <Skeleton key={index} />)}</div> : totals.isLoadingError ? failed(totals) : <>
+        {stale(totals)}
+        {drawer.length ? <EvidenceCabinet folders={drawer} capped={capped} limit={folderLimit} onMore={() => setFolderLimit((now) => now + FOLDER_PAGE)} onOpen={(folder) => enter({ from: "employees", personId: folder.personId ?? UNATTRIBUTED, name: folder.name }, `[data-folder="${CSS.escape(folder.key)}"]`)} /> : empty}
+        {capped ? <p className="cf-partial">Counts stop at 20,000 records. Choose fewer days for exact totals.</p> : null}
+      </>)) : null}
+
+      {section === "coverage" ? (paused(totals) ?? (totals.isPending || people.isPending ? <div className="cf-sheet is-loading" role="status" aria-busy="true" aria-label="Loading evidence coverage">{Array.from({ length: 8 }, (_, index) => <Skeleton key={index} />)}</div> : totals.isLoadingError ? failed(totals) : <>
+        {stale(totals)}
+        {totals.data?.summary?.coverage?.people.length || !filtered ? <EvidenceCoverageView
+          summary={totals.data?.summary}
+          people={coveragePeople}
+          dates={dates}
+          today={today}
+          limited={limited}
+          onShift={(direction) => {
+            const span = Math.min(daySpan(filters.from, filters.to), COVERAGE_DAY_LIMIT);
+            const to = shiftDay(filters.to, direction * span);
+            const end = to > today ? today : to;
+            setFilters((now) => ({ ...now, from: shiftDay(end, 1 - span), to: end }));
+          }}
+          onOpen={(cell) => enter({ from: "coverage", personId: cell.personId ?? UNATTRIBUTED, name: cell.name, date: cell.date }, `[data-cell="${CSS.escape(`${cell.personId ?? UNATTRIBUTED}:${cell.date}`)}"]`)}
+        /> : empty}
+      </>)) : null}
+
+      {section === "recaps" ? <EvidenceRecaps
+        personId={filters.personId === UNATTRIBUTED ? "" : filters.personId}
+        from={filters.from}
+        to={filters.to}
+        search={search}
+        status={recapStatus}
+        selectedId={recapId}
+        filtered={recapsFiltered}
+        onSelect={setRecapId}
+        onClear={() => { if (recapStatus === "awaiting" && !search) setRecapStatus("all"); else clear(); }}
+        onOpenRecords={(recap) => { setRecapId(recap.id); enter({ from: "recaps", personId: recap.personId, name: recap.personName ?? "Unmapped person", date: adminRecapDayKey(recap) || today, search: "" }, `[data-key="${CSS.escape(recap.id)}"]`); }}
+      /> : null}
     </div>
+  );
+}
+
+/** The shape of the record: volume by day and where it came from. Closed until
+ * asked for, and read from counts the page already has. */
+function Activity({ summary, counts, source, onDay, onSource }: { summary: EvidenceSummary; counts: ReturnType<typeof evidenceCounts> | null; source: string; onDay: (date: string) => void; onSource: (source: string) => void }) {
+  const days = [...summary.days].sort((left, right) => left.date.localeCompare(right.date)).slice(-COVERAGE_DAY_LIMIT);
+  const peak = days.reduce((best, day) => day.count > best.count ? day : best, days[0] ?? { date: "", count: 0 });
+  const plus = summary.capped ? "+" : "";
+  return (
+    <section className="cf-activity" id="evidence-activity" aria-label="Activity">
+      <p>{counts?.all.toLocaleString("en-US")}{plus} {counts?.all === 1 ? "record" : "records"}{summary.peopleCount !== undefined ? ` · ${summary.peopleCount} ${summary.peopleCount === 1 ? "person" : "people"}` : ""} · {summary.days.length} active {summary.days.length === 1 ? "day" : "days"}</p>
+      <ul className="cf-sources" aria-label="Records by source">
+        {summary.sources.map((entry) => <li key={entry.source}><button type="button" aria-pressed={source === entry.source} onClick={() => onSource(source === entry.source ? "" : entry.source)}><i data-source={entry.source} aria-hidden />{evidenceSourceLabel(entry.source)} <span>{entry.count.toLocaleString("en-US")}{plus}</span></button></li>)}
+      </ul>
+      {days.length ? <>
+        <div className="cf-bars" role="group" aria-label="Records by day">
+          {days.map((day) => <button key={day.date} type="button" title={`${evidenceShortDate(day.date)} · ${day.count.toLocaleString("en-US")}`} aria-label={`${formatWorkOsFullDate(day.date)}, ${day.count} records`} onClick={() => onDay(day.date)}><i style={{ height: `${Math.max(4, (day.count / Math.max(1, peak.count)) * 100)}%` }} /></button>)}
+        </div>
+        <p>{evidenceShortDate(days[0]!.date)} – {evidenceShortDate(days[days.length - 1]!.date)} · busiest {evidenceShortDate(peak.date)} with {peak.count.toLocaleString("en-US")}</p>
+      </> : null}
+    </section>
   );
 }

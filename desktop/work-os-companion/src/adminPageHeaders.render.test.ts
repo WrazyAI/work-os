@@ -119,23 +119,14 @@ describe("administration page headers", () => {
     expect(markup).not.toMatch(/Control room|Outcomes|Output records/);
   });
 
-  it("keeps the hybrid view switch at the top, above the record filters", () => {
+  it("keeps the evidence sections above the record filters", () => {
     const markup = renderPage(createElement(EvidencePage, {}));
-    expect(markup).toContain('class="evidence-viewbar"');
-    expect(markup).toContain('class="evidence-view-toggle"');
-    expect(markup).toContain("Record");
-    expect(markup).toContain("Coverage");
-    expect(markup).toContain('aria-label="Evidence from date"');
-    expect(markup).toContain('aria-label="Evidence to date"');
-    expect(markup).toContain('aria-label="Person"');
-    expect(markup).toContain('aria-label="Source"');
-    expect(markup).toContain("Disputed only");
-    const toggle = markup.indexOf('class="evidence-view-toggle"');
-    const from = markup.indexOf('aria-label="Evidence from date"');
-    const query = markup.indexOf('class="evidence-query"');
-    expect(toggle).toBeGreaterThan(-1);
-    expect(from).toBeGreaterThan(toggle);
-    expect(query).toBeGreaterThan(from);
+    const order = ['aria-label="Evidence sections"', 'aria-label="Browse records by"', 'aria-label="Filter evidence"', 'aria-label="Evidence kind"', 'aria-label="Records"'].map((label) => markup.indexOf(label));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
+    for (const section of ["Records", "Coverage", "Recaps", "Connections", "Employees", "Disputed only"]) expect(markup).toContain(section);
+    for (const label of ["Search evidence\"", "Employee: All people", "Source: All sources"]) expect(markup).toContain(`aria-label="${label}`);
+    expect(markup).toContain('aria-label="Dates: ');
   });
 
   it("keeps the card pages' controls out of the title action slot and the evidence controls in their own bar", () => {
@@ -148,8 +139,7 @@ describe("administration page headers", () => {
     }
     const evidence = readText(resolve(root, "src/admin/EvidencePage.tsx"));
     expect(evidence).not.toContain("controls={");
-    expect(evidence).toContain("evidence-viewbar");
-    expect(readText(resolve(root, "src/admin/EvidenceRecordView.tsx"))).toContain("evidence-query");
+    expect(evidence).toContain("<EvidenceToolbar");
   });
 
   it("keeps the overview and the settings page quiet", () => {

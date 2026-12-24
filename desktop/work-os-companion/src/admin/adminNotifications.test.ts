@@ -36,7 +36,7 @@ describe("administration notifications", () => {
   });
 
   it("runs every administration receipt through the shared notification provider", () => {
-    for (const page of ["OverviewPage.tsx", "TasksPage.tsx", "ReviewPage.tsx", "EvidencePage.tsx", "SettingsPage.tsx"]) {
+    for (const page of ["OverviewPage.tsx", "TasksPage.tsx", "ReviewPage.tsx", "EvidenceConnections.tsx", "SettingsPage.tsx"]) {
       const source = readFileSync(new URL(`./${page}`, import.meta.url), "utf8");
       expect(source).toContain('from "../NotificationFlyouts"');
       expect(source).toContain("useNotifications()");

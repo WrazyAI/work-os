@@ -128,9 +128,9 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
   const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
-  // A fresh navigation focus remounts Tasks & Recaps even when it repeats the
-  // same recap target, so Otto's View in App cannot inherit a locally
-  // switched tab or another selected recap.
+  // A fresh navigation focus remounts Tasks & Recaps and Evidence even when it repeats the
+  // same target, so Otto's View in App cannot inherit a locally switched tab
+  // or another selected recap, and a filtered link always applies its filters.
   const [taskFocusNavigation, setTaskFocusNavigation] = useState({ focus, revision: 0 });
   // Unsent review notes outlive a visit to another section, but never the
   // account that typed them.
@@ -299,7 +299,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
               }} />
             : section === "evidence"
               ? <EvidencePage
-                  key={`${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}:${focus.evidenceThrough ?? ""}`}
+                  key={`${taskFocusNavigation.revision}:${focus.evidenceTab ?? "evidence"}:${focus.personId ?? ""}:${focus.evidenceSource ?? ""}:${focus.evidenceCorrection ?? ""}:${focus.evidenceDate ?? ""}:${focus.evidenceThrough ?? ""}`}
                   initialTab={focus.evidenceTab}
                   initialPersonId={focus.personId}
                   initialSource={focus.evidenceSource}

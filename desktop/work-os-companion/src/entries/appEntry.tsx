@@ -21,13 +21,14 @@ const EvidencePaper = import.meta.env.DEV ? lazy(() => import("../EvidencePaper"
 const EvidencePreviewPage = import.meta.env.DEV ? lazy(() => import("../EvidencePreviewPage")) : App;
 const InsightsPreview = import.meta.env.DEV ? lazy(() => import("../InsightsPreview")) : App;
 const InsightsGallery = import.meta.env.DEV ? lazy(() => import("../InsightsGallery")) : App;
-const AdminPreview = lazy(() => import("../admin/AdminPreview"));
+// Sample records stay out of the installed app, not just out of reach.
+const AdminPreview = import.meta.env.DEV ? lazy(() => import("../admin/AdminPreview")) : App;
 const EodOutstandingPreview = lazy(() => import("../EodOutstandingPreview"));
 const ActivityIntervalPreview = lazy(() => import("../ActivityIntervalPreview"));
 const TasksPreview = lazy(() => import("../TasksPreview"));
 const TaskDesignGallery = lazy(() => import("../TaskDesignGallery"));
 const TodayPreview = lazy(() => import("../TodayPreview"));
-const RailPreview = lazy(() => import("../RailPreview"));
+const RailPreview = import.meta.env.DEV ? lazy(() => import("../RailPreview")) : App;
 const ChromePreview = import.meta.env.DEV ? lazy(() => import("../ChromePreview")) : App;
 const PlanningPreview = lazy(() => import("../PlanningPreview"));
 const LoadingPreview = lazy(() => import("../LoadingPreview"));
