@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { Pool, type PoolClient } from "pg";
+import { withTransaction } from "../src/lib/db/typed";
 import { deleteHoliday, createHoliday, updateHoliday } from "../src/lib/work-os-holiday-admin";
 import { setAdminConcernExclusion } from "../src/lib/work-os-admin-concerns";
 import type { WorkOsAccess } from "../src/lib/work-os-api";
@@ -72,16 +73,9 @@ const flags = async (pool: Pool, person: string) => Object.fromEntries((await po
   "select concern_date::text as day, coalesce(resolution, status) as state from work_admin_concerns where person_id = $1 order by 1", [person],
 )).rows.map((row) => [row.day, row.state]));
 
-/** The exclusion transaction, held open between its two writes. */
-async function excluding(pool: Pool) {
-  const client: PoolClient = await pool.connect();
-  await client.query("begin");
-  await client.query("update work_people set excluded_from_concerns = true where id = $1", [people.report]);
-  return {
-    resolvePending: () => client.query("update work_admin_concerns set status = 'resolved', resolved_at = now(), resolution = 'excluded' where person_id = $1 and status = 'pending'", [people.report]),
-    async commit() { await client.query("commit"); client.release(); },
-  };
-}
+/** The exclusion's two writes, run apart so a test can act between them. */
+const exclude = (client: PoolClient) => client.query("update work_people set excluded_from_concerns = true where id = $1", [people.report]);
+const resolvePending = (client: PoolClient) => client.query("update work_admin_concerns set status = 'resolved', resolved_at = now(), resolution = 'excluded' where person_id = $1 and status = 'pending'", [people.report]);
 
 async function someoneWaits(pool: Pool) {
   for (let attempt = 0; attempt < 100; attempt += 1) {
@@ -96,11 +90,14 @@ test("removing a holiday waits for an exclusion in progress and leaves nothing p
   const { holiday } = await createHoliday(access, { name: "Christmas Day", startsOn: "2026-12-25" });
   await flag(pool, people.report, "2026-12-25", true);
   await flag(pool, people.colleague, "2026-12-25", true);
-  const exclusion = await excluding(pool);
-  await exclusion.resolvePending();
-  const removing = deleteHoliday(access, holiday.id);
-  const waited = await someoneWaits(pool);
-  await exclusion.commit();
+  let removing!: ReturnType<typeof deleteHoliday>;
+  const waited = await withTransaction(async (client) => {
+    await exclude(client);
+    await resolvePending(client);
+    removing = deleteHoliday(access, holiday.id);
+    removing.catch(() => undefined);
+    return someoneWaits(pool);
+  }, pool);
   assert.deepEqual((await removing).flags, { cleared: 0, restored: 1 });
   assert.ok(waited, "the restore waits for the person being excluded");
   assert.deepEqual(await flags(pool, people.report), { "2026-12-25": "holiday" });
@@ -111,14 +108,17 @@ test("moving a holiday takes the person before any flag, so an exclusion can fin
   const { holiday } = await createHoliday(access, { name: "Closure", startsOn: "2026-12-25" });
   await flag(pool, people.report, "2026-12-25", true);
   await flag(pool, people.report, "2026-12-28");
-  const exclusion = await excluding(pool);
-  const moving = updateHoliday(access, holiday.id, { name: "Closure", startsOn: "2026-12-28" });
-  // A failure surfaces below, after the exclusion has had its turn.
-  moving.catch(() => undefined);
-  const waited = await someoneWaits(pool);
-  // Had the move already taken the 28th's flag, this would be a deadlock.
-  await exclusion.resolvePending();
-  await exclusion.commit();
+  let moving!: ReturnType<typeof updateHoliday>;
+  const waited = await withTransaction(async (client) => {
+    await exclude(client);
+    moving = updateHoliday(access, holiday.id, { name: "Closure", startsOn: "2026-12-28" });
+    // A failure surfaces below, after the exclusion has had its turn.
+    moving.catch(() => undefined);
+    const blocked = await someoneWaits(pool);
+    // Had the move already taken the 28th's flag, this would be a deadlock.
+    await resolvePending(client);
+    return blocked;
+  }, pool);
   assert.deepEqual((await moving).flags, { cleared: 0, restored: 0 });
   assert.ok(waited, "the move waits for the person being excluded");
   assert.deepEqual(await flags(pool, people.report), { "2026-12-25": "holiday", "2026-12-28": "excluded" });
