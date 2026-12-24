@@ -50,8 +50,8 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
   }
   const records = <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />;
   if (recordView.view === "recaps") return <div className="tq tq-recaps">{records}<RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
-  if (state === "loading") return <TaskListSkeleton />;
-  if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
+  if (state === "loading") return <div className="tq">{records}<TaskListSkeleton /></div>;
+  if (state === "error") return <div className="tq">{records}<div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div></div>;
   return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
     {records}
     <div className="tq-header">

@@ -28,10 +28,12 @@ export function profileAvatarVersion(url: string | null | undefined): string | n
 
 const SITE_AVATAR = /^\/api\/objects\/avatars\/([^/?]+)\/(avatar\.(?:png|jpe?g|gif|webp))(?:\?(.*))?$/;
 
+export type UploadedPhoto = { version: string; objectPath: string };
+
 /** The photo an account uploaded, from the profile page or from the main site's
  * own profile form, which keeps one file per account and dates its address.
  * Any other address is not a photo this person added. */
-export function uploadedPhoto(userId: string, url: string | null | undefined): { version: string; objectPath: string } | null {
+export function uploadedPhoto(userId: string, url: string | null | undefined): UploadedPhoto | null {
   const version = profileAvatarVersion(url);
   if (version) return { version, objectPath: profileAvatarObjectPath(userId, version) };
   const [, owner, file, query] = url?.match(SITE_AVATAR) ?? [];

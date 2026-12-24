@@ -779,6 +779,37 @@ test("a photo uploaded on the main site is that person's photo here too", async 
   }
 });
 
+test("a photo saved on the main site during a failed removal is not overwritten by the old one", async (t) => {
+  const { db, pool } = await open(t);
+  await withPhotos(t, db, []);
+  const objectPath = `${users.report}/avatar.jpg`;
+  const upload = async (background: string, date: string) => {
+    assert.equal((await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, objectPath, await swatch(background))).error, null);
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, `/api/objects/avatars/${objectPath}?t=${date}`]);
+  };
+  await upload("#3366cc", "1");
+  const report = await accessOf("report");
+  await db.exec(`
+    create function refuse_commit() returns trigger language plpgsql as $$ begin raise exception 'commit refused'; end $$;
+    create constraint trigger refuse_commit after update on profiles deferrable initially deferred for each row execute function refuse_commit();
+  `);
+  const query = pool.query.bind(pool) as (sql: string, params?: unknown[]) => Promise<unknown>;
+  let raced = false;
+  pool.query = (async (sql: string, params?: unknown[]) => {
+    // The main site saves a new photo just before the old one is put back.
+    if (!raced && sql === "select avatar_url from profiles where id = $1") {
+      raced = true;
+      await db.exec("drop trigger refuse_commit on profiles");
+      await upload("#dd2200", "2");
+    }
+    return query(sql, params);
+  }) as unknown as typeof pool.query;
+  await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true }), /commit refused/);
+  assert.ok(raced);
+  const { data } = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, objectPath);
+  assert.ok(await redness(Buffer.from(data!.arrayBuffer)) > 150, "the newer photo is kept");
+});
+
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {
   await open(t);
   const report = await accessOf("report");

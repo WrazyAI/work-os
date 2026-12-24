@@ -6,7 +6,7 @@ import { execSql, queryOne, queryRequired, withTransaction } from "@/lib/db/type
 import { getEmployeeOnboarding, prepareEmployeeAccountSettings } from "@/lib/work-os-onboarding";
 import { WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
 import { chooseOwnPicture, forgetPickedPhoto } from "@/lib/work-os-portraits";
-import { profileAvatarObjectPath, profileAvatarUrl, profileAvatarVersion, PROFILE_AVATAR_BUCKET, uploadedPhoto } from "@/lib/work-os-profile-photo";
+import { profileAvatarObjectPath, profileAvatarUrl, profileAvatarVersion, PROFILE_AVATAR_BUCKET, uploadedPhoto, type UploadedPhoto } from "@/lib/work-os-profile-photo";
 import { isPictureChoice } from "@wrazy/work-os-shared/portrait";
 
 type Json = Record<string, unknown>;
@@ -89,12 +89,14 @@ async function discardAvatar(userId: string, objectPath: string) {
   }
 }
 
-/** Puts a deleted photo back while the profile still shows it. */
-async function restoreAvatar(userId: string, objectPath: string, bytes: ArrayBuffer) {
+/** Puts a deleted photo back while the profile still shows it. The main site
+ * reuses one file, so the version tells a newer photo from the deleted one. */
+async function restoreAvatar(userId: string, { version, objectPath }: UploadedPhoto, bytes: ArrayBuffer) {
   try {
     const row = await queryRequired<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
     // A removal whose confirmation was lost may still have happened.
-    if (uploadedPhoto(userId, row.avatar_url)?.objectPath !== objectPath) return;
+    const current = uploadedPhoto(userId, row.avatar_url);
+    if (current?.objectPath !== objectPath || current.version !== version) return;
     const result = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, objectPath, Buffer.from(bytes), {
       contentType: `image/${objectPath.split(".").pop()!.replace("jpg", "jpeg")}`,
     });
@@ -125,7 +127,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
   const uploaded = hasAvatar ? await storeAvatar(userId, input.avatarBytes!, input.avatarContentType ?? "") : null;
   const avatarChanged = uploaded !== null || shouldRemoveAvatar;
 
-  let replaced: string | null = null;
+  let replaced: UploadedPhoto | null = null;
   let deleted: ArrayBuffer | null = null;
   try {
     await withTransaction(async (tx) => {
@@ -134,7 +136,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
         const current = await queryRequired<{ avatar_url: string | null }>(
           tx, "select avatar_url from profiles where id = $1 for update", [userId], "save profile: this account has no profile",
         );
-        if (avatarChanged) replaced = uploadedPhoto(userId, current.avatar_url)?.objectPath ?? null;
+        if (avatarChanged) replaced = uploadedPhoto(userId, current.avatar_url);
         await execSql(tx, `
           update profiles
              set display_name = coalesce($2, display_name),
@@ -147,8 +149,8 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
       if (picture !== undefined) await chooseOwnPicture(access, picture, tx);
       // Last, so a photo is reported as removed only once its file is gone.
       if (shouldRemoveAvatar && replaced) {
-        deleted = await readAvatar(replaced);
-        await deleteAvatar(replaced);
+        deleted = await readAvatar(replaced.objectPath);
+        await deleteAvatar(replaced.objectPath);
       }
     });
   } catch (error) {
@@ -156,7 +158,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
     if (deleted && replaced) await restoreAvatar(userId, replaced, deleted);
     throw error;
   }
-  if (uploaded && replaced) await discardAvatar(userId, replaced);
+  if (uploaded && replaced) await discardAvatar(userId, (replaced as UploadedPhoto).objectPath);
 
   return getEmployeeOnboarding(access);
 }

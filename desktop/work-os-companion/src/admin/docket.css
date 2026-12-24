@@ -615,7 +615,7 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
   /* Which record is open keeps its words; how it is laid out and adding to it
    * are clear from their icons, so the three still share one line. */
   .dk-tools { gap: 8px; }
-  .dk-tools .admin-record-views button { padding: 0 12px; }
+  .admin-stage:has(.dk) .dk-tools .admin-record-views button { padding: 0 12px; }
   .dk-tools .dk-switch button { width: 40px; padding: 0; }
   .dk-tools .dk-add { flex: none; justify-content: center; width: 44px; padding: 0; }
   .dk-tools :is(.dk-switch, .dk-add) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
