@@ -3,7 +3,8 @@ import { createLiftController, EDGE_MOMENT_MS, resolveMascotMoment, shiftEdge, t
 import type { MascotMoment, MascotPose } from "./mascotTypes";
 
 /** Whether the employee is carrying Otto. `armLift` marks the start of a drag
- * and `windowMoved` goes on the native move event; both keep a stable identity. */
+ * and `windowMoved` goes on the native move event; both keep a stable identity.
+ * `windowMoved` answers whether that move was the employee's. */
 export function useMascotLift() {
   const [lifted, setLifted] = useState(false);
   const controller = useRef<ReturnType<typeof createLiftController> | null>(null);
@@ -14,7 +15,7 @@ export function useMascotLift() {
   }, []);
   const [actions] = useState(() => ({
     armLift: () => controller.current?.arm(),
-    windowMoved: () => controller.current?.moved(),
+    windowMoved: () => controller.current?.moved() ?? false,
   }));
   return { lifted, ...actions };
 }

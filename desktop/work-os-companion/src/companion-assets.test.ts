@@ -167,16 +167,14 @@ describe("floating companion integration", () => {
     expect(attentionSequence).toContain("[enabled, reducedMotion, replayKey]");
     const avatarStyles = readFileSync(resolve(root, "src/avatar.css"), "utf8");
     expect(avatar).not.toContain("avatar-orb-state");
-    expect(avatar).toContain("avatar-day-time");
+    expect(avatar).toContain("<ShiftTube label={tubeLabel} progress={progressAvailable ? progressPercent : null} slosh={juice} />");
     const chatPreview = readFileSync(resolve(root, "src/ChatPreview.tsx"), "utf8");
     expect(chatPreview).not.toContain("avatar-orb-state");
-    expect(chatPreview).toContain("avatar-day-time");
+    expect(chatPreview).toContain("<ShiftTube");
     expect(avatarStyles).not.toContain(".avatar-orb-state");
-    expect(avatarStyles).toContain(".avatar-day-time");
-    expect(avatar).toContain("avatar-day-time-fill");
-    expect(avatar).toContain("data-progress={progressPercent}");
-    expect(avatarStyles).toContain(".avatar-day-time-fill");
-    expect(avatarStyles).toMatch(/\.avatar-day-time-fill\s*\{[^}]*linear-gradient\(90deg, #e9fbc6/);
+    // One ink outline and flat juice, like the figure above it.
+    expect(avatarStyles).toMatch(/\.avatar-day-time\s*\{[^}]*border:\s*2px solid #191b16;[^}]*background:\s*#fffef8;[^}]*color:\s*#191b16;/);
+    expect(avatarStyles).toMatch(/\.avatar-day-time-juice-front\s*\{\s*fill:\s*#d4fb65;/);
     expect(avatarStyles).toMatch(/\.avatar-day-time-label\s*\{[^}]*font-weight:\s*800;/);
     expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*73px;[^}]*right:\s*12px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
     const conversationStyles = readFileSync(resolve(root, "src/chat/conversation.css"), "utf8");

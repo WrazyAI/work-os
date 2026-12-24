@@ -117,13 +117,16 @@ cue, not a countdown or a control; the companion's accessible status says
 `On break`. Compact head marks omit both indicators. Agent activity and
 actionable prompts retain their existing expression priority.
 For scheduled arrangements, the elapsed pill is also the shift-progress
-instrument: a lemon-green fill reveals the scheduled day from left to right,
-pale at the start and deeper as the shift completes, and reaches full at the
-scheduled end. The elapsed label stays bold and readable over the fill. A small
+instrument: a tube in Otto's ink that fills with flat lime juice from left to
+right and is full at the scheduled end. The label stays bold ink over juice and
+paper. On a break the elapsed time stops and the label reads `Break · 3h 20m`;
+the level keeps following the scheduled day, as on the dashboard. The juice
+sloshes only while someone carries him, settles within about two seconds, and
+never moves for an app-driven move, at rest, or under reduced motion. A small
 orange corner marker remains for attention only; shift progress lives in the
 pill. For scheduled arrangements, the companion's accessible name gives the
-numeric percentage. Flexible arrangements keep elapsed time visible without a
-scheduled fill, percentage, or countdown; follow the
+numeric percentage. Flexible arrangements keep elapsed time visible without
+juice, a percentage, or a countdown; follow the
 [work-arrangement contract](profile-and-schedule.md#work-arrangements-and-fixed-day-flexible-hours).
 The pill describes time only, never productivity or quality.
 

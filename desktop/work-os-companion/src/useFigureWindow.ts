@@ -29,8 +29,9 @@ export function useFigureWindow({ win, expanded, panel, onMoving, onRest }: {
   win: Window | null;
   expanded: boolean;
   panel: Size;
-  /** Fires on every native move while the companion is closed. */
-  onMoving: () => void;
+  /** Fires on every native move while the companion is closed, with where the
+   * window now is in CSS pixels. */
+  onMoving: (position: Point) => void;
   /** The figure settled somewhere new after a drag. */
   onRest: (position: Point) => void;
 }) {
@@ -124,8 +125,9 @@ export function useFigureWindow({ win, expanded, panel, onMoving, onRest }: {
   useEffect(() => {
     if (!win || expanded) return;
     let timer: ReturnType<typeof setTimeout> | null = null;
-    const unlisten = win.onMoved(() => {
-      onMoving();
+    const unlisten = win.onMoved(({ payload }) => {
+      const scale = window.devicePixelRatio || 1;
+      onMoving({ x: payload.x / scale, y: payload.y / scale });
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => void enqueue(async () => {
         const { screen, current } = await readWindow(win);

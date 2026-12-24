@@ -84,6 +84,8 @@ import { AvatarPromptBubble } from "./AvatarPromptBubble";
 import { AvatarReminderActions } from "./AvatarReminderActions";
 import { MascotPet } from "./MascotPet";
 import { type MascotAgentActivity, type MascotWorkdayState } from "./mascotState";
+import { createJuiceSlosh } from "./juiceSlosh";
+import { ShiftTube } from "./ShiftTube";
 import { useFigureDrag } from "./useFigureDrag";
 import { useMascotLift, useMascotMoment } from "./useMascotMoment";
 import { useMascotRuntime, useMascotScenarioMirror } from "./useMascotRuntime";
@@ -1430,8 +1432,11 @@ export default function AvatarApp(): React.ReactElement {
   const { lifted, armLift, windowMoved } = useMascotLift();
   const figureDrag = useFigureDrag({ enabled: win !== null, onPickUp: armLift, startDragging: () => getCurrentWindow().startDragging() });
   const rememberPosition = useCallback((position: { x: number; y: number }) => writeJson(POSITION_KEY, position), []);
+  // The juice moves only in someone's hands, never when the app moves the window.
+  const [juice] = useState(createJuiceSlosh);
+  const figureMoving = useCallback((position: { x: number; y: number }) => { if (windowMoved()) juice.carry(position); }, [juice, windowMoved]);
   const { bubbleSlot, bubbleOpen, bubbleReady, placement, resizePanel } = useFigureWindow({
-    win, expanded, panel: AVATAR_EXPANDED, onMoving: windowMoved, onRest: rememberPosition,
+    win, expanded, panel: AVATAR_EXPANDED, onMoving: figureMoving, onRest: rememberPosition,
   });
 
   // ── Boot: session + saved position + notifications ──
@@ -3374,6 +3379,8 @@ export default function AvatarApp(): React.ReactElement {
   const elapsedText = label ? `${label} elapsed` : "Elapsed time unavailable";
   const progressPercent = Math.round(fraction * 100);
   const progressText = progressAvailable ? `${progressPercent}% of shift complete` : "Shift progress unavailable";
+  // On a break the clock is stopped, and the tube says why.
+  const tubeLabel = facts.sessionState === "paused" && label ? `Break · ${label}` : elapsedText;
   const shiftLabel = showShiftTime
     ? facts.sessionState === "paused" ? (label ? `Paused · ${label}` : "Paused") : `On shift · ${label}`
     : "Off shift";
@@ -3840,23 +3847,13 @@ export default function AvatarApp(): React.ReactElement {
             moment={mascotMoment}
           />
           {/* One marker, one meaning: it appears when Otto needs attention.
-              Shift progress lives in the elapsed pill; the old pie marker read
+              Shift progress lives in the juice tube; the old pie marker read
               as a stray wedge beside the figure. */}
           {showBadge && <span className="avatar-badge" aria-hidden="true" />}
         </button>
         {workspaceView === "admin"
           ? <span className="avatar-admin-label">Admin</span>
-          : showShiftTime && <span
-            className={`avatar-day-time${progressAvailable ? "" : " is-unavailable"}`}
-            data-progress={progressPercent}
-            aria-hidden="true"
-          >
-            <i
-              className="avatar-day-time-fill"
-              style={{ clipPath: `inset(0 ${progressAvailable ? 100 - progressPercent : 100}% 0 0)` }}
-            />
-            <span className="avatar-day-time-label">{elapsedText}</span>
-          </span>}
+          : showShiftTime && <ShiftTube label={tubeLabel} progress={progressAvailable ? progressPercent : null} slosh={juice} />}
         </div>
       )}
       {expanded && (

@@ -1,0 +1,8 @@
+{
+  "id": "otto-juice-tube",
+  "type": "feature",
+  "summary": "The time pill under the floating Otto is a tube of lime juice in his ink style: it fills across the scheduled shift, reads Break with the stopped time while paused, and sloshes when he is dragged.",
+  "verification": "Ledger 64d8c449-227f-45c9-adb7-60d581123a5d. ShiftTube.interaction.test.tsx covers level, swing, settle, reduced motion, flexible hours and leaving mid-swing. Chromium with a stand-in desktop shell at both mascot sizes and with a check-in open: swings only while dragged, returns to the same level, no frames at rest, still for app-driven moves and reduced motion. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": ["Your shift time under Otto is now a tube of lime juice that fills through the day and sloshes when you drag him."]
+}
