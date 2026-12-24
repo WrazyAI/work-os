@@ -763,9 +763,9 @@ test("a photo uploaded on the main site is that person's photo here too", async 
   // Its file goes when it is replaced or removed: that address needs no sign-in.
   await updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" });
   assert.deepEqual((await readdir(folder)).filter((file) => file === "avatar.jpg"), []);
-  await upload("avatar.png");
+  await upload("avatar-0b0e1c0a-7d0b-4c55-9a55-0a4d1a6f9f10.png");
   await updateWorkOsProfile(report, { removeAvatar: true });
-  assert.deepEqual((await readdir(folder)).filter((file) => file === "avatar.png"), []);
+  assert.deepEqual((await readdir(folder)).filter((file) => file.endsWith(".png")), []);
   assert.deepEqual((await read("admin")).body.photos, {});
 
   // Someone else's file, or any other object, is not this person's photo.
@@ -781,6 +781,15 @@ test("a photo uploaded on the main site is that person's photo here too", async 
   }
 });
 
+/** Fails the first `times` commits that touch a profile, and lets the rest by. */
+const refuseCommits = (db: Awaited<ReturnType<typeof open>>["db"], times: number) => db.exec(`
+  create sequence commits;
+  create function refuse_commit() returns trigger language plpgsql as $$ begin
+    if nextval('commits') <= ${times} then raise exception 'commit refused'; end if; return null; end $$;
+  create constraint trigger refuse_commit after update on profiles deferrable initially deferred for each row execute function refuse_commit();
+`);
+const reportFiles = () => readdir(join(storageRoot!, ".storage-data", PROFILE_AVATAR_BUCKET, users.report));
+
 test("a photo saved on the main site during a failed removal is not overwritten by the old one", async (t) => {
   const { db, pool } = await open(t);
   await withPhotos(t, db, []);
@@ -791,25 +800,48 @@ test("a photo saved on the main site during a failed removal is not overwritten 
   };
   await upload("#3366cc", "1");
   const report = await accessOf("report");
-  await db.exec(`
-    create function refuse_commit() returns trigger language plpgsql as $$ begin raise exception 'commit refused'; end $$;
-    create constraint trigger refuse_commit after update on profiles deferrable initially deferred for each row execute function refuse_commit();
-  `);
-  const query = pool.query.bind(pool) as (sql: string, params?: unknown[]) => Promise<unknown>;
-  let raced = false;
-  pool.query = (async (sql: string, params?: unknown[]) => {
+  await refuseCommits(db, 1);
+  const connect = pool.connect.bind(pool);
+  let transactions = 0;
+  pool.connect = (async () => {
     // The main site saves a new photo just before the old one is put back.
-    if (!raced && sql === "select avatar_url from profiles where id = $1") {
-      raced = true;
-      await db.exec("drop trigger refuse_commit on profiles");
-      await upload("#dd2200", "2");
-    }
-    return query(sql, params);
-  }) as unknown as typeof pool.query;
+    if (++transactions === 2) await upload("#dd2200", "2");
+    return connect();
+  }) as unknown as typeof pool.connect;
   await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true }), /commit refused/);
-  assert.ok(raced);
+  assert.equal(transactions, 2);
   const { data } = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, objectPath);
   assert.ok(await redness(Buffer.from(data!.arrayBuffer)) > 150, "the newer photo is kept");
+});
+
+test("two removals at once agree on the photo, whichever of them fails", async (t) => {
+  for (const failures of [1, 2]) {
+    const db = await startWithPhoto(t, `41${failures}`);
+    await db.exec(PROFILE_TABLES);
+    const report = await accessOf("report");
+    await refuseCommits(db, failures);
+    const results = await Promise.allSettled([1, 2].map(() => updateWorkOsProfile(report, { removeAvatar: true })));
+    assert.equal(results.filter((result) => result.status === "rejected").length, failures);
+    const kept = (await profileRow(db)).avatar_url !== null;
+    assert.equal(kept, failures === 2);
+    assert.equal((await reportFiles()).length, kept ? 1 : 0, "a photo has its file, and a removed one has none");
+  }
+});
+
+test("a photo replaced while it is being read is read again, not left out", async (t) => {
+  const db = await startWithPhoto(t, "421");
+  await db.exec(PROFILE_TABLES);
+  const report = await accessOf("report");
+  const storage = appStorage();
+  const download = storage.download;
+  t.after(() => { storage.download = download; });
+  let replaced = 0;
+  storage.download = async (...args) => {
+    if (!replaced++) await updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" });
+    return download(...args);
+  };
+  const photo = (await photosFor("admin"))[people.report];
+  assert.ok(photo && await redness(Buffer.from(photo.split(",")[1]!, "base64")) > 150);
 });
 
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {

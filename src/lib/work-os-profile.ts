@@ -77,30 +77,37 @@ async function deleteAvatar(objectPath: string) {
   if (result.error) throw new Error(`remove profile avatar: ${result.error.message}`);
 }
 
-/** Deletes a file no profile shows any more. The save is already settled, so a
- * leftover file is logged and never changes its outcome. */
-async function discardAvatar(userId: string, objectPath: string) {
+/** Runs `settle` with the photo the profile shows, holding the profile so no
+ * save, removal or unconfirmed commit can change that photo meanwhile. */
+const withShownPhoto = (userId: string, settle: (shown: UploadedPhoto | null) => Promise<void>) => withTransaction(async (tx) => {
+  const row = await queryRequired<{ avatar_url: string | null }>(tx, "select avatar_url from profiles where id = $1 for update", [userId]);
+  await settle(uploadedPhoto(userId, row.avatar_url));
+});
+
+/** Deletes a photo's file unless the profile still shows it. The save is already
+ * settled, so a leftover file is logged and never changes its outcome. */
+export async function discardPhoto(userId: string, photo: UploadedPhoto | null) {
+  if (!photo) return;
   try {
-    const row = await queryRequired<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
-    // A save whose confirmation was lost may still have happened.
-    if (uploadedPhoto(userId, row.avatar_url)?.objectPath !== objectPath) await deleteAvatar(objectPath);
+    await withShownPhoto(userId, async (shown) => {
+      if (shown?.objectPath !== photo.objectPath) await deleteAvatar(photo.objectPath);
+    });
   } catch (error) {
     console.warn("[work-os-profile] unused photo not deleted", error instanceof Error ? error.message : error);
   }
 }
 
-/** Puts a deleted photo back while the profile still shows it. The main site
- * reuses one file, so the version tells a newer photo from the deleted one. */
-async function restoreAvatar(userId: string, { version, objectPath }: UploadedPhoto, bytes: ArrayBuffer) {
+/** Puts a deleted photo back while the profile still shows it. Older main-site
+ * uploads share one file, so the version tells a newer photo from this one. */
+async function restorePhoto(userId: string, { version, objectPath }: UploadedPhoto, bytes: ArrayBuffer) {
   try {
-    const row = await queryRequired<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
-    // A removal whose confirmation was lost may still have happened.
-    const current = uploadedPhoto(userId, row.avatar_url);
-    if (current?.objectPath !== objectPath || current.version !== version) return;
-    const result = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, objectPath, Buffer.from(bytes), {
-      contentType: `image/${objectPath.split(".").pop()!.replace("jpg", "jpeg")}`,
+    await withShownPhoto(userId, async (shown) => {
+      if (shown?.objectPath !== objectPath || shown.version !== version) return;
+      const result = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, objectPath, Buffer.from(bytes), {
+        contentType: `image/${objectPath.split(".").pop()!.replace("jpg", "jpeg")}`,
+      });
+      if (result.error) throw new Error(result.error.message);
     });
-    if (result.error) throw new Error(result.error.message);
   } catch (error) {
     console.error("[work-os-profile] photo not restored after a failed save", error instanceof Error ? error.message : error);
   }
@@ -154,11 +161,11 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
       }
     });
   } catch (error) {
-    if (uploaded) await discardAvatar(userId, profileAvatarObjectPath(userId, uploaded));
-    if (deleted && replaced) await restoreAvatar(userId, replaced, deleted);
+    if (uploaded) await discardPhoto(userId, uploadedPhoto(userId, profileAvatarUrl(uploaded)));
+    if (deleted && replaced) await restorePhoto(userId, replaced, deleted);
     throw error;
   }
-  if (uploaded && replaced) await discardAvatar(userId, (replaced as UploadedPhoto).objectPath);
+  if (uploaded) await discardPhoto(userId, replaced);
 
   return getEmployeeOnboarding(access);
 }

@@ -238,8 +238,13 @@ async function thumbnail({ userId, version, objectPath }: UploadedPhoto): Promis
 /** Small copies of the photos Work OS shows, for the people this account already
  * sees and nobody else. */
 export async function loadPersonPhotos(access: WorkOsAccess, db: Queryable = getPool()): Promise<PersonPhotos> {
-  const { shown } = await readDirectory(access, db);
-  const images = await Promise.all(Object.entries(shown).map(async ([id, photo]) => [id, await thumbnail(photo)] as const));
+  const load = async () => {
+    const { shown } = await readDirectory(access, db);
+    return Promise.all(Object.entries(shown).map(async ([id, photo]) => [id, await thumbnail(photo)] as const));
+  };
+  let images = await load();
+  // A file goes as soon as its photo is replaced, so look once more for the new one.
+  if (images.some(([, image]) => image === null)) images = await load();
   return Object.fromEntries(images.filter((entry): entry is [string, string] => entry[1] !== null));
 }
 

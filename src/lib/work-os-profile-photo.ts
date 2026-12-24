@@ -26,12 +26,12 @@ export function profileAvatarVersion(url: string | null | undefined): string | n
   return new URLSearchParams(url.slice(PROFILE_AVATAR_PATH.length + 1)).get("v") || "1";
 }
 
-const SITE_AVATAR = /^\/api\/objects\/avatars\/([^/?]+)\/(avatar\.(?:png|jpe?g|gif|webp))(?:\?(.*))?$/;
+const SITE_AVATAR = /^\/api\/objects\/avatars\/([^/?]+)\/(avatar(?:-[0-9a-f-]{36})?\.(?:png|jpe?g|gif|webp))(?:\?(.*))?$/;
 
 export type UploadedPhoto = { version: string; objectPath: string };
 
 /** The photo an account uploaded, from the profile page or from the main site's
- * own profile form, which keeps one file per account and dates its address.
+ * own profile form, which dates its address and used to reuse one file.
  * Any other address is not a photo this person added. */
 export function uploadedPhoto(userId: string, url: string | null | undefined): UploadedPhoto | null {
   const version = profileAvatarVersion(url);
@@ -43,4 +43,4 @@ export function uploadedPhoto(userId: string, url: string | null | undefined): U
 
 /** The same rule in SQL, for a row of `profiles`. */
 export const uploadedPhotoSql = (profile: string) =>
-  `(${profile}.avatar_url like '${PROFILE_AVATAR_PATH}?%' or ${profile}.avatar_url ~ ('^/api/objects/avatars/' || ${profile}.id || '/avatar\\.(png|jpe?g|gif|webp)([?]|$)'))`;
+  `(${profile}.avatar_url like '${PROFILE_AVATAR_PATH}?%' or ${profile}.avatar_url ~ ('^/api/objects/avatars/' || ${profile}.id || '/avatar(-[0-9a-f-]{36})?\\.(png|jpe?g|gif|webp)([?]|$)'))`;
