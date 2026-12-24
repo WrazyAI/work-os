@@ -1358,6 +1358,41 @@
       "summary": "Pages now fade into the title bar's own colour as they scroll under it, on every page.",
       "verification": "Ledger 4a85f0ef-454e-40bb-b784-c89d27c80c9a. Chromium over sample data, light and dark: 5 employee and 8 administrator pages at three scroll positions, plus reduced motion, 420px, Mac title bar, update strip, notifications, task and person panels, and the Work OS menu. Not run in an installed Windows or Mac build.",
       "macosSpecific": true
+    },
+    {
+      "id": "admin-recap-own-screenshots",
+      "type": "fix",
+      "summary": "The Screenshots section of an administrator's own recap in Tasks & Recaps shows the pictures.",
+      "verification": "Chromium over sample data, 1280px light and dark and 700px: own recap shows pictures, preview, arrows, Tab and Escape; a teammate's recap requests none. RecapLedger tests. Not run in an installed build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "otto-is-his-own-handle",
+      "type": "feature",
+      "summary": "The floating Otto is dragged by pressing and moving him, in every closed state including while a notification is open; the separate drag pill is gone, a click still opens him, and the hide control sits beside his head.",
+      "verification": "Ledger c9ac8f1d-5cec-4f3e-8ea5-fdf5fc5ba2a2. useFigureDrag.interaction.test.tsx covers click, shake, drag, swallowed release, keyboard, touch and browser. Chromium with a stand-in desktop shell, resting, check-in, recap and disconnected: a drag asked the shell to move him once and left him closed, and the next click opened him. Hide control measured at both mascot sizes, with and without a bubble: beside his head, clear of the badge, clickable. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "otto-juice-tube",
+      "type": "feature",
+      "summary": "The time pill under the floating Otto is a tube of lime juice in his ink style: it fills across the scheduled shift, reads Break with the stopped time while paused, and sloshes when he is dragged.",
+      "verification": "Ledger 64d8c449-227f-45c9-adb7-60d581123a5d. ShiftTube.interaction.test.tsx covers level, swing, settle, reduced motion, flexible hours and leaving mid-swing. Chromium with a stand-in desktop shell at both mascot sizes and with a check-in open: swings only while dragged, returns to the same level, no frames at rest, still for app-driven moves and reduced motion. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "otto-open-record-lands-in-recaps",
+      "type": "fix",
+      "summary": "Open record on a recap in Otto opens that recap's detail in Tasks & Recaps instead of reopening it inside Otto.",
+      "verification": "Chromium over the app shell with sample data, 1280 and 760px: Open record closes Otto and shows the linked recap in Tasks & Recaps. Link, chat and shell tests in src/adminOtto. Not run in an installed build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "updates-found-while-minimised",
+      "type": "fix",
+      "summary": "Work OS keeps looking for updates while minimised on macOS, catches up within about a minute of waking from sleep, and no longer stops looking when one check never answers.",
+      "verification": "npx vitest run src/UpdateStrip.interaction.test.tsx src/companion-assets.test.ts src/updater.test.ts and three related files: 101 passed, covering a release found, downloaded and announced while minimised, catch-up after sleep, the twenty-minute cadence, time limits and the window setting. On an installed Windows 0.5.78 with its window minimised, once-a-minute background requests kept their schedule. Not run in an installed macOS build.",
+      "macosSpecific": true
     }
   ],
   "emergency": null,
