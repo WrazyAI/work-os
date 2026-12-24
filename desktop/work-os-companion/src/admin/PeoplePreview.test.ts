@@ -1,13 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { peoplePreview } from "./PeoplePreview";
 
-describe("People preview", () => {
-  const preview = peoplePreview("dense", () => {}, "workdays");
-
-  it("opens known sections and falls back to Today", () => {
-    expect(preview.initial).toBe("Workdays");
-    expect(peoplePreview("dense", () => {}, "other").initial).toBe("Today");
-  });
+describe("Concerns preview", () => {
+  const preview = peoplePreview("dense");
 
   it("scopes concerns without changing the queue totals or other views", () => {
     const all = preview.concerns({ status: "pending" });
@@ -24,7 +19,7 @@ describe("People preview", () => {
   });
 
   it.each(["empty", "sparse"])("has no invented concerns for %s data", state => {
-    const fixture = peoplePreview(state, () => {}, null);
+    const fixture = peoplePreview(state);
     expect(fixture.concerns({ status: "pending" }).concerns).toEqual([]);
     expect(fixture.concerns({ status: "resolved" }).concerns).toEqual([]);
   });
