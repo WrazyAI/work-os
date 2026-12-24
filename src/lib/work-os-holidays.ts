@@ -1,6 +1,7 @@
+import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db/pool";
-import { execSql, queryRows, type Queryable } from "@/lib/db/typed";
-import { holidayOn, type CompanyHoliday, type HolidayDay } from "@wrazy/work-os-shared/holidays";
+import { execSql, queryRows, withTransaction, type Queryable } from "@/lib/db/typed";
+import { HOLIDAY_MAX_DAYS, holidayOn, type CompanyHoliday, type HolidayDay } from "@wrazy/work-os-shared/holidays";
 
 /** Reads of the company holiday list, and the one place it touches flags.
  *
@@ -53,8 +54,9 @@ export async function loadHolidays(
   return (await loadHolidaysByOrganization([organizationId], range, db)).get(organizationId) ?? [];
 }
 
-/** How far ahead a holiday looks for the next expected shift. */
-export const NEXT_SHIFT_DAYS = 14;
+/** How far ahead a holiday looks for the next expected shift: past the longest
+ * closure seen from its first day, then two weeks of days off after it. */
+export const NEXT_SHIFT_DAYS = HOLIDAY_MAX_DAYS + 14;
 
 /** Holidays that can matter to a workday being judged at `at`: far enough back
  * for a session left open, far enough ahead for the next shift. */
@@ -74,27 +76,56 @@ export async function holidayOnDate(organizationId: string, date: string): Promi
  * that way returns to pending when its date is no longer one. Only the flag
  * moves: sessions, recaps, and reports are never touched, and anything an
  * administrator resolved stays resolved. Safe to repeat, so the save runs it
- * at once and every sweep runs it again for a flag that raced the save. */
+ * at once and every sweep runs it again for a flag that raced the save.
+ *
+ * Excluding a person locks the person, then resolves their flags. This takes
+ * the same order: every person whose flags would move is locked before any
+ * flag is, by id so that two runs agree too. An exclusion that committed first
+ * is then seen by the restore, one that comes second resolves what was
+ * restored, and neither holds a flag while waiting for the person. The locks
+ * only work inside one transaction, so a caller lends its client or none. */
 export async function reconcileHolidayFlags(
   organizationIds: readonly string[],
-  db: Queryable = getPool(),
+  client?: PoolClient,
 ): Promise<{ cleared: number; restored: number }> {
   if (!organizationIds.length) return { cleared: 0, restored: 0 };
+  return client ? reconcileFlags(organizationIds, client) : withTransaction((tx) => reconcileFlags(organizationIds, tx));
+}
+
+async function reconcileFlags(organizationIds: readonly string[], db: PoolClient) {
+  const moving = await queryRows<{ id: string }>(db, `
+    select person.id from work_people person
+     where person.organization_id = any($1::uuid[]) and exists (
+       select 1 from work_admin_concerns concern
+        where concern.organization_id = person.organization_id and concern.person_id = person.id
+          and (concern.status = 'pending' or concern.resolution = 'holiday')
+          and (concern.status = 'pending') = exists (
+            select 1 from work_holidays holiday
+             where holiday.organization_id = concern.organization_id
+               and concern.concern_date between holiday.starts_on and holiday.ends_on
+          )
+     )
+     order by person.id
+     for no key update of person
+  `, [organizationIds]);
+  if (!moving.length) return { cleared: 0, restored: 0 };
+  const scope = [organizationIds, moving.map((person) => person.id)];
   const cleared = await execSql(db, `
     update work_admin_concerns concern
        set status = 'resolved', resolved_at = now(), resolved_by = null, resolved_by_name = null,
            resolution = 'holiday', resolution_note = holiday.name, updated_at = now()
       from work_holidays holiday
-     where concern.organization_id = any($1::uuid[]) and concern.status = 'pending'
+     where concern.organization_id = any($1::uuid[]) and concern.person_id = any($2::uuid[])
+       and concern.status = 'pending'
        and holiday.organization_id = concern.organization_id
        and concern.concern_date between holiday.starts_on and holiday.ends_on
-  `, [organizationIds]);
+  `, scope);
   const restored = await execSql(db, `
     update work_admin_concerns concern
        set status = 'pending', resolved_at = null, resolved_by = null, resolved_by_name = null,
            resolution = null, resolution_note = null, updated_at = now()
       from work_people person
-     where concern.organization_id = any($1::uuid[])
+     where concern.organization_id = any($1::uuid[]) and concern.person_id = any($2::uuid[])
        and concern.status = 'resolved' and concern.resolution = 'holiday'
        and person.organization_id = concern.organization_id and person.id = concern.person_id
        and person.active and not person.excluded_from_concerns
@@ -103,6 +134,6 @@ export async function reconcileHolidayFlags(
           where holiday.organization_id = concern.organization_id
             and concern.concern_date between holiday.starts_on and holiday.ends_on
        )
-  `, [organizationIds]);
+  `, scope);
   return { cleared, restored };
 }

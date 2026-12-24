@@ -5,6 +5,7 @@ import * as holidayRoute from "../src/app/api/work-os/admin/holidays/[holidayId]
 import { runScheduledConcernDetection } from "../src/lib/work-os-admin-concerns";
 import { eodDraftShiftGate } from "../src/lib/work-os-eod-shift-gate";
 import { listOutstandingEods } from "../src/lib/work-os-eod";
+import { reconcileHolidayFlags } from "../src/lib/work-os-holidays";
 import { recordInactivityGap } from "../src/lib/work-os-inactivity";
 import { clockIn, getDailyPlan, getWorkday } from "../src/lib/work-os-workday";
 import { restedSession } from "../src/modules/work-os/holidays";
@@ -158,6 +159,40 @@ scenario("moving a holiday clears one day and restores the other", async (f) => 
   const moved = await (await PUT(request("admin", "PUT", { name: "Moved", startsOn: "2026-12-28" }), context(holiday.id))).json();
   assert.deepEqual(moved.flags, { cleared: 1, restored: 1 });
   assert.deepEqual(await pending(f), [{ kind: "no_clock_in", concern_date: "2026-12-25" }]);
+});
+
+scenario("every flag change locks its people first, in one transaction", async (f) => {
+  await f.db.query(`insert into work_admin_concerns (organization_id, person_id, kind, concern_date, dedupe_key, occurred_at, evidence, status, resolution, resolved_at)
+    values ($1,$2,'no_clock_in','2026-12-24','a','2026-12-24T09:00Z','{}','resolved','holiday',now()), ($1,$2,'no_clock_in','2026-12-25','b','2026-12-25T09:00Z','{}','pending',null,null)`, [org, people.report]);
+  await f.holiday("Christmas Day", "2026-12-25");
+  const pool = globalThis.__workOsPgPool!;
+  const steps: string[] = [];
+  // The sweep has no transaction of its own to lend. An exclusion that commits
+  // while it waits for the person must be seen by the restore that follows.
+  globalThis.__workOsPgPool = { query: pool.query.bind(pool), async connect() {
+    const client = await pool.connect();
+    const query = client.query.bind(client) as (sql: string, params?: unknown[]) => Promise<unknown>;
+    return { release: () => client.release(), async query(sql: string, params?: unknown[]) {
+      if (/^\s*(begin|commit)/i.test(sql)) steps.push(sql.trim().toLowerCase());
+      else if (/for no key update/i.test(sql)) { steps.push("people"); await query(`update work_people set excluded_from_concerns = true where id = $1`, [people.report]); }
+      else if (/update work_admin_concerns/i.test(sql)) steps.push("flags");
+      return query(sql, params);
+    } };
+  } } as unknown as typeof pool;
+  try { assert.deepEqual(await reconcileHolidayFlags([org]), { cleared: 1, restored: 0 }); } finally { globalThis.__workOsPgPool = pool; }
+  assert.deepEqual(steps, ["begin", "people", "flags", "flags", "commit"]);
+  assert.deepEqual(await pending(f), []);
+});
+
+scenario("the longest closure still knows the next shift from its first day", async (f) => {
+  await f.schedule(people.report);
+  await f.holiday("Winter closure", "2026-12-01", "2026-12-31");
+  // The first days after it are off too: another holiday, a weekend, and leave.
+  await f.holiday("New Year's Day", "2027-01-01");
+  await f.db.query(`insert into work_schedule_exceptions (organization_id, person_id, exception_date, kind) values ($1,$2,'2027-01-04','leave')`, [org, people.report]);
+  const day = await getWorkday(f.access("report"), new Date("2026-12-01T10:00:00Z"));
+  assert.deepEqual(day.holiday, { date: "2026-12-01", name: "Winter closure" });
+  assert.equal(day.shift?.shiftDate, "2027-01-05");
 });
 
 scenario("someone may work a holiday: no questions at clock-in, no prompts, and the usual record", async (f) => {
