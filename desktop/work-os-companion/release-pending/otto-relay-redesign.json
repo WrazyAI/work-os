@@ -1,0 +1,14 @@
+{
+  "id": "otto-relay-redesign",
+  "type": "feature",
+  "summary": "Otto has the Relay design in the app and the floating window, for employees and administrators: one lime header with the tabs inside it, clearer results and approvals, and one speech bubble for everything he says.",
+  "verification": "Ledger e7ba3f23-fa02-426b-b448-ccdb5a1dd810; record in docs/verification/otto-relay.md. Companion and root typechecks passed; the full companion suite passed, with nine tests that timed out under parallel load passing alone. Chromium over intercepted replies and sample data: both roles, both themes, six widths and the floating size, sending, failing, going offline, approving, skipping, snoozing, keyboard, reduced motion and 200% zoom. Window placement was checked against simulated window calls. Not run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Otto has a new look in the app and on your desktop, with more room for the conversation.",
+    "When Otto needs you, he says so in a clear bubble, and he stays put while it is open.",
+    "Check-in bubbles now have Share update and Snooze. A snoozed check-in stays quiet, then comes back once before it counts as missed.",
+    "If a message does not send from the floating window, press Try again instead of typing it twice.",
+    "A new arrow takes you to the latest message when you have scrolled up."
+  ]
+}
