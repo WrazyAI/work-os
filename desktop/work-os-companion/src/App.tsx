@@ -6335,6 +6335,7 @@ export default function App() {
             : null}
         requestNavigation={requestProfileLeave}
         personalSettingsProps={settingsPropsFor("admin")}
+        settingsCounts={{ otto: employeeSidebarCounts.settings }}
         profile={visibleOnboarding
           ? { name: visibleOnboarding.profile.displayName, avatarUrl: visibleOnboarding.profile.avatarUrl, onOpen: openProfileFromAdmin }
           : adminOttoContextQuery.data?.displayName

@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode }
 import { ArrowLeft, ArrowLeftRight, CircleCheck, CircleHelp, MessageCircle, RefreshCw, ShieldAlert } from "lucide-react";
 import { concernButtonLabel, concernCountLabel, concernTone } from "@wrazy/work-os-shared/admin-concerns";
 import { useIsFetching, useQueryClient } from "@tanstack/react-query";
-import SidebarNav from "../SidebarNav";
+import SidebarNav, { type SidebarCount } from "../SidebarNav";
 import { NotificationsBell } from "../NotificationsBell";
 import { ProfileAvatar } from "../ProfileSettings";
 import { FadeArc } from "../LoadingUi";
@@ -76,7 +76,7 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPreview, writesDisabled, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, settingsCounts, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   peoplePreview?: PeoplePreview;
   taskPreview?: { page: ReactNode; refresh: () => void };
@@ -121,6 +121,8 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
   personalSettings?: ReactNode;
   /** Settings props for the administration settings takeover. */
   personalSettingsProps?: PersonalSettingsProps;
+  /** Pending work beside a settings page, such as memories awaiting review. */
+  settingsCounts?: Partial<Record<AdminSettingsPageId, SidebarCount>>;
   /** The shell's navigation fence: a dirty personal settings page must resolve
    * its draft before an administrator leaves it. */
   requestNavigation?: ((run: () => void) => void) | undefined;
@@ -328,6 +330,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
         hasPersonalRecord={personalSettingsProps.hasPersonalRecord}
         displayName={profile?.name}
         avatarUrl={profile?.avatarUrl}
+        counts={settingsCounts}
       /> : <SidebarNav
         mode={session.role === "admin" ? "admin" : "employee"}
         activeView="day"
