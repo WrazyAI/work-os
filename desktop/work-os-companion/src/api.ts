@@ -89,7 +89,7 @@ export function classifyRequestFailure(error: unknown) {
  * which names nothing a person can act on. */
 export function chatFailureText(error: unknown, fallback: string): string {
   if (error instanceof ApiRequestError && error.status === null && error.retryable) {
-    return "Your message didn't reach Wrazy HQ. Check your connection, then try again.";
+    return "Wrazy HQ didn't answer. Check your connection, then try again.";
   }
   return error instanceof Error && error.message ? error.message : fallback;
 }

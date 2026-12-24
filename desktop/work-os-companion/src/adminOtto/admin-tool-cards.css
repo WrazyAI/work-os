@@ -81,7 +81,7 @@
 .admin-tool-footer .admin-tool-meta { margin: 0; }
 .admin-tool-footer > button { margin-right: -8px; }
 .admin-tool-coverage { color: var(--conversation-muted, #687267); font-size: 12px; }
-.admin-tool-coverage summary { display: inline-flex; min-height: 32px; align-items: center; gap: 5px; list-style: none; cursor: pointer; }
+.admin-tool-coverage summary { display: inline-flex; min-height: 40px; align-items: center; gap: 5px; list-style: none; cursor: pointer; }
 .admin-tool-coverage summary::-webkit-details-marker { display: none; }
 .admin-tool-coverage[open] summary svg { transform: rotate(180deg); }
 .admin-tool-coverage ul { margin: 0 0 6px; padding-left: 16px; }

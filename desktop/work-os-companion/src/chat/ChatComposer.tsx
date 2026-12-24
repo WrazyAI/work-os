@@ -339,7 +339,10 @@ export function ChatComposer({
 
   /* Arrow keys on the header tabs mount this field too. Focus stays on the tab
      then: a tab list that hands focus away cannot be walked. */
-  const [arrivedByTabKey] = useState(() => typeof document !== "undefined" && !!document.activeElement?.matches('[role="tab"]:focus-visible'));
+  const [arrivedByTabKey, setArrivedByTabKey] = useState(() => typeof document !== "undefined" && !!document.activeElement?.matches('[role="tab"]:focus-visible'));
+  // Only the arrival counts: a cancelled recording mounts the field again and
+  // should hand focus back to it.
+  useEffect(() => setArrivedByTabKey(false), []);
   const wide = !voiceMode && isWideDraft(value, !!footerLeft);
   const hasFooter = !!footerLeft;
   const menuLabel = menu === "at" ? "Work OS context" : "Work OS commands";

@@ -74,7 +74,8 @@ Tool surfaces must preserve:
 - clipped task and subtask titles that reveal on the row's hover or focus ([task rows and readable overflow](../patterns/task-rows.md#clipped-text));
 - keyboard reachability and visible focus;
 - reduced-motion behavior;
-- copy controls that do not crowd the message bubble.
+- copy controls in a strip of their own beneath the turn, always reserved, never
+  laid over a bubble, a card or the next turn.
 
 An approval batch is reviewed one action at a time. The card's top edge carries
 the batch progress rule, the header names the action with its position (`N of

@@ -87,7 +87,7 @@ import { type MascotAgentActivity, type MascotWorkdayState } from "./mascotState
 import { useMascotLift, useMascotMoment } from "./useMascotMoment";
 import { useMascotRuntime, useMascotScenarioMirror } from "./useMascotRuntime";
 import {
-  agendaAutoExpandKey, avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, dismissPrompt, eodAlertDue, hasOpenShiftSession, isHeaderDragStart, isPromptDismissed, mergeAvatarChatEntries, modeScopedMascot, nextAgendaAutoExpand, nextStepState, nextStepsSettleMs, planHoldExpired, promptDismissalToken, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, shiftElapsedFraction, snoozeUntil, stripPromptReminderTurns,
+  agendaAutoExpandKey, avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, dismissPrompt, eodAlertDue, hasOpenShiftSession, isHeaderDragStart, isPromptDismissed, mergeAvatarChatEntries, modeScopedMascot, nextAgendaAutoExpand, nextStepState, nextStepsSettleMs, planHoldExpired, promptDismissalToken, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, shiftElapsedFraction, snoozeRanOut, snoozeUntil, stripPromptReminderTurns,
   type AvatarStoredTurn, type CompanionDayFacts, type CompanionNudge, type DismissiblePromptKind, type PromptDismissals,
 } from "./avatarLogic";
 import { AVATAR_MEMBERSHIP_TTL_MS, createMembershipCache } from "./avatarMembership";
@@ -2040,12 +2040,10 @@ export default function AvatarApp(): React.ReactElement {
 
   useEffect(() => {
     if (missed || !facts.promptRequired) return;
-    const snooze = readJson<{ count?: number; until?: number | null }>(SNOOZE_KEY, {});
+    const snooze = readJson<{ count?: number; until?: number | null; returned?: boolean }>(SNOOZE_KEY, {});
     if (!snooze.until || Date.now() < snooze.until) return;
-    // `count` already includes the snooze that just ran out. Counting it again
-    // marked the check-in missed at the end of the very first snooze.
-    const until = snoozeUntil(Date.now(), snooze.count ?? 0);
-    const nextCount = (snooze.count ?? 0) + 1;
+    const count = snooze.count ?? 0;
+    const until = snoozeRanOut({ count, returned: snooze.returned === true }, Date.now());
     if (until === null) {
       setMissed(true);
       writeJson(SNOOZE_KEY, { count: 0, until: null });
@@ -2054,15 +2052,14 @@ export default function AvatarApp(): React.ReactElement {
         text: "This update was marked as missed. Your next hourly prompt will arrive as usual.",
       }]);
     } else {
-      writeJson(SNOOZE_KEY, { count: nextCount, until });
-      setSnoozeCount(nextCount);
+      writeJson(SNOOZE_KEY, { count, until, returned: true });
       setSnoozeReplayId((value) => value + 1);
       recordPromptEvent("prompt.snoozed", {
         promptKey: `check_in:${facts.shiftDate}:${facts.nextPromptAt ?? "now"}`,
         subjectKind: "check_in",
         surface: "avatar_bubble",
         localDate: facts.shiftDate,
-        metadata: { snoozeCount: nextCount, until },
+        metadata: { snoozeCount: count, until },
       });
       fireNotification({ kind: "hourly", key: `snooze-${until}`, title: "Update still due", body: "A few words is all it takes." }, notificationPermission.current, {
         promptKey: `check_in:${facts.shiftDate}:snooze-${until}`,
@@ -3786,7 +3783,7 @@ export default function AvatarApp(): React.ReactElement {
             kind={contextualPrompt.kind}
             heading={contextualPrompt.heading}
             compact={contextualPrompt.compact}
-            onOpen={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}
+            onOpen={() => { clearRecapAutoCollapse(); if (contextualPrompt.kind === "check_in") setAvatarTab("chat"); void toggleExpanded(true); }}
             onAction={(action) => { void (action === "open_eod" ? openEodReview() : openGoalPlan()); }}
             onDismiss={dismissibleKind ? dismissCurrentPrompt : undefined}
             // The last snooze would mark the check-in missed; that choice stays in

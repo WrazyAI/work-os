@@ -394,7 +394,8 @@ export function AdminOttoChat({
   }, [selectedRecap]);
   const threadRef = useRef<HTMLDivElement | null>(null);
   useAnswerFollow(threadRef, {
-    visible: state.tab === "chat" && chat.hydration === "idle",
+    visible: state.tab === "chat",
+    settled: chat.hydration === "idle",
     conversationId: chat.conversationId,
     turns: chat.turns.length,
     lastRole: chat.turns.at(-1)?.role ?? null,

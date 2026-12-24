@@ -12,7 +12,7 @@ export function answerScrollTop(input: { clientHeight: number; scrollHeight: num
 /** Keeps the administrator's thread on the newest exchange. Sending always
  * returns there; an answer only moves a reader who was still at it. Leaving for
  * Recaps and coming back restores the place they left. */
-export function useAnswerFollow(thread: RefObject<HTMLElement | null>, state: { visible: boolean; conversationId: string | null; turns: number; lastRole: string | null; busy: boolean }) {
+export function useAnswerFollow(thread: RefObject<HTMLElement | null>, state: { visible: boolean; settled: boolean; conversationId: string | null; turns: number; lastRole: string | null; busy: boolean }) {
   const place = useRef<{ conversationId: string | null; top: number; following: boolean; turns: number } | null>(null);
   useLayoutEffect(() => {
     const el = thread.current;
@@ -29,7 +29,9 @@ export function useAnswerFollow(thread: RefObject<HTMLElement | null>, state: { 
   }, [thread, state.visible]);
   useLayoutEffect(() => {
     const el = thread.current;
-    if (!state.visible || !el) return;
+    // A reload keeps the thread on screen: the reader's place is still noted
+    // above, but nothing is moved until the turns are back.
+    if (!state.visible || !state.settled || !el) return;
     const last = place.current;
     const same = last !== null && (last.conversationId === state.conversationId || last.conversationId === null);
     const arrived = !same || state.turns > last.turns;
@@ -52,5 +54,5 @@ export function useAnswerFollow(thread: RefObject<HTMLElement | null>, state: { 
     });
     el.scrollTop = top;
     place.current = { conversationId: state.conversationId, top: el.scrollTop, following: true, turns: state.turns };
-  }, [thread, state.visible, state.conversationId, state.turns, state.lastRole, state.busy]);
+  }, [thread, state.visible, state.settled, state.conversationId, state.turns, state.lastRole, state.busy]);
 }

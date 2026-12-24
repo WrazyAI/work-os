@@ -49,14 +49,17 @@ export function useFigureWindow({ win, expanded, panel, onMoving, onRest }: {
     return queue.current;
   }, []);
 
-  const apply = useCallback(async (size: Size, position: Point) => {
-    if (!win) return;
+  /** Returns where the window really is, so a move the system refused is never
+   * mistaken for a drag the next time the position is read. */
+  const apply = useCallback(async (size: Size, position: Point): Promise<Point> => {
+    if (!win) return position;
     // Neither failure may block the other: a companion stuck at panel size is
     // worse than one that is a few pixels off.
-    await Promise.allSettled([
+    const [, moved] = await Promise.allSettled([
       win.setSize(new LogicalSize(size.width, size.height)),
       win.setPosition(new LogicalPosition(position.x, position.y)),
     ]);
+    return moved.status === "fulfilled" ? position : (await readWindow(win)).current;
   }, [win]);
 
   /** Attach to the element that holds whichever bubble is open. An empty slot
@@ -89,8 +92,8 @@ export function useFigureWindow({ win, expanded, panel, onMoving, onRest }: {
       }
       const next = placeBubble(bubbleHeight, resting, screen, headroom());
       setPlacement(next);
-      await apply(next.size, next.position);
-      anchor.current = { resting: { x: next.position.x + next.figureX, y: next.side === "above" ? next.position.y + next.size.height - FIGURE.height : next.position.y }, applied: next.position };
+      const applied = await apply(next.size, next.position);
+      anchor.current = { resting: { x: next.position.x + next.figureX, y: next.side === "above" ? next.position.y + next.size.height - FIGURE.height : next.position.y }, applied };
       setRoomy(true);
     });
     return () => { cancelled = true; };
@@ -113,8 +116,8 @@ export function useFigureWindow({ win, expanded, panel, onMoving, onRest }: {
     const position = seen.screen ? keepOnScreen(resting, size, seen.screen) : resting;
     setPlacement(null);
     setRoomy(false);
-    await apply(size, position);
-    anchor.current = open ? { resting, applied: position } : null;
+    const applied = await apply(size, position);
+    anchor.current = open ? { resting, applied } : null;
     if (!open && dragged) onRest(position);
   }), [apply, enqueue, onRest, panel, win]);
 

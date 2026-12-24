@@ -115,7 +115,7 @@ describe("the bubble and its window", () => {
 
   it("counts a snooze once, so the first one ends in a reminder and not a miss", () => {
     const avatar = read("./AvatarApp.tsx");
-    expect(avatar).toContain("snoozeUntil(Date.now(), snooze.count ?? 0)");
+    expect(avatar).toContain("snoozeRanOut({ count, returned: snooze.returned === true }, Date.now())");
     expect(avatar).toContain("quietUntil: until");
   });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   clockInNudge, clockInAlertDue, collectNudges, composerSendTarget, composerVisible, bubbleAction, eodAlertDue, eodNudge, hasOpenShiftSession, hourlyNudge, isHeaderDragStart, isOnShift, isPromptReminderTurn, mergeAvatarChatEntries, mergeConversationTurns, mergeNextStepsMoment, nextStepState, nextStepsSettleMs, planHoldExpired, promptNudgeDue, prunePromptReminderTurns, replaceUndecidedRecapTurns, scheduledShiftEnd, serializeAvatarChatEntry, stripPromptReminderTurns,
   NEXT_STEPS_SETTLE_MS,
-  avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, dismissPrompt, isPromptDismissed, modeScopedMascot, nextSnoozeDelayMs, promptDismissalToken, shiftElapsedFraction, snoozeUntil,
+  avatarBubble, avatarPrompt, clearRecordedUpdatePrompt, dismissPrompt, isPromptDismissed, modeScopedMascot, nextSnoozeDelayMs, promptDismissalToken, shiftElapsedFraction, snoozeRanOut, snoozeUntil,
   agendaAutoExpandKey, nextAgendaAutoExpand, overdueTasks,
   type CompanionDayFacts,
 } from "./avatarLogic";
@@ -344,7 +344,24 @@ describe("collectNudges", () => {
   });
 });
 
+describe("snoozeRanOut", () => {
+  it("returns the check-in once, then marks it missed", () => {
+    expect(snoozeRanOut({ count: 1, returned: false }, NOW)).toBe(NOW + 1_200_000);
+    expect(snoozeRanOut({ count: 1, returned: true }, NOW)).toBeNull();
+    expect(snoozeRanOut({ count: 2, returned: false }, NOW)).toBeNull();
+  });
+});
+
 describe("mergeAvatarChatEntries", () => {
+  it("keeps a failed send through another window's save, and drops it once the thread moves on or is cleared", () => {
+    const sent = { id: "u-1", role: "user" as const, text: "What is left?" };
+    const failed = { id: "e-1", role: "system" as const, text: "No answer.", resend: { text: "What is left?", turnId: "u-1" } };
+    const stored = { ...sent, createdAt: "2026-11-18T09:00:00.000Z" };
+    expect(mergeAvatarChatEntries([sent, failed], [stored]).at(-1)).toEqual(failed);
+    expect(mergeAvatarChatEntries([sent, failed], [stored, { ...stored, id: "u-2" }])).toHaveLength(2);
+    expect(mergeAvatarChatEntries([sent, failed], [])).toEqual([]);
+  });
+
   const op = { op: "complete_task", statement: "Done.", taskId: "t-1", enabled: true } as const;
   const result = { op, status: "recorded", message: "Recorded." } as const;
 

@@ -329,32 +329,24 @@
   text-transform: none;
 }
 
-/* Turn actions hang over the gap beneath their bubble, so revealing them never
-   moves the thread and hidden ones never hold space open. */
+/* Turn actions sit in a strip of their own beneath the turn. The strip is
+   always there, so revealing them never moves the thread and they never cover
+   the bubble above, the turn below or a card between them. */
+.conversation-surface .chat-turn-shell:has(> .chat-copy-row) { padding-bottom: 24px; margin-bottom: -8px; }
 .conversation-surface .chat-copy-row {
   position: absolute;
-  z-index: 2;
   right: auto;
-  bottom: -20px;
-  left: 46px;
+  bottom: 0;
+  left: 45px;
   display: inline-flex;
+  height: 24px;
   align-items: center;
   gap: 2px;
-  padding: 2px;
-  border: 1px solid var(--conversation-line);
-  border-radius: 999px;
-  background: var(--conversation-surface);
-  box-shadow: 0 4px 12px rgba(25, 27, 18, 0.1);
   opacity: 0;
   pointer-events: none;
   transition: opacity 100ms ease;
 }
-.conversation-surface .chat-turn-shell.is-tool .chat-copy-row { left: 12px; }
-/* The last turn has no gap beneath it, so it keeps one for its own actions. */
-.conversation-surface :is(.avatar-chat, .workos-thread, .admin-otto-thread) > .chat-turn-shell:last-child { margin-bottom: 14px; }
-/* The chip stays small beside the words; its target does not. */
-.conversation-surface .chat-copy-row :is(.chat-copy, .chat-turn-action) { position: relative; }
-.conversation-surface .chat-copy-row :is(.chat-copy, .chat-turn-action)::before { position: absolute; inset: -6px 0; height: 36px; content: ""; }
+.conversation-surface .chat-turn-shell.is-tool .chat-copy-row { left: 8px; }
 .conversation-surface .chat-turn-shell.is-user .chat-copy-row { right: 8px; left: auto; }
 .conversation-surface .chat-turn-shell:hover > .chat-copy-row,
 .conversation-surface .chat-turn-shell:focus-within > .chat-copy-row {
@@ -367,11 +359,11 @@
   min-height: 24px;
   align-items: center;
   gap: 5px;
-  padding: 0 9px;
+  padding: 0 8px;
   border: 0;
   border-radius: 999px;
   background: transparent;
-  color: var(--conversation-ink);
+  color: var(--conversation-muted);
   font-size: 12px;
   font-weight: 560;
 }
