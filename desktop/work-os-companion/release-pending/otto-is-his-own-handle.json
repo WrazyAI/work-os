@@ -1,0 +1,8 @@
+{
+  "id": "otto-is-his-own-handle",
+  "type": "feature",
+  "summary": "The floating Otto is dragged by pressing and moving him, in every closed state including while a notification is open; the separate drag pill is gone, a click still opens him, and the hide control sits beside his head.",
+  "verification": "Ledger c9ac8f1d-5cec-4f3e-8ea5-fdf5fc5ba2a2. useFigureDrag.interaction.test.tsx covers click, shake, drag, swallowed release, keyboard, touch and browser. Chromium with a stand-in desktop shell, resting, check-in, recap and disconnected: a drag asked the shell to move him once and left him closed, and the next click opened him. Hide control measured at both mascot sizes, with and without a bubble: beside his head, clear of the badge, clickable. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": ["Move Otto by dragging him, even while he's showing a notification. A click still opens him, and the small drag pill is gone.", "Otto's close button now sits right beside his head."]
+}

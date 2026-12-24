@@ -156,7 +156,9 @@ describe("floating companion integration", () => {
     expect(avatar).toContain('"work-os://main-day-changed"');
     expect(avatar).toContain("facts.taskOptions");
     expect(avatar).toContain("ApprovalFlow");
-    expect(avatar).toContain("avatar-drag-surface");
+    // Otto is his own handle; no separate grip to lose behind a bubble.
+    expect(avatar.match(/className="avatar-orb"\s*\{\.\.\.figureDrag\}/g)).toHaveLength(2);
+    expect(avatar).not.toContain("avatar-drag-surface");
     expect(avatar).toContain("setSnoozeReplayId((value) => value + 1)");
     expect(avatar).toContain("replayKey={snoozeReplayId}");
     const mascotPet = readFileSync(resolve(root, "src/MascotPet.tsx"), "utf8");
@@ -176,24 +178,18 @@ describe("floating companion integration", () => {
     expect(avatarStyles).toContain(".avatar-day-time-fill");
     expect(avatarStyles).toMatch(/\.avatar-day-time-fill\s*\{[^}]*linear-gradient\(90deg, #e9fbc6/);
     expect(avatarStyles).toMatch(/\.avatar-day-time-label\s*\{[^}]*font-weight:\s*800;/);
-    expect(avatarStyles).toMatch(/\.avatar-drag-surface\s*\{[^}]*top:\s*22px;[^}]*left:\s*50%;[^}]*width:\s*52px;[^}]*height:\s*28px;[^}]*transform:\s*translateX\(-50%\);[^}]*background:\s*transparent;[^}]*font-size:\s*7px;/);
-    expect(avatarStyles).toMatch(/\.avatar-drag-surface::before\s*\{[^}]*width:\s*36px;[^}]*height:\s*15px;[^}]*background:\s*rgba\(32, 36, 33, \.9\);/);
-    expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*20px;[^}]*right:\s*9px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
+    expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*73px;[^}]*right:\s*12px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
     const conversationStyles = readFileSync(resolve(root, "src/chat/conversation.css"), "utf8");
     expect(conversationStyles).toMatch(/\.avatar-compact\s*\{[^}]*width:\s*200px;[^}]*height:\s*276px;/);
     expect(conversationStyles).toMatch(/\.avatar-orb\s*\{[^}]*width:\s*144px;[^}]*height:\s*154px;[^}]*margin:\s*76px 28px 0;/);
-    expect(conversationStyles).toMatch(/\.avatar-drag-surface\s*\{[^}]*top:\s*22px;[^}]*left:\s*50%;[^}]*width:\s*52px;[^}]*height:\s*28px;[^}]*transform:\s*translateX\(-50%\);[^}]*background:\s*transparent;[^}]*font-size:\s*7px;/);
-    expect(conversationStyles).toMatch(/\.avatar-drag-surface::before\s*\{[^}]*width:\s*36px;[^}]*height:\s*15px;[^}]*background:\s*rgba\(32, 36, 33, 0\.9\);/);
-    // The figure box is fixed; a bubble hangs off it and moves the window
-    // controls beside his head, never the figure itself.
+    // The figure box is fixed; a bubble hangs off it and moves neither the
+    // figure nor the hide control beside his head.
     const speech = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
     expect(speech).not.toMatch(/\[data-bubble[^{]*\.avatar-orb/);
     expect(speech).toMatch(/\.avatar-bubble-slot\s*\{[^}]*position:\s*absolute;/);
-    expect(speech).toMatch(/\[data-bubble="above"\] \.avatar-drag-surface\s*\{[^}]*top:\s*70px;/);
-    expect(speech).toMatch(/\[data-bubble="above"\] \.avatar-hide\s*\{[^}]*top:\s*73px;/);
+    expect(speech).not.toContain(".avatar-hide");
     const accessibilityStyles = readFileSync(resolve(root, "src/accessibility.css"), "utf8");
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-drag-surface\s*\{[^}]*top:\s*47px;/);
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*45px;/);
+    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*106px;[^}]*right:\s*35px;/);
     expect(avatar).toContain("/api/work-os/me/proposals");
     expect(avatar).toContain('decision: "reject"');
     expect(avatar).toContain("TaskSelectionCard");
