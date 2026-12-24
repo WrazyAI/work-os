@@ -633,7 +633,6 @@
 
 .avatar-orb:hover { box-shadow: none; }
 .avatar-pet.otto { width: 100px; height: 100px; margin-top: -7px; }
-.avatar-day-time { bottom: -1px; box-shadow: 0 5px 14px rgba(0, 0, 0, 0.16); }
 
 @keyframes conversation-panel-in {
   from { opacity: 0; transform: translateX(12px); }

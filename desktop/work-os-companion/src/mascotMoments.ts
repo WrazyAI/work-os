@@ -58,9 +58,10 @@ export function createLiftController(onChange: (lifted: boolean) => void) {
       releaseAfter(LIFT_ARM_MS);
     },
     moved() {
-      if (disposed || !armed) return;
+      if (disposed || !armed) return false;
       if (!lifted) { lifted = true; onChange(true); }
       releaseAfter(LIFT_LAND_MS);
+      return true;
     },
     dispose() { disposed = true; release(); },
   };
