@@ -468,7 +468,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     <>
       <AdminWorkspace
         overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
-        peoplePreview={directory ? peoplePreview(requestedState ?? "dense") : undefined}
+        peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory) : undefined}
         taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
           key={taskNavigation} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? (taskNavigation ? null : params.get("task"))}
           initialView={focus.taskView ?? (taskNavigation ? null : params.get("view"))} initialPerson={focus.personId}

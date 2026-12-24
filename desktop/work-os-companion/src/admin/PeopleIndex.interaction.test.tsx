@@ -118,6 +118,35 @@ it.each([["submitted", ["Work arrangement proposal", "Today", "Recaps"]], ["conf
   expect(visibleBlocks().includes("Work arrangement proposal")).toBe(status === "confirmed");
 });
 
+it("keeps an approval receipt on Today when another person's review finishes late", async () => {
+  seedAdminFixtures(client, "dense", true);
+  const propose = (id: string, status: string) => client.setQueryData(adminKeys.person(id), (current: object) => ({ ...current, arrangementProposal: {
+    status, revision: 1, submittedAt: "2026-12-23T09:00:00.000Z", timezone: "UTC", note: null, canReview: true,
+    schedule: { arrangement: "scheduled", daysOfWeek: [1, 2], shiftStart: "09:00", shiftEnd: "17:00", breaks: [] },
+  } }));
+  propose("p-1", "submitted");
+  propose("p-2", "submitted");
+  const finish: Record<string, () => void> = {};
+  request.mockImplementation(((path: string, init?: RequestInit) => init?.method === "POST"
+    ? new Promise((resolve) => { finish[path.split("/").at(-2)!] = () => resolve({ status: "confirmed", effectiveFrom: null }); })
+    : new Promise(() => undefined)) as never);
+  await show({}, false);
+  for (const [name, id] of [["Amara Okafor", "p-1"], ["Ben Sato", "p-2"]] as const) {
+    await click(all(".pi-roster button").find((node) => node.textContent!.includes(name))!);
+    await click(button(`Open ${name} record`));
+    await click(button("Approve arrangement"));
+    expect(finish[id]).toBeTypeOf("function");
+    if (id === "p-1") await click(document.querySelector<HTMLElement>('.admin-drawer [aria-label^="Close"]')!);
+  }
+  finish["p-2"]!();
+  await settle();
+  await act(async () => { propose("p-2", "confirmed"); });
+  finish["p-1"]!();
+  await settle();
+  expect(visibleBlocks()[0]).toBe("Work arrangement proposal");
+  expect(document.querySelector('[aria-label="Work arrangement review"]')!.textContent).toContain("Arrangement approved");
+});
+
 it("offers Retry when the team cannot load, and keeps the last team when a refresh fails", async () => {
   request.mockRejectedValue(new Error("Team unavailable"));
   await show({}, false);

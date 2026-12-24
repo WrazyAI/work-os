@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { peoplePreview } from "./PeoplePreview";
 
 describe("Concerns preview", () => {
-  const preview = peoplePreview("dense");
+  const preview = peoplePreview("dense", () => {});
 
   it("scopes concerns without changing the queue totals or other views", () => {
     const all = preview.concerns({ status: "pending" });
@@ -19,7 +19,7 @@ describe("Concerns preview", () => {
   });
 
   it.each(["empty", "sparse"])("has no invented concerns for %s data", state => {
-    const fixture = peoplePreview(state);
+    const fixture = peoplePreview(state, () => {});
     expect(fixture.concerns({ status: "pending" }).concerns).toEqual([]);
     expect(fixture.concerns({ status: "resolved" }).concerns).toEqual([]);
   });

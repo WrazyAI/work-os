@@ -44,7 +44,7 @@ type RecordView = typeof RECORD_VIEWS[number];
  * measures and recaps, schedule and workdays, reports, delivery and evidence,
  * and the mappings behind their row. Every measure whose record has a
  * destination opens it. */
-export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled = false }: {
+export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled: writesLocked = false }: {
   preview?: PeoplePreview;
   initialPersonId?: string;
   initialPersonName?: string;
@@ -65,7 +65,9 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
   const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
   const [recordView, setRecordView] = useState<RecordView>("Today");
-  const [decidedFor, setDecidedFor] = useState<string | null>(null);
+  // By person: a review that finishes after its drawer closed must not move the open one.
+  const [decided, setDecided] = useState<readonly string[]>([]);
+  const writesDisabled = writesLocked || !!preview;
   const rosterEnabled = view === "roster";
 
   const overview = useQuery<AdminOverview>({
@@ -218,7 +220,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
           roster={roster.data}
           statusById={statusById}
           initialPersonId={initialPersonId}
-          onOpen={(personId) => { setRecordView("Today"); setDecidedFor(null); setSelectedId(personId); }}
+          onOpen={(personId) => { setRecordView("Today"); setDecided((ids) => ids.filter((id) => id !== personId)); setSelectedId(personId); }}
         />
       </> : roster.error || overview.error ? (
         <Notice tone="err" action={retry}>{((roster.error || overview.error) as Error).message}</Notice>
@@ -255,9 +257,9 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
             <RecordNavigation view={recordView} onSelect={setRecordView} />
             {writesDisabled ? <Notice tone="info">Preview only. Person changes are disabled.</Notice> : null}
             {/* A waiting decision opens with the record, and its receipt stays there. Settled proposals sit with the schedule. */}
-            {!writesDisabled && detail.data.arrangementProposal ? <div className="admin-block" hidden={recordView !== (detail.data.arrangementProposal.status === "submitted" || decidedFor === selectedId ? "Today" : "Workdays")}><ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
+            {!writesDisabled && detail.data.arrangementProposal ? <div className="admin-block" hidden={recordView !== (detail.data.arrangementProposal.status === "submitted" || decided.includes(selectedId ?? "") ? "Today" : "Workdays")}><ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
               const result = await apiRequest<{ status: string; effectiveFrom?: string | null }>(`/api/work-os/admin/people/${selectedId}/arrangement`, { method: "POST", body: JSON.stringify(body) });
-              setDecidedFor(selectedId);
+              if (selectedId) setDecided((ids) => [...ids, selectedId]);
               void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
               void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
               return result;
