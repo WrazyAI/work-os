@@ -17,63 +17,6 @@
 /* Specificity note: the in-app flyout header has legacy
  * `header > div` / `header button` rules; these selectors outrank
  * them so the tabs keep their own layout in both shells. */
-.workos-chat-head .workos-chat-tabs,
-.avatar-tabs .workos-chat-tabs {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-width: 0;
-}
-
-.workos-chat-head .workos-chat-tabs button,
-.avatar-tabs .workos-chat-tabs button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  width: auto;
-  height: auto;
-  padding: 4px 9px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--ink, #182018);
-  font: 600 13px/1.4 Manrope, Inter, "Segoe UI", sans-serif;
-  opacity: 0.5;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background-color 120ms ease, opacity 120ms ease;
-}
-
-.workos-chat-head .workos-chat-tabs button:hover,
-.avatar-tabs .workos-chat-tabs button:hover { opacity: 0.75; }
-.workos-chat-head .workos-chat-tabs button.active,
-.avatar-tabs .workos-chat-tabs button.active { background: var(--surface, #eef1eb); opacity: 1; }
-.workos-chat-head .workos-chat-tabs button:focus-visible,
-.avatar-tabs .workos-chat-tabs button:focus-visible {
-  outline: 2px solid var(--signal-strong, #7cc936);
-  outline-offset: 1px;
-  opacity: 1;
-}
-
-.workos-tab-count {
-  min-width: 18px;
-  padding: 1px 5px;
-  border-radius: 999px;
-  background: var(--surface, #eef1eb);
-  color: var(--muted, #626a61);
-  font-size: 10px;
-  font-weight: 700;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-}
-
-.workos-chat-sub {
-  margin: 0;
-  padding: 6px 2px 0;
-  color: var(--muted, #626a61);
-  font-size: 11px;
-  line-height: 1.4;
-}
 
 /* ── Thread: fixed scroll region, bubbles, sections ─────────── */
 
@@ -287,9 +230,6 @@
 
 /* ── Shell integration (shells keep their established treatment) ── */
 
-.avatar-tabs { padding: 8px 12px 0; }
-.avatar-tabs .workos-chat-tabs button.active { background: rgba(23, 25, 20, 0.06); }
-
 .progress-input-shell > .workos-promptbar,
 .avatar-composer > .workos-promptbar {
   flex: 1 1 auto;
@@ -312,30 +252,21 @@
   box-shadow: none;
 }
 
-.workos-chat-head { gap: 8px; }
-
-.progress-flyout .workos-chat-sub { padding: 8px 18px 0; }
-
 /* ── Responsive ───────────────────────────────────────────── */
 
 @media (max-width: 560px) {
-  .workos-chat-head .workos-chat-tabs,
-  .avatar-tabs .workos-chat-tabs { overflow-x: auto; scrollbar-width: none; }
-  .workos-chat-head .workos-chat-tabs::-webkit-scrollbar,
-  .avatar-tabs .workos-chat-tabs::-webkit-scrollbar { display: none; }
   .workos-menu-row { min-height: 40px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workos-thread .progress-message.assistant,
-  .workos-thread .chat-entry,
-  .workos-menu,
-  .workos-plus,
-  .workos-plus svg,
-  .workos-send,
-  .workos-chat-tabs button,
-  .chat-welcome-hero,
-  .workos-thread .workos-resolving {
+.workos-thread .progress-message.assistant,
+.workos-thread .chat-entry,
+.workos-menu,
+.workos-plus,
+.workos-plus svg,
+.workos-send,
+.chat-welcome-hero,
+.workos-thread .workos-resolving {
     animation: none;
     transition: none;
   }

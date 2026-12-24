@@ -1,9 +1,12 @@
-import { useEffect, useRef, useSyncExternalStore, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { Check, ChevronDown, CircleAlert, Clock3, Minus } from "lucide-react";
 import type { AdminOttoPendingAction, AdminRead, Page, PersonRef, ReviewedRecap, WorkRecord } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { AdminRecapView, type AdminRecapPlayback } from "./AdminRecapView";
 import { adminCalendarDate, adminRecapDate, adminReviewStatusLabel } from "./labels";
 import { safeAdminRecordHref } from "./recordLinks";
 import { ChatMarkdown } from "../ChatMarkdown";
+import { ActionTile } from "../chat/ActionTile";
+import { cx } from "../chat/cx";
 import "./admin-tool-cards.css";
 
 /** Local compatibility seam; older previews deliberately do not expose ID diffs. */
@@ -21,16 +24,30 @@ function RecordLink({ url, children, onOpenRecord }: { url: string; children: Re
 }
 
 const count = (value: number) => Number.isFinite(value) ? Math.max(0, Math.trunc(value)) : 0;
-function ReadFrame({ title, page, children, onLoadMore }: { title: string; page: Page<unknown>; children: ReactNode; onLoadMore?: (token: string) => void }) {
+/** One completed lookup: what was checked, how much of it is shown, and the rows.
+ * It opens with its rows showing, because the administrator asked for them. */
+function ReadFrame({ title, noun, unavailable = false, page, children, onLoadMore }: {
+  title: string; noun: [singular: string, plural: string]; unavailable?: boolean; page: Page<unknown>; children: ReactNode; onLoadMore?: (token: string) => void;
+}) {
+  const [open, setOpen] = useState(true);
+  const bodyId = useId();
+  const total = count(page.total);
+  const shown = page.items.length;
+  const summary = unavailable ? `${title} unavailable` : `Checked ${total ? `${total} ${noun[total === 1 ? 0 : 1]}` : noun[1]}`;
   return <section className="admin-tool-card" aria-label={title}>
-    <header className="admin-tool-head"><h4>{title}</h4><span className="admin-tool-state">Read only</span></header>
-    <div className="admin-tool-body">{children}</div>
-    <footer className="admin-tool-footer">
-      <span className="admin-tool-meta" role="status">Showing {page.items.length} of {count(page.total)}</span>
-      {page.nextCursor ? <button type="button" disabled={!onLoadMore} onClick={() => onLoadMore?.(page.nextCursor!)}>Load more</button> : null}
-      {page.asOf ? <span className="admin-tool-meta admin-tool-asof">As of {adminRecapDate(page.asOf, "UTC")}</span> : null}
-    </footer>
-    {page.coverage.length ? <details className="admin-tool-coverage"><summary>Source coverage</summary><ul>{page.coverage.map((line, i) => <li key={i}>{line}</li>)}</ul></details> : null}
+    <h4 className="admin-tool-toggle"><button type="button" aria-expanded={open} aria-controls={bodyId} onClick={() => setOpen((value) => !value)}>
+      <span className={cx("tool-mark", unavailable && "is-waiting")} aria-hidden="true">{unavailable ? <CircleAlert size={13} strokeWidth={2.4} /> : <Check size={13} strokeWidth={2.4} />}</span>
+      <span>{summary}</span>
+      <ChevronDown size={16} aria-hidden="true" className={cx("admin-tool-chevron", open && "is-open")} />
+    </button></h4>
+    <div id={bodyId} hidden={!open}>
+      <div className="admin-tool-body">{children}</div>
+      <footer className="admin-tool-footer">
+        <span className="admin-tool-meta" role="status">Showing {shown} of {total}{page.asOf ? ` · As of ${adminRecapDate(page.asOf, "UTC")}` : ""}</span>
+        {page.nextCursor ? <button type="button" disabled={!onLoadMore} onClick={() => onLoadMore?.(page.nextCursor!)}>Load more</button> : null}
+      </footer>
+      {page.coverage.length ? <details className="admin-tool-coverage"><summary>Source coverage<ChevronDown size={13} aria-hidden="true" /></summary><ul>{page.coverage.map((line, i) => <li key={i}>{line}</li>)}</ul></details> : null}
+    </div>
   </section>;
 }
 
@@ -52,7 +69,7 @@ export function AdminReadCard({ result, onOpenRecord, onOpenRecap, onListen, pla
   if (result.kind === "resolution") {
     const resolution = result.resolution;
     return <section className="admin-tool-card" aria-label="Person needed">
-      <header className="admin-tool-head"><h4>{resolution.kind === "ambiguous" ? "Which person?" : "Person not found"}</h4></header>
+      <h4 className="admin-tool-toggle"><span className="tool-mark is-waiting" aria-hidden="true"><CircleAlert size={13} strokeWidth={2.4} /></span>{resolution.kind === "ambiguous" ? "Which person?" : "Person not found"}</h4>
       <div className="admin-tool-body">
         <p>{resolution.kind === "missing" ? `No employee named ${resolution.name} was found. Check the name and ask again.` : `More than one person matches ${resolution.name}. Choose the person you mean.`}</p>
         {resolution.kind === "ambiguous" ? <ul className="admin-tool-rows">{resolution.choices.map((person) => <li key={person.id}>
@@ -61,7 +78,7 @@ export function AdminReadCard({ result, onOpenRecord, onOpenRecap, onListen, pla
       </div>
     </section>;
   }
-  if (result.kind === "tasks") return <ReadFrame title="Tasks" page={result.page} onLoadMore={onLoadMore}>
+  if (result.kind === "tasks") return <ReadFrame title="Tasks" noun={["task", "tasks"]} page={result.page} onLoadMore={onLoadMore}>
     {result.page.items.length ? <ol className="admin-tool-rows">{result.page.items.map((task) => <li key={task.id} className="admin-tool-row">
       <div className="admin-tool-main"><strong className="admin-tool-title"><RecordLink url={task.recordUrl} onOpenRecord={onOpenRecord}>{task.title}</RecordLink></strong>
         <p className="admin-tool-meta">{task.assignees.map((person) => person.displayName || "Unnamed teammate").join(", ") || "Unassigned"}</p>
@@ -74,7 +91,7 @@ export function AdminReadCard({ result, onOpenRecord, onOpenRecap, onListen, pla
     const people = (result as typeof result & { people?: PersonRef[] }).people ?? [];
     const provider = result.evidenceSource ? recordSourceLabel(result.evidenceSource) : null;
     const unavailable = provider && result.page.coverage.some(line => /evidence is unavailable|evidence unavailable/i.test(line));
-    return <ReadFrame title={provider ? `${provider} evidence` : "Work records"} page={result.page} onLoadMore={onLoadMore}>
+    return <ReadFrame title={provider ? `${provider} evidence` : "Work records"} unavailable={Boolean(unavailable)} noun={provider ? [`${provider} record`, `${provider} records`] : ["work record", "work records"]} page={result.page} onLoadMore={onLoadMore}>
       {result.page.items.length ? <ol className="admin-tool-rows">{result.page.items.map((entry) => {
         const record = entry as NamedRecord;
         const name = record.person?.displayName || record.personDisplayName || record.displayName || people.find((person) => person.id === record.personId)?.displayName || "Team member";
@@ -91,7 +108,7 @@ export function AdminReadCard({ result, onOpenRecord, onOpenRecap, onListen, pla
       })}</ol> : <p>{unavailable ? `${provider} evidence was unavailable. See source coverage.` : provider ? `No retained ${provider} records matched this request.` : "No records matched that request. Try another person or date range."}</p>}
     </ReadFrame>;
   }
-  return <ReadFrame title="Reviewed recaps" page={result.page} onLoadMore={onLoadMore}>
+  return <ReadFrame title="Reviewed recaps" noun={["reviewed recap", "reviewed recaps"]} page={result.page} onLoadMore={onLoadMore}>
     {result.page.items.length ? <ol className="admin-tool-rows">{result.page.items.map((recap) => {
       const active = playback?.intervalId === recap.intervalId && (playback.status === "playing" || playback.status === "loading");
       return <li key={recap.intervalId} className="admin-tool-recap-row">
@@ -194,6 +211,13 @@ function receipt(action: AdminToolAction): string {
   if (statusOf(action) === "recorded") return ({ "task.create": "Task created", "task.assign": "Task assigned", "task.complete": "Task completed", "task.reopen": "Task reopened", create_task: "Task created", assign_task: "Task assigned", delegate_task: "Task delegated", add_contributor: "Contributor added", remove_contributor: "Contributor removed", complete_task: "Task completed", reopen_task: "Task reopened" } as Record<string, string>)[action.action] || "Change recorded";
   return ({ pending: "Awaiting approval", expired: "Preview expired · Ask for a new preview", in_flight: "Checking change · Refresh status", abandoned: "Not applied", unknown: "Result not confirmed · Refresh status" } as Record<string, string>)[statusOf(action)] || "Result not confirmed";
 }
+/** Only a recorded change earns the lime check; every other settled state says
+ * plainly that the change is not confirmed. */
+function ReceiptMark({ status }: { status: NonNullable<AdminToolAction["status"]> }) {
+  const tone = status === "recorded" ? null : status === "in_flight" || status === "pending" ? "is-waiting" : status === "unknown" ? "is-danger" : "is-quiet";
+  const Icon = status === "recorded" ? Check : status === "in_flight" || status === "pending" ? Clock3 : status === "unknown" ? CircleAlert : Minus;
+  return <span className={cx("tool-mark", tone)} aria-hidden="true"><Icon size={13} strokeWidth={2.4} /></span>;
+}
 function displayChanges(action: AdminToolAction) {
   const supplied = action.display?.changes;
   if (supplied) return supplied.filter((change) => change.before !== change.after && (change.before !== null || change.after !== null)
@@ -231,7 +255,7 @@ export function AdminActionBatch({ actions, onConfirm, onRefresh, onOpenRecord, 
   const uniformAction = new Set(rows.map((row) => row.action.action)).size === 1;
   const confirmLabel = standalone ? actionLabels[rows[0].action.action] || "Apply change"
     : allCreates ? `Create ${selected.length} task${selected.length === 1 ? "" : "s"}` : `Apply ${selected.length} change${selected.length === 1 ? "" : "s"}`;
-  return <section className="admin-tool-card admin-tool-approval" aria-label="Task change approval">
+  return <section className="admin-tool-card admin-tool-slip admin-tool-approval" aria-label="Task change approval">
     <header className="admin-tool-head"><h4>{standalone ? actionLabels[rows[0].action.action] || "Task change" : "Review task changes"}</h4><span className="admin-tool-state">{pending.length ? "Approval required" : "Results"}</span></header>
     <ol className="admin-tool-rows admin-tool-action-list">{rows.map(({ action, selected: checked, busy: working, message }) => {
       const status = statusOf(action);
@@ -241,6 +265,7 @@ export function AdminActionBatch({ actions, onConfirm, onRefresh, onOpenRecord, 
       return <li key={action.previewId} className={`admin-tool-action is-${status}`}>
         <div className="admin-tool-row">
           {!standalone && status === "pending" ? <label className="admin-tool-selection"><input type="checkbox" checked={checked} disabled={working} aria-label={`Include ${title}`} onChange={() => session.toggle(action.previewId)} /></label> : null}
+          <ActionTile kind={action.action} dated={changes.some((change) => /date/i.test(change.label))} danger={/delete|archive|remove/.test(action.action)} />
           <div className="admin-tool-main"><strong className="admin-tool-title">{title}</strong>
             {action.display ? <p className="admin-tool-meta">{action.display.assignees.map((person) => person.displayName || "Unnamed teammate").join(", ") || "Unassigned"}</p> : null}
             {!standalone && !uniformAction ? <span className="admin-tool-meta">{actionLabels[action.action] || "Task change"}</span> : null}
@@ -250,7 +275,7 @@ export function AdminActionBatch({ actions, onConfirm, onRefresh, onOpenRecord, 
           <dt>{change.label}</dt><dd>{["create_task", "task.create"].includes(action.action) ? displayValue(change.after) : <><span className="admin-tool-before"><span className="admin-tool-sr">Before: </span>{displayValue(change.before)}</span><span aria-hidden="true"> → </span><span className="admin-tool-after"><span className="admin-tool-sr">After: </span>{displayValue(change.after)}</span></>}</dd>
         </div>)}</dl> : null}
         {action.warnings.length ? <ul className="admin-tool-warnings">{action.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul> : null}
-        {status !== "pending" || working || message ? <div className="admin-tool-receipt" role="status"><span>{working ? (canRefresh ? "Refreshing status…" : "Applying…") : receipt(action)}</span>
+        {status !== "pending" || working || message ? <div className="admin-tool-receipt" role="status"><ReceiptMark status={working ? "in_flight" : status} /><span>{working ? (canRefresh ? "Refreshing status…" : "Applying…") : receipt(action)}</span>
           {status === "recorded" && action.recordUrl ? <RecordLink url={action.recordUrl} onOpenRecord={onOpenRecord}>Open task</RecordLink> : null}
         </div> : null}
         {message ? <p className="admin-tool-error" role="alert">{message}</p> : null}

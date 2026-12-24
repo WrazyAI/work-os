@@ -1,6 +1,5 @@
-import { ArrowUpRight, ChevronRight } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import type { NavigatePage } from "./interpretation";
-import "./tool-approval-card.css";
 
 const PAGE_LABELS: Record<NavigatePage, string> = {
   day: "Today",
@@ -28,9 +27,8 @@ export function NavigateButton({ page, statement, onNavigate }: {
     data-workos-tool-state="ready"
     onClick={() => onNavigate(page)}
   >
-      <span className="navigate-button-icon" aria-hidden="true"><ArrowUpRight size={15} /></span>
-      <span className="navigate-button-copy"><small>Shortcut</small><span>Open {PAGE_LABELS[page]}</span></span>
-      <ChevronRight size={16} className="navigate-button-arrow" aria-hidden="true" />
+      <span>Open {PAGE_LABELS[page]}</span>
+      <ArrowUpRight size={16} aria-hidden="true" />
     </button>
   );
 }

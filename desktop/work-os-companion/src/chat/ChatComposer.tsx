@@ -439,7 +439,7 @@ export function ChatComposer({
                   type="button"
                   aria-label="Stop recording"
                   onClick={() => voice?.stop()}
-                  className="col-start-3 row-start-1 flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-ink text-white transition-[background-color,color,transform] duration-200 active:scale-[0.96] hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                  className="otto-send is-ready col-start-3 row-start-1 flex size-9 shrink-0 items-center justify-center rounded-[10px] bg-ink text-white transition-[background-color,color,transform] duration-200 active:scale-[0.96] hover:-translate-y-px focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                 >
                   <Square size={14} strokeWidth={2.4} fill="currentColor" aria-hidden="true" />
                 </button>
@@ -512,14 +512,14 @@ export function ChatComposer({
                 aria-keyshortcuts={showRecord && hotkeyLabel ? "Control+M" : "Enter"}
                 disabled={showRecord ? false : (!canSend || busy)}
                 onClick={showRecord ? () => voice?.start() : send}
-                className={`flex size-9 shrink-0 items-center justify-center rounded-[10px] transition-[background-color,color,transform] duration-200 enabled:active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-default ${
+                className={`otto-send ${!showRecord && canSend && !busy ? "is-ready " : ""}flex size-9 shrink-0 items-center justify-center rounded-[10px] transition-[background-color,color,transform] duration-100 enabled:active:scale-[0.96] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-default ${
                   wide
                     ? hasFooter ? "col-start-4 row-start-2" : "col-start-3 row-start-2"
                     : hasFooter ? "col-start-4 row-start-1" : "col-start-3 row-start-1"
                 } ${
                   showRecord
                     ? "bg-line text-ink-2 hover:bg-hover-2 hover:text-ink"
-                    : canSend && !busy ? "bg-ink text-white hover:-translate-y-px" : "bg-line text-ink-2"
+                    : canSend && !busy ? "bg-ink text-white" : "bg-line text-ink-2"
                 }`}
               >
                 {showRecord

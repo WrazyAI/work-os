@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useState } from "react";
+import { ActionTile } from "./chat/ActionTile";
 import { cx } from "./chat/cx";
-import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Loader, SkipForward } from "lucide-react";
+import { Check, ChevronDown, ChevronLeft, ChevronRight, CircleAlert, Clock3, Minus } from "lucide-react";
 import {
   isMutatingToolOp,
   sameToolCall,
@@ -55,6 +56,14 @@ function statusLabel(result: ToolCallResult): string {
   return "Failed";
 }
 
+/** Lime is reserved for what the server recorded; anything still open, skipped,
+ * or failed carries its own mark so a receipt never overstates the outcome. */
+function ResultMark({ status }: { status: ToolCallResult["status"] }) {
+  const tone = status === "failed" ? "is-danger" : status === "denied" ? "is-quiet" : status === "recorded" ? null : "is-waiting";
+  const Icon = status === "failed" ? CircleAlert : status === "denied" ? Minus : status === "recorded" ? Check : Clock3;
+  return <span className={cx("tool-mark", tone)} aria-hidden="true"><Icon size={13} strokeWidth={2.4} /></span>;
+}
+
 export function ApprovalResults({ results, onRetry }: { results: readonly ToolCallResult[]; onRetry?: (result: ToolCallResult) => void }) {
   const visibleResults = results.filter((result) => !usesGroupedCard(result.op));
   // Accordion, not a full card (design §25.7): the summary line carries the
@@ -96,17 +105,15 @@ export function ApprovalResults({ results, onRetry }: { results: readonly ToolCa
           title={expanded ? "Collapse action results" : "Expand action results"}
           onClick={() => setManual(!expanded)}
         >
-          <span>
-            <span className="approval-results-kicker">Action receipt</span>
-            <strong>{summary}</strong>
-          </span>
+          <ResultMark status={failed ? "failed" : processing || queued ? "processing" : recorded ? "recorded" : "denied"} />
+          <strong>{summary}</strong>
           <ChevronDown size={15} aria-hidden="true" className={cx("approval-results-chevron", expanded && "is-open")} />
         </button>
       </header>
       <div id={panelId} className="approval-results-body" role="region" aria-label="Action results detail" hidden={!expanded}>
         {visibleResults.map((result, index) => (
           <article key={operationKey(result.op, index)} className={`is-${result.status}`}>
-            <span aria-hidden="true">{result.status === "failed" ? <CircleAlert size={14} /> : result.status === "processing" ? <Loader size={14} /> : <Check size={14} />}</span>
+            <ResultMark status={result.status} />
             <div><strong>{operationLabel(result.op.op)} {result.op.taskTitle ?? "update"}</strong><p>{result.message}</p></div>
             <em>{statusLabel(result)}</em>
             {result.retryable && result.op.proposalId && onRetry ? <button type="button" className="approval-retry" onClick={() => onRetry(result)} title={result.createResolution ? "Confirms no earlier copy of this task exists, clears the recorded attempt, and files it." : undefined}>{result.createResolution ? "Nothing was created — retry" : "Retry"}</button> : null}
@@ -179,23 +186,28 @@ export function ApprovalFlow({
       data-workos-tool-surface="approval"
       data-workos-tool-state={busy ? "filing" : "review"}
     >
-      <div className="approval-flow-progressbar" aria-hidden="true"><span style={{ width: `${((step + 1) / pending.length) * 100}%` }} /></div>
+      {pending.length > 1 ? <div className="approval-flow-progressbar" aria-hidden="true">{pending.map(({ op, index }, position) => {
+        const settled = decisions[operationKey(op, index)];
+        return <span key={operationKey(op, index)} className={cx(settled === "approve" && "is-approve", settled === "skip" && "is-skip", position === step && "is-current")} />;
+      })}</div> : null}
       <header>
+        <ActionTile kind={current.op.op} danger={destructive} />
         <div className="approval-flow-title"><small>Review action</small><strong>{questionFor(current.op)}</strong></div>
-        <span className="approval-flow-progress">{step + 1} of {pending.length}</span>
+        {pending.length > 1 ? <span className="approval-flow-progress">{step + 1} of {pending.length}</span> : null}
       </header>
       <div className="approval-flow-body">
+        {current.op.taskTitle && current.op.statement.trim() && current.op.statement.trim() !== current.op.taskTitle.trim() ? <p className="approval-flow-statement">{current.op.statement}</p> : null}
         {unresolvedTask ? <p className="approval-unresolved" role="status"><CircleAlert size={13} aria-hidden="true" /> This action has no task attached. Skip it, or ask again to rebuild the list.</p> : null}
-        <details><summary><ChevronDown size={13} />Technical details</summary><code>{call.command}</code></details>
+        <details><summary>Technical details<ChevronDown size={13} aria-hidden="true" /></summary><code>{call.command}</code></details>
       </div>
       <footer>
-        <div className="approval-step-nav">
-          <button type="button" aria-label="Previous action" disabled={step === 0} onClick={() => setStep((value) => value - 1)}><ChevronLeft size={14} /></button>
-          <button type="button" aria-label="Next action" disabled={step === pending.length - 1} onClick={() => setStep((value) => value + 1)}><ChevronRight size={14} /></button>
-        </div>
+        {pending.length > 1 ? <div className="approval-step-nav">
+          <button type="button" aria-label="Previous action" disabled={step === 0} onClick={() => setStep((value) => value - 1)}><ChevronLeft size={17} /></button>
+          <button type="button" aria-label="Next action" disabled={step === pending.length - 1} onClick={() => setStep((value) => value + 1)}><ChevronRight size={17} /></button>
+        </div> : null}
         <div className="approval-actions">
-          <button type="button" className={decision === "skip" ? "is-selected" : ""} disabled={busy} onClick={() => decide("skip")}><SkipForward size={14} />Skip</button>
-          <button type="button" className={decision === "approve" ? "approval-approve is-selected" : "approval-approve"} disabled={busy || !current.op.statement.trim()} onClick={() => decide("approve")}><Check size={14} />Approve</button>
+          <button type="button" className={decision === "skip" ? "is-selected" : ""} disabled={busy} onClick={() => decide("skip")}>Skip</button>
+          <button type="button" className={decision === "approve" ? "approval-approve is-selected" : "approval-approve"} disabled={busy || !current.op.statement.trim()} onClick={() => decide("approve")}><Check size={15} aria-hidden="true" />Approve</button>
         </div>
       </footer>
     </section>

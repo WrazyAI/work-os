@@ -13,7 +13,9 @@ import type {
   TaskCard,
   WorkRecord,
 } from "@wrazy/work-os-shared/admin-otto/contracts";
-import { ChatTabs, ChatTimeDivider, ChatTurn, ConversationSurface, WorkOsPromptBar, shouldShowChatDivider, type ChatTab } from "../WorkOsChat";
+import { MascotMark } from "../chat/MascotMark";
+import { OttoBar } from "../chat/OttoBar";
+import { ChatTimeDivider, ChatTurn, ConversationSurface, WorkOsPromptBar, shouldShowChatDivider, type ChatTab } from "../WorkOsChat";
 import type { VoiceInput } from "../chat/voiceInput";
 import { useVoiceInput } from "../chat/voiceInput";
 import { createAdminAudioInterlock } from "./audioInterlock";
@@ -667,44 +669,40 @@ export function AdminOttoChat({
   return (
     <ConversationSurface surface={presentationSurface} open ariaLabel="Admin Otto" className="admin-otto-surface">
       <section ref={rootRef} className="chat-surface admin-otto-sheet" role="dialog" aria-label="Admin Otto" data-admin-otto-surface={presentationSurface}>
-        <header className="workos-chat-head admin-otto-head" onMouseDown={onHeaderMouseDown}>
-          {headerLeading}
-          <span className="admin-otto-head-title" {...(presentationSurface === "floating" ? { "data-tauri-drag-region": true } : {})}>
-            <span className="admin-otto-head-name">
-              <span className="conversation-pane-title">Otto</span>
-              <span className="admin-otto-mode-chip">Admin</span>
-            </span>
-            <span className="admin-otto-head-sub">Administration</span>
-          </span>
-          <ChatTabs
-            tabs={tabs}
-            active={state.tab}
-            onSelect={(id) => {
-              const next = id === "recaps" ? "recaps" : "chat";
-              surface.selectTab(next);
-              if (next === "chat") setSelectedRecap(null);
-            }}
-            ariaLabel="Admin Otto views"
-          />
-          <span className="progress-header-actions">
+        <OttoBar
+          className="admin-otto-head"
+          leading={headerLeading ?? <span className="otto-bar-mark"><MascotMark mode="admin" /></span>}
+          context="Admin"
+          contextTitle="Administration"
+          tabs={tabs}
+          active={state.tab}
+          onSelect={(id) => {
+            const next = id === "recaps" ? "recaps" : "chat";
+            surface.selectTab(next);
+            if (next === "chat") setSelectedRecap(null);
+          }}
+          tabsLabel="Admin Otto views"
+          dragRegion={presentationSurface === "floating"}
+          onMouseDown={onHeaderMouseDown}
+          actions={<>
             <button
               type="button"
-              className="admin-otto-secondary admin-otto-new-chat"
+              className="admin-otto-new-chat"
               aria-label={resetting ? "Clearing chat" : "New chat"}
               title={resetting ? "Clearing chat…" : "New chat — discard this conversation"}
               aria-busy={resetting || undefined}
               disabled={resetting}
               onClick={() => void newChat()}
             >
-              {resetting ? <FadeArc size={15} aria-hidden="true" /> : <SquarePen size={15} aria-hidden="true" />}
+              {resetting ? <FadeArc size={17} aria-hidden="true" /> : <SquarePen aria-hidden="true" />}
             </button>
             {onClose ? (
               <button type="button" className="admin-otto-close" aria-label={presentationSurface === "floating" ? "Collapse companion" : "Close admin Otto"} title={presentationSurface === "floating" ? "Collapse companion" : "Close"} onClick={onClose}>
-                <X size={16} aria-hidden="true" />
+                <X aria-hidden="true" />
               </button>
             ) : null}
-          </span>
-        </header>
+          </>}
+        />
 
         {state.tab === "chat" ? (
           <>

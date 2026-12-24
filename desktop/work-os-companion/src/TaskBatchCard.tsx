@@ -1,5 +1,6 @@
 import { useEffect, useId, useMemo, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Pencil, RotateCcw } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, Minus, Pencil, RotateCcw } from "lucide-react";
+import { ActionTile } from "./chat/ActionTile";
 import {
   batchEntryOutcome,
   batchItemCount,
@@ -199,7 +200,10 @@ export function TaskBatchCard({
 
   return <section className={`task-batch-card${editing ? " is-editing" : ""}${state === "approved" ? " is-filed is-settled" : ""}${state === "skipped" ? " is-skipped is-settled" : ""}${destructive ? " is-destructive" : ""}`} aria-label={title} data-workos-tool-surface="batch" data-workos-tool-state={state} data-workos-batch-card={operation.batchId ?? operation.op} data-workos-batch-state={state}>
     <header className="task-batch-head">
-      <div>
+      {settled
+        ? <span className={`tool-mark${state === "skipped" ? " is-quiet" : ""}`} aria-hidden="true">{state === "skipped" ? <Minus size={13} strokeWidth={2.4} /> : <Check size={13} strokeWidth={2.4} />}</span>
+        : <ActionTile kind={operation.op} danger={destructive} />}
+      <div className="task-batch-heading">
         <small>{headingFor(operation)}</small>
         <strong>{title}</strong>
       </div>
@@ -302,7 +306,7 @@ export function TaskBatchCard({
     </ol>}
     {state === "failed" && <p className="task-batch-error" role="status"><AlertTriangle size={14} /> <span>{result?.message}</span></p>}
     {expanded && <details className="task-batch-details">
-      <summary>Technical details</summary>
+      <summary>Technical details<ChevronDown size={13} aria-hidden="true" /></summary>
       <code>{call.command}</code>
     </details>}
     {expanded && state === "review" && <footer className="task-batch-foot">

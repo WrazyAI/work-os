@@ -18,7 +18,9 @@ import { readStoredFlag, writeStoredFlag } from "../../storedFlags";
 import { suggestDailyGoal } from "../../taskWorkspace";
 import type { RecapNextStepItem } from "../../types";
 import type { WorkOsConversationTurn } from "../../vault";
-import { ChatTabs, ChatTimeDivider, ChatTurn, ChatWelcome, collapseConsecutiveAssistantDuplicates, ConversationLauncher, ConversationSurface, shouldShowChatDivider, threadScrollTarget, WorkOsPromptBar, workOsChatCommands } from "../../WorkOsChat";
+import { MascotMark } from "../../chat/MascotMark";
+import { OttoBar } from "../../chat/OttoBar";
+import { ChatTimeDivider, ChatTurn, ChatWelcome, collapseConsecutiveAssistantDuplicates, ConversationLauncher, ConversationSurface, shouldShowChatDivider, threadScrollTarget, WorkOsPromptBar, workOsChatCommands } from "../../WorkOsChat";
 import { GOAL_COLLAPSE_KEY } from "../constants";
 import type { ComposerMode, ProgressPanel, ProgressReceipt, ProgressUpdateKind } from "../types";
 import { AssistantOperations, WorkingNowTrace } from "./AssistantOperations";
@@ -305,8 +307,21 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
   >
     {open ? <div className="chat-surface is-open" id="conversation-panel">
     <section className={`progress-flyout ${panel === "goal" ? "goal-flyout" : agendaMode ? "agenda-flyout" : ""}`} role="dialog" aria-label={panel === "goal" ? "Daily focus editor" : "Daily update composer"}>
-      <header className="workos-chat-head">{headerLeading ?? <span className="conversation-pane-title">{MASCOT.name}</span>}<ChatTabs tabs={[{ id: "update", label: agendaMode ? "Chat" : "Update" }, { id: "goal", label: "Recaps" }]} active={panel} onSelect={(id) => { if (id === "goal") onOpenGoal(); else onOpen(); }} ariaLabel="Composer view" /><span className="progress-header-actions">{panel === "goal" ? <span className="recap-filter-anchor progress-recap-filter"><RecapFilterButton state={recapFilter} /><RecapFilterToast message={recapFilter.toast} /></span> : null}{panel !== "goal" && <button aria-label="Start a new chat" title="Start a new chat" onClick={onClearChat}><SquarePen size={15} /></button>}<button aria-label="Close composer" onClick={onClose}><X size={16} /></button></span></header>
-      {panel === "goal" ? (showGoalMeta ? <p className="workos-chat-sub">{`${goalProvenance === "suggested" ? `Suggested by ${MASCOT.name}` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name}` : goalProvenance === "accepted_suggestion" ? "Accepted suggestion" : goal ? "Written by you" : "Optional context"} · ${saveLabel}`}{onRetryGoalSave && (saveState === "offline" || saveState === "conflict") ? <button type="button" className="goal-retry" aria-label="Retry saving the goal" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} onClick={onRetryGoalSave}><RefreshCw size={12} /></button> : null}</p> : null) : required ? <p className="workos-chat-sub">An update is due</p> : null}
+      <OttoBar
+        leading={headerLeading ?? <span className="otto-bar-mark"><MascotMark /></span>}
+        context={required ? "Update due" : headerLeading ? "Employee" : "Personal"}
+        tone={required ? "due" : "on"}
+        tabs={[{ id: "update", label: agendaMode ? "Chat" : "Update" }, { id: "goal", label: "Recaps" }]}
+        active={panel}
+        onSelect={(id) => { if (id === "goal") onOpenGoal(); else onOpen(); }}
+        tabsLabel="Composer view"
+        actions={<>
+          {panel === "goal"
+            ? <span className="recap-filter-anchor progress-recap-filter"><RecapFilterButton state={recapFilter} /><RecapFilterToast message={recapFilter.toast} /></span>
+            : <button type="button" aria-label="Start a new chat" title="Start a new chat" onClick={onClearChat}><SquarePen aria-hidden="true" /></button>}
+          <button type="button" aria-label="Close composer" title="Close" onClick={onClose}><X aria-hidden="true" /></button>
+        </>}
+      />
         {panel === "goal" ? <div className="conversation-scroll-region"><div className="goal-composer-panel">
           <section className={`focus-goal${goalCollapsed ? " is-collapsed" : ""}`} aria-labelledby="focus-goal-heading">
             <header className="focus-goal-head">
@@ -322,7 +337,8 @@ export function ProgressComposer({ headerLeading, mode = "progress", displayName
          <div className="goal-editor-field"><label htmlFor="daily-focus-input">What is the goal for today?</label><small id="daily-focus-help">Tasks remain the source of work intent. This note adds context and does not affect attendance.</small><textarea id="daily-focus-input" aria-describedby="daily-focus-help" autoFocus maxLength={4000} value={goalDraft} onChange={(event) => { setGoalDraft(event.target.value); setGoalFromSuggestion(false); }} placeholder="Add context that is not obvious from your tasks" /></div>
          {!cardGoal && goalSuggestion && <div className="goal-suggestion composer-goal-suggestion"><Sparkles size={16} /><div><strong>Suggested from today’s tasks</strong><p>{goalSuggestion.text}</p></div><button type="button" onClick={() => { setGoalDraft(goalSuggestion.text); setGoalFromSuggestion(true); }}>Use suggestion</button></div>}
          <div className="goal-editor-actions"><button type="button" className="primary" disabled={goalApplyDisabled} onClick={applyGoalDraft}>{cardGoal ? "Apply" : "Apply goal"}</button>{cardGoal ? <button type="button" className="secondary" onClick={() => { setGoalEditing(false); setGoalDraft(cardGoal); setGoalFromSuggestion(false); }}>Cancel</button> : null}</div>
-               </>}</div>
+               </>}
+              {showGoalMeta ? <p className="focus-goal-meta">{`${goalProvenance === "suggested" ? `Suggested by ${MASCOT.name}` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name}` : goalProvenance === "accepted_suggestion" ? "Accepted suggestion" : goal ? "Written by you" : "Optional context"} · ${saveLabel}`}{onRetryGoalSave && (saveState === "offline" || saveState === "conflict") ? <button type="button" className="goal-retry" aria-label="Retry saving the goal" title={saveState === "conflict" ? "Goal not saved — refresh the day, then retry." : "Goal not saved — click to retry."} onClick={onRetryGoalSave}><RefreshCw size={13} aria-hidden="true" /></button> : null}</p> : null}</div>
           </section>
           {recapSpeechError ? <p className="chat-activity-error" role="alert">{recapSpeechError}</p> : null}
           {activityDate ? <ActivityIntervalStream date={activityDate} timezone={activityTimezone} pollMs={activityPollMs} onListen={voice ? toggleRecapRead : undefined} listeningId={recapSpeech.status !== "idle" ? recapSpeech.intervalId : null} onViewRecaps={() => { recapFilter.activate(); onOpenGoal(); }} filter={recapFilter} nextSteps={recapToastNextSteps} onRecapSaved={onRecapSaved} /> : null}</div></div> : <div className="conversation-scroll-region"><div className="progress-conversation workos-thread" ref={conversationRef}>{visibleHistory.length > 0 && <div className="progress-history">{visibleHistory.map((turn, index) => <Fragment key={turn.id ?? index}>

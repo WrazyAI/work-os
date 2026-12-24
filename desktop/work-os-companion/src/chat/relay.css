@@ -1,0 +1,414 @@
+/* Relay: Otto's Paper Trail material (docs/design/areas/companion-chat.md).
+ *
+ * The tokens are scoped to Otto's own surfaces and their portals, so the
+ * workspace keeps its palette and the two window entries, which load theme.css
+ * at different points, resolve the same values. Lime belongs to Otto's voice
+ * (the header and proactive messages), cobalt to the person's messages, and
+ * the ink pill to the one action that commits something. */
+
+:is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu) {
+  --relay-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --relay-lime: #d4fb65;
+  --relay-lime-ink: #171912;
+  --relay-lime-soft: #434a2b;
+  --relay-lime-line: #17191238;
+  --relay-lime-well: #bfe554;
+  --relay-cobalt: #334ce2;
+  --relay-on-cobalt: #ffffff;
+  --relay-tile: #ffb492;
+  --relay-tile-ink: #241f1c;
+  --relay-canvas: #fffef8;
+  --relay-soft: #f1f0e9;
+  --relay-softer: #f8f7f0;
+  --relay-ink: #191b15;
+  --relay-ink-2: #44463e;
+  --relay-muted: #65675d;
+  --relay-line: #dcdcd2;
+  --relay-line-strong: #b9baae;
+  --relay-action: #181a15;
+  --relay-on-action: #fffef8;
+  --relay-check: #2f7a2c;
+  --relay-check-soft: #e6f3d8;
+  --relay-warn: #8a5207;
+  --relay-warn-soft: #fdecd2;
+  --relay-danger: #b23b31;
+  --relay-danger-soft: #fbe5df;
+  --relay-info: #334ce2;
+  --relay-info-soft: #e6e9fc;
+  --relay-focus: #334ce2;
+  --relay-shadow: 0 28px 70px rgba(25, 27, 18, 0.2), 0 4px 14px rgba(25, 27, 18, 0.07);
+  --relay-lift: 0 10px 28px rgba(25, 27, 18, 0.1);
+  --relay-ease: cubic-bezier(0.2, 0.75, 0.2, 1);
+
+  --conversation-paper: var(--relay-canvas);
+  --conversation-surface: var(--relay-canvas);
+  --conversation-ink: var(--relay-ink);
+  --conversation-graphite: var(--relay-action);
+  --conversation-on-graphite: var(--relay-on-action);
+  --conversation-signal: var(--relay-lime);
+  --conversation-signal-deep: var(--relay-check);
+  --conversation-focus: var(--relay-focus);
+  --conversation-muted: var(--relay-muted);
+  --conversation-line: var(--relay-line);
+  --conversation-danger: var(--relay-danger);
+  --conversation-shadow: var(--relay-shadow);
+  --conversation-radius: 26px;
+
+  --tool-ink: var(--relay-ink);
+  --tool-muted: var(--relay-muted);
+  --tool-faint: var(--relay-muted);
+  --tool-paper: var(--relay-canvas);
+  --tool-inset: var(--relay-soft);
+  --tool-hover: var(--relay-soft);
+  --tool-line: var(--relay-line);
+  --tool-line-strong: var(--relay-line-strong);
+  --tool-signal: var(--relay-lime);
+  --tool-signal-strong: var(--relay-check);
+  --tool-success: var(--relay-check);
+  --tool-success-soft: var(--relay-check-soft);
+  --tool-warning: var(--relay-warn);
+  --tool-warning-soft: var(--relay-warn-soft);
+  --tool-danger: var(--relay-danger);
+  --tool-danger-soft: var(--relay-danger-soft);
+  --tool-info: var(--relay-info);
+  --tool-info-soft: var(--relay-info-soft);
+  --tool-radius: 18px;
+  --tool-shadow: none;
+  --tool-shadow-hover: none;
+
+  --color-ink: var(--relay-ink);
+  --color-ink-2: var(--relay-ink-2);
+  --color-ink-3: var(--relay-muted);
+  --color-ink-soft: var(--relay-ink-2);
+  --color-muted: var(--relay-muted);
+  --color-surface: var(--relay-canvas);
+  --color-raised: var(--relay-canvas);
+  --color-field: var(--relay-soft);
+  --color-inset: var(--relay-soft);
+  --color-hover: var(--relay-soft);
+  --color-line: var(--relay-line);
+  --color-line-strong: var(--relay-line-strong);
+  --color-focus: var(--relay-focus);
+  --color-danger: var(--relay-danger);
+  --color-danger-tint: var(--relay-danger-soft);
+  --color-danger-soft: var(--relay-danger-soft);
+  --color-warning: var(--relay-warn);
+  --color-green: var(--relay-check);
+  --color-green-tint: var(--relay-check-soft);
+  --color-accent-ink: var(--relay-check);
+  --color-accent-tint: var(--relay-check-soft);
+  --color-signal-deep: var(--relay-check);
+  --color-signal-strong: var(--relay-focus);
+
+  --ink: var(--relay-ink);
+  --ink-soft: var(--relay-ink-2);
+  --ink-2: var(--relay-ink-2);
+  --ink-3: var(--relay-muted);
+  --muted: var(--relay-muted);
+  --faint: var(--relay-muted);
+  --line: var(--relay-line);
+  --line-strong: var(--relay-line-strong);
+  --inset: var(--relay-soft);
+  --avatar-ink: var(--relay-ink);
+}
+
+:root[data-theme="dark"] :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu) {
+  --relay-canvas: #2a2b29;
+  --relay-soft: #373835;
+  --relay-softer: #313230;
+  --relay-ink: #faf9f0;
+  --relay-ink-2: #dddcd1;
+  --relay-muted: #c1c2b9;
+  --relay-line: #494b46;
+  --relay-line-strong: #6a6c64;
+  --relay-action: #f5f4ec;
+  --relay-on-action: #181915;
+  --relay-check: #a5dc7c;
+  --relay-check-soft: #334128;
+  --relay-warn: #f3c27a;
+  --relay-warn-soft: #473a24;
+  --relay-danger: #ff9e8f;
+  --relay-danger-soft: #4b2f2a;
+  --relay-info: #b3bfff;
+  --relay-info-soft: #343a5c;
+  --relay-focus: #c4ea5a;
+  --relay-shadow: 0 28px 70px rgba(0, 0, 0, 0.5), 0 4px 14px rgba(0, 0, 0, 0.24);
+  --relay-lift: 0 10px 28px rgba(0, 0, 0, 0.3);
+}
+
+.conversation-surface {
+  font: 450 14px/1.45 var(--relay-face);
+  letter-spacing: -0.014em;
+}
+.conversation-surface :is(button, input, textarea, select) {
+  font-family: inherit;
+  letter-spacing: inherit;
+}
+
+/* ── The one header row ─────────────────────────────────────────────────── */
+
+.otto-bar {
+  position: relative;
+  /* Above the thread, so the recap filter's receipt can hang over it. */
+  z-index: 3;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  height: 60px;
+  padding: 0 10px 0 12px;
+  background: var(--relay-lime);
+  color: var(--relay-lime-ink);
+  user-select: none;
+}
+.otto-wave {
+  position: absolute;
+  inset: 0 88px 0 92px;
+  z-index: -1;
+  width: calc(100% - 180px);
+  height: 100%;
+  fill: none;
+  stroke: var(--relay-lime-ink);
+  stroke-width: 0.75;
+  opacity: 0.32;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 26%, #000 80%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 26%, #000 80%, transparent);
+}
+.otto-bar { isolation: isolate; }
+
+.otto-bar-id {
+  display: flex;
+  min-width: 0;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: 8px;
+}
+.otto-bar-copy {
+  display: grid;
+  min-width: 0;
+  gap: 1px;
+}
+.otto-bar .conversation-pane-title {
+  overflow: hidden;
+  color: inherit;
+  font-size: 19px;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.055em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.otto-bar-context {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  color: var(--relay-lime-ink);
+  font-size: 11px;
+  font-weight: 540;
+  line-height: 1.3;
+  white-space: nowrap;
+}
+.otto-bar-context::before {
+  width: 6px;
+  height: 6px;
+  flex: none;
+  border-radius: 50%;
+  background: #2d7a22;
+  content: "";
+}
+.otto-bar-context[data-tone="off"]::before { background: none; box-shadow: inset 0 0 0 1.5px currentColor; }
+.otto-bar-context[data-tone="due"]::before { background: #c23f17; }
+
+.otto-bar .chat-tabs {
+  display: flex;
+  width: auto;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--relay-lime-well);
+}
+.otto-bar .chat-tab {
+  position: relative;
+  display: inline-flex;
+  width: auto;
+  height: 34px;
+  min-height: 34px;
+  align-items: center;
+  gap: 6px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--relay-lime-ink);
+  font-size: 13px;
+  font-weight: 620;
+  line-height: 1;
+  opacity: 1;
+  cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+/* The pill is 34px tall; the press area reaches the 40px touch floor. */
+.otto-bar .chat-tab::before { position: absolute; inset: -4px 0; content: ""; }
+.otto-bar .chat-tab:hover { background: #17191214; }
+.otto-bar .chat-tab[aria-selected="true"] { background: var(--relay-lime-ink); color: #fffef8; }
+.otto-bar .chat-tab-count {
+  min-width: 18px;
+  padding: 3px 5px;
+  border-radius: 999px;
+  background: var(--relay-lime-ink);
+  color: #fffef8;
+  font-size: 10px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  text-align: center;
+}
+.otto-bar .chat-tab[aria-selected="true"] .chat-tab-count { background: var(--relay-lime); color: var(--relay-lime-ink); }
+
+.otto-bar-actions {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 0;
+  margin: 0;
+}
+.otto-bar .otto-bar-actions button {
+  display: inline-grid;
+  width: 40px;
+  height: 40px;
+  min-height: 0;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+  color: var(--relay-lime-ink);
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+.otto-bar .otto-bar-actions button:hover:not(:disabled) { background: #1719121c; }
+.otto-bar .otto-bar-actions button:active:not(:disabled) { background: #1719122e; }
+.otto-bar .otto-bar-actions button:disabled { opacity: 0.55; cursor: default; }
+.otto-bar .otto-bar-actions .recap-filter-button.is-active { background: var(--relay-lime-ink); color: var(--relay-lime); }
+.otto-bar .otto-bar-actions svg { width: 17px; height: 17px; stroke-width: 1.9; }
+.otto-bar button:focus-visible {
+  outline: 2px solid var(--relay-lime-ink);
+  outline-offset: 2px;
+  box-shadow: none;
+}
+
+/* Otto's face sits directly on the lime. With a second view to change to, the
+   same mark is the control and carries a small chevron. */
+.otto-bar :is(.otto-view-switch, .otto-view-switch-static, .otto-bar-mark) {
+  position: relative;
+  display: inline-grid;
+  width: 46px;
+  height: 42px;
+  flex: none;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--relay-lime-ink);
+}
+.otto-bar .otto-view-switch:hover { background: #17191214; }
+.otto-bar :is(.otto-view-switch-mark, .otto-bar-mark .chat-mascot-mark, .otto-view-switch-static .chat-mascot-mark) {
+  display: grid;
+  width: 42px;
+  height: 42px;
+  overflow: visible;
+  border-radius: 0;
+}
+.otto-bar .chat-mascot-art { display: block; width: 100%; height: 100%; margin: 0; }
+.otto-bar .otto-view-switch-chevron {
+  right: 0;
+  bottom: 0;
+  width: 15px;
+  height: 15px;
+  padding: 2px;
+  border: 0;
+  background: var(--relay-lime-ink);
+  color: var(--relay-lime);
+}
+
+/* The floating window is 400px wide: the same row, one step tighter. */
+.conversation-surface-floating .otto-bar { height: 56px; gap: 6px; padding: 0 6px 0 8px; }
+.conversation-surface-floating .otto-bar-id { gap: 5px; }
+.conversation-surface-floating .otto-bar .chat-tab { padding: 0 11px; }
+.conversation-surface-floating .otto-bar .conversation-pane-title { font-size: 17px; }
+
+@container otto-panel (max-width: 419px) {
+  .otto-wave { opacity: 0.18; }
+  .otto-bar .chat-tab { padding: 0 10px; }
+}
+/* Below this the name gives way first; the face, the tabs, and every action
+   stay. The view switch and the panel's own label still say whose Otto it is. */
+@container otto-panel (max-width: 367px) {
+  .otto-bar-copy { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .otto-wave { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otto-bar .chat-tab, .otto-bar-actions button { transition: none; }
+}
+
+/* ── Shared controls ────────────────────────────────────────────────────── */
+
+.otto-pill,
+.otto-quiet {
+  display: inline-flex;
+  min-height: 40px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--relay-ink);
+  font: 600 13px/1.2 var(--relay-face);
+  letter-spacing: -0.014em;
+  cursor: pointer;
+  transition: background-color 100ms ease, opacity 100ms ease;
+}
+.otto-pill { background: var(--relay-action); color: var(--relay-on-action); }
+.otto-pill:hover:not(:disabled) { background: color-mix(in srgb, var(--relay-action) 86%, var(--relay-canvas)); }
+.otto-quiet:hover:not(:disabled) { background: var(--relay-soft); }
+:is(.otto-pill, .otto-quiet):disabled { opacity: 0.5; cursor: default; }
+:is(.otto-pill, .otto-quiet):focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 2px; }
+
+/* A lost connection is a strip in the reading area, never a third header row. */
+.otto-strip {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 12px 0;
+  padding: 6px 6px 6px 14px;
+  border-radius: 14px;
+  background: var(--relay-warn-soft);
+  color: var(--relay-ink);
+  font-size: 13px;
+  font-weight: 540;
+}
+.otto-strip > span { min-width: 0; flex: 1 1 auto; }
+.otto-strip button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--relay-action);
+  color: var(--relay-on-action);
+  font-size: 12px;
+  font-weight: 620;
+  cursor: pointer;
+}

@@ -1,5 +1,4 @@
 import { useRef, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { cx } from "./cx";
 import type { ChatTab } from "./core";
 
 /** Peer-view tabs: switch views in the same context, never mutate (§9.2).
@@ -28,7 +27,7 @@ export function ChatTabs({
     buttonRefs.current[next]?.focus();
   };
   return (
-    <div className="chat-tabs flex min-w-0 items-center gap-0.5" role="tablist" aria-label={ariaLabel}>
+    <div className="chat-tabs" role="tablist" aria-label={ariaLabel}>
       {tabs.map((tab, index) => {
         const selected = active === tab.id;
         return (
@@ -43,15 +42,12 @@ export function ChatTabs({
             tabIndex={selected ? 0 : -1}
             onClick={() => onSelect(tab.id)}
             onKeyDown={(event) => move(event, index)}
-            className={cx(
-              "chat-tab inline-flex w-auto items-center gap-1.5 whitespace-nowrap rounded-[7px] px-2.5 py-1 text-[13px] font-semibold leading-[1.4] text-ink transition-[background-color,opacity] duration-150 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-focus",
-              selected ? "bg-field opacity-100" : "opacity-50 hover:opacity-75",
-            )}
+            className="chat-tab"
           >
             {tab.label}
             {typeof tab.count === "number" && tab.count > 0 && (
               <span
-                className="chat-tab-count min-w-[18px] rounded-full bg-inset px-1.5 py-px text-center text-[10px] font-bold tabular-nums text-ink-2"
+                className="chat-tab-count"
                 aria-label={`${tab.count} open`}
               >
                 {tab.count}
