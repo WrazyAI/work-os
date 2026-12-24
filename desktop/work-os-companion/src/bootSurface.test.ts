@@ -113,7 +113,7 @@ describe("boot gate wiring", () => {
 
   it("sends the debugger's incomplete-onboarding replay through the seam", () => {
     expect(app).toMatch(/onboardingPreview:\s*debugOnboardingPreview/);
-    expect(app).toMatch(/debugScenario\.enabled[\s\S]{0,120}debugScenario\.onboardingState === "missing"/);
+    expect(app).toMatch(/debugScenario\.enabled[\s\S]{0,120}rehearsal\.scenario\.onboardingState === "missing"/);
     expect(app).toMatch(/visibleOnboarding\?\.onboardingRequired === true/);
   });
 

@@ -2,7 +2,7 @@
  * single page of controls. These records own the labels, grouping, and the
  * keyboard order the rail and the narrow section picker share. */
 
-export type DebugSectionId = "overview" | "presets" | "session" | "workday" | "companion" | "backend" | "trace" | "export";
+export type DebugSectionId = "overview" | "presets" | "session" | "scenes" | "workday" | "companion" | "backend" | "trace" | "export";
 
 export type DebugSectionGroup = "Scenario" | "Safety" | "Diagnostics";
 
@@ -14,9 +14,10 @@ export type DebugSection = {
 };
 
 export const DEBUG_SECTIONS: DebugSection[] = [
-  { id: "overview", group: "Scenario", label: "Overview", detail: "What this scenario changes on this device, and where every control lives." },
-  { id: "presets", group: "Scenario", label: "Presets", detail: "Load a complete scenario in one click. Loading a preset replaces every override." },
-  { id: "session", group: "Scenario", label: "Session", detail: "What the app believes about sign-in, onboarding, and the page guide." },
+  { id: "overview", group: "Scenario", label: "Overview", detail: "What this scenario changes on this device." },
+  { id: "presets", group: "Scenario", label: "Presets", detail: "Complete scenarios, loaded in one click. Loading one replaces every override." },
+  { id: "session", group: "Scenario", label: "Sign-in & setup", detail: "The first run: signing in, each page of setup, and what can go wrong. All of it is simulated." },
+  { id: "scenes", group: "Scenario", label: "Welcomes & guides", detail: "Scenes that normally play once, played again without changing who has seen them." },
   { id: "workday", group: "Scenario", label: "Workday", detail: "The shift, planning, and empty states the workspace renders." },
   { id: "companion", group: "Scenario", label: "Companion", detail: "The floating companion's machine state and mascot preview." },
   { id: "backend", group: "Safety", label: "Backend & writes", detail: "How far this scenario may reach, and whether writes are real." },

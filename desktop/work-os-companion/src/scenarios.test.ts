@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEBUG_PRESET_GROUPS, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, activePresetId, presetScenarioMatches } from "./scenarios";
+import { DEBUG_PRESET_GROUPS, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, activePresetId, hasOverrides, playsScene, presetScenarioMatches } from "./scenarios";
 
 function loaded(presetId: string) {
   const preset = DEBUG_PRESETS.find((entry) => entry.id === presetId);
@@ -26,6 +26,22 @@ describe("active preset marker", () => {
     expect(activePresetId({ ...scenario, niftyFailure: true })).toBeNull();
     expect(activePresetId({ ...scenario, liveWrites: true })).toBeNull();
     expect(activePresetId({ ...scenario, companionForce: "quiet" })).toBeNull();
+  });
+
+  it("stays on a preset that is played again", () => {
+    expect(activePresetId({ ...loaded("signin_expired"), run: 4 })).toBe("signin_expired");
+  });
+
+  it("offers to play again only what plays a scene", () => {
+    const replayed = DEBUG_PRESETS.filter(playsScene).map((preset) => preset.id);
+    expect(replayed).toEqual(expect.arrayContaining(["first_launch", "signin_expired", "setup_conflict", "welcome_admin"]));
+    expect(replayed).not.toContain("eod");
+  });
+
+  it("knows when choices are kept but not applied", () => {
+    expect(hasOverrides(DEFAULT_DEBUG_SCENARIO)).toBe(false);
+    expect(hasOverrides({ ...DEFAULT_DEBUG_SCENARIO, enabled: true, run: 3 })).toBe(false);
+    expect(hasOverrides({ ...DEFAULT_DEBUG_SCENARIO, emptyTasks: true })).toBe(true);
   });
 
   it("ignores the order of the missing-detail keys", () => {

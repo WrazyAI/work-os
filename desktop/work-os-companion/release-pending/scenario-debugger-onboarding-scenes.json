@@ -1,0 +1,11 @@
+{
+  "id": "scenario-debugger-onboarding-scenes",
+  "type": "feature",
+  "summary": "The scenario debugger can play first launch, every sign-in and setup failure, and both redesign welcomes, fully simulated, in a window redrawn to match the app.",
+  "verification": "Ledger 8fa05982-b43c-411b-ba66-9a462e4c8e10. Chromium over a scripted backend: all 20 first-run and welcome presets driven from the debugger into the app with no sign-in, profile or setup request sent; both themes, 620px, Mac layout, keyboard and text contrast checked. 25 related test files and typecheck passed locally; full suite in CI. Not run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Scenario debugger: Play first launch, sign-in and setup problems, and both welcomes without touching a real account.",
+    "Scenario debugger: The window now matches the rest of the app, and you can search the presets."
+  ]
+}
