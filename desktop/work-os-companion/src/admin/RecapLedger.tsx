@@ -23,6 +23,7 @@ import { PersonPrint } from "./DispatchArt";
 import { Picker } from "./Picker";
 import type { ActivityIntervalView } from "./types";
 import { AdminButton, cycleFocus, Notice } from "./ui";
+import { ScreenshotReel } from "../ScreenshotViewer";
 import "./docket.css";
 import "./recap-ledger.css";
 
@@ -200,10 +201,12 @@ export type RecapLedgerViewProps = {
   onPrev?: () => void;
   onNext?: () => void;
   onRetry?: () => void;
+  /** Who is reading: only a recap of their own shows its pictures. */
+  viewerPersonId?: string;
 };
 
 /** Pure ledger and reading panel. The wrapper below owns fetching and selection. */
-export function RecapLedgerView({ rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
+export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, filters, people, banner, hideRange = false, period, day = "", loading = false, error = null, stale = null, selectedLoading = false, selectedId = null, onFilters, onSelect, onClose, onDay, onPrev, onNext, onRetry }: RecapLedgerViewProps) {
   const visible = useMemo(() => rows.filter((row) => row.generationStatus === "ready" && adminRecapMatches(row, filters)), [rows, filters]);
   const groups = useMemo(() => groupAdminRecaps(visible), [visible]);
   const narrow = useNarrow();
@@ -231,7 +234,7 @@ export function RecapLedgerView({ rows, selected, today, filters, people, banner
       onKeyDown={(event) => { if (over && event.key === "Tab") cycleFocus(event.nativeEvent, panelRef.current); }}
     >
       {selected ? (
-        <RecapFolio recap={selected} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
+        <RecapFolio recap={selected} viewerPersonId={viewerPersonId} today={today} onClose={onClose} onPrev={onPrev} onNext={onNext} />
       ) : <>
         <header className="admin-recap-folio-head">
           <span />
@@ -356,8 +359,9 @@ export function EvidenceLine({ recap }: { recap: AdminRecapRow }) {
   );
 }
 
-function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
+function RecapFolio({ recap, viewerPersonId, today, onClose, onPrev, onNext }: {
   recap: AdminRecapRow;
+  viewerPersonId: string;
   today: string;
   onClose: () => void;
   onPrev?: () => void;
@@ -373,14 +377,16 @@ function RecapFolio({ recap, today, onClose, onPrev, onNext }: {
         <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
         <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
       </header>
-      <RecapReading recap={recap} />
+      <RecapReading key={recap.id} recap={recap} pictures={viewerPersonId && recap.personId === viewerPersonId ? "own" : "withheld"} />
     </>
   );
 }
 
 /** Everything a recap records, in reading order. Evidence sets its headline on
- * a printed cover; Tasks & Recaps reads it as plain text. */
-export function RecapReading({ recap, cover }: { recap: AdminRecapRow; cover?: ReactNode }) {
+ * a printed cover; Tasks & Recaps reads it as plain text and, on the reader's
+ * own recap, shows the pictures. A teammate's keep their descriptions: Evidence
+ * is where one is opened, for a disputed or flagged record and with a reason. */
+export function RecapReading({ recap, cover, pictures }: { recap: AdminRecapRow; cover?: ReactNode; pictures?: "own" | "withheld" }) {
   const frames = recap.evidence ?? [];
   const recorded = recap.recordedActivity ?? [];
   const github = recorded.filter((entry) => entry.source !== "ghl");
@@ -432,7 +438,16 @@ export function RecapReading({ recap, cover }: { recap: AdminRecapRow; cover?: R
           ) : null}
           {frames.length ? (
             <Disclosure title="Screenshots" count={frames.length} defaultOpen>
-              <ul className="admin-recap-frames">
+              {pictures === "own" ? <ScreenshotReel
+                label={`Screenshots from ${recap.label}`}
+                frames={frames.map((frame, index) => ({
+                  key: `${frame.summaryId ?? index}-${frame.capturedAt}`,
+                  summaryId: frame.retained === false ? null : frame.summaryId ?? null,
+                  time: formatFrameTime(frame.capturedAt, recap.timezone),
+                  app: frame.visibleApp ?? null,
+                  summary: [frame.usedInModel === false ? "Not used in recap." : null, frame.frameSummary ?? frame.summary].filter(Boolean).join(" ") || null,
+                }))}
+              /> : <ul className="admin-recap-frames">
                 {frames.map((frame, index) => {
                   const expired = frame.retained === false;
                   return (
@@ -449,7 +464,8 @@ export function RecapReading({ recap, cover }: { recap: AdminRecapRow; cover?: R
                     </li>
                   );
                 })}
-              </ul>
+              </ul>}
+              {pictures === "withheld" ? <p className="admin-recap-section-note">Pictures from someone else’s recap aren’t shown here. A disputed or flagged one can be opened in Evidence.</p> : null}
               {coverage ? <p className="admin-recap-section-note">{coverage}</p> : null}
             </Disclosure>
           ) : null}
@@ -518,7 +534,8 @@ async function fetchAllAdminIntervals(filters: Record<string, string>): Promise<
 
 /** Fetching wrapper for the Tasks & Recaps ledger. Every figure it shows counts
  * the whole period: the read above pages until the period is complete. */
-export default function RecapLedger({ layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange }: {
+export default function RecapLedger({ viewerPersonId = "", layout = "list", initialRecapId = null, initialPersonId = "", onRecapChange }: {
+  viewerPersonId?: string;
   layout?: DocketLayout;
   initialRecapId?: string | null;
   initialPersonId?: string;
@@ -670,6 +687,7 @@ export default function RecapLedger({ layout = "list", initialRecapId = null, in
 
   return (
     <RecapLedgerView
+      viewerPersonId={viewerPersonId}
       rows={rows}
       selected={selected}
       today={today}

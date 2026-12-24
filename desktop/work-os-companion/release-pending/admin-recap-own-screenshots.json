@@ -1,0 +1,10 @@
+{
+  "id": "admin-recap-own-screenshots",
+  "type": "fix",
+  "summary": "The Screenshots section of an administrator's own recap in Tasks & Recaps shows the pictures.",
+  "verification": "Chromium over sample data, 1280px light and dark and 700px: own recap shows pictures, preview, arrows, Tab and Escape; a teammate's recap requests none. RecapLedger tests. Not run in an installed build.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: Screenshots in your own recaps now show the pictures in Tasks & Recaps, not only their descriptions."
+  ]
+}

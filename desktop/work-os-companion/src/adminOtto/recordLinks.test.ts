@@ -66,9 +66,13 @@ describe("admin record links", () => {
     }
   });
 
-  it("maps a recap record to the administration recap focus target, never a fake EOD report", () => {
+  it("opens a recap record in the Recaps ledger, never in Otto, the people drawer or a fake EOD report", () => {
+    // The shape every recap carries (`recordUrl`) and the ledger's own shape
+    // are one destination.
     expect(parseAdminRecordHref(`/work-os/admin/people/${person}?recap=interval-1`))
-      .toEqual({ section: "people", focus: { personId: person, recapId: "interval-1" } });
+      .toEqual(parseAdminRecordHref(adminRecapLedgerHref("interval-1")));
+    expect(parseAdminRecordHref(`/work-os/admin/people/${person}?recap=interval-1`))
+      .toEqual({ section: "tasks", focus: { taskRecordView: "recaps", recapId: "interval-1" } });
     expect(parseAdminRecordHref("/work-os/admin/review?report=report-1"))
       .toEqual({ section: "review", focus: { reportId: "report-1" } });
     expect(parseAdminRecordHref("/work-os/admin/tasks?task=task-1"))
