@@ -39,6 +39,15 @@ describe("clockInTiming", () => {
   });
 });
 
+describe("clockInTiming on a holiday", () => {
+  it("is never late and never asks why", () => {
+    const holiday = { ...day, holiday: { date: "2026-12-23", name: "Founders Day" } };
+    for (const now of ["2026-12-23T11:00:00Z", "2026-12-23T18:00:00Z", "2026-12-23T23:00:00Z"]) {
+      expect(clockInTiming(holiday, at(now))).toEqual({ kind: "on_time", body: {} });
+    }
+  });
+});
+
 describe("sendClockIn", () => {
   const confirmed = { status: "confirmed" as const, operation_id: "op-1" };
 

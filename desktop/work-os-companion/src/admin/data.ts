@@ -1,3 +1,4 @@
+import { parseHoliday, type CompanyHoliday } from "@wrazy/work-os-shared/holidays";
 import { apiRequest } from "../api";
 import { shiftWorkOsDate } from "../dateFormat";
 import { workOsQueryClient } from "../queryClient";
@@ -163,6 +164,7 @@ export const adminKeys = {
   organization: () => ["work-os", "admin", "organization"] as const,
   connections: () => ["work-os", "admin", "connections"] as const,
   blueprints: () => ["work-os", "admin", "blueprints"] as const,
+  holidays: () => ["work-os", "admin", "holidays"] as const,
   schedules: (personId: string) => ["work-os", "admin", "schedules", personId] as const,
   status: () => ["work-os", "admin", "status"] as const,
 };
@@ -241,6 +243,7 @@ export const fetchGhlStatus = () => getNormalized("/api/work-os/admin/integratio
 export const fetchOrganization = () => getNormalized("/api/work-os/organization", normalizeOrganization);
 export const fetchConnections = () => getNormalized("/api/work-os/integrations/connections", normalizeConnections);
 export const fetchBlueprints = () => getNormalized("/api/work-os/blueprints", normalizeBlueprints);
+export const fetchHolidays = () => getNormalized("/api/work-os/admin/holidays", normalizeHolidays);
 export const fetchSystemStatus = () => getNormalized("/api/work-os/status", normalizeSystemStatus);
 
 export const completeAdminTask = (taskId: string, completed: boolean) =>
@@ -290,6 +293,15 @@ export const sendOrganizationMemberPasswordReset = (membershipId: string) =>
   send<MemberPasswordResetResponse>(`/api/work-os/organization/members/${encodeURIComponent(membershipId)}/password-reset`, "POST", {});
 export const requestScreenshotAccess = (summaryId: string, reason: string) =>
   send<{ url: string }>(`/api/work-os/evidence/screenshots/${encodeURIComponent(summaryId)}/access`, "POST", { reason });
+
+/** What the change did to the flag queue: cleared by the holiday, or back
+ * because their day is an ordinary one again. */
+export type HolidayFlagChange = { cleared: number; restored: number };
+export type HolidayDraft = { name: string; startsOn: string; endsOn: string };
+const holidayPath = (id: string) => `/api/work-os/admin/holidays/${encodeURIComponent(id)}`;
+export const createHoliday = (body: HolidayDraft) => send<{ holiday: CompanyHoliday; flags?: HolidayFlagChange }>("/api/work-os/admin/holidays", "POST", body);
+export const updateHoliday = (id: string, body: HolidayDraft) => send<{ holiday: CompanyHoliday; flags?: HolidayFlagChange }>(holidayPath(id), "PUT", body);
+export const deleteHoliday = (id: string) => send<{ flags?: HolidayFlagChange }>(holidayPath(id), "DELETE");
 
 /* --- Response normalizers ------------------------------------------------
  *
@@ -1453,4 +1465,15 @@ export function todayIso(now = new Date()) {
 export function isoDaysAgo(days: number, now = new Date()) {
   // Calendar days, not 24-hour steps: a day is 23 or 25 hours when clocks change.
   return shiftWorkOsDate(todayIso(now), -days);
+}
+
+/** A record without an id or a readable date cannot be shown or changed. */
+export function normalizeHolidays(raw: unknown): { holidays: CompanyHoliday[] } {
+  const rows = (raw as { holidays?: unknown } | null)?.holidays;
+  return {
+    holidays: (Array.isArray(rows) ? rows as Array<Record<string, unknown>> : []).flatMap((row) => {
+      const parsed = parseHoliday(row);
+      return parsed.ok && typeof row.id === "string" ? [{ id: row.id, ...parsed.holiday }] : [];
+    }),
+  };
 }

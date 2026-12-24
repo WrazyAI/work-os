@@ -45,4 +45,14 @@ describe("desktop session gate", () => {
   it("keeps a closed session blocked", () => {
     expect(sessionGate(day({ ...baseSession, state: "clocked_out" }))).toMatchObject({ active: false, canClockIn: false });
   });
+
+  it("says it is a holiday instead of asking for a clock-in", () => {
+    const holiday = { ...day(null), holiday: { date: "2026-08-14", name: "Founders Day" } };
+    expect(sessionGate(holiday)).toMatchObject({
+      active: false, canClockIn: true, persistentTitle: "Today is a holiday: Founders Day",
+    });
+    // Someone who works anyway has an ordinary open session.
+    expect(sessionGate({ ...holiday, session: { ...baseSession, state: "active" } })).toMatchObject({ active: true });
+    expect(sessionGate({ ...holiday, session: { ...baseSession, state: "clocked_out" } }).persistentTitle).toBe("Workday closed");
+  });
 });

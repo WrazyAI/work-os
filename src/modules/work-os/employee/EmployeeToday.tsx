@@ -277,7 +277,7 @@ export default function EmployeeToday() {
         <div className={styles.titleRow}>
           <h1>Today</h1>
           <p className={styles.schedule}>
-            {shift ? `${formatTime(shift.startsAt, timezone)} – ${formatTime(shift.endsAt, timezone)} · ${timezone}` : flexible ? `Flexible hours on ${flexibleDays} · ${timezone}` : "No schedule is configured for today."}
+            {day.data?.holiday ? `Today is a holiday: ${day.data.holiday.name}. Reminders rest.` : shift ? `${formatTime(shift.startsAt, timezone)} – ${formatTime(shift.endsAt, timezone)} · ${timezone}` : flexible ? `Flexible hours on ${flexibleDays} · ${timezone}` : "No schedule is configured for today."}
           </p>
           <div className={styles.utilities}>
             {outstandingCount > 0 ? (

@@ -19,7 +19,8 @@
 with two scopes. **Personal** carries the same pages as the employee's own
 Settings, rendered by the one shared component so the two can never drift,
 plus Recap follows. **Workspace** gives system status, features, Insights
-exclusions, members, teams, provider connections, and blueprints a page each.
+exclusions, holidays, members, teams, provider connections, and blueprints a
+page each.
 A workspace page says **Workspace settings** above its title and notes that its
 changes apply to everyone. Feature and membership states are switches, not
 native checkboxes. Agent access opens from Session as its own view with a way
@@ -96,6 +97,24 @@ and denominator. Use it for test accounts, shared inboxes, and service
 identities; the default is included. Each switch saves immediately with a
 receipt naming the person and the new state, and a failed save stays visible
 until retried. The page never deactivates, unmaps, or removes the person.
+
+## Holidays
+
+**Holidays.** A workspace settings page for the days nobody is expected to
+work. One form adds a name, a first day, and an optional last day (31 days at
+most); the same fields open inside a row to edit it. Coming up lists the
+nearest first and marks today; Past lists the latest first. Holidays never
+overlap: the refusal names the one already there and keeps what was typed.
+Remove asks first and says that cleared flags come back. The receipt counts the
+flags that were cleared or returned.
+
+On a holiday every flag, check-in, recap prompt, and report reminder rests, and
+announcements keep their place for the next workday. Employee surfaces use one
+line, **Today is a holiday: {name}**, where a late state or a reminder would
+be. Anyone can still clock in, and a start is never late or asked for a reason.
+Recorded work and pay do not change. The rule lives in
+[holidays.ts](../../../packages/work-os-shared/src/holidays.ts); no surface
+decides it again.
 
 ## Recap follows
 

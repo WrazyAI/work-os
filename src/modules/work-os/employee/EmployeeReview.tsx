@@ -81,7 +81,8 @@ export default function EmployeeReview() {
     [eodReport],
   );
   const scheduledEndsAt = eodDay?.dayShift?.endsAt ?? null;
-  const shiftOpen = !historical && eodDraftBlocked({
+  // A holiday has no expected end to wait for, so an open session can draft.
+  const shiftOpen = !historical && !eodDay?.holiday && eodDraftBlocked({
     session: eodDay?.session ?? null,
     attendance: eodDay?.attendance ?? null,
     scheduledEndsAt,

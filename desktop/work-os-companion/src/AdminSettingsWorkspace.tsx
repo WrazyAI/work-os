@@ -1,16 +1,18 @@
-import { Bell, Cable, Gauge, PlugZap, ShieldCheck, SlidersHorizontal, Users, UsersRound } from "lucide-react";
+import { Bell, Cable, CalendarOff, Gauge, PlugZap, ShieldCheck, SlidersHorizontal, Users, UsersRound } from "lucide-react";
 import SettingsPage, { type AdminSettingsCardId } from "./admin/SettingsPage";
+import { HolidaysSettings } from "./admin/HolidaysSettings";
 import { SettingsContent } from "./SettingsContent";
 import { SettingsPageHead, SETTINGS_TITLE_ID, useSettingsPageTop } from "./SettingsPageHead";
 import { SETTINGS_PAGES, type SettingsNavPage, type SettingsPageId } from "./settingsSections";
 import type { PersonalSettingsProps } from "./PersonalSettings";
 
-export type AdminSettingsPageId = SettingsPageId | "workspace-status" | "features" | "insights" | "members" | "teams" | "connections" | "blueprints" | "recap-follows";
+export type AdminSettingsPageId = SettingsPageId | "workspace-status" | "features" | "insights" | "holidays" | "members" | "teams" | "connections" | "blueprints" | "recap-follows";
 
 const ADMIN_PAGES: SettingsNavPage<AdminSettingsPageId>[] = [
   { id: "workspace-status", label: "Workspace status", group: "Workspace", icon: ShieldCheck, description: "Schema readiness and the workspace database.", keywords: ["status", "schema", "database", "workspace"] },
   { id: "features", label: "Features", group: "Workspace", icon: SlidersHorizontal, description: "One switch per workspace capability; changes apply to every member.", keywords: ["features", "capabilities", "switches"] },
   { id: "insights", label: "Insights exclusions", group: "Workspace", icon: Gauge, description: "Choose who is left out of Insights and its totals while staying in the roster.", keywords: ["insights", "exclude", "hidden", "test accounts", "analytics", "people"] },
+  { id: "holidays", label: "Holidays", group: "Workspace", icon: CalendarOff, description: "Days off for everyone. Reminders and flags rest, and anyone can still clock in.", keywords: ["holidays", "days off", "closure", "calendar", "reminders", "flags", "late"] },
   { id: "members", label: "Members", group: "Workspace", icon: Users, description: "Who belongs to the workspace and the role each person can open.", keywords: ["members", "roles", "access", "people"] },
   { id: "teams", label: "Teams", group: "Workspace", icon: UsersRound, description: "Teams scope what managers can review and what planning groups.", keywords: ["teams", "managers", "groups"] },
   { id: "connections", label: "Connections", group: "Integrations", icon: Cable, description: "Provider connections and mapped evidence accounts.", keywords: ["connections", "providers", "github", "worktivity", "nifty"] },
@@ -63,11 +65,13 @@ export function AdminSettingsContent({ active, pages, personalSettingsProps }: {
   const card = ADMIN_CARD_BY_PAGE[page.id];
   const followSettings = page.id === "recap-follows" ? personalSettingsProps.adminOttoSettings : null;
 
-  if (card || followSettings) {
+  const holidays = page.id === "holidays";
+
+  if (card || followSettings || holidays) {
     return <section className="settings-content-page admin-settings-content" aria-labelledby={SETTINGS_TITLE_ID}>
       <SettingsPageHead page={page} />
-      <div className={`settings-content-body${card ? " admin-settings-body" : ""}`}>
-        {card ? <SettingsPage personalSettings={undefined} activeCard={card} /> : followSettings}
+      <div className={`settings-content-body${card || holidays ? " admin-settings-body" : ""}`}>
+        {card ? <SettingsPage personalSettings={undefined} activeCard={card} /> : holidays ? <HolidaysSettings /> : followSettings}
       </div>
     </section>;
   }

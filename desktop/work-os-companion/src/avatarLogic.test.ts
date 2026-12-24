@@ -743,3 +743,26 @@ describe("recap next-steps moment settles back to the orb", () => {
     expect(NEXT_STEPS_SETTLE_MS).toBeGreaterThanOrEqual(3_000);
   });
 });
+
+describe("a holiday", () => {
+  const holiday = { ...base, holiday: "Founders Day" };
+
+  it("rests every nudge, even when an older payload still carries one", () => {
+    const due = { ...holiday, promptRequired: true, promptKind: "follow_up" as const, nextPromptAt: "2026-08-31T09:00:00Z" };
+    expect(collectNudges(due, NOW, new Set())).toEqual([]);
+    expect(promptNudgeDue(due, NOW)).toBe(false);
+    expect(planHoldExpired({ ...due, promptKind: "plan" as const }, NOW)).toBe(false);
+    const start = Date.parse("2026-08-31T08:05:00Z");
+    expect(clockInAlertDue({ ...holiday, clockedInAt: null, sessionState: null }, start)).toBe(false);
+    const end = Date.parse("2026-08-31T16:00:00Z");
+    expect(eodAlertDue({ ...holiday, promptKind: "eod" }, end)).toBe(false);
+  });
+
+  it("names the holiday, whether or not they are working", () => {
+    const off = avatarPrompt({ ...holiday, clockedInAt: null, sessionState: null, promptKind: "plan" }, NOW);
+    expect(off).toMatchObject({ kind: "off_shift", heading: "Today is a holiday: Founders Day" });
+    expect(avatarPrompt(holiday, NOW)).toMatchObject({ kind: "available", heading: "On shift" });
+    expect(avatarPrompt(holiday, NOW).body).toContain("Today is a holiday: Founders Day.");
+    expect(avatarPrompt({ ...holiday, sessionState: "paused" }, NOW).kind).toBe("paused");
+  });
+});

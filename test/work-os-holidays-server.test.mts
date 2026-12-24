@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { after, test } from "node:test";
-import { GET, POST } from "../src/app/api/work-os/admin/holidays/route";
-import { DELETE, PUT } from "../src/app/api/work-os/admin/holidays/[holidayId]/route";
+import * as holidaysRoute from "../src/app/api/work-os/admin/holidays/route";
+import * as holidayRoute from "../src/app/api/work-os/admin/holidays/[holidayId]/route";
 import { runScheduledConcernDetection } from "../src/lib/work-os-admin-concerns";
 import { eodDraftShiftGate } from "../src/lib/work-os-eod-shift-gate";
 import { listOutstandingEods } from "../src/lib/work-os-eod";
@@ -13,6 +13,17 @@ import { bearer, closePortraitDatabase, org, otherOrg, people, type PortraitUser
 
 type Fixture = Awaited<ReturnType<typeof holidayFixture>>;
 after(closePortraitDatabase);
+
+/** Every request gets an answer; the shared access helper's type allows none. */
+const answered = <Args extends unknown[]>(handler: (...args: Args) => Promise<Response | undefined>) => async (...args: Args) => {
+  const response = await handler(...args);
+  assert.ok(response);
+  return response;
+};
+const GET = answered(holidaysRoute.GET);
+const POST = answered(holidaysRoute.POST);
+const PUT = answered(holidayRoute.PUT);
+const DELETE = answered(holidayRoute.DELETE);
 
 function scenario(name: string, run: (fixture: Fixture) => Promise<void>, options?: { migrate?: boolean }) {
   test(name, async () => {

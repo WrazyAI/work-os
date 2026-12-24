@@ -20,8 +20,9 @@ function localDate(at: string, timezone: string) {
 
 /** How a clock-in at `now` sits against the day's schedule. Late is only ever
  * something to tell the employee about; it never asks for a reason. */
-export function clockInTiming(day: Pick<DayData, "shift" | "dayShift" | "arrangement" | "shiftDate"> | null | undefined, now: number): ClockInTiming {
-  if (day?.arrangement?.kind === "flexible") return { kind: "on_time", body: {} };
+export function clockInTiming(day: Pick<DayData, "shift" | "dayShift" | "arrangement" | "shiftDate" | "holiday"> | null | undefined, now: number): ClockInTiming {
+  // Nobody is expected on a holiday, so a start is never late or unexplained.
+  if (day?.holiday || day?.arrangement?.kind === "flexible") return { kind: "on_time", body: {} };
   const shift = day?.shift;
   if (shift) {
     const starts = Date.parse(shift.startsAt);

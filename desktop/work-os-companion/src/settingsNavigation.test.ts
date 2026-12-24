@@ -41,9 +41,9 @@ describe("finding a setting", () => {
 describe("settings scope", () => {
   it("files recap follows under Personal and every workspace-wide page under Workspace", () => {
     const pages = adminSettingsPages(true, true);
-    expect(pages).toHaveLength(19);
+    expect(pages).toHaveLength(20);
     const workspace = pages.filter((page) => settingsScope(page) === "workspace").map((page) => page.id);
-    expect(workspace).toEqual(["workspace-status", "features", "insights", "members", "teams", "connections", "blueprints"]);
+    expect(workspace).toEqual(["workspace-status", "features", "insights", "holidays", "members", "teams", "connections", "blueprints"]);
     expect(settingsScope(pages.find((page) => page.id === "recap-follows")!)).toBe("personal");
     expect(settingsScopeLabel(pages.find((page) => page.id === "members")!)).toBe("Workspace settings");
     expect(settingsScopeLabel(pages.find((page) => page.id === "appearance")!)).toBe("This device");

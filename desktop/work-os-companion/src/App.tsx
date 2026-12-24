@@ -665,6 +665,7 @@ export default function App() {
   const syncBypassRef = useRef(syncBypass);
   syncBypassRef.current = syncBypass;
   const visibleDay = useMemo(() => applyDayScenario(day, debugScenario), [day, debugScenario]);
+  const onHoliday = !!visibleDay?.holiday;
   const bellWasOpen = useRef(false);
   useEffect(() => {
     if (notificationsOpen === bellWasOpen.current) return;
@@ -3178,7 +3179,8 @@ export default function App() {
   const memorySeenRef = useRef<string[] | null>(null);
   useEffect(() => {
     const facts = memoryQuery.data?.facts;
-    if (!facts) return;
+    // Announcements rest on a holiday and keep their place for the next workday.
+    if (!facts || !dayLive || onHoliday) return;
     const ids = memoryCandidateIds(facts);
     const seen = memorySeenRef.current ?? readSeenIds(MEMORY_SEEN_KEY);
     const unseen = unseenMemoryIds(ids, seen);
@@ -3200,7 +3202,7 @@ export default function App() {
     const merged = mergeSeenIds(seen, ids);
     memorySeenRef.current = merged;
     writeSeenIds(MEMORY_SEEN_KEY, merged);
-  }, [memoryQuery.data, notifications]);
+  }, [memoryQuery.data, notifications, dayLive, onHoliday]);
 
   // A ready recap announces itself per launch, but only the newest ready one.
   // Once that newest is approved an older recap never cascades into a flyout;
@@ -3216,7 +3218,7 @@ export default function App() {
     recapSurfaceWatermark.current = null;
   }, [workSessionQuery.data?.organizationId, workSessionQuery.data?.personId, workSessionQuery.data?.userId]);
   useEffect(() => {
-    if (!latestRecapInterval) return;
+    if (!latestRecapInterval || !dayLive || onHoliday) return;
     const decision = recapSurfaceDecision({ latest: latestRecapInterval, watermark: recapSurfaceWatermark.current, pendingRecap: null });
     recapSurfaceWatermark.current = decision.watermark;
     if (!decision.surface) return;
@@ -3234,7 +3236,7 @@ export default function App() {
       { label: effectiveWorkspaceRef.current === "admin" ? "Open My workspace" : "Review", onClick: openRecapInEmployeeView },
       { icon: "otto", dismissAsAction: true },
     );
-  }, [latestRecapInterval, notifications]); // eslint-disable-line react-hooks/exhaustive-deps -- this effect is keyed to the recap arrival
+  }, [latestRecapInterval, notifications, dayLive, onHoliday]); // eslint-disable-line react-hooks/exhaustive-deps -- this effect is keyed to the recap arrival
 
   // Overdue work for the bell and the reminder. The set matches the Unfinished
   // destination exactly: tasks day-scoped to today belong to My day (and to the
@@ -3285,7 +3287,7 @@ export default function App() {
   // showing the card twice. A zero count records nothing, so the first overdue
   // task later in the day can still produce the day's digest.
   useEffect(() => {
-    if (!notificationReadsEnabled || !notificationKeysQuery.data || !notificationReadsQuery.data) return;
+    if (!notificationReadsEnabled || !notificationKeysQuery.data || !notificationReadsQuery.data || !dayLive || onHoliday) return;
     const digest = overdueDigestCandidate({
       keys: notificationKeysQuery.data,
       workdayDate: personalWorkdayDate ?? null,
@@ -3314,7 +3316,7 @@ export default function App() {
         target: "overdue",
       });
     }
-  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data, personalWorkdayDate, overdueBacklog]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
+  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data, personalWorkdayDate, overdueBacklog, dayLive, onHoliday]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
 
   /** Keep, reject, or forget a memory fact, then refresh every surface that
    * shows the same list (panel badge, settings band, modal). */
@@ -4425,12 +4427,14 @@ export default function App() {
   /* The gate belongs to the running shift: today. An earlier day has ended,
      so it stays draftable even when one of its sessions was never closed. */
   const reviewIsCurrentDay = !eodDate || eodDate === visibleDay?.shiftDate;
-  const reviewShiftOpen = reviewIsCurrentDay && (eodDraftBlocked({
+  // A holiday has no expected end to wait for; the server still refuses a day
+  // nobody has worked.
+  const reviewShiftOpen = reviewIsCurrentDay && ((!onHoliday && eodDraftBlocked({
     session: reviewDay?.session ?? null,
     attendance: reviewDay?.attendance ?? null,
     scheduledEndsAt: reviewDay?.dayShift?.endsAt ?? null,
     now: pulseNow.getTime(),
-  }) || (eodShiftRefused?.date === reviewShiftDate && eodShiftRefused.at === (reviewDay?.at ?? null) && !eodDraftWindowOpen({
+  })) || (eodShiftRefused?.date === reviewShiftDate && eodShiftRefused.at === (reviewDay?.at ?? null) && !eodDraftWindowOpen({
     session: reviewDay?.session ?? null,
     scheduledEndsAt: reviewDay?.dayShift?.endsAt ?? null,
     now: pulseNow.getTime(),
@@ -4541,11 +4545,11 @@ export default function App() {
   const dashboardShift = useMemo(() => resolveDashboardShift({
     shift: visibleDay?.shift ?? null,
     session: workSession,
-    schedule: visibleDay?.arrangement?.kind === "flexible" ? null : dashboardSchedule,
+    schedule: onHoliday || visibleDay?.arrangement?.kind === "flexible" ? null : dashboardSchedule,
     currentDate: visibleDay?.shiftDate ?? "",
     timezone: dashboardTimezone,
     now: pulseNow,
-  }), [dashboardSchedule, dashboardTimezone, pulseNow, visibleDay?.arrangement?.kind, visibleDay?.shift, visibleDay?.shiftDate, workSession]);
+  }), [dashboardSchedule, dashboardTimezone, pulseNow, onHoliday, visibleDay?.arrangement?.kind, visibleDay?.shift, visibleDay?.shiftDate, workSession]);
   const pulse = shiftPulse(workSession, dashboardShift, pulseNow, visibleDay?.breakPolicy?.worktivityAuthoritative === true, visibleDay?.attendance);
   const dashboardModel = useMemo(() => buildWorkdayDashboardModel({
     active,
@@ -4554,8 +4558,9 @@ export default function App() {
     currentDate: visibleDay?.shiftDate ?? "",
     shift: dashboardShift,
     session: workSession,
-    schedule: visibleDay?.arrangement?.kind === "flexible" ? null : dashboardSchedule,
+    schedule: onHoliday || visibleDay?.arrangement?.kind === "flexible" ? null : dashboardSchedule,
     arrangement: visibleDay?.arrangement ?? null,
+    holiday: visibleDay?.holiday ?? null,
     timezone: dashboardTimezone,
     attendance: visibleDay?.attendance ?? null,
     activityWatch: attendanceWatchExpectation(attendanceWatchInput(visibleDay), pulseNow.getTime()),
@@ -4568,7 +4573,7 @@ export default function App() {
       ? goalProvenance === "suggested" ? `Suggested by ${MASCOT.name}` : goalProvenance === "ai_draft" ? `Drafted with ${MASCOT.name}` : goalProvenance === "accepted_suggestion" ? "Derived from today’s tasks" : "Your focus note"
       : goalSuggestion ? "Suggested from today’s tasks" : "Task record",
     niftySync: visibleDay?.niftySync,
-  }), [active, paused, observedOnly, dashboardSchedule, dashboardShift, dashboardTimezone, workSession, visibleDay?.shiftDate, visibleDay?.attendance, pulse, pulseNow, visibleTodayTasks, unfinishedCarryOver, planIntent, goalSuggestion, goalProvenance, visibleDay?.niftySync]);
+  }), [active, paused, observedOnly, dashboardSchedule, dashboardShift, dashboardTimezone, workSession, onHoliday, visibleDay?.holiday, visibleDay?.shiftDate, visibleDay?.attendance, pulse, pulseNow, visibleTodayTasks, unfinishedCarryOver, planIntent, goalSuggestion, goalProvenance, visibleDay?.niftySync]);
   const extendedClockOut = !!dashboardShift?.endsAt && pulseNow.getTime() > Date.parse(dashboardShift.endsAt) + 15 * 60_000;
 
   useEffect(() => {
@@ -5387,7 +5392,7 @@ export default function App() {
   }
 
   function confirmClockOut() {
-    const extendedAcknowledged = extendedClockOut || clockOutExtendedPrompt || visibleDay?.arrangement?.kind === "flexible";
+    const extendedAcknowledged = extendedClockOut || clockOutExtendedPrompt || onHoliday || visibleDay?.arrangement?.kind === "flexible";
     setClockOutConfirmation(false);
     setClockOutExtendedPrompt(false);
     if (syncBypassRef.current) {

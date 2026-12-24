@@ -283,7 +283,7 @@ export default function TodayPreview({ rail }: { rail?: PreviewRailExtras | unde
     const attendance = { source: "worktivity" as const, state: "off_shift" as const, status: "yet_to_start" as const, observedAt: "2026-08-26T12:08:00Z", clockedInAt: null, clockedOutAt: null, stale: false, fallbackAllowed: false, message: "Worktivity reports no active attendance; Work OS attendance remains explicit." };
     const pulse = shiftPulse(null, shift, now, true, attendance);
     const previewTasks = [...pendingRows, ...taskRows];
-    const model = buildWorkdayDashboardModel({ active: false, paused: false, currentDate: "2026-08-26", shift, attendance, activityWatch: watchMode, pulse, tasks: previewTasks, carryover: previousTasks, focus: goal, focusSource: "Written by you", niftySync: { fresh: true, syncedAt: "2026-08-26T12:06:00Z" } }, now.getTime());
+    const model = buildWorkdayDashboardModel({ active: false, paused: false, holiday: params.get("holiday") ? { date: "2026-08-26", name: params.get("holiday")! } : null, currentDate: "2026-08-26", shift, attendance, activityWatch: watchMode, pulse, tasks: previewTasks, carryover: previousTasks, focus: goal, focusSource: "Written by you", niftySync: { fresh: true, syncedAt: "2026-08-26T12:06:00Z" } }, now.getTime());
     const submitAgendaUpdate = () => {
       const text = input.trim();
       if (!text) return;
