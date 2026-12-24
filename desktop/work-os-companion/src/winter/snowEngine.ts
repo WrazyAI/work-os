@@ -8,6 +8,7 @@ const LEDGES = [
   ".eod-letter-sheet", ".eod-letter-ticket", ".eod-guided-card",
   ".ip-ticket", ".ip-next-focus", ".insight-synthesis",
   ".evidence-ticket",
+  ".settings-content-body",
   ".conversation-launcher",
 ] as const;
 const HEADER_LINE = ".masthead";

@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+import { readFileSync } from "node:fs";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -44,6 +45,14 @@ it("shows nothing outside the season", () => {
   vi.setSystemTime(new Date(2027, 0, 8, 9));
   show();
   expect(count(".winter-snow, .winter-drift, .snow-toggle, .studio-winter")).toBe(0);
+});
+
+it("anchors the snow to the page, so it scrolls with the panels in the app window", () => {
+  const css = readFileSync("src/winter/winter.css", "utf8");
+  expect(css).toMatch(/\.stage:has\(> \.winter-snow\) \{ position: relative; \}/);
+  show();
+  expect(host.querySelector(".stage > .winter-snow")).not.toBeNull();
+  expect(host.querySelector(".stage > .winter-snow .winter-drift")).not.toBeNull();
 });
 
 it("settles on panels and never on rows", () => {
