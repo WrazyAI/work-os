@@ -129,6 +129,8 @@ numeric percentage. Flexible arrangements keep elapsed time visible without
 juice, a percentage, or a countdown; follow the
 [work-arrangement contract](profile-and-schedule.md#work-arrangements-and-fixed-day-flexible-hours).
 The pill describes time only, never productivity or quality.
+In the Administration view the `Admin` label takes the same place. Whichever is
+shown sits just under his feet and follows them when he is set to small.
 
 For every actionable prompt kind, use the shared `alert`
 pose and the [attention sequence](#attention-sequence). That section owns

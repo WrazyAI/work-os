@@ -188,6 +188,10 @@ describe("floating companion integration", () => {
     expect(speech).not.toContain(".avatar-hide");
     const accessibilityStyles = readFileSync(resolve(root, "src/accessibility.css"), "utf8");
     expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*106px;[^}]*right:\s*35px;/);
+    // Shift time and Admin share one place under his feet, at both sizes.
+    expect(avatarStyles).toMatch(/\.avatar-compact \.avatar-day-time\s*\{[^}]*top:\s*225px;/);
+    expect(avatarStyles).toMatch(/\.avatar-admin-shell \.avatar-admin-label\s*\{[^}]*top:\s*225px;/);
+    expect(accessibilityStyles).toMatch(/\.avatar-compact \.avatar-day-time,\s*html\[data-mascot-size="small"\] \.avatar-admin-shell \.avatar-admin-label\s*\{\s*top:\s*199px;/);
     expect(avatar).toContain("/api/work-os/me/proposals");
     expect(avatar).toContain('decision: "reject"');
     expect(avatar).toContain("TaskSelectionCard");

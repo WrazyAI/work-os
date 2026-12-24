@@ -32,9 +32,10 @@ html[data-mascot-size="small"] .avatar-compact .avatar-hide {
   right: 35px;
 }
 
-/* The elapsed label sits just under the mascot's feet, so it follows the art:
+/* The label under the mascot's feet (shift time, or Admin) follows the art:
    Small scales the figure toward its center and the label rises with it. */
-html[data-mascot-size="small"] .avatar-compact .avatar-day-time {
+html[data-mascot-size="small"] .avatar-compact .avatar-day-time,
+html[data-mascot-size="small"] .avatar-admin-shell .avatar-admin-label {
   top: 199px;
 }
 
