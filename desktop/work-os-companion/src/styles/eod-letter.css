@@ -753,7 +753,12 @@
   gap: 9px;
   margin-top: 14px;
 }
-.paper-eod .eod-shot-tile {
+/* Outranks the drawer's own button rule, which set the time beside the picture. */
+.paper-eod .eod-shot-carousel button.eod-shot-tile {
+  display: grid;
+  justify-items: start;
+  min-height: 0;
+  padding: 0;
   width: 96px;
   font-size: calc(11px * var(--text-scale, 1));
   color: var(--pe-soft);
@@ -765,7 +770,9 @@
   border-color: var(--pe-rule);
   background: var(--pe-paper);
 }
-.paper-eod .eod-shot-more {
+.paper-eod .eod-shot-carousel button.eod-shot-tile:hover { background: none; }
+.paper-eod .eod-shot-carousel button.eod-shot-more {
+  justify-items: center;
   height: 59px;
   border-color: var(--pe-rule-strong);
   color: var(--pe-ink);
