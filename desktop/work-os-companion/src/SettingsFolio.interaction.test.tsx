@@ -6,7 +6,10 @@ import { createRoot, type Root } from "react-dom/client";
 import { onlineManager, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AgentAccessSettings } from "./AgentAccessSettings";
+import AdminWorkspace from "./admin/AdminWorkspace";
 import { adminSettingsPages, type AdminSettingsPageId } from "./AdminSettingsWorkspace";
+import { NotificationProvider } from "./NotificationFlyouts";
+import type { PersonalSettingsProps } from "./PersonalSettings";
 import { PersonInk } from "./PersonInk";
 import { SettingsConfirmAction } from "./SettingsConfirmAction";
 import { SETTINGS_BODY_CLASS, SettingsSidebar } from "./SettingsSidebar";
@@ -169,6 +172,32 @@ describe("the settings index", () => {
     expect(active()).toBe("members");
     await click(scope("Personal"));
     expect(active()).toBe("recap-follows");
+  });
+
+  it("shows administrators the memories waiting for review beside Otto memory", async () => {
+    const noop = () => undefined;
+    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    const renderAdmin = async (count: number) => act(async () => root.render(<QueryClientProvider client={client}><NotificationProvider>
+      <AdminWorkspace
+        session={{ organizationId: "org-test", role: "admin", personId: "p-admin", userId: "u-admin", featureFlags: {} }}
+        notifications={null}
+        section="settings"
+        focus={{}}
+        onNavigate={noop}
+        onOpenRecaps={noop}
+        onSignOut={noop}
+        personalSettingsProps={{ hasPersonalRecord: true } as PersonalSettingsProps}
+        settingsCounts={{ otto: { count, label: `${count} Otto memories need review` } }}
+      />
+    </NotificationProvider></QueryClientProvider>));
+    await renderAdmin(120);
+    await click(Array.from(document.querySelectorAll<HTMLElement>(".settings-scope button")).find((node) => node.textContent === "Personal")!);
+    const row = () => $('[data-settings-nav="otto"]')!;
+    expect(row().getAttribute("aria-label")).toBe("Otto memory, 120 Otto memories need review");
+    expect(row().querySelector(".settings-nav-count")!.textContent).toBe("99+");
+    await renderAdmin(0);
+    expect(row().getAttribute("aria-label")).toBe("Otto memory");
+    expect(row().querySelector(".settings-nav-count")).toBeNull();
   });
 
   it("moves with the arrow keys and opens Profile from the identity row", async () => {
