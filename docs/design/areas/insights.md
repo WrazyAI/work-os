@@ -219,7 +219,7 @@ label is written from the answer on screen, never from the control just pressed.
 - **Motion.** Presses 110ms, metric and section changes 160ms, bars 190ms, drawer 200ms.
   Bars change height from where they are and never replay. Reduced motion
   removes movement.
-- **People excluded from Insights.** Settings → People in Insights turns off test
+- **People excluded from Insights.** Settings → People turns off test
   accounts, shared inboxes, and service identities. The Insights query excludes
   them before counts, so they disappear from the person list, matrix, totals,
   and denominator, while the roster keeps them for mapping and restoration. The

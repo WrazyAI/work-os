@@ -88,9 +88,9 @@ portrait or photo that someone set aside. Portraits are optional: while they loa
 fail, or are unsupported by the server, photos and initials stand in without an
 error on the page.
 
-## People in Insights
+## People
 
-**People in Insights.** A workspace settings page lists the active people with
+**People.** This page decides who counts in Insights. A workspace settings page lists the active people with
 one switch per person. On means the person counts. Someone left out stays in the roster and can still
 sign in, but is omitted from the Insights person list, matrix, and every total
 and denominator. Use it for test accounts, shared inboxes, and service

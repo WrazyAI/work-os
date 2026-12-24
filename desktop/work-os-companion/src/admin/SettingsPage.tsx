@@ -150,7 +150,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
       invalidate();
       notifications.success(
         `${variables.name} is ${variables.excluded ? "left out of" : "counted in"} Insights.`,
-        "People in Insights saved",
+        "Insights updated",
       );
     },
   });
@@ -316,7 +316,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         </ul>}
       </AdminCard>
 
-      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Who counts" : "People in Insights"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
+      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Who counts" : "People"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
         <p className="admin-quiet">Turn someone off if they should not count in team analytics, such as a test account, a shared inbox, or an owner. They leave the Insights person list, its matrix, and its totals.</p>
         {people.isLoading ? (
           <AdminRowsSkeleton label="Loading people in Insights" rows={3} leading />
