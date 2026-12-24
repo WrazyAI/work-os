@@ -101,7 +101,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   /* `&section=evidence` renders the shipped Casefile over a scripted backend
      (see evidencePreview.ts). */
   const casefile = initialSection === "evidence" && !shellPreview && params.get("api") !== "stub" ? evidenceScenario(params.get("state")) : null;
-  const dark = (directory || queue || daybook || payroll || casefile || signal || docketPage) && params.get("theme") === "dark";
+  const dark = (initialSection === "people" || queue || daybook || payroll || casefile || signal || docketPage) && params.get("theme") === "dark";
   useEffect(() => {
     if (!dark) return;
     const root = document.documentElement;
@@ -139,9 +139,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     const reportId = params.get("report")?.trim();
     const recapId = params.get("recap");
     const personId = params.get("person")?.trim();
-    if (directory && initialSection === "people") {
-      return { peopleView: requestedPeopleView, personId: personId ?? undefined };
-    }
+    if (initialSection === "people") return { peopleView: requestedPeopleView, ...(personId ? { personId } : {}) };
     if (requestedPeopleView) return { peopleView: requestedPeopleView };
     if (initialSection === "tasks" && (recapId || params.get("view") === "recaps")) {
       return { taskRecordView: "recaps", ...(recapId ? { recapId } : {}) };
@@ -442,7 +440,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
   const previewSnapshot = prototype?.snapshot;
   useMemo(() => {
     if (requestedState === "loading" && !params.has("triage") && !params.has("paper") && !docketPage && !daybook && !payroll && !casefile && !signal) return;
-    seedAdminFixtures(queryClient, state, directory);
+    seedAdminFixtures(queryClient, state, directory || initialSection === "people");
     if (deskRecord) {
       seedOverviewRecords(queryClient, deskRecord);
       // The page must earn its own snapshot from the scripted backend.
@@ -470,7 +468,7 @@ export default function AdminPreview({frame}: {frame?: (props: PreviewFrame) => 
     <>
       <AdminWorkspace
         overviewPreview={prototype && { content: prototype.render(navigate), refresh: prototype.refresh, busy: prototype.busy }}
-        peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory, params.get("record")) : undefined}
+        peoplePreview={directory ? peoplePreview(requestedState ?? "dense", refreshDirectory) : undefined}
         taskPreview={queue ? { refresh: refreshTasks, page: <TaskPreview
           key={taskNavigation} state={requestedState} retry={refreshTasks} initialId={focus.taskId ?? (taskNavigation ? null : params.get("task"))}
           initialView={focus.taskView ?? (taskNavigation ? null : params.get("view"))} initialPerson={focus.personId}

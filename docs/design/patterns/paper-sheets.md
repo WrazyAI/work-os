@@ -55,8 +55,8 @@ card.
 
 - Use `background: var(--scrim)` for new scrims, native `::backdrop` included.
   Do not add a dark-theme variant or a per-page override.
-- The screenshot viewer is the one darker tint, because its photo and caption sit
-  straight on the scrim. Existing drawers with a lighter plain tint may keep it.
+- The screenshot viewer is a sheet on the shared scrim like any other. Existing
+  drawers with a lighter plain tint may keep it.
 - The panel separates itself with its hairline border and shadow, not with blur.
 - Small surfaces that cover only themselves (a menu, the caption bar, a short fade
   at a scroll edge) may keep a blur. `scrims.test.ts` checks every full-window layer.

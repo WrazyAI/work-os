@@ -11,7 +11,7 @@ import {
   type WorkOsAccess,
 } from "@/lib/work-os-api";
 import { workOsActorUserId } from "@/lib/work-os-internal";
-import { profileAvatarObjectPath, profileAvatarVersion, PROFILE_AVATAR_BUCKET, PROFILE_AVATAR_PATH } from "@/lib/work-os-profile-photo";
+import { PROFILE_AVATAR_BUCKET, uploadedPhoto, uploadedPhotoSql } from "@/lib/work-os-profile-photo";
 import {
   normalizePortraitConfig,
   parsePortraitConfig,
@@ -30,7 +30,7 @@ type PortraitRow = {
   person_id: string | null; member_id: string | null; mapped_person_id: string | null; config: unknown; revision: number;
   picture: PictureChoice;
 };
-type UploadedPhoto = { userId: string; version: string };
+type UploadedPhoto = { userId: string; version: string; objectPath: string };
 type EffectiveRow = { id: string; member_id: string | null; config: unknown; revision: number };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -129,18 +129,19 @@ async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ dir
     };
     throw error;
   }
-  // Only photos uploaded on the profile page count. An avatar address from
-  // anywhere else is not one the employee added here.
+  // Only photos the person uploaded count, not an address from anywhere else.
   const uploads = new Map<string, UploadedPhoto>();
   const accountUploads = new Map<string, UploadedPhoto>();
   for (const row of await queryRows<{ id: string; account_id: string; user_id: string; avatar_url: string }>(db, `
     select coalesce(account.person_id, account.id) as id, account.id as account_id, account.user_id, profile.avatar_url
       from work_org_members account
       join profiles profile on profile.id = account.user_id
-     where account.organization_id = $1 and account.active and profile.avatar_url like $2
+     where account.organization_id = $1 and account.active and ${uploadedPhotoSql("profile")}
      order by account.id
-  `, [access.organizationId, `${PROFILE_AVATAR_PATH}?%`])) {
-    const photo = { userId: row.user_id, version: profileAvatarVersion(row.avatar_url)! };
+  `, [access.organizationId])) {
+    const uploaded = uploadedPhoto(row.user_id, row.avatar_url);
+    if (!uploaded) continue;
+    const photo = { userId: row.user_id, ...uploaded };
     accountUploads.set(row.account_id, photo);
     if (!uploads.has(row.id)) uploads.set(row.id, photo);
   }
@@ -211,19 +212,19 @@ async function readDirectory(access: WorkOsAccess, db: Queryable): Promise<{ dir
 /** Sharp in a list on a dense screen, and still clean on a large cover. */
 const PHOTO_PIXELS = 192;
 const PHOTO_CACHE_LIMIT = 500;
-/** Keyed by account and photo version. A version is one file that never changes,
- * so what is kept here can never be another upload. */
+/** Keyed by account and photo version. A profile page upload is one file that
+ * never changes, so what is kept here can never be another upload. */
 const photoCache = new Map<string, string>();
 
-async function thumbnail({ userId, version }: UploadedPhoto): Promise<string | null> {
+async function thumbnail({ userId, version, objectPath }: UploadedPhoto): Promise<string | null> {
   const key = `${userId}:${version}`;
   const cached = photoCache.get(key);
   if (cached) return cached;
   // One missing or damaged photo leaves that person's initials, not everyone's.
   try {
-    const stored = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId, version));
+    const stored = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, objectPath);
     if (stored.error) return null;
-    const bytes = await sharp(Buffer.from(stored.data!.arrayBuffer))
+    const bytes = await sharp(Buffer.from(stored.data!.arrayBuffer)).rotate()
       .resize({ width: PHOTO_PIXELS, height: PHOTO_PIXELS, fit: "cover" }).webp({ quality: 80 }).toBuffer();
     const image = `data:image/webp;base64,${bytes.toString("base64")}`;
     if (photoCache.size >= PHOTO_CACHE_LIMIT) photoCache.delete(photoCache.keys().next().value!);
@@ -237,8 +238,13 @@ async function thumbnail({ userId, version }: UploadedPhoto): Promise<string | n
 /** Small copies of the photos Work OS shows, for the people this account already
  * sees and nobody else. */
 export async function loadPersonPhotos(access: WorkOsAccess, db: Queryable = getPool()): Promise<PersonPhotos> {
-  const { shown } = await readDirectory(access, db);
-  const images = await Promise.all(Object.entries(shown).map(async ([id, photo]) => [id, await thumbnail(photo)] as const));
+  const load = async () => {
+    const { shown } = await readDirectory(access, db);
+    return Promise.all(Object.entries(shown).map(async ([id, photo]) => [id, await thumbnail(photo)] as const));
+  };
+  let images = await load();
+  // A file goes as soon as its photo is replaced, so look once more for the new one.
+  if (images.some(([, image]) => image === null)) images = await load();
   return Object.fromEntries(images.filter((entry): entry is [string, string] => entry[1] !== null));
 }
 
@@ -264,10 +270,10 @@ async function storeChoice(access: WorkOsAccess, picture: PictureChoice, db: Que
   await execSql(db, `
     insert into work_portraits (organization_id, member_id, picture, revision)
     ${photo
-      ? "select $1, $2, $3, 0 from profiles where id = $4 and avatar_url like $5 for share"
+      ? `select $1, $2, $3, 0 from profiles where id = $4 and ${uploadedPhotoSql("profiles")} for share`
       : "values ($1, $2, $3, 0)"}
     on conflict (organization_id, member_id) do update set picture = excluded.picture, updated_at = now()
-  `, photo ? [...own, access.ctx.user.id, `${PROFILE_AVATAR_PATH}?%`] : own);
+  `, photo ? [...own, access.ctx.user.id] : own);
 }
 
 /** A removed photo ends every choice that showed it, so a later upload does not

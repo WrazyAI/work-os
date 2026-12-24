@@ -6,7 +6,7 @@
  * (the header and proactive messages), cobalt to the person's messages, and
  * the ink pill to the one action that commits something. */
 
-:is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu) {
+:is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .shot-viewer) {
   --relay-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   --relay-lime: #d4fb65;
   --relay-lime-ink: #171912;
@@ -112,7 +112,7 @@
   --avatar-ink: var(--relay-ink);
 }
 
-:root[data-theme="dark"] :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu) {
+:root[data-theme="dark"] :is(.conversation-surface, .avatar-shell, .otto-view-menu, .admin-recap-filter-menu, .chat-glide-menu, .shot-viewer) {
   --relay-canvas: #2a2b29;
   --relay-soft: #373835;
   --relay-softer: #313230;

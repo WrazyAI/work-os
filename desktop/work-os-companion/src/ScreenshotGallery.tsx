@@ -1,7 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
 import { createPortal } from "react-dom";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
-import { apiRequestBlob } from "./api";
+import { X } from "lucide-react";
+import { ScreenshotImage, type PreviewResolver } from "./ScreenshotImage";
+import { ScreenshotViewer } from "./ScreenshotViewer";
 import type { EodScreenshotGallery, EodScreenshotHour, EodScreenshotItem } from "./types";
 import { useModalScrollLock } from "./modalScrollLock";
 
@@ -20,42 +21,6 @@ function keepScreenshotFocus(event: ReactKeyboardEvent<HTMLDivElement>) {
   }
 }
 
-const blobUrls = new Map<string, Promise<string>>();
-function screenshotUrl(summaryId: string, size: "thumb" | "preview" | "full") {
-  const path = `/api/work-os/evidence/screenshots/${encodeURIComponent(summaryId)}/preview?size=${size}`;
-  let pending = blobUrls.get(path);
-  if (!pending) {
-    pending = apiRequestBlob(path).then((blob) => URL.createObjectURL(blob)).catch((error) => {
-      blobUrls.delete(path);
-      throw error;
-    });
-    blobUrls.set(path, pending);
-  }
-  return pending;
-}
-
-export function ScreenshotImage({ summaryId, size, alt, className, srcOverride, unavailableLabel = "Unavailable" }: { summaryId: string; size: "thumb" | "preview" | "full"; alt: string; className?: string; srcOverride?: string | null; unavailableLabel?: string }) {
-  const [url, setUrl] = useState<string | null>(srcOverride ?? null);
-  const [failed, setFailed] = useState(false);
-  useEffect(() => {
-    let active = true;
-    if (srcOverride) {
-      setUrl(srcOverride);
-      setFailed(false);
-      return;
-    }
-    setUrl(null);
-    setFailed(false);
-    screenshotUrl(summaryId, size).then((value) => { if (active) setUrl(value); }).catch(() => { if (active) setFailed(true); });
-    return () => { active = false; };
-  }, [size, srcOverride, summaryId]);
-  if (failed) return <span className={`eod-shot-unavailable ${className ?? ""}`}>{unavailableLabel}</span>;
-  if (!url) return <span className={`eod-shot-skeleton ${className ?? ""}`} aria-hidden="true" />;
-  return <img className={className} src={url} alt={alt} loading="lazy" onError={() => { setFailed(true); setUrl(null); }} />;
-}
-
-export type PreviewResolver = (summaryId: string, size: "thumb" | "preview" | "full") => string | null;
-
 export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, portalTarget }: {
   context: { processed: number; hours: EodScreenshotHour[] } | null;
   gallery: EodScreenshotGallery | null;
@@ -72,7 +37,7 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
   const [gridOpen, setGridOpen] = useState(false);
   const [lightbox, setLightbox] = useState<EodScreenshotItem | null>(null);
   const restoreFocusRef = useRef<HTMLElement | null>(null);
-  useModalScrollLock(gridOpen || lightbox !== null);
+  useModalScrollLock(gridOpen);
 
   const openLightbox = useCallback((item: EodScreenshotItem, trigger?: HTMLElement | null) => {
     restoreFocusRef.current = trigger ?? (document.activeElement instanceof HTMLElement ? document.activeElement : null);
@@ -84,36 +49,29 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
     restoreFocusRef.current?.focus?.();
   }, []);
 
+  // The preview handles its own keys; this covers the all-screenshots panel.
   useEffect(() => {
-    if (!gridOpen && !lightbox) return;
-    const closeOverlay = (event: Event) => {
+    if (!gridOpen) return;
+    const closeGrid = (event: Event) => {
       event.preventDefault();
-      if (lightbox) closeLightbox();
-      else { setGridOpen(false); restoreFocusRef.current?.focus(); }
+      setGridOpen(false);
+      restoreFocusRef.current?.focus();
     };
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") {
-        // Inside the native Evidence dialog, cancel owns Escape. Closing from
-        // keydown too could remove this guard before the dialog's default runs.
-        if (!portalTarget) closeOverlay(event);
-        return;
-      }
-      if (!lightbox || (event.key !== "ArrowLeft" && event.key !== "ArrowRight")) return;
-      const index = viewable.findIndex((item) => item.summaryId === lightbox.summaryId);
-      const next = event.key === "ArrowLeft" ? index - 1 : index + 1;
-      if (next >= 0 && next < viewable.length) setLightbox(viewable[next] ?? null);
-    };
+    // Inside the native Evidence dialog, cancel owns Escape. Closing from
+    // keydown too could remove this guard before the dialog's default runs.
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !portalTarget) closeGrid(event); };
     document.addEventListener("keydown", onKey);
-    portalTarget?.addEventListener("cancel", closeOverlay);
+    portalTarget?.addEventListener("cancel", closeGrid);
     return () => {
       document.removeEventListener("keydown", onKey);
-      portalTarget?.removeEventListener("cancel", closeOverlay);
+      portalTarget?.removeEventListener("cancel", closeGrid);
     };
-  }, [closeLightbox, gridOpen, lightbox, portalTarget, viewable]);
+  }, [gridOpen, portalTarget]);
 
   const hours = (gallery?.hours?.length ? gallery.hours : context?.hours) ?? [];
   const bySummaryId = new Map(viewable.map((item) => [item.summaryId, item]));
   const lightboxIndex = lightbox ? viewable.findIndex((item) => item.summaryId === lightbox.summaryId) : -1;
+  const frames = useMemo(() => viewable.map((item) => ({ key: item.summaryId, summaryId: item.summaryId, time: clock(item.capturedAt), app: item.visibleApp || null, summary: item.summary || null })), [viewable]);
   const hasCounts = !!gallery && (gallery.excludedSensitive > 0 || gallery.excludedPolicy > 0 || gallery.unavailable > 0);
 
   return <>
@@ -163,19 +121,6 @@ export function EodScreenshotPanel({ context, gallery, limit = 7, resolveSrc, po
       </div>,
       portalTarget ?? document.body,
     )}
-    {lightbox && createPortal(
-      <div className="eod-shot-lightbox" role="dialog" aria-modal="true" aria-label="Screenshot preview" onKeyDown={keepScreenshotFocus} onPointerDown={(event) => { if (event.target === event.currentTarget) closeLightbox(); }}>
-        <figure>
-          <ScreenshotImage summaryId={lightbox.summaryId} size="preview" srcOverride={resolveSrc?.(lightbox.summaryId, "preview")} alt={altLabel(lightbox)} className="eod-shot-lightbox-image" />
-          <figcaption><time>{clock(lightbox.capturedAt)}</time>{lightbox.visibleApp ? ` · ${lightbox.visibleApp}` : ""}{lightbox.summary ? ` — ${lightbox.summary}` : ""}</figcaption>
-          <div className="eod-shot-lightbox-nav">
-            <button type="button" className="icon" aria-label="Previous screenshot" disabled={lightboxIndex <= 0} onClick={() => setLightbox(viewable[lightboxIndex - 1] ?? lightbox)}><ChevronLeft size={16} /></button>
-            <button type="button" className="icon" aria-label="Next screenshot" disabled={lightboxIndex < 0 || lightboxIndex >= viewable.length - 1} onClick={() => setLightbox(viewable[lightboxIndex + 1] ?? lightbox)}><ChevronRight size={16} /></button>
-          </div>
-          <button type="button" className="icon eod-shot-lightbox-close" aria-label="Close screenshot" autoFocus onClick={closeLightbox}><X size={16} /></button>
-        </figure>
-      </div>,
-      portalTarget ?? document.body,
-    )}
+    {lightboxIndex >= 0 ? <ScreenshotViewer frames={frames} index={lightboxIndex} onIndex={(next) => setLightbox(viewable[next] ?? lightbox)} onClose={closeLightbox} resolveSrc={resolveSrc} portalTarget={portalTarget} /> : null}
   </>;
 }

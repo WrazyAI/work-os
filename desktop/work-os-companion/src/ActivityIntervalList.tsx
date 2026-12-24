@@ -9,7 +9,7 @@ import { RecapFilterButton, RecapFilterToast, useRecapFilter, type RecapFilterSt
 import { RecapNextStepsToast, type RecapNextStepsToastState } from "./RecapNextStepsToast";
 import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
 import { RecapSaveFeedback, recapDecisionPillPhase, type SaveRecap } from "./RecapSaveFeedback";
-import type { PreviewResolver } from "./ScreenshotGallery";
+import type { PreviewResolver } from "./ScreenshotImage";
 import type { ActivityIntervalsData } from "./types";
 
 /** The Tasks tab's Recent activity stream: Activity Interval Reviews newest

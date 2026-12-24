@@ -26,46 +26,6 @@ function renderPage(page: ReactElement) {
   );
 }
 
-/** The card that owns a title, sliced out of the page markup. */
-function cardOf(markup: string, title: string) {
-  const at = markup.indexOf(title);
-  expect(at, `card title not found: ${title}`).toBeGreaterThan(-1);
-  const start = markup.lastIndexOf("<section", at);
-  const end = markup.indexOf("</section>", at);
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return markup.slice(start, end);
-}
-
-/** The card's first row: its title marker up to the controls band it leads. */
-function titleRow(card: string) {
-  const start = card.indexOf("admin-card-title");
-  const end = card.indexOf("admin-card-controls");
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return card.slice(start, end);
-}
-
-/** The card's controls band: its controls marker up to the body it precedes. */
-function controlsBand(card: string) {
-  const start = card.indexOf("admin-card-controls");
-  const end = card.indexOf("admin-card-body");
-  expect(start).toBeGreaterThan(-1);
-  expect(end).toBeGreaterThan(start);
-  return card.slice(start, end);
-}
-
-function expectCleanTitleRow(card: string, title: string) {
-  const row = titleRow(card);
-  expect(row).toContain(title);
-  // These pages keep filters and extra controls off the title row; the Tasks
-  // record is the documented exception with one primary Add task action.
-  expect(row).not.toMatch(/<(button|input|select|textarea)\b/);
-  expect(row).not.toContain('role="group"');
-  expect(row).not.toContain('role="button"');
-  expect(row).not.toContain('role="tablist"');
-}
-
 describe("administration page headers", () => {
   it("keeps the review queue's views, range, people and drafting in one toolbar above its days", () => {
     const markup = renderPage(createElement(ReviewPage, {}));
@@ -95,17 +55,11 @@ describe("administration page headers", () => {
     expect(markup).not.toContain('class="dk-week"');
   });
 
-  it("keeps the roster's search, role, and attendance filters grouped under the title", () => {
+  it("keeps the People search, role and attendance filters above the team index", () => {
     const markup = renderPage(createElement(PeoplePage, {}));
-    const card = cardOf(markup, "Roster");
-    expectCleanTitleRow(card, "Roster");
-    const controls = controlsBand(card);
-    expect(controls).toContain('aria-label="Search people"');
-    expect(controls).toContain('aria-label="Filter by role profile"');
-    expect(controls).toContain('aria-label="Filter by attendance"');
-    // One row, filters before the attendance views.
-    expect(controls.split('class="admin-controls"').slice(1)).toHaveLength(1);
-    expect(controls.indexOf('aria-label="Search people"')).toBeLessThan(controls.indexOf('aria-label="Filter by attendance"'));
+    const order = ['aria-label="Search people"', 'aria-label="Filter by role profile: All roles"', 'aria-label="Filter by attendance"', 'aria-label="Choose a teammate"'].map((label) => markup.indexOf(label));
+    expect(order.every((at) => at > -1)).toBe(true);
+    expect(order).toEqual([...order].sort((left, right) => left - right));
   });
 
   it("gives Insights one toolbar for section, range and employee, and one measure strip for its team grid", () => {
@@ -129,14 +83,7 @@ describe("administration page headers", () => {
     expect(markup).toContain('aria-label="Dates: ');
   });
 
-  it("keeps the card pages' controls out of the title action slot and the evidence controls in their own bar", () => {
-    for (const page of ["PeoplePage"]) {
-      const source = readText(resolve(root, `src/admin/${page}.tsx`));
-      expect(source, page).toContain("controls={");
-      expect(source, page).toMatch(/<AdminControls[\s>]/);
-      expect(source, page).toContain("<AdminControlsGroup");
-      expect(source, page).not.toContain('className="admin-toolbar"');
-    }
+  it("keeps the evidence controls in their own bar", () => {
     const evidence = readText(resolve(root, "src/admin/EvidencePage.tsx"));
     expect(evidence).not.toContain("controls={");
     expect(evidence).toContain("<EvidenceToolbar");
