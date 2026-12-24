@@ -25,6 +25,13 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.80 — 2026-12-24
+
+- Admins: Concerns now matches the new People page, and resolving one opens the next.
+- Admins: Refresh on People now reloads concerns too.
+- The Admin label now stays right under Otto, even when he's set to small.
+- Setup and the redesign welcome now show Otto's new green bar, exactly as it looks in the app.
+
 ## 0.5.79 — 2026-12-24
 
 - Move Otto by dragging him, even while he's showing a notification. A click still opens him, and the small drag pill is gone.
