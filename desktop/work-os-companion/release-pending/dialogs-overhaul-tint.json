@@ -1,8 +1,0 @@
-{
-  "id": "dialogs-overhaul-tint",
-  "type": "feature",
-  "summary": "Suggestion review and the day's screenshots panel use the redesigned pages' tint and lettering in light and dark.",
-  "verification": "Ledger f1d665e3-0bd5-4475-891d-e6410d49bdd7. Chromium at 940 and 420px, light and dark, with sample suggestions and screenshots: lowest text contrast 4.80:1, no sideways overflow, keyboard focus visible. themeContrast.test.ts resolves both dialogs to the shared sheet colours. Not run in an installed Windows or Mac build.",
-  "macosSpecific": false,
-  "notes": ["Suggestion review and the day's screenshots now match the redesigned pages, in light and dark."]
-}

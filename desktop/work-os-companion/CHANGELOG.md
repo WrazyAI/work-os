@@ -25,6 +25,44 @@ chores, and internal tooling unless they change what the employee sees or does.
 
 ## Unreleased
 
+## 0.5.78 — 2026-12-24
+
+- Suggestion review and the day's screenshots now match the redesigned pages, in light and dark.
+- Design your own illustrated portrait in Settings → Profile. It shows beside your name across Work OS.
+- Choose what coworkers see in Settings → Profile: your portrait, your photo, or your initials.
+- If you uploaded a photo and have no portrait, coworkers now see your photo.
+- Setting up Work OS is new: you and Otto put your name, work, week and privacy choices in place, and they become My Day.
+- If your role isn’t listed, describe it and get suggestions for what you focus on and produce.
+- Setup picks up where you left it, and tells you plainly what happened when signing in doesn’t finish.
+- Otto has a new look in the app and on your desktop, with more room for the conversation.
+- When Otto needs you, he says so in a clear bubble, and he stays put while it is open.
+- Check-in bubbles now have Share update and Snooze. A snoozed check-in stays quiet, then comes back once before it counts as missed.
+- If a message does not send from the floating window, press Try again instead of typing it twice.
+- A new arrow takes you to the latest message when you have scrolled up.
+- Clocking in late no longer asks for a reason. You are clocked in, then told you started late today.
+- Plan your day has a new look: a clear space for the day's focus and an easier plan to read.
+- The clock-in, clock-out and plan confirmed messages match the redesigned pages, in light and dark.
+- The first time you open the new look, Otto shows you what changed, and you can check your setup or skip straight in.
+- Settings has a new look that matches the rest of the app, in light and dark.
+- Press Ctrl+K (Cmd+K on a Mac) in Settings to find any setting by name.
+- Your profile is split into short sections, with one Save for all of them.
+- Signing out and restarting setup now ask you to confirm first.
+- Winter snow now stays on its card when you scroll, and gathers on the Settings page too.
+- Admins: EOD Review now opens as a daybook, with reports by day on the left and the full report on the right.
+- Admins: Notes you start on a report are kept until you send them, even if you visit another page.
+- Admins: Drafting a report now tells you when that person already has one for the day.
+- Admins: Insights has a new look, with one clear chart for tasks, session time, check-ins and reports, and the people behind each bar.
+- Admins: Select any person, day or week in Insights to open their record for exactly those dates.
+- Admins: Underlined figures open the records they count, and Back to Insights returns you to the same place.
+- Otto now wears his winter beanie and scarf in the Administration view too.
+- Admins: Payroll opens with total approved hours and the audits still waiting for your review.
+- Admins: Each audit is now a timecard. Pick any day on the chart to see its hours, and move to the next audit without going back.
+- Admins: New audit tells you when that employee and period already have one.
+- Admins: Settings now shows how many Otto memories are waiting for your review, as it does for employees.
+- Admins can design a portrait for any teammate in Settings → Members.
+- If you open on Administration, you see where each part of the old Overview went.
+- Admins: Personal and Workspace settings now sit behind one switch in the same place.
+
 ## 0.5.77 — 2026-12-23
 
 - Otto has a new hand-drawn look, moves smoothly between moods, and breathes and glances around while he floats on your screen.
