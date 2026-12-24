@@ -126,6 +126,11 @@ export function queueGuidePreferenceWrite(
   return tail.catch(() => undefined).then(write);
 }
 
+/** The films still show the app from before the redesign, so no guide opens by
+ * itself and the tour is not offered until they are re-shot. Nobody's first
+ * visit or saved choice is touched, and the ? beside a page title still works. */
+export const GUIDES_PAUSED = true;
+
 export type GuideDecision =
   /** Nothing to decide yet (flags unknown, no page, or already evaluated). */
   | { action: "wait" }
@@ -143,7 +148,9 @@ export function decideGuideOpen(options: {
   evaluatedView: string | null;
   blocked: boolean;
   state: GuideState;
+  paused?: boolean;
 }): GuideDecision {
+  if (options.paused) return { action: "wait" };
   if (!options.enabled || !options.trusted || !options.activeView) return { action: "wait" };
   if (options.evaluatedView === options.activeView) return { action: "wait" };
   if (options.blocked || !guideAutoOpens(options.state, options.activeView)) return { action: "skip" };

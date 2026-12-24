@@ -132,6 +132,20 @@ body:has(.work-os-side-panel, .admin-drawer) .notification-flyouts {
   left: 0;
 }
 
+/* A failure inside an open dialog shows at the top, clear of the dialog's
+   buttons. Everything else waits until the dialog closes. */
+body .notification-flyouts[data-over-dialog="true"] {
+  top: var(--app-frame-top, 0px);
+  right: auto;
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Settings rows end in buttons at the right edge. While cards are up, the page
+   can scroll its last row clear of them. */
+body.folio-settings-open:has(.notification-list) .settings-content-page { padding-bottom: 300px; }
+
 /* The bell's panel opens over the same edge, so while open it owns the layer. */
 body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
 

@@ -11,6 +11,7 @@ import {
   reconcileGuideState,
   type GuideState,
   type GuideView,
+  GUIDES_PAUSED,
   GUIDE_VIEWS,
   type SeenKey,
 } from "./guideState";
@@ -198,6 +199,7 @@ export function usePageGuides(options: {
       evaluatedView: evaluatedFor.current,
       blocked,
       state,
+      paused: GUIDES_PAUSED,
     });
     if (decision.action === "wait") return;
     if (decision.action === "skip") {

@@ -255,6 +255,7 @@ export default function TasksPreview() {
   const [detailsOpen, setDetailsOpen] = useState(detailScenario || scenario === "move-menu");
   const [createOpen, setCreateOpen] = useState(scenario === "create");
   const [createTitle, setCreateTitle] = useState("");
+  const [createDue, setCreateDue] = useState("");
   const [description, setDescription] = useState("");
   const [owners, setOwners] = useState(["person-1"]);
   const [subTitle, setSubTitle] = useState("");
@@ -582,7 +583,7 @@ export default function TasksPreview() {
       {attach && <TaskEvidenceDialog task={previewDetailTask} mode="attach" onClose={() => setAttach(false)}
         onAttach={async (file, note) => ({ outcome: "attached", evidence: saveFile(previewDetailTask.id, file, note) })} />}
       {scenario === "details-loading" && <TaskDetailsModal details={{ task: tasks[0] as unknown as Record<string, unknown>, subtasks: [], moveTargets: [], subtaskSync: undefined }} loading={true} readOnly={false} currentDate={CURRENT_DATE} busy={false} subtaskTitle="" subtaskDescription="" subtaskMenuId={null} moveMenuId={null} loadEvidence={loadPreviewEvidence} onSubtaskTitle={() => undefined} onSubtaskDescription={() => undefined} onSubtaskMenu={() => undefined} onMoveMenu={() => undefined} onSubtaskCreate={() => undefined} onEditTask={() => undefined} onMoveSubtask={() => undefined} onToggleSubtask={() => undefined} onArchiveSubtask={() => undefined} onDeleteSubtask={() => undefined} onClose={() => undefined} />}
-      {createOpen && <TaskComposerModal busy={false} title={createTitle} description={description} assignees={owners} options={PREVIEW_PEOPLE}
+      {createOpen && <TaskComposerModal dueDate={createDue} onDueDate={setCreateDue} busy={false} title={createTitle} description={description} assignees={owners} options={PREVIEW_PEOPLE}
         optionsLoading={false} onTitle={setCreateTitle} onDescription={setDescription} onToggleAssignee={id => setOwners(ids => toggleAssigneeIds(ids, id))}
         onClose={() => setCreateOpen(false)} onSubmit={() => {
           createTask(createTitle, description, owners);

@@ -8,8 +8,9 @@ import { MascotMark } from "./chat/MascotMark";
 import type { GuideView } from "./guideState";
 
 /** Whether the employee has asked the system not to animate things at them. */
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
+export function useReducedMotion() {
+  // Read at once: starting from "no" would play the first clip for a moment.
+  const [reduced, setReduced] = useState(() => typeof window !== "undefined" && !!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches);
   useEffect(() => {
     if (typeof window === "undefined" || !window.matchMedia) return;
     const query = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -45,6 +46,7 @@ function useReducedMotion() {
 export default function PageGuide({
   view,
   autoOpen,
+  paused = false,
   developerPreview = false,
   onClose,
   onDisableAutoOpen,
@@ -52,6 +54,8 @@ export default function PageGuide({
 }: {
   view: GuideView;
   autoOpen: boolean;
+  /** Automatic guides are off for everyone, whatever this person chose. */
+  paused?: boolean;
   developerPreview?: boolean;
   onClose: () => void;
   onDisableAutoOpen: () => void;
@@ -156,6 +160,8 @@ export default function PageGuide({
             <button type="button" className="guide-quiet-action guide-tour-invite" onClick={onStartTour}>
               Show me the whole workspace
             </button>
+          ) : paused ? (
+            <small className="guide-auto-note">Guides don’t open by themselves right now. Open this one again from the ? in the header.</small>
           ) : autoOpen ? (
             <button type="button" className="guide-quiet-action" onClick={onDisableAutoOpen}>
               Don't show these automatically

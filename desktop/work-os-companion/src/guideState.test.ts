@@ -99,6 +99,12 @@ describe("page guide state", () => {
     expect(decideGuideOpen({ ...base, activeView: "insights", evaluatedView: "tasks" })).toEqual({ action: "schedule", view: "insights" });
   });
 
+  it("opens nothing by itself while guides are paused, and spends nobody's first visit", () => {
+    const state = { guides: {}, autoOpen: true };
+    expect(decideGuideOpen({ enabled: true, trusted: true, activeView: "tasks", evaluatedView: null, blocked: false, state, paused: true })).toEqual({ action: "wait" });
+    expect(state).toEqual({ guides: {}, autoOpen: true });
+  });
+
   it("acknowledges a dismissed guide once and preserves its first seen timestamp", () => {
     expect(lifecycle.markGuideSeen).toBeTypeOf("function");
     const once = lifecycle.markGuideSeen!(EMPTY_GUIDE_STATE, "insights", "2026-10-06T10:00:00.000Z");

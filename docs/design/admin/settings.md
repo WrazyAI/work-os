@@ -88,13 +88,13 @@ portrait or photo that someone set aside. Portraits are optional: while they loa
 fail, or are unsupported by the server, photos and initials stand in without an
 error on the page.
 
-## Insights exclusions
+## People in Insights
 
-**Insights exclusions.** A workspace settings page lists the active people with
-one switch per person. An excluded person stays in the roster and can still
+**People in Insights.** A workspace settings page lists the active people with
+one switch per person. On means the person counts. Someone left out stays in the roster and can still
 sign in, but is omitted from the Insights person list, matrix, and every total
 and denominator. Use it for test accounts, shared inboxes, and service
-identities; the default is included. Each switch saves immediately with a
+identities; the default is on. Each switch saves immediately with a
 receipt naming the person and the new state, and a failed save stays visible
 until retried. The page never deactivates, unmaps, or removes the person.
 

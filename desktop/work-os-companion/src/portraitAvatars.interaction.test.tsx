@@ -53,7 +53,7 @@ it("draws one identical portrait in every kind of avatar", async () => {
 
 it("draws the people chosen for a new task", async () => {
   const noop = () => undefined;
-  await show(<TaskComposerModal busy={false} title="" description="" assignees={["p-1", "p-3"]} optionsLoading={false}
+  await show(<TaskComposerModal dueDate="" onDueDate={() => undefined} busy={false} title="" description="" assignees={["p-1", "p-3"]} optionsLoading={false}
     options={[{ id: "p-1", displayName: "Ada Okafor" }, { id: "p-3", displayName: "Cleared Person" }] as never}
     onTitle={noop} onDescription={noop} onToggleAssignee={noop} onClose={noop} onSubmit={noop} />);
   const marks = [...host.querySelectorAll(".task-draft-chip > i")];

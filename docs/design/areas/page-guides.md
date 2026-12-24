@@ -17,6 +17,10 @@ Every primary workspace page carries exactly one guide: My Day, Tasks, EOD
 Review, Insights, and Settings. A hidden destination (Evidence) has none, and
 there is never more than one guide per page.
 
+- **Paused** — `GUIDES_PAUSED` in `guideState.ts` keeps every guide from opening
+  by itself and withholds the tour invitation until the films are re-shot for
+  Paper Trail. The `?` and `Replay the full tour` still work, and no first visit
+  or saved choice is spent. Turn it off in the change that ships the new films.
 - **First visit** — the guide opens once after a short beat, once flags are
   known. Dismissing it through `Got it`, close, backdrop, or Escape marks it
   seen for the account (`work_org_members.ui_state` through

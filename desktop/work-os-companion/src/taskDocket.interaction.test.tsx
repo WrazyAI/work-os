@@ -31,7 +31,8 @@ function ComposerHarness({ onClose }: { onClose: () => void }) {
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [assignees, setAssignees] = useState<string[]>([]);
-  return <TaskComposerModal
+  const [dueDate, setDueDate] = useState("");
+  return <TaskComposerModal dueDate={dueDate} onDueDate={setDueDate}
     busy={false} title={title} description={description} assignees={assignees}
     options={[{ id: "person-1", displayName: "Dana Whitfield", email: "dana@example.com" }, { id: "person-2", displayName: "Alex Rivera", email: null }]}
     optionsLoading={false}
@@ -42,6 +43,21 @@ function ComposerHarness({ onClose }: { onClose: () => void }) {
 }
 
 describe("task docket modals", () => {
+  it("shows the due date a new task will be saved with, and lets the person change it", () => {
+    const onDueDate = vi.fn();
+    const props = { busy: false, title: "Brief", description: "", assignees: [], options: [], optionsLoading: false, today: "2026-12-24", onDueDate,
+      onTitle: vi.fn(), onDescription: vi.fn(), onToggleAssignee: vi.fn(), onClose: vi.fn(), onSubmit: vi.fn() };
+    act(() => root.render(<TaskComposerModal {...props} dueDate="" />));
+    const field = document.querySelector<HTMLElement>(".task-draft-due")!;
+    expect(field.textContent).toContain("No due date");
+    act(() => { field.querySelector<HTMLButtonElement>(".task-draft-date")!.click(); });
+    const day = document.querySelector<HTMLButtonElement>('.paper-datepicker button[aria-label*="December 28, 2026"]')!;
+    act(() => day.click());
+    expect(onDueDate).toHaveBeenCalledWith("2026-12-28");
+    act(() => root.render(<TaskComposerModal {...props} dueDate="2026-12-28" />));
+    expect(document.querySelector(".task-draft-due")!.textContent).toContain("Dec 28");
+  });
+
   it("submits a new task from the title with Enter", () => {
     const onSubmit = vi.fn();
     const onTitle = vi.fn();
@@ -161,7 +177,7 @@ describe("task docket modals", () => {
       { id: "p-5", displayName: "Owen Hill", email: null },
       { id: "p-6", displayName: "eli@example.com", email: "eli@example.com" },
     ];
-    act(() => root.render(<TaskComposerModal
+    act(() => root.render(<TaskComposerModal dueDate="" onDueDate={vi.fn()}
       busy={false} title="Draft launch brief" description="" assignees={["p-1"]}
       options={people} optionsLoading={false}
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
@@ -185,14 +201,14 @@ describe("task docket modals", () => {
   });
 
   it("shows loading and empty-people states beside the assignees", () => {
-    act(() => root.render(<TaskComposerModal
+    act(() => root.render(<TaskComposerModal dueDate="" onDueDate={vi.fn()}
       busy={false} title="" description="" assignees={[]} options={[]} optionsLoading
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
       onClose={() => undefined} onSubmit={() => undefined}
     />));
     expect(document.querySelectorAll(".task-draft-chip-skeleton")).toHaveLength(1);
     expect(document.querySelector(".task-draft-add")).toBeNull();
-    act(() => root.render(<TaskComposerModal
+    act(() => root.render(<TaskComposerModal dueDate="" onDueDate={vi.fn()}
       busy={false} title="" description="" assignees={[]} options={[]} optionsLoading={false}
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
       onClose={() => undefined} onSubmit={() => undefined}
@@ -210,7 +226,7 @@ describe("task docket modals", () => {
 });
 
 function renderComposer({ title, onSubmit, onTitle }: { title: string; onSubmit: () => void; onTitle: (value: string) => void }) {
-  act(() => root.render(<TaskComposerModal
+  act(() => root.render(<TaskComposerModal dueDate="" onDueDate={vi.fn()}
     busy={false} title={title} description="" assignees={[]}
     options={[{ id: "person-1", displayName: "Dana Whitfield", email: "dana@example.com" }]} optionsLoading={false}
     onTitle={onTitle} onDescription={() => undefined} onToggleAssignee={() => undefined}

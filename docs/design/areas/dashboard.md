@@ -173,7 +173,8 @@ composition. Name Worktivity as the attendance source and show whether Work OS
 has mirrored the session yet. A stale or unknown provider state must not be
 presented as a confirmed current workday.
 
-Loading reserves the dashboard geometry with content-shaped skeletons. Refreshing
+Loading reserves the dashboard geometry with content-shaped skeletons: the
+ticket, tab row and task rows, with the day beside them. Refreshing
 keeps existing data visible. Empty and degraded states use one concise sentence
 and one recovery path. A provider error never replaces the entire command center
 with a raw error.

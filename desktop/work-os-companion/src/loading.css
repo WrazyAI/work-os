@@ -113,25 +113,6 @@
   height: 8px;
 }
 
-.skeleton-line.skeleton-button {
-  width: 118px;
-  height: 36px;
-  margin-top: 6px;
-  border-radius: 10px;
-}
-
-.skeleton-line.skeleton-chip {
-  width: 108px;
-  height: 20px;
-  border-radius: 999px;
-}
-
-.skeleton-line.skeleton-ticks {
-  width: 148px;
-  height: 10px;
-  margin-top: 4px;
-}
-
 .skeleton-check {
   width: 22px;
   height: 22px;
@@ -146,32 +127,43 @@
   border-radius: 999px;
 }
 
-/* Dashboard skeleton ------------------------------------------------------- */
+/* My Day and EOD skeletons -------------------------------------------------
+   My Day borrows the real page's columns, so only the parts are drawn here. */
 
-.dashboard-skeleton {
-  width: min(100%, 1200px);
+.day-skeleton-side {
   display: grid;
+  align-content: start;
   gap: 16px;
 }
 
-.skeleton-grid,
-.skeleton-kpi-row,
-.skeleton-card-row {
+.skeleton.day-skeleton-bar { height: 18px; }
+.skeleton.day-skeleton-focus { display: block; height: 128px; border-radius: 15px; }
+.skeleton.day-skeleton-ticket { display: block; height: 146px; border-radius: 15px; }
+.skeleton.day-skeleton-tabs { display: block; width: min(260px, 60%); height: 14px; margin-bottom: 14px; }
+
+.eod-skeleton {
   display: grid;
-  gap: 12px;
+  grid-template-columns: minmax(176px, 212px) minmax(0, 1fr);
+  gap: 24px;
 }
 
-.skeleton-grid {
-  grid-template-columns: minmax(0, 1.35fr) minmax(320px, 0.85fr);
+.skeleton.eod-skeleton-step { display: block; height: 38px; margin-bottom: 10px; border-radius: 10px; }
+
+.eod-skeleton-sheet {
+  display: grid;
+  align-content: start;
+  gap: 22px;
+  min-height: 280px;
+  padding: 26px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface-raised);
 }
 
 .skeleton-kpi-row {
+  display: grid;
+  gap: 12px;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-}
-
-.skeleton-card-row {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-top: 12px;
 }
 
 .skeleton-block {
@@ -185,34 +177,11 @@
   box-shadow: var(--shadow-card);
 }
 
-.skeleton-hero {
-  min-height: 210px;
-  align-content: center;
-  gap: 12px;
-  padding: 28px 30px;
-}
-
-.skeleton-pulse {
-  min-height: 210px;
-  align-content: center;
-}
-
 .skeleton-kpi {
   min-height: 88px;
   align-content: center;
   gap: 8px;
   padding: 14px 18px;
-}
-
-.skeleton-card {
-  display: grid;
-  gap: 8px;
-  min-height: 128px;
-  align-content: start;
-  padding: 14px 15px;
-  border: 1px solid #e2e7de;
-  border-radius: 12px;
-  background: #ffffff;
 }
 
 /* Tasks skeleton ----------------------------------------------------------- */
@@ -414,16 +383,12 @@
 }
 
 @media (max-width: 900px) {
-  .skeleton-grid {
+  .eod-skeleton {
     grid-template-columns: 1fr;
   }
 
   .skeleton-kpi-row {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .skeleton-card-row {
-    grid-template-columns: 1fr;
   }
 }
 

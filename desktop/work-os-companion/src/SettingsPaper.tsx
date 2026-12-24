@@ -804,7 +804,7 @@ export default function SettingsPaper() {
         );
       case "insights":
         return section(
-          "Excluded from totals",
+          "Who counts",
           ...roster.flatMap((n, i) =>
             get(n + " active", "on") === "off"
               ? []
@@ -812,10 +812,10 @@ export default function SettingsPaper() {
                   person(
                     n,
                     i,
-                    toggle("Exclude " + n, i === 5),
-                    get("Exclude " + n, i === 5 ? "on" : "off") === "on"
-                      ? "Excluded"
-                      : "Included",
+                    toggle("Count " + n + " in Insights", i !== 5),
+                    get("Count " + n + " in Insights", i === 5 ? "off" : "on") === "on"
+                      ? "Counted"
+                      : "Left out",
                   ),
                 ],
           ),

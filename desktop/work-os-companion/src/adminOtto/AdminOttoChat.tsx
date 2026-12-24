@@ -102,6 +102,13 @@ export function syncAdminOttoConversation(input: {
   return true;
 }
 
+/** Puts the cursor in the message box, unless someone is typing elsewhere. */
+function focusAdminComposer(root: HTMLElement | null) {
+  const current = document.activeElement;
+  if (current?.matches("input, textarea, select, [contenteditable='true']") && !root?.contains(current)) return;
+  root?.querySelector<HTMLTextAreaElement>(".admin-otto-composer textarea")?.focus();
+}
+
 /** UI state that belongs to the admin surface, separate from data loading.
  * A grouped arrival only updates its count: it never switches tabs, selects a
  * recap, starts playback, requests scroll, or moves focus. */
@@ -310,7 +317,10 @@ export function AdminOttoChat({
     if (!tabRequest || tabRequest.token === lastTabRequest.current) return;
     lastTabRequest.current = tabRequest.token;
     surface.selectTab(tabRequest.tab);
-    if (tabRequest.tab === "chat") setSelectedRecap(null);
+    if (tabRequest.tab !== "chat") return;
+    setSelectedRecap(null);
+    const frame = window.requestAnimationFrame(() => focusAdminComposer(rootRef.current));
+    return () => window.cancelAnimationFrame(frame);
   }, [surface, tabRequest]);
   const [unread, setUnread] = useState(initialInbox?.unread ?? arrival?.unread ?? 0);
   const [inboxRevision, setInboxRevision] = useState(0);
@@ -325,7 +335,13 @@ export function AdminOttoChat({
 
   useEffect(() => {
     restoreFocus.current = typeof document !== "undefined" ? document.activeElement : null;
+    // Asking Otto from the app means typing next. The floating window has its
+    // own arrival rules, and Recaps opens to be read.
+    const frame = presentationSurface === "in-app" && initialTab === "chat" && !initialRecap
+      ? window.requestAnimationFrame(() => focusAdminComposer(rootRef.current))
+      : 0;
     return () => {
+      window.cancelAnimationFrame(frame);
       if (restoreFocus.current instanceof HTMLElement) restoreFocus.current.focus();
     };
   }, []);

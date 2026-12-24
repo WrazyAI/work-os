@@ -200,6 +200,12 @@ dark, from `styles/notifications.css`. Do not restyle them per page.
 - **Place** — bottom right, above Otto's closed launcher; beside the open chat;
   bottom left while a side panel is open; top left when the window is too narrow
   to sit beside the chat; full width under the title bar at 560px and below.
+- **Dialogs** — cards wait while a centred dialog is open, with their timers
+  stopped, and return when it closes. Only a failure raised while it is open
+  shows, at the top centre, so no card covers a dialog's buttons. Side panels
+  keep the bottom-left rule above.
+- **Settings** — while cards are up, a settings page can scroll its last row
+  clear of them.
 - **Focus** — closing a card from the keyboard moves to its neighbour.
 
 ## Administration notifications

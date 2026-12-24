@@ -83,10 +83,10 @@ describe("administration settings takeover", () => {
     expect(ids).toContain("about");
   });
 
-  it("renders the Insights exclusions card on its own settings page", () => {
+  it("renders the People in Insights card on its own settings page", () => {
     const markup = render("insights");
-    expect(markup).toContain("Insights exclusions");
-    expect(markup).toContain("Excluded from totals");
+    expect(markup).toContain("People in Insights");
+    expect(markup).toContain("Who counts");
     expect(markup).toContain('data-active-card="insights"');
   });
 

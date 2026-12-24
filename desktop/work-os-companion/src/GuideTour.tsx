@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { Check, X } from "lucide-react";
+import { useReducedMotion } from "./PageGuide";
 import { PAGE_GUIDES } from "./guides";
 import { guideFilmsFor } from "./guideFilms";
 import { GuideScreen, clockLabel } from "./GuideFilm";
@@ -53,6 +54,7 @@ export default function GuideTour({
   const view = pages[page]!;
   const guide = PAGE_GUIDES[view];
   const films = guideFilmsFor(view);
+  const reduced = useReducedMotion();
   const last = page === pages.length - 1;
 
   // The application follows the tour.
@@ -87,7 +89,7 @@ export default function GuideTour({
           chapter={chapter}
           total={guide.steps.length}
           chapterKey={`${view}:${chapter}`}
-          autoplay
+          autoplay={!reduced}
           fallbackTitle={guide.steps[chapter]?.title ?? guide.title}
           onEnded={advance}
         />

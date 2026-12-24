@@ -72,6 +72,18 @@ describe("page guide modal", () => {
     expect(markup).not.toContain("show these automatically");
   });
 
+  it("says automatic guides are paused instead of offering to turn them off", () => {
+    const markup = renderToStaticMarkup(createElement(PageGuide, {
+      view: "day",
+      autoOpen: true,
+      paused: true,
+      onClose: () => undefined,
+      onDisableAutoOpen: () => undefined,
+    }));
+    expect(markup).toContain("Guides don’t open by themselves right now.");
+    expect(markup).not.toContain("show these automatically");
+  });
+
   it("renders a developer replay without changing guide preferences", () => {
     const markup = renderToStaticMarkup(createElement(PageGuide, {
       view: "insights",

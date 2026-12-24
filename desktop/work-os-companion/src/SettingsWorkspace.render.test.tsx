@@ -143,7 +143,7 @@ describe("settings sidebar takeover", () => {
   it("offers an employee no administration scope or page", () => {
     const markup = renderSidebar();
     expect(markup).not.toContain('aria-label="Settings scope"');
-    for (const label of ["Workspace status", "Features", "Insights exclusions", "Holidays", "Members", "Teams", "Connections", "Blueprints", "Recap follows"]) {
+    for (const label of ["Workspace status", "Features", "People in Insights", "Holidays", "Members", "Teams", "Connections", "Blueprints", "Recap follows"]) {
       expect(markup).not.toContain(label);
     }
   });

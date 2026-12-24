@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Activity, AudioLines, BookOpen, Bot, Bug, CalendarDays, ChevronRight, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
+import { GUIDES_PAUSED } from "./guideState";
 import { SessionSettings } from "./SessionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MemorySummary } from "./MemorySettings";
@@ -190,7 +191,9 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
       return <section className="settings-group" aria-labelledby="settings-guides-title">
         <header className="settings-group-head"><h3 id="settings-guides-title">Getting started</h3></header>
         <section className="settings-panel">
-          <Setting title="Show page guides automatically" detail="Each page's guide opens once the first time you visit it. Open any page's guide again from the ? in the header.">
+          <Setting title="Show page guides automatically" detail={GUIDES_PAUSED
+            ? "Guides are being updated for the new design, so none open by themselves for now. Your choice here is kept. Open any page's guide from the ? in the header."
+            : "Each page's guide opens once the first time you visit it. Open any page's guide again from the ? in the header."}>
             <SettingsSwitch label="Show page guides automatically" checked={props.pageGuideAutoOpen} onChange={props.onPageGuideAutoOpen} />
           </Setting>
           <Setting title="Walk through the workspace again" detail={props.tourScope === "admin"

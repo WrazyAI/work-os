@@ -110,7 +110,9 @@ material without changing Settings, Insights, or Administration.
 - **New task.** A draft of the card the task becomes. The title and notes are
   typed straight onto the lime ticket, in the type and order the task panel uses,
   with no field boxes or labels above them; both keep accessible names. A long
-  title wraps and the card grows. People read as name chips with their own remove
+  title wraps and the card grows. The due date
+  sits under the card, starts at **No due date**, and is saved exactly as shown.
+  People read as name chips with their own remove
   button, starting with the author. **Add people** unfolds one searchable list
   below (search appears past five people); an email shows beside a name only when
   it adds something. The dialog is pinned near the top, below the title bar, so

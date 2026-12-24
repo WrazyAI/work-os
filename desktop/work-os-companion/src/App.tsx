@@ -63,7 +63,7 @@ import { fireCompanionToast } from "./scheduler";
 import { submittedEodStatus } from "./EodSubmittedReport";
 import { BootOverlay } from "./BootHandoff";
 import { mainWindowRevealed } from "./bootReveal";
-import { DashboardSkeleton, FadeArc, InsightsSkeleton, TaskListSkeleton } from "./LoadingUi";
+import { DashboardSkeleton, EodSkeleton, FadeArc, InsightsSkeleton, TaskListSkeleton } from "./LoadingUi";
 import { PlanningSession, type PlanningInterpretation } from "./PlanningSession";
 import { classifyPlanSaveFailure, type PlanningConfirmResult } from "./planningSave";
 import { applyMemoryReviewToCaches, requestMemoryFactPage, useMemoryFactsQuery } from "./workOsQueries";
@@ -84,7 +84,7 @@ import { useSettingsNavigation } from "./settingsNavigation";
 import PageGuide from "./PageGuide";
 import GuideTour, { ADMIN_TOUR_PAGES } from "./GuideTour";
 import { usePageGuides } from "./usePageGuides";
-import { adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
+import { GUIDES_PAUSED, adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { SnowToggle, WinterSnow } from "./winter/WinterSnow";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, rememberTheme, watchSystemTheme, type MascotSize, type TextSize, type ThemePreference } from "./appearance";
@@ -594,7 +594,7 @@ export default function App() {
   const [taskHistory, setTaskHistory] = useState<Array<Record<string, any>>>([]);
   const [taskComposerOpen, setTaskComposerOpen] = useState(false);
   const [taskComposerClosing, setTaskComposerClosing] = useState(false);
-  const [pendingTasks, setPendingTasks] = useState<Array<{ id: string; title: string; description: string; assignees: string[]; status: "syncing" | "failed"; error?: string }>>([]);
+  const [pendingTasks, setPendingTasks] = useState<Array<{ id: string; title: string; description: string; dueDate: string; assignees: string[]; status: "syncing" | "failed"; error?: string }>>([]);
   // Per-task completion flight: the clicked checkbox spins until the server
   // confirms, then the row exits before the caches drop it. Checkboxes no
   // longer honor the global busy flag, so one completion never freezes the
@@ -603,6 +603,7 @@ export default function App() {
   const [leavingTaskIds, setLeavingTaskIds] = useState<Set<string>>(() => new Set());
   const [taskComposerTitle, setTaskComposerTitle] = useState("");
   const [taskComposerDescription, setTaskComposerDescription] = useState("");
+  const [taskComposerDueDate, setTaskComposerDueDate] = useState("");
   const [taskComposerAssignees, setTaskComposerAssignees] = useState<string[]>([]);
   const [taskAssigneeOptions, setTaskAssigneeOptions] = useState<TaskAssigneeOption[]>([]);
   const [taskOptionsLoading, setTaskOptionsLoading] = useState(false);
@@ -4828,7 +4829,7 @@ export default function App() {
   }
 
   async function openTaskComposer() {
-    setTaskComposerTitle(""); setTaskComposerDescription("");
+    setTaskComposerTitle(""); setTaskComposerDescription(""); setTaskComposerDueDate("");
     setTaskComposerAssignees(visibleDay?.access?.personId ? [visibleDay.access.personId] : []);
     setTaskComposerOpen(true);
     if (syncBypassRef.current) {
@@ -4880,8 +4881,8 @@ export default function App() {
   }
 
   /** Sends one optimistic task; resolves on success and rejects on failure. */
-  async function sendPendingTask(pending: { id: string; title: string; description: string; assignees: string[] }) {
-    const result = await apiRequest<{ task: Record<string, any>; providerStatus: string; mirrorStatus: string }>("/api/work-os/me/tasks", { method: "POST", body: JSON.stringify({ name: pending.title, description: pending.description || undefined, assignee_person_ids: pending.assignees }) });
+  async function sendPendingTask(pending: { id: string; title: string; description: string; dueDate: string; assignees: string[] }) {
+    const result = await apiRequest<{ task: Record<string, any>; providerStatus: string; mirrorStatus: string }>("/api/work-os/me/tasks", { method: "POST", body: JSON.stringify({ name: pending.title, description: pending.description || undefined, due_date: pending.dueDate || undefined, assignee_person_ids: pending.assignees }) });
     // The server row takes the pending row's slot; the list never loses or
     // gains a row, so nothing slides around a task that never moved.
     if (result.task) replaceTaskInCaches(pending.id, result.task);
@@ -4905,22 +4906,23 @@ export default function App() {
     const title = taskComposerTitle.trim();
     if (!title) return;
     const description = taskComposerDescription.trim();
+    const dueDate = taskComposerDueDate;
     const assignees = taskComposerAssignees;
-    setTaskComposerTitle(""); setTaskComposerDescription(""); setTaskComposerAssignees([]);
+    setTaskComposerTitle(""); setTaskComposerDescription(""); setTaskComposerDueDate(""); setTaskComposerAssignees([]);
     closeTaskComposer();
     if (syncBypassRef.current) {
       const id = `debug-task-${Date.now()}`;
       setDay((current) => {
         const base = current ?? (applyDayScenario(null, debugScenario) as DayData);
-        return { ...base, tasks: [...base.tasks, { id, title, completed: false, due_date: base.shiftDate }] };
+        return { ...base, tasks: [...base.tasks, { id, title, completed: false, due_date: dueDate || null }] };
       });
       notifications.success(actionSuccessMessages["task.create"]);
       return;
     }
-    const pending = { id: `pending-${crypto.randomUUID()}`, title, description, assignees, status: "syncing" as const };
+    const pending = { id: `pending-${crypto.randomUUID()}`, title, description, dueDate, assignees, status: "syncing" as const };
     setPendingTasks((current) => [pending, ...current]);
     void queryClient.cancelQueries({ queryKey: workOsKeys.taskHistory() }).then(() => {
-      insertPendingTaskIntoCaches({ id: pending.id, title, description, dueDate: visibleDay?.shiftDate ?? null });
+      insertPendingTaskIntoCaches({ id: pending.id, title, description, dueDate: dueDate || null });
       return sendPendingTask(pending);
     }).catch((value) => failPendingTask(pending.id, value));
   }
@@ -5959,7 +5961,7 @@ export default function App() {
 
   /* The whole-workspace tour walks the pages of the branch that offers it:
    * the employee pages or the administration sections. */
-  const offerWorkspaceTour = pageGuideAutoOpen && pageGuideFirstVisit && (employeeWorkspaceBranch || adminWorkspaceBranch);
+  const offerWorkspaceTour = !GUIDES_PAUSED && pageGuideAutoOpen && pageGuideFirstVisit && (employeeWorkspaceBranch || adminWorkspaceBranch);
 
   /* The global overlay layer: every branch that can show these surfaces mounts
    * this exact fragment — the employee workspace and the administration shell —
@@ -5977,7 +5979,7 @@ export default function App() {
     />}
     {whatsNew && whatsNewNotes && <WhatsNewModal displayVersion={displayUpdateVersion(whatsNew.version)} bullets={whatsNewNotes.bullets} history={whatsNewNotes.history} onClose={() => setWhatsNew(null)} />}
     {debugPageGuide && <PageGuide view={debugPageGuide} autoOpen={pageGuideAutoOpen} developerPreview onClose={() => setDebugPageGuide(null)} onDisableAutoOpen={() => undefined} />}
-    {!debugPageGuide && openPageGuide && <PageGuide view={openPageGuide} autoOpen={pageGuideAutoOpen} onClose={closeGuide} onDisableAutoOpen={disableAutoOpen} onStartTour={offerWorkspaceTour ? () => { const scope = isAdminGuideView(openPageGuide) ? "admin" : "employee"; closeGuide(); setTourScope(scope); } : undefined} />}
+    {!debugPageGuide && openPageGuide && <PageGuide view={openPageGuide} autoOpen={pageGuideAutoOpen} paused={GUIDES_PAUSED} onClose={closeGuide} onDisableAutoOpen={disableAutoOpen} onStartTour={offerWorkspaceTour ? () => { const scope = isAdminGuideView(openPageGuide) ? "admin" : "employee"; closeGuide(); setTourScope(scope); } : undefined} />}
     {/* The tour walks the pages of the branch that offered it: the employee
         sidebar or the administration sections, each of which it navigates for
         real. It never mounts outside its own branch. */}
@@ -6714,7 +6716,7 @@ export default function App() {
         onDismissPendingTask={dismissPendingTask}
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
-      {view === "review" && <Suspense fallback={<TaskListSkeleton />}><EodReviewView
+      {view === "review" && <Suspense fallback={<EodSkeleton />}><EodReviewView
         eodDate={eodDate}
         submission={eodSubmission}
         eodLanding={eodLanding}
@@ -6850,7 +6852,7 @@ export default function App() {
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
     </div>
-    {taskComposerOpen && <TaskComposerModal closing={taskComposerClosing} busy={busy} title={taskComposerTitle} description={taskComposerDescription} assignees={taskComposerAssignees} options={taskAssigneeOptions} optionsLoading={taskOptionsLoading} onTitle={setTaskComposerTitle} onDescription={setTaskComposerDescription} onToggleAssignee={(id) => setTaskComposerAssignees((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onClose={closeTaskComposer} onSubmit={submitTaskFromDesktop} />}
+    {taskComposerOpen && <TaskComposerModal closing={taskComposerClosing} busy={busy} title={taskComposerTitle} description={taskComposerDescription} dueDate={taskComposerDueDate} today={visibleDay?.shiftDate} onDueDate={setTaskComposerDueDate} assignees={taskComposerAssignees} options={taskAssigneeOptions} optionsLoading={taskOptionsLoading} onTitle={setTaskComposerTitle} onDescription={setTaskComposerDescription} onToggleAssignee={(id) => setTaskComposerAssignees((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onClose={closeTaskComposer} onSubmit={submitTaskFromDesktop} />}
         {taskDetails && <TaskDetailsModal details={taskDetails} loading={taskDetailsLoading} readOnly={taskDetailsReadOnly} currentDate={visibleDay?.shiftDate ?? ""} busy={busy} subtaskTitle={subtaskTitle} subtaskDescription={subtaskDescription} subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId} onSubtaskTitle={setSubtaskTitle} onSubtaskDescription={setSubtaskDescription} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId} onSubtaskCreate={submitInlineSubtask} onEditTask={editTask} onCompleteTask={(completed) => requestTaskCompletion(taskDetails.task as TaskRow, completed, true)} onAttachEvidence={() => requestTaskEvidence(taskDetails.task as TaskRow)} onDownloadEvidence={(evidence) => void downloadTaskEvidence(evidence)} completionEvidence={taskDetails.completionEvidence ?? []} loadEvidence={loadTaskEvidence} onMoveSubtask={moveSubtask} onToggleSubtask={(subtask) => setTaskCompletion(subtask, !subtask.completed, true)} onArchiveSubtask={(subtask) => requestTaskRemoval(subtask, false, "archive")} onDeleteSubtask={(subtask) => requestTaskRemoval(subtask, false, "delete")} currentPersonId={visibleDay?.access?.personId ?? null} assignablePeople={drawerAssigneeQuery.data?.people ?? taskAssigneeOptions} onStatus={(status) => setTaskStatus(taskDetails.task as TaskRow, status)} onAssign={(personIds) => assignTask(taskDetails.task as TaskRow, personIds)} onArchive={() => requestTaskRemoval(taskDetails.task, true, "archive")} onDelete={() => requestTaskRemoval(taskDetails.task, true, "delete")} onClose={() => setTaskDetails(null)} />}
         {taskEvidenceRequest && <TaskEvidenceDialog
           task={taskEvidenceRequest.task}

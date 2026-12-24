@@ -149,8 +149,8 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
     onSuccess: (_result, variables) => {
       invalidate();
       notifications.success(
-        `${variables.name} is ${variables.excluded ? "hidden from" : "included in"} Insights.`,
-        variables.excluded ? "Insights exclusion saved" : "Insights exclusion cleared",
+        `${variables.name} is ${variables.excluded ? "left out of" : "counted in"} Insights.`,
+        "People in Insights saved",
       );
     },
   });
@@ -316,10 +316,10 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         </ul>}
       </AdminCard>
 
-      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Excluded from totals" : "Insights exclusions"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
-        <p className="admin-quiet">Use this for test accounts, shared inboxes, or owners who should not be counted in team analytics. Excluded people are omitted from the Insights person list, its matrix, and its totals.</p>
+      <AdminCard className="admin-card-insights" icon={Gauge} title={own ? "Who counts" : "People in Insights"} detail={own ? "People left out stay in the roster and can still sign in" : "People left out of Insights and its totals; they stay in the roster and can still sign in"}>
+        <p className="admin-quiet">Turn someone off if they should not count in team analytics, such as a test account, a shared inbox, or an owner. They leave the Insights person list, its matrix, and its totals.</p>
         {people.isLoading ? (
-          <AdminRowsSkeleton label="Loading Insights exclusions" rows={3} leading />
+          <AdminRowsSkeleton label="Loading people in Insights" rows={3} leading />
         ) : people.data?.people?.length ? (
           <ul className="admin-feature-list admin-exclusion-list">
             {people.data.people.map((person) => {
@@ -336,13 +336,13 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                   <label className="admin-toggle">
                     <input
                       type="checkbox"
-                      checked={excluded}
+                      checked={!excluded}
                       disabled={exclusion.isPending}
-                      onChange={(event) => exclusion.mutate({ id, name, excluded: event.target.checked })}
-                      aria-label={`Exclude ${name} from Insights`}
+                      onChange={(event) => exclusion.mutate({ id, name, excluded: !event.target.checked })}
+                      aria-label={`Count ${name} in Insights`}
                     />
                     <span aria-hidden />
-                    <em>{excluded ? "Excluded" : "Included"}</em>
+                    <em>{excluded ? "Left out" : "Counted"}</em>
                   </label>
                 </li>
               );

@@ -225,3 +225,20 @@ describe("screenshots panel and suggestion review", () => {
     expect(offenders).toEqual([]);
   });
 });
+
+describe("administration status labels", () => {
+  const admin = readFileSync(resolve(root, "admin/admin.css"), "utf8").replace(/\r\n/g, "\n");
+  const rule = (selector: string) => admin.split(`\n${selector} {`)[1]?.split("}")[0] ?? "";
+  const light = tokens(block(":root"));
+
+  it.each([".admin-pill.info", ".admin-pill.observed"])("%s follows the theme and stays readable", (selector) => {
+    expect(rule(selector)).toContain("color: var(--observed);");
+    expect(rule(selector)).toContain("background: var(--observed-soft);");
+    for (const theme of [light, dark]) expect(contrast(theme.get("observed")!, theme.get("observed-soft")!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  it("prints the clear Concerns button in ink and keeps green for its icon", () => {
+    expect(rule(".admin-concerns-button.is-clear")).toMatch(/\n\s*color: var\(--ink\);/);
+    expect(rule(".admin-concerns-button.is-clear svg")).toContain("color: var(--signal-deep);");
+  });
+});

@@ -289,13 +289,13 @@
 }
 
 .admin-pill.info {
-  background: rgba(46, 97, 125, 0.1);
-  color: #2e617d;
+  background: var(--observed-soft);
+  color: var(--observed);
 }
 
 .admin-pill.observed {
-  background: rgba(46, 97, 125, 0.08);
-  color: #2e617d;
+  background: var(--observed-soft);
+  color: var(--observed);
 }
 
 .admin-pill.neutral {
@@ -313,7 +313,7 @@
 .admin-dot.ok { background: #82bd39; }
 .admin-dot.warn { background: #c88918; }
 .admin-dot.err { background: var(--danger); }
-.admin-dot.info { background: #2e617d; }
+.admin-dot.info { background: var(--observed); }
 
 .admin-avatar {
   display: inline-grid;
@@ -1536,7 +1536,7 @@
 }
 
 .admin-block h3.is-observed {
-  color: #2e617d;
+  color: var(--observed);
 }
 
 .admin-drawer-grid {
@@ -3154,8 +3154,9 @@ dialog.admin-confirm-dialog::backdrop {
 .admin-concerns-button.is-clear {
   border-color: color-mix(in srgb, var(--signal-deep) 20%, var(--line));
   background: color-mix(in srgb, var(--inset) 70%, var(--white));
-  color: var(--signal-deep);
+  color: var(--ink);
 }
+.admin-concerns-button.is-clear svg { color: var(--signal-deep); }
 .admin-concerns-button.is-watch {
   border-color: color-mix(in srgb, var(--warning) 38%, var(--line));
   background: var(--warning-soft);
