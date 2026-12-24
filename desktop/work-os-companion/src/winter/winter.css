@@ -1,5 +1,8 @@
 /* Seasonal snow. Nothing here takes space, focus or a click. */
 .winter-snow { position: absolute; z-index: 1; width: 0; height: 0; pointer-events: none; }
+/* The app window scrolls its own content box, not the document. Without this the
+ * snow would hang from the window and stay behind when the page scrolls. */
+.stage:has(> .winter-snow) { position: relative; }
 .stage > .winter-snow { top: 0; left: 0; }
 .winter-sky { position: fixed; inset: 0; pointer-events: none; }
 .winter-drift {

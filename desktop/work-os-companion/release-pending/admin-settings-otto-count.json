@@ -1,8 +1,0 @@
-{
-  "id": "admin-settings-otto-count",
-  "type": "fix",
-  "summary": "Admin Settings shows how many Otto memories are waiting for review.",
-  "verification": "Ledger 8508442f-dc48-4663-b191-83bf7c207d98. SettingsFolio.interaction test mounts the real admin workspace and failed before the fix; also checked in the dev admin shell in Chromium over sample data. Not run in an installed Windows or Mac build.",
-  "macosSpecific": false,
-  "notes": ["Admins: Settings now shows how many Otto memories are waiting for your review, as it does for employees."]
-}

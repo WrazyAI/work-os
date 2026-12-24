@@ -24,6 +24,10 @@ wears his beanie and scarf in both employee and Administration views.
   `LEDGES`, at most 8px deep over about 20 minutes. Rows, fields, menus, and
   dialogs stay clear. A page without such a panel uses its header line. Add a new
   page's main panel to that list.
+- **Scrolling.** Snow stays on its panel. The installed app scrolls
+  `.window-chrome-content`, not the document, so the page's `.stage` anchors the
+  snow layer. Check scrolling inside that frame (`?preview-chrome&season=winter`),
+  not only in a browser tab.
 - **Falling.** At most a few dozen flakes, in flurries with real quiet between
   them. They land on panels instead of crossing them. Drawing stops when the
   window is hidden or unfocused, when a dialog is open, and after 90 seconds

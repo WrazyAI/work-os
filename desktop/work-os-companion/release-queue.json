@@ -1225,6 +1225,97 @@
       "summary": "From December 15 to January 7, light snow falls on the employee pages, settles on panels and brushes off under the pointer, with a button to turn it off. Otto wears a beanie and scarf.",
       "verification": "Ledger 75fb5536-59e6-465f-bb5a-842951f28e45. Companion typecheck passed; focused companion tests and the mascot contract test passed; full suites left to the pull request's GitHub checks. Chromium: every employee page with full drifts at 1280px, four pages at 420px, light and dark, the window frame, and the real app with sample data; button, memory after reload, reduced motion, sticky panels and every Otto pose checked. In software rendering a flurry used about a quarter of one core and a pause stayed close to the page without snow. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-eod-review-daybook",
+      "type": "feature",
+      "summary": "Admin EOD Review is now a daybook: reports by day beside the open report, with Evidence, Recaps, History, and decisions in one place.",
+      "verification": "Ledger 9e7d1611-b59c-496f-96e0-5ab65aa44acf; record in docs/verification/admin-eod-daybook.md. Companion typecheck and production build passed. Full companion suite passed after updating two guards for the new page; one existing pagination test timed out under load and passed alone. Chromium over a scripted backend: eight widths plus 200% zoom, light and dark, decisions, drafting, slow and failed reads, rapid switching, keyboard and reduced motion. Not run against real reports or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-insights-signal",
+      "type": "feature",
+      "summary": "Admin Insights is redesigned around Signal: one chart with the people behind it, a team activity grid, and employee records whose figures open the exact records they count.",
+      "verification": "Ledger 01bbaadc-f127-465a-85d0-0b526cf9c5d4; record in docs/verification/admin-insights-signal.md. Companion typecheck, full companion suite and production build. Chromium over a scripted backend: eight widths, light and dark, twelve data states, keyboard, reduced motion, and every displayed total checked against its dated records. Not run against real records or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-otto-winter-outfit",
+      "type": "feature",
+      "summary": "Otto also wears his winter beanie and scarf in the Administration view, over his blazer and glasses.",
+      "verification": "Ledger a76524ae-8681-44c2-a7ef-0c9ecf7b7bc7. StudioOtto.test.tsx covers every pose, crop and view in and out of season. Chromium: every Administration pose and size in the mascot preview, and his reply in the Administration chat at 1280 and 420px, in and out of season. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-payroll-register",
+      "type": "feature",
+      "summary": "Admin Payroll is redesigned: approved hours and audits needing review lead the list, and each audit opens as an illustrated timecard with a daily chart.",
+      "verification": "Ledger 7386fa3d-5a26-4e59-af87-1c70ccb5f037; record in docs/verification/admin-payroll-register.md. Companion typecheck and full companion suite passed; server payroll tests passed with PostgreSQL-only tests skipped. Chromium over a scripted backend: eight widths, light and dark, decisions, approval, reopen, payroll use, delete, rebuild, refused and failed requests, keyboard and reduced motion. Not run against real payroll records or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-settings-otto-count",
+      "type": "fix",
+      "summary": "Admin Settings shows how many Otto memories are waiting for review.",
+      "verification": "Ledger 8508442f-dc48-4663-b191-83bf7c207d98. SettingsFolio.interaction test mounts the real admin workspace and failed before the fix; also checked in the dev admin shell in Chromium over sample data. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "dialogs-overhaul-tint",
+      "type": "feature",
+      "summary": "Suggestion review and the day's screenshots panel use the redesigned pages' tint and lettering in light and dark.",
+      "verification": "Ledger f1d665e3-0bd5-4475-891d-e6410d49bdd7. Chromium at 940 and 420px, light and dark, with sample suggestions and screenshots: lowest text contrast 4.80:1, no sideways overflow, keyboard focus visible. themeContrast.test.ts resolves both dialogs to the shared sheet colours. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "employee-portrait-studio",
+      "type": "feature",
+      "summary": "Employees design their own illustrated portrait, administrators can design anyone's, and each person shows a portrait, photo, or initials.",
+      "verification": "Ledger adf0b4ef-627f-4dd9-9b2f-2ab445a17390; https://github.com/WrazyAI/work-os/pull/382. Portrait server tests 31 of 31; browser checks as an employee, coworker and administrator at 1440 and 390px. Details and gaps: docs/verification/portrait-studio.md. Not checked in an installed app.",
+      "macosSpecific": false
+    },
+    {
+      "id": "first-run-assembly",
+      "type": "feature",
+      "summary": "Signing in and setting up Work OS is one scene: Otto and the person build My Day from four parts, and it becomes the real page. Described roles get live suggestions.",
+      "verification": "Companion suite, type-check and related server tests; 29 sign-in, saving, submission, role and fallback routes driven in the real app over a faked server, in light, dark, narrow and reduced motion.",
+      "macosSpecific": false
+    },
+    {
+      "id": "otto-relay-redesign",
+      "type": "feature",
+      "summary": "Otto has the Relay design in the app and the floating window, for employees and administrators: one lime header with the tabs inside it, clearer results and approvals, and one speech bubble for everything he says.",
+      "verification": "Ledger e7ba3f23-fa02-426b-b448-ccdb5a1dd810; record in docs/verification/otto-relay.md. Companion and root typechecks passed; the full companion suite passed, with nine tests that failed under parallel load passing alone. Chromium over intercepted replies and sample data: both roles, both themes, six widths and the floating size, sending, failing, going offline, approving, skipping, snoozing, keyboard, reduced motion and 200% zoom. Window placement was checked against simulated window calls. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "plan-day-late-notice",
+      "type": "feature",
+      "summary": "A late clock-in goes straight through and shows a notice instead of asking a question or a reason; Plan your day and the clock-in and clock-out dialogs use the redesigned pages' tint and layout.",
+      "verification": "Ledger 8aa7a1bd-63ad-426b-913c-ebe40b93904a. clockInTiming.test.ts covers late, after-shift, day-off and flexible starts and the server's own late check. Chromium at 1200 and 420px, light and dark: planner, Loom, review, feedback cards, notice, clock-out and confirmation with text at 4.5:1 or better and no sideways overflow; a late clock-in in the offline preview showed the notice with no text box. Not run in an installed Windows or Mac build or against live Worktivity.",
+      "macosSpecific": false
+    },
+    {
+      "id": "redesign-welcomes",
+      "type": "feature",
+      "summary": "People who used the old look see the redesign once, over the page Work OS opens on, with separate My Day and Overview versions.",
+      "verification": "Companion suite, type-check and lint; 19 start-up, saving and skip routes driven in the real app over sample data, in light, dark, narrow and reduced motion.",
+      "macosSpecific": false
+    },
+    {
+      "id": "settings-folio-redesign",
+      "type": "feature",
+      "summary": "Settings has the redesigned look for employees and administrators, with a finder, clearer sections and safer confirmations.",
+      "verification": "Ledger 652c10fe-4b56-492b-af81-bf7b620cdd78. Chromium over sample data: all 11 employee and 19 administrator pages at 1200, 820 and 420px in light and dark (180 views), plus the finder, sign-out, unsaved-changes, Memory and Suggestion review dialogs under a 40px title bar: text contrast at least 4.5:1, no sideways overflow, no blur. SettingsFolio.interaction, ProfileSettings.sections, themeContrast and scrims tests pass. Not run in an installed Windows or Mac build or against a live workspace.",
+      "macosSpecific": false
+    },
+    {
+      "id": "winter-snow-stays-on-panels",
+      "type": "fix",
+      "summary": "Winter snow stays on its panel while the page scrolls, and gathers on the redesigned Settings page.",
+      "verification": "Ledger 1a7cfa38-0ec0-419d-9279-0d076bf390f7. Reproduced in Chromium inside the app window frame: scrolling 140px left drifts 140px behind on five pages. After the fix the offset is 0 on every page at 1280, 990 and 420px, and no other element moved. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
