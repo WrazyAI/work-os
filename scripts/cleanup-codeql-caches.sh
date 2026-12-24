@@ -34,6 +34,7 @@ stale="$(gh api --paginate --slurp "/repos/$repository/actions/caches?per_page=1
 ')"
 
 count=0
+failed=0
 while IFS=$'\t' read -r id created_at size key; do
   [[ -n "$id" ]] || continue
   count=$((count + 1))
@@ -41,9 +42,15 @@ while IFS=$'\t' read -r id created_at size key; do
     echo "Would delete $id ($created_at, $size bytes, $key)"
   else
     echo "Deleting $id ($created_at, $size bytes, $key)"
-    # GitHub may have evicted it since the list was read.
-    gh api --silent --method DELETE "/repos/$repository/actions/caches/$id" || echo "::warning::Could not delete cache $id"
+    if ! answer="$(gh api --silent --method DELETE "/repos/$repository/actions/caches/$id" 2>&1)"; then
+      # GitHub may have evicted it since the list was read; anything else is a failure.
+      if [[ "$answer" != *"HTTP 404"* ]]; then
+        echo "::error::Could not delete cache $id: $answer"
+        failed=$((failed + 1))
+      fi
+    fi
   fi
 done <<< "$stale"
 
-echo "Older scan databases: $count (dry run: $dry_run)."
+echo "Older scan databases: $count, not deleted: $failed (dry run: $dry_run)."
+[[ "$failed" == "0" ]]
