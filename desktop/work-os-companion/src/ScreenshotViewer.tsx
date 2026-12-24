@@ -84,8 +84,11 @@ export function ScreenshotViewer({ frames, index, onIndex, onClose, resolveSrc, 
     const check = () => setNotesScroll(notes.scrollHeight > notes.clientHeight + 1);
     notes.scrollTop = 0;
     check();
-    window.addEventListener("resize", check);
-    return () => window.removeEventListener("resize", check);
+    // The sheet narrows or widens to fit each picture, which rewraps the text.
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(check);
+    observer.observe(notes);
+    return () => observer.disconnect();
   }, [frame?.key]);
 
   if (!frame) return null;

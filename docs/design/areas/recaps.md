@@ -116,8 +116,9 @@ report uses too: a sheet with the capture time, the app, `3 of 10`, previous and
 next, the picture edge to edge, and what it shows below. The strip's small copy
 holds the picture's place while the sharp one loads. Above 720px wide the
 preview asks for the original image, since the server's middle size is 720px.
-Arrow keys walk the shots, Escape closes the preview and nothing behind it, and
-focus returns to the shot last looked at.
+Arrow keys walk the shots, and Escape closes the preview and nothing behind it.
+Focus returns to the shot last looked at in the strip; the day report, whose row
+shows only recent shots, returns it to the one that opened the preview.
 
 The preview is portaled to the document body, so its styles live in
 `screenshots.css`, which both window entries load. Never style it from a sheet

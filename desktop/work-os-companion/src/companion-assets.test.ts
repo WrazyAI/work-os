@@ -100,7 +100,7 @@ describe("companion launch window", () => {
     const imgSrc = csp.split(";").map((part: string) => part.trim()).find((part: string) => part.startsWith("img-src"));
     expect(imgSrc).toContain("blob:");
     expect(imgSrc).toContain("data:");
-    const gallery = readFileSync(resolve(root, "src/ScreenshotGallery.tsx"), "utf8");
+    const gallery = readFileSync(resolve(root, "src/ScreenshotImage.tsx"), "utf8");
     expect(gallery).toContain("URL.createObjectURL");
     expect(gallery).toContain("onError={() => { setFailed(true); setUrl(null); }}");
   });

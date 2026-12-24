@@ -444,7 +444,7 @@ assert.match(screenshotGallery, /eod-shot-grid/);
 assert.match(screenshotGallery, /<ScreenshotViewer /);
 assert.match(screenshotGallery, /flagged as sensitive \(images deleted\)/);
 assert.doesNotMatch(screenshotGallery, /excluded by privacy policy/);
-assert.match(screenshotGallery, /apiRequestBlob/);
+assert.match(read("src/ScreenshotImage.tsx"), /apiRequestBlob/);
 assert.match(taskSurfaces, /EodScreenshotPanel/);
 assert.match(app, /useEodScreenshotsQuery/);
 assert.match(app, /task-row-line/);
