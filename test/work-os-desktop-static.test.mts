@@ -553,8 +553,8 @@ assert.match(updateNotice, /Try again, or quit Work OS from the system tray and 
 assert.match(updateNotice, /primary: \{ label: "Try again", action: "install" \}/);
 assert.match(app, /publishFlow\(\{ status: "downloaded", update: flow\.update, installError: message \}\)/);
 assert.doesNotMatch(app, /To recover, quit Work OS/);
-assert.match(app, /UPDATE_CHECK_INTERVAL_MS/);
-assert.match(app, /setInterval\(\(\) => \{/);
+// The timer looks every minute; the clock decides whether a check is due.
+assert.match(app, /setInterval\(\(\) => \{\s*if \(!isUpdateCheckDue\(lastCheckAtRef\.current, Date\.now\(\)\)\) return;[\s\S]{0,200}\}, UPDATE_DUE_TICK_MS\);/);
 assert.match(updateNotice, /primary: \{ label: "Restart and update", action: "install" \}/);
 assert.match(updateStrip, /update-strip-later/);
 assert.match(app, /locked: true/);
