@@ -84,13 +84,14 @@ interface TasksPageProps {
   initialSort?: TaskSortState | null;
   initialRecapId?: string | null;
   initialRecapView?: boolean;
+  viewerPersonId?: string;
   onOpenEvidence?: (personId: string) => void;
 }
 
 /** Tasks & Recaps: the Docket. One ledger with a summary above it, or the same
  * records on a week calendar. Filters and sorting belong to the page, so they
  * hold while the layout changes. */
-export default function TasksPage({ initialRecapId, initialRecapView = false, ...tasks }: TasksPageProps = {}) {
+export default function TasksPage({ initialRecapId, initialRecapView = false, viewerPersonId, ...tasks }: TasksPageProps = {}) {
   const recordView = useTaskRecordView(initialRecapView || initialRecapId ? "recaps" : "tasks");
   const [layout, setLayout] = useState<DocketLayout>("list");
   const [creating, setCreating] = useState(false);
@@ -109,13 +110,13 @@ export default function TasksPage({ initialRecapId, initialRecapView = false, ..
         {recaps ? null : <button type="button" className="dk-add" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /><span>Add task</span></button>}
       </div>
       {recaps
-        ? <RecapLedger layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} />
+        ? <RecapLedger viewerPersonId={viewerPersonId} layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} />
         : <Tasks {...tasks} layout={layout} creating={creating} onCreating={setCreating} draft={draft} onDraft={setDraft} />}
     </div>
   );
 }
 
-function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initialTaskId, initialPersonId, initialFilter, initialSort = null, onOpenEvidence }: Omit<TasksPageProps, "initialRecapId" | "initialRecapView"> & {
+function Tasks({ layout, creating, onCreating, draft, onDraft: setDraft, initialTaskId, initialPersonId, initialFilter, initialSort = null, onOpenEvidence }: Omit<TasksPageProps, "viewerPersonId" | "initialRecapId" | "initialRecapView"> & {
   layout: DocketLayout;
   creating: boolean;
   onCreating: (open: boolean) => void;

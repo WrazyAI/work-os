@@ -114,12 +114,12 @@ describe("admin Otto chat", () => {
     expect(html).toContain("Original recap");
     expect(html).toContain("Employee correction");
     expect(html).not.toMatch(/Looks right|Looks good|Add or correct|Clock in|Clock out|Confirm recap/);
-    // A recap record uses the administration focus target, never a fake EOD
-    // report id.
+    // Open record lands on the recap's own detail in Tasks & Recaps, never a
+    // fake EOD report id.
     expect(parseAdminRecordHref(`/work-os/admin/people/${FIXTURE_REVIEWED_RECAP.person.id}?recap=${FIXTURE_REVIEWED_RECAP.intervalId}`))
       .toEqual({
-        section: "people",
-        focus: { personId: FIXTURE_REVIEWED_RECAP.person.id, recapId: FIXTURE_REVIEWED_RECAP.intervalId },
+        section: "tasks",
+        focus: { taskRecordView: "recaps", recapId: FIXTURE_REVIEWED_RECAP.intervalId },
       });
   });
 

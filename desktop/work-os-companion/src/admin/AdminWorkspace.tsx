@@ -227,6 +227,7 @@ export default function AdminWorkspace({ overviewPreview, peoplePreview, taskPre
             initialFilter={focus.taskSort === "overdue" ? "overdue" : focus.taskView}
             initialRecapId={focus.taskRecordView === "recaps" ? focus.recapId ?? null : null}
             initialRecapView={focus.taskRecordView === "recaps"}
+            viewerPersonId={session.personId ?? ""}
             onOpenEvidence={(personId) => navigate("evidence", { personId, evidenceSource: "ghl" })}
           />)
         : section === "review"

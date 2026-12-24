@@ -122,7 +122,7 @@ const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((modul
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
 import { adminOttoFollowChangedAppliesTo, listenAdminOttoFollowChanged } from "./adminOtto/followSignal";
 import type { ChatRequest, ChatResult, OttoScope, ReviewedRecap } from "@wrazy/work-os-shared/admin-otto/contracts";
-import { fetchAdminOttoContext, claimAdminOttoDelivery, discardAdminOttoChat, fetchAdminOttoInbox, fetchAdminOttoRecap, sendAdminOttoChat, updateAdminOttoDelivery, transcribeAdminOttoAudio, type AdminOttoContextResponse } from "./adminOtto/api";
+import { fetchAdminOttoContext, claimAdminOttoDelivery, discardAdminOttoChat, fetchAdminOttoInbox, sendAdminOttoChat, updateAdminOttoDelivery, transcribeAdminOttoAudio, type AdminOttoContextResponse } from "./adminOtto/api";
 import { ADMIN_FIXTURE_TRANSPORT, adminFixtureSpeak, createAdminOttoFollowFixture, FIXTURE_REVIEWED_RECAP, fixtureInboxPage } from "./adminOtto/fixtures";
 import { parseAdminRecordHref } from "./adminOtto/recordLinks";
 import { useAdminOttoRecapAudio } from "./adminOtto/useAdminOttoRecapAudio";
@@ -1313,8 +1313,8 @@ export default function App() {
   }, [notifications, adminOttoConversationId]);
 
   /** A result card's record destination. Only a validated same-app admin URL
-   * reaches this handler; a reviewed recap opens the real recap focus target,
-   * never a fabricated EOD report. */
+   * reaches this handler. The page owns the record, so Otto always steps aside:
+   * a recap opens its detail in the Tasks & Recaps ledger. */
   const openAdminRecord = useCallback((url: string) => {
     const target = parseAdminRecordHref(url);
     if (!target) {
@@ -1322,50 +1322,9 @@ export default function App() {
       return;
     }
     if (isTauri()) void invoke("focus_main").catch(() => undefined);
-    const requestedSnapshot = adminOttoModeRef.current?.snapshot() ?? null;
-    const requestedToken = session?.token;
-    const stillCurrent = () => {
-      const current = adminOttoModeRef.current?.snapshot();
-      if (session?.token !== requestedToken) return false;
-      if (!requestedSnapshot) return !current;
-      return !!current
-        && current.epoch === requestedSnapshot.epoch
-        && current.scope.userId === requestedSnapshot.scope.userId
-        && current.scope.organizationId === requestedSnapshot.scope.organizationId
-        && current.scope.mode === requestedSnapshot.scope.mode;
-    };
     setAdminOttoEntryOpen(false);
-    // The Tasks & Recaps ledger owns recap details; never reopen Otto for it.
-    if (target.section === "tasks" && target.focus.taskRecordView === "recaps") {
-      if (!stillCurrent()) return;
-      navigateAdmin("tasks", target.focus);
-      return;
-    }
-    if (target.focus.recapId) {
-      const recapId = target.focus.recapId;
-      if (ADMIN_SHELL_BOOT) {
-        if (recapId === FIXTURE_REVIEWED_RECAP.intervalId) {
-          setAdminOttoInitialTab("recaps");
-          setAdminOttoRequestedRecap(FIXTURE_REVIEWED_RECAP);
-          setAdminOttoEntryOpen(true);
-        }
-        return;
-      }
-      void fetchAdminOttoRecap(recapId).then((recap) => {
-        if (!stillCurrent()) return;
-        setAdminOttoInitialTab("recaps");
-        setAdminOttoRequestedRecap(recap);
-        setAdminOttoEntryOpen(true);
-      }).catch(() => {
-        if (!stillCurrent()) return;
-        notifications.error("That reviewed recap could not be opened. Try again from the inbox.", "Recap unavailable");
-        navigateAdmin(target.section, { personId: target.focus.personId, recapId });
-      });
-      return;
-    }
-    if (!stillCurrent()) return;
     navigateAdmin(target.section, target.focus);
-  }, [navigateAdmin, notifications, session?.token]);
+  }, [navigateAdmin, notifications]);
 
   /** The admin tour walks the sections for real, so it drives the workspace. */
   const navigateAdminGuide = useCallback((guide: GuideView) => {

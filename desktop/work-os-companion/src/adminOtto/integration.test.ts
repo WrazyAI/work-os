@@ -63,6 +63,15 @@ describe("admin Otto shell wiring", () => {
     expect(app).toContain("transcribeAdminOttoAudio");
   });
 
+  it("closes Otto and goes to the page when a record is opened, from either window", () => {
+    const start = app.indexOf("const openAdminRecord = useCallback");
+    const open = app.slice(start, app.indexOf("}, [navigateAdmin", start));
+    expect(open).toContain("navigateAdmin(target.section, target.focus);");
+    expect(open).toContain("setAdminOttoEntryOpen(false);");
+    expect(open).not.toContain("setAdminOttoEntryOpen(true)");
+    expect(open).not.toContain("setAdminOttoRequestedRecap");
+  });
+
   it("reopens the retained conversation from Ask Otto while New chat stays a discard", () => {
     expect(app).toContain("const resumeAdminOtto = () => openAdminOttoSurface();");
     expect(app).toContain("onOpenOtto={resumeAdminOtto}");

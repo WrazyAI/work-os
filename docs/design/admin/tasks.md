@@ -73,7 +73,11 @@ Selecting a row opens a read-only detail panel beside the ledger on wide
 screens and as a slide-over on narrower layouts. It leads with the person,
 state, window, headline, detail, observed activity, flow, employee correction,
 and noted gaps, then keeps evidence behind plain disclosures: Screenshots,
-GitHub, GoHighLevel, and Provenance. Screenshot retention and usage are called
+GitHub, GoHighLevel, and Provenance. On the reader's own recap, Screenshots is
+the shared [sideways strip and preview](../areas/recaps.md#screenshot-strip-and-preview).
+A teammate's picture opens only in [Evidence](evidence.md#screenshots), for a
+disputed or flagged record and with a reason, so a teammate's recap here lists
+each shot's description, says where such a picture opens, and requests none. Screenshot retention and usage are called
 out only when exceptional (`Not used in recap`, `Image expired`), coverage is
 one quiet line, provider activity keeps its Performed / Triggered relation and
 safe external link, and Provenance carries reviewed/generated times, coverage,
@@ -85,7 +89,9 @@ the ledger as a focus-trapped layer.
 
 Recap details are read-only and never add employee review or admin decision
 controls. The floating companion's `View in app` action opens this ledger on
-Recaps filtered to the signed-in administrator's own person. A direct link
+Recaps filtered to the signed-in administrator's own person. `Open record` on a
+recap in Otto, floating or in the app, closes the in-app Otto and opens that
+recap's detail here; it never reopens the recap inside Otto. A direct link
 resolves its one recap even when it sits outside the visible ledger range, so
 links from Otto always land on the named recap. The shared pure model in
 `packages/work-os-shared/src/admin-recap-ledger.ts` owns status words,

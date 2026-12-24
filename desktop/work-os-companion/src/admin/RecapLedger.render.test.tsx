@@ -67,6 +67,25 @@ describe("desktop recap ledger", () => {
     expect(markup).not.toMatch(/>\s*(Recap folio|Recap detail|Details &amp; evidence|Work record|Source &amp; provenance)/);
   });
 
+  it("shows the pictures of the viewer's own recap, and says why a teammate's are not there", () => {
+    const evidence = [recap.evidence![0], { summaryId: "s-2", capturedAt: "2026-12-17T13:50:00.000Z", visibleApp: "Slack", frameSummary: "A thread.", usedInModel: true, retained: false }];
+    const selected = { ...recap, evidence };
+    const own = renderToStaticMarkup(createElement(RecapLedgerView, { ...props, selected, viewerPersonId: "person-1" }));
+    expect(own.match(/class="shot-tile"/g)).toHaveLength(2);
+    // The one whose image is gone keeps its place without asking for a picture.
+    expect(own.match(/is-gone/g)).toHaveLength(1);
+    expect(own).not.toContain("admin-recap-frame-summary");
+    // A teammate's picture opens only in Evidence, from a disputed or flagged record.
+    for (const viewerPersonId of ["person-2", "", undefined]) {
+      const other = renderToStaticMarkup(createElement(RecapLedgerView, { ...props, selected, viewerPersonId }));
+      expect(other).not.toContain("shot-tile");
+      expect(other).toContain("Reconciliation sheet with three highlighted rows.");
+      expect(other).toContain("Pictures from someone else’s recap aren’t shown here.");
+    }
+    const unmapped = renderToStaticMarkup(createElement(RecapLedgerView, { ...props, selected: { ...selected, personId: "" }, viewerPersonId: "" }));
+    expect(unmapped).not.toContain("shot-tile");
+  });
+
   it("keeps the detail panel empty until a recap is picked", () => {
     const markup = renderToStaticMarkup(createElement(RecapLedgerView, { ...props, selected: null, selectedId: null }));
     expect(markup).toContain("Select a recap");

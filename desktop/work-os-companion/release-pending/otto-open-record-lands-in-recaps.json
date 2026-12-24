@@ -1,0 +1,10 @@
+{
+  "id": "otto-open-record-lands-in-recaps",
+  "type": "fix",
+  "summary": "Open record on a recap in Otto opens that recap's detail in Tasks & Recaps instead of reopening it inside Otto.",
+  "verification": "Chromium over the app shell with sample data, 1280 and 760px: Open record closes Otto and shows the linked recap in Tasks & Recaps. Link, chat and shell tests in src/adminOtto. Not run in an installed build.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: Open record in Otto now takes you to that recap in Tasks & Recaps, instead of opening it in Otto again."
+  ]
+}
