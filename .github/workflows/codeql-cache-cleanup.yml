@@ -1,0 +1,36 @@
+name: Cleanup old CodeQL scan databases
+
+on:
+  schedule:
+    # A busy day adds about 7 GB of the 10 GB cache allowance.
+    - cron: "41 */6 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Preview old databases without deleting them"
+        required: true
+        default: true
+        type: boolean
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: codeql-cache-cleanup
+  cancel-in-progress: false
+
+jobs:
+  cleanup:
+    name: Keep the newest scan database per language
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CODEQL_CACHE_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run || false }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - run: bash scripts/cleanup-codeql-caches.sh
