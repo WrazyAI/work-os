@@ -124,10 +124,7 @@ export type TaskSelectionCardProps = {
 };
 
 function statusChipClass(state: string | undefined, proposed: boolean) {
-  return cx(
-    "shrink-0 rounded-full px-2 py-0.5 text-[10px] font-bold",
-    proposed ? "is-proposed bg-accent-tint text-ink-2" : state === "overdue" ? "is-overdue bg-danger-tint text-danger" : "bg-inset text-ink-2",
-  );
+  return cx("chat-task-state", proposed ? "is-proposed" : state === "overdue" ? "is-overdue" : undefined);
 }
 
 /**
@@ -620,6 +617,7 @@ export function TaskSelectionCard({
         confirming && "is-confirming",
         collapsed && "is-collapsed",
         !listVisible && "is-list-hidden",
+        !submissionRows.length && !sending && !confirming && "is-idle",
       )}
       aria-labelledby={titleId}
       aria-busy={loading || sending}
@@ -636,7 +634,7 @@ export function TaskSelectionCard({
           {proposedCount > 0 && (
             <span className="chat-task-pill is-proposed">{proposedCount} proposed</span>
           )}
-          <output className="chat-task-pill is-selected" htmlFor={listId} aria-live="polite">
+          <output className={cx("chat-task-pill is-selected", !submissionRows.length && "is-none")} htmlFor={listId} aria-live="polite">
             {submissionRows.length} selected
           </output>
           <button

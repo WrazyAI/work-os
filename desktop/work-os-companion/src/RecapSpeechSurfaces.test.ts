@@ -74,9 +74,8 @@ describe("a read that takes too long", () => {
     expect(avatar).toContain("Try again");
     expect(avatar).toContain("RotateCcw");
     expect(avatar).toContain("const recapRetry = pendingRecap !== null && recapSpeech.retryIntervalId === pendingRecap.id;");
-    const css = read("./avatar.css");
-    expect(css).toContain(".avatar-bubble-cancel");
-    expect(css).toContain("text-decoration: underline");
+    const css = read("./chat/speech.css");
+    expect(css).toMatch(/\.avatar-bubble-cancel \{[^}]*text-decoration: underline/);
   });
 
   it("flashes the mascot's own warning state for half a second on failure or cancel", () => {
@@ -89,59 +88,35 @@ describe("a read that takes too long", () => {
   });
 });
 
-describe("the grown bubble stays inside its window", () => {
-  it("grows for the retry view too, so its two actions are never clamped", () => {
+describe("the bubble and its window", () => {
+  it("measures whichever bubble is open and lets one owner size the window", () => {
     const avatar = read("./AvatarApp.tsx");
-    expect(avatar).toContain("recapSpeech.status !== \"idle\" || recapSpeech.retryIntervalId !== null");
-    expect(avatar).toContain("data-recap-reading={recapSpeech.status !== \"idle\" || recapSpeech.retryIntervalId !== null");
+    expect(avatar).toContain('className="avatar-bubble-slot" ref={bubbleSlot}');
+    expect(avatar).toContain("await resizePanel(open);");
+    // Position and size are native calls in one queue; a second writer is what
+    // used to leave the companion resized around a position it had left.
+    expect(avatar).not.toContain(".setSize(");
+    const hook = read("./useFigureWindow.ts");
+    expect(hook).toContain("queue.current = queue.current.then(operation)");
+    expect(hook).toContain("placeBubble(bubbleHeight, resting, screen, headroom())");
   });
 
-  it("fills the window, reserves the pill strip, and lets the bubble take the slack", () => {
-    const css = read("./avatar.css");
-    expect(css).toContain("height: 100%;");
-    expect(css).toContain("padding-bottom: 26px;");
-    expect(css).toContain("flex: 1 1 auto;");
-    expect(css).toContain("flex-wrap: wrap;");
+  it("scrolls the decision list instead of clipping the card", () => {
+    const css = read("./chat/speech.css");
+    expect(css).toMatch(/\.avatar-prompt-bubble,\s*\.avatar-next-steps \{[^}]*max-height: var\(--bubble-max/);
+    expect(css).toMatch(/\.avatar-next-steps-scroll \{[^}]*min-height: 0;/);
+    expect(css).toMatch(/\.avatar-next-steps-list \{[^}]*min-height: 0;[^}]*overflow-y: auto;/);
   });
 
   it("keeps one marker, for attention only — no shift-progress wedge", () => {
-    const css = read("./avatar.css");
-    expect(css).not.toContain("avatar-badge-progress");
-    const avatar = read("./AvatarApp.tsx");
-    expect(avatar).toContain('{showBadge && <span className="avatar-badge" aria-hidden="true" />}');
-  });
-});
-
-describe("the next-steps card is never cut off", () => {
-  it("gives the card height back through its list instead of overflowing the window", () => {
-    const css = read("./avatar.css");
-    // The card is the grown surface itself; without min-height:0 the
-    // bottom-anchored column pushed its header above the top of the screen.
-    expect(css).toMatch(/\[data-next-steps\]\) \.avatar-compact \.avatar-next-steps \{[\s\S]{0,220}?min-height: 0;/);
-    expect(css).toMatch(/\.avatar-compact \.avatar-next-steps-list \{[\s\S]{0,120}?flex: 1 1 auto;/);
+    expect(read("./avatar.css")).not.toContain("avatar-badge-progress");
+    expect(read("./AvatarApp.tsx")).toContain('{showBadge && <span className="avatar-badge" aria-hidden="true" />}');
   });
 
-  it("keeps one resting anchor across every resize and the close", () => {
+  it("counts a snooze once, so the first one ends in a reminder and not a miss", () => {
     const avatar = read("./AvatarApp.tsx");
-    expect(avatar).toContain("const grownAnchorRef = useRef<{ x: number; y: number } | null>(null);");
-    expect(avatar).toContain("const resting = stored ?? { x: logical.x, y: logical.y };");
-    expect(avatar).toContain("nextStepsWindow(moment, bounds, resting, measuredNextStepsHeight)");
-    // A second growth must not treat the already-moved top as the anchor.
-    expect(avatar).not.toContain("nextStepsWindow(moment, bounds, { x: logical.x, y: logical.y }");
-    expect(avatar).toContain("if (!grown && stored) grownAnchorRef.current = null;");
-  });
-
-  it("grows the window for the card's measured height, not the row estimate", () => {
-    const bubble = read("./NextStepsBubble.tsx");
-    expect(bubble).toContain("onHeightChange?: (height: number) => void;");
-    // Chrome plus the list's natural rows: a squeezed list must not measure
-    // itself as short and shrink the window straight back.
-    expect(bubble).toContain("node.offsetHeight - list.offsetHeight");
-    expect(bubble).toContain("Math.min(rows, cap)");
-    const avatar = read("./AvatarApp.tsx");
-    expect(avatar).toContain("const measuredNextStepsHeight = nextStepsCardSize");
-    expect(avatar).toContain("nextStepsWindow(moment, bounds, resting, measuredNextStepsHeight)");
-    expect(avatar).toContain("onHeightChange={receiveNextStepsHeight}");
+    expect(avatar).toContain("snoozeRanOut({ count, returned: snooze.returned === true }, Date.now())");
+    expect(avatar).toContain("quietUntil: until");
   });
 
   it("lets the card own the pose while a queued prompt waits behind it", () => {
@@ -149,7 +124,7 @@ describe("the next-steps card is never cut off", () => {
     // The prompt is behind the card, so it must not make the orb alert for an
     // ask that is not on screen; it takes the pose back when the card closes.
     expect(avatar).toContain("const nextStepsOpen = nextStepsMoment !== null;");
-    expect(avatar).toContain("const promptLeads = attentionDue && !nextStepsOpen && !promptDismissed;");
+    expect(avatar).toContain("const promptLeads = attentionDue && !nextStepsOpen && !promptDismissed && !checkInSnoozed;");
     expect(avatar).toContain("promptRequired: promptLeads, eodOutstanding: eodDue");
     expect(avatar).toContain("avatarAttentionFixture || promptLeads");
   });

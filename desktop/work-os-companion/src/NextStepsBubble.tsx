@@ -13,7 +13,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, ListChecks, Pencil, RotateCw, SkipForward, X } from "lucide-react";
+import { Check, ListChecks, RotateCw, X } from "lucide-react";
 import {
   ACCEPT_LABEL,
   APPLIED_LABEL,
@@ -74,7 +74,6 @@ export function NextStepsBubble({
   onListen,
   onStopListening,
   onDismiss,
-  onHeightChange,
 }: {
   moment: RecapNextStepsMoment;
   busy: boolean;
@@ -87,10 +86,7 @@ export function NextStepsBubble({
   onListen: () => void;
   onStopListening: () => void;
   onDismiss: () => void;
-  /** The card's natural height, so the companion window can fit it. */
-  onHeightChange?: (height: number) => void;
 }) {
-  const sectionRef = useRef<HTMLElement | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [draft, setDraft] = useState("");
   const [edited, setEdited] = useState<Record<string, string>>({});
@@ -148,38 +144,6 @@ export function NextStepsBubble({
     };
   }, [shown, moment.items.length, syncScrollEdges]);
 
-  // Report the card's natural height. The window grows for next steps, and a
-  // fixed per-row estimate is wrong as soon as a title or reason wraps further
-  // than expected; measuring is what keeps the header inside the window.
-  useEffect(() => {
-    const node = sectionRef.current;
-    const report = onHeightChange;
-    if (!node || !report) return;
-    const measure = (): void => {
-      const list = node.querySelector<HTMLElement>(".avatar-next-steps-list");
-      let height: number;
-      if (list) {
-        // The chrome is stable; the list contributes its content height capped
-        // by its CSS max-height. The card's own scrollHeight would report a
-        // squeezed list as short and shrink the window right back.
-        const cap = Number.parseFloat(getComputedStyle(list).maxHeight);
-        const rows = list.scrollHeight;
-        height = node.offsetHeight - list.offsetHeight + (Number.isFinite(cap) ? Math.min(rows, cap) : rows);
-      } else {
-        height = Math.max(node.offsetHeight, node.scrollHeight);
-      }
-      report(Math.ceil(height));
-    };
-    measure();
-    const frame = requestAnimationFrame(measure);
-    const observer = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(measure);
-    observer?.observe(node);
-    return () => {
-      cancelAnimationFrame(frame);
-      observer?.disconnect();
-    };
-  }, [onHeightChange, moment.status, moment.items.length]);
-
   // Follow the voice: the row being spoken stays visible inside the list, never
   // scrolling the whole companion window.
   useEffect(() => {
@@ -200,7 +164,6 @@ export function NextStepsBubble({
 
   return (
     <section
-      ref={sectionRef}
       className="avatar-next-steps"
       aria-label="Suggested next steps"
       data-phase={moment.status}
@@ -209,7 +172,7 @@ export function NextStepsBubble({
       data-workos-tool-state={moment.status}
     >
       <header className="avatar-next-steps-head">
-        <span className="avatar-next-steps-mark" aria-hidden="true"><ListChecks size={13} /></span>
+        <span className="avatar-next-steps-mark" aria-hidden="true"><ListChecks size={18} /></span>
         <div className="avatar-next-steps-title">
           <strong>Next steps</strong>
           {recapSaved && moment.status === "drafting"
@@ -238,7 +201,7 @@ export function NextStepsBubble({
             aria-label="Not now — keep these in the chat"
             title="Not now"
             onClick={onDismiss}
-          ><X size={12} aria-hidden="true" /></button>
+          ><X size={16} aria-hidden="true" /></button>
         </div>
       </header>
 
@@ -357,11 +320,9 @@ export function NextStepsBubble({
                             setEditingId(item.proposalId);
                             setDraft(titleFor(item));
                           }}
-                        ><Pencil size={11} aria-hidden="true" /> Edit</button>
+                        >Edit</button>
                       ) : null}
-                      <button type="button" disabled={busy || state === "processing"} onClick={() => onDecide(item, "skip")}>
-                        <SkipForward size={11} aria-hidden="true" /> Skip
-                      </button>
+                      <button type="button" disabled={busy || state === "processing"} onClick={() => onDecide(item, "skip")}>Skip</button>
                     </div>
                   ) : null
                 ) : (

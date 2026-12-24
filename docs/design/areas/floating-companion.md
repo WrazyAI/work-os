@@ -19,8 +19,8 @@
 
 ## Floating Otto chat
 
-The floating companion uses the same white window border/header treatment and
-the same composer anatomy. The window remains inside the viewport, grows the
+The floating companion uses the same [Relay header](chat.md#the-header) and the
+same composer anatomy. The window remains inside the viewport, grows the
 composer with the draft, and uses detached menus that cannot be clipped by a
 scroll region. Minimize-to-orb and hide-window remain distinct and truthfully
 named.
@@ -150,12 +150,20 @@ the due-prompt handle is 78×30px, without covering the separate hide control.
 The due-prompt mascot starts below the handle, including during its 6px attention
 gesture.
 
-A recap or due-prompt bubble floats in the strip above the figure. The mascot and
-the elapsed-time pill keep their default positions whether or not a bubble is
-showing: a bubble never pushes the figure down, so the pill can never land on
-it. The bubble's copy clamps to the space above the head — headline and
-supporting line stay legible, the action stays reachable — so a tall bubble may
-temporarily cover the drag handle until it is resolved.
+## Speech bubbles
+
+Everything Otto says from the desktop uses one bubble, `SpeechBubble`: lime, with
+a tail that points at him, a small line naming the kind of message, a headline,
+one supporting line, one ink action, and quiet alternatives. Check-ins, planning,
+end of day, recaps, next steps, and Administration arrivals differ in content,
+never in form.
+
+Otto does not move when a bubble opens or closes. The window grows around him:
+above when there is room, below when he is near the top of the screen, and
+sideways at an edge, with the tail following him. A long bubble scrolls inside
+its own height and stays on his monitor. Dragging an open bubble carries both,
+and the saved position is always his. `useFigureWindow` is the only code that
+sizes or places the native window; nothing else may.
 
 ## Quiet life and moments
 
@@ -191,9 +199,9 @@ The collapsed companion's prompt bubble carries the day's current demand
 has an obvious destination, a compact action at the bottom of the bubble
 goes straight there instead of making the employee type first: the EOD prompt
 offers `Open EOD review` (the main window's EOD review page) and the agenda
-prompt offers `Set today's goal` (the SOD `Plan your day` modal). Check-in
-prompts keep the tap-to-expand behavior alone. The action never replaces the
-tap target — both are one click away.
+prompt offers `Set today's goal` (the SOD `Plan your day` modal). A check-in
+offers `Share update`, which opens the chat, and `Snooze`. The action never
+replaces the tap target — both are one click away.
 
 The prompt bubble and the expanded attention card each carry a visible
 `Dismiss` action beside the destination action. Compact action labels follow
@@ -212,8 +220,8 @@ Administration has its own idle state and its own attention state for a new EOD
 submission or reviewed recap. Switching workspaces changes the pose, badge,
 bubble, and expanded card immediately, and switching back restores the employee
 prompt in the same state it was left, including an undismissed recap or goal.
-The admin arrival uses the gold workspace accent in the compact bubble and a
-quiet card above the thread or inbox; an OS toast used while the window is
+The admin arrival uses the shared bubble and a lime card above the thread or
+inbox, which steps aside while a recap is open; an OS toast used while the window is
 hidden states only the count, never an employee name or record body. A new
 admin or employee arrival leaves the visible workspace in place. Otto shows a
 short reminder with `Open Admin` or `Open My workspace` and `Dismiss`; only an
@@ -230,9 +238,7 @@ snoozed prompt replays the same sequence when it returns. The mascot then stays
 still in its alert pose until the employee responds. Never loop continuously,
 and remove attention motion under reduced-motion preferences.
 
-**Existing snooze gap.** The real snooze handler and expiry effect in
-[AvatarApp](../../../desktop/work-os-companion/src/AvatarApp.tsx) both advance
-the counter. The first expiry after `Snooze 10 min` marks a still-required
-check-in missed and skips the return/replay required above; the fixture starts
-from a different counter value. Retain the replay requirement and verify the
-real click-and-expiry path when repairing this separate implementation gap.
+**Snooze.** Pressing `Snooze 10 min` counts once. The bubble stays away for the
+whole period, then the check-in returns and replays the sequence. If it is still
+unanswered twenty minutes after that, it is marked missed. Check the real press-and-expiry path when changing this,
+because fixtures start from a different count.

@@ -65,10 +65,11 @@ describe("admin read cards", () => {
       if (result.kind !== "records") throw new Error("fixture");
       result.evidenceSource = source;
       result.page.items[0].source = source;
-      expect(read(result)).toContain(`<h4>${label} evidence</h4>`);
+      expect(read(result)).toMatch(new RegExp(`<h4[^>]*>.*Checked \\d+ ${label} record`));
       expect(read(result)).toContain(`>${label}</span>`);
       result.page.items = [];
-      expect(read(result)).toContain(`<h4>${label} evidence</h4>`);
+      expect(read(result)).toContain(`aria-label="${label} evidence"`);
+      expect(read(result)).toContain(`${label} records`);
     },
   );
   it("preserves reviewed recap correction and real playback stop behavior", () => {

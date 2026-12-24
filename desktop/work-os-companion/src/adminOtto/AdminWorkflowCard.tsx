@@ -46,7 +46,7 @@ export function AdminWorkflowCard({ workflow, onUpdate, onAction, onOpenRecord, 
         onAction(next);
         return next;
       }} /> : null}
-    {workflow.steps.filter((step) => step.status === "blocked" || step.status === "failed").map((step) => <section className="admin-tool-card" key={step.index} aria-label={step.label}>
+    {workflow.steps.filter((step) => step.status === "blocked" || step.status === "failed").map((step) => <section className="admin-tool-card admin-tool-slip" key={step.index} aria-label={step.label}>
       <header className="admin-tool-head"><h4>{step.label}</h4><span className="admin-tool-state">{step.status === "blocked" ? "Waiting" : "Needs attention"}</span></header>
       <div className="admin-tool-body"><p>{step.message}</p></div>
       <footer className="admin-tool-footer"><button type="button" disabled={busy} onClick={() => void refresh(step.status === "failed" ? step.index : undefined)}>

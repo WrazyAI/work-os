@@ -11,7 +11,6 @@ describe("RecapQueueBubble", () => {
     expect(markup).toContain("Waiting for your approval.");
     expect(markup).toContain("View recaps");
     expect(markup).toContain("avatar-unapproved-bubble");
-    expect(markup).toContain(">Dismiss</button>");
     expect(markup).toContain('aria-label="Dismiss recap reminder"');
     expect(requested).toBe(false);
   });

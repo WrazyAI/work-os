@@ -1,4 +1,6 @@
+import { ShieldCheck } from "lucide-react";
 import { AvatarReminderActions } from "../AvatarReminderActions";
+import { SpeechBubble } from "../SpeechBubble";
 import { adminAttentionActionLabel, type AdminAttentionItem } from "./attention";
 
 /** The collapsed Administration bubble. It is the admin counterpart of the
@@ -25,15 +27,27 @@ export function AdminAttentionBubble({
     : otherWorkspace && item.kind === "concerns"
       ? item.count === 1 ? "1 employee concern needs attention." : `${item.count} employee concerns need attention.`
       : item.body;
-  const copy = <><strong>{title}</strong><span>{body}</span></>;
+  const action = <button type="button" className="avatar-prompt-action" onClick={onAction}>
+    {otherWorkspace ? "Open Admin" : adminAttentionActionLabel(item)}
+  </button>;
+  if (compact) {
+    return <SpeechBubble
+      kind={item.kind}
+      className="avatar-admin-attention-bubble"
+      icon={ShieldCheck}
+      label="Admin"
+      heading={title}
+      body={body}
+      onOpen={onOpen}
+      onDismiss={onDismiss}
+      dismissLabel="Dismiss admin reminder"
+      actions={action}
+    />;
+  }
   return (
-    <div className={`${compact ? "avatar-prompt-bubble" : "avatar-workspace-notice"} avatar-admin-attention-bubble is-${item.kind}`} data-admin-attention={item.kind}>
-      {onOpen ? <button type="button" className="avatar-prompt-open" onClick={onOpen}>{copy}</button> : <div role="status">{copy}</div>}
-      <AvatarReminderActions onDismiss={onDismiss} dismissLabel="Dismiss admin reminder">
-        <button type="button" className="avatar-prompt-action" onClick={onAction}>
-          {otherWorkspace ? "Open Admin" : adminAttentionActionLabel(item)}
-        </button>
-      </AvatarReminderActions>
-    </div>
+    <section className={`avatar-context avatar-admin-attention-bubble is-${item.kind}`} data-admin-attention={item.kind}>
+      <div role="status"><strong>{title}</strong><small>{body}</small></div>
+      <AvatarReminderActions onDismiss={onDismiss} dismissLabel="Dismiss admin reminder">{action}</AvatarReminderActions>
+    </section>
   );
 }

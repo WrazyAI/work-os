@@ -188,6 +188,14 @@ export function snoozeUntil(now: number, snoozeCount: number): number | null {
   return delay === null ? null : now + delay;
 }
 
+/** What happens when a wait after a snooze runs out. The check-in returns once
+ * and waits again; only a second silence, or a used-up snooze, marks it missed.
+ * `count` stays the number of times the person pressed Snooze, so the check-in
+ * that returns still offers the longer one. */
+export function snoozeRanOut(snooze: { count: number; returned: boolean }, now: number): number | null {
+  return snooze.returned ? null : snoozeUntil(now, snooze.count);
+}
+
 function minutesSince(iso: string | null, now: number): number | null {
   if (!iso) return null;
   const t = new Date(iso).getTime();
@@ -587,6 +595,8 @@ export interface AvatarChatEntryState {
   /** UI-only reminders (plan, check-in, EOD). Ephemeral: never persisted, never
    * sent as conversation history, and removed once the prompt is answered. */
   kind?: "prompt";
+  /** A failed send: the message to repeat and the turn that shows it. Local only. */
+  resend?: { text: string; turnId: string };
 }
 
 /** Reminder turns are scaffolding, not conversation: the avatar injects the
@@ -655,7 +665,7 @@ export function serializeAvatarChatEntry(entry: AvatarChatEntryState): AvatarSto
  * dropped so conversation clears propagate. */
 export function mergeAvatarChatEntries(current: AvatarChatEntryState[], incoming: AvatarStoredTurn[]): AvatarChatEntryState[] {
   const localById = new Map(current.map((entry) => [entry.id, entry]));
-  return incoming.map((turn) => {
+  const merged: AvatarChatEntryState[] = incoming.map((turn) => {
     const local = localById.get(turn.id);
     return {
       id: turn.id,
@@ -673,6 +683,12 @@ export function mergeAvatarChatEntries(current: AvatarChatEntryState[], incoming
         : turn.nextSteps ?? local?.nextSteps,
     };
   });
+  // A failed send is never stored, so a save from the other window would erase
+  // the notice and its retry. It stays while the message it belongs to is still
+  // the last thing said.
+  const failed = current.at(-1);
+  if (failed?.resend && merged.at(-1)?.id === failed.resend.turnId) merged.push(failed);
+  return merged;
 }
 
 const NEXT_STEP_STATE_RANK: Record<RecapNextStepState, number> = { pending: 0, processing: 1, failed: 2, skipped: 3, applied: 3 };
