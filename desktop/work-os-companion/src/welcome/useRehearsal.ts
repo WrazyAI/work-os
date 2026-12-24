@@ -100,12 +100,20 @@ export function useRehearsal(scenario: DebugScenario, onboarding: OnboardingData
   }), [finished, on, scenario, signedIn]);
 
   const latest = useRef({ scenario, data, take }); latest.current = { scenario, data, take };
-  const spent = useRef(""), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const spent = useRef({ take: 0, on: new Set<string>() }), timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), [take]);
 
   const actions = useMemo(() => {
     /** True the first time this trouble is met in this take. */
-    const once = (trouble: string) => { const mark = `${latest.current.take}:${trouble}`; if (spent.current === mark) return false; spent.current = mark; return true; };
+    const once = (trouble: string) => {
+      const { take } = latest.current;
+      if (spent.current.take !== take) spent.current = { take, on: new Set() };
+      if (spent.current.on.has(trouble)) return false;
+      spent.current.on.add(trouble);
+      return true;
+    };
+    /** What was asked before a restart never answers: whoever asked has gone. */
+    const during = async (ms: number) => { const { take } = latest.current; await wait(ms); if (latest.current.take !== take) await new Promise<never>(() => undefined); return take; };
     const later = (ms: number, then: () => void) => { clearTimeout(timer.current); timer.current = setTimeout(then, ms); };
     const keep = (next: OnboardingData, take: number) => { if (latest.current.take === take) { latest.current.data = next; setRecord(next); } return next; };
     const arrive = () => { setAuth(IDLE); setSignedIn(true); };
@@ -123,8 +131,7 @@ export function useRehearsal(scenario: DebugScenario, onboarding: OnboardingData
     };
 
     const write = async (answers: Parameters<typeof withAnswers>[1]): Promise<OnboardingData | { queued: true }> => {
-      const { take } = latest.current;
-      await wait(SAVING);
+      const take = await during(SAVING);
       const { data, scenario: { setupTrouble: trouble } } = latest.current;
       if (!data) throw failed("There is no setup in this scenario.", 404);
       if (trouble === "offline") return { queued: true };
@@ -138,7 +145,7 @@ export function useRehearsal(scenario: DebugScenario, onboarding: OnboardingData
       return keep(withAnswers(data, answers), take);
     };
     const reload = async () => {
-      await wait(SAVING);
+      await during(SAVING);
       if (!latest.current.data) throw failed("There is no setup in this scenario.", 404);
       return latest.current.data;
     };
@@ -149,10 +156,10 @@ export function useRehearsal(scenario: DebugScenario, onboarding: OnboardingData
       signOut: () => { clearTimeout(timer.current); setAuth(IDLE); setSignedIn(false); },
       saveDraft: write, reload,
       submit: async (body: Record<string, unknown>) => {
-        const { take } = latest.current;
-        await wait(SENDING);
+        const take = await during(SENDING);
         const { data, scenario: { setupTrouble: trouble } } = latest.current;
         if (!data) throw failed("There is no setup in this scenario.", 404);
+        if (trouble === "offline") throw failed("Scenario: this device is offline.", null);
         if (trouble === "submit_fails" && once(trouble)) throw failed("Scenario: setup couldn’t be finished.", 500);
         if (trouble === "wrong_email" && once(trouble)) throw failed("Use your mapped work email.", 400);
         keep(finishedSetup(withAnswers(data, body)), take);

@@ -208,8 +208,8 @@
 .debug-shell option,
 .debug-shell optgroup { background: var(--d-sheet); color: var(--d-ink); }
 
-.debug-choice { display: inline-flex; flex: none; gap: 2px; padding: 2px; border: 1px solid var(--d-edge); border-radius: 10px; }
-.debug-choice button { min-height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--d-low); font-weight: 560; white-space: nowrap; }
+.debug-choice { display: inline-flex; flex: none; gap: 2px; margin-block: -3px; padding: 2px; border: 1px solid var(--d-edge); border-radius: 10px; }
+.debug-choice button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--d-low); font-weight: 560; white-space: nowrap; }
 .debug-choice button:enabled:hover { color: var(--d-ink); }
 .debug-choice button:disabled { opacity: 0.5; }
 .debug-choice button[aria-pressed="true"] { background: var(--d-ink); color: var(--d-canvas); }
@@ -315,7 +315,7 @@
 .debug-shell .trace-toolbar select { padding: 0 9px; }
 .trace-options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; padding: 0 12px 8px; border-bottom: 1px solid var(--d-line); }
 .trace-count { color: var(--d-low); font-size: 12px; font-variant-numeric: tabular-nums; }
-.debug-shell .trace-options button { min-height: 30px; padding: 0 6px; border-color: transparent; background: transparent; font-size: 12px; }
+.debug-shell .trace-options button { min-height: 34px; padding: 0 6px; border-color: transparent; background: transparent; font-size: 12px; }
 .debug-shell .trace-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 12px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--d-amber-soft); color: var(--d-amber); }
 
 .trace-stage { position: relative; display: flex; min-height: 0; flex-direction: column; }
@@ -345,7 +345,7 @@
 .trace-row.error { background: color-mix(in srgb, var(--d-red-soft) 55%, transparent); }
 .trace-row.error b { color: var(--d-red); font-weight: 650; }
 .trace-list pre { display: grid; gap: 10px; margin: 4px 2px 10px; padding: 12px 14px; overflow: auto; border-radius: 10px; background: var(--d-canvas); font: 12px/1.55 var(--d-mono); letter-spacing: 0; }
-.debug-shell .trace-list pre button { min-height: 30px; justify-self: start; font-family: TrailInter, "Segoe UI", sans-serif; font-size: 12px; }
+.debug-shell .trace-list pre button { min-height: 34px; justify-self: start; font-family: TrailInter, "Segoe UI", sans-serif; font-size: 12px; }
 
 /* Export ----------------------------------------------------------------- */
 

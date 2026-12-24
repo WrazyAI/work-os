@@ -71,6 +71,7 @@ describe("setting up", () => {
     await play("setup_offline"); const { take } = now;
     expect(await result(() => now.saveDraft({ preferredName: "Sam" }))).toEqual({ queued: true });
     expect(await result(() => now.saveDraft({ preferredName: "Sam" }))).toEqual({ queued: true });
+    expect(await result(() => now.submit({}))).toMatchObject({ status: null }); expect(now.data?.onboardingRequired).toBe(true);
     await play("setup_offline", { setupTrouble: "none" }); expect(now.take).toBe(take);
     expect(await result(() => now.submit({}))).toBeUndefined(); expect(now.data?.onboardingRequired).toBe(false);
   });
@@ -78,6 +79,19 @@ describe("setting up", () => {
   it.each([["setup_save_fails", "saveDraft", 500], ["setup_conflict", "saveDraft", 409], ["setup_submit_fails", "submit", 500], ["setup_wrong_email", "submit", 400]] as const)("%s happens once", async (id, action, status) => {
     await play(id); expect(await result(() => now[action]({}))).toMatchObject({ status });
     expect(await result(() => now[action]({}))).not.toBeInstanceOf(Error);
+  });
+
+  it("remembers every trouble met, whatever is chosen in between", async () => {
+    await play("setup_save_fails"); expect(await result(() => now.saveDraft({}))).toMatchObject({ status: 500 });
+    await play("setup_save_fails", { setupTrouble: "conflict" }); expect(await result(() => now.saveDraft({}))).toMatchObject({ status: 409 });
+    await play("setup_save_fails"); expect(await result(() => now.saveDraft({}))).not.toBeInstanceOf(Error);
+  });
+
+  it("doesn't let a save from before a restart use up the next one's trouble", async () => {
+    await play("setup_save_fails"); const settled = vi.fn();
+    await act(async () => { void now.saveDraft({}).then(settled, settled); });
+    await play("setup_save_fails", { run: 5 }); await pass(5000); expect(settled).not.toHaveBeenCalled();
+    expect(await result(() => now.saveDraft({}))).toMatchObject({ status: 500 });
   });
 
   it("loses the answer, not the setup", async () => {

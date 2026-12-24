@@ -290,7 +290,10 @@ export default function DebugWindow() {
 
   const meta = debugSection(section);
   const settingUp = scenario.onboardingState === "missing", signedOut = scenario.authState === "unauthenticated";
-  const noAdmin = stage !== null && !stage.admin;
+  /** Why a welcome can't play here, once the main window has said what it can show. */
+  const noWelcome = (which: DebugScenario["welcome"]) => !stage || !which ? null
+    : !stage.scenes ? "The main window can't draw scenes here."
+      : which === "admin" && !stage.admin ? "Needs an account that can open Administration." : null;
   const sessionValue = [optionLabel(AUTH_OPTIONS, scenario.authState), settingUp ? `Setup needed, ${scenario.setupLeftAt === "start" ? "from the start" : `left at ${optionLabel(LEFT_AT_OPTIONS, scenario.setupLeftAt).toLowerCase()}`}` : `Setup ${scenario.onboardingState === "real" ? "from server" : "complete"}`, ...(scenario.setupTrouble !== "none" ? [optionLabel(TROUBLE_OPTIONS, scenario.setupTrouble)] : []), ...(signedOut && scenario.signIn !== "works" ? [optionLabel(SIGN_IN_OPTIONS, scenario.signIn)] : [])].join(" · ");
   const workdayValue = `${SHIFT_SUMMARY[scenario.dayState]} · Planning ${scenario.planningState ? PLANNING_SUMMARY[scenario.planningState].toLowerCase() : "live"}${scenario.queuedUpdates > 0 ? ` · ${scenario.queuedUpdates} queued` : ""}`;
   const companionValue = `${scenario.companionForce ? optionLabel(COMPANION_FORCE_OPTIONS, scenario.companionForce) : "Auto"}${scenario.mascotActivity ? ` · Mascot ${(MASCOT_ACTIVITY_LABELS[scenario.mascotActivity] ?? scenario.mascotActivity).toLowerCase()}` : ""}`;
@@ -356,10 +359,10 @@ export default function DebugWindow() {
               if (!presets.length) return null;
               return <DebugGroup title={group} key={group}>
                 <div className="debug-presets">{presets.map((preset) => {
-                  const current = currentPresetId === preset.id, off = preset.scenario.welcome === "admin" && noAdmin;
-                  return <button key={preset.id} type="button" data-preset={preset.id} aria-pressed={current} disabled={off} onClick={() => load(preset)}>
+                  const current = currentPresetId === preset.id, off = noWelcome(preset.scenario.welcome ?? null);
+                  return <button key={preset.id} type="button" data-preset={preset.id} aria-pressed={current} disabled={!!off} onClick={() => load(preset)}>
                     <strong>{preset.label}</strong>
-                    <small>{off ? "Needs an account that can open Administration." : preset.description}</small>
+                    <small>{off ?? preset.description}</small>
                     {current && <span className="debug-preset-current">Current</span>}
                     {current && playsScene(preset) && <span className="debug-preset-again">Play again</span>}
                   </button>;
@@ -395,8 +398,8 @@ export default function DebugWindow() {
         {section === "scenes" && <div className="debug-page-body">
           <div className="debug-sheet">
             <DebugGroup title="Redesign welcome" note="Plays over the page it belongs to. It isn't recorded as seen." action={scenario.welcome ? startAgain : undefined}>
-              <DebugChoice label="Play over" note={noAdmin ? "Administration needs an account that can open it." : "Administration opens in the main window if it isn't already."} value={scenario.welcome ?? ""}
-                options={[{ value: "", label: "None" }, { value: "employee", label: "My Day" }, { value: "admin", label: "Administration", disabled: noAdmin }]}
+              <DebugChoice label="Play over" note={noWelcome("employee") ?? (noWelcome("admin") ? "Administration needs an account that can open it." : "Administration opens in the main window if it isn't already.")} value={scenario.welcome ?? ""}
+                options={[{ value: "", label: "None" }, { value: "employee", label: "My Day", disabled: !!noWelcome("employee") }, { value: "admin", label: "Administration", disabled: !!noWelcome("admin") }]}
                 onChange={(value) => { const preset = DEBUG_PRESETS.find((entry) => entry.scenario.welcome === value); if (preset) load(preset); else update({ welcome: null }); }} />
             </DebugGroup>
             <DebugGroup title="Page guide" note="Replays the guide for the page open in the main window.">
