@@ -48,9 +48,13 @@ it("shows nothing outside the season", () => {
 });
 
 it("anchors the snow to the page, so it scrolls with the panels in the app window", () => {
-  const css = readFileSync("src/winter/winter.css", "utf8");
-  expect(css).toMatch(/\.stage:has\(> \.winter-snow\) \{ position: relative; \}/);
+  const style = document.head.appendChild(document.createElement("style"));
+  style.textContent = readFileSync("src/winter/winter.css", "utf8");
   show();
+  // The app window scrolls a box around the page, so the page itself must hold
+  // the snow; a layer placed against anything further out stays behind.
+  expect(getComputedStyle(host.querySelector(".stage")!).position).toBe("relative");
+  style.remove();
   expect(host.querySelector(".stage > .winter-snow")).not.toBeNull();
   expect(host.querySelector(".stage > .winter-snow .winter-drift")).not.toBeNull();
 });
