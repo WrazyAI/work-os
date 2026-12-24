@@ -587,7 +587,8 @@ body.avatar-window {
   text-transform: uppercase;
 }
 .avatar-admin-shell .avatar-compact { position: relative; }
-.avatar-admin-shell .avatar-admin-label { position: absolute; left: 50%; bottom: 8px; margin: 0; transform: translateX(-50%); }
+/* Same place as the shift time tube: just under his feet. */
+.avatar-admin-shell .avatar-admin-label { position: absolute; top: 225px; left: 50%; margin: 0; transform: translateX(-50%); }
 .avatar-admin-panel { background: var(--conversation-paper, #fafaf6); }
 .avatar-admin-unavailable {
   display: grid;
