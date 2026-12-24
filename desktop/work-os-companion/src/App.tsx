@@ -4914,7 +4914,7 @@ export default function App() {
       const id = `debug-task-${Date.now()}`;
       setDay((current) => {
         const base = current ?? (applyDayScenario(null, debugScenario) as DayData);
-        return { ...base, tasks: [...base.tasks, { id, title, completed: false, due_date: dueDate || null }] };
+        return { ...base, tasks: [...base.tasks, { id, title, completed: false, due_date: dueDate || null, created_at: base.shiftDate }] };
       });
       notifications.success(actionSuccessMessages["task.create"]);
       return;
@@ -4922,7 +4922,7 @@ export default function App() {
     const pending = { id: `pending-${crypto.randomUUID()}`, title, description, dueDate, assignees, status: "syncing" as const };
     setPendingTasks((current) => [pending, ...current]);
     void queryClient.cancelQueries({ queryKey: workOsKeys.taskHistory() }).then(() => {
-      insertPendingTaskIntoCaches({ id: pending.id, title, description, dueDate: dueDate || null });
+      insertPendingTaskIntoCaches({ id: pending.id, title, description, dueDate: dueDate || null, createdOn: visibleDay?.shiftDate ?? null });
       return sendPendingTask(pending);
     }).catch((value) => failPendingTask(pending.id, value));
   }

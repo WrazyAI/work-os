@@ -89,6 +89,18 @@ describe("task docket modals", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
+  it("closes only the calendar when Escape is pressed over it with a draft typed", async () => {
+    act(() => root.render(<ComposerHarness onClose={vi.fn()} />));
+    act(() => setInputValue(document.querySelector<HTMLTextAreaElement>(".task-draft-title")!, "Keep me"));
+    act(() => { document.querySelector<HTMLButtonElement>(".task-draft-date")!.click(); });
+    const escape = () => act(async () => { document.activeElement!.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); await new Promise((done) => setTimeout(done, 160)); });
+    await escape();
+    expect(document.querySelector(".paper-datepicker")).toBeNull();
+    expect(document.querySelector(".task-discard-note")).toBeNull();
+    await escape();
+    expect(document.querySelector(".task-discard-note")).not.toBeNull();
+  });
+
   it("intercepts Escape while dirty so a keystroke never drops typed work", () => {
     const onClose = vi.fn();
     const bubble = vi.fn();

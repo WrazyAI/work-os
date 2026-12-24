@@ -178,13 +178,16 @@ export function useTaskCacheMutations(queryClient: QueryClient, taskCalendarDate
    * until the server record replaces them in place. Two commits (one for the
    * pending row, one for the real row) would move the list down and back up
    * around a task that never actually moved. */
-  const insertPendingTaskIntoCaches = useCallback((pending: { id: string; title: string; description: string; dueDate?: string | null }) => {
+  const insertPendingTaskIntoCaches = useCallback((pending: { id: string; title: string; description: string; dueDate?: string | null; createdOn?: string | null }) => {
     insertTaskIntoCaches({
       id: pending.id,
       title: pending.title,
       description: pending.description,
       completed: false,
       due_date: pending.dueDate ?? null,
+      // Without a due date for today, this is what keeps the row, and its retry,
+      // on My Day until the server record arrives.
+      created_at: pending.createdOn ?? null,
       pending_status: "syncing",
     });
   }, [insertTaskIntoCaches]);

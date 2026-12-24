@@ -277,10 +277,10 @@ export function TaskComposerModal({ busy, closing = false, title, description, d
   }, []);
   useEffect(() => {
     if (!dirty && !peopleOpen) return;
-    // Escape steps back one layer at a time: the discard question, then the
-    // people list, then the draft itself.
+    // Escape steps back one layer at a time: the calendar, the
+    // discard question, the people list, then the draft itself.
     const onKey = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== "Escape" || document.querySelector(".paper-datepicker")) return;
       event.preventDefault();
       event.stopPropagation();
       if (confirmDiscard) setConfirmDiscard(false);
