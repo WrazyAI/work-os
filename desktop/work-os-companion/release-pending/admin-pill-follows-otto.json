@@ -1,8 +1,0 @@
-{
-  "id": "admin-pill-follows-otto",
-  "type": "fix",
-  "summary": "The Admin pill under the floating Otto sits just below his feet at both sizes instead of staying at the bottom of the window.",
-  "verification": "Ledger 649282c0-10c7-4d79-a7da-cdd5791356e9. Measured in Chromium with the admin view fixture: 6px under his feet at regular and small size, centred, and 12px while he is raised for an alert. companion-assets.test.ts holds the shared position. Not yet run in an installed Windows or Mac build.",
-  "macosSpecific": false,
-  "notes": ["The Admin label now stays right under Otto, even when he's set to small."]
-}

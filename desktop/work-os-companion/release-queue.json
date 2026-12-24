@@ -1400,8 +1400,35 @@
       "summary": "Administrators set company holidays, and flags, check-ins and reminders rest on those days.",
       "verification": "Companion suite in two halves, plus Chromium over stubbed responses at 1280px and 420px, light and dark: add, edit, remove, overlap, empty, loading, error, keyboard. Needs migration 0097 and the server change. Not run in an installed build.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-concerns-queue",
+      "type": "feature",
+      "summary": "Rebuilt the admin Concerns view in the People index design: a queue by day, the open concern with its shift drawn out, and one-click triage.",
+      "verification": "PR checks plus focused companion tests and scripted Chromium checks recorded in docs/verification/admin-people-concerns.md.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-pill-follows-otto",
+      "type": "fix",
+      "summary": "The Admin pill under the floating Otto sits just below his feet at both sizes instead of staying at the bottom of the window.",
+      "verification": "Ledger 649282c0-10c7-4d79-a7da-cdd5791356e9. Measured in Chromium with the admin view fixture: 6px under his feet at regular and small size, centred, and 12px while he is raised for an alert. companion-assets.test.ts holds the shared position. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "welcome-otto-launcher",
+      "type": "fix",
+      "summary": "The first-run setup and the employee redesign welcome show the app's current lime Otto bar instead of the previous card, drawn by the same component as the app.",
+      "verification": "Ledger 54b56272-dd00-40d5-88ac-af9ef1df6498. Played in Chromium over a sample workspace: 29 first-run and 19 redesign welcome routes pass, light and dark, wide and narrow, reduced motion. The drawn bar matches the app's measured size and position and Otto lands on its face with and without his winter hat. Not yet run in an installed Windows or Mac build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,
-  "operatorOverride": null
+  "operatorOverride": {
+    "version": "0.5.80",
+    "updateId": "admin-concerns-queue",
+    "approvedBy": "operator",
+    "reason": "Operator asked to ship the rebuilt admin Concerns view and the onboarding fix in the next Nightly.",
+    "approvedAt": "2026-12-24"
+  }
 }
