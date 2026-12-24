@@ -120,7 +120,7 @@ describe("PeopleConcerns", () => {
   it("states the honest empty pending and resolved records", () => {
     const pending = render("pending", "empty");
     expect(pending).toContain("No unresolved concerns");
-    expect(pending).toContain("Back to roster");
+    expect(pending).toContain("Back to People");
     const resolved = render("resolved", "empty");
     expect(resolved).toContain("Nothing resolved in this range");
   });

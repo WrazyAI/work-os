@@ -7,7 +7,7 @@ import { PersonMark, PortraitProvider } from "@wrazy/work-os-shared/ui/Portrait"
 import { attachAdminAssigneeNames } from "./admin/data";
 import { PersonPrint } from "./admin/DispatchArt";
 import { AssigneeNames, Avatar } from "./admin/ui";
-import { PeopleStudies } from "./admin/PeopleStudies";
+import PeopleIndex from "./admin/PeopleIndex";
 import { PersonInk } from "./PersonInk";
 import { ProfileAvatar } from "./ProfileSettings";
 import { createWorkOsQueryClient, resetSessionScopedReads, isPersistedQueryKey } from "./queryClient";
@@ -110,12 +110,12 @@ it("shows an uploaded photo for someone without a portrait, and initials when th
   expect(photo).not.toHaveBeenCalled();
 });
 
-it.each(["Passes", "Index", "Roundtable"] as const)("draws only saved portraits in the People %s layout", async (study) => {
-  const rows = [{ id: "p-1", display_name: "Ada Okafor" }, { id: "p-404", display_name: "Bea Lindqvist" }] as never;
-  await show(<PeopleStudies study={study} rows={rows} statusById={new Map()} roleName={() => "Design"} open={() => undefined} />);
-  const row = (name: string) => [...host.querySelectorAll(study === "Passes" ? ".ps-pass" : ".ps-roster button")].find((node) => node.textContent!.includes(name))!;
-  expect(row("Ada").querySelector('.ps-face svg[viewBox="0 0 120 116"]')).not.toBeNull();
-  expect(row("Bea").querySelector(".ps-face")!.textContent).toBe("BL");
+it("draws only saved portraits in the People index", async () => {
+  const people = [{ id: "p-1", display_name: "Ada Okafor" }, { id: "p-404", display_name: "Bea Lindqvist" }];
+  await show(<PeopleIndex roster={{ people, roleProfiles: [] }} statusById={new Map()} onOpen={() => undefined} />);
+  const row = (name: string) => [...host.querySelectorAll(".pi-roster button")].find((node) => node.textContent!.includes(name))!;
+  expect(row("Ada").querySelector('.pi-face svg[viewBox="0 0 120 116"]')).not.toBeNull();
+  expect(row("Bea").querySelector(".pi-face")!.textContent).toBe("BL");
   expect(row("Bea").querySelectorAll('svg[viewBox="0 0 120 116"]')).toHaveLength(0);
 });
 

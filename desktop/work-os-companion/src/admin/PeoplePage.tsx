@@ -1,9 +1,9 @@
-import type { PeoplePreview, RecordView } from "./PeoplePreview";
-import { useMemo, useState } from "react";
+import type { PeoplePreview } from "./PeoplePreview";
+import { useMemo, useRef, useState } from "react";
 import { ArrangementReview } from "@wrazy/work-os-shared/ui/ArrangementReview";
 import { apiRequest } from "../api";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Activity, CalendarClock, FileCheck2, MessageSquareText, Search, ShieldAlert, ShieldCheck, Users } from "lucide-react";
+import { Activity, CalendarClock, FileCheck2, MessageSquareText, RefreshCw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
 import { buildPersonWorkdays, recapDaysFromIntervals, recapReviewLabel, recapsForDay, reportForDay } from "./adminPersonRecord";
@@ -12,7 +12,6 @@ import {
   ADMIN_DETAIL_STALE_MS,
   ADMIN_STALE_MS,
   attendanceLabel,
-  attendanceTone,
   fetchAdminOverview,
   fetchPeople,
   fetchPersonDetail,
@@ -30,18 +29,22 @@ import {
   todayIso,
   updateAdminPerson,
 } from "./data";
-import { AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Drawer, Empty, KeyValue, Notice, Pill, Segmented, SelectField } from "./ui";
+import { AdminButton, AdminRowsSkeleton, Avatar, Drawer, KeyValue, Notice, Pill, SelectField } from "./ui";
 import PeopleConcerns from "./PeopleConcerns";
+import PeopleIndex, { PeopleIndexSkeleton } from "./PeopleIndex";
 import ConcernFlag from "./ConcernFlag";
 import type { AdminOverview, AdminSection, AdminSectionFocus, PersonDetailResponse, PersonEngagementResponse, PlanOriginCategory, PromptEngagementSummary } from "./types";
+import "./docket.css";
+import "./people.css";
 
-type AttendanceFilter = "all" | "active" | "paused" | "off_shift" | "unknown";
+const RECORD_VIEWS = ["Today", "Workdays", "Reports", "Activity", "Profile"] as const;
+type RecordView = typeof RECORD_VIEWS[number];
 
-/** The roster: every mapped person with today's recorded state, and a drawer
- * that carries the person's own record — mappings, today's measures, schedule,
- * workdays, today's recaps, reports, and the evidence summary behind their row.
- * Every measure whose record has a destination opens it. */
-export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled = false }: {
+/** The team index, and a drawer that carries one person's own record: today's
+ * measures and recaps, schedule and workdays, reports, delivery and evidence,
+ * and the mappings behind their row. Every measure whose record has a
+ * destination opens it. */
+export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled: writesLocked = false }: {
   preview?: PeoplePreview;
   initialPersonId?: string;
   initialPersonName?: string;
@@ -59,14 +62,13 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   // opening a person from the ledger both update the focus, which remounts this
   // page with the destination already selected.
   const view = initialView ?? "roster";
-  const [search, setSearch] = useState("");
-  const [roleFilter, setRoleFilter] = useState("");
-  const [attendance, setAttendance] = useState<AttendanceFilter>("all");
   const [selectedId, setSelectedId] = useState<string | null>(initialPersonId ?? null);
   const [receipt, setReceipt] = useState<{ personId: string; message: string } | null>(null);
-  const [pointerOpen, setPointerOpen] = useState(false);
-  const [recordView, setRecordView] = useState<RecordView>(preview?.initial ?? "Today");
-  const rosterEnabled = view === "roster" && !preview;
+  const [recordView, setRecordView] = useState<RecordView>("Today");
+  // By person: a review that finishes after its drawer closed must not move the open one.
+  const [decided, setDecided] = useState<readonly string[]>([]);
+  const writesDisabled = writesLocked || !!preview;
+  const rosterEnabled = view === "roster";
 
   const overview = useQuery<AdminOverview>({
     queryKey: adminKeys.overview(todayIso()),
@@ -160,15 +162,6 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   }, [overview.data]);
 
   const roleOptions = (roster.data?.roleProfiles ?? []).map((profile) => ({ value: profile.id, label: profile.name }));
-  const people = (roster.data?.people ?? []).filter((person) => {
-    const status = statusById.get(String(person.id));
-    if (roleFilter === "unmapped" ? !!person.role_profile_id : roleFilter && String(person.role_profile_id ?? "") !== roleFilter) return false;
-    if (attendance !== "all" && (status?.attendance.state ?? "unknown") !== attendance) return false;
-    const needle = search.trim().toLowerCase();
-    if (!needle) return true;
-    return [String(person.display_name ?? ""), String(person.email ?? ""), status?.roleProfile ?? ""].some((value) => value.toLowerCase().includes(needle));
-  });
-
   const selectedStatus = selectedId ? statusById.get(selectedId) ?? null : null;
 
   const today = todayIso();
@@ -213,97 +206,25 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
     );
   }
 
+  const retry = (
+    <AdminButton variant="ghost" icon={RefreshCw} disabled={roster.isFetching || overview.isFetching} onClick={() => { void roster.refetch(); void overview.refetch(); }}>Retry</AdminButton>
+  );
+
   return (
-    <div className="admin-grid">
-      {preview ? <preview.Directory roster={roster.data} statusById={statusById} state={preview.state} retry={preview.retry}
-        open={(id, pointer) => { setPointerOpen(pointer); setRecordView("Today"); setSelectedId(id); }} /> : <AdminCard icon={Users} title="Roster" detail={`${people.length} of ${roster.data?.people?.length ?? 0} teammates shown · select a person to open their record`} padded={false}
-        controls={
-          <AdminControls>
-            <AdminControlsGroup>
-              <label className="admin-search">
-                <Search size={14} aria-hidden />
-                <input type="search" value={search} placeholder="Search people" aria-label="Search people" onChange={(event) => setSearch(event.target.value)} />
-              </label>
-            </AdminControlsGroup>
-            <AdminControlsGroup>
-              <SelectField ariaLabel="Filter by role profile" value={roleFilter} onChange={setRoleFilter} placeholder="All roles" options={[...roleOptions, { value: "unmapped", label: "Unmapped" }]} />
-            </AdminControlsGroup>
-            <AdminControlsGroup>
-              <Segmented<AttendanceFilter>
-                ariaLabel="Filter by attendance"
-                value={attendance}
-                onChange={setAttendance}
-                options={[
-                  { value: "all", label: "All" },
-                  { value: "active", label: "On shift" },
-                  { value: "paused", label: "Paused" },
-                  { value: "off_shift", label: "Off shift" },
-                  { value: "unknown", label: "Not observed" },
-                ]}
-              />
-            </AdminControlsGroup>
-          </AdminControls>
-        }
-      >
-        {overview.isLoading || roster.isLoading ? (
-          <AdminRowsSkeleton label="Loading people" leading />
-        ) : overview.error || roster.error ? (
-          <div className="admin-card-body is-padded"><Notice tone="err">{((overview.error || roster.error) as Error).message}</Notice></div>
-        ) : people.length ? (
-          <div className="admin-table-wrap">
-            <table className="admin-table admin-people-table">
-              <thead>
-                <tr><th>Person</th><th>Role profile</th><th>Schedule</th><th>Status now</th><th>Today</th><th>EOD</th><th>Last recap</th></tr>
-              </thead>
-              <tbody>
-                {people.map((person) => {
-                  const personId = String(person.id);
-                  const status = statusById.get(personId);
-                  return (
-                    <tr key={personId} onClick={() => setSelectedId(personId)}>
-                      <td data-label="Person">
-                        <span className="admin-person">
-                          <Avatar name={String(person.display_name ?? "Unknown")} personId={personId} size={30} />
-                          <span className="min-w-0">
-                            <b><button type="button" className="admin-record-open" aria-label={`Open ${String(person.display_name ?? "person")} record`} onClick={(event) => { event.stopPropagation(); setSelectedId(personId); }}>{String(person.display_name ?? "Unknown")}</button></b>
-                            <small>
-                              {person.email ? String(person.email) : "No email"}
-                              {person.excluded_from_concerns === true ? " · concerns excluded" : ""}
-                            </small>
-                          </span>
-                        </span>
-                      </td>
-                      <td data-label="Role profile">{status?.roleProfile ?? (person.role_profile_id ? "Mapped" : "Unmapped")}</td>
-                      <td data-label="Schedule" className="admin-quiet">{status?.schedule ? `${status.schedule.arrangement === "flexible" ? "Flexible hours" : `${status.schedule.start}–${status.schedule.end}`} ${status.schedule.timezone}` : "No schedule"}</td>
-                      <td data-label="Status now">
-                        <Pill tone={attendanceTone(status?.attendance.state ?? "unknown")}>
-                          {attendanceLabel(status?.attendance.state ?? "unknown")}{status?.attendance.freshness === "stale" ? " · stale" : ""}
-                        </Pill>
-                      </td>
-                      <td data-label="Today" className="admin-numeric">
-                        {status ? `${status.recapsToday} recap${status.recapsToday === 1 ? "" : "s"} · ${status.tasksCompletedToday} task${status.tasksCompletedToday === 1 ? "" : "s"} completed${status.evidenceToday ? ` · ${status.evidenceToday} evidence` : ""}` : "—"}
-                      </td>
-                      <td data-label="EOD">
-                        {status?.eodToday
-                          ? <Pill tone={reportTone(status.eodToday)}>{statusLabel(status.eodToday)}</Pill>
-                          : <span className="admin-quiet">—</span>}
-                      </td>
-                      <td data-label="Last recap" className="admin-quiet">{status?.lastRecapAt ? relativeTime(status.lastRecapAt) : "—"}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        ) : (
-          <div className="admin-card-body is-padded">
-            <Empty
-              title={roster.data?.people?.length ? "No people match these filters" : "No people yet"}
-              body={roster.data?.people?.length ? "Clear the search or filters to see the full roster." : "People are created through onboarding or membership mapping in Settings."}
-            />
-          </div>
-        )}
-      </AdminCard>}
+    <div className="dk pi">
+      {roster.data && overview.data ? <>
+        {roster.error || overview.error ? (
+          <Notice tone="warn" action={retry}>Showing the last team record. The latest refresh failed.</Notice>
+        ) : null}
+        <PeopleIndex
+          roster={roster.data}
+          statusById={statusById}
+          initialPersonId={initialPersonId}
+          onOpen={(personId) => { setRecordView("Today"); setDecided((ids) => ids.filter((id) => id !== personId)); setSelectedId(personId); }}
+        />
+      </> : roster.error || overview.error ? (
+        <Notice tone="err" action={retry}>{((roster.error || overview.error) as Error).message}</Notice>
+      ) : <PeopleIndexSkeleton />}
 
       <Drawer
         open={!!selectedId}
@@ -324,7 +245,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
             }}
           />
         ) : null}
-        backdropClassName={preview ? (pointerOpen ? "pd-drawer pd-pointer" : "pd-drawer") : undefined}
+        backdropClassName="dk-panel pi-record"
         width={640}
       >
         {detail.isLoading ? (
@@ -333,17 +254,25 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
           <Notice tone="err">{((detail.error as Error | null)?.message) ?? "The person record could not be loaded."}</Notice>
         ) : (
           <div className="admin-grid admin-drawer-grid admin-person-record">
-            {preview && <preview.RecordNavigation view={recordView} select={setRecordView} />}
+            <RecordNavigation view={recordView} onSelect={setRecordView} />
             {writesDisabled ? <Notice tone="info">Preview only. Person changes are disabled.</Notice> : null}
-            <section className="admin-block" hidden={preview && recordView !== "Profile"}>
-              <h3><ShieldCheck size={14} aria-hidden /> {preview ? "Connected accounts" : "Mappings"}</h3>
+            {/* A waiting decision opens with the record, and its receipt stays there. Settled proposals sit with the schedule. */}
+            {!writesDisabled && detail.data.arrangementProposal ? <div className="admin-block" hidden={recordView !== (detail.data.arrangementProposal.status === "submitted" || decided.includes(selectedId ?? "") ? "Today" : "Workdays")}><ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
+              const result = await apiRequest<{ status: string; effectiveFrom?: string | null }>(`/api/work-os/admin/people/${selectedId}/arrangement`, { method: "POST", body: JSON.stringify(body) });
+              if (selectedId) setDecided((ids) => [...ids, selectedId]);
+              void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
+              void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
+              return result;
+            }} /></div> : null}
+            <section className="admin-block" hidden={recordView !== "Profile"}>
+              <h3><ShieldCheck size={14} aria-hidden /> Mappings</h3>
               <div className="admin-kv-grid">
                 <KeyValue label="Nifty member" value={detail.data.person.nifty_member_id ?? "Not mapped"} mono />
                 <KeyValue label="Worktivity employee" value={detail.data.person.worktivity_employee_id ?? "Not mapped"} mono />
                 <KeyValue label="Role profile" value={detail.data.person.role_profile?.name ?? "Unmapped"} />
                 <KeyValue label="Status" value={detail.data.person.active ? "Active" : "Inactive"} />
               </div>
-              {preview ? <p className="admin-quiet">Preview only. Account and concern settings are read-only.</p> : <div className="admin-inline-fields">
+              <div className="admin-inline-fields">
                 <SelectField
                   label="Role profile"
                   ariaLabel="Set role profile"
@@ -362,7 +291,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
                   />
                   Active for planning and evidence
                 </label>
-              </div>}
+              </div>
               {updatePerson.error ? <Notice tone="err">{(updatePerson.error as Error).message}</Notice> : null}
               {receipt?.personId === selectedId ? <Notice tone="ok">{receipt.message}</Notice> : null}
               {detail.data.teams.length ? (
@@ -374,7 +303,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               ) : null}
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Today"}>
+            <section className="admin-block" hidden={recordView !== "Today"}>
               <h3><CalendarClock size={14} aria-hidden /> Today</h3>
               <div className="admin-today-grid">
                 <div className="admin-kv">
@@ -412,15 +341,15 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               </div>
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Profile"}>
+            <section className="admin-block" hidden={recordView !== "Profile"}>
               <h3><ShieldAlert size={14} aria-hidden /> Employee concerns</h3>
               <label className="admin-check">
                 <input
                   type="checkbox"
                   checked={!detail.data.person.excluded_from_concerns}
-                  disabled={!!preview || writesDisabled || concernExclusion.isPending}
+                  disabled={writesDisabled || concernExclusion.isPending}
                   onChange={(event) => {
-                    if (preview || writesDisabled) return;
+                    if (writesDisabled) return;
                     concernExclusion.mutate({
                       personId: detail.data!.person.id,
                       excluded: !event.target.checked,
@@ -442,14 +371,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               {concernExclusion.error ? <Notice tone="err">{(concernExclusion.error as Error).message}</Notice> : null}
             </section>
 
-            {!preview && !writesDisabled && detail.data.arrangementProposal ? <ArrangementReview key={`${selectedId}:${detail.data.arrangementProposal.revision}`} proposal={detail.data.arrangementProposal} onReview={async (body) => {
-              const result = await apiRequest<{ status: string; effectiveFrom?: string | null }>(`/api/work-os/admin/people/${selectedId}/arrangement`, { method: "POST", body: JSON.stringify(body) });
-              void queryClient.invalidateQueries({ queryKey: adminKeys.person(selectedId ?? "") });
-              void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "overview"] });
-              return result;
-            }} /> : null}
-
-            <section className="admin-block" hidden={preview && recordView !== "Workdays"}>
+            <section className="admin-block" hidden={recordView !== "Workdays"}>
               <h3><CalendarClock size={14} aria-hidden /> Schedule</h3>
               {detail.data.schedules.length ? (
                 <ul className="admin-rows">
@@ -468,7 +390,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               ) : null}
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Workdays"}>
+            <section className="admin-block" hidden={recordView !== "Workdays"}>
               <h3><CalendarClock size={14} aria-hidden /> Recent workdays</h3>
               {workdays.length ? (
                 <div className="admin-table-wrap">
@@ -493,8 +415,8 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               )}
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Activity"}>
-              <h3><Activity size={14} aria-hidden /> {preview ? "Prompt delivery · 7 days" : "Engagement (7 days)"}</h3>
+            <section className="admin-block" hidden={recordView !== "Activity"}>
+              <h3><Activity size={14} aria-hidden /> Engagement (7 days)</h3>
               <p className="admin-quiet">What reached this person and what they did with it. Done counts reviewed recaps, submitted EOD reports, and confirmed morning plans.</p>
               {engagement.isLoading ? (
                 <p className="admin-quiet">Loading the delivery record…</p>
@@ -533,9 +455,9 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               )}
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Today"}>
+            <section className="admin-block" hidden={recordView !== "Today"}>
               <h3><MessageSquareText size={14} aria-hidden /> Recaps</h3>
-              {!preview && <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>}
+              <p className="admin-quiet">Interval recaps recorded today. Open Admin Otto to confirm or correct one.</p>
               {todayRecaps.length ? (
                 <ul className="admin-recap-items">
                   {todayRecaps.slice(0, 4).map((recap, index) => {
@@ -562,7 +484,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               {onOpenRecaps || onOpenSection ? <button type="button" className="admin-block-action" onClick={openAllRecaps}>View all recaps</button> : null}
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Reports"}>
+            <section className="admin-block" hidden={recordView !== "Reports"}>
               <h3><FileCheck2 size={14} aria-hidden /> Reports</h3>
               {detail.data.reports.length ? (
                 <>
@@ -608,7 +530,7 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
               </button>
             </section>
 
-            <section className="admin-block" hidden={preview && recordView !== "Activity"}>
+            <section className="admin-block" hidden={recordView !== "Activity"}>
               <h3><ShieldCheck size={14} aria-hidden /> Evidence (7 days)</h3>
               <div className="admin-kv-grid">
                 <KeyValue label="Total" value={String(detail.data.evidenceSummary.total)} />
@@ -631,6 +553,30 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
           </div>
         )}
       </Drawer>
+    </div>
+  );
+}
+
+/** The five parts of a record. Arrows move between them; the rest stay in the
+ * record, unread by the keyboard and screen reader until they are chosen. */
+function RecordNavigation({ view, onSelect }: { view: RecordView; onSelect: (view: RecordView) => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const activate = (index: number) => {
+    onSelect(RECORD_VIEWS[index]!);
+    ref.current?.querySelectorAll("button")[index]?.focus({ preventScroll: true });
+    ref.current?.closest(".admin-drawer-body")?.scrollTo?.(0, 0);
+  };
+  return (
+    <div ref={ref} className="pi-nav" role="group" aria-label="Person record">
+      {RECORD_VIEWS.map((label, index) => (
+        <button key={label} type="button" aria-pressed={view === label} onClick={() => activate(index)} onKeyDown={(event) => {
+          const last = RECORD_VIEWS.length - 1;
+          const target = { ArrowRight: index === last ? 0 : index + 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+          if (target === undefined) return;
+          event.preventDefault();
+          activate(target);
+        }}>{label}</button>
+      ))}
     </div>
   );
 }

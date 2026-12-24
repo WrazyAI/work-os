@@ -778,28 +778,6 @@
   font-size: 12.5px;
 }
 
-/* A record row opens from its name, not from a tab stop on the whole <tr>:
-   a role on the row would nest its completion and menu controls. The row
-   keeps pointer activation for convenience. */
-.admin-record-open {
-  max-width: 100%;
-  padding: 0;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-}
-
-.admin-record-open:focus-visible {
-  outline: 2px solid var(--signal-strong, #7cc936);
-  outline-offset: 3px;
-}
-
-.admin-record-open .overflow-pan { max-width: 100%; }
-
 .admin-table thead th {
   padding: 11px 18px;
   border-top: 1px solid var(--line);
@@ -816,43 +794,6 @@
   border-bottom: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
   color: var(--ink);
   vertical-align: middle;
-}
-
-/* The roster is the one seven-column record. Below the wide class it takes a
-   fixed, wrapping layout with a tighter horizontal inset, so the table reads
-   in place instead of forcing a sideways scroll. The wide layout keeps its
-   natural columns. */
-@media (max-width: 1200px) {
-  .admin-people-table {
-    table-layout: fixed;
-  }
-
-  .admin-people-table thead th,
-  .admin-people-table tbody td {
-    padding-inline: 12px;
-  }
-
-  .admin-people-table thead th {
-    white-space: normal;
-  }
-
-  .admin-people-table td.admin-numeric {
-    white-space: normal;
-  }
-
-  .admin-people-table .admin-pill {
-    white-space: normal;
-    text-align: center;
-    line-height: 1.25;
-  }
-
-  .admin-people-table th:nth-child(1) { width: 23%; }
-  .admin-people-table th:nth-child(2) { width: 12%; }
-  .admin-people-table th:nth-child(3) { width: 13%; }
-  .admin-people-table th:nth-child(4) { width: 14%; }
-  .admin-people-table th:nth-child(5) { width: 16%; }
-  .admin-people-table th:nth-child(6) { width: 14%; }
-  .admin-people-table th:nth-child(7) { width: 8%; }
 }
 
 .admin-table tbody tr:not(.static) {
