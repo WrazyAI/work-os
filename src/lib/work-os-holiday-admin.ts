@@ -1,3 +1,4 @@
+import type { PoolClient } from "pg";
 import { getPool } from "@/lib/db/pool";
 import { execSql, queryOne, queryRows, withTransaction, type Queryable } from "@/lib/db/typed";
 import {
@@ -74,7 +75,7 @@ async function refuseOverlap(db: Queryable, access: WorkOsAccess, holiday: Omit<
   if (taken) throw new WorkOsConflictError(`${taken.name} already covers one of those days.`, "holiday_overlap");
 }
 
-async function settle(db: Queryable, access: WorkOsAccess, action: string, holiday: CompanyHoliday): Promise<HolidayFlagChange> {
+async function settle(db: PoolClient, access: WorkOsAccess, action: string, holiday: CompanyHoliday): Promise<HolidayFlagChange> {
   const flags = await reconcileHolidayFlags([access.organizationId], db);
   await execSql(db, `
     insert into work_audit_log (organization_id, actor_user_id, action, target_type, target_id, metadata)

@@ -1239,7 +1239,7 @@ export async function runScheduledConcernDetection(limit = CONCERN_SWEEP_MAX, at
     const organizationIds = [...new Set(people.rows.map((person) => person.organization_id))];
     // A flag that raced a holiday save settles here, before anything new is
     // evaluated. The table is absent until migration 0097.
-    await reconcileHolidayFlags(organizationIds, pool).catch((error) => {
+    await reconcileHolidayFlags(organizationIds).catch((error) => {
       if (!holidaysMissing(error)) throw error;
     });
     const utcToday = at.toISOString().slice(0, 10);
