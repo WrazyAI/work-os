@@ -742,6 +742,43 @@ test("a removal that cannot be confirmed leaves the photo in place", async (t) =
   assert.equal((await photoSeen()).own, "blue");
 });
 
+test("a photo uploaded on the main site is that person's photo here too", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, []);
+  await db.exec(`update work_organizations set feature_flags = '{"employee_companion": true}'::jsonb`);
+  await db.exec(PROFILE_TABLES);
+  const folder = join(storageRoot!, ".storage-data", PROFILE_AVATAR_BUCKET, users.report);
+  const upload = async (file: string, address = `/api/objects/avatars/${users.report}/${file}?t=1788`) => {
+    const { error } = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, `${users.report}/${file}`, await swatch("#3366cc"));
+    assert.equal(error, null);
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, address]);
+  };
+  await upload("avatar.jpg");
+  assert.deepEqual((await read("admin")).body.photos, { [people.report]: "site-1788" });
+  assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
+  const report = await accessOf("report");
+  await chooseOwnPicture(report, "photo");
+  assert.equal((await read("report")).body.selfPicture, "photo");
+
+  // Its file goes when it is replaced or removed: that address needs no sign-in.
+  await updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" });
+  assert.deepEqual((await readdir(folder)).filter((file) => file === "avatar.jpg"), []);
+  await upload("avatar.png");
+  await updateWorkOsProfile(report, { removeAvatar: true });
+  assert.deepEqual((await readdir(folder)).filter((file) => file === "avatar.png"), []);
+  assert.deepEqual((await read("admin")).body.photos, {});
+
+  // Someone else's file, or any other object, is not this person's photo.
+  for (const address of [
+    `/api/objects/avatars/${users.colleague}/avatar.jpg?t=1`,
+    `/api/objects/avatars/${users.report}/../${users.colleague}/avatar.jpg`,
+    `/api/objects/avatars/${users.report}/avatar.jpg/../other.jpg`,
+  ]) {
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, address]);
+    assert.deepEqual((await read("admin")).body.photos, {}, address);
+  }
+});
+
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {
   await open(t);
   const report = await accessOf("report");

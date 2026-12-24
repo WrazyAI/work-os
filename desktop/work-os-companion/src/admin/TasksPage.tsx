@@ -104,9 +104,9 @@ export default function TasksPage({ initialRecapId, initialRecapView = false, ..
   return (
     <div className="dk" data-layout={layout}>
       <div className="dk-tools">
-        {recordView.shared ? null : <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />}
+        <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />
         <LayoutSwitch layout={layout} onChange={setLayout} />
-        {recaps ? null : <button type="button" className="dk-add" onClick={() => setCreating(true)}><Plus size={18} aria-hidden />Add task</button>}
+        {recaps ? null : <button type="button" className="dk-add" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /><span>Add task</span></button>}
       </div>
       {recaps
         ? <RecapLedger layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} />

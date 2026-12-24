@@ -25,3 +25,20 @@ export function profileAvatarVersion(url: string | null | undefined): string | n
   if (!url?.startsWith(`${PROFILE_AVATAR_PATH}?`)) return null;
   return new URLSearchParams(url.slice(PROFILE_AVATAR_PATH.length + 1)).get("v") || "1";
 }
+
+const SITE_AVATAR = /^\/api\/objects\/avatars\/([^/?]+)\/(avatar\.(?:png|jpe?g|gif|webp))(?:\?(.*))?$/;
+
+/** The photo an account uploaded, from the profile page or from the main site's
+ * own profile form, which keeps one file per account and dates its address.
+ * Any other address is not a photo this person added. */
+export function uploadedPhoto(userId: string, url: string | null | undefined): { version: string; objectPath: string } | null {
+  const version = profileAvatarVersion(url);
+  if (version) return { version, objectPath: profileAvatarObjectPath(userId, version) };
+  const [, owner, file, query] = url?.match(SITE_AVATAR) ?? [];
+  if (!file || owner !== userId) return null;
+  return { version: `site-${new URLSearchParams(query).get("t") || "1"}`, objectPath: `${userId}/${file}` };
+}
+
+/** The same rule in SQL, for a row of `profiles`. */
+export const uploadedPhotoSql = (profile: string) =>
+  `(${profile}.avatar_url like '${PROFILE_AVATAR_PATH}?%' or ${profile}.avatar_url like '/api/objects/avatars/' || ${profile}.id || '/avatar.%')`;

@@ -19,15 +19,16 @@ the Tasks & Recaps view switch, and the read-only recap ledger with deep links.
 ## Tasks & Recaps views
 
 The administration destination is **Tasks & Recaps**. A two-tab switch opens
-either the organization task record or the activity-recap ledger. It sits in the
-masthead title row while there is room, and returns to the top of the page
-content when there is not. On this page the compact switch keeps its words. The
-switch writes `?view=recaps` (plus `?recap=<id>` while a recap is open) to the
+either the organization task record or the activity-recap ledger. The switch
+writes `?view=recaps` (plus `?recap=<id>` while a recap is open) to the
 URL. Tasks stays the default when no recap query is present.
 
 The companion page is the **Docket**. One control row under the masthead holds
-the **List | Calendar** switch and Add task. The two layouts show the same
-records and never stack:
+all three controls: **Tasks | Recaps** first, then the **List | Calendar** switch
+and Add task at the far end. They share that row at every width. Under 460px
+List, Calendar, and Add task show only their icons and keep their names for
+assistive technology; Tasks and Recaps keep their words. The two layouts show
+the same records and never stack:
 
 - **List** (default) opens with a lime summary: the open count for the whole
   record in the current scope, and one button that opens the overdue tasks it

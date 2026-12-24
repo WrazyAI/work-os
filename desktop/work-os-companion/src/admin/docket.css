@@ -84,11 +84,6 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 .admin-stage:has(.dk) .admin-record-views { height: 46px; padding: 2px; border-color: var(--line); border-radius: 30px; background: transparent; }
 .admin-stage:has(.dk) .admin-record-views button { height: 40px; padding: 0 16px; border-radius: 30px; font: 600 14px var(--dk-face); letter-spacing: -0.015em; }
 .admin-stage:has(.dk) .admin-record-views button.is-active { background: var(--ink); box-shadow: none; color: var(--paper); }
-.admin-stage:has(.dk) .admin-record-views-fallback { margin-bottom: 0; }
-/* The compact switch keeps its words: two unlabelled icons beside a title that
- * names both records would leave the reader guessing which is which. */
-.admin-stage:has(.dk) .admin-record-views.is-icon-only button { gap: 6px; width: auto; }
-.admin-stage:has(.dk) .admin-record-views.is-icon-only button::after { content: attr(aria-label); }
 
 /* Base ------------------------------------------------------------------- */
 .dk { min-width: 0; container: docket / inline-size; }
@@ -141,12 +136,12 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 :is(.dk, .dk-panel) .dk-switch button:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
 
 .dk-tools { display: flex; align-items: center; gap: 10px; padding: 12px 0 16px; border-top: 1px solid var(--line); }
+.dk-tools > .dk-switch { margin-left: auto; }
 .dk-add {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  margin-left: auto;
   padding: 0 19px 0 15px;
   border: 0;
   border-radius: 28px;
@@ -538,6 +533,9 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
   .dk-panel .admin-drawer { animation: dk-panel-in 0.24s var(--dk-ease); }
   .dk-confirm .admin-drawer { animation-name: dk-pop-in; animation-duration: 0.16s; }
 }
+@container docket (max-width: 360px) {
+  .dk-tools .admin-record-views .lucide { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .dk-panel .admin-drawer { animation: none; }
 }
@@ -612,9 +610,15 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
 @container docket (max-width: 460px) {
   .dk-hero { grid-template-columns: 30% 1fr; }
   .dk-hero-count small { max-width: 22ch; }
-  .dk-tools { flex-wrap: wrap; gap: 8px; }
   .dk-switch button { padding: 0 12px; }
   .dk-add { padding: 0 15px 0 12px; }
+  /* Which record is open keeps its words; how it is laid out and adding to it
+   * are clear from their icons, so the three still share one line. */
+  .dk-tools { gap: 8px; }
+  .dk-tools .admin-record-views button { padding: 0 12px; }
+  .dk-tools .dk-switch button { width: 40px; padding: 0; }
+  .dk-tools .dk-add { flex: none; justify-content: center; width: 44px; padding: 0; }
+  .dk-tools :is(.dk-switch, .dk-add) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dk-week { padding: 12px 10px; }
   .dk-calendar-print { width: 62px; }
   .dk-week-title { gap: 10px; }
