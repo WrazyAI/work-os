@@ -23,6 +23,7 @@
         "hiddenTitle": true,
         "trafficLightPosition": { "x": 19, "y": 14 },
         "additionalBrowserArgs": "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling",
+        "backgroundThrottling": "disabled",
         "useHttpsScheme": true
       },
       {
@@ -40,6 +41,7 @@
         "shadow": false,
         "visible": true,
         "additionalBrowserArgs": "--disable-backgrounding-occluded-windows --disable-renderer-backgrounding --disable-background-timer-throttling",
+        "backgroundThrottling": "disabled",
         "useHttpsScheme": true
       }
     ],

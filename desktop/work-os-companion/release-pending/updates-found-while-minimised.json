@@ -1,0 +1,10 @@
+{
+  "id": "updates-found-while-minimised",
+  "type": "fix",
+  "summary": "Work OS keeps looking for updates while minimised on macOS, catches up within about a minute of waking from sleep, and no longer stops looking when one check never answers.",
+  "verification": "Update flow tests on fake clocks: release found, downloaded and announced while minimised, catch-up after sleep, twenty-minute cadence, time limits; window configuration test. Not run in an installed macOS build.",
+  "macosSpecific": true,
+  "notes": [
+    "Work OS now finds new updates while it is minimised on a Mac, and soon after your computer wakes from sleep."
+  ]
+}

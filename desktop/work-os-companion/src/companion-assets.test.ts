@@ -508,6 +508,9 @@ describe("hold-to-talk routing", () => {
       expect(args).toContain("--disable-renderer-backgrounding");
       expect(args).toContain("--disable-backgrounding-occluded-windows");
       expect(args).toContain("--disable-background-timer-throttling");
+      /* Those flags are Windows only. macOS suspends a minimised webview
+         after about five minutes unless this says otherwise. */
+      expect(window.backgroundThrottling).toBe("disabled");
     }
   });
 });
