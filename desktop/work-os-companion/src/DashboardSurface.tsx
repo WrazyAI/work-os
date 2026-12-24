@@ -429,8 +429,8 @@ function WorkdayBand({ model, currentDate, observedOnly = false, children }: { m
             <div className="workday-details-window-heading"><div><span>Scheduled window</span><strong>{model.schedule.startsAt && model.schedule.endsAt ? <>{formatWorkOsTime(model.schedule.startsAt, model.schedule.timezone ?? undefined)} <i>to</i> {formatWorkOsTime(model.schedule.endsAt, model.schedule.timezone ?? undefined)}</> : "Not set"}</strong></div>{windowOpened && <span className="workday-details-percent">{Math.round(Math.max(0, Math.min(100, model.pulse.progressPercent)))}% of window</span>}</div>
             {phase !== "unavailable" && <PulseTimeline model={model} showPosition={windowOpened} expanded />}
             <WorkdayReadings readings={active
-              ? [["Elapsed", elapsed], ["Break + inactive", away], [phase === "upcoming" ? "Starts in" : "Remaining", remaining]]
-              : phase === "upcoming" ? [["Starts in", remaining]]
+              ? [["Elapsed", elapsed], ["Break + inactive", away], [phase === "upcoming" ? (model.holiday ? "Next shift in" : "Starts in") : "Remaining", remaining]]
+              : phase === "upcoming" ? [[(model.holiday ? "Next shift in" : "Starts in"), remaining]]
                 : phase === "complete" ? [["Schedule", "Ended"]]
                   : phase === "unavailable" ? [] : [["Schedule", "Ready"], ["Remaining", remaining]]} />
           </section>}
@@ -467,7 +467,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <MascotPet className="dashboard-otto-band" workday="off-shift" />
         <div className="workday-band-state">
           <span className="workday-band-label"><span className={`dashboard-status-dot ${syncClass(model.stateTone)}`} aria-hidden="true" />{model.stateLabel}</span>
-          <p className={`workday-band-detail ${degraded ? syncClass(model.stateTone) : ""}`}>{degraded ? model.stateDetail : `${model.stateDetail} ${readiness}`}</p>
+          <p className={`workday-band-detail ${degraded ? syncClass(model.stateTone) : ""}`}>{degraded || (model.holiday && attendanceControlsSupported) ? model.stateDetail : `${model.stateDetail} ${readiness}`}</p>
         </div>
         <div className="workday-band-actions">
           {attendanceControlsSupported && <button className="dashboard-primary-action" disabled={busy || !canClockIn} onClick={onClockIn}><CirclePlay size={14} aria-hidden="true" /> Clock in</button>}
@@ -482,7 +482,7 @@ export function OffShiftDashboard({ model, tasks, currentDate, busy = false, can
         <div className="band-window"><small className="band-window-range">No required start time · {model.flexible.timezone}</small></div>
       </div> : <div className="workday-band-instrument is-single">
         <div className="band-reading">
-          <small>{startsIn ? "Starts in" : model.schedule.phase === "complete" ? "Window" : "Schedule"}</small>
+          <small>{startsIn ? (model.holiday ? "Next shift in" : "Starts in") : model.schedule.phase === "complete" ? "Window" : "Schedule"}</small>
           <strong>{windowReading}</strong>
         </div>
         <div className="band-window">

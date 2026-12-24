@@ -35,6 +35,7 @@
     "./engagement": "./src/engagement.ts",
     "./admin-concerns": "./src/admin-concerns.ts",
     "./portrait": "./src/portrait.ts",
-    "./ui/Portrait": "./src/ui/Portrait.tsx"
+    "./ui/Portrait": "./src/ui/Portrait.tsx",
+    "./holidays": "./src/holidays.ts"
   }
 }

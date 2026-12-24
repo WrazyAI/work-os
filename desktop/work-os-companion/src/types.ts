@@ -167,6 +167,9 @@ export interface DayData {
    * wrap-up window is anchored to this end and must survive clock-out and the
    * roll to tomorrow's shift. Null when the day has no scheduled window. */
   dayShift?: { startsAt: string; endsAt: string } | null;
+  /** The company holiday this workday falls on. Reminders rest, and `shift` is
+   * the next working one. Older servers omit it. */
+  holiday?: { date: string; name: string } | null;
   prompt: { kind: PromptKind; nextPromptAt: string | null; required: boolean; reason: string };
   niftySync?: { fresh: boolean; syncing?: boolean; syncedAt: string | null; error?: string };
   signals?: {

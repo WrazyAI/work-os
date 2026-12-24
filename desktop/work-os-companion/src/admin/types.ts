@@ -623,7 +623,7 @@ export interface AdminConcernRow {
   evidence: Record<string, unknown>;
   resolvedAt: string | null;
   resolvedByName: string | null;
-  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | null;
+  resolution: "admin_resolved" | "superseded" | "condition_cleared" | "excluded" | "holiday" | null;
   resolutionNote: string | null;
   supersededById: string | null;
 }

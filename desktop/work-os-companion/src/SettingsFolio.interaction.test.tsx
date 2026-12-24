@@ -145,7 +145,7 @@ describe("the settings finder", () => {
   it("lets an administrator search both scopes and names each result's scope", async () => {
     await act(async () => root.render(<AdminSettings />));
     await click($(".settings-find"));
-    expect(results()).toHaveLength(19);
+    expect(results()).toHaveLength(20);
     expect(Array.from(document.querySelectorAll(".settings-finder h3")).map((node) => node.textContent)).toEqual(["Personal", "Workspace"]);
     const input = await type("access");
     expect($('[data-settings-result="members"]')!.textContent).toContain("Workspace");

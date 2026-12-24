@@ -1570,7 +1570,8 @@ export default function AvatarApp(): React.ReactElement {
         });
         if (hasValidShiftWindow(sessionShift)) day = { ...day, shift: sessionShift };
       }
-      if (!hasValidShiftWindow(day?.shift)) {
+      // The saved schedule knows nothing about holidays, so it never fills one in.
+      if (!hasValidShiftWindow(day?.shift) && !day?.holiday) {
         try {
           const onboarding = await workOsQueryClient.fetchQuery({
             queryKey: workOsKeys.onboarding(),
@@ -1599,6 +1600,7 @@ export default function AvatarApp(): React.ReactElement {
       setFacts({
         loaded: true,
         shiftDate: String(day?.shiftDate ?? ""),
+        holiday: typeof day?.holiday?.name === "string" ? day.holiday.name : null,
         promptRequired: prompt.kind === "follow_up" || prompt.kind === "hourly_fallback",
         nextPromptAt: typeof prompt.nextPromptAt === "string" ? prompt.nextPromptAt : null,
         promptKind: ["plan", "follow_up", "hourly_fallback", "eod"].includes(prompt.kind) ? prompt.kind : null,
@@ -3204,7 +3206,8 @@ export default function AvatarApp(): React.ReactElement {
   useEffect(() => {
     const latest = latestRecapQuery.data?.interval ?? null;
     if (latestRecapQuery.data) setRecapOwnerScope(recapScope);
-    if (!latest) return;
+    // The recap keeps its place and is announced on the next workday.
+    if (!latest || !facts.loaded || facts.holiday) return;
     const decision = recapSurfaceDecision({
       latest,
       watermark: recapSurfaceWatermark.current,
@@ -3241,7 +3244,7 @@ export default function AvatarApp(): React.ReactElement {
       setActivityPrompt(latest);
       setRecapQueueBubble((current) => reduceRecapQueueBubble(current, { type: "surfaced" }));
     }
-  }, [latestRecapQuery.data, pendingRecap, recapScope, promptDismissals, facts.shiftDate]);
+  }, [latestRecapQuery.data, pendingRecap, recapScope, promptDismissals, facts.shiftDate, facts.loaded, facts.holiday]);
 
   useEffect(() => {
     if (!latestRecapQuery.data) return;
@@ -3275,7 +3278,7 @@ export default function AvatarApp(): React.ReactElement {
   const bubble = avatarBubble({
     preparing: activityPreparing,
     eodDue,
-    recapReady: pendingRecap !== null && (!recapDismissed || recapSpeech.status !== "idle"),
+    recapReady: pendingRecap !== null && ((!recapDismissed && !facts.holiday) || recapSpeech.status !== "idle"),
     promptDue: attentionDue,
     nextSteps: nextStepsMoment !== null,
     promptDismissed: promptDismissed || checkInSnoozed,
@@ -3297,7 +3300,7 @@ export default function AvatarApp(): React.ReactElement {
   const employeeReminder = workspaceView === "admin" && avatarViewState?.employeeAvailable
     ? eodDue && !promptDismissed
       ? { copy: "Your end-of-day report is still open.", open: openEodReview, dismiss: dismissCurrentPrompt }
-      : !recapDismissed && (pendingRecap || pendingUnapprovedRecaps > 0)
+      : !recapDismissed && !facts.holiday && (pendingRecap || pendingUnapprovedRecaps > 0)
         ? { copy: pendingRecap ? "Your latest recap is ready." : "You have recaps to review.", open: () => openFocusInApp({ unapprovedRecaps: true }), dismiss: () => dismissPromptFor("recap", recapDismissalToken) }
         : contextualPrompt.kind === "agenda" && !promptDismissed
           ? { copy: "Your day still needs a goal.", open: openGoalPlan, dismiss: dismissCurrentPrompt }
@@ -3703,7 +3706,7 @@ export default function AvatarApp(): React.ReactElement {
         >
         <div className="avatar-bubble-slot" ref={bubbleSlot} data-ready={bubbleReady ? "true" : undefined}>
         {employeeBubbleVisible && bubble === "processing" && <SpeechBubble kind="processing" icon={History} label="Recap" heading="Reviewing your last hour…" body="Otto is analyzing your recent frames." onOpen={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }} />}
-        {employeeBubbleVisible && !recapDismissed && unapprovedRecapsBubbleVisible(recapQueueBubble, pendingUnapprovedRecaps, bubble) && (
+        {employeeBubbleVisible && !recapDismissed && !facts.holiday && unapprovedRecapsBubbleVisible(recapQueueBubble, pendingUnapprovedRecaps, bubble) && (
           <RecapQueueBubble onViewRecaps={openUnapprovedRecaps} onDismiss={() => dismissPromptFor("recap", recapDismissalToken)} />
         )}
         {employeeBubbleVisible && bubble === "recap" && pendingRecap && (

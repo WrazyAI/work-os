@@ -76,7 +76,7 @@ for administrators, the grouped destinations, and the signed-in account.
   Recap follows), App (General, Appearance, Voice, Otto memory, Page guides,
   About), and Data & privacy (Diagnostics, Reset).
 - **Workspace** holds Workspace (Workspace status, Features, Insights
-  exclusions, Members, Teams) and Integrations (Connections, Blueprints).
+  exclusions, Holidays, Members, Teams) and Integrations (Connections, Blueprints).
 - Only administrators see the Personal/Workspace switch. It returns to the
   page last open in each scope. Employees are never offered a workspace page,
   including as a search result. An administrator without an employee record

@@ -1424,6 +1424,35 @@ body.folio-settings-open :is(.settings-content-body, .memory-modal) .skeleton { 
   body.folio-settings-open .admin-settings-body .admin-card-members .admin-table tbody td:nth-child(3) .admin-field { max-width: 230px; }
 }
 
+/* Holidays: the same fields add a day and edit one in its row. */
+body.folio-settings-open .admin-settings-body .holiday-page > .admin-card { margin: 0; }
+body.folio-settings-open .admin-settings-body .holiday-page > .admin-card + .admin-card { border-top: 1px dashed var(--fs-line-strong); }
+body.folio-settings-open .admin-settings-body .holiday-page > .admin-notice { margin-bottom: 16px; }
+body.folio-settings-open .admin-settings-body .holiday-form { display: grid; min-width: 0; flex: 1; gap: 14px; padding: 12px 0; }
+body.folio-settings-open .admin-settings-body .holiday-list .holiday-form { padding: 4px 0; }
+body.folio-settings-open .admin-settings-body .holiday-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 12px; }
+body.folio-settings-open .admin-settings-body .holiday-fields .admin-field { display: grid; min-width: 0; gap: 7px; }
+body.folio-settings-open .admin-settings-body .holiday-name { grid-column: 1 / -1; }
+body.folio-settings-open .settings-content-body .holiday-date {
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  padding: 0 13px;
+  border-color: var(--fs-line-strong);
+  border-radius: 10px;
+  background: var(--fs-raised);
+  color: var(--fs-ink);
+  font: 510 14px/1.3 var(--fs-face);
+  letter-spacing: -.02em;
+}
+body.folio-settings-open .settings-content-body .holiday-date:not(:disabled):hover { border-color: var(--fs-ink); }
+body.folio-settings-open .settings-content-body .holiday-date:focus-visible { outline: 3px solid var(--fs-focus); outline-offset: 2px; }
+body.folio-settings-open .settings-content-body .holiday-form [aria-invalid="true"] { border-color: var(--fs-danger); }
+body.folio-settings-open .admin-settings-body .holiday-problem { margin: 0; color: var(--fs-danger); font: 560 13px/1.45 var(--fs-face); }
+body.folio-settings-open .admin-settings-body .holiday-form-actions,
+body.folio-settings-open .admin-settings-body .holiday-row-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+body.folio-settings-open .admin-settings-body .holiday-row-actions { flex: none; }
+
 /* ── Sheet width classes ────────────────────────────────────────────── */
 @container folio (max-width: 859px) {
   body.folio-settings-open :is(.settings-content-body .settings-group, .profile-editor-page .profile-editor-section, .admin-settings-body .admin-card:not([hidden])) { grid-template-columns: minmax(0, 1fr); gap: 0; padding: 0 22px 12px; }
@@ -1446,6 +1475,9 @@ body.folio-settings-open :is(.settings-content-body, .memory-modal) .skeleton { 
   body.folio-settings-open .agent-access-create .primary { grid-column: 1 / -1; }
 }
 @container folio (max-width: 520px) {
+  body.folio-settings-open .admin-settings-body .holiday-fields { grid-template-columns: minmax(0, 1fr); }
+  body.folio-settings-open .admin-settings-body .holiday-list > li { flex-wrap: wrap; }
+  body.folio-settings-open .admin-settings-body .holiday-list > li > .holiday-row-actions { flex: 1 0 100%; }
   body.folio-settings-open .settings-content-head { gap: 8px; padding: 0 0 20px; }
   body.folio-settings-open .settings-content-head h2 { font-size: calc(35px * var(--text-scale, 1)); }
   body.folio-settings-open .settings-content-head .settings-content-description { font-size: 14px; }
