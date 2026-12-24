@@ -335,7 +335,7 @@
   position: absolute;
   z-index: 2;
   right: auto;
-  bottom: -15px;
+  bottom: -20px;
   left: 46px;
   display: inline-flex;
   align-items: center;
@@ -350,6 +350,11 @@
   transition: opacity 100ms ease;
 }
 .conversation-surface .chat-turn-shell.is-tool .chat-copy-row { left: 12px; }
+/* The last turn has no gap beneath it, so it keeps one for its own actions. */
+.conversation-surface :is(.avatar-chat, .workos-thread, .admin-otto-thread) > .chat-turn-shell:last-child { margin-bottom: 14px; }
+/* The chip stays small beside the words; its target does not. */
+.conversation-surface .chat-copy-row :is(.chat-copy, .chat-turn-action) { position: relative; }
+.conversation-surface .chat-copy-row :is(.chat-copy, .chat-turn-action)::before { position: absolute; inset: -6px 0; height: 36px; content: ""; }
 .conversation-surface .chat-turn-shell.is-user .chat-copy-row { right: 8px; left: auto; }
 .conversation-surface .chat-turn-shell:hover > .chat-copy-row,
 .conversation-surface .chat-turn-shell:focus-within > .chat-copy-row {
@@ -403,6 +408,23 @@
   color: var(--conversation-ink);
   font-size: 13px;
 }
+.chat-resend {
+  min-height: 36px;
+  margin: 4px 0 -4px -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-weight: 620;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.chat-resend:hover { text-decoration-thickness: 2px; }
+.chat-resend:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 0; }
+.chat-resend:disabled { opacity: 0.5; cursor: default; }
 
 /* A recorded update: a check and the sentence, on the paper. */
 .conversation-surface .chat-receipt {

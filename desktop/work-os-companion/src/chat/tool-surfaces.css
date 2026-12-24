@@ -657,6 +657,10 @@
 [data-workos-tool-surface="thinking"] .chat-thinking-mark .chat-mascot-art { width: 100%; height: 100%; margin: 0; }
 [data-workos-tool-surface="thinking"] .tool-mark { margin: 0 2px 0 4px; }
 [data-workos-tool-surface="thinking"] :is(.avatar-thinking-active, .avatar-thinking-done) { min-width: 0; font-size: 14px; font-weight: 560; line-height: 1.35; letter-spacing: -0.02em; }
+/* Finished thinking is a footnote to the answer: no success tick, because
+   nothing has been saved, and never more than one line. */
+[data-workos-tool-surface="thinking"] .avatar-thinking-done { overflow: hidden; color: var(--tool-muted); font-size: 13px; font-weight: 480; text-overflow: ellipsis; white-space: nowrap; }
+[data-workos-tool-surface="thinking"] .tool-mark { background: none; box-shadow: inset 0 0 0 1px var(--tool-line-strong); color: var(--tool-muted); }
 [data-workos-tool-surface="thinking"] .avatar-thinking-elapsed { min-width: 36px; color: var(--tool-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 [data-workos-tool-surface="thinking"] .avatar-thinking-chevron { flex: none; color: var(--tool-muted); transition: transform 140ms ease; }
 [data-workos-tool-surface="thinking"] .avatar-thinking-chevron.open { transform: rotate(180deg); }

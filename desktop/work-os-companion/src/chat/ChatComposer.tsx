@@ -337,6 +337,9 @@ export function ChatComposer({
     return () => document.removeEventListener("keydown", onKey);
   }, [capturing, voice, voiceMode]);
 
+  /* Arrow keys on the header tabs mount this field too. Focus stays on the tab
+     then: a tab list that hands focus away cannot be walked. */
+  const [arrivedByTabKey] = useState(() => typeof document !== "undefined" && !!document.activeElement?.matches('[role="tab"]:focus-visible'));
   const wide = !voiceMode && isWideDraft(value, !!footerLeft);
   const hasFooter = !!footerLeft;
   const menuLabel = menu === "at" ? "Work OS context" : "Work OS commands";
@@ -473,7 +476,7 @@ export function ChatComposer({
                 rows={1}
                 value={value}
                 maxLength={maxLength}
-                autoFocus={autoFocus}
+                autoFocus={autoFocus && !arrivedByTabKey}
                 onChange={(event) => {
                   onChange(event.target.value);
                   setDismissed(false);

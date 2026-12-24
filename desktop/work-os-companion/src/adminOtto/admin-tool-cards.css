@@ -138,6 +138,8 @@
 .admin-tool-warnings { display: grid; gap: 4px; margin: 0; padding: 9px 12px; border-radius: 11px; background: var(--relay-warn-soft, #fff3d1); list-style: none; }
 .admin-tool-receipt { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 9px; padding-left: 52px; font-weight: 560; }
 .admin-tool-receipt a { margin-left: auto; }
+.admin-tool-receipt > .tool-mark { flex: none; }
+.admin-tool-receipt > .tool-mark + span { min-width: 0; flex: 1 1 0; }
 .admin-tool-error { padding: 9px 12px; border-radius: 11px; background: var(--relay-danger-soft, #f8ded8); }
 .admin-tool-action > button { justify-self: start; margin-left: 52px; background: var(--conversation-graphite, #182018); color: var(--conversation-on-graphite, #fafaf6); }
 .admin-tool-card .admin-tool-action > button:hover:not(:disabled) { background: color-mix(in srgb, var(--conversation-graphite, #182018) 86%, var(--conversation-paper, #fafaf6)); }

@@ -618,7 +618,7 @@ body.avatar-window {
 }
 [data-dev-frame]:has(.avatar-compact[data-bubble]) {
   width: 320px !important;
-  --bubble-max: 408px;
+  --bubble-max: min(408px, calc(100dvh - 250px));
   height: 640px !important;
 }
 

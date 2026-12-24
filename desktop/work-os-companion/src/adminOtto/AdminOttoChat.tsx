@@ -15,6 +15,8 @@ import type {
 } from "@wrazy/work-os-shared/admin-otto/contracts";
 import { MascotMark } from "../chat/MascotMark";
 import { OttoBar } from "../chat/OttoBar";
+import { JumpToLatest } from "../chat/JumpToLatest";
+import { useAnswerFollow } from "./useAnswerFollow";
 import { ChatTimeDivider, ChatTurn, ConversationSurface, WorkOsPromptBar, shouldShowChatDivider, type ChatTab } from "../WorkOsChat";
 import type { VoiceInput } from "../chat/voiceInput";
 import { useVoiceInput } from "../chat/voiceInput";
@@ -390,6 +392,14 @@ export function AdminOttoChat({
     }
     return undefined;
   }, [selectedRecap]);
+  const threadRef = useRef<HTMLDivElement | null>(null);
+  useAnswerFollow(threadRef, {
+    visible: state.tab === "chat" && chat.hydration === "idle",
+    conversationId: chat.conversationId,
+    turns: chat.turns.length,
+    lastRole: chat.turns.at(-1)?.role ?? null,
+    busy: chat.busy,
+  });
   const adminVoiceCancelRef = useRef<(() => void) | null>(null);
   const recordingLease = useRef<OttoAudioLease | null>(null);
   const audioIdentityRef = useRef({ scope, epoch: audioEpoch });
@@ -706,7 +716,7 @@ export function AdminOttoChat({
 
         {state.tab === "chat" ? (
           <>
-            <div className="conversation-scroll-region admin-otto-thread" role="log" aria-live="polite" aria-label="Conversation">
+            <div ref={threadRef} className="conversation-scroll-region admin-otto-thread" role="log" aria-live="polite" aria-label="Conversation">
               {attentionCard}
               {chat.hydration === "loading" ? <p className="admin-otto-status" role="status">Opening the conversation…</p> : null}
               {chat.hydration === "failed" ? (
@@ -782,6 +792,7 @@ export function AdminOttoChat({
               {chat.error && chat.hydration === "idle" ? <p className="admin-otto-error" role="alert">{chat.error}</p> : null}
             </div>
             <div className="admin-otto-composer">
+              <JumpToLatest thread={threadRef} />
               <WorkOsPromptBar
                 value={chat.draft}
                 onChange={(next) => controller.setDraft(next)}
@@ -798,7 +809,7 @@ export function AdminOttoChat({
           </>
         ) : (
           <div className="conversation-scroll-region admin-otto-recaps">
-            {attentionCard}
+            {activeRecap ? null : attentionCard}
             {playback?.error && !activeRecap ? <p className="admin-otto-error" role="alert">{playback.error}</p> : null}
             {!activeRecap && playback && (playback.status === "loading" || playback.status === "playing") ? (
               <section className="admin-otto-reading admin-otto-inbox-reading" aria-label="Reading aloud">
@@ -832,7 +843,7 @@ export function AdminOttoChat({
             {!activeRecap && playback?.status === "finished" ? (
               <p className="admin-otto-inbox-refreshing" role="status">Read complete. The recap is still here.</p>
             ) : null}
-            {arrival && arrival.count > 0 ? (
+            {!activeRecap && arrival && arrival.count > 0 ? (
               <section className="admin-otto-arrival" aria-label="Recap arrival" role="status">
                 <div>
                   <strong>{arrivalLabel(arrival)}</strong>

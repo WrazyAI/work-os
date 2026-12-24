@@ -43,6 +43,21 @@ describe("ProgressComposer post-approve state", () => {
     expect(markup).toContain("Some random task");
   });
 
+  it("asks for the update type only when Otto has not answered", () => {
+    const render = (history: Array<{ id: string; role: "user" | "assistant"; text: string; createdAt: string }>, aiUnavailable: string | null) => renderToStaticMarkup(createElement(ProgressComposer, {
+      input: "", open: true, panel: "update", pending: "Copy is done", receipt: null, history,
+      busy: false, required: false, goal: "", goalProvenance: null, goalSuggestion: null, saveState: "saved",
+      interpretation: null, aiUnavailable,
+      onInput: noop, onOpen: noop, onOpenGoal: noop, onClose: noop, onSubmit: noop,
+      onClassify: noop, onApplyGoal: noop,
+    }));
+    const sent = { id: "u-1", role: "user" as const, text: "Copy is done", createdAt: "2026-11-18T09:00:00.000Z" };
+    const answer = { id: "a-1", role: "assistant" as const, text: "One change to check.", createdAt: "2026-11-18T09:00:02.000Z" };
+    expect(render([sent, answer], null)).not.toContain("What kind of update is this?");
+    expect(render([sent], null)).toContain("What kind of update is this?");
+    expect(render([sent, answer], "The assistant is unavailable right now.")).toContain("The assistant is unavailable right now.");
+  });
+
   it("renders one card when the assistant returns the same task view twice", () => {
     const firstDisplay: ProposedOperation = { op: "display_pending_tasks", statement: "Show.", enabled: false };
     const secondDisplay: ProposedOperation = { op: "display_pending_tasks", statement: "Show again.", enabled: false };

@@ -169,8 +169,8 @@
   height: 100%;
   fill: none;
   stroke: var(--relay-lime-ink);
-  stroke-width: 0.75;
-  opacity: 0.32;
+  stroke-width: 1;
+  opacity: 0.34;
   pointer-events: none;
   -webkit-mask-image: linear-gradient(to right, transparent, #000 26%, #000 80%, transparent);
   mask-image: linear-gradient(to right, transparent, #000 26%, #000 80%, transparent);
@@ -200,11 +200,10 @@
   white-space: nowrap;
 }
 .otto-bar-context {
-  display: flex;
+  display: block;
   min-width: 0;
-  align-items: center;
-  gap: 5px;
   overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--relay-lime-ink);
   font-size: 11px;
   font-weight: 540;
@@ -212,9 +211,11 @@
   white-space: nowrap;
 }
 .otto-bar-context::before {
+  display: inline-block;
   width: 6px;
   height: 6px;
-  flex: none;
+  margin-right: 5px;
+  vertical-align: 1px;
   border-radius: 50%;
   background: #2d7a22;
   content: "";
@@ -347,8 +348,9 @@
 .conversation-surface-floating .otto-bar .conversation-pane-title { font-size: 17px; }
 
 @container otto-panel (max-width: 419px) {
-  .otto-wave { opacity: 0.18; }
-  .otto-bar .chat-tab { padding: 0 10px; }
+  .otto-wave { opacity: 0.22; }
+  .otto-bar { gap: 6px; padding: 0 6px 0 10px; }
+  .otto-bar .chat-tab { padding: 0 9px; }
 }
 /* Below this the name gives way first; the face, the tabs, and every action
    stay. The view switch and the panel's own label still say whose Otto it is. */
@@ -421,3 +423,31 @@
 .chat-glide-menu button > span.font-medium { font-weight: 600; }
 .chat-glide-menu > div { padding-inline: 12px; font-size: 12px; }
 @media (prefers-reduced-motion: reduce) { .chat-glide-menu > span:first-child { transition: none !important; } }
+
+/* ── Jump to latest ─────────────────────────────────────────────────────── */
+:is(.progress-input-shell, .admin-otto-composer, .avatar-composer-v2):has(> .otto-jump) { position: relative; }
+.otto-jump {
+  position: absolute;
+  z-index: 4;
+  bottom: calc(100% + 6px);
+  left: 50%;
+  display: grid;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  place-items: center;
+  border: 1px solid var(--relay-line-strong);
+  border-radius: 50%;
+  background: var(--conversation-surface, var(--relay-paper));
+  color: var(--relay-ink);
+  box-shadow: 0 4px 12px rgba(25, 27, 18, 0.14);
+  cursor: pointer;
+  transform: translateX(-50%);
+  animation: otto-jump-in 140ms ease-out;
+  transition: border-color 100ms ease;
+}
+.otto-jump:hover { border-color: var(--relay-ink); }
+.otto-jump:focus-visible { outline: 2px solid var(--conversation-focus); outline-offset: 2px; }
+.otto-jump svg { width: 16px; height: 16px; }
+@keyframes otto-jump-in { from { opacity: 0; transform: translate(-50%, 4px); } }
+@media (prefers-reduced-motion: reduce) { .otto-jump { animation: none; } }

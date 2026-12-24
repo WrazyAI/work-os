@@ -10,6 +10,7 @@ import { browserRecapAudio, createRecapSpeechPlayer, IDLE_RECAP_SPEECH, type Rec
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { NextStepsBubble, nextStepsHasFailure } from "./NextStepsBubble";
 import { prefersReducedMotion } from "./listShift";
+import { ChatMarkdown } from "./ChatMarkdown";
 import { apiRequestAudio } from "./api";
 import { isVoiceEventFor, useVoiceInput, VOICE_HOTKEY_LABEL } from "./chat/voiceInput";
 import { invoke, isTauri } from "@tauri-apps/api/core";
@@ -21,7 +22,7 @@ import { scheduleStartupFrame } from "./bootTrace";
 import { useAttendanceWatch } from "./useAttendanceWatch";
 import { useDayMonitor } from "./useDayMonitor";
 import { APPEARANCE_DEFAULTS, APPEARANCE_EVENT, applyAppearance, normalizeAppearance, watchSystemTheme, type AppearanceSettings } from "./appearance";
-import { apiRequest, ApiRequestError } from "./api";
+import { apiRequest, ApiRequestError, chatFailureText } from "./api";
 import { avatarPlaybackAllowed } from "./avatarSpeech";
 import { avatarDayAccess } from "./avatarDay";
 import { claimAdminOttoDelivery, discardAdminOttoChat, fetchAdminOttoInbox, sendAdminOttoChat, transcribeAdminOttoAudio, updateAdminOttoDelivery } from "./adminOtto/api";
@@ -64,7 +65,7 @@ import { ActivityIntervalCard } from "./ActivityIntervalCard";
 import { RecapFilterButton, RecapFilterToast, useRecapFilter } from "./RecapFilter";
 import { ChatSectionBoundary } from "./ErrorBoundary";
 import { OttoBar } from "./chat/OttoBar";
-import { ChatTimeDivider, ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, collapseConsecutiveAssistantDuplicates, isThreadNearBottom, shouldShowChatDivider, threadScrollTarget, workOsChatCommands } from "./WorkOsChat";
+import { ChatTimeDivider, ChatTurn, ChatWelcome, ConversationSurface, JumpToLatest, WorkOsPromptBar, collapseConsecutiveAssistantDuplicates, isThreadNearBottom, shouldShowChatDivider, threadScrollTarget, workOsChatCommands } from "./WorkOsChat";
 import { MascotMark } from "./chat/MascotMark";
 import { MASCOT } from "./mascot";
 import { taskSelectionFromResult } from "./chat/selection";
@@ -154,6 +155,8 @@ interface ChatEntry {
   nextSteps?: RecapNextStepsMoment;
   /** UI-only reminder scaffolding: never persisted or sent as conversation. */
   kind?: "prompt";
+  /** The message a failed send can repeat, and the turn that already shows it. */
+  resend?: { text: string; turnId: string };
 }
 
 interface AgendaReview {
@@ -2593,12 +2596,25 @@ export default function AvatarApp(): React.ReactElement {
     void toggleExpanded(true);
   }, [toggleExpanded]);
 
+  // Escape puts the window away, as it does in the app. Menus, a recording and
+  // Administration's own sheet take the key first and mark it handled.
+  useEffect(() => {
+    if (!expanded || workspaceView === "admin") return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      event.preventDefault();
+      void toggleExpanded(false).then(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(".avatar-orb")?.focus()));
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [expanded, toggleExpanded, workspaceView]);
+
   // ── Composer: interpret + approve, same flow as the main window ──
-  const sendUpdate = useCallback(async () => {
-    const text = input.trim();
+  const sendUpdate = useCallback(async (resend?: { text: string; turnId: string }) => {
+    const text = resend?.text ?? input.trim();
     if (!text || thinkingTrace || filing) return;
     const fence = avatarViewFenceRef.current.capture();
-    setInput("");
+    if (!resend) setInput("");
     const startedAt = Date.now();
     const stages: AvatarThinkingStage[] = [
       { label: "Reading today's context" },
@@ -2612,8 +2628,9 @@ export default function AvatarApp(): React.ReactElement {
       result,
     });
     const userTurn: ChatEntry = { id: `u-${Date.now()}`, role: "user", text, createdAt: new Date().toISOString() };
-    const history = [...chat.filter((entry) => entry.role === "user" || entry.role === "assistant"), userTurn];
-    setChat((current) => [...current, userTurn]);
+    const history = [...chat.filter((entry) => (entry.role === "user" || entry.role === "assistant") && entry.id !== resend?.turnId), userTurn];
+    // A resend replaces the failed attempt, so the thread shows the message once.
+    setChat((current) => [...current.filter((entry) => !resend || (entry.id !== resend.turnId && entry.resend?.turnId !== resend.turnId)), userTurn]);
     try {
       const result = await apiRequest<{ interpretation: unknown }>("/api/work-os/me/interpret", {
         method: "POST",
@@ -2669,7 +2686,8 @@ export default function AvatarApp(): React.ReactElement {
       if (!fence.isCurrent()) return;
       setChat((current) => [...current, {
         id: `e-${Date.now()}`, role: "system",
-        text: value instanceof Error ? value.message : "The assistant is unavailable — file this one from the main window.",
+        text: chatFailureText(value, "The assistant is unavailable — file this one from the main window."),
+        resend: { text, turnId: userTurn.id },
       }]);
     } finally {
       if (fence.isCurrent()) setThinkingTrace(null);
@@ -3699,7 +3717,7 @@ export default function AvatarApp(): React.ReactElement {
               },
             } : {})}
             actions={recapSpeech.status === "idle" ? <>
-              <button type="button" className="avatar-bubble-more" aria-label="View recap" onClick={openRecapInChat}>Read recap</button>
+              <button type="button" className="avatar-bubble-more" onClick={openRecapInChat}>Read recap</button>
               {facts.voiceAvailable && <button
                 type="button"
                 className="avatar-bubble-quiet avatar-bubble-listen"
@@ -3938,7 +3956,10 @@ export default function AvatarApp(): React.ReactElement {
                 {shouldShowChatDivider(allEntries, entryIndex) ? <ChatTimeDivider at={entry.createdAt} /> : null}
                 <ChatSectionBoundary label="avatar chat message">
                 {entry.role === "user" ? <ChatTurn role="user" text={entry.text} />
-                  : entry.role === "system" ? <ChatTurn role="system" text={entry.text} />
+                  : entry.role === "system" ? <ChatTurn role="system">
+                      <ChatMarkdown text={entry.text} />
+                      {entry.resend && entryIndex === allEntries.length - 1 ? <button type="button" className="chat-resend" disabled={!!thinkingTrace || filing} onClick={() => void sendUpdate(entry.resend)}>Try again</button> : null}
+                    </ChatTurn>
                      : entry.receipt ? <ChatTurn role="assistant" showMark={!entry.recapSaved && showAssistantMark} receipt text={entry.recapSaved ? undefined : entry.receipt} copySource={entry} timestamp={entry.createdAt}>
                          {entry.recapSaved ? <RecapSaveFeedback phase="saved" savedLabel={entry.receipt} /> : null}
                        </ChatTurn>
@@ -4044,6 +4065,7 @@ export default function AvatarApp(): React.ReactElement {
            </div>
            </div>
            {composerVisible(facts, contextualPrompt.action) && avatarTab === "chat" && <footer className="avatar-composer-v2 px-2.5 pb-2.5 pt-2">
+            <JumpToLatest thread={chatScroll} />
             {recapEditMode && activityPrompt ? (
               <div className="avatar-recap-edit">
                 <span>Editing your recap</span>

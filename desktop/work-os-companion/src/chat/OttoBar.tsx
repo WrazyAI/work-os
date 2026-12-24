@@ -4,10 +4,11 @@ import { ChatTabs } from "./ChatTabs";
 import type { ChatTab } from "./core";
 import { cx } from "./cx";
 
-/** The composed signal wave behind Otto's header. Static artwork: the paths are
- * built once at module load and never animate. */
-const WAVE_PATHS = Array.from({ length: 24 }, (_, i) =>
-  `M-5 ${20 + i * 3} C85 ${160 - i * 7} 100 ${-80 + i * 6} 205 ${32 + i * 2}`,
+/** The composed signal wave behind Otto's header: one signal at five strengths,
+ * meeting where it crosses the centre line. Five lines, because a header this
+ * shallow turns more of them into a solid shape. Static artwork, built once. */
+const WAVE_PATHS = [44, 29, 14, -10, -24].map((swell) =>
+  `M-4 50 C14 ${50 - swell} 32 ${50 - swell} 50 50 S86 ${50 + swell} 104 50 S140 ${50 - swell} 158 50 S194 ${50 + swell} 212 50`,
 );
 
 export function OttoWave({ className }: { className?: string }) {
