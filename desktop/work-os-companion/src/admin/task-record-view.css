@@ -1,4 +1,4 @@
-/* Tasks / Recaps view switch, shared by the masthead and its narrow fallback. */
+/* Tasks / Recaps view switch. */
 .admin-record-views {
   display: inline-flex;
   align-items: center;
@@ -10,13 +10,6 @@
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--paper);
-}
-
-/* Keep the switch off the title; the same spacing is measured in the hidden
-   probe so the fit check stays exact when deciding to fall back. */
-.masthead-title-row > .admin-record-views,
-.admin-record-view-probe > .admin-record-views {
-  margin-left: 10px;
 }
 
 .admin-record-views button {
@@ -48,35 +41,6 @@
 .admin-record-views button:focus-visible {
   outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-
-.admin-record-views.is-icon-only button {
-  width: 28px;
-  padding: 0;
-  justify-content: center;
-  gap: 0;
-}
-
-.admin-workspace .admin-masthead-copy {
-  position: relative;
-}
-
-/* Off-flow measurement of the labeled switch so the fit check can recover
-   from the narrow fallback when the masthead gains horizontal space again. */
-.admin-record-view-probe {
-  position: absolute;
-  left: 0;
-  top: 0;
-  display: inline-flex;
-  width: max-content;
-  visibility: hidden;
-  pointer-events: none;
-}
-
-.admin-record-views-fallback {
-  display: inline-flex;
-  justify-self: start;
-  margin-bottom: -6px;
 }
 
 @media (prefers-reduced-motion: reduce) {

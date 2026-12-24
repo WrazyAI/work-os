@@ -3,6 +3,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { S3Client } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { after, test, type TestContext } from "node:test";
 import {
@@ -740,6 +741,121 @@ test("a removal that cannot be confirmed leaves the photo in place", async (t) =
   assert.equal(removed, 1);
   assert.deepEqual(await profileRow(db), before);
   assert.equal((await photoSeen()).own, "blue");
+});
+
+test("a photo uploaded on the main site is that person's photo here too", async (t) => {
+  const { db } = await open(t);
+  await withPhotos(t, db, []);
+  await db.exec(`update work_organizations set feature_flags = '{"employee_companion": true}'::jsonb`);
+  await db.exec(PROFILE_TABLES);
+  const folder = join(storageRoot!, ".storage-data", PROFILE_AVATAR_BUCKET, users.report);
+  const upload = async (file: string, address = `/api/objects/avatars/${users.report}/${file}?t=1788`) => {
+    const { error } = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, `${users.report}/${file}`, await swatch("#3366cc"));
+    assert.equal(error, null);
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, address]);
+  };
+  await upload("avatar.jpg");
+  assert.deepEqual((await read("admin")).body.photos, { [people.report]: "site-1788" });
+  assert.deepEqual(Object.keys(await photosFor("admin")), [people.report]);
+  const report = await accessOf("report");
+  await chooseOwnPicture(report, "photo");
+  assert.equal((await read("report")).body.selfPicture, "photo");
+
+  // Its file goes when it is replaced or removed: that address needs no sign-in.
+  await updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" });
+  assert.deepEqual((await readdir(folder)).filter((file) => file === "avatar.jpg"), []);
+  await upload("avatar-0b0e1c0a-7d0b-4c55-9a55-0a4d1a6f9f10.png");
+  assert.deepEqual((await read("admin")).body.photos, { [people.report]: "site-0b0e1c0a-7d0b-4c55-9a55-0a4d1a6f9f10" }, "two uploads in one instant stay apart");
+  await updateWorkOsProfile(report, { removeAvatar: true });
+  assert.deepEqual((await readdir(folder)).filter((file) => file.endsWith(".png")), []);
+  assert.deepEqual((await read("admin")).body.photos, {});
+
+  // Someone else's file, or any other object, is not this person's photo.
+  for (const address of [
+    `/api/objects/avatars/${users.colleague}/avatar.jpg?t=1`,
+    `/api/objects/avatars/${users.report}/../${users.colleague}/avatar.jpg`,
+    `/api/objects/avatars/${users.report}/avatar.jpg/../other.jpg`,
+  ]) {
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, address]);
+    assert.deepEqual((await read("admin")).body.photos, {}, address);
+    await chooseOwnPicture(report, "photo").catch(() => {});
+    assert.deepEqual((await db.query(`select 1 from work_portraits where picture = 'photo'`)).rows, [], address);
+  }
+});
+
+/** Fails the first `times` commits that touch a profile, and lets the rest by. */
+const refuseCommits = (db: Awaited<ReturnType<typeof open>>["db"], times: number) => db.exec(`
+  create sequence commits;
+  create function refuse_commit() returns trigger language plpgsql as $$ begin
+    if nextval('commits') <= ${times} then raise exception 'commit refused'; end if; return null; end $$;
+  create constraint trigger refuse_commit after update on profiles deferrable initially deferred for each row execute function refuse_commit();
+`);
+const reportFiles = () => readdir(join(storageRoot!, ".storage-data", PROFILE_AVATAR_BUCKET, users.report));
+
+test("a photo saved on the main site during a failed removal is not overwritten by the old one", async (t) => {
+  const { db, pool } = await open(t);
+  await withPhotos(t, db, []);
+  const objectPath = `${users.report}/avatar.jpg`;
+  const upload = async (background: string, date: string) => {
+    assert.equal((await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, objectPath, await swatch(background))).error, null);
+    await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, `/api/objects/avatars/${objectPath}?t=${date}`]);
+  };
+  await upload("#3366cc", "1");
+  const report = await accessOf("report");
+  await refuseCommits(db, 1);
+  const connect = pool.connect.bind(pool);
+  let transactions = 0;
+  pool.connect = (async () => {
+    // The main site saves a new photo just before the old one is put back.
+    if (++transactions === 2) await upload("#dd2200", "2");
+    return connect();
+  }) as unknown as typeof pool.connect;
+  await assert.rejects(updateWorkOsProfile(report, { removeAvatar: true }), /commit refused/);
+  assert.equal(transactions, 2);
+  const { data } = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, objectPath);
+  assert.ok(await redness(Buffer.from(data!.arrayBuffer)) > 150, "the newer photo is kept");
+});
+
+test("two removals at once agree on the photo, whichever of them fails", async (t) => {
+  for (const failures of [1, 2]) {
+    const db = await startWithPhoto(t, `41${failures}`);
+    await db.exec(PROFILE_TABLES);
+    const report = await accessOf("report");
+    await refuseCommits(db, failures);
+    const results = await Promise.allSettled([1, 2].map(() => updateWorkOsProfile(report, { removeAvatar: true })));
+    assert.equal(results.filter((result) => result.status === "rejected").length, failures);
+    const kept = (await profileRow(db)).avatar_url !== null;
+    assert.equal(kept, failures === 2);
+    assert.equal((await reportFiles()).length, kept ? 1 : 0, "a photo has its file, and a removed one has none");
+  }
+});
+
+test("a photo replaced while it is being read is read again, not left out", async (t) => {
+  const db = await startWithPhoto(t, "421");
+  await db.exec(PROFILE_TABLES);
+  const report = await accessOf("report");
+  const storage = appStorage();
+  const download = storage.download;
+  t.after(() => { storage.download = download; });
+  let replaced = 0;
+  storage.download = async (...args) => {
+    if (!replaced++) await updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" });
+    return download(...args);
+  };
+  const photo = (await photosFor("admin"))[people.report];
+  assert.ok(photo && await redness(Buffer.from(photo.split(",")[1]!, "base64")) > 150);
+});
+
+test("storage reports a file it could not delete, though the request itself succeeded", async (t) => {
+  const keys = { OBJECT_STORAGE_DRIVER: "r2", R2_ACCOUNT_ID: "test", R2_ACCESS_KEY_ID: "test", R2_SECRET_ACCESS_KEY: "test" };
+  const before = Object.keys(keys).map((key) => [key, process.env[key]] as const);
+  t.after(() => before.forEach(([key, value]) => { if (value === undefined) delete process.env[key]; else process.env[key] = value; }));
+  Object.assign(process.env, keys);
+  let response: object = {};
+  t.mock.method(S3Client.prototype, "send", async () => response);
+  assert.equal((await getStorageBackend().remove("avatars", ["a"])).error, null);
+  response = { Errors: [{ Key: "a", Code: "InternalError", Message: "try again" }] };
+  assert.equal((await getStorageBackend().remove("avatars", ["a"])).error?.message, "try again");
 });
 
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {

@@ -8,8 +8,8 @@ export type DocketLayout = "list" | "calendar";
 export function LayoutSwitch({ layout, onChange }: { layout: DocketLayout; onChange: (layout: DocketLayout) => void }) {
   return (
     <div className="dk-switch" role="group" aria-label="Layout">
-      <button type="button" aria-pressed={layout === "list"} onClick={() => onChange("list")}><List size={16} aria-hidden />List</button>
-      <button type="button" aria-pressed={layout === "calendar"} onClick={() => onChange("calendar")}><CalendarDays size={16} aria-hidden />Calendar</button>
+      <button type="button" aria-pressed={layout === "list"} onClick={() => onChange("list")}><List size={16} aria-hidden /><span>List</span></button>
+      <button type="button" aria-pressed={layout === "calendar"} onClick={() => onChange("calendar")}><CalendarDays size={16} aria-hidden /><span>Calendar</span></button>
     </div>
   );
 }

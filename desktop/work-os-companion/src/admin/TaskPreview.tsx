@@ -14,7 +14,7 @@ import { TaskAttachmentIndicator } from "./TaskAttachmentIndicator";
 import { previewRows, queueRows, views, type TaskView } from "./taskPreviewModel";
 import { TaskPanel, type Panel } from "./TaskPanel";
 import RecapLedger from "./RecapLedger";
-import { useTaskRecordView } from "./TaskRecordView";
+import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
 import "./task-preview.css";
 
 type Props = {
@@ -48,10 +48,12 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
   function clear() {
     setSearch(""); setPerson(""); setProject(""); setLimit(100);
   }
-  if (recordView.view === "recaps") return <div className="tq tq-recaps"><RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
-  if (state === "loading") return <TaskListSkeleton />;
-  if (state === "error") return <div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div>;
+  const records = <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />;
+  if (recordView.view === "recaps") return <div className="tq tq-recaps">{records}<RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
+  if (state === "loading") return <div className="tq">{records}<TaskListSkeleton /></div>;
+  if (state === "error") return <div className="tq">{records}<div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div></div>;
   return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
+    {records}
     <div className="tq-header">
       <div>
         <strong>{recorded} overdue</strong> with a recorded due date

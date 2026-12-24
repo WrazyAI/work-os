@@ -6,7 +6,7 @@ import { execSql, queryOne, queryRequired, withTransaction } from "@/lib/db/type
 import { getEmployeeOnboarding, prepareEmployeeAccountSettings } from "@/lib/work-os-onboarding";
 import { WorkOsValidationError, type WorkOsAccess } from "@/lib/work-os-api";
 import { chooseOwnPicture, forgetPickedPhoto } from "@/lib/work-os-portraits";
-import { profileAvatarObjectPath, profileAvatarUrl, profileAvatarVersion, PROFILE_AVATAR_BUCKET } from "@/lib/work-os-profile-photo";
+import { profileAvatarObjectPath, profileAvatarUrl, profileAvatarVersion, PROFILE_AVATAR_BUCKET, uploadedPhoto, type UploadedPhoto } from "@/lib/work-os-profile-photo";
 import { isPictureChoice } from "@wrazy/work-os-shared/portrait";
 
 type Json = Record<string, unknown>;
@@ -45,17 +45,18 @@ export type WorkOsProfileUpdate = {
 export async function readProfileAvatar(userId: string): Promise<ArrayBuffer | null> {
   const row = await queryOne<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
   const version = profileAvatarVersion(row?.avatar_url);
-  return version ? readAvatar(userId, version) : null;
+  return version ? readAvatar(profileAvatarObjectPath(userId, version)) : null;
 }
 
-async function readAvatar(userId: string, version: string): Promise<ArrayBuffer | null> {
-  const { data, error } = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId, version));
+async function readAvatar(objectPath: string): Promise<ArrayBuffer | null> {
+  const { data, error } = await getStorageBackend().download(PROFILE_AVATAR_BUCKET, objectPath);
   if (!error) return data!.arrayBuffer;
   if (/does not exist|not found/i.test(error.message)) return null;
   throw new Error(`load profile avatar: ${error.message}`);
 }
 
-/** Stores an upload beside the current photo, which stays as it is. */
+/** Stores an upload beside the current photo, which stays as it is, and returns
+ * its version. */
 async function storeAvatar(userId: string, bytes: Uint8Array, contentType: string): Promise<string> {
   validateAvatarUpload(contentType, bytes.byteLength);
   const normalized = await sharp(Buffer.from(bytes))
@@ -71,33 +72,42 @@ async function storeAvatar(userId: string, bytes: Uint8Array, contentType: strin
   return version;
 }
 
-async function deleteAvatar(userId: string, version: string) {
-  const result = await getStorageBackend().remove(PROFILE_AVATAR_BUCKET, [profileAvatarObjectPath(userId, version)]);
+async function deleteAvatar(objectPath: string) {
+  const result = await getStorageBackend().remove(PROFILE_AVATAR_BUCKET, [objectPath]);
   if (result.error) throw new Error(`remove profile avatar: ${result.error.message}`);
 }
 
-/** Deletes a file no profile shows any more. The save is already settled, so a
- * leftover file is logged and never changes its outcome. */
-async function discardAvatar(userId: string, version: string) {
+/** Runs `settle` with the photo the profile shows, holding the profile so no
+ * save, removal or unconfirmed commit can change that photo meanwhile. */
+const withShownPhoto = (userId: string, settle: (shown: UploadedPhoto | null) => Promise<void>) => withTransaction(async (tx) => {
+  const row = await queryRequired<{ avatar_url: string | null }>(tx, "select avatar_url from profiles where id = $1 for update", [userId]);
+  await settle(uploadedPhoto(userId, row.avatar_url));
+});
+
+/** Deletes a photo's file unless the profile still shows it. The save is already
+ * settled, so a leftover file is logged and never changes its outcome. */
+export async function discardPhoto(userId: string, photo: UploadedPhoto | null) {
+  if (!photo) return;
   try {
-    const row = await queryRequired<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
-    // A save whose confirmation was lost may still have happened.
-    if (profileAvatarVersion(row.avatar_url) !== version) await deleteAvatar(userId, version);
+    await withShownPhoto(userId, async (shown) => {
+      if (shown?.objectPath !== photo.objectPath) await deleteAvatar(photo.objectPath);
+    });
   } catch (error) {
     console.warn("[work-os-profile] unused photo not deleted", error instanceof Error ? error.message : error);
   }
 }
 
-/** Puts a deleted photo back while the profile still shows it. */
-async function restoreAvatar(userId: string, version: string, bytes: ArrayBuffer) {
+/** Puts a deleted photo back while the profile still shows it. Older main-site
+ * uploads share one file, so the version tells a newer photo from this one. */
+async function restorePhoto(userId: string, { version, objectPath }: UploadedPhoto, bytes: ArrayBuffer) {
   try {
-    const row = await queryRequired<{ avatar_url: string | null }>(getPool(), "select avatar_url from profiles where id = $1", [userId]);
-    // A removal whose confirmation was lost may still have happened.
-    if (profileAvatarVersion(row.avatar_url) !== version) return;
-    const result = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, profileAvatarObjectPath(userId, version), Buffer.from(bytes), {
-      contentType: "image/webp",
+    await withShownPhoto(userId, async (shown) => {
+      if (shown?.objectPath !== objectPath || shown.version !== version) return;
+      const result = await getStorageBackend().upload(PROFILE_AVATAR_BUCKET, objectPath, Buffer.from(bytes), {
+        contentType: `image/${objectPath.split(".").pop()!.replace("jpg", "jpeg")}`,
+      });
+      if (result.error) throw new Error(result.error.message);
     });
-    if (result.error) throw new Error(result.error.message);
   } catch (error) {
     console.error("[work-os-profile] photo not restored after a failed save", error instanceof Error ? error.message : error);
   }
@@ -124,7 +134,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
   const uploaded = hasAvatar ? await storeAvatar(userId, input.avatarBytes!, input.avatarContentType ?? "") : null;
   const avatarChanged = uploaded !== null || shouldRemoveAvatar;
 
-  let replaced: string | null = null;
+  let replaced: UploadedPhoto | null = null;
   let deleted: ArrayBuffer | null = null;
   try {
     await withTransaction(async (tx) => {
@@ -133,7 +143,7 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
         const current = await queryRequired<{ avatar_url: string | null }>(
           tx, "select avatar_url from profiles where id = $1 for update", [userId], "save profile: this account has no profile",
         );
-        if (avatarChanged) replaced = profileAvatarVersion(current.avatar_url);
+        if (avatarChanged) replaced = uploadedPhoto(userId, current.avatar_url);
         await execSql(tx, `
           update profiles
              set display_name = coalesce($2, display_name),
@@ -146,16 +156,16 @@ export async function updateWorkOsProfile(access: WorkOsAccess, input: WorkOsPro
       if (picture !== undefined) await chooseOwnPicture(access, picture, tx);
       // Last, so a photo is reported as removed only once its file is gone.
       if (shouldRemoveAvatar && replaced) {
-        deleted = await readAvatar(userId, replaced);
-        await deleteAvatar(userId, replaced);
+        deleted = await readAvatar(replaced.objectPath);
+        await deleteAvatar(replaced.objectPath);
       }
     });
   } catch (error) {
-    if (uploaded) await discardAvatar(userId, uploaded);
-    if (deleted && replaced) await restoreAvatar(userId, replaced, deleted);
+    if (uploaded) await discardPhoto(userId, uploadedPhoto(userId, profileAvatarUrl(uploaded)));
+    if (deleted && replaced) await restorePhoto(userId, replaced, deleted);
     throw error;
   }
-  if (uploaded && replaced) await discardAvatar(userId, replaced);
+  if (uploaded) await discardPhoto(userId, replaced);
 
   return getEmployeeOnboarding(access);
 }
