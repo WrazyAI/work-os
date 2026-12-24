@@ -95,5 +95,7 @@ export default defineConfig({
       output: { manualChunks: workOsManualChunks },
     },
   },
-  test: { environment: "node", include: ["src/**/*.test.{ts,tsx}"] },
+  // GitHub's Mac runners can take twice as long as usual, and the default five
+  // seconds has failed a release build over a test that passes everywhere else.
+  test: { environment: "node", include: ["src/**/*.test.{ts,tsx}"], testTimeout: 20_000 },
 });
