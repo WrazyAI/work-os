@@ -12,28 +12,35 @@ type Status = AdminOverviewPerson;
 
 /** Paper for someone without a portrait. It follows the directory's order and
  * says nothing about the person. */
-const PAPERS = Object.values(PORTRAIT_PALETTES.paper);
+export const PAPERS = Object.values(PORTRAIT_PALETTES.paper);
 const ATTENDANCE = ["all", "active", "paused", "off_shift", "unknown"] as const;
 type AttendanceFilter = typeof ATTENDANCE[number];
 
 /** The picture that person chose: portrait, photo, or initials. Nobody gets a
  * drawn face that was not saved for them. */
-function Face({ person }: { person: Person }) {
-  const picture = usePicture({ personId: person.id });
+export function Face({ personId, name }: { personId: string; name: string }) {
+  const picture = usePicture({ personId });
   if (picture?.portrait) return <span className="pi-face" aria-hidden="true"><PortraitArt value={picture.portrait} /></span>;
   return (
     <span className="pi-face is-round" aria-hidden="true">
-      {picture ? <img src={picture.photo} alt="" /> : <span>{personInitials(person.display_name)}</span>}
+      {picture ? <img src={picture.photo} alt="" /> : <span>{personInitials(name)}</span>}
     </span>
   );
 }
 
-function Paper({ person, paper, as: Tag, className, children }: { person: Person; paper: string; as: "span" | "div"; className: string; children: ReactNode }) {
-  const portrait = usePicture({ personId: person.id })?.portrait;
+export function Paper({ personId, paper, as: Tag, className, children }: { personId: string; paper: string; as: "span" | "div"; className: string; children: ReactNode }) {
+  const portrait = usePicture({ personId })?.portrait;
   return <Tag className={className} style={{ background: portrait ? PORTRAIT_PALETTES.paper[portrait.paper] : paper }}>{children}</Tag>;
 }
 
-function Rings({ turn }: { turn: number }) {
+/** Up/Down, Left/Right, Home and End in a list that is one tab stop. */
+export function rovingTarget(key: string, index: number, last: number): number | undefined {
+  const next = index === last ? 0 : index + 1;
+  const previous = index === 0 ? last : index - 1;
+  return { ArrowDown: next, ArrowRight: next, ArrowUp: previous, ArrowLeft: previous, Home: 0, End: last }[key];
+}
+
+export function Rings({ turn }: { turn: number }) {
   return (
     <svg className="pi-rings" aria-hidden="true" focusable="false" viewBox="0 0 280 160" preserveAspectRatio="xMidYMid slice">
       {Array.from({ length: 22 }, (_, ring) => (
@@ -110,8 +117,7 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, onOpe
     row?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
   };
   const onRowKey = (event: KeyboardEvent, index: number) => {
-    const last = rows.length - 1;
-    const target = { ArrowDown: index === last ? 0 : index + 1, ArrowRight: index === last ? 0 : index + 1, ArrowUp: index === 0 ? last : index - 1, ArrowLeft: index === 0 ? last : index - 1, Home: 0, End: last }[event.key];
+    const target = rovingTarget(event.key, index, rows.length - 1);
     if (target === undefined) return;
     event.preventDefault();
     choose(target, true);
@@ -152,7 +158,7 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, onOpe
           <div ref={listRef} className="pi-roster" role="group" aria-label="Choose a teammate">
             {rows.map((entry, index) => (
               <button key={entry.id} type="button" aria-pressed={index === current} tabIndex={index === current ? 0 : -1} onClick={() => setSelection(entry.id)} onKeyDown={(event) => onRowKey(event, index)}>
-                <Paper person={entry} paper={PAPERS[paperIndex.get(entry.id) ?? 0]!} as="span" className="pi-badge"><Face person={entry} /></Paper>
+                <Paper personId={entry.id} paper={PAPERS[paperIndex.get(entry.id) ?? 0]!} as="span" className="pi-badge"><Face personId={entry.id} name={entry.display_name} /></Paper>
                 <span className="pi-name"><b>{entry.display_name}</b><small>{roleLine(entry)}</small></span>
                 <Presence status={statusById.get(entry.id)} />
               </button>
@@ -166,14 +172,14 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, onOpe
               <span role="status"><span className="sr-only">{person.display_name}, </span>{current + 1} / {rows.length}</span>
               <button type="button" disabled={rows.length === 1} aria-label="Next teammate" onClick={() => choose((current + 1) % rows.length, false)}><ChevronRight size={17} aria-hidden /></button>
             </header>
-            <Paper key={person.id} person={person} paper={PAPERS[paper]!} as="div" className="pi-cover">
+            <Paper key={person.id} personId={person.id} paper={PAPERS[paper]!} as="div" className="pi-cover">
               <Rings turn={paper} />
               <div className="pi-title">
                 <Presence status={status} />
                 <h2 data-length={nameLength}>{person.display_name}</h2>
                 <small>{roleLine(person)}</small>
               </div>
-              <Face person={person} />
+              <Face personId={person.id} name={person.display_name} />
             </Paper>
             <dl className="pi-numbers">
               <div><dt>Recaps</dt><dd>{status?.recapsToday ?? "—"}</dd></div>
@@ -203,10 +209,10 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, onOpe
 }
 
 /** The index's own shape while the first read is on its way. */
-export function PeopleIndexSkeleton() {
+export function PeopleIndexSkeleton({ label = "Loading people" }: { label?: string }) {
   return (
     <div className="pi-index is-loading" role="status" aria-busy="true">
-      <span className="sr-only">Loading people…</span>
+      <span className="sr-only">{label}…</span>
       <div className="pi-roster" aria-hidden="true">{Array.from({ length: 6 }, (_, row) => <span key={row} className="skeleton" />)}</div>
       <div className="pi-file" aria-hidden="true"><span className="skeleton" /><span className="skeleton is-cover" /><span className="skeleton" /><span className="skeleton" /></div>
     </div>

@@ -41,7 +41,7 @@ already lists those destinations, and a second nav only duplicated them.
 
 The People destination carries a separate concern count badge when an
 administrator has unresolved employee concerns. The row still opens the
-roster; the badge is its own control and opens the concern ledger. It is amber
+roster; the badge is its own control and opens the concern queue. It is amber
 for one to nine and red for ten or more, and absent at zero. The count is
 text, so color is never the only signal. The People masthead entry carries the same
 count and is the persistent destination after the notification row is dismissed.

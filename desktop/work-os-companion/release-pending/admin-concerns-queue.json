@@ -1,0 +1,11 @@
+{
+  "id": "admin-concerns-queue",
+  "type": "feature",
+  "summary": "Rebuilt the admin Concerns view in the People index design: a queue by day, the open concern with its shift drawn out, and one-click triage.",
+  "verification": "PR checks plus focused companion tests and scripted Chromium checks recorded in docs/verification/admin-people-concerns.md.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: Concerns now matches the new People page, and resolving one opens the next.",
+    "Admins: Refresh on People now reloads concerns too."
+  ]
+}

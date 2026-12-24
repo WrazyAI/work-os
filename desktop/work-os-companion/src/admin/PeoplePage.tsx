@@ -1,4 +1,3 @@
-import type { PeoplePreview } from "./PeoplePreview";
 import { useMemo, useRef, useState } from "react";
 import { ArrangementReview } from "@wrazy/work-os-shared/ui/ArrangementReview";
 import { apiRequest } from "../api";
@@ -44,8 +43,7 @@ type RecordView = typeof RECORD_VIEWS[number];
  * measures and recaps, schedule and workdays, reports, delivery and evidence,
  * and the mappings behind their row. Every measure whose record has a
  * destination opens it. */
-export default function PeoplePage({ preview, initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled: writesLocked = false }: {
-  preview?: PeoplePreview;
+export default function PeoplePage({ initialPersonId, initialPersonName, initialView, initialConcernId, onOpenReport, onOpenSection, onOpenRecaps, writesDisabled = false }: {
   initialPersonId?: string;
   initialPersonName?: string;
   initialView?: "roster" | "concerns";
@@ -67,7 +65,6 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   const [recordView, setRecordView] = useState<RecordView>("Today");
   // By person: a review that finishes after its drawer closed must not move the open one.
   const [decided, setDecided] = useState<readonly string[]>([]);
-  const writesDisabled = writesLocked || !!preview;
   const rosterEnabled = view === "roster";
 
   const overview = useQuery<AdminOverview>({
@@ -195,7 +192,6 @@ export default function PeoplePage({ preview, initialPersonId, initialPersonName
   if (view === "concerns") {
     return (
       <PeopleConcerns
-        preview={preview}
         initialConcernId={initialConcernId}
         initialPersonId={initialPersonId}
         initialPersonName={initialPersonName}

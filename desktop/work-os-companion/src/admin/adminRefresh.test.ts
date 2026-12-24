@@ -35,6 +35,8 @@ describe("administration section refresh mapping", () => {
     expect(adminSectionQueryMatches("people", adminKeys.overview("2026-10-16"))).toBe(true);
     expect(adminSectionQueryMatches("people", adminKeys.people())).toBe(true);
     expect(adminSectionQueryMatches("people", adminKeys.person("p-1"))).toBe(true);
+    expect(adminSectionQueryMatches("people", adminKeys.concerns({ status: "pending" }))).toBe(true);
+    expect(adminSectionQueryMatches("people", adminKeys.concernSummary())).toBe(true);
     expect(adminSectionQueryMatches("insights", adminKeys.insights("7d", "p-1"))).toBe(true);
     expect(adminSectionQueryMatches("review", adminKeys.reports({ status: "pending_review" }))).toBe(true);
     expect(adminSectionQueryMatches("review", adminKeys.reportEvidence("p-1", "2026-10-16"))).toBe(true);

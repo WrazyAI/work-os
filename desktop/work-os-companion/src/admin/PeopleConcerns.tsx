@@ -1,26 +1,11 @@
-import type { PeoplePreview } from "./PeoplePreview";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import {
-  Activity,
-  ArrowLeft,
-  CalendarClock,
-  ChevronDown,
-  Clock,
-  FileWarning,
-  MessageSquareOff,
-  RefreshCw,
-  Search,
-  ShieldAlert,
-  UserX,
-  X,
-} from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { Activity, ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Clock, FileWarning, MessageSquareOff, RefreshCw, Search, UserX, X } from "lucide-react";
 import {
   CONCERN_KINDS,
   CONCERN_LABELS,
   concernResolutionLabel,
   formatConcernDate,
-  formatConcernDuration,
   formatConcernTime,
   formatConcernWindow,
   normalizeConcernEvidence,
@@ -29,31 +14,19 @@ import {
 } from "@wrazy/work-os-shared/admin-concerns";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
-import {
-  adminKeys,
-  fetchAdminConcerns,
-  isoDaysAgo,
-  relativeTime,
-  resolveAdminConcern,
-  todayIso,
-} from "./data";
-import { AdminCard, AdminControls, AdminControlsGroup, AdminRowsSkeleton, Avatar, Empty, KeyValue, Notice, Segmented, SelectField } from "./ui";
-import type { AdminConcernList, AdminConcernRow } from "./types";
+import { ADMIN_STALE_MS, adminKeys, fetchAdminConcerns, fetchPeople, isoDaysAgo, relativeTime, resolveAdminConcern, todayIso } from "./data";
+import { Face, PAPERS, Paper, PeopleIndexSkeleton, Rings, rovingTarget } from "./PeopleIndex";
+import { Picker } from "./Picker";
+import { AdminButton, Empty, Notice } from "./ui";
+import type { AdminConcernList, AdminConcernRow, AdminConcernSummary } from "./types";
+import "./docket.css";
+import "./people.css";
 import "./concerns.css";
 
-type RangeDays = 30 | 90 | 180;
+const RANGES = ["30", "90", "180"] as const;
+type Range = typeof RANGES[number];
 
-const RANGE_OPTIONS = [
-  { value: "30", label: "Last 30 days" },
-  { value: "90", label: "Last 90 days" },
-  { value: "180", label: "Last 180 days" },
-];
-
-const KIND_OPTIONS = [
-  ...CONCERN_KINDS.map((kind) => ({ value: kind, label: CONCERN_LABELS[kind].label })),
-];
-
-const concernIcons = {
+const KIND_ICONS = {
   late_clock_in: Clock,
   no_clock_in_2h: CalendarClock,
   no_clock_in: UserX,
@@ -62,8 +35,11 @@ const concernIcons = {
   eod_missing: FileWarning,
 } satisfies Record<ConcernKind, typeof Clock>;
 
-/** Group the server's newest-first ledger by the employee-local day the concern
- * belongs to. The Evidence page uses the same reading. */
+const MINUTE = 60_000;
+const LONGEST_SHIFT = 36 * 60 * MINUTE;
+
+/** Group the server's newest-first record by the employee-local day each
+ * concern belongs to. */
 export function groupConcernDays(rows: AdminConcernRow[]): Array<{ date: string; rows: AdminConcernRow[] }> {
   const grouped = new Map<string, AdminConcernRow[]>();
   for (const row of rows) {
@@ -77,153 +53,133 @@ export function groupConcernDays(rows: AdminConcernRow[]): Array<{ date: string;
     .map(([date, dayRows]) => ({ date, rows: dayRows }));
 }
 
+type Span = { from: number; to: number };
+export interface ConcernShift extends Span {
+  scheduled: Span | null;
+  worked: Span | null;
+  gap: Span & { label: string };
+}
+
+/** The shift behind a time concern, from recorded instants only. A concern
+ * about a report or a recap has no missing stretch, so it draws nothing. */
+export function concernShift(row: Pick<AdminConcernRow, "kind" | "evidence">): ConcernShift | null {
+  const evidence = normalizeConcernEvidence(row.evidence);
+  const at = (value: string | null | undefined) => value ? Date.parse(value) : null;
+  const span = (from: number | null, to: number | null): Span | null => from !== null && to !== null && to > from ? { from, to } : null;
+  const starts = at(evidence.schedule?.startsAt);
+  const scheduled = span(starts, at(evidence.schedule?.endsAt));
+  const clockedIn = at(evidence.session?.clockedInAt);
+  let missing: Span | null = null;
+  let workedUntil = at(evidence.session?.clockedOutAt);
+  if (row.kind === "inactivity") {
+    const quietFrom = at(evidence.attendance?.observedAt);
+    missing = span(quietFrom, quietFrom !== null && evidence.quietMinutes != null ? quietFrom + evidence.quietMinutes * MINUTE : null);
+    // Nothing is recorded about the time after the gap, so nothing is drawn.
+    workedUntil = quietFrom;
+  } else if (row.kind === "no_clock_in") missing = scheduled;
+  else if (row.kind === "late_clock_in" || row.kind === "no_clock_in_2h") {
+    missing = span(starts, clockedIn ?? (starts !== null && evidence.lateMinutes != null ? starts + evidence.lateMinutes * MINUTE : null));
+  }
+  if (!missing) return null;
+  const worked = span(clockedIn, workedUntil);
+  const spans = [scheduled, worked, missing].filter((entry): entry is Span => entry !== null);
+  const from = Math.min(...spans.map((entry) => entry.from));
+  const to = Math.max(...spans.map((entry) => entry.to));
+  if (to - from > LONGEST_SHIFT) return null;
+  return { from, to, scheduled, worked, gap: { ...missing, label: row.kind === "inactivity" ? "No activity" : clockedIn !== null ? "Late" : "No clock-in" } };
+}
+
 function plural(count: number, one: string, many = `${one}s`) {
   return `${count} ${count === 1 ? one : many}`;
 }
 
-function concernToneClass(row: AdminConcernRow) {
-  return row.tone === "alert" ? "is-alert" : "is-watch";
-}
-
-/** The employee-local calendar day of an instant. It lets a next-morning EOD
- * concern show its detection date beside a day band named for the missed day. */
-function occurredDateInTimezone(value: string, timezone: string): string {
-  if (!value) return "";
-  const date = new Date(value);
-  if (Number.isNaN(date.getTime())) return "";
+/** The time a concern was raised. A next-morning EOD concern also names its
+ * day, because it sits under the workday it is about. */
+function raisedAt(row: AdminConcernRow): string {
+  const time = formatWorkOsTime(row.occurredAt, row.timezone);
+  if (!time) return "—";
+  let day = row.occurredAt.slice(0, 10);
   try {
-    const parts = new Intl.DateTimeFormat("en-US", {
-      timeZone: timezone,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(date);
-    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((entry) => entry.type === type)?.value ?? "";
-    return `${part("year")}-${part("month")}-${part("day")}`;
-  } catch {
-    return value.slice(0, 10);
-  }
+    day = new Intl.DateTimeFormat("en-CA", { timeZone: row.timezone, year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(row.occurredAt));
+  } catch { /* An unknown timezone keeps the recorded day. */ }
+  return day === row.concernDate ? time : `${time}, ${formatConcernDate(day)}`;
 }
 
-function EvidenceDetail({ row }: { row: AdminConcernRow }) {
+/** Amber is open, red is the serious stage, hollow is settled. The words carry
+ * the same meaning. */
+function Standing({ row }: { row: AdminConcernRow }) {
+  const settled = row.status === "resolved" || !!row.conditionClearedAt;
+  return (
+    <span className="pc-standing" data-tone={settled ? "settled" : row.tone === "alert" ? "alert" : "watch"}>
+      {row.status === "pending" && row.conditionClearedAt ? "Cleared" : CONCERN_LABELS[row.kind]?.short ?? row.kindLabel}
+    </span>
+  );
+}
+
+function ShiftStrip({ row, shift }: { row: AdminConcernRow; shift: ConcernShift }) {
+  const time = (value: number) => formatConcernTime(new Date(value).toISOString(), normalizeConcernEvidence(row.evidence).schedule?.timezone ?? row.timezone);
+  const place = ({ from, to }: Span): CSSProperties => ({
+    left: `${(from - shift.from) / (shift.to - shift.from) * 100}%`,
+    width: `${(to - from) / (shift.to - shift.from) * 100}%`,
+  });
+  const range = ({ from, to }: Span) => `${time(from)}–${time(to)}`;
+  return (
+    <div className="pc-shift">
+      <div className="pc-track" aria-hidden="true">
+        {shift.scheduled ? <span className="is-scheduled" style={place(shift.scheduled)} /> : null}
+        {shift.worked ? <span className="is-worked" style={place(shift.worked)} /> : null}
+        <span className="is-gap" style={place(shift.gap)} />
+      </div>
+      <ul>
+        {shift.scheduled ? <li data-mark="scheduled">Scheduled <b>{range(shift.scheduled)}</b></li> : null}
+        {shift.worked ? <li data-mark="worked">Clocked in <b>{time(shift.worked.from)}</b></li> : null}
+        <li data-mark="gap">{shift.gap.label} <b>{range(shift.gap)}</b></li>
+      </ul>
+    </div>
+  );
+}
+
+/** Everything recorded that the shift strip does not already show. */
+function concernFacts(row: AdminConcernRow, shift: ConcernShift | null): Array<[string, string]> {
   const evidence = normalizeConcernEvidence(row.evidence);
   const timezone = evidence.schedule?.timezone ?? row.timezone;
-  const schedule = formatConcernWindow(evidence.schedule) || "—";
-  const clockedIn = formatConcernTime(evidence.session?.clockedInAt, timezone) || "No clock-in";
-  const observed = formatConcernTime(evidence.attendance?.observedAt, timezone) || "—";
-  const recap = evidence.readyRecaps != null
-    ? `${evidence.reviewedRecaps ?? 0} of ${evidence.readyRecaps} reviewed`
-    : "—";
-  const report = evidence.report
-    ? `${formatConcernDate(evidence.report.date ?? row.concernDate)} · ${evidence.report.status ?? "no report"}`
-    : "—";
-  return (
-    <div className="concern-evidence" id={`concern-evidence-${row.id}`}>
-      <KeyValue label="Scheduled" value={schedule} />
-      <KeyValue label="Clocked in" value={clockedIn} />
-      <KeyValue label="Last activity" value={evidence.quietMinutes != null ? `${observed} · ${formatConcernDuration(evidence.quietMinutes)} quiet` : observed} />
-      <KeyValue label="Recaps" value={recap} />
-      <KeyValue label="EOD" value={report} />
-      <KeyValue label="Detected" value={formatWorkOsDateTime(row.detectedAt, row.timezone)} />
-      {row.resolutionNote ? <KeyValue label="Resolution note" value={row.resolutionNote} /> : null}
-    </div>
-  );
+  const facts: Array<[string, string | null]> = [
+    ["Scheduled", shift?.scheduled ? null : formatConcernWindow(evidence.schedule)],
+    ["Clocked in", shift?.worked ? null : formatConcernTime(evidence.session?.clockedInAt, timezone)],
+    ["Last activity", shift && row.kind === "inactivity" ? null : formatConcernTime(evidence.attendance?.observedAt, timezone)],
+    ["Recaps", evidence.readyRecaps != null ? `${evidence.reviewedRecaps ?? 0} of ${evidence.readyRecaps} reviewed` : null],
+    ["EOD report", evidence.report ? `${formatConcernDate(evidence.report.date ?? row.concernDate)} · ${evidence.report.status?.replaceAll("_", " ") ?? "no report"}` : null],
+    ["Detected", formatWorkOsDateTime(row.detectedAt, row.timezone)],
+    ["Condition cleared", row.conditionClearedAt ? formatWorkOsDateTime(row.conditionClearedAt, row.timezone) : null],
+    ["Email", row.personEmail],
+  ];
+  return facts.filter((fact): fact is [string, string] => !!fact[1]);
 }
 
-function ConcernRow({
-  readOnly,
-  hideAction = false,
-  row,
-  expanded,
-  resolving,
-  leaving,
-  disabled,
-  onToggle,
-  onResolve,
-  onOpenPerson,
-}: {
-  readOnly: boolean;
-  hideAction?: boolean;
-  row: AdminConcernRow;
-  expanded: boolean;
-  resolving: boolean;
-  leaving: boolean;
-  disabled: boolean;
-  onToggle: (id: string) => void;
-  onResolve: (row: AdminConcernRow) => void;
-  onOpenPerson: (personId: string) => void;
-}) {
-  const Icon = concernIcons[row.kind] ?? FileWarning;
-  const occurred = formatWorkOsTime(row.occurredAt, row.timezone);
-  const occurredDay = occurredDateInTimezone(row.occurredAt, row.timezone);
-  const showDetectionDate = Boolean(occurredDay && occurredDay !== row.concernDate);
-  return (
-    <div
-      className={`concern-row${expanded ? " is-open" : ""}${row.status === "resolved" ? " is-resolved" : ""}${leaving ? " is-leaving" : ""}`}
-      data-concern-id={row.id}
-    >
-      <time className="concern-time" dateTime={row.occurredAt || undefined}>
-        {occurred || "—"}
-        {showDetectionDate ? <small>{formatConcernDate(occurredDay)}</small> : null}
-      </time>
-      <span className={`concern-kind-tile ${concernToneClass(row)}`} aria-hidden><Icon size={14} /></span>
-      <div className="concern-main">
-        <span className="concern-title">{row.label || row.kindLabel}</span>
-        <span className="concern-detail">{row.detail}</span>
-        <span className="concern-meta">
-          <span className={`concern-kind-label ${concernToneClass(row)}`}>{row.kindLabel}</span>
-          {row.conditionClearedAt ? <span className="concern-cleared">Condition cleared</span> : null}
-        </span>
-      </div>
-      <button
-        type="button"
-        className="concern-person"
-        onClick={() => onOpenPerson(row.personId)}
-        aria-label={`Open ${row.personName}'s record`}
-      >
-        <Avatar name={row.personName} personId={row.personId} size={26} />
-        <span><b>{row.personName}</b><small>{row.personEmail ?? "Teammate"}</small></span>
-      </button>
-      {(!hideAction || row.status === "resolved") && <div className="concern-action">
-        {row.status === "pending" ? (
-          <button
-            type="button"
-            className="concern-resolve"
-            disabled={disabled || resolving}
-            title={readOnly ? "Resolving concerns is disabled in this preview" : undefined}
-            onClick={() => onResolve(row)}
-            aria-label={`Resolve ${row.personName}: ${row.label}`}
-          >
-            <span className="concern-resolve-track" aria-hidden><span /></span>
-            <span>{resolving ? "Resolving…" : "Resolve"}</span>
-          </button>
-        ) : (
-          <span className="concern-resolution">
-            <b>{concernResolutionLabel(row.resolution, row.resolvedByName)}</b>
-            {row.resolvedAt ? <small>{relativeTime(row.resolvedAt)}</small> : null}
-          </span>
-        )}
-      </div>}
-      <button
-        type="button"
-        className="concern-disclosure"
-        aria-expanded={expanded}
-        aria-controls={expanded ? `concern-evidence-${row.id}` : undefined}
-        aria-label={`${expanded ? "Hide" : "Show"} evidence for ${row.personName}`}
-        onClick={() => onToggle(row.id)}
-      >
-        {readOnly && <span>{expanded ? "Hide" : "Evidence"}</span>}
-        <ChevronDown size={14} aria-hidden />
-      </button>
-      {expanded ? <EvidenceDetail row={row} /> : null}
-    </div>
-  );
+/** Record a confirmed resolution in every cached pending read, so it cannot
+ * come back as pending if the reads that follow fail. */
+function recordResolved(queryClient: QueryClient, target: AdminConcernRow) {
+  const less = (count: number) => Math.max(0, count - 1);
+  queryClient.setQueriesData<AdminConcernList>({ queryKey: ["work-os", "admin", "concerns", "list"] }, (list) => {
+    if (list?.status !== "pending") return list;
+    const concerns = list.concerns.filter((row) => row.id !== target.id);
+    const counts = { ...list.counts, pending: less(list.counts.pending) };
+    if (concerns.length !== list.concerns.length) counts.filtered = less(counts.filtered);
+    // Only a read holding every pending concern can say who has none left.
+    if (concerns.length === counts.pending) counts.pendingPeople = new Set(concerns.map((row) => row.personId)).size;
+    return { ...list, concerns, counts, pendingByKind: { ...list.pendingByKind, [target.kind]: less(list.pendingByKind[target.kind]) } };
+  });
+  queryClient.setQueryData<AdminConcernSummary>(adminKeys.concernSummary(), (summary) => summary && {
+    ...summary,
+    counts: { ...summary.counts, pending: less(summary.counts.pending) },
+    pendingByKind: { ...summary.pendingByKind, [target.kind]: less(summary.pendingByKind[target.kind]) },
+  });
 }
 
-/** The administration concern ledger. Pending is the actionable queue;
- * Resolved is the decision history. Both read the same day-banded record. */
+/** Employee concerns, in the People index's shape: the queue by day on the
+ * left, the open concern on the right. Pending is the work to do; Resolved is
+ * the decision history. */
 export default function PeopleConcerns({
-  preview,
   initialStatus = "pending",
   initialConcernId,
   initialPersonId,
@@ -232,38 +188,32 @@ export default function PeopleConcerns({
   onOpenPerson,
   writesDisabled = false,
 }: {
-  preview?: PeoplePreview;
   initialStatus?: ConcernStatus;
   initialConcernId?: string;
-  /** A record header's concern flag opens the ledger filtered to that person. */
+  /** A record header's concern flag opens the queue filtered to that person. */
   initialPersonId?: string;
   initialPersonName?: string;
   onBack: () => void;
   onOpenPerson: (personId: string) => void;
-  /** Preview seam: the ledger reads and expands, but never resolves. */
+  /** Preview seam: concerns can be read, but never resolved. */
   writesDisabled?: boolean;
 }) {
   const queryClient = useQueryClient();
   const notifications = useNotifications();
-  const ledgerRef = useRef<HTMLDivElement | null>(null);
-  const rootRef = useRef<HTMLDivElement | null>(null);
-  const pendingFocus = useRef(false);
-  const initialFocusDone = useRef(false);
-  const leaveTimer = useRef<number | null>(null);
-  const resolvingRef = useRef(false);
+  const rootRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const focusNext = useRef(false);
+  const linkShown = useRef(false);
   const [status, setStatus] = useState<ConcernStatus>(initialStatus);
   const [personId, setPersonId] = useState(initialPersonId ?? "");
-  const [personNameHint] = useState(initialPersonName?.trim() ?? "");
   const [kind, setKind] = useState("");
   const [query, setQuery] = useState("");
-  const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [rangeDays, setRangeDays] = useState<RangeDays>(30);
-  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
-  const [resolvingId, setResolvingId] = useState<string | null>(null);
-  const [leavingId, setLeavingId] = useState<string | null>(null);
+  const [needle, setNeedle] = useState("");
+  const [range, setRange] = useState<Range>("30");
+  const [selection, setSelection] = useState(initialConcernId ?? "");
 
   useEffect(() => {
-    const timer = window.setTimeout(() => setDebouncedQuery(query.trim()), 250);
+    const timer = window.setTimeout(() => setNeedle(query.trim()), 250);
     return () => window.clearTimeout(timer);
   }, [query]);
 
@@ -271,255 +221,208 @@ export default function PeopleConcerns({
     status,
     ...(personId ? { personId } : {}),
     ...(kind ? { kind } : {}),
-    ...(debouncedQuery ? { q: debouncedQuery } : {}),
-    ...(status === "resolved" ? { from: isoDaysAgo(rangeDays - 1), to: todayIso() } : {}),
+    ...(needle ? { q: needle } : {}),
+    ...(status === "resolved" ? { from: isoDaysAgo(Number(range) - 1), to: todayIso() } : {}),
     limit: "500",
-  }), [status, personId, kind, debouncedQuery, rangeDays]);
+  }), [status, personId, kind, needle, range]);
 
   // The administration cache contract keeps Overview as the one deliberate
-  // poll. The ledger revalidates on focus, tab changes, and confirmed writes.
+  // poll. This view revalidates on focus, filter changes, and confirmed writes.
   const list = useQuery<AdminConcernList>({
-    queryKey: preview ? ["directory-preview", filters, preview.state] : adminKeys.concerns(filters),
-    queryFn: () => preview ? preview.concerns(filters) : fetchAdminConcerns(filters),
+    queryKey: adminKeys.concerns(filters),
+    queryFn: () => fetchAdminConcerns(filters),
     staleTime: 30_000,
+    // Typing keeps the queue on screen, but never shows one status as the other.
+    placeholderData: (previous) => previous?.status === status ? previous : undefined,
   });
-
-  const resolve = useMutation({
-    mutationFn: (row: AdminConcernRow) => resolveAdminConcern(row.id),
-    onMutate: (row) => {
-      resolvingRef.current = true;
-      setResolvingId(row.id);
-    },
-    onSuccess: (_result, row) => {
-      notifications.success(`${row.personName}'s concern is resolved.`, "Concern resolved");
-      setLeavingId(row.id);
-      leaveTimer.current = window.setTimeout(() => {
-        leaveTimer.current = null;
-        setLeavingId(null);
-        pendingFocus.current = true;
-        void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "concerns"] });
-      }, 160);
-    },
-    onError: () => notifications.error("That concern could not be resolved. Try again.", "Concern not resolved"),
-    onSettled: () => {
-      resolvingRef.current = false;
-      setResolvingId(null);
-    },
-  });
-
-  // Resolutions are serialized: the next row cannot overwrite the active
-  // row's busy state or its exit timer while the first decision is landing.
-  const requestResolve = (row: AdminConcernRow) => {
-    if (writesDisabled || resolvingRef.current || resolvingId || leavingId) return;
-    resolve.mutate(row);
-  };
-
-  useEffect(() => () => {
-    if (leaveTimer.current !== null) {
-      window.clearTimeout(leaveTimer.current);
-      leaveTimer.current = null;
-      // A resolve that landed while the view closed still has to refresh the
-      // shared summary and People indicator.
-      void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "concerns"] });
-    }
-  }, [queryClient]);
-
-  useEffect(() => {
-    if (!pendingFocus.current || resolvingId) return;
-    pendingFocus.current = false;
-    const frame = window.requestAnimationFrame(() => {
-      const next = ledgerRef.current?.querySelector<HTMLButtonElement>(".concern-resolve:not(:disabled)");
-      if (next) next.focus();
-      // The status control lives in the card controls, outside the ledger.
-      else rootRef.current?.querySelector<HTMLButtonElement>('.admin-seg button[aria-pressed="true"]')?.focus();
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [list.data, resolvingId]);
-
-  useEffect(() => {
-    if (!initialConcernId || initialFocusDone.current || !list.data) return;
-    const row = ledgerRef.current?.querySelector<HTMLElement>(`[data-concern-id="${initialConcernId}"]`);
-    if (!row) return;
-    initialFocusDone.current = true;
-    row.classList.add("is-focus");
-    const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    row.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
-    const timer = window.setTimeout(() => row.classList.remove("is-focus"), 1_800);
-    return () => window.clearTimeout(timer);
-  }, [initialConcernId, list.data]);
-
-  const toggleExpanded = (id: string) => {
-    setExpanded((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  };
+  // Only for the paper each person has in the team index.
+  const roster = useQuery({ queryKey: adminKeys.people(), queryFn: fetchPeople, staleTime: ADMIN_STALE_MS });
+  const papers = useMemo(() => new Map((roster.data?.people ?? []).map((person, index) => [person.id, PAPERS[index % PAPERS.length]!])), [roster.data]);
+  const paperOf = (id: string) => papers.get(id) ?? PAPERS[0]!;
 
   const data = list.data;
-  const days = data ? groupConcernDays(data.concerns) : [];
-  const pending = data?.counts.pending ?? 0;
-  const pendingPeople = data?.counts.pendingPeople ?? 0;
-  const resolved = data?.counts.resolved ?? 0;
-  const personName = personId
-    ? data?.concerns.find((row) => row.personId === personId)?.personName ?? (personNameHint || "This teammate")
-    : null;
-  const hasFilters = Boolean(personId || kind || debouncedQuery);
-  const detail = personId
-    ? status === "pending"
-      ? `${plural(data?.counts.filtered ?? 0, "unresolved concern")} for ${personName}`
-      : `${plural(data?.counts.filtered ?? 0, "resolved concern")} for ${personName} in this range`
-    : status === "pending"
-      ? pending === 0
-        ? "No unresolved concerns"
-        : `${pending} unresolved · ${plural(pendingPeople, "teammate")}`
-      : `${resolved} resolved in this range · ${plural(data?.counts.filtered ?? 0, "record")}`;
-  const clearFilters = () => {
+  const rows = useMemo(() => groupConcernDays(data?.concerns ?? []).flatMap((day) => day.rows), [data]);
+  const days = groupConcernDays(rows);
+  // A filter that hides the open concern shows the first match, and brings the
+  // choice back when it is cleared.
+  const current = Math.max(0, rows.findIndex((row) => row.id === selection));
+  const row = rows[current];
+
+  const resolve = useMutation({
+    mutationFn: (target: AdminConcernRow) => resolveAdminConcern(target.id),
+    onSuccess: (_result, target) => {
+      notifications.success(`${target.personName}'s concern is resolved.`, "Concern resolved");
+      const at = rows.findIndex((entry) => entry.id === target.id);
+      const next = rows[at + 1] ?? rows[at - 1];
+      // Someone who moved on while this was saving keeps their place.
+      setSelection((chosen) => row?.id === target.id ? next?.id ?? "" : chosen);
+      focusNext.current = true;
+      recordResolved(queryClient, target);
+      void queryClient.invalidateQueries({ queryKey: ["work-os", "admin", "concerns"] });
+    },
+    onError: () => notifications.error("That concern could not be resolved. Try again.", "Concern not resolved"),
+  });
+
+  useEffect(() => {
+    if (!focusNext.current || resolve.isPending) return;
+    focusNext.current = false;
+    // Leave focus alone if the administrator has already moved it elsewhere.
+    const active = document.activeElement;
+    if (active && active !== document.body && !active.classList.contains("pc-resolve")) return;
+    (rootRef.current?.querySelector<HTMLElement>(".pc-resolve:not(:disabled)") ?? rootRef.current?.querySelector<HTMLElement>('.dk-views [aria-pressed="true"]'))?.focus();
+  }, [data, resolve.isPending]);
+
+  useEffect(() => {
+    if (!initialConcernId || linkShown.current || !data) return;
+    linkShown.current = true;
+    listRef.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [initialConcernId, data]);
+
+  const choose = (index: number, focus: boolean) => {
+    const next = rows[index];
+    if (!next) return;
+    setSelection(next.id);
+    const button = listRef.current?.querySelectorAll<HTMLButtonElement>("button")[index];
+    if (focus) button?.focus({ preventScroll: true });
+    button?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  };
+  const onRowKey = (event: KeyboardEvent, index: number) => {
+    const target = rovingTarget(event.key, index, rows.length - 1);
+    if (target === undefined) return;
+    event.preventDefault();
+    choose(target, true);
+  };
+  const clear = () => {
     setPersonId("");
     setKind("");
     setQuery("");
-    setDebouncedQuery("");
+    setNeedle("");
+    rootRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus();
   };
 
+  const pending = data?.counts.pending ?? 0;
+  const matching = data?.counts.filtered ?? 0;
+  const personName = personId ? data?.concerns.find((entry) => entry.personId === personId)?.personName ?? (initialPersonName?.trim() || "This teammate") : null;
+  const filtered = !!(personId || kind || needle);
+  const summary = !data ? ""
+    : personName ? `${plural(matching, status === "pending" ? "unresolved concern" : "resolved concern")} for ${personName}`
+    : filtered ? plural(matching, "match", "matches")
+    : status === "resolved" ? `${data.counts.resolved} resolved in the last ${range} days`
+    : pending ? `${pending} unresolved · ${plural(data.counts.pendingPeople, "teammate")}` : "";
+  const retry = <AdminButton variant="ghost" icon={RefreshCw} disabled={list.isFetching} onClick={() => void list.refetch()}>Retry</AdminButton>;
+
+  const shift = row ? concernShift(row) : null;
+  const facts = row ? concernFacts(row, shift) : [];
+  const Icon = row ? KIND_ICONS[row.kind] ?? FileWarning : FileWarning;
+  const saving = resolve.isPending;
+
   return (
-    <div className={preview ? "dk admin-grid concerns-view pd-concerns" : "dk admin-grid concerns-view"} ref={rootRef}>
-      <AdminCard
-        icon={ShieldAlert}
-        title="Concerns"
-        detail={preview ? detail + " · Read-only preview" : detail}
-        padded={false}
-        controls={
-          <AdminControls>
-            <AdminControlsGroup>
-              <button type="button" className="admin-button ghost concern-back" onClick={onBack}>
-                <ArrowLeft size={14} aria-hidden /> People
+    <div className="dk pi pc">
+      <section ref={rootRef} aria-labelledby="pc-title">
+        <header className="pc-head">
+          <button type="button" className="pc-back" aria-label="Back to People" title="Back to People" onClick={onBack}><ArrowLeft size={18} aria-hidden /></button>
+          <h2 id="pc-title">Concerns</h2>
+          <span role="status">{summary}</span>
+          <div className="dk-views" role="group" aria-label="Concern status">
+            {(["pending", "resolved"] as const).map((value) => (
+              <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>
+                {value === "pending" ? "Pending" : "Resolved"} {data ? <span>{value === "pending" ? pending : data.counts.resolved}</span> : null}
               </button>
-            </AdminControlsGroup>
-            <AdminControlsGroup>
-              <Segmented<ConcernStatus>
-                value={status}
-                onChange={setStatus}
-                ariaLabel="Concern status"
-                options={[
-                  { value: "pending", label: "Pending", count: pending },
-                  { value: "resolved", label: "Resolved", count: resolved },
-                ]}
-              />
-            </AdminControlsGroup>
-            <AdminControlsGroup>
-              <label className="admin-search">
-                <Search size={14} aria-hidden />
-                <input
-                  type="search"
-                  value={query}
-                  placeholder="Search person"
-                  aria-label="Search concerns by person"
-                  onChange={(event) => setQuery(event.target.value)}
-                />
-              </label>
-            </AdminControlsGroup>
-            <AdminControlsGroup end>
-              <SelectField
-                ariaLabel="Filter concerns by type"
-                value={kind}
-                onChange={setKind}
-                placeholder="All types"
-                options={KIND_OPTIONS}
-              />
-              {status === "resolved" ? (
-                <SelectField
-                  ariaLabel="Resolved concern range"
-                  value={String(rangeDays)}
-                  onChange={(value) => setRangeDays(Number(value) as RangeDays)}
-                  options={RANGE_OPTIONS}
-                />
-              ) : null}
-            </AdminControlsGroup>
-          </AdminControls>
-        }
-      >
-        <div className="concern-ledger" ref={ledgerRef} aria-busy={list.isLoading || undefined}>
-          {writesDisabled ? (
-            <div className="concern-filter-bar" role="note">
-              <span>Preview only: resolving concerns is disabled.</span>
-            </div>
+            ))}
+          </div>
+        </header>
+        <div className="pi-tools">
+          <label className="dk-search">
+            <Search size={16} aria-hidden />
+            <input type="search" value={query} placeholder="Search person" aria-label="Search concerns by person" onChange={(event) => setQuery(event.target.value)} />
+          </label>
+          {status === "resolved" ? (
+            <Picker ariaLabel="Resolved concern range" value={range} onChange={setRange} align="right" options={RANGES.map((value) => ({ value, label: `Last ${value} days` }))} />
           ) : null}
-          {personId ? (
-            <div className="concern-filter-bar">
-              <span>Showing concerns for <b>{personName}</b></span>
-              <button
-                type="button"
-                className="concern-filter-clear"
-                aria-label={`Clear the ${personName} concern filter`}
-                onClick={() => setPersonId("")}
-              >
-                <X size={12} aria-hidden /> Show everyone
-              </button>
-            </div>
-          ) : null}
-          {list.isLoading ? <AdminRowsSkeleton label="Loading employee concerns" rows={5} leading /> : null}
-          {!list.isLoading && list.error && !data ? (
-            <div className="concern-loading">
-              <Notice tone="err" action={<button type="button" className="admin-button ghost" onClick={() => void list.refetch()}><RefreshCw size={13} aria-hidden /> Retry</button>}>
-                The concern ledger could not be loaded.
-              </Notice>
-            </div>
-          ) : null}
-          {!list.isLoading && list.error && data ? (
-            <div className="concern-loading">
-              <Notice tone="warn" action={<button type="button" className="admin-button ghost" onClick={() => void list.refetch()}><RefreshCw size={13} aria-hidden /> Retry</button>}>
-                Showing the last concern record. The latest refresh failed.
-              </Notice>
-            </div>
-          ) : null}
-          {data && !days.length ? (
-            <div className="concern-empty">
-              <Empty
-                title={hasFilters ? "No concerns match these filters" : status === "pending" ? "No unresolved concerns" : "Nothing resolved in this range"}
-                body={hasFilters
-                  ? "Clear the search or type filter to read the full record."
-                  : status === "pending"
-                    ? "Everyone with a scheduled shift is accounted for. Resolved concerns stay in the Resolved tab."
-                    : "Concerns you resolve in this range will appear here with who resolved them and when."}
-              />
-              {hasFilters ? (
-                <button type="button" className="admin-button ghost" onClick={clearFilters}>Clear filters</button>
-              ) : (
-                <button type="button" className="admin-button ghost" onClick={onBack}>Back to People</button>
-              )}
-            </div>
-          ) : null}
-          {days.map((day) => (
-            <section key={day.date} className="concern-day" aria-label={formatWorkOsFullDate(day.date)}>
-              <header className="concern-day-head">
-                <h3>{formatWorkOsFullDate(day.date)}</h3>
-                <span>{plural(day.rows.length, "concern")}</span>
-              </header>
-              {day.rows.map((row) => (
-                <ConcernRow
-                  readOnly={!!preview || writesDisabled}
-                  hideAction={!!preview}
-                  key={row.id}
-                  row={row}
-                  expanded={expanded.has(row.id)}
-                  resolving={resolvingId === row.id || leavingId === row.id}
-                  leaving={leavingId === row.id}
-                  disabled={!!preview || writesDisabled || resolve.isPending || resolvingId !== null || leavingId !== null}
-                  onToggle={toggleExpanded}
-                  onResolve={requestResolve}
-                  onOpenPerson={onOpenPerson}
-                />
-              ))}
-            </section>
-          ))}
-          {data?.truncated ? (
-            <div className="concern-truncated">
-              Showing the most recent {data.concerns.length} of {data.counts.filtered} matching concerns.
-            </div>
-          ) : null}
+          <Picker ariaLabel="Filter concerns by type" value={kind} onChange={setKind} align="right" options={[{ value: "", label: "All types" }, ...CONCERN_KINDS.map((value) => ({ value, label: CONCERN_LABELS[value].label }))]} />
         </div>
-      </AdminCard>
+        {filtered ? (
+          <div className="pc-filters">
+            {personName ? <span>Showing concerns for <b>{personName}</b></span> : null}
+            {personName ? <button type="button" className="pi-clear" aria-label={`Clear the ${personName} concern filter`} onClick={() => setPersonId("")}><X size={15} aria-hidden /> Show everyone</button> : null}
+            {kind || needle ? <button type="button" className="pi-clear" onClick={clear}><X size={15} aria-hidden /> Clear filters</button> : null}
+          </div>
+        ) : null}
+
+        {writesDisabled ? <Notice tone="info">Preview only: resolving concerns is disabled.</Notice> : null}
+        {list.error && data ? <Notice tone="warn" action={retry}>Showing the last concern record. The latest refresh failed.</Notice> : null}
+        {!data ? (list.error ? <Notice tone="err" action={retry}>The concern record could not be loaded.</Notice> : <PeopleIndexSkeleton label="Loading employee concerns" />) : row ? (
+          <div className="pi-index">
+            <div ref={listRef} className="pi-roster pc-queue" role="group" aria-label="Choose a concern">
+              {days.map((day) => (
+                <section key={day.date} aria-label={`${formatWorkOsFullDate(day.date)}, ${plural(day.rows.length, "concern")}`}>
+                  <h3>{formatWorkOsFullDate(day.date)}{day.rows.length > 1 ? <span>{day.rows.length}</span> : null}</h3>
+                  {day.rows.map((entry) => {
+                    const index = rows.indexOf(entry);
+                    return (
+                      <button key={entry.id} type="button" data-concern-id={entry.id} aria-pressed={index === current} tabIndex={index === current ? 0 : -1} onClick={() => setSelection(entry.id)} onKeyDown={(event) => onRowKey(event, index)}>
+                        <Paper personId={entry.personId} paper={paperOf(entry.personId)} as="span" className="pi-badge"><Face personId={entry.personId} name={entry.personName} /></Paper>
+                        <span className="pi-name"><b>{entry.label || entry.kindLabel}</b><small>{entry.personName} · <span className="pc-day">{formatConcernDate(entry.concernDate)}, </span>{raisedAt(entry)}</small></span>
+                        <Standing row={entry} />
+                      </button>
+                    );
+                  })}
+                </section>
+              ))}
+              {data.truncated ? <p>Showing the most recent {rows.length} of {matching} matching concerns.</p> : null}
+            </div>
+
+            <article className="pi-file" aria-label={`${row.personName}: ${row.label || row.kindLabel}`}>
+              <header>
+                <b>{formatWorkOsFullDate(row.concernDate)}</b>
+                <button type="button" disabled={rows.length === 1} aria-label="Previous concern" onClick={() => choose((current + rows.length - 1) % rows.length, false)}><ChevronLeft size={17} aria-hidden /></button>
+                <span role="status"><span className="sr-only">{row.personName}, {row.label || row.kindLabel}, </span>{current + 1} / {rows.length}</span>
+                <button type="button" disabled={rows.length === 1} aria-label="Next concern" onClick={() => choose((current + 1) % rows.length, false)}><ChevronRight size={17} aria-hidden /></button>
+              </header>
+              <Paper key={row.id} personId={row.personId} paper={paperOf(row.personId)} as="div" className="pi-cover">
+                <Rings turn={PAPERS.indexOf(paperOf(row.personId))} />
+                <div className="pi-title">
+                  <span className="pc-kind"><Icon size={16} aria-hidden /> <span>{row.kindLabel === row.label ? CONCERN_LABELS[row.kind].short : row.kindLabel} · {raisedAt(row)}</span></span>
+                  <h2>{row.label || row.kindLabel}</h2>
+                  <small>{row.personName}</small>
+                </div>
+                <Face personId={row.personId} name={row.personName} />
+              </Paper>
+              {shift ? <ShiftStrip row={row} shift={shift} /> : <p className="pc-detail">{row.detail}</p>}
+              <dl className="pi-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              {row.status === "pending" ? (
+                <div className="pc-actions">
+                  <button type="button" className="pi-open pc-resolve" disabled={writesDisabled || saving} title={writesDisabled ? "Resolving concerns is disabled in this preview" : undefined} aria-label={`Resolve ${row.personName}: ${row.label || row.kindLabel}`} onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }} onClick={(event) => {
+                    // The next concern opens under this same button, so a
+                    // double-click or a held key must settle only one.
+                    if (!writesDisabled && !saving && event.detail < 2) resolve.mutate(row);
+                  }}>
+                    <Check size={18} aria-hidden /> {saving ? "Resolving…" : "Resolve"}
+                  </button>
+                  <button type="button" className="pc-person" aria-label={`Open ${row.personName}'s record`} onClick={() => onOpenPerson(row.personId)}>Open record <ArrowUpRight size={18} aria-hidden /></button>
+                </div>
+              ) : (
+                <div className="pc-actions">
+                  <p className="pc-receipt"><Check size={18} aria-hidden /><span><b>{concernResolutionLabel(row.resolution, row.resolvedByName)}</b>{row.resolvedAt ? ` ${relativeTime(row.resolvedAt)}` : ""}{row.resolutionNote ? <small>{row.resolutionNote}</small> : null}</span></p>
+                  <button type="button" className="pc-person" aria-label={`Open ${row.personName}'s record`} onClick={() => onOpenPerson(row.personId)}>Open record <ArrowUpRight size={18} aria-hidden /></button>
+                </div>
+              )}
+            </article>
+          </div>
+        ) : (
+          <div className="pi-empty">
+            <Empty
+              title={filtered ? "No concerns match these filters" : status === "pending" ? "No unresolved concerns" : "Nothing resolved in this range"}
+              body={filtered ? "Clear the filters to see every concern."
+                : status === "pending" ? "Nothing needs a decision. Past concerns are under Resolved."
+                : "Concerns resolved in this range appear here, with who resolved them and when."}
+            />
+            {filtered
+              ? <button type="button" className="admin-button" onClick={clear}>Clear filters</button>
+              : <button type="button" className="admin-button" onClick={onBack}>Back to People</button>}
+          </div>
+        )}
+      </section>
     </div>
   );
 }
