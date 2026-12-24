@@ -209,7 +209,7 @@
 .pr-facts-list dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .pr-facts-list [data-tone="warn"] dd { color: var(--danger); }
 
-.pr-tabs { position: sticky; z-index: 2; top: 0; display: flex; gap: 2px; margin: 0 -4px 20px; padding: 6px 4px; overflow-x: auto; background: var(--paper); scrollbar-width: none; }
+.pr-tabs { position: sticky; z-index: 2; top: 0; display: flex; gap: 2px; margin: -6px -4px 20px; padding: 12px 4px 6px; overflow-x: auto; background: var(--paper); scrollbar-width: none; }
 .pr-tabs button { display: inline-flex; flex: none; align-items: center; gap: 6px; min-height: 42px; padding: 0 13px; border: 0; border-radius: 24px; background: none; color: inherit; font-size: 14px; font-weight: 600; letter-spacing: -0.015em; cursor: pointer; }
 .pr-tabs small { color: var(--muted); font-size: 13px; font-weight: 520; font-variant-numeric: tabular-nums; }
 .pr-tabs button[aria-selected="true"] { background: var(--ink); color: var(--paper); }
