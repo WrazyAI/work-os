@@ -10,6 +10,7 @@
  * chunk the main and debug windows share, ahead of every workspace sheet.
  * avatar.css is not listed: AvatarApp imports it, so it already loads from the
  * shared `companion-styles` chunk (vite.config.ts). */
+@import "../styles/trail-face.css";
 @import "../styles/tokens-base.css";
 @import "../styles/notifications.css";
 @import "../styles/companion-globals.css";
@@ -22,7 +23,10 @@
 @import "../chat/chat.css";
 @import "../accessibility.css";
 @import "../chat/conversation.css";
+@import "../chat/relay.css";
 @import "../chat/tool-surfaces.css";
+@import "../chat/recaps.css";
+@import "../chat/speech.css";
 @import "../adminOtto/adminOtto.css";
 @import "../window-chrome.css";
 @import "../theme-prompt.css";

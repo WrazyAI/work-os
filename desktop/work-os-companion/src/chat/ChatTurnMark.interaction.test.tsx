@@ -30,10 +30,11 @@ it("moves only the mouth of the reply being revealed, then goes still", () => {
   expect(host.querySelector(".studio-speak-mouth")).toBeNull();
 });
 
-it("thinks while work is in flight and holds still afterwards", () => {
+it("thinks while work is in flight and leaves only the line behind", () => {
   const stages = [{ label: "Reading" }];
   act(() => root.render(<AvatarThinking stages={stages} active={0} startedAt={Date.now()} />));
   expect(marks()[0].getAttribute("data-live")).toBe("true");
   act(() => root.render(<AvatarThinking stages={stages} active={-1} startedAt={0} settledMs={900} />));
-  expect(marks()[0].hasAttribute("data-live")).toBe(false);
+  expect(marks()).toHaveLength(0);
+  expect(host.textContent).toContain("Thought");
 });

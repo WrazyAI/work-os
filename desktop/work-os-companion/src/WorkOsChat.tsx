@@ -6,6 +6,7 @@
  */
 
 export { ChatTabs } from "./chat/ChatTabs";
+export { JumpToLatest } from "./chat/JumpToLatest";
 export { ChatComposer as WorkOsPromptBar } from "./chat/ChatComposer";
 export { ChatWelcome, firstNameFromDisplayName, getChatWelcomeCopy, type ChatWelcomeMode } from "./chat/ChatWelcome";
 export { ConversationLauncher, type ConversationLauncherMode } from "./chat/ConversationLauncher";
