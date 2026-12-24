@@ -36,7 +36,7 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
   isolation: isolate;
   display: flex;
   flex-direction: column;
-  max-height: var(--bubble-max, min(560px, 80vh));
+  max-height: var(--bubble-max, min(560px, calc(100dvh - 230px)));
   padding: 6px 18px 18px;
   border-radius: 24px;
   background: var(--relay-lime);

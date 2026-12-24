@@ -339,6 +339,7 @@ export function ActivityIntervalCard({
               placeholder="Anything the recap missed or got wrong?"
               maxLength={4000}
               rows={3}
+              autoFocus
               disabled={deciding}
             />
             <div className="chat-activity-actions">

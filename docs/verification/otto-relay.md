@@ -12,8 +12,20 @@ Same window size for each pair, measured in Chromium.
 |---|---|---|
 | In-app 480×680, prototype | 142px | 468px |
 | In-app 480×680, this change | 61px | 546px (+78px, 17%) |
-| Floating 400×620, prototype | 142px | 408px |
-| Floating 400×620, this change | 57px | 494px (+86px, 21%) |
+| Floating 400×620, prototype | 122px | 434px |
+| Floating 400×620, this change | 57px | 494px (+60px, 14%) |
+
+![Header space](otto-relay/header-space.webp)
+
+## Gallery
+
+![Before and after](otto-relay/before-after.webp)
+
+![In-app panel](otto-relay/in-app.webp)
+
+![Floating window](otto-relay/floating.webp)
+
+![Speech bubbles](otto-relay/bubbles.webp)
 
 ## Functionality kept
 
@@ -23,7 +35,7 @@ Same window size for each pair, measured in Chromium.
 | Floating chat | The same chat, view switch, open tasks, drag and hide controls | Signed-in window over intercepted replies at 400×620 |
 | Approvals | Nothing is sent before the last choice; each choice is sent once; skips are recorded as skips; failures are named | Recorded every request during a three-step review with one refusal |
 | Tool results | Lookups, task selection, batches, navigation, recovery, partial and unconfirmed results | Preview routes, render tests |
-| Recaps | Review, correct, listen, evidence, filters, history, full-record link | Preview routes, render and interaction tests |
+| Recaps | Review, correct, listen, evidence, filters, history, full-record link | Signed-in app and window over intercepted replies: one versioned decision per confirm or correction; render and interaction tests |
 | Administration | Typed reads, single and grouped confirmation, refresh status, inbox, recap reading, focus return | Preview routes, render tests |
 | Prompts | Check-in, planning, end of day, recap, queue, next steps, arrivals; dismissal and quiet periods | Twelve bubble states; snooze run through a full expiry with a controlled clock |
 | Window | Position kept, edges, second monitor, 150% scale, drag, panel open and close | Simulated Tauri window calls |
