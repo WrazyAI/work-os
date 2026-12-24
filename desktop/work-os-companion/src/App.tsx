@@ -1323,8 +1323,8 @@ export default function App() {
     }
     if (isTauri()) void invoke("focus_main").catch(() => undefined);
     setAdminOttoEntryOpen(false);
-    navigateAdmin(target.section, target.focus);
-  }, [navigateAdmin, notifications]);
+    requestProfileLeave(() => navigateAdmin(target.section, target.focus));
+  }, [navigateAdmin, notifications, requestProfileLeave]);
 
   /** The admin tour walks the sections for real, so it drives the workspace. */
   const navigateAdminGuide = useCallback((guide: GuideView) => {

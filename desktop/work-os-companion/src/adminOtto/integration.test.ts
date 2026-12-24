@@ -66,7 +66,8 @@ describe("admin Otto shell wiring", () => {
   it("closes Otto and goes to the page when a record is opened, from either window", () => {
     const start = app.indexOf("const openAdminRecord = useCallback");
     const open = app.slice(start, app.indexOf("}, [navigateAdmin", start));
-    expect(open).toContain("navigateAdmin(target.section, target.focus);");
+    // Unsaved profile edits are asked about before the page changes.
+    expect(open).toContain("requestProfileLeave(() => navigateAdmin(target.section, target.focus));");
     expect(open).toContain("setAdminOttoEntryOpen(false);");
     expect(open).not.toContain("setAdminOttoEntryOpen(true)");
     expect(open).not.toContain("setAdminOttoRequestedRecap");
