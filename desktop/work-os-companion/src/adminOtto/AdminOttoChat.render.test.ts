@@ -26,7 +26,8 @@ describe("admin Otto chat", () => {
     expect(html).toContain("Recaps");
     // The employee header is the authority: one row with the shared pane title,
     // presence dot, quiet admin subtitle, peer tabs, and close action.
-    expect(html).toContain("workos-chat-head admin-otto-head");
+    expect(html.match(/<header/g)).toHaveLength(1);
+    expect(html.match(/<header.*?<\/header>/s)?.[0]).toContain('role="tablist"');
     expect(html).toContain("conversation-pane-title");
     expect(html).toContain("Administration");
     expect(html).not.toContain("WORK OS · ADMINISTRATION");

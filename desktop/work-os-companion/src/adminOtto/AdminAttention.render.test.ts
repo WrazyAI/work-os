@@ -27,7 +27,6 @@ describe("AdminAttentionBubble", () => {
     expect(markup).toContain("Review reports");
     expect(markup).toContain("avatar-admin-attention-bubble");
     expect(markup).toContain('aria-label="Dismiss admin reminder"');
-    expect(markup).toContain(">Dismiss</");
   });
 
   it("names the reviewed recap group and its inbox destination", () => {
@@ -46,7 +45,7 @@ describe("AdminAttentionBubble", () => {
     expect(markup).toContain("Admin notifications");
     expect(markup).toContain("A teammate submitted an EOD.");
     expect(markup).toContain(">Open Admin</button>");
-    expect(markup).toContain(">Dismiss</button>");
+    expect(markup).toContain('aria-label="Dismiss admin reminder"');
     expect(markup).not.toContain("Maya Chen");
   });
 });

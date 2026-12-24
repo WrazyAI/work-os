@@ -33,6 +33,12 @@ describe("ApprovalFlow", () => {
     expect(markup).not.toContain("Shared the launch notes");
   });
 
+  it("shows the words a progress entry will record, because the question cannot", () => {
+    const markup = renderToStaticMarkup(createElement(ApprovalFlow, { operations: [operations[1]], context: { shiftDate: null, personId: null, promptKind: "optional" }, onSubmit: () => undefined }));
+    expect(markup).toContain("Record this progress update?");
+    expect(markup).toContain("Shared the launch notes");
+  });
+
   it("flags a mutating action that lost its task instead of offering an editable picker", () => {
     const dangling: ProposedOperation[] = [
       { op: "complete_task", statement: "Mark done", proposalId: "proposal-9", enabled: false },

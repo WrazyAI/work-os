@@ -8,7 +8,8 @@ import { PlanningSession, type PlanningInterpretation } from "./PlanningSession"
 import { workOsKeys } from "./queryClient";
 import type { ActivityInterval } from "./types";
 import type { RecapNextStepsMoment } from "./RecapNextStepsCard";
-import { ChatTabs, ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, workOsChatCommands } from "./WorkOsChat";
+import { OttoBar } from "./chat/OttoBar";
+import { ChatTurn, ChatWelcome, ConversationSurface, WorkOsPromptBar, workOsChatCommands } from "./WorkOsChat";
 import { AvatarThinking } from "./AvatarThinking";
 import { NavigateButton } from "./NavigateButton";
 import { ApprovalFlow, ApprovalResults } from "./ApprovalFlow";
@@ -637,39 +638,21 @@ function AvatarSection({ standalone = false }: { standalone?: boolean }) {
     <section aria-label="Avatar panel preview" style={{ display: "grid", gap: standalone ? 0 : 12, width: standalone ? "100%" : undefined, height: standalone ? "100%" : undefined }}>
       {!standalone && <h2 style={{ margin: 0, fontSize: 14 }}>Floating companion panel</h2>}
       <ConversationSurface surface="floating" ariaLabel={`${MASCOT.name} companion preview`} className="avatar-panel" style={{ width: "min(400px, 100%)", height: 620 }}>
-        <header className="avatar-head">
-          <div className="avatar-head-row">
-            <div className="avatar-drag-zone">
-              <div className="avatar-title">
-                <span className="avatar-head-mark avatar-otto-mark" aria-hidden="true"><MascotMark pose="focus" /></span>
-                <div className="avatar-head-copy">
-                  <strong title="On shift · September 7">
-                    <span className="avatar-head-shift">On shift · 2h 14m</span>
-                  </strong>
-                </div>
-              </div>
-            </div>
-            <div className="avatar-nav">
-              <ChatTabs
-                tabs={[
-                  { id: "chat", label: "Chat" },
-                  { id: "tasks", label: "Recaps", count: AVATAR_TASKS.length },
-                ]}
-                active={tab}
-                onSelect={(id) => setTab(id as "chat" | "tasks")}
-                ariaLabel="Companion view"
-              />
-            </div>
-            <div className="avatar-head-actions">
-              <button className="avatar-icon" aria-label="New conversation" title="New conversation">
-                <SquarePen size={15} aria-hidden="true" />
-              </button>
-              <button className="avatar-icon" aria-label="Collapse companion" title="Collapse companion">
-                <X size={15} aria-hidden="true" />
-              </button>
-            </div>
-          </div>
-        </header>
+        <OttoBar
+          leading={<span className="otto-bar-mark"><MascotMark pose="focus" /></span>}
+          context="2h 14m"
+          tabs={[
+            { id: "chat", label: "Chat" },
+            { id: "tasks", label: "Recaps", count: AVATAR_TASKS.length },
+          ]}
+          active={tab}
+          onSelect={(id) => setTab(id as "chat" | "tasks")}
+          tabsLabel="Companion view"
+          actions={<>
+            <button type="button" aria-label="New conversation" title="New conversation"><SquarePen aria-hidden="true" /></button>
+            <button type="button" aria-label="Collapse companion" title="Collapse companion"><X aria-hidden="true" /></button>
+          </>}
+        />
          <div className="conversation-scroll-region">
          {tab === "tasks" ? (
            <div className="avatar-chat">

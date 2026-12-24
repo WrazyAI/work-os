@@ -38,6 +38,7 @@ function mediaBlock(source: string, query: string): string {
  */
 describe("admin Otto design contract", () => {
   const css = read("./adminOtto.css");
+  const relay = read("../chat/relay.css");
   const styles = [read("../styles/tokens-base.css"), read("../styles/legacy-surfaces.css")].join("\n");
   const chat = read("./AdminOttoChat.tsx");
   const inbox = read("./AdminRecapInbox.tsx");
@@ -50,12 +51,12 @@ describe("admin Otto design contract", () => {
     expect(surface).toContain("height: min(680px, calc(100dvh - 160px))");
     expect(surface).toContain("max-height: calc(100dvh - 160px)");
     const sheet = ruleBlock(css, ".admin-otto-surface .admin-otto-sheet");
-    expect(sheet).toContain("border-radius: 16px");
+    expect(sheet).toContain("border-radius: var(--conversation-radius)");
     expect(sheet).toContain("background: var(--conversation-paper)");
     expect(sheet).toContain("box-shadow: var(--conversation-shadow)");
-    expect(chat).toContain("workos-chat-head admin-otto-head");
-    expect(chat).toContain("conversation-pane-title");
-    expect(chat).toContain("progress-header-actions");
+    // One header component for both roles and both windows.
+    expect(chat).toContain("<OttoBar");
+    expect(chat).not.toContain("<header");
     expect(chat).toContain("Administration");
     expect(chat).not.toContain("admin-otto-tabs-row");
     expect(chat).not.toContain("admin-otto-eyebrow");
@@ -67,8 +68,8 @@ describe("admin Otto design contract", () => {
     expect(floating).toContain("position: fixed");
     expect(floating).toContain("inset: 0");
     expect(floating).toContain("max-height: none");
-    expect(css).toContain('.admin-otto-surface[data-conversation-surface="floating"] .admin-otto-head');
-    expect(css).toContain('.admin-otto-surface[data-conversation-surface="floating"] .admin-otto-head .chat-tabs');
+    // The floating header is the shared one, not an administration override.
+    expect(css).not.toContain(".admin-otto-head .chat-tabs");
     expect(chat).toContain('surface: presentationSurface = "in-app"');
     expect(chat).toContain('data-admin-otto-surface={presentationSurface}');
     expect(chat).toContain("headerLeading");
@@ -77,12 +78,9 @@ describe("admin Otto design contract", () => {
   });
 
   it("keeps the admin header on one row and mirrors the employee entrance", () => {
-    const head = ruleBlock(css, '.admin-otto-surface[data-conversation-surface="floating"] .admin-otto-head');
-    expect(head).toContain("flex-wrap: nowrap");
-    const tabs = ruleBlock(css, '.admin-otto-surface[data-conversation-surface="floating"] .admin-otto-head .chat-tabs');
-    expect(tabs).toContain("flex: 0 1 auto");
-    expect(tabs).not.toContain("order: 5");
-    expect(tabs).not.toContain("flex: 1 1 100%");
+    expect(ruleBlock(relay, ".otto-bar")).toContain("height: 60px");
+    expect(ruleBlock(relay, ".conversation-surface-floating .otto-bar")).toContain("height: 56px");
+    expect(relay).not.toMatch(/\.otto-bar[^{]*\{[^}]*flex-wrap: wrap/);
     const sheet = ruleBlock(css, '.admin-otto-surface[data-conversation-surface="floating"] .admin-otto-sheet');
     expect(sheet).toContain("animation: panelIn");
     const inAppSheet = ruleBlock(css, '[data-conversation-surface="in-app"] .admin-otto-sheet');
@@ -111,24 +109,13 @@ describe("admin Otto design contract", () => {
     expect(compactDesktop).not.toMatch(/(^|\n)\s*(height|max-height):/);
   });
 
-  it("keeps every narrow touch action at the 40px minimum", () => {
-    const narrow = mediaBlock(css, "@media (max-width: 700px)");
-    for (const selector of [
-      ".admin-otto-close",
-      ".admin-otto-secondary",
-      ".admin-otto-listen",
-      ".admin-otto-refresh",
-      ".admin-otto-back",
-      ".admin-otto-inbox-inline-error button",
-      ".admin-otto-inbox-error button",
-    ]) {
-      expect(narrow).toContain(selector);
+  it("keeps every action at the 40px minimum, at every width", () => {
+    // One size everywhere, so a narrow window has nothing left to enlarge.
+    for (const selector of [".admin-otto-secondary", ".admin-otto-listen", ".admin-otto-refresh", ".admin-otto-back", ".admin-otto-record-link"]) {
+      const owner = css.split("}").find((block) => block.includes("min-height: 40px") && block.split("{")[0].includes(selector));
+      expect(owner, selector).toBeTruthy();
     }
-    expect(narrow).toMatch(/min-height: 40px;/);
-    expect(narrow).toMatch(/\[data-conversation-surface="in-app"\] \.admin-otto-head \.admin-otto-close \{ width: 40px; height: 40px; \}/);
-    expect(narrow).toMatch(/\.admin-otto-head \.progress-header-actions \.admin-otto-new-chat/);
-    expect(narrow).toMatch(/\.admin-otto-head \.chat-tab \{\s*min-height: 40px;/);
-    expect(narrow).toContain(".admin-otto-recap-actions .admin-otto-record-link");
+    expect(css).not.toMatch(/min-height: (2\d|3[0-8])px/);
 
     const settingsNarrow = mediaBlock(styles, "@media (max-width: 700px)");
     expect(settingsNarrow).toContain(".settings-follow .settings-choice button { min-width: 40px; min-height: 40px; }");
@@ -139,23 +126,18 @@ describe("admin Otto design contract", () => {
 
   it("keeps the chat and follow scales on whole pixels", () => {
     expect(css).not.toMatch(/font-size:\s*\d+\.\d+px/);
-    expect(mediaBlock(css, "@media (max-width: 700px)")).toContain("font-size: 10px");
-    expect(ruleBlock(css, ".admin-otto-refresh")).toContain("font-size: 11px");
+    // Nothing in the conversation is set below 12px.
+    expect(css).not.toMatch(/font-size:\s*(\d|1[01])px/);
     expect(settings).not.toMatch(/font-size:\s*\d+\.\d+px/);
     const followCss = styles.slice(styles.indexOf(".settings-follow {"), styles.indexOf("/* Profile settings use"));
     expect(followCss).not.toMatch(/font-size:\s*\d+\.\d+px/);
   });
 
-  it("keeps recap cards and the review detail on the employee card material", () => {
-    const card = ruleBlock(css, ".admin-otto-inbox-item");
-    expect(card).toContain("padding: 12px 14px");
-    expect(card).toContain("border-radius: 16px");
-    expect(card).toContain("background: var(--conversation-surface)");
-    const detail = ruleBlock(css, ".admin-otto-recap");
-    expect(detail).toContain("padding: 12px 14px");
-    expect(detail).toContain("border-radius: 16px");
-    expect(detail).toContain("background: var(--conversation-surface)");
-    expect(css).toContain(".admin-otto-review-status::before");
+  it("keeps the recap inbox ruled and names every playback state", () => {
+    // The inbox is a record: ruled entries on the paper, never a stack of cards.
+    expect(ruleBlock(css, ".admin-otto-inbox-item")).not.toMatch(/box-shadow|border-radius: 1[0-9]px/);
+    expect(css).toMatch(/\.admin-otto-inbox-item\[data-unread="true"\]/);
+    expect(inbox).toContain('data-unread={item.seenAt ? undefined : "true"}');
     expect(css).toContain(".admin-otto-recap-section.is-correction");
     expect(css).not.toContain(".admin-otto-eyebrow");
     expect(inbox).toContain("admin-otto-inbox-actions");

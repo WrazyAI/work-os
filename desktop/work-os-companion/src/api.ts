@@ -84,6 +84,16 @@ export function classifyRequestFailure(error: unknown) {
   };
 }
 
+/** What a conversation says when a message could not be sent. A request that
+ * never got an answer carries only the browser's wording ("Failed to fetch"),
+ * which names nothing a person can act on. */
+export function chatFailureText(error: unknown, fallback: string): string {
+  if (error instanceof ApiRequestError && error.status === null && error.retryable) {
+    return "Wrazy HQ didn't answer. Check your connection, then try again.";
+  }
+  return error instanceof Error && error.message ? error.message : fallback;
+}
+
 function backoffMs(attempts: number) {
   const base = Math.min(MAX_BACKOFF_MS, 5_000 * 2 ** Math.max(0, attempts - 1));
   return base + Math.floor(Math.random() * Math.min(5_000, base / 4));

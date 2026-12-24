@@ -7,6 +7,7 @@ export function AvatarReminderActions({ children, onDismiss, dismissLabel = "Dis
 }) {
   return (
     <div className="avatar-reminder-actions">
+      {children}
       {onDismiss && <button
         type="button"
         className="avatar-reminder-dismiss"
@@ -18,7 +19,6 @@ export function AvatarReminderActions({ children, onDismiss, dismissLabel = "Dis
           onDismiss();
         }}
       >Dismiss</button>}
-      {children}
     </div>
   );
 }

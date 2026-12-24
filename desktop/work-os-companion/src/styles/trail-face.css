@@ -1,0 +1,8 @@
+/* The Paper Trail face for the floating companion, which never loads the boot
+ * splash that declares it for the main window (entries/paperTrail.css). */
+@font-face {
+  font-family: TrailInter;
+  src: url("../../../../public/fonts/InterVariable.woff2") format("woff2");
+  font-weight: 100 900;
+  font-display: swap;
+}

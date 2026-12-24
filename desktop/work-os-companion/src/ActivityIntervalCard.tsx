@@ -178,6 +178,7 @@ function ListenControl({ listening, onListen, label }: { listening: boolean; onL
     onClick={onListen}
   >
     {listening ? <Square size={13} aria-hidden="true" /> : <Volume2 size={15} aria-hidden="true" />}
+    <span className="chat-activity-action-label">{listening ? "Stop" : "Listen"}</span>
   </button>;
 }
 
@@ -319,9 +320,11 @@ export function ActivityIntervalCard({
             <div className="chat-activity-actions">
               <button type="button" className="chat-activity-confirm is-icon" aria-label="Looks good" title="Looks good" disabled={deciding} onClick={() => void onDecide(interval.id, "confirm", undefined, interval.reviewVersion)}>
                 <Check size={16} aria-hidden="true" />
+                <span className="chat-activity-action-label">Looks good</span>
               </button>
               <button type="button" className="chat-activity-quiet is-icon" aria-label="Edit" title="Edit" disabled={deciding} onClick={onEdit}>
                 <Pencil size={14} aria-hidden="true" />
+                <span className="chat-activity-action-label">Edit</span>
               </button>
               {onListen && <ListenControl listening={listening} onListen={() => onListen(interval.id, interval.revision ?? null)} label={interval.label} />}
             </div>
@@ -336,6 +339,7 @@ export function ActivityIntervalCard({
               placeholder="Anything the recap missed or got wrong?"
               maxLength={4000}
               rows={3}
+              autoFocus
               disabled={deciding}
             />
             <div className="chat-activity-actions">
@@ -350,9 +354,11 @@ export function ActivityIntervalCard({
             {deciding && showSavingFeedback ? <RecapSaveFeedback phase="saving" /> : null}
             <button type="button" className="chat-activity-confirm is-icon" aria-label="Looks right" title="Looks right" disabled={deciding} onClick={() => void onDecide(interval.id, "confirm", undefined, interval.reviewVersion)}>
               <Check size={16} aria-hidden="true" />
+              <span className="chat-activity-action-label">Looks right</span>
             </button>
             <button type="button" className="chat-activity-quiet is-icon" aria-label="Add or correct" title="Add or correct" disabled={deciding} onClick={() => setAmending(true)}>
               <Pencil size={14} aria-hidden="true" />
+              <span className="chat-activity-action-label">Add or correct</span>
             </button>
             {onListen && <ListenControl listening={listening} onListen={() => onListen(interval.id, interval.revision ?? null)} label={interval.label} />}
           </div>

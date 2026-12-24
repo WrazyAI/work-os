@@ -54,12 +54,12 @@ describe("the recap prompter", () => {
     expect(render({ lines: [] })).toBe("");
   });
 
-  it("styles itself from the bubble's own dark palette", () => {
-    const css = readFileSync(new URL("./avatar.css", import.meta.url), "utf8");
+  it("keeps the spoken line in full ink on Otto's lime", () => {
+    const css = readFileSync(new URL("./chat/speech.css", import.meta.url), "utf8");
     expect(css).toMatch(/\.recap-prompter-window\s*\{[^}]*overflow:\s*hidden/);
-    expect(css).toMatch(/\.recap-prompter-line\s*\{[^}]*color:\s*#8e9686/);
-    expect(css).toMatch(/\.recap-prompter-line\[data-active="true"\]\s*\{[^}]*color:\s*#f4f5ee/);
-    expect(css).toMatch(/\.recap-prompter-progress i\s*\{[^}]*background:\s*#d5ff54/);
+    expect(css).toMatch(/\.recap-prompter-line\s*\{[^}]*color-mix\(in srgb, var\(--relay-lime-ink\)/);
+    expect(css).toMatch(/\.recap-prompter-line\[data-active="true"\]\s*\{[^}]*color:\s*var\(--relay-lime-ink\)/);
+    expect(css).toMatch(/\.recap-prompter-progress i\s*\{[^}]*background:\s*var\(--relay-lime-ink\)/);
     expect(css).toMatch(/\[data-reduced="true"\] \.recap-prompter-track\s*\{[^}]*transition:\s*none/);
   });
 });

@@ -1,0 +1,352 @@
+/* What Otto says out loud (docs/design/areas/floating-companion.md).
+ *
+ * A bubble is Otto speaking first, so it wears his lime in both themes: it
+ * floats over the person's own desktop, not over the app's paper. Every kind
+ * shares one anatomy: a labelled strip, the message, one ink action with its
+ * plain peers, and a tail that lands on his head. */
+
+/* ── Where the bubble sits: bubbleWindow.ts sizes the window to match ── */
+.avatar-shell:has(> .avatar-compact[data-bubble]) { position: relative; }
+.avatar-compact[data-bubble] {
+  --bubble-headroom: 62px;
+  position: absolute;
+  bottom: 0;
+  left: calc(50% - 100px + var(--figure-shift, 0px));
+}
+.avatar-compact[data-bubble="below"] { top: 0; bottom: auto; }
+html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom: 86px; }
+.avatar-bubble-slot {
+  position: absolute;
+  z-index: 3;
+  bottom: calc(100% - var(--bubble-headroom, 62px));
+  left: calc(100px - var(--bubble-width, 308px) / 2 - var(--figure-shift, 0px));
+  width: var(--bubble-width, 308px);
+  visibility: hidden;
+}
+.avatar-bubble-slot[data-ready] { visibility: visible; }
+.avatar-compact[data-bubble="below"] .avatar-bubble-slot { top: 270px; bottom: auto; }
+
+/* ── The bubble ── */
+.avatar-prompt-bubble,
+.avatar-next-steps {
+  --bubble-ink: var(--relay-lime-ink);
+  --bubble-ink-2: var(--relay-lime-soft);
+  --bubble-line: var(--relay-lime-line);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  max-height: var(--bubble-max, min(560px, calc(100dvh - 230px)));
+  padding: 6px 18px 18px;
+  border-radius: 24px;
+  background: var(--relay-lime);
+  color: var(--bubble-ink);
+  font-family: var(--relay-face);
+  text-align: left;
+  filter: drop-shadow(0 1px 1px rgba(25, 27, 18, 0.16)) drop-shadow(0 3px 5px rgba(25, 27, 18, 0.14));
+  transform-origin: calc(50% + var(--figure-shift, 0px)) 100%;
+}
+.avatar-bubble-slot[data-ready] > * { animation: otto-speaks 200ms var(--relay-ease) backwards; }
+/* The signal, spreading from where he stands. */
+.avatar-prompt-bubble::before,
+.avatar-next-steps::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background: repeating-conic-gradient(from 270deg at 104% 108%, var(--relay-lime-well) 0deg 3.2deg, transparent 3.2deg 9deg);
+  -webkit-mask-image: radial-gradient(circle at 104% 108%, #000 0 64px, transparent 150px);
+  mask-image: radial-gradient(circle at 104% 108%, #000 0 64px, transparent 150px);
+  pointer-events: none;
+}
+.avatar-prompt-bubble::after,
+.avatar-next-steps::after {
+  content: "";
+  position: absolute;
+  top: calc(100% - 1px);
+  left: calc(50% + var(--figure-shift, 0px) - 22px);
+  width: 30px;
+  height: 15px;
+  background: var(--relay-lime);
+  clip-path: path("M0 0H30C25 1 23 6 23 15C17 12 9 7 0 0Z");
+  pointer-events: none;
+}
+[data-bubble="below"] :is(.avatar-prompt-bubble, .avatar-next-steps) { transform-origin: calc(50% + var(--figure-shift, 0px)) 0; }
+[data-bubble="below"] :is(.avatar-prompt-bubble, .avatar-next-steps)::after { top: auto; bottom: calc(100% - 1px); transform: scaleY(-1); }
+
+.avatar-bubble-kind {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  border-bottom: 1px solid var(--bubble-line);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.avatar-bubble-kind > svg { flex: none; }
+.avatar-bubble-kind > span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.avatar-bubble-kind .avatar-reminder-dismiss,
+.avatar-next-steps-close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  margin-right: -9px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+:is(.avatar-bubble-kind .avatar-reminder-dismiss, .avatar-next-steps-close):hover { background: var(--relay-lime-well); }
+
+.avatar-prompt-open,
+.avatar-prompt-copy {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  margin: 0;
+  padding: 13px 0 0;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  scrollbar-width: none;
+}
+.avatar-prompt-open { cursor: pointer; }
+.avatar-prompt-bubble strong {
+  display: -webkit-box;
+  overflow: hidden;
+  font-size: 21px;
+  font-weight: 620;
+  line-height: 1.16;
+  letter-spacing: -0.045em;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+.avatar-prompt-bubble :is(.avatar-prompt-open, .avatar-prompt-copy) > span {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 6px;
+  color: var(--bubble-ink-2);
+  font-size: 13px;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+/* ── One ink action, plain peers ── */
+.avatar-bubble-actions {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 6px;
+  margin-top: 15px;
+}
+.avatar-bubble-actions button,
+.avatar-next-steps-tool:not(.avatar-next-steps-close),
+.avatar-next-steps-actions button,
+.avatar-next-steps-state button,
+.avatar-next-steps-retry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--bubble-ink);
+  font: 600 13px/1.2 var(--relay-face);
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  transition: background-color 100ms ease, transform 100ms ease;
+}
+:is(.avatar-bubble-actions button, .avatar-next-steps-tool, .avatar-next-steps-actions button, .avatar-next-steps-state button, .avatar-next-steps-retry):hover:not(:disabled) { background: var(--relay-lime-well); }
+:is(.avatar-bubble-actions button, .avatar-next-steps-tool, .avatar-next-steps-actions button, .avatar-next-steps-state button, .avatar-next-steps-retry):active:not(:disabled) { transform: scale(0.97); }
+:is(.avatar-bubble-actions button, .avatar-next-steps-tool, .avatar-next-steps-actions button, .avatar-next-steps-state button, .avatar-next-steps-retry):disabled { opacity: 0.55; cursor: default; }
+.avatar-bubble-actions :is(.avatar-prompt-action, .avatar-bubble-more, .avatar-bubble-confirm),
+.avatar-next-steps-actions button.primary {
+  padding: 0 18px;
+  background: var(--relay-lime-ink);
+  color: #fffef8;
+}
+.avatar-bubble-actions :is(.avatar-prompt-action, .avatar-bubble-more, .avatar-bubble-confirm):hover:not(:disabled),
+.avatar-next-steps-actions button.primary:hover:not(:disabled) { background: #33362a; }
+:is(.avatar-prompt-bubble, .avatar-next-steps) :is(button, input):focus-visible { outline: 2px solid var(--relay-lime-ink); outline-offset: 2px; }
+
+/* ── Reading a recap aloud ── */
+.avatar-bubble-reading { display: flex; align-items: center; gap: 9px; padding-top: 14px; }
+.avatar-reading-label { color: var(--bubble-ink-2, inherit); font-size: 13px; font-weight: 600; letter-spacing: -0.015em; }
+.avatar-bubble-slow { flex: 1; color: var(--bubble-ink-2); font-size: 13px; line-height: 1.4; }
+.avatar-bubble-actions .avatar-bubble-cancel { text-decoration: underline; text-underline-offset: 3px; }
+.avatar-bubble-actions .avatar-bubble-stop { margin-left: -13px; }
+.avatar-reading-dots { display: inline-flex; align-items: center; gap: 4px; height: 14px; }
+.avatar-reading-dots i {
+  display: block;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.45;
+  animation: avatar-reading-dot 1s ease-in-out infinite;
+}
+.avatar-reading-dots i:nth-child(2) { animation-delay: 0.18s; }
+.avatar-reading-dots i:nth-child(3) { animation-delay: 0.36s; }
+.avatar-reading-dots i:nth-child(4) { animation-delay: 0.54s; }
+.avatar-reading-dots i:nth-child(5) { animation-delay: 0.72s; }
+@keyframes avatar-reading-dot {
+  0%, 100% { opacity: 0.3; transform: translateY(0) scale(0.85); }
+  50% { opacity: 1; transform: translateY(-3px) scale(1.05); }
+}
+
+/* The words slide through a window; the spoken line is full ink, the rest wait. */
+.recap-prompter { position: relative; margin: 12px 0 0; }
+.recap-prompter-window { position: relative; height: 124px; overflow: hidden; }
+.recap-prompter-track { display: flex; flex-direction: column; gap: 8px; transition: transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.recap-prompter[data-reduced="true"] .recap-prompter-track { transition: none; }
+.recap-prompter-line {
+  margin: 0;
+  color: color-mix(in srgb, var(--relay-lime-ink) 66%, var(--relay-lime));
+  font: 500 14px/1.4 var(--relay-face);
+  letter-spacing: -0.015em;
+  transition: color 160ms ease;
+}
+.recap-prompter-line[data-active="true"] { color: var(--relay-lime-ink); font-weight: 600; }
+.recap-prompter-line time { margin-right: 7px; font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.recap-prompter-progress { position: relative; display: block; height: 3px; margin-top: 12px; overflow: hidden; border-radius: 3px; background: var(--relay-lime-well); }
+.recap-prompter-progress i { position: absolute; inset: 0 auto 0 0; display: block; width: 0; background: var(--relay-lime-ink); }
+
+/* An edge fades only where the words continue past it. */
+.avatar-next-steps-scroll .avatar-next-steps-shade,
+.recap-prompter-window .recap-prompter-shade {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  left: 0;
+  height: 26px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease;
+}
+:is(.avatar-next-steps-shade, .recap-prompter-shade)[data-edge="top"] { top: 0; background: linear-gradient(var(--relay-lime), transparent); }
+:is(.avatar-next-steps-shade, .recap-prompter-shade)[data-edge="bottom"] { bottom: 0; background: linear-gradient(transparent, var(--relay-lime)); }
+:is(.avatar-next-steps-scroll, .recap-prompter-window)[data-top="true"] > [data-edge="top"],
+:is(.avatar-next-steps-scroll, .recap-prompter-window)[data-bottom="true"] > [data-edge="bottom"] { opacity: 1; }
+
+/* ── Next steps: the approved recap's decisions, one ruled row each ── */
+.avatar-next-steps { padding-top: 8px; }
+.avatar-next-steps-head { display: flex; flex: none; align-items: center; gap: 9px; min-height: 46px; }
+.avatar-next-steps-mark { display: grid; flex: none; place-items: center; }
+.avatar-next-steps-title { flex: 1; min-width: 0; }
+.avatar-next-steps-title strong { display: block; font-size: 16px; font-weight: 640; line-height: 1.2; letter-spacing: -0.035em; }
+.avatar-next-steps-title small { display: block; margin-top: 2px; color: var(--bubble-ink-2); font-size: 12px; line-height: 1.35; }
+.avatar-next-steps-tools { display: flex; flex: none; align-items: center; }
+.avatar-next-steps-scroll { position: relative; display: flex; flex: 0 1 auto; flex-direction: column; min-height: 0; margin-top: 6px; border-top: 1px solid var(--bubble-line); }
+.avatar-next-steps-list {
+  flex: 0 1 auto;
+  min-height: 0;
+  /* Three rows fit; a fourth scrolls inside the bubble. */
+  max-height: 372px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  scrollbar-width: thin;
+  scrollbar-color: #1719124d transparent;
+}
+.avatar-next-steps-list li { position: relative; padding: 12px 0 10px; border-top: 1px solid var(--bubble-line); }
+.avatar-next-steps-list li:first-child { border-top: 0; }
+.avatar-next-steps-list li:last-child { padding-bottom: 0; }
+.avatar-next-steps-list li:is([data-state="applied"], [data-state="skipped"]) > :is(strong, small) { color: var(--bubble-ink-2); }
+.avatar-next-steps-kind { display: block; color: var(--bubble-ink-2); font-size: 12px; font-weight: 600; line-height: 1.3; }
+.avatar-next-steps-list strong { display: block; margin-top: 2px; font-size: 15px; font-weight: 620; line-height: 1.3; letter-spacing: -0.03em; overflow-wrap: anywhere; text-wrap: pretty; }
+.avatar-next-steps-list small {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-top: 3px;
+  color: var(--bubble-ink-2);
+  font-size: 13px;
+  line-height: 1.42;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+.avatar-next-steps-list .is-speaking { color: var(--bubble-ink); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 3px; }
+.avatar-next-steps-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 2px; margin-top: 9px; }
+.avatar-next-steps-state { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; margin-top: 6px; font-size: 13px; font-weight: 600; line-height: 1.4; }
+.avatar-next-steps-state small { flex-basis: 100%; color: #842319; font-weight: 500; }
+.avatar-next-steps-state button { margin-left: -13px; }
+.avatar-next-steps-edit input {
+  width: 100%;
+  min-height: 42px;
+  margin-top: 6px;
+  padding: 8px 12px;
+  border: 1px solid var(--relay-lime-ink);
+  border-radius: 12px;
+  background: #fffef8;
+  color: var(--relay-lime-ink);
+  font: 500 14px/1.4 var(--relay-face);
+}
+.avatar-next-steps-wait { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 12px; margin-top: 6px; padding-top: 13px; border-top: 1px solid var(--bubble-line); }
+.avatar-next-steps-wait > div { flex: 1; min-width: 0; }
+.avatar-next-steps-wait strong { display: block; flex-basis: 100%; font-size: 15px; font-weight: 620; line-height: 1.3; letter-spacing: -0.03em; }
+.avatar-next-steps-wait span:not(.avatar-reading-dots) { flex: 1; min-width: 150px; margin-top: 2px; color: var(--bubble-ink-2); font-size: 13px; line-height: 1.45; }
+.avatar-next-steps-wait > div > span { display: block; }
+.avatar-next-steps-done { display: flex; flex: none; align-items: center; gap: 9px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--bubble-line); font-size: 14px; letter-spacing: -0.02em; }
+.avatar-next-steps-done strong { font-weight: 600; }
+.avatar-next-steps-check { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--relay-lime-ink); color: var(--relay-lime); }
+
+/* The same notice inside a thread: its actions follow the copy. */
+.avatar-reminder-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; margin-top: 12px; }
+.avatar-reminder-actions button {
+  min-height: 40px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: 600 13px/1.2 var(--relay-face);
+  letter-spacing: -0.015em;
+  cursor: pointer;
+  transition: background-color 100ms ease;
+}
+.avatar-reminder-actions button:hover { background: var(--relay-lime-well); }
+.avatar-reminder-actions .avatar-prompt-action { padding: 0 18px; background: var(--relay-lime-ink); color: #fffef8; }
+.avatar-reminder-actions .avatar-prompt-action:hover { background: #33362a; }
+.avatar-reminder-actions button:focus-visible { outline: 2px solid var(--relay-lime-ink); outline-offset: 2px; }
+
+/* The tail lands where the grip used to be, so the window controls move to
+ * either side of his head while he speaks. */
+.avatar-compact[data-bubble="above"] .avatar-drag-surface { top: 70px; left: 22px; }
+.avatar-compact[data-bubble="above"] .avatar-hide { top: 73px; right: 12px; }
+html[data-mascot-size="small"] .avatar-compact[data-bubble="above"] .avatar-drag-surface { top: 92px; }
+html[data-mascot-size="small"] .avatar-compact[data-bubble="above"] .avatar-hide { top: 95px; }
+
+@keyframes otto-speaks {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .avatar-bubble-slot[data-ready] > * { animation: none; }
+  .avatar-reading-dots i { animation: none; opacity: 0.8; }
+  .recap-prompter-line,
+  :is(.avatar-next-steps-shade, .recap-prompter-shade) { transition: none; }
+}
