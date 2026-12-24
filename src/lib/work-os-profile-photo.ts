@@ -26,7 +26,7 @@ export function profileAvatarVersion(url: string | null | undefined): string | n
   return new URLSearchParams(url.slice(PROFILE_AVATAR_PATH.length + 1)).get("v") || "1";
 }
 
-const SITE_AVATAR = /^\/api\/objects\/avatars\/([^/?]+)\/(avatar(?:-[0-9a-f-]{36})?\.(?:png|jpe?g|gif|webp))(?:\?(.*))?$/;
+const SITE_AVATAR = /^\/api\/objects\/avatars\/([^/?]+)\/(avatar(?:-([0-9a-f-]{36}))?\.(?:png|jpe?g|gif|webp))(?:\?(.*))?$/;
 
 export type UploadedPhoto = { version: string; objectPath: string };
 
@@ -36,9 +36,9 @@ export type UploadedPhoto = { version: string; objectPath: string };
 export function uploadedPhoto(userId: string, url: string | null | undefined): UploadedPhoto | null {
   const version = profileAvatarVersion(url);
   if (version) return { version, objectPath: profileAvatarObjectPath(userId, version) };
-  const [, owner, file, query] = url?.match(SITE_AVATAR) ?? [];
+  const [, owner, file, upload, query] = url?.match(SITE_AVATAR) ?? [];
   if (!file || owner !== userId) return null;
-  return { version: `site-${new URLSearchParams(query).get("t") || "1"}`, objectPath: `${userId}/${file}` };
+  return { version: `site-${upload ?? (new URLSearchParams(query).get("t") || "1")}`, objectPath: `${userId}/${file}` };
 }
 
 /** The same rule in SQL, for a row of `profiles`. */

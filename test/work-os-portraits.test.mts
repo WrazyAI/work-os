@@ -3,6 +3,7 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { createRequire } from "node:module";
 import { join } from "node:path";
+import { S3Client } from "@aws-sdk/client-s3";
 import sharp from "sharp";
 import { after, test, type TestContext } from "node:test";
 import {
@@ -764,6 +765,7 @@ test("a photo uploaded on the main site is that person's photo here too", async 
   await updateWorkOsProfile(report, { avatarBytes: await swatch("#dd2200"), avatarContentType: "image/png" });
   assert.deepEqual((await readdir(folder)).filter((file) => file === "avatar.jpg"), []);
   await upload("avatar-0b0e1c0a-7d0b-4c55-9a55-0a4d1a6f9f10.png");
+  assert.deepEqual((await read("admin")).body.photos, { [people.report]: "site-0b0e1c0a-7d0b-4c55-9a55-0a4d1a6f9f10" }, "two uploads in one instant stay apart");
   await updateWorkOsProfile(report, { removeAvatar: true });
   assert.deepEqual((await readdir(folder)).filter((file) => file.endsWith(".png")), []);
   assert.deepEqual((await read("admin")).body.photos, {});
@@ -842,6 +844,18 @@ test("a photo replaced while it is being read is read again, not left out", asyn
   };
   const photo = (await photosFor("admin"))[people.report];
   assert.ok(photo && await redness(Buffer.from(photo.split(",")[1]!, "base64")) > 150);
+});
+
+test("storage reports a file it could not delete, though the request itself succeeded", async (t) => {
+  const keys = { OBJECT_STORAGE_DRIVER: "r2", R2_ACCOUNT_ID: "test", R2_ACCESS_KEY_ID: "test", R2_SECRET_ACCESS_KEY: "test" };
+  const before = Object.keys(keys).map((key) => [key, process.env[key]] as const);
+  t.after(() => before.forEach(([key, value]) => { if (value === undefined) delete process.env[key]; else process.env[key] = value; }));
+  Object.assign(process.env, keys);
+  let response: object = {};
+  t.mock.method(S3Client.prototype, "send", async () => response);
+  assert.equal((await getStorageBackend().remove("avatars", ["a"])).error, null);
+  response = { Errors: [{ Key: "a", Code: "InternalError", Message: "try again" }] };
+  assert.equal((await getStorageBackend().remove("avatars", ["a"])).error?.message, "try again");
 });
 
 test("an unknown or contradictory picture is refused before anything is saved", async (t) => {
