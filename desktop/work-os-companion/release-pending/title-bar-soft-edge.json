@@ -1,7 +1,7 @@
 {
   "id": "title-bar-soft-edge",
   "type": "feature",
-  "summary": "Pages now blur and fade into the title bar as they scroll under it, on every page.",
+  "summary": "Pages now fade into the title bar's own colour as they scroll under it, on every page.",
   "verification": "Ledger 4a85f0ef-454e-40bb-b784-c89d27c80c9a. Chromium over sample data, light and dark: 5 employee and 8 administrator pages at three scroll positions, plus reduced motion, 420px, Mac title bar, update strip, notifications, task and person panels, and the Work OS menu. Not run in an installed Windows or Mac build.",
   "macosSpecific": false,
   "notes": [

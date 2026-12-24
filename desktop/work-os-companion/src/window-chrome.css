@@ -67,23 +67,20 @@ html.window-chrome-active body {
   overflow-y: auto;
 }
 
-/* The caption's soft lower edge: what scrolls under it blurs and fades into the
-   caption's paper. It sticks inside the scroller, so it is on every page, takes
-   no room and leaves the scrollbar alone. Anything outside the page, such as a
-   dialog, stacks above it. */
+/* The caption's soft lower edge: its own paper, solid at the bar and gone 12px
+   down, so what scrolls under fades out instead of being cut. No blur filter:
+   that smears colours into the edge. It sticks inside the scroller, so it is on
+   every page, takes no room and leaves the scrollbar alone. Anything outside
+   the page, such as a dialog, stacks above it. */
 .window-chrome-content::before {
   content: "";
   position: sticky;
   z-index: 1;
   top: 0;
   display: block;
-  height: 20px;
-  margin-bottom: -20px;
-  background: linear-gradient(to bottom, var(--wc-bar), transparent);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
-  -webkit-mask-image: linear-gradient(to bottom, #000 30%, transparent);
-  mask-image: linear-gradient(to bottom, #000 30%, transparent);
+  height: 12px;
+  margin-bottom: -12px;
+  background: linear-gradient(to bottom, var(--wc-bar), color-mix(in srgb, var(--wc-bar) 72%, transparent) 40%, color-mix(in srgb, var(--wc-bar) 22%, transparent) 75%, transparent);
   pointer-events: none;
 }
 
