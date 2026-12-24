@@ -50,7 +50,7 @@ export async function queryAvailableUpdate(session: {
 }): Promise<UpdateQuery> {
   if (isManagedUpdateChannel(session.apiBase)) return { status: "managed" };
   const headers = updateAuthHeaders(session);
-  const update = await check({ headers });
+  const update = await check({ headers, timeout: UPDATE_CHECK_TIMEOUT_MS });
   if (!update) return { status: "current" };
   return { status: "available", update, headers };
 }
@@ -71,6 +71,23 @@ export function shouldAutoCheckUpdate(input: {
  * releases dropped mid-session. Internal builds ship a few per day at most,
  * so twenty minutes keeps discovery quick without pointless traffic. */
 export const UPDATE_CHECK_INTERVAL_MS = 20 * 60 * 1000;
+
+/** How often the app asks whether a check is due. Timers stop while a computer
+ * sleeps, so the wall clock decides, and a wake-up catches up within a minute. */
+export const UPDATE_DUE_TICK_MS = 60_000;
+
+/** A request that dies during sleep may never answer. While it is pending no
+ * other check can start, so both the check and the download must end. */
+export const UPDATE_CHECK_TIMEOUT_MS = 60_000;
+export const UPDATE_DOWNLOAD_TIMEOUT_MS = 30 * 60_000;
+
+/** Whether the next background check is due. Half a tick of slack keeps the
+ * cadence at twenty minutes when a tick lands just short of it. A clock that
+ * moved backwards counts as due rather than waiting for it to catch up. */
+export function isUpdateCheckDue(lastCheckAt: number, now: number): boolean {
+  const elapsed = now - lastCheckAt;
+  return elapsed < 0 || elapsed >= UPDATE_CHECK_INTERVAL_MS - UPDATE_DUE_TICK_MS / 2;
+}
 
 /** Human cadence used in settings copy, derived so the text cannot drift
  * from the constant above. */

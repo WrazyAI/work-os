@@ -11,10 +11,12 @@ import type { useNotifications } from "../../NotificationFlyouts";
 import type { DesktopSession } from "../../types";
 import {
   UPDATE_CHECK_CADENCE_COPY,
-  UPDATE_CHECK_INTERVAL_MS,
+  UPDATE_DOWNLOAD_TIMEOUT_MS,
+  UPDATE_DUE_TICK_MS,
   applyDownloadEvent,
   canRunBackgroundUpdateCheck,
   displayUpdateVersion,
+  isUpdateCheckDue,
   INITIAL_UPDATE_DOWNLOAD_PROGRESS,
   queryAvailableUpdate,
   resolvePendingUpdate,
@@ -58,6 +60,7 @@ export function useUpdaterFlow({
   }, []);
   const activeCheckEpochRef = useRef<number | null>(null);
   const replacingRef = useRef(false);
+  const lastCheckAtRef = useRef(Date.now());
   const deferredInstallRef = useRef<{ version: string | undefined } | null>(null);
   const updatePaintRef = useRef<number | null>(null);
   const launchUpdateCheckRef = useRef(false);
@@ -176,7 +179,7 @@ export function useUpdaterFlow({
         if (updatePaintRef.current === paintKey || updateFlowRef.current.status !== "downloading") return;
         updatePaintRef.current = paintKey;
         publishFlow({ ...updateFlowRef.current, progress });
-      }, { headers });
+      }, { headers, timeout: UPDATE_DOWNLOAD_TIMEOUT_MS });
     } catch (value) {
       if (channelEpochRef.current !== downloadEpoch) return abandon();
       const message = errorMessage(value, "The download did not finish.");
@@ -198,7 +201,7 @@ export function useUpdaterFlow({
     replacingRef.current = true;
     const epoch = channelEpochRef.current;
     try {
-      await newer.download(undefined, { headers });
+      await newer.download(undefined, { headers, timeout: UPDATE_DOWNLOAD_TIMEOUT_MS });
       const current = updateFlowRef.current;
       // Installed, switched away, or mid-check: leave it be, the next check
       // offers this release again.
@@ -264,6 +267,7 @@ export function useUpdaterFlow({
     if (!canRunBackgroundUpdateCheck(previous.status)) return;
     const activeChannel = channel ?? updateChannelRef.current;
     activeCheckEpochRef.current = checkEpoch;
+    lastCheckAtRef.current = Date.now();
     const checkingFlow: UpdateFlow = { status: "checking" };
     publishFlow(checkingFlow);
     try {
@@ -435,10 +439,10 @@ export function useUpdaterFlow({
   useEffect(() => {
     if (!isTauri() || !session || !autoCheckUpdates) return;
     const timer = window.setInterval(() => {
-      const flow = updateFlowRef.current;
-      if (!canRunBackgroundUpdateCheck(flow.status)) return;
+      if (!isUpdateCheckDue(lastCheckAtRef.current, Date.now())) return;
+      if (!canRunBackgroundUpdateCheck(updateFlowRef.current.status)) return;
       void checkForUpdates({ silent: true });
-    }, UPDATE_CHECK_INTERVAL_MS);
+    }, UPDATE_DUE_TICK_MS);
     return () => window.clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [autoCheckUpdates, session]);
