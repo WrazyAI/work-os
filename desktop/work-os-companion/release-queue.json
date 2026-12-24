@@ -1393,6 +1393,13 @@
       "summary": "Work OS keeps looking for updates while minimised on macOS, catches up within about a minute of waking from sleep, and no longer stops looking when one check never answers.",
       "verification": "npx vitest run src/UpdateStrip.interaction.test.tsx src/companion-assets.test.ts src/updater.test.ts and three related files: 101 passed, covering a release found, downloaded and announced while minimised, catch-up after sleep, the twenty-minute cadence, time limits and the window setting. On an installed Windows 0.5.78 with its window minimised, once-a-minute background requests kept their schedule. Not run in an installed macOS build.",
       "macosSpecific": true
+    },
+    {
+      "id": "company-holidays",
+      "type": "feature",
+      "summary": "Administrators set company holidays, and flags, check-ins and reminders rest on those days.",
+      "verification": "Companion suite in two halves, plus Chromium over stubbed responses at 1280px and 420px, light and dark: add, edit, remove, overlap, empty, loading, error, keyboard. Needs migration 0097 and the server change. Not run in an installed build.",
+      "macosSpecific": false
     }
   ],
   "emergency": null,

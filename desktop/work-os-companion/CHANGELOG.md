@@ -36,6 +36,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - The Recaps tab no longer shows the message box.
 - Pages now fade softly into the title bar as you scroll, instead of being cut off at a hard edge.
 - Work OS now finds new updates while it is minimised on a Mac, and soon after your computer wakes from sleep.
+- Today's holiday is shown by name, and check-ins, recaps and report reminders rest. You can still clock in if you work.
 - Admins: Evidence now opens as a casefile, with records by day on the left and the full record on the right.
 - Admins: Switch Evidence to Employees to browse a folder for each person. Your filters come with you.
 - Admins: GitHub bots are no longer offered as people when you map accounts.
@@ -44,6 +45,7 @@ chores, and internal tooling unless they change what the employee sees or does.
 - Admins: In Tasks & Recaps, List / Calendar and Add task now sit beside Tasks / Recaps, so your records start higher on the page.
 - Admins: Screenshots in your own recaps now show the pictures in Tasks & Recaps, not only their descriptions.
 - Admins: Open record in Otto now takes you to that recap in Tasks & Recaps, instead of opening it in Otto again.
+- Admins: add, edit and remove company holidays in Settings, under Workspace.
 - Scenario debugger: Play first launch, sign-in and setup problems, and both welcomes without touching a real account.
 - Scenario debugger: The window now matches the rest of the app, and you can search the presets.
 
