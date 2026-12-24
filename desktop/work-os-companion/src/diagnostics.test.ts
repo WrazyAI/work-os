@@ -124,14 +124,15 @@ describe("debug window contract", () => {
     // The global `.danger` utility owns its colour with !important, so the solid
     // go-ahead button must not borrow it (red text on red would fail contrast).
     expect(debugWindow).not.toContain('className="danger"');
-    expect(debugStyles).toContain(".debug-confirm-actions button.debug-confirm-proceed");
+    expect(debugStyles).toContain(".debug-button.debug-proceed");
     // The active preset is derived from the scenario, not stored separately.
     expect(debugWindow).toContain("activePresetId(scenario)");
-    expect(debugWindow).toContain("aria-pressed={currentPresetId === preset.id}");
+    expect(debugWindow).toContain("const current = currentPresetId === preset.id");
+    expect(debugWindow).toContain("aria-pressed={current}");
     expect(debugWindow).toContain("debug-preset-current");
     expect(scenarios).toContain("export function activePresetId");
     expect(scenarios).toContain("export function presetScenarioMatches");
-    expect(debugStyles).toContain(".debug-presets button.active");
+    expect(debugStyles).toContain('.debug-presets button[aria-pressed="true"]');
     // Operator conveniences: copy the scenario, copy the loaded trace, and return to newest.
     expect(debugWindow).toContain("Copy scenario JSON");
     const debugTrace = readFileSync(resolve(root, "src/DebugTrace.tsx"), "utf8");
@@ -149,25 +150,25 @@ describe("debug window contract", () => {
   it("repaints the window on theme tokens and gives it a workable default size", () => {
     const debugStyles = readFileSync(resolve(root, "src/debug.css"), "utf8");
     const debugWindow = readFileSync(resolve(root, "src-tauri/src/debug_window.rs"), "utf8");
-    // The header is a fixed ink instrument. Painting it with --ink turned it
-    // near-white in the dark material, which is what made the old window look broken.
+    // The caption is paper like the main window's, from the window's own tokens.
+    // Painting it with --ink turned it near-white in the dark material.
     const headerRule = debugStyles.match(/\.debug-header\s*\{([\s\S]*?)\}/)?.[1] ?? "";
-    expect(headerRule).toContain("background: #1b1c1e");
-    expect(headerRule).not.toContain("var(--ink)");
-    // Fields and panels follow the selected material instead of a hard-coded white.
+    expect(headerRule).toContain("background: var(--d-bar)");
+    // Every token has a dark value, and nothing hard-codes a white field.
+    const block = (from: string) => debugStyles.slice(debugStyles.indexOf(from)).match(/\{([\s\S]*?)\}/)?.[1] ?? "";
+    const names = (css: string) => [...css.matchAll(/(--d-[a-z-]+):/g)].map((match) => match[1]).filter((name) => name !== "--d-mono").sort();
+    expect(names(block(':root[data-theme="dark"] .debug-shell {'))).toEqual(names(block("\n.debug-shell {")));
     expect(debugStyles).not.toMatch(/background:\s*#fff(?:fff)?\b/);
-    expect(debugStyles.match(/background: var\(--white\)/g)?.length ?? 0).toBeGreaterThan(4);
-    expect(debugStyles).toContain("var(--danger-soft)");
-    expect(debugStyles).toContain("var(--warning-soft)");
     // The rail and the content-query trace layout are part of the new shell.
     expect(debugStyles).toContain(".debug-rail");
     expect(debugStyles).toContain("@container");
-    // The ink header is the caption bar: Windows drops the native frame, macOS
+    // The header is the caption bar: Windows drops the native frame, macOS
     // keeps its traffic lights, and both keep the drag region.
     expect(debugStyles).toContain(".debug-window-controls");
     expect(debugStyles).toContain('data-platform="mac"');
     expect(debugWindow).toContain("decorations(false)");
     expect(debugWindow).toContain("TitleBarStyle::Overlay");
+    expect(debugWindow).toContain("LogicalPosition::new(19.0, 14.0)");
     expect(debugWindow).toContain(".inner_size(1000.0, 800.0)");
     expect(debugWindow).toContain(".min_inner_size(620.0, 520.0)");
     const debugPermissions = readFileSync(resolve(root, "src-tauri/capabilities/debug.json"), "utf8");

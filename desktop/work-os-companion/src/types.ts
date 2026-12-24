@@ -334,6 +334,21 @@ export interface DebugScenario extends MascotDebugOverrides {
   emptyEvidence: boolean;
   emptyProposals: boolean;
   queuedUpdates: number;
+  /** What "Connect" does. Real sign-in is never started from a scenario. */
+  signIn: "works" | "no_answer" | "browser" | "expired" | "mismatch" | "server" | "offline";
+  /** The setup page the person left at. "start" is someone new. */
+  setupLeftAt: "start" | "work" | "week" | "privacy";
+  setupTrouble: "none" | "offline" | "save_fails" | "conflict" | "submit_fails" | "lost_reply" | "wrong_email";
+  /** Otto's ideas for a role described by hand. Always samples here. */
+  suggestions: "works" | "slow" | "down" | "none";
+  /** They have used Work OS on this computer before. */
+  returning: boolean;
+  /** The plain screens, as when the scene can't be drawn. */
+  plainSetup: boolean;
+  /** Plays the redesign welcome over the page it belongs to. */
+  welcome: "employee" | "admin" | null;
+  /** Counts starts, so the same scenario can be played again. */
+  run: number;
 }
 
 export interface OfflineAction {
