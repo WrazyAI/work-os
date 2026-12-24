@@ -517,7 +517,9 @@ body.avatar-window {
 }
 .avatar-pet .signal-spirit-shadow { fill: rgba(24, 32, 24, .14); }
 .avatar-badge { top: 7px; right: 7px; z-index: 3; width: 20px; height: 20px; border: 2px solid #1b241b; background: #ff8a55; box-shadow: 0 0 0 2px rgba(255, 138, 85, .24); }
-.avatar-hide { top: 20px; right: 9px; width: 21px; height: 21px; background: rgba(24, 32, 24, .88); box-shadow: 0 4px 10px rgba(13, 18, 12, .18); }
+/* Beside his head, clear of the badge, and in the same place with or without a
+ * bubble, so it never jumps as one opens. */
+.avatar-hide { top: 73px; right: 12px; width: 21px; height: 21px; background: rgba(24, 32, 24, .88); box-shadow: 0 4px 10px rgba(13, 18, 12, .18); }
 
 @media (prefers-reduced-motion: reduce) {
   .avatar-orb, .avatar-panel,

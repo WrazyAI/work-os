@@ -178,18 +178,18 @@ describe("floating companion integration", () => {
     expect(avatarStyles).toContain(".avatar-day-time-fill");
     expect(avatarStyles).toMatch(/\.avatar-day-time-fill\s*\{[^}]*linear-gradient\(90deg, #e9fbc6/);
     expect(avatarStyles).toMatch(/\.avatar-day-time-label\s*\{[^}]*font-weight:\s*800;/);
-    expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*20px;[^}]*right:\s*9px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
+    expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*73px;[^}]*right:\s*12px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
     const conversationStyles = readFileSync(resolve(root, "src/chat/conversation.css"), "utf8");
     expect(conversationStyles).toMatch(/\.avatar-compact\s*\{[^}]*width:\s*200px;[^}]*height:\s*276px;/);
     expect(conversationStyles).toMatch(/\.avatar-orb\s*\{[^}]*width:\s*144px;[^}]*height:\s*154px;[^}]*margin:\s*76px 28px 0;/);
-    // The figure box is fixed; a bubble hangs off it and moves the window
-    // controls beside his head, never the figure itself.
+    // The figure box is fixed; a bubble hangs off it and moves neither the
+    // figure nor the hide control beside his head.
     const speech = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
     expect(speech).not.toMatch(/\[data-bubble[^{]*\.avatar-orb/);
     expect(speech).toMatch(/\.avatar-bubble-slot\s*\{[^}]*position:\s*absolute;/);
-    expect(speech).toMatch(/\[data-bubble="above"\] \.avatar-hide\s*\{[^}]*top:\s*73px;/);
+    expect(speech).not.toContain(".avatar-hide");
     const accessibilityStyles = readFileSync(resolve(root, "src/accessibility.css"), "utf8");
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*45px;/);
+    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*106px;[^}]*right:\s*35px;/);
     expect(avatar).toContain("/api/work-os/me/proposals");
     expect(avatar).toContain('decision: "reject"');
     expect(avatar).toContain("TaskSelectionCard");

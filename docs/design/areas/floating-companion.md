@@ -150,6 +150,9 @@ state, including while a bubble is open, so no separate grip is drawn. His
 tooltip says "Drag to move" and the pointer over him is an open hand. Enter and
 Space open him as before. A finger tap opens him; touch does not drag.
 
+The hide control appears on hover or focus, right beside his head at both mascot
+sizes. It clears the attention badge and stays put when a bubble opens.
+
 ## Speech bubbles
 
 Everything Otto says from the desktop uses one bubble, `SpeechBubble`: lime, with

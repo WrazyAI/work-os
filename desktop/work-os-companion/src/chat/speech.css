@@ -334,11 +334,6 @@ html[data-mascot-size="small"] .avatar-compact[data-bubble] { --bubble-headroom:
 .avatar-reminder-actions .avatar-prompt-action:hover { background: #33362a; }
 .avatar-reminder-actions button:focus-visible { outline: 2px solid var(--relay-lime-ink); outline-offset: 2px; }
 
-/* The tail lands on his head, so the hide control moves beside it while he
- * speaks. He is his own drag handle and needs no control for it. */
-.avatar-compact[data-bubble="above"] .avatar-hide { top: 73px; right: 12px; }
-html[data-mascot-size="small"] .avatar-compact[data-bubble="above"] .avatar-hide { top: 95px; }
-
 @keyframes otto-speaks {
   from { opacity: 0; transform: translateY(6px) scale(0.97); }
 }
