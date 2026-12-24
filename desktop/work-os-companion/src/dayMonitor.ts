@@ -9,6 +9,12 @@ export function monitorDaySnapshot(day: DayData): DayData {
   })) } as unknown as DayData;
 }
 
+/** The newest of the days this window knows. Administration never loads the
+ * employee day, so its own copy can be missing or belong to yesterday. */
+export function latestDay(...days: Array<DayData | null | undefined>): DayData | null {
+  return days.reduce<DayData | null>((latest, day) => day && (!latest || Date.parse(day.at) > Date.parse(latest.at)) ? day : latest, null);
+}
+
 type Transport = {
   claim: () => Promise<boolean>;
   read: () => Promise<string | null>;

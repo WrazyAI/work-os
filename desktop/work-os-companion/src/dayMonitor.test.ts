@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from "vitest";
-import { createDayMonitorClient, monitorDaySnapshot } from "./dayMonitor";
+import { createDayMonitorClient, latestDay, monitorDaySnapshot } from "./dayMonitor";
+import type { DayData } from "./types";
 
 afterEach(() => vi.useRealTimers());
 
@@ -67,4 +68,15 @@ it("shares only bounded status/task choices, never hidden collections or task de
   expect(snapshot).not.toHaveProperty("workspaceSummary");
   expect(snapshot.tasks[0]).not.toHaveProperty("description");
   expect(snapshot.tasks[0].subtasks[0]).not.toHaveProperty("description");
+});
+
+it("reads the newest day, whichever window or workspace loaded it", () => {
+  const eve = { shiftDate: "2026-12-24", at: "2026-12-24T22:00:00.000Z", holiday: null } as unknown as DayData;
+  const christmas = { shiftDate: "2026-12-25", at: "2026-12-25T00:05:00.000Z", holiday: { date: "2026-12-25", name: "Christmas Day" } } as unknown as DayData;
+  // Administration stays open past midnight: the employee day is yesterday's.
+  expect(latestDay(eve, christmas, null)).toBe(christmas);
+  expect(latestDay(christmas, eve, undefined)).toBe(christmas);
+  // Opened straight into Administration: there is no employee day at all.
+  expect(latestDay(null, undefined, eve)).toBe(eve);
+  expect(latestDay(null, null, undefined)).toBeNull();
 });

@@ -234,7 +234,6 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
   const seriesDates = overviewSeriesDates(date);
   const seriesFrom = seriesDates[0] ?? date;
 
-  const holidaysPromise = loadHolidays(organizationId, { from: outstandingFrom, through: outstandingThrough });
   const [
     peopleResult,
     schedulesResult,
@@ -254,6 +253,7 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
     recapSeriesResult,
     reportStatsResult,
     githubStatsResult,
+    holidays,
   ] = await Promise.all([
     db.from("work_people")
       .select("id,display_name,email,role_profile_id,nifty_member_id,worktivity_employee_id,role_profile:work_role_profiles(id,name)")
@@ -349,6 +349,7 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
       count(*) filter (where occurred_at >= $2::date::timestamp at time zone 'UTC'
         and occurred_at < ($2::date + 1)::timestamp at time zone 'UTC')::int as total
       from work_evidence_events where organization_id = $1 and provider = 'github'`, [organizationId, date]),
+    loadHolidays(organizationId, { from: outstandingFrom, through: outstandingThrough }),
   ]);
 
   for (const [label, result] of [
@@ -433,7 +434,6 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
     list.push(exception);
     scheduleExceptionsByPerson.set(personId, list);
   }
-  const holidays = await holidaysPromise;
   const expectedOn = (personId: string, day: string) => hasScheduledShiftOnDate(
     scheduleRulesByPerson.get(personId) ?? [],
     restOnHolidays(scheduleExceptionsByPerson.get(personId) ?? [], holidays),

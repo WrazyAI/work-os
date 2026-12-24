@@ -406,9 +406,11 @@ export async function getWorkday(access: WorkOsAccess, at = new Date(), preload:
   const shift = context.shift ?? (holiday ? await nextShiftAfterHoliday(access, rules, holidays, holiday.date) : null);
   const plan = session
     ? await ensureDailyPlan(access, session)
-    : !holiday && await isScheduledWorkday(access, context.shiftDate, rules)
-      ? await ensureDailyPlanForDate(access, context.shiftDate)
-      : null;
+    // A holiday starts no plan of its own; one already saved stays readable.
+    : holiday ? await loadPlanByDate(access, context.shiftDate)
+      : await isScheduledWorkday(access, context.shiftDate, rules)
+        ? await ensureDailyPlanForDate(access, context.shiftDate)
+        : null;
   const promptDecision: WorkdayPrompt = holiday ? {
     kind: null, nextPromptAt: null, required: false, reason: `Today is a holiday: ${holiday.name}.`,
   } : decideWorkdayPrompt({

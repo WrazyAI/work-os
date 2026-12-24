@@ -91,6 +91,9 @@ scenario("a bad or overlapping holiday is refused in plain words and saves nothi
   assert.equal(overlap.status, 409);
   assert.deepEqual(await overlap.json(), { error: "Closure already covers one of those days.", reason: "holiday_overlap" });
   assert.equal((await PUT(request("admin", "PUT", christmas), context("not-an-id"))).status, 404);
+  // A holiday that is gone is not found, even when its new days are taken.
+  const gone = await PUT(request("admin", "PUT", { name: "Gone", startsOn: "2026-12-30" }), context("00000000-0000-4000-8000-000000000000"));
+  assert.equal(gone.status, 404);
   // The same day in another workspace is not an overlap.
   assert.equal((await POST(request("other", "POST", { name: "Theirs", startsOn: "2026-12-28" }, otherOrg))).status, 201);
   assert.equal((await f.rows(`select 1 from work_holidays`)).length, 2);
@@ -165,7 +168,7 @@ scenario("someone may work a holiday: no questions at clock-in, no prompts, and 
   const before = await getWorkday(access, new Date("2026-12-25T10:00:00Z"));
   assert.deepEqual(before.holiday, { date: "2026-12-25", name: "Christmas Day" });
   assert.equal(before.shift?.shiftDate, "2026-12-28", "the next expected shift is the next working day");
-  assert.equal(before.plan, null);
+  assert.equal(before.plan?.shift_date && new Date(before.plan.shift_date).toISOString().slice(0, 10), "2026-12-25", "a plan already saved stays readable");
 
   // Three hours after the usual start, with no late acknowledgement.
   const { session } = await clockIn(access, { observed_at: "2026-12-25T12:00:00.000Z" }, "holiday-clock-in");
@@ -187,6 +190,15 @@ scenario("someone may work a holiday: no questions at clock-in, no prompts, and 
   assert.equal((await getDailyPlan(access, null, new Date("2026-12-25T14:00:00Z"))).editable, true);
   assert.deepEqual(await eodDraftShiftGate(access, people.report, "2026-12-25", new Date("2026-12-25T13:00:00Z")), { blocked: false });
   assert.equal((await eodDraftShiftGate(f.access("colleague"), people.colleague, "2026-12-25", new Date("2026-12-25T13:00:00Z"))).blocked, true, "a day nobody started has nothing to report");
+
+  // After clocking out, the plan they worked from is still there; nobody is given a new one.
+  await f.db.query(`update work_sessions set state = 'clocked_out', clocked_out_at = '2026-12-25T18:00:00Z' where id = $1`, [session.id]);
+  const after = await getWorkday(access, new Date("2026-12-25T19:00:00Z"));
+  assert.equal(after.session, null);
+  assert.equal(after.plan?.id, before.plan?.id);
+  await f.schedule(people.colleague);
+  assert.equal((await getWorkday(f.access("colleague"), new Date("2026-12-25T19:00:00Z"))).plan, null);
+  assert.equal((await f.rows(`select 1 from work_daily_plans`)).length, 1);
 
   const quiet = { status: "working", activityObservedAt: "2026-12-25T13:00:00.000Z" };
   assert.equal(await recordInactivityGap(access, session, quiet, new Date("2026-12-25T14:00:00Z")), null);

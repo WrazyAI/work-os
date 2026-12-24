@@ -156,6 +156,7 @@ import { clockInTiming, confirmedLate, sendClockIn, type LateClockIn } from "./c
 import { shouldAutoOpenPlanning, shouldCloseAutoOpenedPlanning } from "./planningGate";
 import { attendanceWatchExpectation, attendanceWatchInput } from "./attendanceWatch";
 import { useAttendanceWatch } from "./useAttendanceWatch";
+import { latestDay } from "./dayMonitor";
 import { useDayMonitor } from "./useDayMonitor";
 import "./plan-insights.css";
 import "./insight-charts.css";
@@ -1691,6 +1692,9 @@ export default function App() {
   useEffect(() => {
     if (sharedStatusQuery.data && dayMonitor.owns) void dayMonitor.publish(sharedStatusQuery.data);
   }, [sharedStatusQuery.data, dayMonitor.owns]);
+  // Announcements wait for a live day, in either workspace, and rest on a holiday.
+  const announcementDay = latestDay(dayLive ? visibleDay : null, sharedStatusQuery.data, dayMonitor.sharedDay);
+  const announcementsRest = !announcementDay || !!announcementDay.holiday;
 
   // Reads are cached with TTLs and de-duplicated by react-query. The compact
   // snapshot refreshes every minute in the background; heavy details load only
@@ -3180,7 +3184,7 @@ export default function App() {
   useEffect(() => {
     const facts = memoryQuery.data?.facts;
     // Announcements rest on a holiday and keep their place for the next workday.
-    if (!facts || !dayLive || onHoliday) return;
+    if (!facts || announcementsRest) return;
     const ids = memoryCandidateIds(facts);
     const seen = memorySeenRef.current ?? readSeenIds(MEMORY_SEEN_KEY);
     const unseen = unseenMemoryIds(ids, seen);
@@ -3202,7 +3206,7 @@ export default function App() {
     const merged = mergeSeenIds(seen, ids);
     memorySeenRef.current = merged;
     writeSeenIds(MEMORY_SEEN_KEY, merged);
-  }, [memoryQuery.data, notifications, dayLive, onHoliday]);
+  }, [memoryQuery.data, notifications, announcementsRest]);
 
   // A ready recap announces itself per launch, but only the newest ready one.
   // Once that newest is approved an older recap never cascades into a flyout;
@@ -3218,7 +3222,7 @@ export default function App() {
     recapSurfaceWatermark.current = null;
   }, [workSessionQuery.data?.organizationId, workSessionQuery.data?.personId, workSessionQuery.data?.userId]);
   useEffect(() => {
-    if (!latestRecapInterval || !dayLive || onHoliday) return;
+    if (!latestRecapInterval || announcementsRest) return;
     const decision = recapSurfaceDecision({ latest: latestRecapInterval, watermark: recapSurfaceWatermark.current, pendingRecap: null });
     recapSurfaceWatermark.current = decision.watermark;
     if (!decision.surface) return;
@@ -3236,7 +3240,7 @@ export default function App() {
       { label: effectiveWorkspaceRef.current === "admin" ? "Open My workspace" : "Review", onClick: openRecapInEmployeeView },
       { icon: "otto", dismissAsAction: true },
     );
-  }, [latestRecapInterval, notifications, dayLive, onHoliday]); // eslint-disable-line react-hooks/exhaustive-deps -- this effect is keyed to the recap arrival
+  }, [latestRecapInterval, notifications, announcementsRest]); // eslint-disable-line react-hooks/exhaustive-deps -- this effect is keyed to the recap arrival
 
   // Overdue work for the bell and the reminder. The set matches the Unfinished
   // destination exactly: tasks day-scoped to today belong to My day (and to the
@@ -3287,7 +3291,7 @@ export default function App() {
   // showing the card twice. A zero count records nothing, so the first overdue
   // task later in the day can still produce the day's digest.
   useEffect(() => {
-    if (!notificationReadsEnabled || !notificationKeysQuery.data || !notificationReadsQuery.data || !dayLive || onHoliday) return;
+    if (!notificationReadsEnabled || !notificationKeysQuery.data || !notificationReadsQuery.data || announcementsRest) return;
     const digest = overdueDigestCandidate({
       keys: notificationKeysQuery.data,
       workdayDate: personalWorkdayDate ?? null,
@@ -3316,7 +3320,7 @@ export default function App() {
         target: "overdue",
       });
     }
-  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data, personalWorkdayDate, overdueBacklog, dayLive, onHoliday]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
+  }, [notificationReadsEnabled, notificationKeysQuery.data, notificationReadsQuery.data, notificationReadKeys, notifications, workSessionQuery.data, personalWorkdayDate, overdueBacklog, announcementsRest]); // eslint-disable-line react-hooks/exhaustive-deps -- the destination handlers only call stable setters
 
   /** Keep, reject, or forget a memory fact, then refresh every surface that
    * shows the same list (panel badge, settings band, modal). */

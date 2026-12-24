@@ -66,7 +66,7 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
         <label className="admin-field holiday-name" data-field="name">
           <span>Name</span>
           <input
-            type="text" value={draft.name} maxLength={HOLIDAY_NAME_MAX} placeholder="Christmas Day" autoFocus={autoFocus}
+            type="text" value={draft.name} readOnly={busy} maxLength={HOLIDAY_NAME_MAX} placeholder="Christmas Day" autoFocus={autoFocus}
             aria-invalid={invalid("name") || undefined} aria-describedby={describe("name")}
             onChange={(event) => change({ name: event.target.value })}
           />
@@ -75,7 +75,7 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
           <span aria-hidden>First day</span>
           <PaperDatePicker
             showIcon label={`First day${draft.startsOn ? `, ${holidayRangeLabel({ startsOn: draft.startsOn, endsOn: draft.startsOn })}` : ""}`}
-            value={draft.startsOn} placeholder="Choose a day" triggerClassName="holiday-date"
+            value={draft.startsOn} placeholder="Choose a day" triggerClassName="holiday-date" disabled={busy}
             aria-invalid={invalid("startsOn")} aria-describedby={describe("startsOn")}
             onChange={(startsOn) => change({ startsOn })}
           />
@@ -85,7 +85,7 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
           <PaperDatePicker
             showIcon label={`Last day, ${draft.endsOn ? holidayRangeLabel({ startsOn: draft.endsOn, endsOn: draft.endsOn }) : "same day"}`}
             value={draft.endsOn} placeholder="Same day" triggerClassName="holiday-date"
-            clearable clearLabel="Same day" disabled={!draft.startsOn}
+            clearable clearLabel="Same day" disabled={busy || !draft.startsOn}
             min={draft.startsOn || undefined} max={draft.startsOn ? addDays(draft.startsOn, HOLIDAY_MAX_DAYS - 1) : undefined}
             aria-invalid={invalid("endsOn")} aria-describedby={describe("endsOn")}
             onChange={(endsOn) => change({ endsOn })}
@@ -145,18 +145,21 @@ export function HolidaysSettings() {
   const refresh = () => queryClient.invalidateQueries({ queryKey: ["work-os", "admin"] });
   const add = useMutation({
     mutationFn: createHoliday,
-    onSuccess: ({ holiday, flags }) => {
+    // A saved holiday whose answer could not be read comes back empty.
+    onSuccess: ({ holiday, flags }, draft) => {
+      const saved = holiday ?? draft;
       void refresh();
       setAdded((count) => count + 1);
-      notifications.success(holidayReceipt(`${holiday.name}, ${holidayRangeLabel(holiday)}.`, flags), "Holiday added");
+      notifications.success(holidayReceipt(`${saved.name}, ${holidayRangeLabel(saved)}.`, flags), "Holiday added");
     },
   });
   const edit = useMutation({
     mutationFn: ({ id, draft }: { id: string; draft: HolidayDraft }) => updateHoliday(id, draft),
-    onSuccess: ({ holiday, flags }) => {
+    onSuccess: ({ holiday, flags }, { id, draft }) => {
+      const saved = holiday ?? draft;
       void refresh();
-      closeEditor(holiday.id);
-      notifications.success(holidayReceipt(`${holiday.name}, ${holidayRangeLabel(holiday)}.`, flags), "Holiday saved");
+      closeEditor(id);
+      notifications.success(holidayReceipt(`${saved.name}, ${holidayRangeLabel(saved)}.`, flags), "Holiday saved");
     },
   });
   const remove = useMutation({
@@ -225,11 +228,10 @@ export function HolidaysSettings() {
         <Notice tone="err" action={<AdminButton disabled={list.isFetching} onClick={() => void list.refetch()}>{list.isFetching ? "Trying…" : "Try again"}</AdminButton>}>
           Holidays couldn’t be loaded. {(list.error as Error).message}
         </Notice>
-      ) : (
-        <AdminCard title="Add a holiday" detail="One day, or a first and last day">
-          <HolidayForm key={added} initial={EMPTY} submitLabel="Add holiday" busyLabel="Adding…" busy={add.isPending} error={add.error} onSubmit={(draft) => add.mutate(draft)} />
-        </AdminCard>
-      )}
+      ) : null}
+      <AdminCard title="Add a holiday" detail="One day, or a first and last day">
+        <HolidayForm key={added} initial={EMPTY} submitLabel="Add holiday" busyLabel="Adding…" busy={add.isPending} error={add.error} onSubmit={(draft) => add.mutate(draft)} />
+      </AdminCard>
       {list.error && !list.data ? null : (
         <AdminCard title="Coming up">
           {list.isLoading ? <AdminRowsSkeleton label="Loading holidays" rows={3} />
@@ -239,9 +241,9 @@ export function HolidaysSettings() {
         </AdminCard>
       )}
       {past.length ? <AdminCard title="Past">{rows(past)}</AdminCard> : null}
-      {list.error && !list.data ? null : <p className="admin-disclaimer">
+      <p className="admin-disclaimer">
         On a holiday, late and missing clock-in flags, check-ins, recaps, and report reminders rest for everyone in this workspace. Adding a past day clears the flags it explains. Recorded work and pay don’t change.
-      </p>}
+      </p>
       {removing ? <RemoveDialog holiday={removing} onClose={(confirmed) => {
         const target = removing;
         setRemoving(null);

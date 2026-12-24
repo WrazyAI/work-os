@@ -61,8 +61,11 @@ export async function listHolidays(access: WorkOsAccess): Promise<CompanyHoliday
 
 /** One change at a time per workspace, so two administrators cannot both add
  * the same day. */
-async function refuseOverlap(db: Queryable, access: WorkOsAccess, holiday: Omit<CompanyHoliday, "id">, exceptId: string | null) {
+async function lockWorkspace(db: Queryable, access: WorkOsAccess) {
   await queryOne(db, "select id from work_organizations where id = $1 for no key update", [access.organizationId]);
+}
+
+async function refuseOverlap(db: Queryable, access: WorkOsAccess, holiday: Omit<CompanyHoliday, "id">, exceptId: string | null) {
   const taken = await queryOne<{ name: string }>(db, `
     select name from work_holidays
      where organization_id = $1 and starts_on <= $3::date and ends_on >= $2::date and ($4::uuid is null or id <> $4::uuid)
@@ -86,6 +89,7 @@ export async function createHoliday(access: WorkOsAccess, body: unknown): Promis
   requireAdmin(access);
   const input = parsed(body);
   return guarded(() => withTransaction(async (db) => {
+    await lockWorkspace(db, access);
     await refuseOverlap(db, access, input, null);
     const row = await queryOne<Row>(db, `
       insert into work_holidays (organization_id, name, starts_on, ends_on, created_by, updated_by)
@@ -101,13 +105,15 @@ export async function updateHoliday(access: WorkOsAccess, id: string, body: unkn
   const target = holidayId(id);
   const input = parsed(body);
   return guarded(() => withTransaction(async (db) => {
+    await lockWorkspace(db, access);
+    const existing = await queryOne(db, "select id from work_holidays where organization_id = $1 and id = $2 for update", [access.organizationId, target]);
+    if (!existing) throw new WorkOsNotFoundError("That holiday no longer exists.");
     await refuseOverlap(db, access, input, target);
     const row = await queryOne<Row>(db, `
       update work_holidays set name = $3, starts_on = $4::date, ends_on = $5::date, updated_by = $6, updated_at = now()
        where organization_id = $1 and id = $2 returning ${COLUMNS}
     `, [access.organizationId, target, input.name, input.startsOn, input.endsOn, workOsActorUserId(access)]);
-    if (!row) throw new WorkOsNotFoundError("That holiday no longer exists.");
-    const holiday = holidayRecord(row);
+    const holiday = holidayRecord(row!);
     return { holiday, flags: await settle(db, access, "holiday.updated", holiday) };
   }));
 }
