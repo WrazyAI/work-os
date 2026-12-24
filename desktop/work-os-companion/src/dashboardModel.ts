@@ -13,6 +13,8 @@ export interface WorkdayDashboardModel {
   state: DashboardState;
   stateLabel: string;
   stateDetail: string;
+  /** Today's company holiday. The schedule shown is then the next shift. */
+  holiday?: string | null;
   stateTone: DashboardTone;
   schedule: {
     startsAt: string | null;
@@ -260,7 +262,7 @@ export function buildWorkdayDashboardModel(input: DashboardModelInput, now = Dat
   const focusSource = safeTaskText(input.focusSource, "Task record");
   const waiting = (state === "off_shift" || state === "ready") && !input.observedOnly && !input.active;
   const meta = waiting && input.holiday
-    ? { stateLabel: "Holiday", stateDetail: `${holidayTitle(input.holiday.name)}. Reminders rest.`, stateTone: "quiet" as const }
+    ? { stateLabel: "Holiday", stateDetail: `${holidayTitle(input.holiday.name)}. Reminders rest, and you can still clock in if you work.`, stateTone: "quiet" as const }
     : flexible && waiting
     ? { stateLabel: "Flexible hours", stateDetail: "Choose when to begin. Your fixed workdays have no required start time.", stateTone: "quiet" as const }
     : stateMeta[state];
@@ -268,6 +270,7 @@ export function buildWorkdayDashboardModel(input: DashboardModelInput, now = Dat
     asOf: now,
     state,
     ...meta,
+    holiday: input.holiday?.name ?? null,
     schedule: {
       startsAt: flexible ? null : input.shift?.startsAt ?? null,
       endsAt: flexible ? null : input.shift?.endsAt ?? null,
