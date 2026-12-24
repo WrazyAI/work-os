@@ -107,7 +107,7 @@ const fs = require('node:fs');
         await attr(avatar, '.avatar-pet', 'data-activity', activity);
       }
     }
-    await debug.getByLabel('Mascot motion', { exact: true }).selectOption('reduced');
+    await debug.getByRole('group', { name: 'Mascot motion', exact: true }).getByRole('button', { name: 'Reduced', exact: true }).click();
     await attr(main, pet, 'data-reduced-motion', 'true');
     await debug.getByLabel('Mascot activity', { exact: true }).selectOption('working');
     assert.equal(await main.locator(pet).evaluate(el => el.getAnimations({ subtree: true }).filter(a => a.playState === 'running').length), 0); checks++;

@@ -28,7 +28,7 @@ import { FEATURES } from "./features";
 import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
 import Onboarding from "./Onboarding";
-import { applyDayScenario, applyOnboardingScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture } from "./scenarios";
+import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
 import { sessionGate } from "./sessionGate";
 import { shiftPulse } from "./shiftPulse";
@@ -96,6 +96,7 @@ import { portraitFixtureTransport } from "./portraitFixtures";
 import ErrorBoundary from "./ErrorBoundary";
 import type { SetupPatch } from "./welcome/useSetupCheck";
 import { useWelcome } from "./welcome/useWelcome";
+import { useRehearsal } from "./welcome/useRehearsal";
 import { authFailure, type AuthFailure } from "./welcome/authFailure";
 import { firstRunScene, useFirstRunGate } from "./welcome/useFirstRunGate";
 import type { FirstRunHost } from "./welcome/useFirstRun";
@@ -676,8 +677,9 @@ export default function App() {
   /* The onboarding record and the session that gates the shell are read early:
    * which workspace branch is on screen decides which overlays mount, and that
    * decision feeds the App-level scroll lock below (design §9). */
-  const scenarioOnboarding = useMemo(() => applyOnboardingScenario(onboarding, debugScenario), [onboarding, debugScenario]);
-  const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : scenarioOnboarding;
+  /** Signing in and setting up while a scenario is on: simulated from here down. */
+  const rehearsal = useRehearsal(debugScenario, onboarding);
+  const visibleOnboarding = ADMIN_SHELL_UNMAPPED ? null : rehearsal.data;
   const settingsNav = useSettingsNavigation(!!visibleOnboarding);
   /* The profile page is the one settings destination with a local draft. Its
    * dirty flag fences every route out of the page until the person saves or
@@ -712,7 +714,7 @@ export default function App() {
     requestProfileLeave(() => settingsNav.selectPage(page));
   };
   const visibleSession = debugScenario.enabled
-    ? debugScenario.authState === "unauthenticated" ? null : session ?? { token: "debug-local", expiresAt: new Date(Date.now() + 3_600_000).toISOString(), organizationId: "debug", apiBase: "Local scenario" }
+    ? rehearsal.scenario.authState === "unauthenticated" ? null : session ?? { token: "debug-local", expiresAt: new Date(Date.now() + 3_600_000).toISOString(), organizationId: "debug", apiBase: "Local scenario" }
     : session;
   const composerConversationScope = visibleSession?.organizationId && visibleDay?.access?.personId && visibleDay.shiftDate
     ? `workday:${visibleSession.organizationId}:${visibleDay.access.personId}:${visibleDay.shiftDate}`
@@ -871,7 +873,7 @@ export default function App() {
    * fixture boots without a vault session, so its fabricated session counts as
    * the settled one. */
   const debugOnboardingPreview = debugScenario.enabled
-    && debugScenario.onboardingState === "missing"
+    && rehearsal.scenario.onboardingState === "missing"
     && visibleOnboarding?.onboardingRequired === true;
   const landing = bootSurface({
     vault: vaultGate.status === "failed" ? "failed" : vaultGate.status === "pending" ? "pending" : "ready",
@@ -1219,7 +1221,7 @@ export default function App() {
    * this launch opened. A reminder or a refresh is never interrupted. */
   const surfaceNow = landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing;
   /** Signing in and setting up, drawn as one scene that ends on the page itself. */
-  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT });
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT && !(debugScenario.enabled && debugScenario.plainSetup), take: rehearsal.take });
   const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
   const welcome = useWelcome({
     surface: surfaceNow,
@@ -1229,6 +1231,7 @@ export default function App() {
     account: accountSeen,
     submittedAt: visibleOnboarding?.submittedAt ?? null,
     record: markSeen,
+    staged: debugScenario.enabled && debugScenario.welcome && customWindowChrome ? { which: debugScenario.welcome, take: rehearsal.take } : null,
   });
   /** A scene is over the page, so nothing else opens by itself. */
   const sceneBusy = welcome.busy || firstRun.up;
@@ -1937,6 +1940,7 @@ export default function App() {
     return discardAdminOttoChat(input);
   }, []);
 
+  const stageScene = useRef<() => void>(() => undefined);
   const setWorkspaceMode = (next: "employee" | "admin") => requestWorkspaceMode(next).then((result) => {
     if (!result.ok) {
       const copy: Record<string, string> = {
@@ -1953,6 +1957,21 @@ export default function App() {
     }
     return result;
   });
+  // A scene from the debugger starts over the page it ends on.
+  stageScene.current = () => {
+    const { enabled, authState, onboardingState, welcome: which } = debugScenario;
+    if (!enabled) return;
+    if (which === "admin") { if (surfaceNow === "admin") navigateAdmin("overview"); else void setWorkspaceMode("admin"); }
+    else if (which || authState === "unauthenticated" || onboardingState === "missing") setView("day");
+  };
+  useEffect(() => { stageScene.current(); }, [rehearsal.take]);
+  /** What the debugger needs to know before it offers a scene. */
+  const debugStage = useMemo(() => ({
+    admin: ADMIN_SHELL_BOOT || workSessionQuery.data?.role === "admin", scenes: customWindowChrome,
+    playing: firstRun.playing ? "setup" : welcome.playing,
+  }), [customWindowChrome, firstRun.playing, welcome.playing, workSessionQuery.data?.role]);
+  const debugStageRef = useRef(debugStage); debugStageRef.current = debugStage;
+  useEffect(() => { void emit("work-os://debug-stage", debugStage).catch(() => undefined); }, [debugStage]);
 
   /** Publish one grounded administration arrival to every Otto surface.
    *
@@ -3847,7 +3866,9 @@ export default function App() {
       void emit("work-os://debug-current", next).catch(() => undefined);
     }).then(register).catch(() => undefined);
     void listen("work-os://debug-request", () => {
-      if (!disposed) void emit("work-os://debug-current", debugRef.current).catch(() => undefined);
+      if (disposed) return;
+      void emit("work-os://debug-current", debugRef.current).catch(() => undefined);
+      void emit("work-os://debug-stage", debugStageRef.current).catch(() => undefined);
     }).then(register).catch(() => undefined);
     return () => { disposed = true; cleaners.forEach((off) => off()); };
   }, []);
@@ -6149,14 +6170,14 @@ export default function App() {
   /** What "Check my setup first" reads and saves: one part at a time, through the
    * route Settings uses. Nothing here submits setup or records an agreement. */
   const keepOnboarding = (next: OnboardingData) => { queryClient.setQueryData(workOsKeys.onboarding(), next); setOnboarding(next); return next; };
-  const suggestForRole: FirstRunHost["suggest"] = visibleOnboarding?.catalog?.customSpecialties && !debugScenario.enabled
+  const suggestForRole: FirstRunHost["suggest"] = debugScenario.enabled ? rehearsal.suggest : visibleOnboarding?.catalog?.customSpecialties
     ? (ask, signal) => apiRequest("/api/work-os/me/onboarding/suggest", { method: "POST", body: JSON.stringify(ask), signal })
     : undefined;
   const setupCheck = visibleOnboarding && {
     data: visibleOnboarding,
     workspaceName: workSessionQuery.data?.organizationName || "your workspace",
     attendance: active ? paused ? "paused" as const : "active" as const : "off_shift" as const,
-    store: {
+    store: debugScenario.enabled ? rehearsal.store : {
       save: async (patch: SetupPatch) => keepOnboarding(await apiRequest<OnboardingData>("/api/work-os/me/profile", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) })),
       reload: async () => keepOnboarding(await fetchOnboarding()),
     },
@@ -6164,22 +6185,22 @@ export default function App() {
   };
   /** The same writes the plain setup screens make. */
   const saveOnboardingDraft = async (body: Record<string, unknown>): Promise<OnboardingData | { queued: true } | undefined> => {
-    if (debugScenario.enabled) return visibleOnboarding ?? undefined;
+    if (debugScenario.enabled) return rehearsal.saveDraft(body);
     const next = await sendOrQueue("/api/work-os/me/onboarding", "PUT", body);
     if ((next as { queued?: boolean }).queued) { setQueueCount((await secureState.queue()).length); return { queued: true }; }
     return keepOnboarding(next as OnboardingData);
   };
   const sendOnboarding = async (body: Record<string, unknown>) => {
-    if (debugScenario.enabled) { setScenario({ ...debugScenario, onboardingState: "complete", missingDetails: [] }); return; }
+    if (debugScenario.enabled) return rehearsal.submit(body);
     keepOnboarding(await apiRequest<OnboardingData>("/api/work-os/me/onboarding", { method: "POST", headers: { "Idempotency-Key": String(body.clientMutationKey ?? "") }, body: JSON.stringify(body) }));
   };
-  const readAttendance = async () => (debugScenario.enabled ? visibleDay?.attendance : (await apiRequest<{ attendance?: DayData["attendance"] }>("/api/work-os/me/workday")).attendance);
+  const readAttendance = async () => (debugScenario.enabled ? scenarioAttendance(visibleDay, debugScenario) : (await apiRequest<{ attendance?: DayData["attendance"] }>("/api/work-os/me/workday")).attendance);
   const saveServerAddress = async (address: string) => {
     await secureState.saveSettings({ apiBase: address }); setApiBase(address);
     authResolutionHandledRef.current = true; await discardPendingAuthentication(); setAwaitingApproval(false);
   };
   const firstRunHost: FirstRunHost = {
-    surface: surfaceNow, data: visibleOnboarding ?? null, known: firstRun.known, simulated: debugScenario.enabled,
+    surface: surfaceNow, data: visibleOnboarding ?? null, known: debugScenario.enabled ? debugScenario.returning : firstRun.known, simulated: debugScenario.enabled,
     workspaceName: workSessionQuery.data?.organizationName || "your workspace",
     onShift: active,
     auth: { opening: connecting && !awaitingApproval, awaiting: awaitingApproval, failure: signInFailure, notice: connectNotice, address: apiBase },
@@ -6198,6 +6219,13 @@ export default function App() {
     },
     refresh: () => refresh({ refreshAttendance: true, source: "sign_in" }),
     suggest: suggestForRole,
+    // Nothing a scenario does may open a browser, end a session or change a setting.
+    ...(debugScenario.enabled && {
+      auth: { ...rehearsal.auth, notice: null, address: apiBase },
+      connect: rehearsal.connect, reopen: rehearsal.reopen, stop: rehearsal.stop, signOut: rehearsal.signOut, reload: rehearsal.reload,
+      signInLink: async () => "https://example.com/scenario-sign-in",
+      saveServer: async () => "This is a scenario, so the address stays as it was.",
+    }),
   };
 
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
@@ -6220,9 +6248,9 @@ export default function App() {
       <div className="window-chrome-stage" data-welcome={welcome.playing ?? (firstRun.playing ? "setup" : undefined)}>
         <div className="window-chrome-page" ref={pageRef}><div className="window-chrome-content">{content}</div></div>
         {/* If it can't be drawn, the page is simply there. */}
-        {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
+        {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
         {/* If this can't be drawn, the plain screens below take over with the same saved answers. */}
-        {firstRun.playing && <ErrorBoundary fallback={() => <WelcomeGone end={firstRun.fail} />}><Suspense fallback={null}><FirstRun host={firstRunHost} page={pageRef} onEnd={firstRun.end} /></Suspense></ErrorBoundary>}
+        {firstRun.playing && <ErrorBoundary fallback={() => <WelcomeGone end={firstRun.fail} />}><Suspense fallback={null}><FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} /></Suspense></ErrorBoundary>}
       </div>
     </div>
     : <>{updateStrip}{content}</>;
@@ -6239,8 +6267,14 @@ export default function App() {
       onDebug={() => void openDebugger()}
     />, [], "Recovery");
   }
-  const renderConnect = () => <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await saveServerAddress(apiBase); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
-  const renderOnboarding = () => visibleOnboarding ? <Onboarding data={visibleOnboarding} simulated={debugScenario.enabled} busy={busy} onNotify={notifications.notify} onOpenDebug={() => void openDebugger()} onLogout={() => void logout()} onComplete={async () => { notifications.success("Your workspace setup is complete.", "Welcome to Work OS"); await refresh(); }} onSaveDraft={saveOnboardingDraft} onSubmit={async (body) => { await sendOnboarding(body); return readAttendance(); }} /> : null;
+  const renderConnect = () => debugScenario.enabled ? <ConnectScreen
+    notice={rehearsal.auth.failure && `Scenario: sign-in stopped (${rehearsal.auth.failure}). Try again.`}
+    apiBase={apiBase} setApiBase={() => undefined}
+    connecting={rehearsal.auth.opening} awaiting={rehearsal.auth.awaiting}
+    onConnect={rehearsal.auth.awaiting ? rehearsal.reopen : rehearsal.connect}
+    onSave={async () => { notifications.info("This is a scenario, so the address stays as it was.", "Not saved"); }}
+  /> : <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await saveServerAddress(apiBase); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
+  const renderOnboarding = () => visibleOnboarding ? <Onboarding key={rehearsal.take} data={visibleOnboarding} simulated={debugScenario.enabled} busy={busy} onNotify={notifications.notify} onOpenDebug={() => void openDebugger()} onLogout={() => { if (debugScenario.enabled) rehearsal.signOut(); else void logout(); }} onComplete={async () => { notifications.success("Your workspace setup is complete.", "Welcome to Work OS"); await refresh(); }} onSaveDraft={saveOnboardingDraft} onSubmit={async (body) => { await sendOnboarding(body); return readAttendance(); }} /> : null;
 
   /*
    * Administration sits below setup, and that order is the contract: see

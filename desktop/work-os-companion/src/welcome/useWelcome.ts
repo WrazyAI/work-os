@@ -29,8 +29,10 @@ export function useWelcome(input: {
   account: GuideState | null;
   submittedAt: string | null;
   record: (key: WelcomeKey) => void;
+  /** The debugger's: plays one now, whoever has seen it, and records nothing. */
+  staged?: { which: Welcome; take: number } | null;
 }) {
-  const { surface, home, available, accountId, account, submittedAt, record } = input;
+  const { surface, home, available, accountId, account, submittedAt, record, staged = null } = input;
   const [decision, setDecision] = useState<Decision>("wait");
   const [ready, setReady] = useState(false), [over, setOver] = useState(false);
   const loaded = useRef(false);
@@ -43,12 +45,14 @@ export function useWelcome(input: {
     now = forced ?? decideWelcome({ surface, launch: LAUNCH, home, available, account: accountId ? account : null, submittedAt, lastVersion: LAST_VERSION, noted: (which) => accountId !== null && noted(shelf("localStorage"), accountId, which) });
     if (now !== "wait") setDecision(now);
   }
+  const mine: Welcome | null = surface === "admin" ? "admin" : surface === "workspace" ? "employee" : null;
+  const [stage, setStage] = useState(0), cue = staged && staged.which === mine ? staged.take : 0;
+  if (cue !== stage) { setStage(cue); now = cue ? staged!.which : "none"; setDecision(now); setOver(!cue); }
   const playing = now !== "wait" && now !== "none" && !over ? now : null;
 
-  const mine: Welcome | null = surface === "admin" ? "admin" : surface === "workspace" ? "employee" : null;
   useEffect(() => {
-    if (now === "none" && mine && accountId && account && !FORCED && settled(mine, account, submittedAt, LAST_VERSION)) note(shelf("localStorage"), accountId, mine);
-  }, [account, accountId, mine, now, submittedAt]);
+    if (now === "none" && mine && accountId && account && !FORCED && !staged && settled(mine, account, submittedAt, LAST_VERSION)) note(shelf("localStorage"), accountId, mine);
+  }, [account, accountId, mine, now, staged, submittedAt]);
 
   // Ahead of the page, so a slow computer spends none of the hold on it. Someone
   // whose computer has a note never loads the scene at all.
@@ -70,10 +74,10 @@ export function useWelcome(input: {
     return () => window.clearTimeout(id);
   }, [deciding, holding]);
 
-  const latest = useRef({ accountId, record, playing }); latest.current = { accountId, record, playing };
+  const latest = useRef({ accountId, record, playing, stage }); latest.current = { accountId, record, playing, stage };
   const seen = useCallback(() => {
-    const { accountId, record, playing } = latest.current;
-    if (!playing || !accountId || FORCED) return;
+    const { accountId, record, playing, stage } = latest.current;
+    if (!playing || !accountId || FORCED || stage) return;
     note(shelf("localStorage"), accountId, playing); record(WELCOME_KEY[playing]);
   }, []);
   const end = useCallback(() => { seen(); setOver(true); }, [seen]);

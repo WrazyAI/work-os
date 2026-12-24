@@ -3,28 +3,69 @@ import { emit, listen } from "./tauriEvents";
 import { MascotDebugControls } from "./MascotDebugControls";
 import { isTauri } from "@tauri-apps/api/core";
 import { getCurrentWindow } from "@tauri-apps/api/window";
-import { AlertTriangle, Bug, Check, ChevronRight, Copy, Download, FolderOpen, Minus, RotateCcw, Square, X } from "lucide-react";
+import { AlertTriangle, Bug, Check, ChevronRight, Copy, Download, FolderOpen, Minus, Play, RotateCcw, Search, Square, X } from "lucide-react";
 import { exportDiagnostics, openLogsDir } from "./diagnostics";
 import { DebugTrace, type TraceFilters } from "./DebugTrace";
 import { createTraceFixture, type DebugTraceFixture } from "./debugTraceFixture";
 import { useNotifications } from "./NotificationFlyouts";
 import { SettingsSwitch } from "./SettingsSwitch";
+import { DebugChoice, DebugGroup, DebugSelect, DebugToggle } from "./debugParts";
 import { DebugSidebar } from "./DebugSidebar";
 import { debugSection, type DebugSectionId } from "./debugSections";
 import { isMacOS } from "./platform";
-import { ALL_ONBOARDING_DETAILS, DEBUG_PRESET_GROUPS, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, activePresetId } from "./scenarios";
+import { ALL_ONBOARDING_DETAILS, DEBUG_PRESET_GROUPS, DEBUG_PRESETS, DEFAULT_DEBUG_SCENARIO, activePresetId, hasOverrides, playsScene, type DebugPreset } from "./scenarios";
 import type { DebugDayState, DebugScenario } from "./types";
 
-const AUTH_OPTIONS: Array<{ value: DebugScenario["authState"]; label: string }> = [
-  { value: "real", label: "Use saved session" },
-  { value: "unauthenticated", label: "Not authenticated" },
+type Options<K extends keyof DebugScenario> = Array<{ value: Extract<DebugScenario[K], string>; label: string }>;
+
+const AUTH_OPTIONS: Options<"authState"> = [
+  { value: "real", label: "Saved session" },
+  { value: "unauthenticated", label: "Signed out" },
 ];
 
-const ONBOARDING_OPTIONS: Array<{ value: DebugScenario["onboardingState"]; label: string }> = [
-  { value: "real", label: "Use server state" },
+const ONBOARDING_OPTIONS: Options<"onboardingState"> = [
+  { value: "real", label: "Server state" },
   { value: "complete", label: "Complete" },
   { value: "missing", label: "Missing details" },
 ];
+
+const SIGN_IN_OPTIONS: Options<"signIn"> = [
+  { value: "works", label: "It works" },
+  { value: "no_answer", label: "No answer from the browser" },
+  { value: "browser", label: "Browser doesn't open" },
+  { value: "expired", label: "Approval expired" },
+  { value: "mismatch", label: "Approval for another request" },
+  { value: "server", label: "Server can't be reached" },
+  { value: "offline", label: "Offline" },
+];
+
+const LEFT_AT_OPTIONS: Options<"setupLeftAt"> = [
+  { value: "start", label: "They're new" },
+  { value: "work", label: "Your work" },
+  { value: "week", label: "Your week" },
+  { value: "privacy", label: "The last page" },
+];
+
+const TROUBLE_OPTIONS: Options<"setupTrouble"> = [
+  { value: "none", label: "None" },
+  { value: "offline", label: "Offline" },
+  { value: "save_fails", label: "An answer isn't saved" },
+  { value: "conflict", label: "Changed on another device" },
+  { value: "submit_fails", label: "Setup can't be finished" },
+  { value: "lost_reply", label: "The answer was lost" },
+  { value: "wrong_email", label: "Wrong work email" },
+];
+
+const SUGGESTION_OPTIONS: Options<"suggestions"> = [
+  { value: "works", label: "Sample ideas" },
+  { value: "slow", label: "Slow" },
+  { value: "down", label: "Unavailable" },
+  { value: "none", label: "Not offered by this server" },
+];
+
+const PLAYING = { setup: "Playing setup", employee: "Playing welcome", admin: "Playing welcome" } as const;
+/** What the main window last said it can show. Null until it answers. */
+type Stage = { admin: boolean; scenes: boolean; playing: keyof typeof PLAYING | null };
 
 const SHIFT_OPTIONS: Array<{ value: DebugDayState; label: string }> = [
   { value: "real", label: "Use server state" },
@@ -119,6 +160,8 @@ export default function DebugWindow() {
   const [confirmLiveWrites, setConfirmLiveWrites] = useState(false);
   const [flash, setFlash] = useState<"scenario" | "path" | null>(null);
   const [exportResult, setExportResult] = useState<null | { tone: "ok" | "error"; title: string; detail: string; path?: string }>(null);
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [presetQuery, setPresetQuery] = useState("");
   const [guideReplayStatus, setGuideReplayStatus] = useState<"opened" | "unavailable" | null>(null);
 
   useEffect(() => {
@@ -138,12 +181,16 @@ export default function DebugWindow() {
       if (disposed) return;
       setGuideReplayStatus(event.payload?.opened ? "opened" : "unavailable");
     }).then(register).catch(() => undefined);
+    void listen<Stage>("work-os://debug-stage", (event) => {
+      if (!disposed && event.payload) setStage(event.payload);
+    }).then(register).catch(() => undefined);
     return () => { disposed = true; cleaners.forEach((off) => off()); };
   }, []);
 
   const currentPresetId = useMemo(() => activePresetId(scenario), [scenario]);
   const currentPreset = useMemo(() => DEBUG_PRESETS.find((preset) => preset.id === currentPresetId) ?? null, [currentPresetId]);
   const presetLabel = currentPreset?.label ?? (scenario.enabled ? "Custom overrides" : "No scenario loaded");
+  const idleOverrides = !scenario.enabled && hasOverrides(scenario);
 
   useEffect(() => {
     if (!flash) return;
@@ -193,6 +240,12 @@ export default function DebugWindow() {
     void emit("work-os://debug-scenario", next).catch(() => undefined);
   }
 
+  /** Every start counts, so a scene that is already loaded plays again. */
+  function load(preset: DebugPreset) {
+    setConfirmLiveWrites(false);
+    update({ ...DEFAULT_DEBUG_SCENARIO, ...preset.scenario, run: scenarioRef.current.run + 1 });
+  }
+
   function openSection(next: DebugSectionId, focusHeading = false) {
     setSection(next);
     if (focusHeading) window.requestAnimationFrame(() => document.getElementById("debug-page-title")?.focus());
@@ -229,186 +282,181 @@ export default function DebugWindow() {
   }
 
   const statuses = [
+    ...(stage?.playing ? [{ key: "playing", label: PLAYING[stage.playing], tone: "play" }] : []),
+    ...(scenario.enabled && scenario.liveWrites ? [{ key: "live", label: "Live writes", tone: "danger" }] : []),
+    ...(scenario.enabled && scenario.syncBypass ? [{ key: "bypass", label: "Offline", tone: "warn" }] : []),
     { key: "enabled", label: scenario.enabled ? "Scenario on" : "Scenario off", tone: scenario.enabled ? "on" : "off" },
-    ...(scenario.syncBypass ? [{ key: "bypass", label: "Offline bypass", tone: "warn" }] : []),
-    ...(scenario.liveWrites ? [{ key: "live", label: "Live writes", tone: "danger" }] : []),
   ];
 
   const meta = debugSection(section);
-  const sessionValue = `${scenario.authState === "unauthenticated" ? "Not authenticated" : "Saved session"} · ${scenario.onboardingState === "real" ? "Server onboarding" : optionLabel(ONBOARDING_OPTIONS, scenario.onboardingState)}`;
+  const settingUp = scenario.onboardingState === "missing", signedOut = scenario.authState === "unauthenticated";
+  /** Why a welcome can't play here, once the main window has said what it can show. */
+  const noWelcome = (which: DebugScenario["welcome"]) => !stage || !which ? null
+    : !stage.scenes ? "The main window can't draw scenes here."
+      : which === "admin" && !stage.admin ? "Needs an account that can open Administration." : null;
+  const sessionValue = [optionLabel(AUTH_OPTIONS, scenario.authState), settingUp ? `Setup needed, ${scenario.setupLeftAt === "start" ? "from the start" : `left at ${optionLabel(LEFT_AT_OPTIONS, scenario.setupLeftAt).toLowerCase()}`}` : `Setup ${scenario.onboardingState === "real" ? "from server" : "complete"}`, ...(scenario.setupTrouble !== "none" ? [optionLabel(TROUBLE_OPTIONS, scenario.setupTrouble)] : []), ...(signedOut && scenario.signIn !== "works" ? [optionLabel(SIGN_IN_OPTIONS, scenario.signIn)] : [])].join(" · ");
   const workdayValue = `${SHIFT_SUMMARY[scenario.dayState]} · Planning ${scenario.planningState ? PLANNING_SUMMARY[scenario.planningState].toLowerCase() : "live"}${scenario.queuedUpdates > 0 ? ` · ${scenario.queuedUpdates} queued` : ""}`;
-  const companionValue = `${scenario.companionForce ? optionLabel(COMPANION_FORCE_OPTIONS, scenario.companionForce) : "Auto"}${scenario.mascotActivity ? ` · Mascot ${MASCOT_ACTIVITY_LABELS[scenario.mascotActivity] ?? scenario.mascotActivity}` : ""}`;
+  const companionValue = `${scenario.companionForce ? optionLabel(COMPANION_FORCE_OPTIONS, scenario.companionForce) : "Auto"}${scenario.mascotActivity ? ` · Mascot ${(MASCOT_ACTIVITY_LABELS[scenario.mascotActivity] ?? scenario.mascotActivity).toLowerCase()}` : ""}`;
   const reachValue = `${scenario.syncBypass ? "Offline only" : "Backend access allowed"} · ${scenario.liveWrites ? "Live writes on" : "Live writes off"}`;
   const summaryRows: Array<{ id: DebugSectionId; label: string; value: string }> = [
-    { id: "presets", label: "Preset", value: currentPreset?.label ?? (scenario.enabled ? "Custom overrides — no preset matches" : "No scenario loaded") },
-    { id: "session", label: "Session", value: sessionValue },
+    { id: "presets", label: "Preset", value: idleOverrides ? "Custom overrides, turned off" : presetLabel },
+    { id: "session", label: "Sign-in & setup", value: sessionValue },
+    { id: "scenes", label: "Welcome", value: scenario.welcome === "admin" ? "Administration" : scenario.welcome === "employee" ? "My Day" : "None" },
     { id: "workday", label: "Workday", value: workdayValue },
     { id: "companion", label: "Companion", value: companionValue },
     { id: "backend", label: "Reach", value: reachValue },
   ];
+  const wanted = presetQuery.trim().toLowerCase();
+  const found = DEBUG_PRESETS.filter((preset) => !wanted || `${preset.label} ${preset.description} ${preset.group}`.toLowerCase().includes(wanted));
+  const startAgain = <button type="button" className="debug-button" onClick={() => update({ enabled: true, run: scenarioRef.current.run + 1 })}><Play size={14} aria-hidden="true" /> {stage?.playing ? "Start again" : "Play"}</button>;
 
   return <main className="debug-shell">
     <header className="debug-header" data-tauri-drag-region data-platform={mac ? "mac" : "windows"}>
       {showTrafficLights && <span className="debug-traffic" aria-hidden="true">
         <i className="debug-traffic-close" /><i className="debug-traffic-min" /><i className="debug-traffic-zoom" />
       </span>}
-      <div className="debug-title" data-tauri-drag-region="deep"><Bug size={18} aria-hidden="true" /><span><strong>Work OS debugger</strong><small>Developer diagnostics</small></span></div>
+      <div className="debug-title" data-tauri-drag-region="deep"><Bug size={16} aria-hidden="true" /><strong>Work OS debugger</strong></div>
       <div className="debug-header-actions">
         {statuses.map((status) => <span className={`debug-status ${status.tone}`} key={status.key}>{status.label}</span>)}
         {!mac && <div className="debug-window-controls">
           <button type="button" aria-label="Minimize" title="Minimize" onClick={minimizeWindow}><Minus size={14} aria-hidden="true" /></button>
           <button type="button" aria-label={maximized ? "Restore" : "Maximize"} title={maximized ? "Restore" : "Maximize"} onClick={toggleMaximizeWindow}>{maximized ? <Copy size={12} aria-hidden="true" /> : <Square size={12} aria-hidden="true" />}</button>
-          <button type="button" aria-label="Close window" title="Close window" className="debug-window-close" onClick={closeWindow}><X size={14} aria-hidden="true" /></button>
+          <button type="button" aria-label="Close window" title="Close window" className="debug-window-close" onClick={closeWindow}><X size={15} aria-hidden="true" /></button>
         </div>}
       </div>
     </header>
 
     <div className="debug-body">
-      <DebugSidebar
-        active={section}
-        onSelect={openSection}
-        scenarioEnabled={scenario.enabled}
-        presetLabel={presetLabel}
-        exportState={exportResult ? exportResult.tone : null}
-      />
+      <DebugSidebar active={section} onSelect={openSection} exportState={exportResult ? exportResult.tone : null} />
 
       <section className="debug-content" aria-labelledby="debug-page-title">
         <header className="debug-page-head">
-          <h1 id="debug-page-title" tabIndex={-1}>{meta.label}</h1>
-          <p>{meta.detail}</p>
+          <div><h1 id="debug-page-title" tabIndex={-1}>{meta.label}</h1><p>{meta.detail}</p></div>
+          {section === "presets" && <label className="debug-find"><Search size={15} aria-hidden="true" /><input type="search" value={presetQuery} onChange={(event) => setPresetQuery(event.target.value)} placeholder="Find a preset" aria-label="Find a preset" /></label>}
         </header>
 
         {section === "overview" && <div className="debug-page-body">
-          <p className="debug-warning">Scenarios never write to the server by themselves. They change what this device believes while the debugger is open; authentication, consent, tasks, evidence, and reports stay untouched until an action is deliberately filed.</p>
-          <section className="debug-panel">
-            <label className="debug-switch-row">
-              <span><strong>Enable debug scenario</strong><small>Applies the overrides on this device. Scenarios reset themselves when the app exits.</small></span>
-              <SettingsSwitch label="Enable debug scenario" checked={scenario.enabled} onChange={(value) => { setConfirmLiveWrites(false); update({ enabled: value }); }} />
-            </label>
-          </section>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Current scenario</h2><small>Each row opens the category that owns it</small></header>
-            <div className="debug-summary">
-              {summaryRows.map((row) => <button key={row.id} type="button" className="debug-summary-row" onClick={() => openSection(row.id, true)}>
-                <span className="debug-summary-copy"><strong>{row.label}</strong><small>{row.value}</small></span>
-                <ChevronRight size={15} className="debug-summary-chevron" aria-hidden="true" />
-              </button>)}
-            </div>
-          </section>
+          <div className="debug-sheet">
+            <section className="debug-group">
+              <DebugToggle label="Enable debug scenario" note="Applies the overrides on this device. They reset when the app closes." checked={scenario.enabled} onChange={(value) => { setConfirmLiveWrites(false); update({ enabled: value }); }} />
+            </section>
+            <DebugGroup title="Current scenario">
+              <div className="debug-summary">
+                {summaryRows.map((row) => <button key={row.id} type="button" className="debug-summary-row" onClick={() => openSection(row.id, true)}>
+                  <strong>{row.label}</strong><span>{row.value}</span>
+                  <ChevronRight size={15} aria-hidden="true" />
+                </button>)}
+              </div>
+            </DebugGroup>
+          </div>
+          <p className="debug-foot">A scenario only changes what this device shows. Signing in and setup are always simulated, and work is filed for real only with live writes on.</p>
         </div>}
 
         {section === "presets" && <div className="debug-page-body">
-          <p className="debug-note">A preset loads a complete scenario at once. Choosing one replaces every override; changing any control afterwards turns it into a custom scenario.</p>
-          {scenario.enabled && !currentPreset && <p className="debug-preset-custom">Custom overrides — no preset matches the current scenario.</p>}
-          <div className="debug-preset-groups">
+          {found.length ? <div className="debug-sheet">
             {DEBUG_PRESET_GROUPS.map((group) => {
-              const presets = DEBUG_PRESETS.filter((preset) => preset.group === group);
+              const presets = found.filter((preset) => preset.group === group);
               if (!presets.length) return null;
-              return <section className="debug-preset-group" key={group}>
-                <h2>{group}<span>{presets.length}</span></h2>
-                <div className="debug-presets">{presets.map((preset) => <button key={preset.id} type="button" aria-pressed={currentPresetId === preset.id} className={currentPresetId === preset.id ? "active" : ""} onClick={() => update({ ...DEFAULT_DEBUG_SCENARIO, ...preset.scenario })}>
-                  <span className="debug-preset-head"><strong>{preset.label}</strong>{currentPresetId === preset.id && <span className="debug-preset-current">Current</span>}</span>
-                  <small>{preset.description}</small>
-                </button>)}</div>
-              </section>;
+              return <DebugGroup title={group} key={group}>
+                <div className="debug-presets">{presets.map((preset) => {
+                  const current = currentPresetId === preset.id, off = noWelcome(preset.scenario.welcome ?? null);
+                  return <button key={preset.id} type="button" data-preset={preset.id} aria-pressed={current} disabled={!!off} onClick={() => load(preset)}>
+                    <strong>{preset.label}</strong>
+                    <small>{off ?? preset.description}</small>
+                    {current && <span className="debug-preset-current">Current</span>}
+                    {current && playsScene(preset) && <span className="debug-preset-again">Play again</span>}
+                  </button>;
+                })}</div>
+              </DebugGroup>;
             })}
-          </div>
+          </div> : <p className="debug-empty">No preset matches “{presetQuery.trim()}”.</p>}
         </div>}
 
         {section === "session" && <div className="debug-page-body">
-          <p className="debug-note">These overrides change only this device's view. No auth session, consent record, or profile write is sent.</p>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Sign-in</h2><small>What the app believes about the current session</small></header>
-            <div className="debug-panel-body">
-              <label className="debug-field"><span>Authentication</span><select value={scenario.authState} onChange={(event) => update({ authState: event.target.value as DebugScenario["authState"] })}>{AUTH_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-            </div>
-          </section>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Onboarding</h2><small>Whether setup is required and which details it asks for</small></header>
-            <div className="debug-panel-body">
-              <label className="debug-field"><span>Onboarding state</span><select value={scenario.onboardingState} onChange={(event) => update({ onboardingState: event.target.value as DebugScenario["onboardingState"] })}>{ONBOARDING_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-              <div className="debug-action-row">
-                <button type="button" className="debug-invalidate" onClick={() => update({ enabled: true, authState: "real", onboardingState: "missing", invalidateOnboardingData: true, missingDetails: ALL_ONBOARDING_DETAILS.filter((item) => item.owner === "employee").map((item) => item.key) })}>Invalidate employee onboarding</button>
-                <p className="debug-help">Clears the local form fixture and requires the employee-owned details again. Server data is unchanged.</p>
-              </div>
-              <div className="debug-subhead"><strong>Missing details</strong><small>Which employee-owned answers onboarding still needs</small></div>
-              <div className="debug-checks">{ALL_ONBOARDING_DETAILS.map((item) => <label key={item.key}><input type="checkbox" checked={scenario.missingDetails.includes(item.key)} onChange={() => update({ missingDetails: scenario.missingDetails.includes(item.key) ? scenario.missingDetails.filter((entry) => entry !== item.key) : [...scenario.missingDetails, item.key] })} /><span>{item.label}<small>{item.owner}</small></span></label>)}</div>
-            </div>
-          </section>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Page guide</h2><small>Replay the guide for the page open in the main window</small></header>
-            <div className="debug-panel-body">
-              <div className="debug-action-row">
-                <button type="button" className="debug-invalidate" onClick={() => {
+          <div className="debug-sheet">
+            <DebugGroup title="Sign-in" note="No browser opens and no session is created or ended." action={signedOut || settingUp ? startAgain : undefined}>
+              <DebugChoice label="Session" value={scenario.authState} options={AUTH_OPTIONS} onChange={(value) => update({ authState: value })} />
+              <DebugSelect label="When they connect" note={signedOut ? "A failure happens once, so trying again works." : "Choose Signed out to use this."} disabled={!signedOut} value={scenario.signIn} options={SIGN_IN_OPTIONS} onChange={(value) => update({ signIn: value })} />
+              <DebugToggle label="Used this computer before" note="Greets them as someone coming back." checked={scenario.returning} onChange={(value) => update({ returning: value })} />
+            </DebugGroup>
+            <DebugGroup title="Setup" note="Answers stay in this scenario. Nothing is saved to an account.">
+              <DebugChoice label="Onboarding state" value={scenario.onboardingState} options={ONBOARDING_OPTIONS} onChange={(value) => update(value === "missing" && !scenario.missingDetails.length ? { onboardingState: value, missingDetails: ALL_ONBOARDING_DETAILS.map((item) => item.key) } : { onboardingState: value })} />
+              <fieldset className="debug-fields" disabled={!settingUp}>
+                <legend className="debug-visually-hidden">While setup is needed</legend>
+                <DebugSelect label="They left at" note={settingUp ? undefined : "Choose Missing details to use these."} value={scenario.setupLeftAt} options={LEFT_AT_OPTIONS} onChange={(value) => update({ setupLeftAt: value })} />
+                <DebugSelect label="Trouble" note="Offline lasts until you change it. The rest happen once." value={scenario.setupTrouble} options={TROUBLE_OPTIONS} onChange={(value) => update({ setupTrouble: value })} />
+                <DebugSelect label="Otto's suggestions" note="For a role described by hand. The AI is never asked." value={scenario.suggestions} options={SUGGESTION_OPTIONS} onChange={(value) => update({ suggestions: value })} />
+              </fieldset>
+              <DebugToggle label="Plain screens" note="What people see if the scene can't be drawn." checked={scenario.plainSetup} onChange={(value) => update({ plainSetup: value })} />
+            </DebugGroup>
+            <DebugGroup title="Missing details" note="Which answers setup still needs." action={<button type="button" className="debug-button" onClick={() => update({ enabled: true, authState: "real", onboardingState: "missing", invalidateOnboardingData: true, missingDetails: ALL_ONBOARDING_DETAILS.filter((item) => item.owner === "employee").map((item) => item.key) })}>Blank every answer</button>}>
+              <div className="debug-checks">{ALL_ONBOARDING_DETAILS.map((item) => <label key={item.key}><input type="checkbox" checked={scenario.missingDetails.includes(item.key)} onChange={() => update({ missingDetails: scenario.missingDetails.includes(item.key) ? scenario.missingDetails.filter((entry) => entry !== item.key) : [...scenario.missingDetails, item.key] })} /><span>{item.label}</span><small>{item.owner === "employee" ? "Employee" : "Manager"}</small></label>)}</div>
+            </DebugGroup>
+          </div>
+        </div>}
+
+        {section === "scenes" && <div className="debug-page-body">
+          <div className="debug-sheet">
+            <DebugGroup title="Redesign welcome" note="Plays over the page it belongs to. It isn't recorded as seen." action={scenario.welcome ? startAgain : undefined}>
+              <DebugChoice label="Play over" note={noWelcome("employee") ?? (noWelcome("admin") ? "Administration needs an account that can open it." : "Administration opens in the main window if it isn't already.")} value={scenario.welcome ?? ""}
+                options={[{ value: "", label: "None" }, { value: "employee", label: "My Day", disabled: !!noWelcome("employee") }, { value: "admin", label: "Administration", disabled: !!noWelcome("admin") }]}
+                onChange={(value) => { const preset = DEBUG_PRESETS.find((entry) => entry.scenario.welcome === value); if (preset) load(preset); else update({ welcome: null }); }} />
+            </DebugGroup>
+            <DebugGroup title="Page guide" note="Replays the guide for the page open in the main window.">
+              <div className="debug-row">
+                <span className="debug-row-name" aria-live="polite">{guideReplayStatus === "opened"
+                  ? "Guide opened in the main window. Its seen state will not change."
+                  : guideReplayStatus === "unavailable"
+                    ? "No guide for this page."
+                    : "Whether it has been seen doesn't change."}</span>
+                <button type="button" className="debug-button" onClick={() => {
                   setGuideReplayStatus(null);
                   void emit("work-os://debug-show-page-guide").catch(() => setGuideReplayStatus("unavailable"));
                 }}>Show current page guide</button>
-                <p className="debug-help" aria-live="polite">{guideReplayStatus === "opened"
-                  ? "Guide opened in the main window. Its seen/unseen state will not change."
-                  : guideReplayStatus === "unavailable"
-                    ? "No guide for this page."
-                    : "Replay the guide modal for the page open in the main window without changing its first-visit state."}</p>
               </div>
-            </div>
-          </section>
+            </DebugGroup>
+          </div>
         </div>}
 
         {section === "workday" && <div className="debug-page-body">
-          <p className="debug-note">The workday state the workspace renders. Server sessions and attendance are never rewritten.</p>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Shift</h2><small>The state the dashboard opens in</small></header>
-            <div className="debug-panel-body">
-              <label className="debug-field"><span>Shift state</span><select aria-label="Shift state" value={scenario.dayState} onChange={(event) => update({ dayState: event.target.value as DebugDayState })}>{SHIFT_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</select></label>
-            </div>
-          </section>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Planning</h2><small>The planning session and queued update count</small></header>
-            <div className="debug-panel-body">
-              <label className="debug-field"><span>Planning session</span><select value={scenario.planningState ?? ""} onChange={(event) => update({ planningState: event.target.value ? event.target.value as NonNullable<DebugScenario["planningState"]> : null })}>{PLANNING_OPTIONS.map((option) => <option key={option.value || "live"} value={option.value}>{option.label}</option>)}</select></label>
-              <label className="debug-field"><span>Queued updates</span><input type="number" min="0" max="99" value={scenario.queuedUpdates} onChange={(event) => update({ queuedUpdates: Math.max(0, Math.min(99, Number(event.target.value) || 0)) })} /></label>
-            </div>
-          </section>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Empty and failed states</h2><small>Make missing work visible without changing the record</small></header>
-            <div className="debug-panel-body">
-              <div className="debug-switches">
-                <DebugSwitch label="Task load failure" checked={scenario.niftyFailure} onChange={(value) => update({ niftyFailure: value })} />
-                <DebugSwitch label="No tasks" checked={scenario.emptyTasks} onChange={(value) => update({ emptyTasks: value })} />
-                <DebugSwitch label="No evidence" checked={scenario.emptyEvidence} onChange={(value) => update({ emptyEvidence: value })} />
-                <DebugSwitch label="No proposals" checked={scenario.emptyProposals} onChange={(value) => update({ emptyProposals: value })} />
-              </div>
-            </div>
-          </section>
+          <div className="debug-sheet">
+            <DebugGroup title="Shift and planning" note="Sessions and attendance on the server are never rewritten.">
+              <DebugSelect label="Shift state" value={scenario.dayState} options={SHIFT_OPTIONS} onChange={(value) => update({ dayState: value })} />
+              <DebugSelect label="Planning session" value={scenario.planningState ?? ""} options={PLANNING_OPTIONS} onChange={(value) => update({ planningState: value || null })} />
+              <label className="debug-row"><span className="debug-row-name"><strong>Queued updates</strong></span><input type="number" min="0" max="99" value={scenario.queuedUpdates} onChange={(event) => update({ queuedUpdates: Math.max(0, Math.min(99, Number(event.target.value) || 0)) })} /></label>
+            </DebugGroup>
+            <DebugGroup title="Empty and failed states" note="Hides or breaks what the workspace shows, not the record behind it.">
+              <DebugToggle label="Task load failure" checked={scenario.niftyFailure} onChange={(value) => update({ niftyFailure: value })} />
+              <DebugToggle label="No tasks" checked={scenario.emptyTasks} onChange={(value) => update({ emptyTasks: value })} />
+              <DebugToggle label="No evidence" checked={scenario.emptyEvidence} onChange={(value) => update({ emptyEvidence: value })} />
+              <DebugToggle label="No proposals" checked={scenario.emptyProposals} onChange={(value) => update({ emptyProposals: value })} />
+            </DebugGroup>
+          </div>
         </div>}
 
         {section === "companion" && <div className="debug-page-body">
-          <p className="debug-note">Forces the floating companion into a machine state. Offline beats every force; quiet mode in Settings suppresses notifications for real.</p>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Machine state</h2><small>The prompt the companion believes it owes</small></header>
-            <div className="debug-panel-body">
-              <label className="debug-field"><span>Force state</span><select value={scenario.companionForce ?? ""} onChange={(event) => update({ companionForce: event.target.value || null })}>{COMPANION_FORCE_OPTIONS.map((option) => <option key={option.value || "auto"} value={option.value}>{option.label}</option>)}</select></label>
-            </div>
-          </section>
-          <MascotDebugControls scenario={scenario} onChange={update} />
+          <div className="debug-sheet">
+            <DebugGroup title="Machine state" note="The prompt the companion believes it owes. Offline beats every other choice.">
+              <DebugSelect label="Force state" value={scenario.companionForce ?? ""} options={COMPANION_FORCE_OPTIONS} onChange={(value) => update({ companionForce: value || null })} />
+            </DebugGroup>
+            <MascotDebugControls scenario={scenario} onChange={update} />
+          </div>
         </div>}
 
         {section === "backend" && <div className="debug-page-body">
-          <p className="debug-warning">Live writes file real approvals against the real server. Every other control in this window only changes local fixtures.</p>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>Reach</h2><small>How far this scenario may reach</small></header>
-            <div className="debug-panel-body">
-              <label className="debug-switch-row compact"><span><strong>Offline sync bypass</strong><small>Never contact the backend; writes stay on this device</small></span><SettingsSwitch label="Offline sync bypass" checked={scenario.syncBypass} onChange={(value) => update({ enabled: true, syncBypass: value })} /></label>
-              <label className="debug-switch-row compact"><span><strong>Live writes in scenario</strong><small>Approval actions file against the real server</small></span><SettingsSwitch label="Live writes in scenario" checked={!!scenario.liveWrites && !confirmLiveWrites} onChange={(value) => { if (value) { setConfirmLiveWrites(true); return; } setConfirmLiveWrites(false); update({ liveWrites: false }); }} /></label>
+          <div className="debug-sheet">
+            <DebugGroup title="Reach" note="Live writes file real approvals on the real server. Everything else in this window is local.">
+              <DebugToggle label="Offline sync bypass" note="Never contacts the backend. Tasks, chat and shift actions are simulated on this device." checked={scenario.syncBypass} onChange={(value) => update({ enabled: true, syncBypass: value })} />
+              <DebugToggle label="Live writes in scenario" note="Approvals are filed on the real server. Sign-in and setup stay simulated." checked={!!scenario.liveWrites && !confirmLiveWrites} onChange={(value) => { if (value) { setConfirmLiveWrites(true); return; } setConfirmLiveWrites(false); update({ liveWrites: false }); }} />
               {confirmLiveWrites && <div className="debug-confirm" role="alertdialog" aria-label="Confirm live writes">
-                <p><AlertTriangle size={14} /><span><strong>Confirm live writes.</strong> Approvals are filed against the real server with no local simulation from here on. Only continue against a server you intend to change{scenario.syncBypass ? ", and switch off Offline sync bypass first — it currently keeps every write on this device" : ""}.</span></p>
-                <div className="debug-confirm-actions">
-                  <button type="button" className="debug-confirm-proceed" onClick={() => { setConfirmLiveWrites(false); update({ enabled: true, liveWrites: true }); }}>Confirm live writes</button>
-                  <button type="button" onClick={() => setConfirmLiveWrites(false)}>Cancel</button>
+                <p><AlertTriangle size={16} aria-hidden="true" /><span><strong>Confirm live writes.</strong> From here on, approvals are filed on the real server. Only continue on one you intend to change{scenario.syncBypass ? ", and switch off Offline sync bypass first: it currently keeps every write on this device" : ""}.</span></p>
+                <div className="debug-actions">
+                  <button type="button" className="debug-button debug-proceed" onClick={() => { setConfirmLiveWrites(false); update({ enabled: true, liveWrites: true }); }}>Confirm live writes</button>
+                  <button type="button" className="debug-button" onClick={() => setConfirmLiveWrites(false)}>Cancel</button>
                 </div>
               </div>}
-              <p className="debug-help">Launches the workspace from local fixtures even when the server is unreachable (quota-restricted, offline, or not yet signed in). Task, composer, and shift actions are simulated locally, so full workflows — including the update classification flow — can be exercised end to end. No server data is changed. With live writes enabled, approvals are actually sent; use only against a server you intend to change.</p>
-            </div>
-          </section>
+            </DebugGroup>
+          </div>
         </div>}
 
         {section === "trace" && <div className="debug-page-body debug-page-body-flush">
@@ -424,28 +472,25 @@ export default function DebugWindow() {
         </div>}
 
         {section === "export" && <div className="debug-page-body">
-          <p className="debug-warning">The bundle excludes tokens, cookies, Stronghold contents, transcripts, screenshots, and raw task or update text.</p>
-          <section className="debug-panel">
-            <header className="debug-panel-head"><h2>What the bundle holds</h2><small>Redacted structured files only</small></header>
-            <ul className="export-list">
-              <li><strong>manifest.json</strong><small>app, session, export time</small></li>
-              <li><strong>app-events.jsonl</strong><small>redacted structured events</small></li>
-              <li><strong>runtime-health.json</strong><small>online state and WebView info</small></li>
-              <li><strong>queue-summary.json</strong><small>counts only, never bodies</small></li>
-              <li><strong>sanitized-config.json</strong><small>non-secret settings</small></li>
-            </ul>
-          </section>
-          <div className="export-actions">
-            <button className="debug-button primary" onClick={() => void runExport()}><Download size={15} /> Export diagnostics ZIP</button>
-            <button className="debug-button" onClick={() => void openLogsDir()}><FolderOpen size={15} /> Open logs folder</button>
+          <div className="debug-sheet">
+            <DebugGroup title="What the bundle holds" note="Tokens, cookies, saved sign-ins, transcripts, screenshots, and raw task or update text are left out.">
+              <ul className="export-list">
+                <li><code>manifest.json</code><span>App, session, export time</span></li>
+                <li><code>app-events.jsonl</code><span>Redacted structured events</span></li>
+                <li><code>runtime-health.json</code><span>Online state and WebView info</span></li>
+                <li><code>queue-summary.json</code><span>Counts only, never bodies</span></li>
+                <li><code>sanitized-config.json</code><span>Non-secret settings</span></li>
+              </ul>
+              <div className="debug-actions">
+                <button type="button" className="debug-button primary" onClick={() => void runExport()}><Download size={15} aria-hidden="true" /> Export diagnostics ZIP</button>
+                <button type="button" className="debug-button" onClick={() => void openLogsDir()}><FolderOpen size={15} aria-hidden="true" /> Open logs folder</button>
+              </div>
+            </DebugGroup>
           </div>
           {exportResult && <div className={`export-result ${exportResult.tone}`} role="status">
-            <span><strong>{exportResult.tone === "ok" ? "Exported" : "Export failed"}</strong><small>{exportResult.title}</small><small>{exportResult.detail}</small></span>
-            <div className="export-result-actions">
-              {exportResult.tone === "ok" && <button type="button" onClick={() => void copyExportPath()}>{flash === "path" ? "Copied" : "Copy path"}</button>}
-              {exportResult.tone === "error" && <button type="button" onClick={() => void runExport()}>Try again</button>}
-              <button type="button" onClick={() => void openLogsDir()}>Open logs folder</button>
-            </div>
+            <span><strong>{exportResult.tone === "ok" ? "Exported" : "Export failed"}</strong><code>{exportResult.title}</code><small>{exportResult.detail}</small></span>
+            {exportResult.tone === "ok" && <button type="button" className="debug-button" onClick={() => void copyExportPath()}>{flash === "path" ? "Copied" : "Copy path"}</button>}
+            {exportResult.tone === "error" && <button type="button" className="debug-button" onClick={() => void runExport()}>Try again</button>}
           </div>}
         </div>}
       </section>
@@ -454,16 +499,14 @@ export default function DebugWindow() {
     <footer className="debug-actionbar">
       <div className="debug-actionbar-state">
         <span className={`debug-dot${scenario.enabled ? " is-on" : ""}`} aria-hidden="true" />
-        <span><strong title={presetLabel}>{presetLabel}</strong><small>{scenario.enabled ? "Applied on this device" : "Nothing is overridden"}</small></span>
+        <strong title={presetLabel}>{idleOverrides ? "Overrides are off" : presetLabel}</strong>
+        <small>{scenario.enabled ? "Applied on this device" : idleOverrides ? "Your choices are kept but not applied" : "Nothing is overridden"}</small>
+        {idleOverrides && <button type="button" className="debug-link" onClick={() => update({ enabled: true })}>Turn on</button>}
       </div>
-      <div className="debug-actionbar-actions">
-        <button type="button" className="debug-copy" onClick={() => void copyScenario()}>{flash === "scenario" ? <Check size={15} /> : <Copy size={15} />} {flash === "scenario" ? "Scenario copied" : "Copy scenario JSON"}</button>
-        <button type="button" className="debug-reset" onClick={() => { setConfirmLiveWrites(false); update(DEFAULT_DEBUG_SCENARIO); }}><RotateCcw size={15} /> Reset all overrides</button>
+      <div className="debug-actions">
+        <button type="button" className="debug-button" onClick={() => void copyScenario()}>{flash === "scenario" ? <Check size={15} aria-hidden="true" /> : <Copy size={15} aria-hidden="true" />} {flash === "scenario" ? "Scenario copied" : "Copy scenario JSON"}</button>
+        <button type="button" className="debug-button" onClick={() => { setConfirmLiveWrites(false); update(DEFAULT_DEBUG_SCENARIO); }}><RotateCcw size={15} aria-hidden="true" /> Reset all overrides</button>
       </div>
     </footer>
   </main>;
-}
-
-function DebugSwitch({ label, checked, onChange }: { label: string; checked: boolean; onChange: (value: boolean) => void }) {
-  return <label className="debug-switch-row compact"><span><strong>{label}</strong></span><SettingsSwitch label={label} checked={checked} onChange={onChange} /></label>;
 }

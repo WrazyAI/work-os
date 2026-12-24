@@ -28,7 +28,7 @@ describe("debugger category workspace", () => {
     expect(html).toContain('aria-current="page"');
     expect(html).toContain("Enable debug scenario");
     expect(html).toContain("Current scenario");
-    for (const label of ["Preset", "Session", "Workday", "Companion", "Reach"]) {
+    for (const label of ["Preset", "Sign-in &amp; setup", "Welcome", "Workday", "Companion", "Reach"]) {
       expect(html).toContain(`<strong>${label}</strong>`);
     }
   });
@@ -38,7 +38,8 @@ describe("debugger category workspace", () => {
     expect(html).toContain("Copy scenario JSON");
     expect(html).toContain("Reset all overrides");
     expect(html).toContain('aria-label="Debugger section"');
-    expect(html).toContain("Active preset");
+    // The preset is named once, in the bar that is always on screen.
+    expect(html).toMatch(/debug-actionbar-state[\s\S]*No scenario loaded[\s\S]*Nothing is overridden/);
   });
 
   it("uses the header as the window caption with its own controls", () => {

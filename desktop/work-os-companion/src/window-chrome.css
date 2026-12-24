@@ -67,7 +67,27 @@ html.window-chrome-active body {
   overflow-y: auto;
 }
 
+/* The caption's soft lower edge: its own paper, solid at the bar and gone 12px
+   down, so what scrolls under fades out instead of being cut. No blur filter:
+   that smears colours into the edge. It sticks inside the scroller, so it is on
+   every page, takes no room and leaves the scrollbar alone. Anything outside
+   the page, such as a dialog, stacks above it. */
+.window-chrome-content::before {
+  content: "";
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  display: block;
+  height: 12px;
+  margin-bottom: -12px;
+  background: linear-gradient(to bottom, var(--wc-bar), color-mix(in srgb, var(--wc-bar) 72%, transparent) 40%, color-mix(in srgb, var(--wc-bar) 22%, transparent) 75%, transparent);
+  pointer-events: none;
+}
+
+/* Keeps the rail's and masthead's own z-index inside the page, below that edge.
+   The entrance animation does this too, but not with reduced motion. */
 .window-chrome-content .workspace {
+  isolation: isolate;
   min-height: calc(100vh - var(--app-frame-top));
 }
 

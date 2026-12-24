@@ -1,1162 +1,398 @@
-/* Work OS debugger window (debug.html). A category workspace: fixed ink header,
-   a Settings-style section rail, one page at a time, and a persistent scenario
-   action bar. Dev-only surface, but it follows the companion's material system
-   in both themes: every field, panel, and status reads through tokens, and only
-   the header chrome is a fixed ink instrument. */
+/* Work OS debugger window (debug.html). A plain tool in the app's own material:
+ * a paper caption, a rail, one sheet per page, and rows with the name on the
+ * left and its control on the right. No art and no motion beyond a hover.
+ * docs/design/areas/diagnostics.md owns the rules. */
 
 .debug-shell {
+  --d-bar: #f3f1e9;
+  --d-canvas: #f3f1e9;
+  --d-sheet: #fffef9;
+  --d-ink: #191b16;
+  --d-low: #5d5f56;
+  --d-line: #1c1d1824;
+  --d-edge: #1c1d1840;
+  --d-hover: #1c1d180d;
+  --d-track: #e9e7de;
+  --d-lime: #d4fb67;
+  --d-blue: #3949eb;
+  --d-green: #3f7d1e;
+  --d-amber: #6f500d;
+  --d-amber-soft: #f8e8bd;
+  --d-red: #a5352a;
+  --d-red-soft: #f8dcd5;
+  --d-mono: "Cascadia Mono", Consolas, ui-monospace, SFMono-Regular, Menlo, monospace;
+
   display: grid;
-  grid-template-rows: auto minmax(0, 1fr) auto;
   height: 100vh;
-  overflow: hidden;
-  background: var(--canvas);
-  color: var(--ink);
-}
-
-/* The header never uses --ink: that token becomes near-white in the dark
-   material and would paint a light bar with light text. */
-.debug-header {
-  --debug-header-pad-y: 9px;
-  --debug-header-pad-x: 16px;
-  position: relative;
-  display: flex;
-  min-height: 54px;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: var(--debug-header-pad-y) var(--debug-header-pad-x);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  background: #1b1c1e;
-  color: #f7f5ed;
-  user-select: none;
-}
-
-/* macOS keeps its native traffic lights over the content; reserve their track. */
-.debug-header[data-platform="mac"] { padding-left: 92px; }
-
-/* Browser rehearsal only: the same 12px lights, gap, and origin the native
-   window uses (18, 19), so the local mac preview shows the real caption. */
-.debug-traffic {
-  position: absolute;
-  left: 18px;
-  top: 19px;
-  display: flex;
-  gap: 8px;
-  pointer-events: none;
-}
-
-.debug-traffic i {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 0.5px rgba(0, 0, 0, 0.16);
-}
-
-.debug-traffic-close { background: #ff5f57; }
-.debug-traffic-min { background: #febc2e; }
-.debug-traffic-zoom { background: #28c840; }
-
-.debug-title {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.debug-title span { display: grid; gap: 1px; }
-.debug-title strong { font-size: 13px; letter-spacing: -0.01em; }
-.debug-title small { color: #a8ada0; font-size: 10px; }
-
-.debug-header-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.debug-status {
-  min-height: 24px;
-  display: inline-flex;
-  align-items: center;
-  padding: 0 9px;
-  border-radius: 999px;
-  font-size: 9.5px;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
-
-/* Fixed chip colours: the header is ink in both themes, so these do not follow
-   the material tokens. */
-.debug-status.off { background: rgba(255, 255, 255, 0.12); color: #d6d9cf; }
-.debug-status.on { background: #ddf6bf; color: #34591a; }
-.debug-status.warn { background: #f6e3b5; color: #6d4d0c; }
-.debug-status.danger { background: #f7d3cb; color: #8e3a2f; }
-
-/* Windows draws its own controls in the caption bar; macOS keeps native lights. */
-.debug-window-controls {
-  display: flex;
-  align-self: stretch;
-  margin: calc(var(--debug-header-pad-y) * -1) calc(var(--debug-header-pad-x) * -1) calc(var(--debug-header-pad-y) * -1) 4px;
-}
-
-.debug-window-controls button {
-  display: grid;
-  width: 44px;
-  height: 100%;
-  place-items: center;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-  color: #f7f5ed;
-  cursor: default;
-}
-
-.debug-window-controls button:hover { background: rgba(255, 255, 255, 0.1); }
-.debug-window-controls button:focus-visible { outline: 2px solid #b8e794; outline-offset: -3px; }
-.debug-window-controls .debug-window-close:hover { background: #c42b1c; color: #fff; }
-.debug-header :focus-visible { outline-color: #b8e794; }
-
-.debug-body {
-  display: grid;
-  grid-template-columns: 208px minmax(0, 1fr);
-  min-height: 0;
-}
-
-/* Rail ------------------------------------------------------------------- */
-
-.debug-rail {
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-  gap: 16px;
-  overflow: auto;
-  padding: 14px 10px;
-  border-right: 1px solid var(--line);
-  background: var(--paper);
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-
-.debug-rail-head {
-  display: grid;
-  gap: 2px;
-  padding: 2px 8px 13px;
-  border-bottom: 1px solid var(--line);
-}
-
-.debug-rail-label {
-  color: var(--muted);
-  font-size: 10px;
-  font-weight: 650;
-}
-
-.debug-rail-head strong {
-  overflow: hidden;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.debug-rail-head small {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-size: 10.5px;
-}
-
-.debug-dot {
-  width: 7px;
-  height: 7px;
-  flex: none;
-  border-radius: 999px;
-  background: var(--muted);
-}
-
-.debug-dot.is-on { background: var(--signal-deep); }
-
-.debug-visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-}
-
-.debug-rail-nav { display: grid; gap: 18px; }
-.debug-rail-group { display: grid; gap: 2px; }
-
-.debug-rail-group-label {
-  margin: 0 0 4px;
-  padding: 0 9px;
-  color: var(--muted);
-  font-size: 9.5px;
-  font-weight: 750;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.debug-rail-item {
-  display: flex;
-  width: 100%;
-  min-height: 34px;
-  align-items: center;
-  gap: 9px;
-  padding: 0 9px;
-  border: 1px solid transparent;
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  text-align: left;
-  cursor: pointer;
-}
-
-.debug-rail-item:hover {
-  background: var(--inset);
-  color: var(--ink);
-}
-
-.debug-rail-item[aria-current="page"] {
-  border-color: var(--line);
-  background: var(--inset);
-  color: var(--ink);
-}
-
-.debug-rail-item[aria-current="page"] svg { color: var(--signal-deep); }
-
-.debug-rail-live {
-  width: 6px;
-  height: 6px;
-  margin-left: auto;
-  flex: none;
-  border-radius: 999px;
-  background: var(--signal-deep);
-}
-
-.debug-rail-badge {
-  margin-left: auto;
-  padding: 1px 6px;
-  border-radius: 999px;
-  background: var(--inset);
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 750;
-}
-
-.debug-rail-badge.ok { background: color-mix(in srgb, var(--signal) 26%, var(--paper)); color: color-mix(in srgb, var(--signal-deep) 72%, var(--ink)); }
-.debug-rail-badge.error { background: var(--danger-soft); color: var(--danger); }
-
-.debug-rail-select { display: none; }
-
-/* Content ---------------------------------------------------------------- */
-
-.debug-content {
-  display: flex;
-  min-width: 0;
-  min-height: 0;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--canvas);
-  container-type: inline-size;
-}
-
-.debug-page-head {
-  display: grid;
-  flex: none;
-  gap: 3px;
-  padding: 18px 24px 14px;
-  border-bottom: 1px solid var(--line);
-}
-
-.debug-page-head h1 {
-  margin: 0;
-  font-size: 24px;
-  font-weight: 720;
-  letter-spacing: -0.02em;
-  line-height: 1.15;
-}
-
-.debug-page-head h1:focus-visible {
-  border-radius: 2px;
-  outline: 2px solid var(--focus);
-  outline-offset: 3px;
-}
-
-.debug-page-head p {
-  margin: 0;
-  max-width: 76ch;
-  color: var(--muted);
-  font-size: 12px;
-  line-height: 1.5;
-}
-
-.debug-page-body {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  align-content: start;
-  gap: 14px;
-  overflow: auto;
-  padding: 16px 24px 24px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-
-.debug-page-body-flush {
-  display: flex;
-  overflow: hidden;
-  padding: 0;
-}
-
-/* One surface per group, separated by hairlines inside it. */
-.debug-panel {
-  min-width: 0;
-  border: 1px solid var(--line);
-  border-radius: 14px;
-  background: var(--paper);
-}
-
-.debug-panel-head {
-  display: grid;
-  gap: 2px;
-  padding: 14px 16px 0;
-}
-
-.debug-panel-head h2 {
-  margin: 0;
-  font-size: 13px;
-  font-weight: 700;
-  line-height: 1.3;
-}
-
-.debug-panel-head small { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-
-.debug-panel-body {
-  display: grid;
-  gap: 10px;
-  padding: 12px 16px 16px;
-}
-
-.debug-panel > .debug-switch-row { padding: 14px 16px; border-top: 0; }
-
-.debug-note,
-.debug-warning {
-  margin: 0;
-  padding: 11px 13px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  font-size: 11.5px;
-  line-height: 1.55;
-}
-
-.debug-note { background: var(--inset); color: var(--ink-soft); }
-
-.debug-warning {
-  border-color: color-mix(in srgb, var(--warning) 40%, var(--line));
-  background: var(--warning-soft);
-  color: var(--ink);
-}
-
-.debug-subhead {
-  display: grid;
-  gap: 2px;
-  padding-top: 8px;
-  border-top: 1px solid var(--line);
-}
-
-.debug-subhead strong { font-size: 12px; }
-.debug-subhead small { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-
-/* Rows and fields -------------------------------------------------------- */
-
-.debug-switch-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 11px 0;
-  border-top: 1px solid var(--line);
-}
-
-.debug-switch-row.compact { padding: 9px 0; }
-.debug-panel-body > .debug-switch-row:first-child { border-top: 0; }
-
-.debug-switch-row > span {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-
-.debug-switch-row strong { font-size: 12.5px; }
-.debug-switch-row small { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-
-.debug-switches {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 4px 18px;
-}
-
-.debug-field {
-  display: grid;
-  grid-template-columns: minmax(122px, 170px) minmax(0, 1fr);
-  align-items: center;
-  gap: 14px;
-  padding: 9px 0;
-  border-top: 1px solid var(--line);
-  font-size: 12px;
-}
-
-.debug-panel-body > .debug-field:first-child { border-top: 0; }
-.debug-field > span { color: var(--muted); font-weight: 550; }
-
-.debug-field select,
-.debug-field input[type="number"] {
-  width: 100%;
-  min-height: 36px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 12px;
-}
-
-.debug-field select:hover,
-.debug-field input[type="number"]:hover { border-color: var(--line-strong); }
-
-.debug-checks {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 0 18px;
-}
-
-.debug-checks label {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  padding: 7px 0;
-  border-top: 1px solid var(--line);
-  font-size: 11px;
-  line-height: 1.4;
-}
-
-.debug-checks label span { display: grid; gap: 1px; }
-
-.debug-checks small {
-  color: var(--muted);
-  font-size: 9px;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.debug-checks input[type="checkbox"] { margin-top: 2px; accent-color: var(--signal-deep); }
-
-.debug-help { margin: 0; color: var(--muted); font-size: 10.5px; line-height: 1.5; }
-.debug-empty { margin: 0; color: var(--muted); font-size: 11.5px; }
-
-.debug-action-row {
-  display: grid;
-  gap: 8px;
-  padding-top: 10px;
-  border-top: 1px solid var(--line);
-}
-
-.debug-invalidate {
-  justify-self: start;
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.debug-invalidate:hover { background: var(--inset); }
-
-/* Overview summary rows -------------------------------------------------- */
-
-.debug-summary { display: grid; }
-
-.debug-summary-row {
-  display: flex;
-  width: 100%;
-  align-items: center;
-  gap: 12px;
-  padding: 11px 16px;
-  border: 0;
-  border-top: 1px solid var(--line);
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.debug-summary-row:first-child { border-top: 0; }
-.debug-summary-row:hover { background: var(--inset); }
-
-.debug-summary-copy { display: grid; min-width: 0; gap: 2px; }
-.debug-summary-copy strong { font-size: 12px; font-weight: 650; }
-
-.debug-summary-copy small {
-  overflow: hidden;
-  color: var(--muted);
-  font-size: 10.5px;
-  line-height: 1.45;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.debug-summary-chevron { flex: none; margin-left: auto; color: var(--muted); }
-
-/* Presets ---------------------------------------------------------------- */
-
-.debug-preset-groups { display: grid; gap: 18px; }
-.debug-preset-group { display: grid; gap: 8px; }
-
-.debug-preset-group h2 {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  margin: 0;
-  font-size: 12px;
-  font-weight: 700;
-}
-
-.debug-preset-group h2 span { color: var(--muted); font-size: 10px; font-weight: 600; }
-
-.debug-presets {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(226px, 1fr));
-  gap: 8px;
-}
-
-.debug-presets button {
-  display: grid;
-  gap: 3px;
-  padding: 11px 12px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--paper);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-
-.debug-presets button:hover { border-color: var(--line-strong); background: var(--white); }
-.debug-presets strong { font-size: 12px; }
-.debug-presets small { color: var(--muted); font-size: 10.5px; line-height: 1.45; }
-
-.debug-presets button.active {
-  border-color: var(--line-strong);
-  background: var(--inset);
-  box-shadow: inset 0 0 0 1px var(--line-strong);
-}
-
-.debug-preset-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.debug-preset-current {
-  flex: none;
-  padding: 1px 7px;
-  border-radius: 999px;
-  background: var(--signal);
-  color: var(--ink-on-signal);
-  font-size: 9px;
-  font-weight: 750;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.debug-preset-custom {
-  margin: 0;
-  padding: 9px 12px;
-  border: 1px solid color-mix(in srgb, var(--warning) 40%, var(--line));
-  border-radius: 10px;
-  background: var(--warning-soft);
-  color: var(--ink);
-  font-size: 11px;
-}
-
-/* Live writes confirmation ---------------------------------------------- */
-
-.debug-confirm {
-  display: grid;
-  gap: 10px;
-  margin: 2px 0;
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--danger) 42%, var(--line));
-  border-radius: 12px;
-  background: var(--danger-soft);
-}
-
-.debug-confirm p {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  color: var(--ink);
-  font-size: 11px;
-  line-height: 1.5;
-}
-
-.debug-confirm p svg { flex: none; margin-top: 1px; color: var(--danger); }
-.debug-confirm-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.debug-confirm-actions button {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-/* Solid danger action. Deliberately not the app's `.danger` utility: that one
-   owns the text colour with !important and would leave red on red here. */
-.debug-confirm-actions button.debug-confirm-proceed {
-  border-color: #8f3627;
-  background: #b04434;
-  color: #fdf6f4;
-  font-weight: 650;
-}
-
-.debug-confirm-actions button.debug-confirm-proceed:hover { background: #9c3a2b; }
-
-/* Persistent scenario bar ------------------------------------------------ */
-
-.debug-actionbar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 8px 14px;
-  border-top: 1px solid var(--line);
-  background: var(--paper);
-}
-
-.debug-actionbar-state {
-  display: flex;
-  min-width: 0;
-  align-items: center;
-  gap: 8px;
-}
-
-.debug-actionbar-state > span:last-child { display: grid; min-width: 0; gap: 1px; }
-
-.debug-actionbar-state strong {
-  overflow: hidden;
-  font-size: 11.5px;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.debug-actionbar-state small { color: var(--muted); font-size: 10px; }
-.debug-actionbar-actions { display: flex; flex: none; gap: 8px; }
-
-.debug-copy,
-.debug-reset,
-.debug-button {
-  display: inline-flex;
-  min-height: 34px;
-  align-items: center;
-  gap: 7px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  font-weight: 550;
-  cursor: pointer;
-}
-
-.debug-copy:hover,
-.debug-reset:hover,
-.debug-button:hover { background: var(--inset); }
-
-.debug-button.primary {
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--canvas);
-}
-
-.debug-button.primary:hover { opacity: 0.9; }
-
-/* Focus ------------------------------------------------------------------ */
-
-.debug-rail-item:focus-visible,
-.debug-rail-select select:focus-visible,
-.debug-summary-row:focus-visible,
-.debug-presets button:focus-visible,
-.debug-field select:focus-visible,
-.debug-field input:focus-visible,
-.debug-invalidate:focus-visible,
-.debug-copy:focus-visible,
-.debug-reset:focus-visible,
-.debug-button:focus-visible,
-.debug-confirm-actions button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-/* Live trace: a fixed toolbar and one list that scrolls. Rows arrive in pages
-   from the host, so the DOM never holds more than the loaded window. */
-.trace-panel {
-  display: grid;
-  flex: 1;
-  min-height: 0;
-  grid-template-rows: auto auto minmax(0, 1fr);
-  gap: 10px;
-  overflow: hidden;
-  padding: 14px 20px 18px;
-}
-
-.trace-stage {
-  position: relative;
-  display: flex;
-  min-height: 0;
-  flex-direction: column;
-}
-
-.trace-scroll {
-  flex: 1 1 auto;
-  min-height: 0;
-  overflow: auto;
-  padding-right: 4px;
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
-
+  grid-template-rows: 40px minmax(0, 1fr) auto;
+  background: var(--d-canvas);
+  color: var(--d-ink);
+  font: 500 13px/1.45 TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: -0.012em;
+}
+
+:root[data-theme="dark"] .debug-shell {
+  --d-bar: #1d1e1c;
+  --d-canvas: #232422;
+  --d-sheet: #2c2d2b;
+  --d-ink: #f6f4ec;
+  --d-low: #b6b5a9;
+  --d-line: #f6f4ec24;
+  --d-edge: #f6f4ec40;
+  --d-hover: #f6f4ec0f;
+  --d-track: #3a3b38;
+  --d-lime: #c3ef58;
+  --d-blue: #adadff;
+  --d-green: #a5d86a;
+  --d-amber: #f0cf8a;
+  --d-amber-soft: #4a3d1d;
+  --d-red: #ffb3a8;
+  --d-red-soft: #51302b;
+  color-scheme: dark;
+}
+
+.debug-shell :is(h1, h2, p, strong, small, code, ul) { margin: 0; font-family: inherit; letter-spacing: inherit; }
+.debug-shell :is(button, input, select) { margin: 0; color: inherit; font: inherit; letter-spacing: inherit; }
+.debug-shell :is(button, select, input[type="checkbox"]):enabled { cursor: pointer; }
+.debug-shell svg { flex: none; }
+.debug-shell :is(button, input, select):focus-visible { outline: 2px solid var(--d-blue); outline-offset: 2px; box-shadow: none; }
+.debug-shell code { font-family: var(--d-mono); font-size: 12px; letter-spacing: 0; }
+
+.debug-visually-hidden,
 .trace-jump-live {
   position: absolute;
   width: 1px;
   height: 1px;
+  padding: 0;
   overflow: hidden;
-  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
   white-space: nowrap;
 }
 
-.trace-jump {
-  position: absolute;
-  top: 8px;
-  left: 50%;
-  z-index: 2;
-  min-height: 36px;
-  padding: 0 14px;
-  transform: translateX(-50%);
-  border: 0;
-  border-radius: 999px;
-  background: var(--ink);
-  color: var(--canvas);
-  font-size: 11.5px;
-  font-weight: 650;
-  box-shadow: 0 10px 28px rgba(20, 30, 18, 0.18);
-  cursor: pointer;
-}
+/* Caption ---------------------------------------------------------------- */
 
-.trace-jump:focus-visible,
-.trace-load:focus-visible,
-.trace-row:focus-visible,
-.trace-toolbar button:focus-visible,
-.trace-options button:focus-visible,
-.trace-notice button:focus-visible {
-  outline: 2px solid var(--focus);
-  outline-offset: 2px;
-}
-
-.trace-sentinel { height: 1px; }
-
-.trace-load {
-  display: block;
-  min-height: 36px;
-  margin: 8px auto;
-  padding: 0 14px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.trace-count {
-  margin-right: auto;
-  color: var(--muted);
-  font-size: 11px;
-  font-variant-numeric: tabular-nums;
-}
-
-.trace-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 8px; }
-
-.trace-notice button {
-  flex: none;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 8px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 10.5px;
-  cursor: pointer;
-}
-
-.trace-toolbar { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.trace-toolbar input {
-  flex: 1 1 220px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-}
-
-.trace-toolbar select,
-.trace-toolbar button {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.trace-toolbar button:hover,
-.trace-options button:hover,
-.trace-load:hover,
-.trace-notice button:hover { background: var(--inset); }
-
-.trace-toolbar button:disabled,
-.trace-options button:disabled { opacity: 0.5; cursor: default; }
-
-.trace-options {
+.debug-header {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 8px 14px;
-  padding: 8px 0;
-  border-top: 1px solid var(--line);
+  gap: 12px;
+  padding-left: 16px;
+  border-bottom: 1px solid var(--d-line);
+  background: var(--d-bar);
+  user-select: none;
 }
 
-.trace-options button {
-  min-height: 34px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  cursor: pointer;
-}
+/* macOS keeps its native traffic lights over the content; reserve their track. */
+.debug-header[data-platform="mac"] { padding-right: 12px; padding-left: 88px; }
 
-.trace-list {
-  display: grid;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
+/* Browser rehearsal only: where the native lights sit (debug_window.rs). */
+.debug-traffic { position: absolute; top: 14px; left: 19px; display: flex; gap: 8px; pointer-events: none; }
+.debug-traffic i { width: 12px; height: 12px; border-radius: 50%; }
+.debug-traffic-close { background: #ff5f57; }
+.debug-traffic-min { background: #febc2e; }
+.debug-traffic-zoom { background: #28c840; }
 
-.trace-row {
-  display: grid;
-  width: 100%;
-  min-height: 34px;
-  grid-template-columns: 84px 52px minmax(104px, 0.8fr) minmax(0, 1.25fr) 64px minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  padding: 6px 10px;
-  border: 1px solid transparent;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--ink);
-  text-align: left;
-  font-size: 11px;
-  cursor: pointer;
-}
+.debug-title { display: flex; min-width: 0; align-items: center; gap: 9px; }
+.debug-title strong { overflow: hidden; font-weight: 640; text-overflow: ellipsis; white-space: nowrap; }
 
-.trace-row:hover { border-color: var(--line); background: var(--inset); }
-.trace-row time { color: var(--muted); font-variant-numeric: tabular-nums; }
+.debug-header-actions { display: flex; flex: none; align-self: stretch; align-items: center; gap: 6px; }
 
-.trace-row b {
-  color: var(--muted);
-  font-size: 9px;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-}
-
-.trace-row .trace-category { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-
-.trace-route {
-  display: flex;
-  min-width: 0;
-  align-items: baseline;
-  gap: 6px;
-  overflow: hidden;
-  color: var(--muted);
+.debug-status {
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
   white-space: nowrap;
 }
 
-.trace-route em {
-  flex: none;
-  color: var(--muted);
-  font-size: 9px;
-  font-style: normal;
-  font-weight: 700;
-  letter-spacing: 0.06em;
-}
+.debug-status.off { background: var(--d-hover); color: var(--d-low); }
+.debug-status.on { background: var(--d-lime); color: #171912; }
+.debug-status.play { background: var(--d-ink); color: var(--d-canvas); }
+.debug-status.warn { background: var(--d-amber-soft); color: var(--d-amber); }
+/* The app's `.danger` utility sets a lighter red with !important. */
+.debug-status.danger { background: var(--d-red-soft); color: var(--d-red) !important; }
 
-.trace-route code {
-  min-width: 0;
-  overflow: hidden;
-  color: var(--ink-soft);
-  font-family: "Cascadia Mono", Consolas, ui-monospace, monospace;
-  font-size: 10.5px;
-  text-overflow: ellipsis;
-}
+.debug-window-controls { display: flex; align-self: stretch; margin-left: 6px; }
+.debug-window-controls button { display: grid; width: 46px; place-items: center; padding: 0; border: 0; background: transparent; cursor: default; }
+.debug-window-controls button:hover { background: var(--d-hover); }
+.debug-window-controls button:focus-visible { outline-offset: -3px; }
+.debug-window-controls .debug-window-close:hover { background: #c42b1c; color: #fff; }
 
-.trace-duration { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
-.trace-duration.slow { color: var(--warning-ink); font-weight: 650; }
-.trace-message { min-width: 0; overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+/* Rail ------------------------------------------------------------------- */
 
-.trace-row.warn { background: color-mix(in srgb, var(--warning) 10%, transparent); }
-.trace-row.warn b { color: var(--warning-ink); }
-.trace-row.error { background: color-mix(in srgb, var(--danger) 9%, transparent); }
-.trace-row.error b { color: var(--danger); }
+.debug-body { display: grid; min-height: 0; grid-template-columns: 212px minmax(0, 1fr); }
 
-.trace-list pre {
-  display: grid;
-  gap: 8px;
-  margin: 4px 0 10px;
-  padding: 10px 12px;
-  overflow: auto;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 10.5px;
-  line-height: 1.5;
-}
+.debug-rail { min-height: 0; overflow-y: auto; padding: 14px 12px 18px; border-right: 1px solid var(--d-line); background: var(--d-sheet); scrollbar-width: thin; scrollbar-color: var(--d-edge) transparent; }
+.debug-rail-nav { display: grid; gap: 18px; }
+.debug-rail-group { display: grid; gap: 2px; }
+.debug-shell .debug-rail-group-label { margin: 0 10px 4px; color: var(--d-low); font-size: 12px; font-weight: 560; }
 
-.trace-list pre button {
-  justify-self: start;
-  min-height: 30px;
+.debug-rail-item {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 10px;
   padding: 0 10px;
-  border: 1px solid var(--line-strong);
+  border: 0;
   border-radius: 8px;
-  background: var(--inset);
-  color: var(--ink);
-  font-size: 10.5px;
-  cursor: pointer;
+  background: transparent;
+  font-weight: 550;
+  text-align: left;
 }
+
+.debug-rail-item:hover { background: var(--d-hover); }
+.debug-rail-item[aria-current="page"] { background: var(--d-lime); color: #171912; font-weight: 640; }
+.debug-rail-live { width: 6px; height: 6px; margin-left: auto; border-radius: 50%; background: var(--d-green); }
+.debug-rail-item[aria-current="page"] .debug-rail-live { background: currentColor; }
+.debug-rail-badge { margin-left: auto; color: var(--d-low); font-size: 12px; }
+.debug-rail-badge.error { color: var(--d-red); }
+.debug-rail-item[aria-current="page"] .debug-rail-badge { color: inherit; }
+.debug-rail-select { display: none; }
+
+/* Page ------------------------------------------------------------------- */
+
+.debug-content { display: flex; min-width: 0; min-height: 0; flex-direction: column; container-type: inline-size; }
+
+.debug-page-head { display: flex; flex: none; align-items: flex-end; justify-content: space-between; gap: 16px; padding: 22px 28px 16px; }
+.debug-shell .debug-page-head h1 { font-size: 26px; font-weight: 700; letter-spacing: -0.045em; line-height: 1.1; }
+.debug-page-head h1:focus { outline: 0; }
+.debug-page-head h1:focus-visible { outline: 2px solid var(--d-blue); outline-offset: 4px; border-radius: 4px; }
+.debug-shell .debug-page-head p { margin-top: 6px; color: var(--d-low); text-wrap: pretty; }
+
+.debug-page-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 2px 28px 28px; scrollbar-width: thin; scrollbar-color: var(--d-edge) transparent; }
+.debug-page-body > * { max-width: 860px; }
+.debug-page-body-flush { display: flex; overflow: hidden; padding: 2px 28px 18px; }
+.debug-page-body-flush > * { max-width: none; }
+
+.debug-sheet { border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-sheet); }
+.debug-group { padding: 6px 20px; }
+.debug-group + .debug-group { border-top: 1px solid var(--d-line); }
+.debug-group-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0 8px; }
+.debug-shell .debug-group-head h2 { font-size: 14px; font-weight: 670; letter-spacing: -0.02em; line-height: 1.35; }
+.debug-shell .debug-group-head p { margin-top: 2px; color: var(--d-low); font-size: 12px; text-wrap: pretty; }
+.debug-group-body { padding-bottom: 14px; }
+
+.debug-shell .debug-foot { margin-top: 14px; padding: 0 4px; color: var(--d-low); font-size: 12px; text-wrap: pretty; }
+.debug-help { color: var(--d-low); font-size: 12px; }
+.debug-shell .debug-group-body > .debug-help { margin-top: 12px; }
+.debug-shell .debug-empty { padding: 28px 4px; color: var(--d-low); }
+
+/* Rows ------------------------------------------------------------------- */
+
+.debug-row { display: flex; min-height: 46px; align-items: center; justify-content: space-between; gap: 20px; padding: 7px 0; }
+.debug-row + .debug-row,
+.debug-row + .debug-fields,
+.debug-fields + .debug-row { border-top: 1px solid var(--d-line); }
+.debug-row-name { display: grid; min-width: 0; gap: 1px; color: var(--d-low); }
+.debug-row-name strong { color: var(--d-ink); font-weight: 570; }
+.debug-row-name small { font-size: 12px; text-wrap: pretty; }
+.debug-fields { min-width: 0; margin: 0; padding: 0; border: 0; }
+.debug-fields:disabled .debug-row-name strong { color: var(--d-low); }
+
+.debug-select { position: relative; display: flex; width: 264px; max-width: 58%; flex: none; align-items: center; }
+.debug-select svg { position: absolute; right: 10px; color: var(--d-low); pointer-events: none; }
+
+.debug-shell :is(.debug-select select, .debug-row input[type="number"], .trace-toolbar select, .trace-toolbar input, .debug-find input) {
+  min-height: 34px;
+  border: 1px solid var(--d-edge);
+  border-radius: 9px;
+  background: var(--d-sheet);
+}
+
+.debug-shell .debug-select select { width: 100%; padding: 0 30px 0 11px; appearance: none; text-overflow: ellipsis; }
+.debug-shell .debug-row input[type="number"] { width: 84px; padding: 0 10px; font-variant-numeric: tabular-nums; }
+.debug-shell :is(select, input[type="number"]):enabled:hover { border-color: var(--d-low); }
+.debug-shell select:disabled { border-color: var(--d-line); color: var(--d-low); }
+.debug-shell option,
+.debug-shell optgroup { background: var(--d-sheet); color: var(--d-ink); }
+
+.debug-choice { display: inline-flex; flex: none; gap: 2px; margin-block: -3px; padding: 2px; border: 1px solid var(--d-edge); border-radius: 10px; }
+.debug-choice button { min-height: 34px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent; color: var(--d-low); font-weight: 560; white-space: nowrap; }
+.debug-choice button:enabled:hover { color: var(--d-ink); }
+.debug-choice button:disabled { opacity: 0.5; }
+.debug-choice button[aria-pressed="true"] { background: var(--d-ink); color: var(--d-canvas); }
+
+/* The app's switch, at the size its redesigned Settings draws it. */
+.debug-shell .settings-switch { flex: none; flex-direction: row-reverse; gap: 9px; min-height: 34px; padding: 0; border: 0; border-radius: 999px; background: transparent; }
+.debug-shell .settings-switch-track { width: 42px; height: 24px; background: var(--d-track); box-shadow: inset 0 0 0 1px var(--d-edge); }
+.debug-shell .settings-switch-knob { top: 4px; left: 4px; width: 16px; height: 16px; background: var(--d-low); box-shadow: none; }
+.debug-shell .settings-switch.on .settings-switch-track { background: #1a1c17; }
+.debug-shell .settings-switch.on .settings-switch-knob { background: var(--d-lime); transform: translateX(18px); }
+.debug-shell .settings-switch .settings-switch-state { color: var(--d-low); font-size: 12px; font-weight: 550; letter-spacing: 0; text-transform: none; }
+
+.debug-shell :is(.debug-button, .debug-mascot-actions button, .trace-toolbar button, .trace-options button, .trace-notice button, .trace-load, .trace-list pre button) {
+  display: inline-flex;
+  min-height: 34px;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid var(--d-edge);
+  border-radius: 9px;
+  background: var(--d-sheet);
+  color: var(--d-ink);
+  font-size: 13px;
+  font-weight: 580;
+  white-space: nowrap;
+}
+
+.debug-shell :is(.debug-button, .debug-mascot-actions button, .trace-toolbar button, .trace-options button, .trace-notice button, .trace-load, .trace-list pre button):enabled:hover { background: color-mix(in srgb, var(--d-ink) 6%, var(--d-sheet)); }
+.debug-shell :is(.debug-mascot-actions button, .trace-toolbar button, .trace-options button):disabled { opacity: 0.5; cursor: default; }
+.debug-shell :is(.debug-mascot-actions button, .trace-toolbar button)[aria-pressed="true"] { border-color: var(--d-ink); background: var(--d-ink); color: var(--d-canvas); }
+.debug-shell .debug-button.primary { border-color: var(--d-ink); background: var(--d-ink); color: var(--d-canvas); }
+.debug-shell .debug-button.primary:enabled:hover { background: color-mix(in srgb, var(--d-ink) 86%, var(--d-canvas)); }
+.debug-shell .debug-button.debug-proceed { border-color: #a5352a; background: #a5352a; color: #fff; }
+.debug-shell .debug-button.debug-proceed:enabled:hover { background: #8e2c22; }
+.debug-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.debug-group > .debug-actions { padding: 12px 0 14px; }
+.debug-link { padding: 4px 6px; border: 0; border-radius: 6px; background: transparent; font-weight: 640; text-decoration: underline; text-underline-offset: 3px; }
+
+.debug-checks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; padding-bottom: 10px; }
+.debug-checks label { display: flex; min-height: 34px; align-items: center; gap: 10px; }
+.debug-checks input { width: 16px; height: 16px; flex: none; accent-color: var(--d-ink); }
+.debug-checks small { margin-left: auto; color: var(--d-low); font-size: 12px; }
+
+/* Overview --------------------------------------------------------------- */
+
+.debug-summary { display: grid; margin: 0 -10px 6px; }
+.debug-summary-row { display: grid; min-height: 42px; grid-template-columns: 148px minmax(0, 1fr) 15px; align-items: center; gap: 12px; padding: 6px 10px; border: 0; border-radius: 9px; background: transparent; text-align: left; }
+.debug-summary-row:hover { background: var(--d-hover); }
+.debug-summary-row strong { font-weight: 570; }
+.debug-summary-row span { overflow: hidden; color: var(--d-low); text-overflow: ellipsis; white-space: nowrap; }
+.debug-summary-row svg { color: var(--d-low); }
+
+/* Presets ---------------------------------------------------------------- */
+
+.debug-find { position: relative; display: flex; flex: 0 1 230px; align-items: center; }
+.debug-find svg { position: absolute; left: 11px; color: var(--d-low); pointer-events: none; }
+.debug-shell .debug-find input { width: 100%; min-width: 0; padding: 0 10px 0 33px; }
+.debug-find input::placeholder,
+.trace-toolbar input::placeholder { color: var(--d-low); opacity: 1; }
+
+.debug-presets { display: grid; margin: 0 -10px 6px; }
+.debug-presets button { display: grid; min-height: 38px; grid-template-columns: 218px minmax(0, 1fr) auto auto; align-items: center; gap: 4px 12px; padding: 7px 10px; border: 0; border-radius: 9px; background: transparent; text-align: left; }
+.debug-presets button:enabled:hover { background: var(--d-hover); }
+.debug-presets button:disabled { opacity: 1; }
+.debug-presets button:disabled strong { color: var(--d-low); font-weight: 500; }
+.debug-presets button[aria-pressed="true"] { background: var(--d-hover); }
+.debug-presets strong { font-weight: 590; }
+.debug-presets small { color: var(--d-low); font-size: 12px; text-wrap: pretty; }
+.debug-preset-current { padding: 1px 8px; border-radius: 999px; background: var(--d-lime); color: #171912; font-size: 12px; font-weight: 620; }
+.debug-preset-again { font-size: 12px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Live writes ------------------------------------------------------------ */
+
+.debug-confirm { display: grid; gap: 12px; margin: 6px 0 14px; padding: 14px; border-radius: 10px; background: var(--d-red-soft); }
+.debug-confirm p { display: flex; gap: 10px; }
+.debug-confirm svg { margin-top: 1px; color: var(--d-red); }
+.debug-confirm .debug-actions { padding-left: 26px; }
+
+/* Mascot ----------------------------------------------------------------- */
+
+.debug-shell .debug-mascot-preview { margin-bottom: 6px; border-color: var(--d-line); background: var(--d-canvas); color: var(--d-ink); }
+.debug-shell .debug-mascot-controls { min-width: 0; gap: 0; margin: 0; padding: 0; border: 0; }
+.debug-shell .debug-mascot-controls:disabled .debug-row-name strong { color: var(--d-low); }
+.debug-mascot-readout { color: var(--d-low); }
+.debug-mascot-readout strong { color: var(--d-ink); font-weight: 600; }
+
+/* Action bar ------------------------------------------------------------- */
+
+.debug-actionbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 9px 16px; border-top: 1px solid var(--d-line); background: var(--d-sheet); }
+.debug-actionbar-state { display: flex; min-width: 0; align-items: center; gap: 9px; }
+.debug-actionbar-state strong { overflow: hidden; font-weight: 620; text-overflow: ellipsis; white-space: nowrap; }
+.debug-actionbar-state small { flex: none; color: var(--d-low); font-size: 12px; }
+.debug-actionbar .debug-actions { flex: none; flex-wrap: nowrap; }
+.debug-dot { width: 8px; height: 8px; flex: none; border: 1.5px solid var(--d-low); border-radius: 50%; }
+.debug-dot.is-on { border-color: var(--d-green); background: var(--d-green); }
+
+/* Live trace: a fixed toolbar and one list that scrolls. Rows arrive in pages
+   from the host, so the DOM never holds more than the loaded window. */
+.trace-panel { display: grid; flex: 1; min-width: 0; min-height: 0; grid-template-rows: auto auto minmax(0, 1fr); overflow: hidden; border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-sheet); }
+.trace-toolbar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 12px 8px; }
+.debug-shell .trace-toolbar input { flex: 1 1 200px; min-width: 0; padding: 0 11px; }
+.debug-shell .trace-toolbar select { padding: 0 9px; }
+.trace-options { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px 14px; padding: 0 12px 8px; border-bottom: 1px solid var(--d-line); }
+.trace-count { color: var(--d-low); font-size: 12px; font-variant-numeric: tabular-nums; }
+.debug-shell .trace-options button { min-height: 34px; padding: 0 6px; border-color: transparent; background: transparent; font-size: 12px; }
+.debug-shell .trace-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 12px; padding: 8px 8px 8px 12px; border-radius: 10px; background: var(--d-amber-soft); color: var(--d-amber); }
+
+.trace-stage { position: relative; display: flex; min-height: 0; flex-direction: column; }
+.trace-scroll { flex: 1 1 auto; min-height: 0; overflow: auto; padding: 6px; scrollbar-width: thin; scrollbar-color: var(--d-edge) transparent; }
+.trace-scroll .debug-empty { padding: 24px 10px; }
+.trace-jump { position: absolute; top: 10px; left: 50%; z-index: 2; min-height: 34px; padding: 0 15px; transform: translateX(-50%); border: 0; border-radius: 999px; background: var(--d-ink); color: var(--d-canvas); font-weight: 600; box-shadow: 0 8px 22px #171a132e; }
+.trace-sentinel { height: 1px; }
+.debug-shell .trace-load { display: flex; margin: 8px auto; }
+.debug-shell .trace-list { display: grid; padding: 0; list-style: none; }
+
+.trace-row { display: grid; width: 100%; min-height: 34px; grid-template-columns: 88px 44px minmax(120px, 0.85fr) minmax(0, 1.25fr) 62px minmax(0, 1fr); align-items: center; gap: 10px; padding: 5px 8px; border: 0; border-radius: 7px; background: transparent; text-align: left; }
+.debug-shell .trace-row { font-size: 12px; }
+.trace-row:hover,
+.trace-row[aria-expanded="true"] { background: var(--d-hover); }
+.debug-shell .trace-row:focus-visible { outline-offset: -2px; }
+.trace-row time { color: var(--d-low); font-family: var(--d-mono); font-size: 11.5px; letter-spacing: 0; }
+.trace-row b { color: var(--d-low); font-weight: 560; }
+.trace-row :is(.trace-category, .trace-message) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trace-row .trace-category { font-weight: 600; }
+.trace-message { color: var(--d-low); }
+.trace-route { display: flex; min-width: 0; align-items: baseline; gap: 6px; overflow: hidden; color: var(--d-low); white-space: nowrap; }
+.trace-route em { flex: none; font-family: var(--d-mono); font-size: 11.5px; font-style: normal; font-weight: 600; letter-spacing: 0; }
+.trace-route code { min-width: 0; overflow: hidden; font-size: 11.5px; text-overflow: ellipsis; }
+.trace-duration { color: var(--d-low); font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.trace-duration.slow { color: var(--d-amber); font-weight: 650; }
+.trace-row.warn b { color: var(--d-amber); font-weight: 650; }
+.trace-row.error { background: color-mix(in srgb, var(--d-red-soft) 55%, transparent); }
+.trace-row.error b { color: var(--d-red); font-weight: 650; }
+.trace-list pre { display: grid; gap: 10px; margin: 4px 2px 10px; padding: 12px 14px; overflow: auto; border-radius: 10px; background: var(--d-canvas); font: 12px/1.55 var(--d-mono); letter-spacing: 0; }
+.debug-shell .trace-list pre button { min-height: 34px; justify-self: start; font-family: TrailInter, "Segoe UI", sans-serif; font-size: 12px; }
 
 /* Export ----------------------------------------------------------------- */
 
-.export-list {
-  display: grid;
-  margin: 0;
-  padding: 4px 16px 8px;
-  list-style: none;
-}
-
-.export-list li {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 14px;
-  padding: 9px 0;
-  border-top: 1px solid var(--line);
-  font-size: 11.5px;
-}
-
-.export-list li:first-child { border-top: 0; }
-.export-list small { color: var(--muted); font-size: 10.5px; }
-
-.export-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.export-result {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px 16px;
-  padding: 12px 14px;
-  border: 1px solid var(--line);
-  border-radius: 12px;
-  background: var(--white);
-}
-
+.debug-shell .export-list { display: grid; padding: 0; list-style: none; }
+.export-list li { display: grid; min-height: 34px; grid-template-columns: 200px minmax(0, 1fr); align-items: center; gap: 12px; }
+.export-list li + li { border-top: 1px solid var(--d-line); }
+.export-list span { color: var(--d-low); }
+.export-result { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-top: 14px; padding: 12px 14px 12px 20px; border: 1px solid var(--d-line); border-radius: 14px; background: var(--d-sheet); }
 .export-result > span { display: grid; min-width: 0; gap: 2px; }
-
-.export-result strong {
-  color: var(--muted);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-}
-
-.export-result small { font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
-.export-result small:first-of-type { color: var(--ink); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
-
-.export-result.ok {
-  border-color: color-mix(in srgb, var(--signal-deep) 40%, var(--line));
-  background: color-mix(in srgb, var(--signal) 10%, var(--white));
-}
-
-.export-result.ok strong { color: color-mix(in srgb, var(--signal-deep) 74%, var(--ink)); }
-
-.export-result.error {
-  border-color: color-mix(in srgb, var(--danger) 40%, var(--line));
-  background: var(--danger-soft);
-}
-
-.export-result.error strong { color: var(--danger); }
-.export-result-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-
-.export-result-actions button {
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--line-strong);
-  border-radius: 9px;
-  background: var(--white);
-  color: var(--ink);
-  font-size: 11.5px;
-  cursor: pointer;
-}
-
-.export-result-actions button:hover { background: var(--inset); }
+.export-result strong { font-weight: 650; }
+.export-result.error strong { color: var(--d-red); }
+.export-result code { overflow-wrap: anywhere; }
+.export-result small { color: var(--d-low); font-size: 12px; }
 
 /* Narrow window: the rail becomes a section picker, not a second column. */
 @media (max-width: 760px) {
-  .debug-body {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-
-  .debug-rail {
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    overflow: visible;
-    padding: 8px 12px;
-    border-right: 0;
-    border-bottom: 1px solid var(--line);
-  }
-
-  .debug-rail-head,
+  .debug-body { grid-template-rows: auto minmax(0, 1fr); grid-template-columns: minmax(0, 1fr); }
+  .debug-rail { overflow: visible; padding: 10px 16px; border-right: 0; border-bottom: 1px solid var(--d-line); }
   .debug-rail-nav { display: none; }
-
-  .debug-rail-select {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .debug-rail-select > span {
-    flex: none;
-    color: var(--muted);
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-  }
-
-  .debug-rail-select-control {
-    position: relative;
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    align-items: center;
-  }
-
-  .debug-rail-select select {
-    width: 100%;
-    min-height: 34px;
-    padding: 0 30px 0 10px;
-    appearance: none;
-    border: 1px solid var(--line-strong);
-    border-radius: 9px;
-    background: var(--white);
-    color: var(--ink);
-    font-size: 12px;
-  }
-
-  .debug-rail-select-control svg {
-    position: absolute;
-    right: 10px;
-    color: var(--muted);
-    pointer-events: none;
-  }
-}
-
-@media (max-width: 700px) {
-  /* The neutral chip repeats the action bar's scenario state; keep the risky
-     chips (bypass, live writes) in the caption at narrow widths. */
-  .debug-status.off { display: none; }
-}
-
-@media (max-width: 560px) {
-  .debug-header { --debug-header-pad-y: 8px; --debug-header-pad-x: 12px; }
-  .debug-title small { display: none; }
-  .debug-status { min-height: 22px; padding: 0 7px; font-size: 9px; }
-  .debug-window-controls button { width: 38px; }
-  .debug-page-head { padding: 14px 16px 12px; }
-  .debug-page-head h1 { font-size: 21px; }
-  .debug-page-body { padding: 14px 16px 20px; }
-  .debug-actionbar { flex-wrap: wrap; padding: 8px 12px; }
+  .debug-rail-select { display: block; }
+  .debug-shell .debug-rail-select .debug-select { width: 100%; max-width: none; }
+  .debug-page-head { padding: 16px 16px 12px; }
+  .debug-page-body { padding: 2px 16px 20px; }
+  .debug-page-body-flush { padding-bottom: 12px; }
+  .debug-group { padding: 6px 14px; }
+  .debug-actionbar { padding: 9px 12px; }
   .debug-actionbar-state small { display: none; }
-  .debug-actionbar-actions { flex: 1; justify-content: flex-end; }
-  .debug-copy, .debug-reset { padding: 0 10px; }
 }
 
-/* The trace adapts to the content column, not the viewport: the rail takes
-   width that a window media query cannot see. */
+/* The trace and the rows adapt to the content column, not the viewport: the
+   rail takes width that a window media query cannot see. */
 @container (max-width: 720px) {
-  .trace-row {
-    grid-template-columns: 72px 42px minmax(0, 1fr) 54px;
-    row-gap: 3px;
-  }
-
+  .debug-presets button { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .debug-presets small { grid-column: 1 / -1; grid-row: 2; }
+  .trace-row { grid-template-columns: 88px 44px minmax(0, 1fr) 58px; row-gap: 2px; }
   .trace-duration { grid-column: 4; grid-row: 1; }
   .trace-route { grid-column: 1 / -1; grid-row: 2; }
+  .trace-route:empty,
   .trace-message { display: none; }
 }
 
-@container (max-width: 580px) {
-  .debug-field { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .debug-checks,
-  .debug-switches { grid-template-columns: minmax(0, 1fr); }
-  .debug-presets { grid-template-columns: minmax(0, 1fr); }
-  .debug-summary-copy small { white-space: normal; }
+@container (max-width: 620px) {
+  .debug-checks { grid-template-columns: minmax(0, 1fr); }
+  .debug-summary-row { grid-template-columns: 120px minmax(0, 1fr) 15px; }
+  .debug-row:has(.debug-choice) { flex-wrap: wrap; gap: 8px 20px; padding: 10px 0; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .debug-rail-item,
-  .debug-summary-row,
-  .debug-presets button,
-  .trace-row { transition: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .debug-shell :is(button, select) { transition: background-color 120ms ease-out, border-color 120ms ease-out; }
 }
