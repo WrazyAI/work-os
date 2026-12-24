@@ -58,27 +58,43 @@ measures sit in a three-column grid at the wide drawer class and two columns
 at narrow widths; a measure with a destination underlines its value, while a
 value with no record stays a quiet fact.
 
-**Concern ledger.** The People masthead carries one Concerns entry beside Ask
+**Concern queue.** The People masthead carries one Concerns entry beside Ask
 Otto. It is calm green/grey with no unresolved concerns, amber for one to nine,
-and red for ten or more. It opens a day-banded ledger of employee exceptions
-rather than a card grid; Pending is the actionable queue and Resolved is the
-decision history. Pending reads the open-concern record in one bounded 500-row read and
-names any truncation honestly; Resolved defaults to the last 30 days with
-30/90/180-day options. Search by person and a type filter narrow
-the rows without changing the status counts. Each row names the time, the
-issue, the teammate, and one Resolve action; the evidence disclosure shows the
-schedule, clock-in, last Worktivity sample, recap counts, and EOD status. A
-resolved row names the administrator and the time, or says the concern was
-superseded by a newer stage. A concern whose condition clears stays pending
-with a quiet `Condition cleared` note until an administrator resolves it. The
-People rail row keeps the roster as its destination and carries the count as a
-separate Concerns control; the masthead entry and the notification View lead
-to the same ledger. A person record whose employee has unresolved concerns
-carries the same toned count beside the drawer's close control; it opens the
-ledger filtered to that person, with the filter named and reversible above the
-day bands. A single EOD report carries the same flag for that person's
-concerns on the report's day, so the review record names the day's exceptions
-without leaving the document.
+and red for ten or more. It opens Concerns in the index's own shape: the queue
+on the left, the open concern on the right, using the same faces, papers, cover
+and facts as People ([PeopleConcerns.tsx](../../../desktop/work-os-companion/src/admin/PeopleConcerns.tsx),
+[concerns.css](../../../desktop/work-os-companion/src/admin/concerns.css)).
+
+- **Status.** Pending is the work to do; Resolved is the decision history.
+  Pending is one bounded 500-row read and names any cut-off. Resolved defaults
+  to the last 30 days, with 90 and 180. Person search and the type filter narrow
+  the queue without changing the status counts.
+- **Queue.** Rows sit under their workday, newest first. Each names the issue,
+  the teammate, the time, and a dot with its short type: amber is open, red is
+  the serious stage, and a hollow dot is settled. The list is one tab stop with
+  Arrow, Home and End keys, takes the open concern's height, and scrolls inside
+  it. At 600px it becomes a strip and each row carries its date.
+- **Open concern.** The issue is the headline on the person's paper. Late,
+  missed and quiet time is drawn as a shift strip: the scheduled window dashed,
+  clocked-in time blue, the missing stretch hatched, each named with its times
+  underneath. Draw recorded instants only. A report or recap concern has no
+  missing stretch, so it shows its sentence and facts instead. Never state that
+  someone did not clock in because a session is absent from the evidence.
+- **Resolve.** The one primary action. After the server confirms, the concern
+  leaves the queue, the next one opens, and focus stays on Resolve, so a backlog
+  is one press each. A double-click or a held key settles only one. A resolved
+  concern shows who resolved it and when, or that a newer stage superseded it.
+- **Cleared.** A concern whose condition clears stays pending, marked `Cleared`
+  in the queue with the time in its facts, until an administrator resolves it.
+
+The People rail row keeps the index as its destination and carries the count as
+a separate Concerns control; the masthead entry and the notification View lead
+to the same queue, and a linked concern opens selected. A person record whose
+employee has unresolved concerns carries the same toned count beside the
+drawer's close control; it opens the queue filtered to that person, with the
+filter named and reversible above it. A single EOD report carries the same flag
+for that person's concerns on the report's day, so the review record names the
+day's exceptions without leaving the document.
 
 **Concern detection.** The person record carries one quiet control:
 **Detect attendance, recap, and EOD concerns**. Unchecking it excludes the

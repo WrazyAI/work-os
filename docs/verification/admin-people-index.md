@@ -4,7 +4,7 @@ The Index direction from [WrazyAI/work-os#376](https://github.com/WrazyAI/work-o
 
 ## What was kept
 
-Every block, write and destination of the earlier person record is still there, now under Today, Workdays, Reports, Activity and Profile. Role, active state, concern detection and arrangement review call the same routes as before. Concerns keeps its behavior and takes the shared page style.
+Every block, write and destination of the earlier person record is still there, now under Today, Workdays, Reports, Activity and Profile. Role, active state, concern detection and arrangement review call the same routes as before. [Concerns](admin-people-concerns.md) was rebuilt separately.
 
 The Passes and Roundtable samples and the earlier directory preview were removed. They remain in Git history.
 

@@ -82,6 +82,9 @@
 .pi-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: auto; border: 0; border-radius: 24px; background: var(--ink); color: var(--paper); font-size: 14px; font-weight: 610; }
 
 .pi-empty { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 340px; padding: 32px 24px; border: 1px solid var(--line); border-radius: 21px; background: var(--paper); text-align: center; }
+.pi-empty .admin-empty { justify-items: center; padding: 0; text-align: center; }
+.pi-empty .admin-empty strong { font: 660 17px/1.3 var(--dk-face); letter-spacing: -0.035em; }
+.pi-empty .admin-empty p { margin-top: 6px; font-size: 14px; }
 .pi-index.is-loading .pi-roster { gap: 9px; grid-auto-rows: 62px; padding: 14px; overflow: hidden; }
 .pi-index.is-loading .pi-file { gap: 14px; padding-top: 22px; }
 .pi-index.is-loading .skeleton { display: block; min-height: 40px; border-radius: 14px; }
@@ -110,10 +113,6 @@
 .pi-record [aria-label="Work arrangement review"] button { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: 620 14px var(--dk-face); cursor: pointer; }
 .pi-record [aria-label="Work arrangement review"] button:first-child { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .pi-record [aria-label="Work arrangement review"] button:disabled { opacity: 0.5; cursor: default; }
-
-/* Concerns keeps its ledger and takes the same paper. */
-.concerns-view.dk { --white: var(--paper); }
-.concerns-view.dk :is(.admin-seg button, .admin-card-title, .admin-search input, select, b, small) { font-family: var(--dk-face); }
 
 @media (hover: hover) {
   .pi-roster button:not([aria-pressed="true"]):hover,
@@ -159,4 +158,10 @@
 @media (max-width: 600px) {
   .pi-nav { justify-content: space-between; gap: 0; }
   .pi-nav button { padding: 0 9px; font-size: 13px; }
+}
+
+/* The Concerns entry makes four masthead actions, one more than a small phone
+ * fits on a line. */
+@media (max-width: 380px) {
+  .admin-stage:has(.dk.pi) .mast-actions { flex-wrap: wrap; }
 }

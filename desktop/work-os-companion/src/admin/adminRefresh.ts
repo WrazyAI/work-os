@@ -19,6 +19,7 @@ export const ADMIN_SECTION_REFRESH_PREFIXES: Record<AdminRefreshSection, readonl
     ["work-os", "admin", "overview"], // PeoplePage: overview(today) roster context
     ["work-os", "admin", "people"], // PeoplePage: people()
     ["work-os", "admin", "person"], // PeoplePage: person(id) drawer record
+    ["work-os", "admin", "concerns"], // PeopleConcerns: concerns(filters), concernSummary()
   ],
   tasks: [
     ["work-os", "admin", "people"], // TasksPage: people() assignee selects

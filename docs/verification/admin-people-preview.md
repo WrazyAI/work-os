@@ -1,6 +1,6 @@
 # Admin People design review
 
-> Superseded for the directory and record by [the shipped People index](admin-people-index.md). Those previews were removed; only the Concerns preview still runs. The rest of this page is the original review.
+> Superseded for the directory and record by [the shipped People index](admin-people-index.md). [Concerns](admin-people-concerns.md) shipped after it. Those previews were removed. The rest of this page is the original review.
 
 ## Baseline and direction
 
