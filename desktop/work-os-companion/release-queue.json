@@ -1316,6 +1316,48 @@
       "summary": "Winter snow stays on its panel while the page scrolls, and gathers on the redesigned Settings page.",
       "verification": "Ledger 1a7cfa38-0ec0-419d-9279-0d076bf390f7. Reproduced in Chromium inside the app window frame: scrolling 140px left drifts 140px behind on five pages. After the fix the offset is 0 on every page at 1280, 990 and 420px, and no other element moved. Not run in an installed Windows or Mac build.",
       "macosSpecific": false
+    },
+    {
+      "id": "admin-evidence-casefile",
+      "type": "feature",
+      "summary": "Admin Evidence is now a casefile: records by day beside the open record, with employee folders, coverage, recaps and connections in one place.",
+      "verification": "Ledger 3259992d-65cc-4e86-a025-f4eab62ff23f; record in docs/verification/admin-evidence-casefile.md. Companion suite (3,193 tests; two layout guards updated after the first run), typechecks and production build passed. Chromium over a scripted backend: 249 behaviour checks, eight widths, both themes, reduced motion, links from Overview, People and EOD Review. Not run against real provider data or in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "admin-people-index",
+      "type": "feature",
+      "summary": "Admin People is now a team index: everyone beside the chosen teammate's day, with the person record split into five tabs.",
+      "verification": "Ledger ae475735-27b0-4baa-bbfe-40c21b2b7358; record in docs/verification/admin-people-index.md. Focused companion tests and typechecks passed. Chromium over seeded and scripted data at five widths, light and dark, keyboard, loading, empty, error and stale states. Not run against the live service or in an installed build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "recap-screenshot-reel",
+      "type": "feature",
+      "summary": "Recap screenshots become a sideways strip with a redesigned preview that also works in the floating window, and the Recaps tab no longer shows the message field.",
+      "verification": "ScreenshotViewer.interaction, ActivityIntervalCard and ProgressComposer companion tests, plus rendered checks of both windows in light and dark. Not run in a packaged build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "scenario-debugger-onboarding-scenes",
+      "type": "feature",
+      "summary": "The scenario debugger can play first launch, every sign-in and setup failure, and both redesign welcomes, fully simulated, in a window redrawn to match the app.",
+      "verification": "Ledger 8fa05982-b43c-411b-ba66-9a462e4c8e10. Chromium over a scripted backend: all 20 first-run and welcome presets driven from the debugger into the app with no sign-in, profile or setup request sent; both themes, 620px, Mac layout, keyboard and text contrast checked. 25 related test files and typecheck passed locally; full suite in CI. Not run in an installed Windows or Mac build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "tasks-recaps-one-control-row",
+      "type": "fix",
+      "summary": "Admin Tasks & Recaps keeps its view switch, List / Calendar switch and Add task on one row.",
+      "verification": "Ledger f24e6915-c839-4b98-aeb6-55b646b38622. Focused companion tests (51), portrait, profile and page tests (47) and both typechecks passed. Measured in Chromium at 1440, 1010, 760, 560, 390 and 340 px in Tasks and Recaps, light and dark: one row, no overlap. Not run in an installed build.",
+      "macosSpecific": false
+    },
+    {
+      "id": "title-bar-soft-edge",
+      "type": "feature",
+      "summary": "Pages now fade into the title bar's own colour as they scroll under it, on every page.",
+      "verification": "Ledger 4a85f0ef-454e-40bb-b784-c89d27c80c9a. Chromium over sample data, light and dark: 5 employee and 8 administrator pages at three scroll positions, plus reduced motion, 420px, Mac title bar, update strip, notifications, task and person panels, and the Work OS menu. Not run in an installed Windows or Mac build.",
+      "macosSpecific": true
     }
   ],
   "emergency": null,
