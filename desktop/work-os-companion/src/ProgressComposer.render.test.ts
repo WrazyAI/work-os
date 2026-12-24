@@ -196,6 +196,12 @@ describe("ProgressComposer focus panel goal card", () => {
     expect(markup).not.toContain("workos-chat-sub");
   });
 
+  it("shows the message field on Update and never on Recaps", () => {
+    const field = "progress-input-shell";
+    expect(renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase }))).not.toContain(field);
+    expect(renderToStaticMarkup(createElement(ProgressComposer, { ...focusBase, panel: "update" as const }))).toContain(field);
+  });
+
   it("renders the in-window next-steps toast while Recaps is open", () => {
     const interval: ActivityInterval = {
       id: "interval-toast",

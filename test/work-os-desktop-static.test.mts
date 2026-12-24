@@ -441,7 +441,7 @@ assert.match(taskSurfaces, /stripPlaceholderBottleneck/);
 const screenshotGallery = read("src/ScreenshotGallery.tsx");
 assert.match(screenshotGallery, /eod-shot-carousel/);
 assert.match(screenshotGallery, /eod-shot-grid/);
-assert.match(screenshotGallery, /eod-shot-lightbox/);
+assert.match(screenshotGallery, /<ScreenshotViewer /);
 assert.match(screenshotGallery, /flagged as sensitive \(images deleted\)/);
 assert.doesNotMatch(screenshotGallery, /excluded by privacy policy/);
 assert.match(screenshotGallery, /apiRequestBlob/);

@@ -102,6 +102,31 @@ Review adds provenance without creating employee-authored truth:
 - `amended` — the employee added or corrected context; the original AI text is
   preserved and a reviewed recap is frozen against later evidence.
 
+## Screenshot strip and preview
+
+The strip holds one picture per analyzed frame with only its capture time
+beneath. App names and summaries never appear in the strip; they belong to the
+preview. It scrolls sideways, blurs away at whichever edge hides more shots, and
+has a round arrow there for a mouse that cannot scroll sideways. An edge with
+nothing past it stays sharp. A frame whose image expired keeps its place as a
+dashed `Expired` tile and still opens, because its details are kept.
+
+Opening a shot shows the one shared preview, `ScreenshotViewer`, which the day
+report uses too: a sheet with the capture time, the app, `3 of 10`, previous and
+next, the picture edge to edge, and what it shows below. The strip's small copy
+holds the picture's place while the sharp one loads. Above 720px wide the
+preview asks for the original image, since the server's middle size is 720px.
+Arrow keys walk the shots, Escape closes the preview and nothing behind it, and
+focus returns to the shot last looked at.
+
+The preview is portaled to the document body, so its styles live in
+`screenshots.css`, which both window entries load. Never style it from a sheet
+only the main window has: the floating window then draws it as plain content
+below the panel and pushes the panel out of view.
+
+The Recaps view has no message field in either window. A recap is corrected in
+its own note field.
+
 ## Recent activity stream
 
 The floating companion's Tasks tab renders these as a Recent activity stream in
@@ -111,8 +136,8 @@ detail, and the same bottom row of two buttons — `Extra notes`, which holds th
 inferred provenance line and any gaps, and the evidence button, whose label is
 its screenshot and GitHub counts as icon metrics. Opening the evidence panel
 reveals separate `Screenshots` and `GitHub activity` sections: screenshots show
-the exact analyzed frames with capture time and neutral frame summary, while
-GitHub shows provider-recorded events with their relation tags and links. The
+the exact analyzed frames as [a sideways strip](#screenshot-strip-and-preview),
+while GitHub shows provider-recorded events with their relation tags and links. The
 floating stream's header carries a dark `View in app` action on the right. For
 an administrator it opens the dedicated Tasks & Recaps ledger on its Recaps
 view, filtered to the signed-in person. Accounts without administration open

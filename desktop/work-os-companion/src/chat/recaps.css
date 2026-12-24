@@ -116,11 +116,6 @@
 .conversation-surface .chat-activity-panel-section { gap: 0; }
 .conversation-surface .chat-activity-panel ul { gap: 0; }
 .conversation-surface .chat-activity-panel li + li { border-top: 1px solid var(--relay-line); }
-.conversation-surface .chat-activity-frame { gap: 11px; padding: 9px 0; border-radius: 6px; }
-.conversation-surface button.chat-activity-frame:hover { background: var(--relay-softer); }
-.conversation-surface .chat-activity-frame > time { padding-top: 1px; color: var(--relay-muted); font-size: 12px; }
-.conversation-surface .chat-activity-frame-copy { color: var(--relay-ink-2); font-size: 13px; }
-.conversation-surface .chat-activity-frame-copy small { color: var(--relay-muted); font-size: 12px; }
 .conversation-surface .chat-activity-github,
 .conversation-surface .chat-activity-github ul { gap: 0; }
 .conversation-surface .chat-activity-github li { gap: 10px; padding: 9px 0; color: var(--relay-ink-2); font-size: 13px; overflow-wrap: anywhere; }
@@ -147,7 +142,7 @@
 .conversation-surface .chat-activity-save-feedback { font-size: 13px; font-weight: 560; letter-spacing: -0.014em; }
 .conversation-surface .chat-activity-save-dock .chat-activity-save-feedback:is(.is-saving, .is-saved, .is-suggesting, .is-ready, .is-empty, .is-failed) { min-height: 36px; padding: 0 14px 0 11px; border: 0; background: var(--relay-action); color: var(--relay-on-action); box-shadow: var(--relay-lift); }
 .conversation-surface .chat-activity-save-dock .chat-activity-save-feedback svg { color: inherit; }
-.conversation-surface :is(button, a, textarea):is(.chat-activity-panel-button, .chat-activity-view, .chat-activity-more-button, .chat-activity-frame, .chat-activity-quiet, .chat-activity-confirm):focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 2px; }
+.conversation-surface :is(button, a, textarea):is(.chat-activity-panel-button, .chat-activity-view, .chat-activity-more-button, .chat-activity-quiet, .chat-activity-confirm):focus-visible { outline: 2px solid var(--relay-focus); outline-offset: 2px; }
 
 /* The review filter: a text-height toggle, shared by both roles' lists. */
 .conversation-surface .recap-filter-button { width: 40px; height: 40px; border-color: transparent; background: transparent; color: inherit; }

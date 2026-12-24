@@ -773,10 +773,6 @@
 .paper-eod .eod-shot-modal-panel > header strong {
   font-size: calc(13px * var(--text-scale, 1));
 }
-.paper-eod .eod-shot-lightbox figcaption {
-  font-family: var(--pe-face);
-  font-size: calc(12px * var(--text-scale, 1));
-}
 
 /* ---------- Loading / waiting / small state cards in Letter ---------- */
 
@@ -2273,28 +2269,6 @@
 .paper-eod .delete-confirmation.is-draft button:focus-visible {
   outline: 2px solid var(--pe-focus);
   outline-offset: 2px;
-}
-
-/* Screenshot viewer controls stay inside the narrow viewport. */
-@media (max-width: 600px) {
-  .paper-eod .eod-shot-lightbox {
-    padding: 50px 14px 24px;
-  }
-  .paper-eod .eod-shot-lightbox-nav {
-    position: static;
-    justify-content: center;
-    gap: 16px;
-    padding-top: 2px;
-    transform: none;
-    pointer-events: auto;
-  }
-  .paper-eod .eod-shot-lightbox-close {
-    top: -38px;
-    right: 0;
-  }
-  .paper-eod .eod-shot-lightbox figcaption {
-    padding-inline: 4px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

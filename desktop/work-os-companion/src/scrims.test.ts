@@ -34,7 +34,7 @@ const isScrim = (selector: string) => selector.endsWith("::backdrop") || subject
 // whole window again for every frame that anything scrolls or moves over it.
 describe("scrims", () => {
   it("recognises the layers behind dialogs and side panels", () => {
-    for (const name of ["task-modal-backdrop", "work-os-side-panel-layer", "ip-modal-layer", "dispatch-layer", "paper-evidence-layer", "admin-drawer-backdrop", "eod-shot-modal", "eod-shot-lightbox", "memory-modal", "suggestion-modal", "paper-sheet-backdrop"]) {
+    for (const name of ["task-modal-backdrop", "work-os-side-panel-layer", "ip-modal-layer", "dispatch-layer", "paper-evidence-layer", "admin-drawer-backdrop", "eod-shot-modal", "shot-viewer", "memory-modal", "suggestion-modal", "paper-sheet-backdrop"]) {
       expect([...layers], name).toContain(name);
     }
     expect(rules.filter((rule) => rule.selectors.some((selector) => selector.endsWith("::backdrop"))).length).toBeGreaterThan(5);

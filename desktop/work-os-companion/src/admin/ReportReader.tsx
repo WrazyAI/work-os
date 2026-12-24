@@ -7,7 +7,7 @@ import { eodStructuredFromReport } from "../eodStructured";
 import { EodEvidenceIcon } from "../EodEvidenceIcon";
 import { EodStructuredReadingView } from "../EodStructuredReadingView";
 import { LinkedText } from "../LinkedText";
-import { ScreenshotImage } from "../ScreenshotGallery";
+import { ScreenshotImage } from "../ScreenshotImage";
 import ConcernFlag from "./ConcernFlag";
 import {
   ADMIN_DETAIL_STALE_MS,

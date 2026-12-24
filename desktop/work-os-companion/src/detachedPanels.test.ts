@@ -103,7 +103,7 @@ describe("detached panels", () => {
     ["styles/dashboard.css", ".evidence-preview-backdrop", ".evidence-preview-modal"],
     ["styles/eod-letter.css", ".paper-eod.eod-draft-backdrop", null],
     ["styles/workspace-surfaces.css", ".eod-shot-modal", ".eod-shot-modal-panel"],
-    ["styles/workspace-surfaces.css", ".eod-shot-lightbox", null],
+    ["screenshots.css", ".shot-viewer", null],
     ["styles/workspace-surfaces.css", ".memory-modal", ".memory-modal-panel"],
     ["styles/workspace-surfaces.css", ".suggestion-modal", ".suggestion-modal-panel"],
     ["task-finder.css", ".task-finder-dialog", ".task-finder-panel"],

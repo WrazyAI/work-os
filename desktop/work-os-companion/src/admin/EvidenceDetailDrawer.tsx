@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Camera, ChevronLeft, ChevronRight, ExternalLink, Flag, Lock } from "lucide-react";
-import { ScreenshotImage } from "../ScreenshotGallery";
+import { ScreenshotImage } from "../ScreenshotImage";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
 import { relativeTime, requestScreenshotAccess, statusLabel } from "./data";

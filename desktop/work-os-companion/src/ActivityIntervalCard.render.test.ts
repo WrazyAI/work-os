@@ -242,8 +242,11 @@ describe("ActivityIntervalCard", () => {
     expect(markup).toContain("3 screenshots");
     expect(markup).toMatch(/id="activity-evidence-[^"]+"/);
     expect(markup).not.toContain("is-open");
-    expect(markup).toContain("Editing the activity interval engine.");
-    expect(markup).toContain("Companion Tasks tab open.");
+    // The strip carries times only; opening a shot shows its description.
+    expect(markup).toContain("<time>2:20 PM</time>");
+    expect(markup).toContain("<time>3:10 PM</time>");
+    expect(markup).not.toContain("Editing the activity interval engine.");
+    expect(markup).not.toContain("Companion Tasks tab open.");
     expect(markup).not.toContain("Looks right");
   });
 
