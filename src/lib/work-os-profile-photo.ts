@@ -43,4 +43,4 @@ export function uploadedPhoto(userId: string, url: string | null | undefined): U
 
 /** The same rule in SQL, for a row of `profiles`. */
 export const uploadedPhotoSql = (profile: string) =>
-  `(${profile}.avatar_url like '${PROFILE_AVATAR_PATH}?%' or ${profile}.avatar_url like '/api/objects/avatars/' || ${profile}.id || '/avatar.%')`;
+  `(${profile}.avatar_url like '${PROFILE_AVATAR_PATH}?%' or ${profile}.avatar_url ~ ('^/api/objects/avatars/' || ${profile}.id || '/avatar\\.(png|jpe?g|gif|webp)([?]|$)'))`;

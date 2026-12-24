@@ -776,6 +776,8 @@ test("a photo uploaded on the main site is that person's photo here too", async 
   ]) {
     await db.query(`update profiles set avatar_url = $2 where id = $1`, [users.report, address]);
     assert.deepEqual((await read("admin")).body.photos, {}, address);
+    await chooseOwnPicture(report, "photo").catch(() => {});
+    assert.deepEqual((await db.query(`select 1 from work_portraits where picture = 'photo'`)).rows, [], address);
   }
 });
 
