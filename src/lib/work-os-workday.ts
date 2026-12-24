@@ -7,14 +7,18 @@ import { worktivityAuthoritativeBreaks } from "@/lib/work-os-policy";
 import { recordTaskDayEvent } from "@/lib/work-os-daily-workspace";
 import { recordWorkMemory } from "@/lib/work-memory";
 import { planIntentFingerprint } from "@/lib/work-os-plan-build";
-import { localDateForTimezone, resolveStartableShiftWindow, resolveUpcomingShiftWindow, hasScheduledShiftOnDate, type WorkOsScheduleException, type WorkOsScheduleRule } from "@/modules/work-os/companion";
-import { checkInIntervalMs, decideWorkdayPrompt, eodDueAt, EOD_LEAD_TIME_MS, firstFollowUpAt as nextFirstFollowUpAt, MAX_DAILY_PLAN_ITEMS, nextFallbackAfterDelivery, nextSessionState, PLAN_ITEM_DRAFT_HEADROOM, prioritizePlanCandidates, promptInstant, type WorkSessionAction, type WorkSessionState } from "@/modules/work-os/workday";
+import { localDateForTimezone, resolveStartableShiftWindow, resolveUpcomingShiftWindow, resolveShiftWindowForDate, hasScheduledShiftOnDate, type WorkOsScheduleException, type WorkOsScheduleRule } from "@/modules/work-os/companion";
+import { checkInIntervalMs, decideWorkdayPrompt, eodDueAt, EOD_LEAD_TIME_MS, firstFollowUpAt as nextFirstFollowUpAt, MAX_DAILY_PLAN_ITEMS, nextFallbackAfterDelivery, nextSessionState, PLAN_ITEM_DRAFT_HEADROOM, prioritizePlanCandidates, promptInstant, type WorkdayPrompt, type WorkSessionAction, type WorkSessionState } from "@/modules/work-os/workday";
 import { resolveWorkOsCadence, type ResolvedWorkOsCadence } from "@/lib/work-os-local-config";
 import { materializePlanLocalTasks, type PlanTaskMaterialization } from "@/lib/work-os-local-tasks";
 import type { AttendanceProjection } from "@/modules/work-os/attendance";
 import { worktivityClockInChanged, worktivityIntervalReopenCandidate, worktivityIsoInstant, worktivityProjectionClockOutBoundary, worktivityRestarted } from "@/modules/work-os/worktivity-control";
 import { inactivityAction, recordInactivityGap } from "@/lib/work-os-inactivity";
 import { getPool } from "@/lib/db/pool";
+import { addDaysIso } from "@/lib/work-os-dates";
+import { loadHolidaysAround, NEXT_SHIFT_DAYS } from "@/lib/work-os-holidays";
+import { holidayForWorkday } from "@/modules/work-os/holidays";
+import { holidayOn, restOnHolidays, type CompanyHoliday, type HolidayDay } from "@wrazy/work-os-shared/holidays";
 
 type Json = Record<string, unknown>;
 const db = () => createAdminClient();
@@ -67,7 +71,7 @@ async function withGoalMetadata(access: WorkOsAccess, plan: Record<string, any> 
   };
 }
 
-export type ShiftPreload = { rules?: WorkOsScheduleRule[]; exceptions?: WorkOsScheduleException[]; authoritativeBreaks?: boolean };
+export type ShiftPreload = { rules?: WorkOsScheduleRule[]; exceptions?: WorkOsScheduleException[]; authoritativeBreaks?: boolean; holidays?: CompanyHoliday[] };
 
 export async function loadActiveScheduleRules(access: WorkOsAccess): Promise<WorkOsScheduleRule[]> {
   const personId = access.personId as string;
@@ -77,23 +81,25 @@ export async function loadActiveScheduleRules(access: WorkOsAccess): Promise<Wor
   return (schedules ?? []) as WorkOsScheduleRule[];
 }
 
-export async function shiftFor(access: WorkOsAccess, at: Date, mode: "upcoming" | "startable" = "upcoming", preload: ShiftPreload = {}) {
-  const personId = access.personId as string;
-  const rules = preload.rules ?? await loadActiveScheduleRules(access);
-  const timezone = rules[0]?.timezone ?? "UTC";
-  const localDate = localDateForTimezone(at, timezone);
+async function loadShiftExceptions(access: WorkOsAccess, at: Date, rules: WorkOsScheduleRule[]): Promise<WorkOsScheduleException[]> {
+  const localDate = localDateForTimezone(at, rules[0]?.timezone ?? "UTC");
   const from = new Date(`${localDate}T12:00:00Z`); from.setUTCDate(from.getUTCDate() - 1);
   const to = new Date(`${localDate}T12:00:00Z`); to.setUTCDate(to.getUTCDate() + 1);
-  const [exceptionsResult, authoritativeBreaks] = await Promise.all([
-    preload.exceptions
-      ? Promise.resolve({ data: preload.exceptions, error: null })
-      : db().from("work_schedule_exceptions").select("*")
-          .eq("organization_id", access.organizationId).eq("person_id", personId)
-          .gte("exception_date", from.toISOString().slice(0, 10)).lte("exception_date", to.toISOString().slice(0, 10)),
+  const { data, error } = await db().from("work_schedule_exceptions").select("*")
+    .eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
+    .gte("exception_date", from.toISOString().slice(0, 10)).lte("exception_date", to.toISOString().slice(0, 10));
+  if (error) throw new Error(`load work schedule exceptions: ${error.message}`);
+  return (data ?? []) as WorkOsScheduleException[];
+}
+
+/** The recorded shift window. A clock-in stamps this one, so a holiday never
+ * changes the scheduled hours a session keeps. */
+export async function shiftFor(access: WorkOsAccess, at: Date, mode: "upcoming" | "startable" = "upcoming", preload: ShiftPreload = {}) {
+  const rules = preload.rules ?? await loadActiveScheduleRules(access);
+  const [exceptions, authoritativeBreaks] = await Promise.all([
+    preload.exceptions ?? loadShiftExceptions(access, at, rules),
     preload.authoritativeBreaks === undefined ? worktivityAuthoritativeBreaks(access.organizationId) : Promise.resolve(preload.authoritativeBreaks),
   ]);
-  if (exceptionsResult.error) throw new Error(`load work schedule exceptions: ${exceptionsResult.error.message}`);
-  const exceptions = (exceptionsResult.data ?? []) as WorkOsScheduleException[];
   const window = mode === "startable"
     ? resolveStartableShiftWindow(rules, exceptions, at, 30)
     : resolveUpcomingShiftWindow(rules, exceptions, at);
@@ -165,6 +171,31 @@ async function loadPlanByDate(access: WorkOsAccess, shiftDate: string) {
     .eq("shift_date", shiftDate).maybeSingle();
   if (error) throw new Error(`load daily plan by date: ${error.message}`);
   return withGoalMetadata(access, data);
+}
+
+/** The next shift anyone is expected at, past the holiday and any day off.
+ * Installed companions rebuild today's shift from the saved schedule when the
+ * server sends none, and would announce it as started. */
+async function nextShiftAfterHoliday(access: WorkOsAccess, rules: WorkOsScheduleRule[], holidays: CompanyHoliday[], date: string) {
+  if (!rules.length) return null;
+  const { data, error } = await db().from("work_schedule_exceptions").select("*")
+    .eq("organization_id", access.organizationId).eq("person_id", access.personId as string)
+    .gt("exception_date", date).lte("exception_date", addDaysIso(date, NEXT_SHIFT_DAYS));
+  if (error) throw new Error(`load upcoming schedule exceptions: ${error.message}`);
+  const exceptions = restOnHolidays((data ?? []) as WorkOsScheduleException[], holidays);
+  for (let offset = 1; offset <= NEXT_SHIFT_DAYS; offset += 1) {
+    const window = resolveShiftWindowForDate(rules, exceptions, addDaysIso(date, offset));
+    if (window) return window;
+  }
+  return null;
+}
+
+/** The holiday a clock-in at this moment would land on. It waives the late and
+ * off-schedule questions; the recorded session is otherwise an ordinary one. */
+export async function clockInHoliday(access: WorkOsAccess, at: Date, shift: { shiftDate: string } | null): Promise<HolidayDay | null> {
+  const holidays = await loadHolidaysAround(access.organizationId, at);
+  if (!holidays.length) return null;
+  return holidayOn(holidays, shift?.shiftDate ?? (await unscheduledSessionContext(access, at)).shiftDate);
 }
 
 async function localWorkDate(access: WorkOsAccess, at = new Date(), official?: Record<string, any> | null, preload: ShiftPreload = {}) {
@@ -352,21 +383,35 @@ export async function getWorkday(access: WorkOsAccess, at = new Date(), preload:
   // together so a fast rejection from either is handled immediately, then
   // reuse the rules for the arrangement, shift window, and scheduled-workday
   // check instead of querying the schedule table up to three times in one read.
-  const [rules, loadedSession] = await Promise.all([
+  const [rules, loadedSession, holidays] = await Promise.all([
     preload.rules ? Promise.resolve(preload.rules) : loadActiveScheduleRules(access),
     activeSession(access),
+    preload.holidays ?? loadHolidaysAround(access.organizationId, at),
   ]);
-  const session = loadedSession ? await transitionToEodIfDue(access, loadedSession, at) : null;
-  const preloaded: ShiftPreload = { ...preload, rules };
   const official = await currentWorkArrangement(access, at, rules);
+  const preloaded: ShiftPreload = { ...preload, rules };
+  let holiday: HolidayDay | null = null;
+  if (holidays.length) {
+    const recorded = preload.exceptions ?? await loadShiftExceptions(access, at, rules);
+    preloaded.exceptions = restOnHolidays(recorded, holidays);
+    holiday = holidayForWorkday({
+      rules, exceptions: recorded, holidays, at,
+      timezone: official?.timezone ?? rules[0]?.timezone ?? (await unscheduledSessionContext(access, at, official)).timezone,
+      sessionShiftDate: dateOnly(loadedSession?.shift_date),
+    });
+  }
+  // A holiday session is never moved to "report due" by the clock.
+  const session = loadedSession && !holiday ? await transitionToEodIfDue(access, loadedSession, at) : loadedSession ?? null;
   const context = await localWorkDate(access, at, official, preloaded);
-  const shift = context.shift;
+  const shift = context.shift ?? (holiday ? await nextShiftAfterHoliday(access, rules, holidays, holiday.date) : null);
   const plan = session
     ? await ensureDailyPlan(access, session)
-    : await isScheduledWorkday(access, context.shiftDate, rules)
+    : !holiday && await isScheduledWorkday(access, context.shiftDate, rules)
       ? await ensureDailyPlanForDate(access, context.shiftDate)
       : null;
-  const promptDecision = decideWorkdayPrompt({
+  const promptDecision: WorkdayPrompt = holiday ? {
+    kind: null, nextPromptAt: null, required: false, reason: `Today is a holiday: ${holiday.name}.`,
+  } : decideWorkdayPrompt({
     session: session ? {
       state: session.state as WorkSessionState,
       scheduledStartsAt: promptInstant(session.scheduled_starts_at),
@@ -393,7 +438,7 @@ export async function getWorkday(access: WorkOsAccess, at = new Date(), preload:
     storedCheckInIntervalMinutes: session?.check_in_interval_minutes as number | null,
   });
   const arrangement = official ? { kind: official.arrangement ?? "scheduled", daysOfWeek: official.days_of_week, timezone: official.timezone } : null;
-  return { session, plan, prompt: promptDecision, cadence, shift, arrangement, shiftDate: context.shiftDate, at: at.toISOString() };
+  return { session, plan, prompt: promptDecision, cadence, shift, arrangement, holiday, shiftDate: context.shiftDate, at: at.toISOString() };
 }
 
 /** Claims a due notification after a companion has decided to display it.
@@ -423,13 +468,14 @@ export async function clockIn(access: WorkOsAccess, body: Json, idempotencyKey: 
   // A flexible arrangement only waives the exception acknowledgement on its
   // own working days; an off-day or leave date still needs one.
   const flexibleDay = !shift && official?.arrangement === "flexible" && await isFlexibleWorkingDay(access, observed, official);
-  const unscheduled = !shift && !flexibleDay;
+  const holiday = await clockInHoliday(access, observed, shift);
+  const unscheduled = !shift && !flexibleDay && !holiday;
   const exceptionAcknowledged = body.exception_acknowledged === true || body.unscheduled_acknowledged === true;
   const exceptionReason = value(body.exception_reason);
   if (unscheduled && !exceptionAcknowledged) throw new Error("Exception clock-in acknowledgement is required.");
   if (unscheduled && body.exception_acknowledged === true && !exceptionReason) throw new Error("An exception clock-in reason is required.");
   const context = shift ?? await unscheduledSessionContext(access, observed);
-  const late = !!shift && observed.getTime() > Date.parse(shift.startsAt) + 15 * 60_000;
+  const late = !!shift && !holiday && observed.getTime() > Date.parse(shift.startsAt) + 15 * 60_000;
   if (late && body.late_acknowledged !== true) throw new Error("Late clock-in acknowledgement is required.");
   const payload = {
     organization_id: access.organizationId, person_id: access.personId, schedule_id: shift?.scheduleId ?? null,
@@ -843,9 +889,12 @@ function planDate(input: unknown) {
 export async function getDailyPlan(access: WorkOsAccess, requestedDate?: string | null, at = new Date()) {
   const { shiftDate: currentDate } = await localWorkDate(access, at);
   const shiftDate = planDate(requestedDate) ?? currentDate;
-  const scheduled = shiftDate === currentDate ? await isScheduledWorkday(access, shiftDate) : false;
+  const session = shiftDate === currentDate ? await activeSession(access) : null;
+  // On a holiday a plan exists only for someone who chose to work.
+  const resting = shiftDate === currentDate && !session && !!holidayOn(await loadHolidaysAround(access.organizationId, at), shiftDate);
+  const scheduled = shiftDate === currentDate && !resting ? await isScheduledWorkday(access, shiftDate) : false;
   const plan = shiftDate === currentDate && scheduled
-    ? await ensureDailyPlanForDate(access, shiftDate, await activeSession(access))
+    ? await ensureDailyPlanForDate(access, shiftDate, session)
     : await loadPlanByDate(access, shiftDate);
   return { plan, currentDate, editable: shiftDate === currentDate && scheduled && plan?.status !== "closed" };
 }

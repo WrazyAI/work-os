@@ -4,6 +4,8 @@ import { addDaysIso, todayIso } from "@/lib/work-os-dates";
 import { classifyOutstandingEodDays, type OutstandingEodCandidate } from "@/lib/work-os-eod";
 import { timeSeriesFromSessions } from "@/lib/work-os-admin-time-series";
 import { hasScheduledShiftOnDate, type WorkOsScheduleException, type WorkOsScheduleRule } from "@/modules/work-os/companion";
+import { loadHolidays } from "@/lib/work-os-holidays";
+import { restOnHolidays, type CompanyHoliday } from "@wrazy/work-os-shared/holidays";
 import { workdayDates } from "@/modules/work-os/calendar";
 import type { WorkOsAccess } from "@/lib/work-os-api";
 
@@ -557,7 +559,7 @@ async function countOutstandingDays(organizationId: string, now: Date, scope: { 
     schedulesQuery = schedulesQuery.in("person_id", scopedIds);
     exceptionsQuery = exceptionsQuery.in("person_id", scopedIds);
   }
-  const [sessions, reports, schedules, exceptions] = await Promise.all([sessionsQuery, reportsQuery, schedulesQuery, exceptionsQuery]);
+  const [sessions, reports, schedules, exceptions, holidays] = await Promise.all([sessionsQuery, reportsQuery, schedulesQuery, exceptionsQuery, loadHolidays(organizationId, { from, through })]);
   if (sessions.error) throw new Error(`load outstanding sessions: ${sessions.error.message}`);
   if (reports.error) throw new Error(`load outstanding reports: ${reports.error.message}`);
   if (schedules.error) throw new Error(`load outstanding schedules: ${schedules.error.message}`);
@@ -592,6 +594,7 @@ async function countOutstandingDays(organizationId: string, now: Date, scope: { 
     reportByKey,
     rulesByPerson,
     exceptionsByPerson,
+    holidays,
   );
   let total = 0;
   for (const candidates of byPerson.values()) total += classifyOutstandingEodDays(candidates).length;
@@ -606,6 +609,7 @@ export function outstandingCandidatesFromSessions(
   reportByKey: Map<string, Json>,
   rulesByPerson: Map<string, WorkOsScheduleRule[]>,
   exceptionsByPerson: Map<string, WorkOsScheduleException[]>,
+  holidays: readonly CompanyHoliday[] = [],
 ): Map<string, OutstandingEodCandidate[]> {
   const byPerson = new Map<string, OutstandingEodCandidate[]>();
   for (const session of sessions) {
@@ -621,7 +625,7 @@ export function outstandingCandidatesFromSessions(
       hasPlan: false,
       completedTasks: 0,
       report: report ? { id: String(report.id), status: String(report.status), submitted: Boolean(report.submitted_at) } : null,
-      scheduledDay: hasScheduledShiftOnDate(rulesByPerson.get(personId) ?? [], exceptionsByPerson.get(personId) ?? [], shiftDate),
+      scheduledDay: hasScheduledShiftOnDate(rulesByPerson.get(personId) ?? [], restOnHolidays(exceptionsByPerson.get(personId) ?? [], holidays), shiftDate),
     });
     byPerson.set(personId, list);
   }

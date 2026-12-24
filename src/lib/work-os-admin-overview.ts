@@ -6,6 +6,8 @@ import { classifyOutstandingEodDays, type OutstandingEodCandidate, type Outstand
 import { observedSecondsForSession, timeSeriesFromSessions, type AdminTimeSeriesPoint } from "@/lib/work-os-admin-time-series";
 import { hasScheduledShiftOnDate, type WorkOsScheduleException, type WorkOsScheduleRule } from "@/modules/work-os/companion";
 import { workdayDates } from "@/modules/work-os/calendar";
+import { loadHolidays } from "@/lib/work-os-holidays";
+import { restOnHolidays } from "@wrazy/work-os-shared/holidays";
 import type { WorkOsAccess } from "@/lib/work-os-api";
 import type { WorkOsReadinessReport } from "@/lib/work-os-readiness";
 
@@ -232,6 +234,7 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
   const seriesDates = overviewSeriesDates(date);
   const seriesFrom = seriesDates[0] ?? date;
 
+  const holidaysPromise = loadHolidays(organizationId, { from: outstandingFrom, through: outstandingThrough });
   const [
     peopleResult,
     schedulesResult,
@@ -430,6 +433,12 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
     list.push(exception);
     scheduleExceptionsByPerson.set(personId, list);
   }
+  const holidays = await holidaysPromise;
+  const expectedOn = (personId: string, day: string) => hasScheduledShiftOnDate(
+    scheduleRulesByPerson.get(personId) ?? [],
+    restOnHolidays(scheduleExceptionsByPerson.get(personId) ?? [], holidays),
+    day,
+  );
   const outstandingCandidates: Array<OutstandingEodCandidate & { personId: string }> = [];
   const plansByPersonDate = new Map<string, number>();
   for (const plan of outstandingWindow.plans ?? []) {
@@ -462,11 +471,7 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
       hasPlan: plansByPersonDate.has(key),
       completedTasks: completedByPersonDate.get(key) ?? 0,
       report: report ? { id: String(report.id), status: String(report.status), submitted: Boolean(report.submitted_at) } : null,
-      scheduledDay: hasScheduledShiftOnDate(
-        scheduleRulesByPerson.get(String(session.person_id)) ?? [],
-        scheduleExceptionsByPerson.get(String(session.person_id)) ?? [],
-        sessionDate,
-      ),
+      scheduledDay: expectedOn(String(session.person_id), sessionDate),
     });
   }
   // A plan without a session still represents a day of intent.
@@ -482,11 +487,7 @@ export async function getAdminOverview(access: WorkOsAccess, options: { date?: s
       hasPlan: true,
       completedTasks: completedByPersonDate.get(key) ?? 0,
       report: report ? { id: String(report.id), status: String(report.status), submitted: Boolean(report.submitted_at) } : null,
-      scheduledDay: hasScheduledShiftOnDate(
-        scheduleRulesByPerson.get(personId) ?? [],
-        scheduleExceptionsByPerson.get(personId) ?? [],
-        planDate,
-      ),
+      scheduledDay: expectedOn(personId, planDate),
     });
   }
   const outstandingByPerson = classifyOutstandingByPerson(outstandingCandidates);

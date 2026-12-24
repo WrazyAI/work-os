@@ -15,6 +15,7 @@ import type { WorkOsAccess } from "@/lib/work-os-api";
 import type { Json } from "@/lib/work-os-internal";
 import { eodDraftShiftGate } from "@/lib/work-os-eod-shift-gate";
 import { prepareWorkOsEod } from "@/lib/work-os-eod";
+import { holidayOnDate } from "@/lib/work-os-holidays";
 
 export const SCHEDULED_EOD_MAX = 48;
 export const SCHEDULED_EOD_RETRY_MS = 10 * 60_000;
@@ -25,6 +26,7 @@ type EodRunReason =
   | "missing_actor"
   | "inactive"
   | "leave"
+  | "holiday"
   | "shift_open"
   | "already_submitted"
   | "recently_prepared"
@@ -186,6 +188,11 @@ export async function runScheduledEodPreparation(
         if (String(exception.data?.kind ?? "") === "leave") {
           result.skipped += 1;
           addReason(result, "leave");
+          continue;
+        }
+        if (await holidayOnDate(candidate.organizationId, candidate.date)) {
+          result.skipped += 1;
+          addReason(result, "holiday");
           continue;
         }
 

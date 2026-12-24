@@ -10,7 +10,10 @@ import { resolveDailyWorkspace } from "@/lib/work-os-daily-workspace";
 import { withTaskCapabilities } from "@/lib/work-os-task-capabilities";
 import { db, dateOnly, loadShiftData, organizationOwnerId, type Json } from "@/lib/work-os-internal";
 import type { WorkOsAccess } from "@/lib/work-os-api";
+import { restedSession } from "@/modules/work-os/holidays";
 import { suppressPromptForSubmittedEod } from "@/modules/work-os/workday";
+import { loadHolidaysAround } from "@/lib/work-os-holidays";
+import { restOnHolidays } from "@wrazy/work-os-shared/holidays";
 
 export async function getWorkOsDay(
   access: WorkOsAccess,
@@ -36,15 +39,17 @@ export async function getWorkOsDay(
     .order("updated_at", { ascending: false })
     .limit(1)
     .maybeSingle();
-  const [attendance, authoritativeBreaks, { rules, exceptions, timezone }, ownerId, latestTaskResult] = await Promise.all([
+  const [attendance, authoritativeBreaks, { rules, exceptions: recordedExceptions, timezone }, ownerId, latestTaskResult, holidays] = await Promise.all([
     attendancePromise,
     worktivityAuthoritativeBreaks(access.organizationId),
     shiftDataPromise,
     ownerIdPromise,
     latestTaskPromise,
+    loadHolidaysAround(access.organizationId, at),
   ]);
   if (latestTaskResult.error) throw new Error(`load task freshness: ${latestTaskResult.error.message}`);
-  const shift = resolveShiftWindow(rules, exceptions, at);
+  const exceptions = restOnHolidays(recordedExceptions, holidays);
+  const expectedShift = resolveShiftWindow(rules, exceptions, at);
   // Upcoming-shift display must not advance task/history attribution into the
   // next day after the current shift ends.
   const shiftDate = options.localDate ?? localDateForTimezone(at, timezone);
@@ -78,7 +83,7 @@ export async function getWorkOsDay(
   // schedule inputs serve task attribution, but the already-loaded schedule
   // rows and organization break policy are the same reads the workday needs;
   // reuse them without replacing its live timezone/arrangement resolution.
-  const workday = await getWorkday(access, at, personId === access.personId ? { rules, exceptions, authoritativeBreaks } : {});
+  const workday = await getWorkday(access, at, personId === access.personId ? { rules, exceptions: recordedExceptions, authoritativeBreaks, holidays } : { holidays });
   const actor = { role: access.role, personId: access.personId };
   const taskRows = withTaskCapabilities(workspace.tasks, actor, shiftDate);
   const historyRows = withTaskCapabilities(taskHistory ?? [], actor, shiftDate);
@@ -91,5 +96,5 @@ export async function getWorkOsDay(
     openTasks: taskRows.filter((item) => item.completed !== true).length,
   };
   const workdayPrompt = suppressPromptForSubmittedEod(workday.prompt, reportResult.data?.submitted_at as string | null | undefined);
-  return { at: at.toISOString(), shiftDate, shift, dayShift: workday.arrangement?.kind === "flexible" ? null : dayShift, arrangement: workday.arrangement, prompt: workdayPrompt, session: workday.session, plan: workday.plan, attendance: attendance.attendance, breakPolicy: { worktivityAuthoritative: authoritativeBreaks }, niftySync, signals, tasks: taskRows, taskHistory: historyRows, workspaceSummary: { ...workspace, tasks: taskRows }, evidence: evidenceRows, proposals: proposalsResult.data ?? [], report: reportResult.data };
+  return { at: at.toISOString(), shiftDate, shift: workday.holiday ? workday.shift : expectedShift, dayShift: workday.arrangement?.kind === "flexible" ? null : dayShift, arrangement: workday.arrangement, prompt: workdayPrompt, session: restedSession(workday.session, workday.holiday), holiday: workday.holiday, plan: workday.plan, attendance: attendance.attendance, breakPolicy: { worktivityAuthoritative: authoritativeBreaks }, niftySync, signals, tasks: taskRows, taskHistory: historyRows, workspaceSummary: { ...workspace, tasks: taskRows }, evidence: evidenceRows, proposals: proposalsResult.data ?? [], report: reportResult.data };
 }

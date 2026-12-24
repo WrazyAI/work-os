@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { WorkOsAccess } from "@/lib/work-os-api";
+import { holidayOnDate } from "@/lib/work-os-holidays";
+import { dateOnly } from "@/lib/work-os-internal";
 
 /** How long the provider may go without producing a new activity sample before
  * Work OS treats the employee as unreachable rather than merely idle.
@@ -110,6 +112,9 @@ export async function recordInactivityGap(
   if (!action) return null;
 
   if (action === "open") {
+    // Nobody is watched for quiet time on a company holiday.
+    const shiftDate = dateOnly(session.shift_date);
+    if (shiftDate && await holidayOnDate(access.organizationId, shiftDate)) return null;
     const activityAt = Date.parse(String(input.activityObservedAt));
     const quietFrom = new Date(activityAt + NO_ACTIVITY_THRESHOLD_MS).toISOString();
     await writeMarker(access, session, "no_activity", quietFrom, `worktivity:no-activity:${session.id}:${quietFrom}`);

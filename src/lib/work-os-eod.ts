@@ -9,6 +9,8 @@ import { listEodScreenshots } from "@/lib/work-os-screenshots";
 import { ensureHourlyScreenshotSummaries } from "@/lib/work-os-screenshot-hours";
 import { eodActivityWindowFor, withinEodActivityWindow } from "@/lib/work-os-eod-window";
 import { eodDraftShiftGate } from "@/lib/work-os-eod-shift-gate";
+import { loadHolidays } from "@/lib/work-os-holidays";
+import { restOnHolidays } from "@wrazy/work-os-shared/holidays";
 import { EOD_SHIFT_OPEN_REASON } from "@/lib/work-os-shift-gate";
 import { listActivityIntervalActivityLines } from "@/lib/work-os-activity-intervals";
 import {
@@ -813,7 +815,7 @@ export async function listOutstandingEods(access: WorkOsAccess, requestedDays = 
   const today = localDateForTimezone(new Date(), timezone);
   const from = addDaysIso(today, -lookback);
   const through = addDaysIso(today, -1);
-  const [sessionsResult, plansResult, reportsResult, eventsResult, schedulesResult, exceptionsResult] = await Promise.all([
+  const [sessionsResult, plansResult, reportsResult, eventsResult, schedulesResult, exceptionsResult, holidays] = await Promise.all([
     db().from("work_sessions").select("shift_date,clocked_in_at,clocked_out_at,paused_seconds,correction_status")
       .eq("organization_id", access.organizationId).eq("person_id", personId)
       .gte("shift_date", from).lte("shift_date", through),
@@ -832,12 +834,13 @@ export async function listOutstandingEods(access: WorkOsAccess, requestedDays = 
     db().from("work_schedule_exceptions").select("*")
       .eq("organization_id", access.organizationId).eq("person_id", personId)
       .gte("exception_date", from).lte("exception_date", through),
+    loadHolidays(access.organizationId, { from, through }),
   ]);
   for (const [label, result] of [["sessions", sessionsResult], ["plans", plansResult], ["reports", reportsResult], ["events", eventsResult], ["schedules", schedulesResult], ["schedule exceptions", exceptionsResult]] as const) {
     if (result.error) throw new Error(`load outstanding EOD ${label}: ${result.error.message}`);
   }
   const scheduleRules = (schedulesResult.data ?? []) as unknown as WorkOsScheduleRule[];
-  const scheduleExceptions = (exceptionsResult.data ?? []) as unknown as WorkOsScheduleException[];
+  const scheduleExceptions = restOnHolidays((exceptionsResult.data ?? []) as unknown as WorkOsScheduleException[], holidays);
   const observedByDate = new Map<string, number>();
   const sessionDates = new Set<string>();
   for (const session of (sessionsResult.data ?? []) as Json[]) {
