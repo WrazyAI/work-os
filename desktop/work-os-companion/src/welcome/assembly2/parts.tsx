@@ -1,7 +1,7 @@
 import type { CSSProperties, PointerEvent } from "react";
-import { ArrowUpRight, Bell, BellOff, Check, Gauge, LayoutDashboard, ListChecks, MessageSquareText, Mic, Settings, SquarePen } from "lucide-react";
+import { Bell, BellOff, Check, Gauge, LayoutDashboard, ListChecks, MessageSquareText, Mic, Settings, SquarePen } from "lucide-react";
 import mark from "../../assets/work-os-mark.png";
-import { StudioOtto } from "../../StudioOtto";
+import { LauncherFace } from "../../chat/ConversationLauncher";
 import { guilloche, range } from "../art";
 import { DAY_NAMES, clock, clockText, daysText, hoursText, initials, minutes, shiftLength, type Journey } from "../setup";
 import { hole, PART_IDS, RAIL, type Layout, type PartId, type Rect } from "./geometry";
@@ -52,7 +52,7 @@ export function PartFace({ id, j, live, hours }: { id: PartId; j: Journey; live:
   const out = form.exclusions.split(",").map((entry) => entry.trim()).filter(Boolean);
   return <div className="a2-corner"><div className="a2-slip"><header><b>Afternoon recap</b><span>Sample</span></header>
       <div>{range(3).map((i) => { const cut = i === 2 && out.length > 0; return <figure key={i} data-out={cut || undefined}><svg viewBox="0 0 120 62" aria-hidden="true"><path className="a" d="M0 0h120v62H0Z" /><path className="b" d={i === 0 ? "M8 8h30v46H8ZM46 10h60v6H46ZM46 22h48v6H46ZM46 34h54v6H46Z" : i === 1 ? "M8 8h104v11H8ZM8 26h48v28H8ZM64 26h48v28H64Z" : "M14 12h92v7H14ZM14 26h70v7H14ZM14 40h84v7H14Z"} /></svg><figcaption>{cut ? out[0] : "Blurred"}</figcaption></figure>; })}</div></div>
-    <div className="a2-launch"><span><StudioOtto crop="head" ariaLabel="Otto" /></span><div>{j.onShift ? <><b>Share an update</b><small>Otto is ready when you are</small></> : <><b>Add a task</b><small>Chat with Otto about it</small></>}</div><i><ArrowUpRight size={17} /></i></div></div>;
+    <div className="conversation-launcher a2-launch"><LauncherFace mode={j.onShift ? "progress" : "agenda"} /></div></div>;
 }
 
 function Shift({ j, live, hours }: { j: Journey; live: boolean; hours: HoursDrag }) {
@@ -89,7 +89,7 @@ export function Rail({ rects, name = "", lit, drawn }: { rects: Layout; name?: s
 /** The unbuilt page, in the order Otto draws it. */
 export function drawing(rects: Layout) {
   const { width: w, height: h, focus, list } = rects;
-  return [`M${w - 1} 19V${h - 19}Q${w - 1} ${h - 1} ${w - 19} ${h - 1}H19Q1 ${h - 1} 1 ${h - 19}V19Q1 1 19 1H${w - 19}Q${w - 1} 1 ${w - 1} 19`, `M${RAIL.w} 1V${h - 1}`, round(hole(rects, "work")), `M${list.x} ${list.y + 26}h${list.w}M${list.x} ${list.y + 88}h${list.w}`, round(hole(rects, "you"), 26), round(hole(rects, "week")), round(focus), round(hole(rects, "privacy"), 18)];
+  return [`M${w - 1} 19V${h - 19}Q${w - 1} ${h - 1} ${w - 19} ${h - 1}H19Q1 ${h - 1} 1 ${h - 19}V19Q1 1 19 1H${w - 19}Q${w - 1} 1 ${w - 1} 19`, `M${RAIL.w} 1V${h - 1}`, round(hole(rects, "work")), `M${list.x} ${list.y + 26}h${list.w}M${list.x} ${list.y + 88}h${list.w}`, round(hole(rects, "you"), 26), round(hole(rects, "week")), round(focus), round(hole(rects, "privacy"), 31)];
 }
 export function Drawing({ rects, refs }: { rects: Layout; refs: (index: number, node: SVGPathElement | null) => void }) {
   const { width: w, height: h, parts, rightX, rightW } = rects, y = parts.work.y + parts.work.h;

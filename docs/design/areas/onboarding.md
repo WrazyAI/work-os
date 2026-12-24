@@ -64,6 +64,8 @@ gets the description alone.
 ## Motion
 
 The board, parts and Otto are moved by `stage.ts`. Answers never wait for them.
+Otto's corner is the app's own launcher (`LauncherFace`), never a redrawn copy, and
+`geometry.ts` holds its measured size and place. Change both together.
 Reduced motion places everything at once and fades to My Day.
 
 ## The plain screens

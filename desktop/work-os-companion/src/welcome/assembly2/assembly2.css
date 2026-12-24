@@ -56,7 +56,7 @@
 .a2-focus { position: absolute; overflow: hidden; padding: 18px 20px; border-radius: 14px; background: #344fe4; color: #fff; }
 .a2-focus svg { position: absolute; top: -34px; right: -34px; width: 150px; fill: none; stroke: #c9d2ff; stroke-width: 1; } .a2-focus small { display: block; font-size: 13px; font-weight: 640; } .a2-focus b { display: block; width: 9em; margin-top: 18px; font-size: 20px; font-weight: 560; line-height: 1.15; letter-spacing: -0.04em; }
 .a2-hole { position: absolute; display: grid; place-items: center; border: 3px dashed #ffffffb3; border-radius: 14px; color: #fff; font-size: 24px; font-weight: 660; letter-spacing: -0.04em; text-align: center; line-height: 1; transition: background-color 200ms, border-color 200ms, opacity 300ms; pointer-events: none; }
-.a2-hole[data-id="you"] { border-radius: 27px; font-size: 20px; } .a2-hole[data-id="privacy"] { border-radius: 18px; }
+.a2-hole[data-id="you"] { border-radius: 27px; font-size: 20px; } .a2-hole[data-id="privacy"] { border-radius: 31px; }
 .a2-hole[data-now] { border-color: var(--cut); border-style: solid; background: #ff643a4d; }
 .a2-hole[data-near] { background: var(--cut); color: #191b16; box-shadow: 0 0 0 12px #ff643a59; }
 .a2-hole[data-done]:not([data-now]) { opacity: 0; }
@@ -98,12 +98,11 @@
 .a2-part[data-part="week"] { container-type: size; }
 @container (max-height: 224px) { .a2-part > .a2-shift { padding-block: 12px 11px; } .a2-shift header svg:first-child { width: 22px; } .a2-shift strong { font-size: 31px; } .a2-shift .a2-bar { margin-top: 8px; } .a2-bar > i:not(.a2-grip) { height: 24px; } .a2-bar > .a2-grip { top: -4px; height: 32px; } .a2-shift p { margin-top: 5px; font-size: 13px; } .a2-shift li { height: 24px; } .a2-shift small { display: none; } }
 .a2-shift small { margin-top: 5px; color: #55584c; font-size: 13px; } .a2-shift[data-flex] .a2-bar i { background: repeating-linear-gradient(-45deg, #191b1633 0 3px, transparent 3px 6px); }
-.a2-part > .a2-corner { position: relative; border-radius: 18px; }
-.a2-launch { position: relative; display: flex; align-items: center; gap: 10px; box-sizing: border-box; height: 100%; padding: 0 11px; border-radius: 18px; } .a2-launch > span { flex: none; box-sizing: border-box; width: 42px; height: 42px; border: 1px solid #d9dad2; border-radius: 12px; background: #f7f4ec; } .a2-launch svg { display: block; } .a2-launch > span > * { opacity: 0.14; } .a2-launch div { flex: 1; min-width: 0; } .a2-launch b { display: block; font-size: 13px; font-weight: 630; line-height: 16px; letter-spacing: -0.01em; } .a2-launch small { display: block; margin-top: 2px; font-size: 11px; font-weight: 500; line-height: 14.85px; color: #5b6054; } .a2-launch > i { display: grid; place-items: center; width: 31px; height: 31px; border-radius: 50%; background: #191b16; color: #f6f4ec; }
-/* In place, it is the launcher the app has there. */
-.a2-part[data-seated] > .a2-corner { background: var(--page); box-shadow: inset 0 0 0 1px #191b166b, 0 14px 40px #10120c29; }
-:root[data-theme="dark"] .a2-part[data-seated] > .a2-corner { box-shadow: inset 0 0 0 1px #f6f4ec70, 0 14px 40px #10120c29; color: #f6f4ec; } :root[data-theme="dark"] .a2-part[data-seated] .a2-launch { & > span { border-color: #505256; background: #242527; } small { color: #b6b5a9; } & > i { background: #f6f4ec; color: #232422; } }
-.a2-slip { position: absolute; right: 16px; bottom: calc(100% - 4px); left: 16px; height: 138px; padding: 12px 15px 0; border: 1.5px solid #191b16; border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--stock); transform-origin: 50% 100%; transition: transform 420ms var(--out), opacity 200ms 100ms; }
+.a2-part > .a2-corner { position: relative; border-radius: 31px; }
+/* The app's own launcher (chat/conversation.css), which only the page may press. */
+.a2-launch, .a2-launch:hover, .a2-launch:active { height: 100%; box-sizing: border-box; box-shadow: none; cursor: inherit; pointer-events: none; transform: none; } .a2-launch .chat-mascot-art { opacity: 0.14; }
+.a2-part[data-seated] > .a2-corner { background: none; box-shadow: 0 16px 38px #191b1233, 0 2px 7px #191b1214; }
+.a2-slip { position: absolute; right: 28px; bottom: calc(100% - 4px); left: 28px; height: 138px; padding: 12px 15px 0; border: 1.5px solid #191b16; border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--stock); transform-origin: 50% 100%; transition: transform 420ms var(--out), opacity 200ms 100ms; }
 .a2-part[data-seated] .a2-slip { transform: scaleY(0); opacity: 0; }
 .a2-slip header { display: flex; justify-content: space-between; font-size: 13px; } .a2-slip header b { font-size: 15px; } .a2-slip > div { display: flex; gap: 9px; margin-top: 9px; } .a2-slip figure { flex: 1; min-width: 0; margin: 0; } .a2-slip svg { display: block; width: 100%; border-radius: 6px; } .a2-slip .a { fill: #c9d2ff; } .a2-slip .b { fill: #344fe4; filter: blur(3px); }
 .a2-slip figcaption { overflow: hidden; margin-top: 4px; font-size: 11.5px; font-weight: 560; text-overflow: ellipsis; white-space: nowrap; } .a2-slip [data-out] svg { background: repeating-linear-gradient(-45deg, #191b16 0 9px, #ff643a 9px 18px); } .a2-slip [data-out] path { opacity: 0; } .a2-slip [data-out] figcaption { text-decoration: line-through; }

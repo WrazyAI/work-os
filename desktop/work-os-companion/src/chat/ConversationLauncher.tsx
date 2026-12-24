@@ -5,6 +5,32 @@ import { MascotMark } from "./MascotMark";
 
 export type ConversationLauncherMode = "progress" | "agenda";
 
+/** What the launcher says and shows. The first-run and redesign scenes draw it
+ * too, so it is one component and they cannot fall behind it. */
+export function LauncherFace({ mode, required = false }: { mode: ConversationLauncherMode; required?: boolean }) {
+  const title = required ? "Update due" : mode === "agenda" ? "Add a task" : "Share an update";
+  const detail = required
+    ? `Tell ${MASCOT.name} what changed`
+    : mode === "agenda"
+      ? `Chat with ${MASCOT.name} about it`
+      : `${MASCOT.name} is ready when you are`;
+
+  return (
+    <>
+      <span className="conversation-launcher-mark" aria-hidden="true">
+        <MascotMark pose={required ? "alert" : mode === "agenda" ? MASCOT.idlePose : MASCOT.chatPose} />
+      </span>
+      <span className="conversation-launcher-copy">
+        <strong>{title}</strong>
+        <small>{detail}</small>
+      </span>
+      <span className="conversation-launcher-action" aria-hidden="true">
+        <ArrowUpRight size={16} strokeWidth={2.2} />
+      </span>
+    </>
+  );
+}
+
 /**
  * The quiet, collapsed entry point for the in-app assistant. The launcher is
  * intentionally not a miniature composer: it gives the page back its task
@@ -15,13 +41,6 @@ export const ConversationLauncher = forwardRef<HTMLButtonElement, {
   required?: boolean;
   onOpen: () => void;
 }>(({ mode, required = false, onOpen }, ref) => {
-  const title = required ? "Update due" : mode === "agenda" ? "Add a task" : "Share an update";
-  const detail = required
-    ? `Tell ${MASCOT.name} what changed`
-    : mode === "agenda"
-      ? `Chat with ${MASCOT.name} about it`
-      : `${MASCOT.name} is ready when you are`;
-
   return (
     <button
       ref={ref}
@@ -33,16 +52,7 @@ export const ConversationLauncher = forwardRef<HTMLButtonElement, {
       data-conversation-launcher
       onClick={onOpen}
     >
-      <span className="conversation-launcher-mark" aria-hidden="true">
-        <MascotMark pose={required ? "alert" : mode === "agenda" ? MASCOT.idlePose : MASCOT.chatPose} />
-      </span>
-      <span className="conversation-launcher-copy">
-        <strong>{title}</strong>
-        <small>{detail}</small>
-      </span>
-      <span className="conversation-launcher-action" aria-hidden="true">
-        <ArrowUpRight size={16} strokeWidth={2.2} />
-      </span>
+      <LauncherFace mode={mode} required={required} />
     </button>
   );
 });
