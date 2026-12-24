@@ -126,7 +126,7 @@ describe("floating companion integration", () => {
     expect(rustShell).toContain('"companion"');
     expect(avatar).toContain('invoke("hide_avatar")');
     expect(avatar).toContain("avatar-hide");
-    expect(avatar).toContain("avatar-head-actions");
+    expect(avatar).toContain("<OttoBar");
     expect(avatar.match(/aria-label="Collapse companion"/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
     expect(avatar).toContain('title="Collapse companion"');
     expect(avatar).not.toContain("Minimize to orb");
@@ -176,30 +176,24 @@ describe("floating companion integration", () => {
     expect(avatarStyles).toContain(".avatar-day-time-fill");
     expect(avatarStyles).toMatch(/\.avatar-day-time-fill\s*\{[^}]*linear-gradient\(90deg, #e9fbc6/);
     expect(avatarStyles).toMatch(/\.avatar-day-time-label\s*\{[^}]*font-weight:\s*800;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble strong\s*\{[^}]*font-size:\s*12px;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble span\s*\{[^}]*font-size:\s*11px;/);
     expect(avatarStyles).toMatch(/\.avatar-drag-surface\s*\{[^}]*top:\s*22px;[^}]*left:\s*50%;[^}]*width:\s*52px;[^}]*height:\s*28px;[^}]*transform:\s*translateX\(-50%\);[^}]*background:\s*transparent;[^}]*font-size:\s*7px;/);
     expect(avatarStyles).toMatch(/\.avatar-drag-surface::before\s*\{[^}]*width:\s*36px;[^}]*height:\s*15px;[^}]*background:\s*rgba\(32, 36, 33, \.9\);/);
     expect(avatarStyles).toMatch(/\.avatar-hide\s*\{[^}]*top:\s*20px;[^}]*right:\s*9px;[^}]*width:\s*21px;[^}]*height:\s*21px;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble ~ \.avatar-hide\s*\{[^}]*top:\s*58px;/);
     const conversationStyles = readFileSync(resolve(root, "src/chat/conversation.css"), "utf8");
     expect(conversationStyles).toMatch(/\.avatar-compact\s*\{[^}]*width:\s*200px;[^}]*height:\s*276px;/);
     expect(conversationStyles).toMatch(/\.avatar-orb\s*\{[^}]*width:\s*144px;[^}]*height:\s*154px;[^}]*margin:\s*76px 28px 0;/);
     expect(conversationStyles).toMatch(/\.avatar-drag-surface\s*\{[^}]*top:\s*22px;[^}]*left:\s*50%;[^}]*width:\s*52px;[^}]*height:\s*28px;[^}]*transform:\s*translateX\(-50%\);[^}]*background:\s*transparent;[^}]*font-size:\s*7px;/);
     expect(conversationStyles).toMatch(/\.avatar-drag-surface::before\s*\{[^}]*width:\s*36px;[^}]*height:\s*15px;[^}]*background:\s*rgba\(32, 36, 33, 0\.9\);/);
-    // A bubble floats above the figure and never moves it, so the elapsed
-    // pill can never land on the mascot.
-    expect(conversationStyles).not.toContain(".avatar-prompt-bubble ~ .avatar-orb");
-    expect(avatarStyles).not.toContain(".avatar-prompt-bubble ~ .avatar-orb");
-    expect(avatarStyles).toMatch(/\.avatar-recap-bubble\s*\{[^}]*top:\s*2px;[^}]*max-height:\s*92px;/);
-    expect(avatarStyles).toMatch(/\.avatar-recap-bubble > span\s*\{[^}]*line-clamp:\s*1;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-bubble span\s*\{[^}]*line-clamp:\s*1;/);
-    expect(avatarStyles).toMatch(/\.avatar-prompt-open strong\s*\{[^}]*line-clamp:\s*1;/);
+    // The figure box is fixed; a bubble hangs off it and moves the window
+    // controls beside his head, never the figure itself.
+    const speech = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
+    expect(speech).not.toMatch(/\[data-bubble[^{]*\.avatar-orb/);
+    expect(speech).toMatch(/\.avatar-bubble-slot\s*\{[^}]*position:\s*absolute;/);
+    expect(speech).toMatch(/\[data-bubble="above"\] \.avatar-drag-surface\s*\{[^}]*top:\s*70px;/);
+    expect(speech).toMatch(/\[data-bubble="above"\] \.avatar-hide\s*\{[^}]*top:\s*73px;/);
     const accessibilityStyles = readFileSync(resolve(root, "src/accessibility.css"), "utf8");
     expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-drag-surface\s*\{[^}]*top:\s*47px;/);
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-prompt-bubble \+ \.avatar-drag-surface\s*\{[^}]*top:\s*58px;/);
     expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-hide\s*\{[^}]*top:\s*45px;/);
-    expect(accessibilityStyles).toMatch(/html\[data-mascot-size="small"\] \.avatar-compact \.avatar-prompt-bubble ~ \.avatar-hide\s*\{[^}]*top:\s*58px;/);
     expect(avatar).toContain("/api/work-os/me/proposals");
     expect(avatar).toContain('decision: "reject"');
     expect(avatar).toContain("TaskSelectionCard");
@@ -440,7 +434,6 @@ describe("floating companion recap voice", () => {
     const avatar = readFileSync(resolve(root, "src/AvatarApp.tsx"), "utf8");
     expect(avatar).toContain("createRecapSpeechPlayer(");
     expect(avatar).toContain("toggleRecapRead(pendingRecap.id, pendingRecap.revision ?? null)");
-    expect(avatar).toContain("grownWindow(RECAP_BUBBLE_RESTING");
     expect(avatar).toContain("<RecapPrompter");
     expect(avatar).toContain("avatar-bubble-listen");
     // Never a second copy of the spoken words: they come from the route.
@@ -450,17 +443,15 @@ describe("floating companion recap voice", () => {
     expect(avatar.match(/stopRecapRead\(\); stopNextStepsRead\(\); void invoke\("hide_avatar"\)/g)).toHaveLength(2);
     expect(avatar).toContain('if (voice.state !== "idle") stopRecapRead();');
     expect(avatar).toContain('if (document.visibilityState === "hidden") stopRecapRead();');
-    const css = readFileSync(resolve(root, "src/avatar.css"), "utf8");
-    expect(css).toContain(".avatar-bubble-listen");
+    const css = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
     expect(css).toContain(".avatar-reading-dots");
     expect(css).toContain("@keyframes avatar-reading-dot");
-    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]{0,140}avatar-reading-dots i \{ animation: none/);
+    expect(css).toMatch(/prefers-reduced-motion: reduce[\s\S]{0,180}avatar-reading-dots i \{ animation: none/);
   });
 
   it("shows the approved recap's next steps in the bubble with one audio owner", () => {
     const avatar = readFileSync(resolve(root, "src/AvatarApp.tsx"), "utf8");
     expect(avatar).toContain("<NextStepsBubble");
-    expect(avatar).toContain("nextStepsWindow(");
     expect(avatar).toContain('apiRequestAudio("/api/work-os/voice/next-steps"');
     // The words come from the route, exactly like the recap read.
     expect(avatar).not.toContain("buildNextStepsSpeechLines");
@@ -476,10 +467,9 @@ describe("floating companion recap voice", () => {
     // One audio owner across both reads.
     expect(avatar).toContain('if (recapSpeech.status !== "idle") nextStepsPlayer.stop();');
     expect(avatar).toContain('if (nextStepsSpeech.status !== "idle") recapPlayer.stop();');
-    const css = readFileSync(resolve(root, "src/avatar.css"), "utf8");
+    const css = readFileSync(resolve(root, "src/chat/speech.css"), "utf8");
     expect(css).toContain(".avatar-next-steps-list");
-    expect(css).toContain('[data-next-steps]');
-    expect(css).toContain("max-height: 312px");
+    expect(css).toContain("max-height: 372px");
   });
 });
 

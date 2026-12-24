@@ -33,12 +33,12 @@ describe("companion recap filter", () => {
     expect(chat).toContain(".recap-filter-toast");
     expect(chat).toContain(".chat-activity-status.is-inferred");
     expect(chat).toMatch(/\.recap-filter-button \{[^}]*width: 34px;[^}]*height: 34px;/);
-    expect(read("avatar.css")).toMatch(/\.avatar-recap-filter-head \.recap-filter-button \{ width: 34px; height: 34px; \}/);
-    expect(read("avatar.css")).toMatch(/\.avatar-head \{[^}]*position: relative;[^}]*z-index: 2;/);
+    // The filter's receipt hangs over the thread from the one header row.
+    expect(read("chat/relay.css")).toMatch(/\.otto-bar \{[^}]*position: relative;[^}]*z-index: 3;/);
     const conversation = read("chat/conversation.css");
-    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-chat \{[^}]*padding: 20px 16px 8px;/);
+    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-chat \{[^}]*padding: 14px 12px 10px;/);
     expect(conversation).toMatch(/\.conversation-surface-floating \.conversation-scroll-region::after \{[^}]*height: 8px;/);
-    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-composer-v2 \{[^}]*padding-top: 6px;/);
+    expect(conversation).toMatch(/\.conversation-surface-floating \.avatar-composer-v2 \{[^}]*padding: 6px 10px 10px;/);
   });
 
   it("ports the awaiting-review filter to the desktop evidence recaps list", () => {
@@ -63,7 +63,6 @@ describe("companion recap filter", () => {
     expect(composer).toContain('panel === "goal"');
     const stream = read("ActivityIntervalList.tsx");
     expect(stream).toContain("filter={filter}");
-    expect(read("chat/conversation.css")).toMatch(/\.workos-chat-head \{[^}]*position: relative;[^}]*z-index:/);
   });
 
   it("applies the unapproved queue when a recap notification opens the stream", () => {

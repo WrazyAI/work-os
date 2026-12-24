@@ -196,7 +196,7 @@ export function ApprovalFlow({
         {pending.length > 1 ? <span className="approval-flow-progress">{step + 1} of {pending.length}</span> : null}
       </header>
       <div className="approval-flow-body">
-        {current.op.taskTitle && current.op.statement.trim() && current.op.statement.trim() !== current.op.taskTitle.trim() ? <p className="approval-flow-statement">{current.op.statement}</p> : null}
+        {(current.op.op === "record_progress" || current.op.op === "record_blocker") && current.op.statement.trim() ? <p className="approval-flow-statement">{current.op.statement}</p> : null}
         {unresolvedTask ? <p className="approval-unresolved" role="status"><CircleAlert size={13} aria-hidden="true" /> This action has no task attached. Skip it, or ask again to rebuild the list.</p> : null}
         <details><summary>Technical details<ChevronDown size={13} aria-hidden="true" /></summary><code>{call.command}</code></details>
       </div>

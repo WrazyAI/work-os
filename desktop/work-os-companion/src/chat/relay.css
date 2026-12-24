@@ -412,3 +412,12 @@
   font-weight: 620;
   cursor: pointer;
 }
+
+/* ── The command menu over the composer ─────────────────────────────────── */
+.chat-glide-menu { padding: 6px; border: 1px solid var(--relay-line-strong); border-radius: 18px; background: var(--relay-canvas); box-shadow: var(--relay-shadow); font-family: var(--relay-face); }
+.chat-glide-menu > span:first-child { inset-inline: 6px; border-radius: 12px; background: var(--relay-soft); transition: top 120ms var(--relay-ease), height 120ms var(--relay-ease), opacity 100ms ease !important; }
+.chat-glide-menu button { height: auto; min-height: 42px; padding: 0 12px; border-radius: 12px; }
+.chat-glide-menu button > span { font-size: 13px; letter-spacing: -0.015em; }
+.chat-glide-menu button > span.font-medium { font-weight: 600; }
+.chat-glide-menu > div { padding-inline: 12px; font-size: 12px; }
+@media (prefers-reduced-motion: reduce) { .chat-glide-menu > span:first-child { transition: none !important; } }

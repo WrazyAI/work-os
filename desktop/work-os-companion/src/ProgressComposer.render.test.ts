@@ -90,7 +90,8 @@ describe("ProgressComposer simplified chrome", () => {
     expect(markup).not.toContain("Continue the conversation below.");
     expect(markup).toContain("chat-welcome-hero");
     expect(markup).toContain("David");
-    expect(markup).not.toContain("chat-mascot-mark");
+    // Otto introduces himself once in the thread; the header keeps his mark.
+    expect(markup.split("</header>")[1]).not.toContain("chat-mascot-mark");
   });
 
   it("keeps the thread and composer in the shared bounded edge frame", () => {
@@ -106,7 +107,7 @@ describe("ProgressComposer simplified chrome", () => {
           mode: "employee", employeeAvailable: true, adminAvailable: true, onSwitch: noop,
         }),
       }));
-      const header = markup.match(/<header class="workos-chat-head">(.*?)<\/header>/s)?.[1];
+      const header = markup.match(/<header class="otto-bar[^"]*"[^>]*>(.*?)<\/header>/s)?.[1];
       expect(header).toContain('aria-haspopup="menu"');
       expect(header).toContain("Employee");
     }
@@ -129,7 +130,7 @@ describe("ProgressComposer simplified chrome", () => {
 
   it("still surfaces the due state when an update is required", () => {
     const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...base, required: true }));
-    expect(markup).toContain("An update is due");
+    expect(markup.match(/<header.*?<\/header>/s)?.[0]).toContain("Update due");
   });
 
   it("shows the live thinking trace while the interpretation is loading", () => {

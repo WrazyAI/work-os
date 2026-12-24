@@ -247,7 +247,7 @@
   line-height: 1.45;
 }
 .admin-otto-inbox-error p { margin: 0; }
-.admin-otto-inbox-inline-error button { min-height: 36px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.admin-otto-inbox-inline-error button { min-height: 40px; padding: 0 10px; border: 0; border-radius: 999px; background: transparent; color: inherit; font: inherit; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
 .admin-otto-empty { display: grid; justify-items: start; gap: 3px; padding: 18px 0; border-top: 1px solid var(--relay-line-strong); font-size: 16px; font-weight: 600; letter-spacing: -0.03em; }
 .admin-otto-empty p { margin: 0; }

@@ -158,17 +158,14 @@ describe("Otto chat cards", () => {
     expect(rule(avatar, ".avatar-context.eod")).toContain("background: var(--warning-soft)");
   });
 
-  it("keeps the floating window mode label on a theme ink", () => {
-    const body = rule(avatar, ".avatar-head-mode");
-    expect(body).toContain("var(--warning-ink)");
-    expect(body).not.toContain("#7b6b45");
-  });
-
-  it("keeps the prompt-bubble action dark-on-signal in both materials", () => {
-    const action = rule(avatar, ".avatar-prompt-action");
-    expect(action).toContain("background: var(--signal, #a8f15b)");
-    expect(action).toContain("color: var(--ink-on-signal, #182018)");
-    expect(action).not.toContain("color: var(--ink, #182018)");
+  it("keeps Otto's spoken actions dark on his lime in both themes", () => {
+    const speech = read("chat/speech.css");
+    expect(speech).toMatch(/:is\(\.avatar-prompt-action, \.avatar-bubble-more, \.avatar-bubble-confirm\),[^{]*\{[^}]*background: var\(--relay-lime-ink\)/);
+    // The bubble sits on the person's desktop, so the theme never recolours it.
+    expect(speech).not.toContain('data-theme="dark"');
+    const relay = read("chat/relay.css");
+    const dark = relay.slice(relay.indexOf(':root[data-theme="dark"]'));
+    expect(dark.slice(0, dark.indexOf("}"))).not.toMatch(/--relay-lime(-ink|-soft|-well|-line)?:/);
   });
 
   it("ships the employee masthead switch before the administration chunk loads", () => {
@@ -243,7 +240,6 @@ describe("focus goal surfaces", () => {
   it("draws every Recaps panel hairline with the material line token", () => {
     expect(workspace).not.toContain("#e4e8e0");
     expect(rule(workspace, ".active-task-toolbar")).toContain("border-top: 1px solid var(--line)");
-    expect(rule(workspace, ".progress-flyout .workos-chat-head")).toContain("border-bottom: 1px solid var(--line)");
   });
 });
 
