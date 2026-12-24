@@ -26,11 +26,8 @@ html[data-mascot-size="small"] .otto {
 
 /* The floating companion keeps a fixed 133px art box while Small scales the
    mascot around its center. That moves the visible top of Otto down by about
-   25px, so move the paired drag/dismiss controls by the same amount to keep
-   the tuned gap above his head. Control sizes and hit areas stay unchanged. */
-html[data-mascot-size="small"] .avatar-compact .avatar-drag-surface {
-  top: 47px;
-}
+   25px, so move the dismiss control by the same amount to keep the tuned gap
+   above his head. Its size and hit area stay unchanged. */
 html[data-mascot-size="small"] .avatar-compact .avatar-hide {
   top: 45px;
 }

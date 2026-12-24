@@ -144,11 +144,11 @@ and must match the current interaction. Apply the automated checks in
 footage when instructions or filmed controls change, and re-shoot chapters
 that no longer demonstrate the step.
 
-The compact companion's drag handle is a visible, subtle dark capsule centered
-above the mascot with a generous grab area. The ordinary handle is 72×30px and
-the due-prompt handle is 78×30px, without covering the separate hide control.
-The due-prompt mascot starts below the handle, including during its 6px attention
-gesture.
+Otto is his own drag handle. Pressing him and moving 4px carries the window;
+a plain click still opens him, and a drag never does. This holds in every closed
+state, including while a bubble is open, so no separate grip is drawn. His
+tooltip says "Drag to move" and the pointer over him is an open hand. Enter and
+Space open him as before. A finger tap opens him; touch does not drag.
 
 ## Speech bubbles
 
@@ -175,8 +175,8 @@ My Day, dashboards, and settled chat marks stay event-driven or still.
 A moment is a one-shot gesture above the resolved pose. It never changes state,
 sends data, or adds copy:
 
-- **Picked up:** pressing the drag handle and moving the window. He lands when
-  the movement stops. Edge snapping and other app-driven moves never count.
+- **Picked up:** dragging him. He lands when the movement stops. Edge snapping
+  and other app-driven moves never count.
 - **Shift opened or closed:** one wave, only when the change happens while he is
   watching. Restored state, a reconnect, a new day, and a view switch do not.
 - **Recap ready:** while awake, he holds the sheet for as long as its bubble is

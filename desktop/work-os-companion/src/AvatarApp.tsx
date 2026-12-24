@@ -84,6 +84,7 @@ import { AvatarPromptBubble } from "./AvatarPromptBubble";
 import { AvatarReminderActions } from "./AvatarReminderActions";
 import { MascotPet } from "./MascotPet";
 import { type MascotAgentActivity, type MascotWorkdayState } from "./mascotState";
+import { useFigureDrag } from "./useFigureDrag";
 import { useMascotLift, useMascotMoment } from "./useMascotMoment";
 import { useMascotRuntime, useMascotScenarioMirror } from "./useMascotRuntime";
 import {
@@ -167,6 +168,8 @@ interface AgendaReview {
 }
 
 const AVATAR_EXPANDED = { width: 400, height: 620 };
+/** Second line of his tooltip: he is his own handle, so nothing else says it. */
+const FIGURE_DRAG_HINT = "\nDrag to move";
 const DAY_POLL_MS = 60_000;
 const POSITION_KEY = "work-os.avatar.position.v1";
 const NOTIFIED_KEY = "work-os.avatar.notified.v1";
@@ -1425,6 +1428,7 @@ export default function AvatarApp(): React.ReactElement {
 
   // ── The window follows the figure: bubbles, drags, and the panel ──
   const { lifted, armLift, windowMoved } = useMascotLift();
+  const figureDrag = useFigureDrag({ enabled: win !== null, onPickUp: armLift, startDragging: () => getCurrentWindow().startDragging() });
   const rememberPosition = useCallback((position: { x: number; y: number }) => writeJson(POSITION_KEY, position), []);
   const { bubbleSlot, bubbleOpen, bubbleReady, placement, resizePanel } = useFigureWindow({
     win, expanded, panel: AVATAR_EXPANDED, onMoving: windowMoved, onRest: rememberPosition,
@@ -3548,8 +3552,8 @@ export default function AvatarApp(): React.ReactElement {
       <div className={`avatar-shell ${expanded ? "expanded" : ""}`}>
         {!expanded && (
           <div className="avatar-compact">
-          <span className="avatar-drag-surface" data-tauri-drag-region title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
-          <button className="avatar-orb" onClick={() => void toggleExpanded(true)} title="Connect Work OS from the main window" aria-label={`Open ${MASCOT.name} companion to connect Work OS`}>
+          <button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
+          <button className="avatar-orb" {...figureDrag} onClick={() => void toggleExpanded(true)} title={`Connect Work OS from the main window${FIGURE_DRAG_HINT}`} aria-label={`Open ${MASCOT.name} companion to connect Work OS`}>
             <MascotPet workday="disconnected" className="avatar-pet" artClassName="avatar-pet-art" />
           </button>
           </div>
@@ -3810,13 +3814,14 @@ export default function AvatarApp(): React.ReactElement {
           actions={<button type="button" className="avatar-prompt-action" onClick={openEmployeeReminder}>Open My workspace</button>}
         />}
         </div>
-        <span className="avatar-drag-surface" data-tauri-drag-region onPointerDown={armLift} title="Drag to move the companion" aria-hidden="true">⋮⋮</span><button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
+        <button className="avatar-hide" onClick={() => { stopRecapRead(); stopNextStepsRead(); void invoke("hide_avatar").catch(() => undefined); }} aria-label="Hide companion" title="Hide companion"><X size={13} aria-hidden="true" /></button>
         <button
           className="avatar-orb"
+          {...figureDrag}
           onClick={() => { clearRecapAutoCollapse(); void toggleExpanded(true); }}
-          title={workspaceView === "admin"
+          title={`${workspaceView === "admin"
             ? scopedMascot.adminAttention ? `${MASCOT.name} · Admin needs attention` : `${MASCOT.name} · Admin`
-            : showShiftTime ? `${elapsedText} · ${progressText}` : "Work OS companion"}
+            : showShiftTime ? `${elapsedText} · ${progressText}` : "Work OS companion"}${FIGURE_DRAG_HINT}`}
           aria-label={workspaceView === "admin"
             ? scopedMascot.adminAttention ? `${MASCOT.name}: admin attention. Open Administration.` : `Open ${MASCOT.name} Administration`
             : showShiftTime ? `${MASCOT.name}: ${mascotVisual.label}. ${elapsedText}. ${progressText}.` : showBadge ? `${MASCOT.name}: ${mascotVisual.label}. Open companion to respond.` : `Open ${MASCOT.name} companion`}

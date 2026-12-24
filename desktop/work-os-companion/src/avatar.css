@@ -63,7 +63,7 @@ body.avatar-window {
     radial-gradient(circle at 50% 42%, #303d2f, var(--avatar-console) 64%);
   background-size: 6px 6px, 6px 6px, auto;
   color: #e7f7ca;
-  cursor: pointer;
+  cursor: grab;
   display: grid;
   place-items: center;
   box-shadow: 0 5px 12px rgba(13, 15, 12, 0.34);
@@ -91,26 +91,6 @@ body.avatar-window {
   height: 86px;
   place-items: center;
 }
-
-.avatar-drag-surface {
-  position: absolute;
-  top: 4px;
-  left: 49px;
-  width: 66px;
-  height: 28px;
-  z-index: 2;
-  display: grid;
-  place-items: center;
-  border: 1px solid rgba(214, 244, 184, 0.28);
-  border-radius: 10px;
-  background: rgba(27, 36, 27, 0.88);
-  color: rgba(231, 247, 202, 0.82);
-  font: 800 13px/1 ui-monospace, "Cascadia Code", Consolas, monospace;
-  letter-spacing: .18em;
-  cursor: grab;
-  user-select: none;
-}
-.avatar-drag-surface:active { cursor: grabbing; }
 
 /* The elapsed pill is also the shift-progress instrument: its lemon-green
    fill reveals the scheduled day from left to right, so the same readout says
@@ -536,7 +516,6 @@ body.avatar-window {
   --spirit-signal-rgb: 143, 214, 72;
 }
 .avatar-pet .signal-spirit-shadow { fill: rgba(24, 32, 24, .14); }
-.avatar-drag-surface { top: 5px; left: 55px; width: 54px; height: 23px; border-color: var(--line); border-radius: 999px; background: color-mix(in srgb, var(--white) 92%, transparent); color: var(--muted); font: 800 8px/1 Manrope, Inter, sans-serif; letter-spacing: .12em; box-shadow: 0 4px 12px rgba(13, 18, 12, .12); }
 .avatar-badge { top: 7px; right: 7px; z-index: 3; width: 20px; height: 20px; border: 2px solid #1b241b; background: #ff8a55; box-shadow: 0 0 0 2px rgba(255, 138, 85, .24); }
 .avatar-hide { top: 20px; right: 9px; width: 21px; height: 21px; background: rgba(24, 32, 24, .88); box-shadow: 0 4px 10px rgba(13, 18, 12, .18); }
 
@@ -576,33 +555,6 @@ body.avatar-window {
   padding: 4px 10px;
   text-align: center;
   font-size: 11px;
-}
-.avatar-drag-surface {
-  top: 22px;
-  left: 50%;
-  width: 52px;
-  height: 28px;
-  transform: translateX(-50%);
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: rgba(255, 252, 246, .82);
-  font-size: 7px;
-  letter-spacing: .08em;
-}
-.avatar-drag-surface::before {
-  content: "";
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 36px;
-  height: 15px;
-  transform: translate(-50%, -50%);
-  border: 1px solid rgba(213, 255, 84, .25);
-  border-radius: 999px;
-  background: rgba(32, 36, 33, .9);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, .18);
-  pointer-events: none;
 }
 .avatar-badge { top: 8px; right: 8px; }
 
