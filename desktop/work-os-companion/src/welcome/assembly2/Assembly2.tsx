@@ -27,6 +27,14 @@ import { Choice, LANDS, Poster as PosterSheet, Review, type Goal } from "../reve
  * `returning` is the same table for someone who already set up: the page they
  * know hangs in front of it, and their answers build the board by themselves.
  */
+/** Where the launcher's face is, as the box of a head without a hat, which is
+ *  how the last jump is measured. His winter hat makes the drawing taller. */
+function markAt(behind: Behind): Rect | null {
+  const art = behind.find<SVGSVGElement>(".conversation-launcher .chat-mascot-art"), box = art && behind.box(art), view = art?.viewBox?.baseVal;
+  if (!box || !view?.width) return box;
+  const unit = Math.min(box.w / view.width, box.h / view.height), w = 162 * unit, h = 118 * unit;
+  return { x: box.x + (box.w - w) / 2, y: box.y + box.h / 2 + (60 - view.y - view.height / 2) * unit - h / 2, w, h };
+}
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
 /** My Day is `behind` it, between two layers: the table, and Otto with what he throws. */
@@ -148,14 +156,14 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
     if (reduced) return;
     setEnding("raise");
     const box = (query: string): Rect | null => behind.box(query);
-    const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), mark = box(".conversation-launcher .chat-mascot-art"), next = box(".up-next");
+    const band = box(".workday-band"), focus = box(".day-focus-strip"), corner = box(".conversation-launcher"), head = markAt(behind), next = box(".up-next");
     const zones = { you: box(".mast-actions") ?? hole(rects, "you"), work: next ? { ...next, h: next.h + 160 } : hole(rects, "work"), week: band && focus ? { ...band, h: focus.y + focus.h - band.y } : hole(rects, "week"), privacy: corner ?? hole(rects, "privacy") };
     // The board is the page only when both were laid out at this window's size.
     const match = Boolean(band && focus && corner) && rects.width === w && rects.height === h;
     seat(false);
     // It is printed a card at a time, so nothing of it shows before the first.
     const day = behind.node(); if (day) day.style.clipPath = "inset(50%)"; behind.raise("page");
-    stage.finale(zones, match, mark ?? { x: w - 58, y: h - 76, w: 42, h: 42 });
+    stage.finale(zones, match, head ?? { x: w - 58, y: h - 76, w: 42, h: 42 });
   };
   const go = useRef(open); go.current = open;
   useEffect(() => { if (asked && !waits) go.current(); }, [asked, waits]);

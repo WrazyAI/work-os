@@ -610,7 +610,7 @@ export class Stage {
     void this.sleep(60).then(() => this.tween(210, (t) => { fin.live[id] = out(t); }));
     const r = fin.zones[id], v = this.view, ring = document.createElement("i"); ring.className = "is-ring";
     const { rects } = this.now!.plan, [x, y] = project(v, r.x - rects.width / 2, r.y - rects.height / 2);
-    ring.style.cssText = `left:${x}px;top:${y}px;width:${r.w * v.k}px;height:${r.h * v.k}px`; nodes.bits.append(ring);
+    ring.style.cssText = `left:${x}px;top:${y}px;width:${r.w * v.k}px;height:${r.h * v.k}px${id === "privacy" ? ";border-radius:99px" : ""}`; nodes.bits.append(ring);
     ring.animate([{ transform: "scale(1)", opacity: 1 }, { transform: `scale(${1 + 60 / (r.w * v.k)}, ${1 + 60 / (r.h * v.k)})`, opacity: 0 }], { duration: 420, easing: "cubic-bezier(.1,.8,.3,1)" }).finished.then(() => ring.remove(), () => ring.remove());
   }
   private drawDay(day: HTMLElement, view: View) {
