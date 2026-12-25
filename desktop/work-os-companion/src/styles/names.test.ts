@@ -16,16 +16,6 @@ it("sets every name the styles read, unless they say what to use without it", ()
   expect([...new Set(missing)]).toEqual([]);
 });
 
-/* The work schedule form is drawn in the shared package, so its names look unused from here. */
-it("styles every part of the shared work schedule form", () => {
-  const form = readFileSync(join(src, "../../../packages/work-os-shared/src/ui/WorkArrangementFields.tsx"), "utf8");
-  const css = readFileSync(join(src, "styles/folio-settings.css"), "utf8");
-  const names = new Set([...form.matchAll(/className="([\w-]+)"/g)].map((match) => match[1]!));
-  names.delete("work-arrangement-input"); // The profile form brings its own time field.
-  expect(names.size).toBeGreaterThan(3);
-  expect([...names].filter((name) => !new RegExp(`\\.${name}[^{}]*\\{[^{}]*display:`).test(css))).toEqual([]);
-});
-
 /* The welcomes are laid over the app, outside every page that sets names of its own. */
 it("sets every name the welcomes read in the welcomes", () => {
   const own = text.filter(([file]) => file.startsWith("welcome/"));

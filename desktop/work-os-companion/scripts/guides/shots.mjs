@@ -86,7 +86,7 @@ export const GUIDES = {
     2: {
       title: "Add a task", url: `${OPEN}&more`, ready: ".page-header", pointer: { x: 640, y: 560 }, before: open("Tasks", "[role=tab]"),
       async shots({ click, hold, look, type }) {
-        await click('.page-header button:has-text("Add task")', { ms: 460, after: 60 });
+        await click(button("Add task", ".page-header"), { ms: 460, after: 60 });
         await look(".task-draft-modal", { zoom: 1.3, ms: 520 });
         await hold(260);
         await type("Plan the launch email", 28);

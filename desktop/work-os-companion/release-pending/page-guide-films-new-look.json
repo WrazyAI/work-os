@@ -2,7 +2,7 @@
   "id": "page-guide-films-new-look",
   "type": "feature",
   "summary": "All 39 page guide films show the redesigned app, for employees and administrators.",
-  "verification": "All 39 clips refilmed at 1600x900 and 60fps and checked frame by frame; the five employee guides played through in the guide window (light, dark, 720px, reduced motion) and all 24 administration clips played in Chromium; 153 focused companion tests passed. The Workday settings form lost its layout in the unreleased shared look and is restored here with a guard test.",
+  "verification": "All 39 clips refilmed at 1600x900 and 60fps and checked frame by frame; the five employee guides played through in the guide window (light, dark, 720px, reduced motion) and all 24 administration clips played in Chromium; 153 focused companion tests passed.",
   "macosSpecific": false,
   "notes": ["The short films in each page guide now show the redesigned app."]
 }
