@@ -47,6 +47,9 @@ describe("desktop connect URL", () => {
 });
 
 describe("connect error surfacing", () => {
+  /** What setup shows while someone signs in. */
+  const signIn = readFileSync(resolve(root, "src/welcome/fields.tsx"), "utf8");
+
   it("reads Tauri invoke payloads that are not Error instances", () => {
     expect(errorMessage({ message: "Command open_work_os_auth not allowed" })).toBe("Command open_work_os_auth not allowed");
     expect(errorMessage("browser launch failed")).toBe("browser launch failed");
@@ -57,7 +60,7 @@ describe("connect error surfacing", () => {
     const app = readMainAppSource();
     expect(app).toContain("errorMessage");
     expect(app).not.toContain("beginAuthentication().catch((value) => setError(value.message))");
-    expect(app).toContain("Opening browser");
+    expect(signIn).toContain("Opening your browser");
   });
 
   it("reopens the request already in flight instead of replacing its state", () => {
@@ -69,7 +72,7 @@ describe("connect error surfacing", () => {
     const app = readMainAppSource();
     expect(app).toContain("reopenPendingAuthentication");
     expect(app).toContain("awaitingApproval");
-    expect(app).toContain("Reopen browser");
+    expect(signIn).toContain("Reopen browser");
   });
 
   it("restores the waiting state from a saved authorization request", () => {

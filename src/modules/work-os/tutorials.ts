@@ -23,7 +23,7 @@ export const TUTORIALS: readonly Tutorial[] = [
   {
     slug: "getting-set-up", title: "Get set up with your companion",
     summary: "Connect your workspace, put four parts together and open My Day.",
-    status: "published", duration: 54.267,
+    status: "published", duration: 57.667,
     poster: `${BASE}/posters/getting-set-up.jpg`, video: `${BASE}/getting-set-up.mp4`, captions: `${BASE}/getting-set-up.vtt`,
     steps: [
       "Open the installed companion, choose Connect workspace and sign in through your browser. The film skips the browser.",
