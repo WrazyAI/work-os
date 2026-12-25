@@ -29,7 +29,7 @@ type Scene = "arriving" | "setup" | "old" | "choice" | "opening" | "laying" | "m
 const FLAP_PATH = `polygon(${FLAP.map(([x, y]) => `${(x / PRINT.w) * 100}% ${(y / PRINT.h) * 100}%`).join(",")})`;
 
 type Steps = { step: string; problem: Journey["problem"]; move: (to: "ready" | "myday") => void };
-export default function Desk({ j: welcome, setup, behind, onSeen, onArrived, onEnd }: { /** The redesign's own two steps. */ j?: Steps; setup?: DeskSetup; behind: Behind; onSeen?: () => void; /** The desk covers whatever was there. */ onArrived?: () => void; onEnd?: () => void }) {
+export default function Desk({ j: welcome, setup, behind, onDrawn, onSeen, onArrived, onEnd }: { /** The redesign's own two steps. */ j?: Steps; setup?: DeskSetup; behind: Behind; /** The old page is up, or won't be. */ onDrawn?: () => void; onSeen?: () => void; /** The desk covers whatever was there. */ onArrived?: () => void; onEnd?: () => void }) {
   const j: Steps = welcome ?? { step: setup!.step, problem: setup!.problem, move: (to) => setup!.move(to === "myday" ? "myday" : "done") };
   const sheet = setup ? DESK_PAGES.find((each) => each === setup.step) : undefined, ending = setup?.step === "done";
   const [top, { width: w, height: h }] = useSize<HTMLDivElement>();
@@ -156,6 +156,8 @@ export default function Desk({ j: welcome, setup, behind, onSeen, onArrived, onE
 
   /* The old page */
   useEffect(() => { if (scene !== "old") return; let gone = false; const image = oldPage(size.current.w, dark, "overview"); void image.decode().then(() => { if (!gone) setArt(image); }, () => { if (!gone) setScene("choice"); }); return () => { gone = true; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const uncovered = art !== null || scene !== "old";
+  useEffect(() => { if (uncovered) onDrawn?.(); }, [uncovered, onDrawn]);
   // The new Overview loads behind it. The show waits for that, but not for long.
   useEffect(() => {
     if (ready || scene === "over") return;

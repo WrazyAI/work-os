@@ -39,7 +39,7 @@ function markAt(behind: Behind): Rect | null {
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
 /** My Day is `behind` it, between two layers: the table, and Otto with what he throws. */
-export default function Assembly2({ j, behind, returning = false, leaving: going = false, onSeen, onEnd }: { j: Journey; behind: Behind; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; onSeen?: () => void; onEnd?: () => void }) {
+export default function Assembly2({ j, behind, returning = false, leaving: going = false, onDrawn, onSeen, onEnd }: { j: Journey; behind: Behind; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; /** The old page is up, or won't be. */ onDrawn?: () => void; onSeen?: () => void; onEnd?: () => void }) {
   const [root, { width: w, height: h }] = useSize<HTMLDivElement>();
   useStepFocus(j, root);
   const reduced = isReduced();
@@ -63,6 +63,8 @@ export default function Assembly2({ j, behind, returning = false, leaving: going
   const [noisy, setNoisy] = useState(false);
   // The reveal: the old page is up, then they choose, then the board builds itself.
   const [up, setUp] = useState<"" | "on" | "fading">(returning && j.step === "connect" ? "on" : "");
+  const [hung, setHung] = useState<HTMLImageElement | null>(null), uncovered = hung !== null || up !== "on";
+  useEffect(() => { if (uncovered) onDrawn?.(); }, [uncovered, onDrawn]);
   const [goal, setGoal] = useState<Goal>("");
   const [said, setSaid] = useState<PartId | null>(null);
   const sheetRef = useRef<HTMLCanvasElement>(null);
@@ -109,7 +111,7 @@ export default function Assembly2({ j, behind, returning = false, leaving: going
     void art.decode().then(() => {
       const node = sheetRef.current; if (gone || !node) return;
       const poster = new Poster(node, art, document.documentElement.dataset.theme === "dark");
-      poster.size(node.clientWidth, node.clientHeight);
+      poster.size(node.clientWidth, node.clientHeight); setHung(art);
       if (reduced) { timer = window.setTimeout(() => setUp("fading"), 1100); return; }
       if (loaded) timer = window.setTimeout(() => stage.unveil(poster), 350);
     }, () => { if (!gone) setUp(""); });
@@ -277,7 +279,7 @@ export default function Assembly2({ j, behind, returning = false, leaving: going
       <div className="a2-tab" aria-hidden="true" ref={keep("tab")} hidden={!ready || playing || returning || waits}><i onPointerDown={holdTab}><ArrowUp size={20} strokeWidth={3} />Lift</i></div>
       <div className="a2-otto-shadow" aria-hidden="true" ref={keep("ottoShadow")} />
       {!playing && actor}
-      {up && <PosterSheet canvas={sheetRef} fading={up === "fading"} onPointerDown={holdPage} />}
+      {up && <PosterSheet canvas={sheetRef} art={hung} fading={up === "fading"} onPointerDown={holdPage} />}
       {returning && j.step === "connect" && !goal && !playing && <Choice j={j} up={up !== ""} go={choose} />}
       {goal && said && !playing && <p className="rv-say" key={said} aria-hidden="true">{LANDS[said]}</p>}
       {j.step === "connect" && !returning && <Start j={j} />}

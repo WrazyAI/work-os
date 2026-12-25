@@ -110,6 +110,11 @@ html.window-chrome-active body {
   visibility: hidden;
 }
 
+/* With the caption hidden there is nothing for the unfocused link to wait behind. */
+.window-chrome-frame:has(.boot-overlay) .skip-link:not(:focus-visible) {
+  visibility: hidden;
+}
+
 /* Unfocused, the link waits behind the caption; focused, it clears the strip. */
 html.window-chrome-active .skip-link {
   top: calc(var(--window-chrome-height) + 10px);
