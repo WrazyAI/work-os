@@ -5,6 +5,6 @@
   "verification": "Ledger 0cecf9e8-a38c-40f4-8916-73c341444310. guideState, PageGuide and GuideTour tests; Chromium run of the app shell opened no guide. Not yet run in an installed Windows or Mac build.",
   "macosSpecific": false,
   "notes": [
-    "Page guides no longer pop up by themselves while we update them for the new design. The ? beside a page title still opens them."
+    "Page guides stay still until you press play if your computer is set to reduce motion."
   ]
 }

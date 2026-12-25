@@ -49,6 +49,13 @@ describe("administration page guides", () => {
     expect(app).toContain("navigateAdminGuide");
   });
 
+  it("counts every page a tour shows as seen, so its guide does not open again", () => {
+    for (const name of ["navigateAdminGuide", "navigateEmployeeGuide"]) {
+      const body = app.slice(app.indexOf(`const ${name} = useCallback`)).split("}, [")[0];
+      expect(body, name).toContain("markSeen(guide);");
+    }
+  });
+
   it("films the administration sections like the employee pages", () => {
     // Every administration guide carries one clip per step, shot through the
     // admin-shell fixtures boot, and the drawn scene vocabulary is gone.

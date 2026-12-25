@@ -25,7 +25,7 @@ export const PAGE_GUIDES: Record<GuideView, GuideDefinition> = {
     title: "How Tasks works",
     promise: "Everything on your plate, and everything you’ve finished.",
     steps: [
-      { title: "Pick a view", body: "My day, Unfinished, Overdue, Completed or All tasks." },
+      { title: "Pick a view", body: "My Day, Unfinished, Overdue, Completed or All tasks." },
       { title: "Add a task", body: "Give it a name and a due date." },
       { title: "Open the details", body: "Add subtasks, change the date or attach evidence." },
     ],
