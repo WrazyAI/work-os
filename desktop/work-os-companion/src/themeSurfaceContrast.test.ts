@@ -71,18 +71,10 @@ describe("completion evidence dialog", () => {
 });
 
 describe("settings memory bands", () => {
-  it("keeps the mascot tile and actions on theme surfaces", () => {
+  it("keeps the mascot tile on a theme surface", () => {
     const tile = rule(workspace, ".memory-summary-figure");
-    const view = rule(workspace, ".memory-summary-view");
-    const suggestion = rule(workspace, ".suggestion-summary-view");
-    const primary = rule(workspace, ".suggestion-card-actions button.primary");
     expect(tile).toContain("var(--inset)");
     expect(tile).not.toContain("radial-gradient");
-    for (const body of [view, suggestion, primary]) {
-      expect(body).toContain("background: var(--ink)");
-      expect(body).toContain("color: var(--white)");
-      expect(body).not.toMatch(/#263026|#f7fbf5/);
-    }
   });
 });
 
@@ -124,13 +116,6 @@ describe("Otto chat cards", () => {
     const relay = read("chat/relay.css");
     const dark = relay.slice(relay.indexOf(':root[data-theme="dark"]'));
     expect(dark.slice(0, dark.indexOf("}"))).not.toMatch(/--relay-lime(-ink|-soft|-well|-line)?:/);
-  });
-
-  it("ships the employee masthead switch before the administration chunk loads", () => {
-    const admin = read("admin/admin.css");
-    expect(workspace).toContain(".admin-switch,\n.admin-switch-ghost {");
-    expect(workspace).toContain("border-radius: 10px;");
-    expect(admin).not.toContain(".admin-switch,\n.admin-switch-ghost {");
   });
 
   it("keeps the light tool paper light and its primaries paired", () => {

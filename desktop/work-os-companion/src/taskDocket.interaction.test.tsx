@@ -42,6 +42,8 @@ function ComposerHarness({ onClose }: { onClose: () => void }) {
   />;
 }
 
+const addPeople = () => document.querySelector<HTMLButtonElement>(".task-draft-chosen button[aria-expanded]")!;
+
 describe("task docket modals", () => {
   it("shows the due date a new task will be saved with, and lets the person change it", () => {
     const onDueDate = vi.fn();
@@ -154,7 +156,7 @@ describe("task docket modals", () => {
     act(() => root.render(<ComposerHarness onClose={() => undefined} />));
     expect(document.querySelectorAll(".task-draft-option")).toHaveLength(0);
     expect(document.querySelector(".task-draft-unassigned")?.textContent).toBe("No one yet");
-    const add = document.querySelector<HTMLButtonElement>(".task-draft-add")!;
+    const add = addPeople();
     expect(add.getAttribute("aria-expanded")).toBe("false");
     act(() => add.click());
     expect(add.getAttribute("aria-expanded")).toBe("true");
@@ -170,7 +172,7 @@ describe("task docket modals", () => {
   it("steps back from the people list with Escape before touching the draft", () => {
     const onClose = vi.fn();
     act(() => root.render(<ComposerHarness onClose={onClose} />));
-    const add = document.querySelector<HTMLButtonElement>(".task-draft-add")!;
+    const add = addPeople();
     act(() => add.click());
     act(() => { document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })); });
     expect(document.querySelector(".task-draft-picker")).toBeNull();
@@ -195,7 +197,7 @@ describe("task docket modals", () => {
       onTitle={() => undefined} onDescription={() => undefined} onToggleAssignee={() => undefined}
       onClose={() => undefined} onSubmit={onSubmit}
     />));
-    act(() => document.querySelector<HTMLButtonElement>(".task-draft-add")!.click());
+    act(() => addPeople().click());
     const names = () => [...document.querySelectorAll(".task-draft-option")].map((option) => option.textContent);
     const search = document.querySelector<HTMLInputElement>(".task-draft-search input")!;
     expect(document.activeElement).toBe(search);

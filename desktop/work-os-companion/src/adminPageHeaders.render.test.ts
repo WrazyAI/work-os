@@ -30,7 +30,7 @@ describe("administration page headers", () => {
   it("keeps the review queue's views, range, people and drafting in one toolbar above its days", () => {
     const markup = renderPage(createElement(ReviewPage, {}));
     const toolbar = markup.slice(markup.indexOf('class="db-tools"'), markup.indexOf('class="db-book"'));
-    const positions = ['aria-label="Report status"', "admin-range-button", 'aria-label="Filter by person: All people"', 'aria-label="Draft report"', 'aria-label="Report day"']
+    const positions = ['aria-label="Report status"', "admin-range-button", 'aria-label="Filter by person: All people"', "Draft report", 'aria-label="Report day"']
       .map((needle) => toolbar.indexOf(needle));
     for (const position of positions) expect(position).toBeGreaterThan(-1);
     expect(positions).toEqual([...positions].sort((left, right) => left - right));
@@ -108,7 +108,7 @@ describe("administration page headers", () => {
     expect(css).toMatch(/\.admin-card-controls \.admin-controls-group\.is-end \{[\s\S]*?margin-left: auto/);
     // The narrow block keeps the stack one column wide with 40px targets.
     const narrow = css.slice(css.indexOf("@media (max-width: 560px)"));
-    expect(narrow).toContain(".admin-card-controls .admin-seg");
+    expect(narrow).toContain(".admin-card-controls .admin-controls-group");
     expect(narrow).toContain("flex-wrap: wrap");
     expect(narrow).toContain("min-height: 40px");
     // The earlier single-line title contract stays intact underneath.

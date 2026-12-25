@@ -44,6 +44,7 @@ function render(onWriteSummary: ComposerProps["onWriteSummary"], onSubmit: Compo
   return { host, root, onWriteSummary, onSubmit };
 }
 
+const submitButton = (host: HTMLElement) => [...host.querySelectorAll("button")].find((node) => node.textContent?.trim() === "Submit for review");
 function press(host: HTMLElement, label: string) {
   const button = [...host.querySelectorAll("button")].find((node) => node.textContent?.replace(/\s+/g, " ").trim() === label);
   expect(button, `button "${label}"`).toBeDefined();
@@ -356,7 +357,7 @@ it("keeps the in-flight draft when a different report arrives while the summary 
   try {
     await act(async () => { root.render(<EodLetterComposer {...props} />); });
     await openReview(host);
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
 
     const changed = { ...structured, completed: ["A different draft line"] };
     await act(async () => {
@@ -505,7 +506,7 @@ it("keeps the report unsubmitted after a summary failure and retries on request"
     />));
     await openReview(host);
     expect(host.textContent).toContain("The summary is unavailable.");
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
     await press(host, "Retry summary");
     expect(summaryValue(host)).toBe("Recovered summary.");
     expect(host.textContent).toContain("Assembled from your entries");
@@ -576,7 +577,7 @@ it("lets the employee cancel summary generation without losing the draft", async
     await press(host, "Cancel");
     expect(host.textContent).toContain("Summary generation stopped. Your draft is still here.");
     expect(host.textContent).toContain("Write summary");
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
     expect(onSubmit).not.toHaveBeenCalled();
   } finally {
     await act(async () => root.unmount());
@@ -623,7 +624,7 @@ it("moves focus to a new line and to the neighbouring line after removal", async
       <EodLetterComposer reportId="r-1" reportDate="2026-09-14" authorName="Amara Okafor" structured={structured}
         onSave={async () => "saved"} onWriteSummary={async () => ({ source: "otto" })} onSubmit={async () => "saved"} onRedraft={() => undefined} />,
     ));
-    const add = [...host.querySelectorAll<HTMLButtonElement>(".eod-letter-add")][0];
+    const add = [...host.querySelectorAll("button")].find((node) => node.textContent === "Add a line");
     await act(async () => add?.click());
     expect(document.activeElement?.getAttribute("aria-label")).toBe("Completed line 2");
     await act(async () => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, key: "Enter" })); });
@@ -660,11 +661,11 @@ it("keeps the summary editor mounted after the employee clears it", async () => 
     await act(async () => typeSummary(host, ""));
     expect(host.querySelector('textarea[aria-label="Summary"]')).not.toBeNull();
     expect(host.textContent).toContain("Write a summary before sending.");
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
     await act(async () => typeSummary(host, "Replacement written by me."));
     expect(summaryValue(host)).toBe("Replacement written by me.");
     expect(host.textContent).toContain("Written by you");
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(false);
+    expect(submitButton(host)?.disabled).toBe(false);
   } finally {
     await act(async () => root.unmount());
     host.remove();
@@ -693,7 +694,7 @@ it("keeps an edited stale summary until its replacement is confirmed", async () 
     expect(onWriteSummary).not.toHaveBeenCalled();
     expect(summaryValue(host)).toBe("My own edited summary.");
     expect(host.textContent).toContain("Entries changed since you edited this summary.");
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
     await press(host, "Rewrite summary");
     expect(onWriteSummary).not.toHaveBeenCalled();
     await press(host, "Replace");
@@ -754,9 +755,9 @@ it("lets an employee manually correct a stale summary and send it as their own",
         onSave={async () => "saved"} onWriteSummary={onWriteSummary} onSubmit={onSubmit} onRedraft={() => undefined} />,
     ));
     await openReview(host);
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(true);
+    expect(submitButton(host)?.disabled).toBe(true);
     await act(async () => typeSummary(host, "A corrected summary written by me."));
-    expect(host.querySelector<HTMLButtonElement>(".eod-structured-submit")?.disabled).toBe(false);
+    expect(submitButton(host)?.disabled).toBe(false);
     expect(host.textContent).toContain("Written by you");
     await submitReport(host);
     expect(onSubmit).toHaveBeenCalledTimes(1);

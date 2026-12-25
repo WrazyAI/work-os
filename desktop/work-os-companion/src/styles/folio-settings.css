@@ -456,10 +456,7 @@ body.folio-settings-open .status-chip.is-positive { background: var(--fs-ok-soft
 /* ── Buttons ────────────────────────────────────────────────────────── */
 :root[data-theme="dark"] body.folio-settings-open :is(.settings-content-body, .settings-finder, .settings-confirm, .profile-leave-dialog, .admin-confirm-dialog) button:not(:disabled):hover { --fs-raised: #1d1e1c; }
 
-/* Second choices are outlined, so one row never carries two solid pills. */
-/* Destructive actions say so in words and red ink; they are never filled until
-   the confirmation asks. */
-body.folio-settings-open :is(.settings-content-body, .settings-finder, .profile-leave-dialog) button:disabled {
+body.folio-settings-open :is(.settings-content-body, .settings-finder, .profile-leave-dialog) button:not(.ui-button, .ui-icon-button):disabled {
   opacity: .5;
   cursor: default;
 }
@@ -774,6 +771,7 @@ body.folio-settings-open .voice-picker-choose small { color: inherit; font: var(
 
 /* ── Profile ────────────────────────────────────────────────────────── */
 body.folio-settings-open .profile-editor-page { margin: 0; }
+body.folio-settings-open .profile-editor-page > .ui-tabs { padding: 12px clamp(20px, 2.5vw, 34px) 0; border-bottom: 1px solid var(--fs-line); }
 body.folio-settings-open .profile-editor-page .profile-editor-section[hidden] { display: none; }
 body.folio-settings-open .profile-section-content { gap: 22px; padding: 20px 0 16px; }
 body.folio-settings-open .profile-identity { grid-template-columns: minmax(0, 1fr); gap: 24px; }
@@ -873,7 +871,6 @@ body.folio-settings-open .profile-editor-page > .profile-editor-actions.is-page 
 }
 body.folio-settings-open .profile-save-state { color: var(--fs-soft); font: var(--weight-semibold) var(--type-small)/1.4 var(--fs-face); }
 body.folio-settings-open .profile-save-state.is-error { color: var(--fs-danger); }
-body.folio-settings-open .profile-editor-actions.is-page button { font: var(--weight-semibold) var(--type-small)/1.1 var(--fs-face); }
 
 /* ── Otto memory bands ──────────────────────────────────────────────── */
 body.folio-settings-open .settings-content-body :is(.memory-summary, .suggestion-summary) {

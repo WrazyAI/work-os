@@ -36,7 +36,7 @@ export function Tabs<Id extends string>({ label, items, value, onChange, panelId
   const roving = useRoving(items, onChange);
   return <div className="ui-tabs" role="tablist" aria-label={label}>
     {items.map(({ id, label: name, count, countLabel }, index) => <button key={id} type="button" role="tab" id={panelPrefix ? `${panelPrefix}-${id}-tab` : `${panelId}-tab-${id}`} aria-controls={panelPrefix ? `${panelPrefix}-${id}` : panelId} aria-selected={value === id} tabIndex={value === id ? 0 : -1} onClick={() => onChange(id)} {...roving(index)}>
-      {name}{count !== undefined && <em>{count}{countLabel && <span className="sr-only"> {countLabel}</span>}</em>}
+      {name}{count !== undefined && " "}{count !== undefined && <em>{count}{countLabel && <span className="sr-only"> {countLabel}</span>}</em>}
     </button>)}
   </div>;
 }
@@ -45,7 +45,7 @@ export function Tabs<Id extends string>({ label, items, value, onChange, panelId
 export function Filters<Id extends string>({ label, items, value, onChange }: ChoiceProps<Id>) {
   return <div className="ui-filters" role="group" aria-label={label}>
     {items.map(({ id, label: name, count, countLabel }) => <button key={id} type="button" aria-pressed={value === id} onClick={() => onChange(id)}>
-      {name}{count !== undefined && <em>{count}{countLabel && <span className="sr-only"> {countLabel}</span>}</em>}
+      {name}{count !== undefined && " "}{count !== undefined && <em>{count}{countLabel && <span className="sr-only"> {countLabel}</span>}</em>}
     </button>)}
   </div>;
 }

@@ -121,7 +121,6 @@ describe("admin Otto design contract", () => {
     expect(settingsNarrow).toContain(".settings-follow .settings-choice button { min-width: 40px; min-height: 40px; }");
     expect(settingsNarrow).toContain(".settings-follow-search input { min-height: 40px; }");
     expect(settingsNarrow).toContain(".settings-follow-person { min-height: 40px; }");
-    expect(settingsNarrow).toContain(".settings-panel .settings-follow-save { min-height: 40px; }");
   });
 
   it("keeps the chat and follow scales on whole pixels", () => {

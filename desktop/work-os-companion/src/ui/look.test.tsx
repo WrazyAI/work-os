@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { Clock, Plus, Search } from "lucide-react";
@@ -12,6 +12,7 @@ import { PageFrame, PageHeader } from "./PageFrame";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (name: string) => readFileSync(resolve(root, name), "utf8").replace(/\r\n/g, "\n").replace(/\/\*[\s\S]*?\*\//g, "");
 const css = read("ui/look.css");
+const scale = read("styles/tokens-base.css");
 const block = (selector: string) => {
   const start = css.indexOf(`${selector} {`);
   expect(start, `${selector} is missing`).toBeGreaterThanOrEqual(0);
@@ -29,19 +30,39 @@ const contrast = (first: string, second: string) => {
 
 describe("type scale", () => {
   it("has nine sizes, none under 12px, each following the text-size setting once", () => {
-    const sizes = [...css.matchAll(/--type-[a-z-]+: calc\((\d+)px \* var\(--text-scale, 1\)\)/g)].map((match) => Number(match[1]));
+    const sizes = [...scale.matchAll(/--type-[a-z-]+: calc\((\d+)px \* var\(--text-scale, 1\)\)/g)].map((match) => Number(match[1]));
     expect(sizes).toEqual([12, 13, 14, 16, 18, 22, 28, 36, 46]);
-    expect(css.match(/--type-[a-z-]+:/g)).toHaveLength(9);
+    // The tenth is the one printed number on a poster, sized by its sheet.
+    expect(scale.match(/--type-[a-z-]+:/g)).toHaveLength(10);
+    expect(scale).toContain("--type-figure: calc(clamp(56px, 8cqw, 100px) * var(--text-scale, 1))");
   });
 
   it("has four weights", () => {
-    expect([...css.matchAll(/--weight-[a-z]+: (\d+);/g)].map((match) => Number(match[1]))).toEqual([400, 500, 600, 700]);
+    expect([...scale.matchAll(/--weight-[a-z]+: (\d+);/g)].map((match) => Number(match[1]))).toEqual([400, 500, 600, 700]);
   });
 
   it("is the only source of sizes and weights in the shared components", () => {
     const declarations = [...css.matchAll(/[\n;{]\s*font(?:-size|-weight)?: ([^;]+);/g)].map((match) => match[1]!);
     expect(declarations.length).toBeGreaterThan(3);
     for (const value of declarations) expect(value).toMatch(/var\(--(type|weight)-|^inherit$/);
+  });
+
+  it("sizes every page: no stylesheet a page loads sets its own pixel size", () => {
+    // The guide window, Otto's own windows, the title bar and the design studies
+    // keep their own sheets; the reader's body size is the person's own setting.
+    const apart = new Set(["guides.css", "rail-preview.css", "eod-studies.css", "evidence-paper.css", "settings-paper.css", "eod-reader.css", "avatar.css", "otto.css", "studio-otto.css", "window-chrome.css", "windowStop.css", "debug.css", "task-design-gallery.css"]);
+    const sheets = [".", "styles", "admin", "admin/insights", "admin/payroll", "ui"].flatMap((folder) => readdirSync(resolve(root, folder)).filter((name) => name.endsWith(".css") && !apart.has(name)).map((name) => `${folder}/${name}`));
+    expect(sheets.length).toBeGreaterThan(30);
+    for (const sheet of sheets) {
+      const own = [...read(sheet).matchAll(/font(?:-size)?:\s*([^;}]+)/g)].map((match) => match[1]!).filter((value) => /^[^/]*\dpx/.test(value) && !value.includes("var(--type-"));
+      expect(own, sheet).toEqual([]);
+    }
+  });
+
+  it("lets no older button rule repaint a shared button", () => {
+    // These once squared, faded or recoloured buttons on pages that had moved.
+    const old = /(?:^|[,}\n])\s*(?:\.setting-action > button|\.card-title button|\.paper-sheet-actions > button|[^{},]*\.eod-composer > footer button|[^{},]*\.annotation-actions button)[^{}]*\{/;
+    for (const sheet of ["styles/legacy-surfaces.css", "styles/tokens-base.css", "styles/workspace-shell.css", "styles/workspace-surfaces.css", "styles/paper-sheets.css", "styles/eod-letter.css"]) expect(read(sheet), sheet).not.toMatch(old);
   });
 
   it("covers the Tasks page: no size or weight of its own outside its dialogs", () => {
@@ -122,7 +143,7 @@ describe("PageHeader", () => {
   ><button>Date</button></PageHeader>);
 
   it("keeps one order: page controls, page action, Ask Otto, refresh, avatar", () => {
-    const order = ["How Tasks works", ">Date<", ">Add task<", 'aria-label="Ask Otto"', 'aria-label="Refresh this page"', 'aria-label="Profile for Dana Whitfield"'].map((needle) => markup.indexOf(needle));
+    const order = ["How Tasks works", ">Date<", ">Add task<", 'title="Ask Otto"', 'aria-label="Refresh this page"', 'aria-label="Profile for Dana Whitfield"'].map((needle) => markup.indexOf(needle));
     for (const at of order) expect(at).toBeGreaterThan(-1);
     expect(order).toEqual([...order].sort((a, b) => a - b));
   });
@@ -155,7 +176,7 @@ describe("Tasks in the shell", () => {
   const header = app.slice(app.indexOf('<PageHeader\n'), app.indexOf("</PageHeader>"));
 
   it("offers Add task whatever the list holds, and not on a read-only past day", () => {
-    expect(header).toContain('action={!viewingHistorical || taskView === "overdue" ? <Button kind="primary" icon={Plus}');
+    expect(header).toContain('(view === "tasks" && (!viewingHistorical || taskView === "overdue")) ? <Button kind="primary" icon={Plus}');
   });
 
   it("leaves Otto to his own button on employee pages; only Administration has him in the header", () => {
@@ -164,9 +185,9 @@ describe("Tasks in the shell", () => {
 });
 
 describe("PageFrame", () => {
-  it("has two widths and leaves pages that have not moved yet alone", () => {
+  it("has two widths, the standard one unless a page asks", () => {
     expect(renderToStaticMarkup(<PageFrame width="standard" />)).toContain('class="stage page-frame" data-width="standard"');
-    expect(renderToStaticMarkup(<PageFrame className="has-dock" />)).toBe('<div class="stage has-dock"></div>');
+    expect(renderToStaticMarkup(<PageFrame className="has-dock" />)).toBe('<div class="stage page-frame has-dock" data-width="standard"></div>');
     expect(css).toContain("--frame-width: 1260px");
     expect(css).toContain("--frame-reading: 880px");
   });

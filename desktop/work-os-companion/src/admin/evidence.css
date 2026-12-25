@@ -91,7 +91,7 @@
 .cf-file { position: relative; display: flex; flex-direction: column; gap: 15px; min-height: var(--cf-tall); max-height: var(--cf-tall); padding: 15px 22px 21px; }
 .cf-file > header { display: flex; flex: none; align-items: center; gap: 8px; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 .cf-file > header b { margin-right: auto; color: var(--ink); font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.05em; }
-:is(.cf-file > header, .cf-shift) button:disabled { opacity: 0.4; }
+:is(.cf-file > header, .cf-shift) button:not(.ui-button, .ui-icon-button):disabled { opacity: 0.4; }
 .cf-reading,
 .cf-file > .admin-recap-folio-body { flex: 1; min-height: 0; margin: 0 -10px; padding: 0 10px; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
 .cf-cover { display: flex; align-items: center; justify-content: space-between; box-sizing: border-box; min-height: 172px; padding: 12px 12px 12px 22px; border-radius: 15px; background: var(--cf-cover); color: #191b15; }

@@ -40,10 +40,7 @@ describe("Paper Trail Tasks", () => {
     expect(read("TaskFinder.tsx")).toContain("PaperDatePicker");
   });
 
-  it("keeps fluid type on the text-scale hook and reduced motion covered", () => {
-    const fluid = css.split("\n").filter((line) => /font(-size)?:[^;]*(vw|vh|cqi|cqw)/.test(line));
-    expect(fluid.length).toBeGreaterThan(0);
-    for (const line of fluid) expect(line).toContain("var(--text-scale");
+  it("keeps reduced motion and its narrow layouts covered", () => {
     expect(css).toContain("@media (prefers-reduced-motion: reduce)");
     expect(css).toContain("@container page-frame");
     expect(css).toContain("@container (max-width: 440px)");

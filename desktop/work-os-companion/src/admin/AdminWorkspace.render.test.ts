@@ -163,7 +163,7 @@ describe("administration masthead profile entry", () => {
     const markup = render({ profile: { name: "Ada Lovelace", avatarUrl: null, onOpen: noop } });
     expect(markup).toContain('aria-label="Profile for Ada Lovelace"');
     expect(markup).toContain('title="Open profile settings"');
-    expect(markup).toContain('class="avatar"');
+    expect(markup).toContain('class="ui-icon-button is-avatar"');
     expect(markup).toContain("AL");
   });
 
@@ -196,14 +196,14 @@ describe("administration masthead Otto entry", () => {
     // the employee switch being available. Ask Otto is the reopen control, so
     // the New chat callback alone is not what gates it.
     const markup = render({ session: { ...session, personId: null }, notifications: null, onOpenOtto: noop });
-    expect(markup).toContain('class="admin-switch admin-ask-otto"');
+    expect(markup).toContain('title="Ask Otto"');
     expect(markup).toContain("Ask Otto");
     expect(markup).toContain("No personal workday is mapped");
   });
 
   it("falls back to the New chat callback for hosts that predate the resume split", () => {
     const markup = render({ session: { ...session, personId: null }, notifications: null, onNewChat: noop });
-    expect(markup).toContain('class="admin-switch admin-ask-otto"');
+    expect(markup).toContain('title="Ask Otto"');
   });
 
   it("omits the entry when the shell supplies no callback", () => {
@@ -230,8 +230,7 @@ describe("administration masthead refresh control", () => {
       const markup = render({ section });
       expect(markup, section).toContain('title="Refresh this page"');
       expect(markup, section).toContain('aria-label="Refresh this page"');
-      expect(markup, section).toContain('class="icon"');
-    }
+      }
     expect(render({ section: "settings" })).not.toContain("Refresh this page");
   });
 
@@ -271,8 +270,8 @@ describe("administration masthead copy and floating notices", () => {
   it("places the page guide beside the page title, ahead of the masthead actions", () => {
     const markup = render({ guideView: "admin_overview", onOpenGuide: noop });
     const title = markup.indexOf("<h1>Overview</h1>");
-    const guide = markup.indexOf('class="icon guide-launch"');
-    const actions = markup.indexOf('class="mast-actions"');
+    const guide = markup.indexOf('class="page-header-help"');
+    const actions = markup.indexOf('class="page-header-actions"');
     expect(title).toBeGreaterThan(-1);
     expect(guide).toBeGreaterThan(title);
     expect(guide).toBeLessThan(actions);

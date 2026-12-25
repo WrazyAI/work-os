@@ -1,11 +1,12 @@
 {
   "id": "tasks-shared-look",
   "type": "feature",
-  "summary": "Tasks uses the new shared page header, buttons, tabs and text sizes.",
-  "verification": "npx vitest run src/ui/look.test.tsx src/tasksWorkspace.render.test.ts src/paperTasks.test.ts (47 passed); checked on screen at 1440x900 light and dark, 720x600, and Medium text size.",
+  "summary": "Every page uses the new shared page header, buttons, tabs and text sizes.",
+  "verification": "npx vitest run (all companion test files, in groups); checked on screen at 1440x900 light and 720x600 dark on every employee and Administration page.",
   "macosSpecific": false,
   "notes": [
-    "Tasks has a clearer header: Add task is now a labelled button at the top, and small text is easier to read.",
+    "Every page now shares one look: the same header, the same round buttons, and the same tabs and filters, so things are where you expect them.",
+    "Small text is larger and easier to read across the app, and it all follows your text size setting.",
     "Messages across the top of a page, such as when Worktivity is starting, have a calmer new look."
   ]
 }

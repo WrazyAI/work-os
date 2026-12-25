@@ -68,7 +68,7 @@
   scrollbar-width: thin;
   scrollbar-color: var(--pt-rule-strong) transparent;
 }
-/* One row of decisions: quiet buttons, and at most one lime action. */
+/* One row of decisions. Every sheet but the guide window uses the shared buttons. */
 .paper-sheet-actions {
   display: flex;
   flex: none;
@@ -78,7 +78,7 @@
   gap: 8px;
   padding: 12px 24px 20px;
 }
-.paper-sheet-actions > button {
+.guide-actions > button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -94,12 +94,12 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.paper-sheet-actions > button:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
-.paper-sheet-actions > button.primary { border-color: var(--pt-ticket); background: var(--pt-ticket); color: var(--pt-ticket-ink); box-shadow: none; font-weight: var(--weight-semibold); }
-.paper-sheet-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ticket) 88%, #ffffff); box-shadow: none; }
-.paper-sheet-actions > button:disabled { opacity: .45; cursor: not-allowed; }
-.paper-sheet-actions > button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
-.paper-sheet .paper-sheet-actions > button:focus-visible { outline-color: var(--pt-focus); }
+.guide-actions > button:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
+.guide-actions > button.primary { border-color: var(--pt-ticket); background: var(--pt-ticket); color: var(--pt-ticket-ink); box-shadow: none; font-weight: var(--weight-semibold); }
+.guide-actions > button.primary:hover:not(:disabled) { background: color-mix(in srgb, var(--pt-ticket) 88%, #ffffff); box-shadow: none; }
+.guide-actions > button:disabled { opacity: .45; cursor: not-allowed; }
+.guide-actions > button[aria-busy="true"]:disabled { opacity: 1; cursor: progress; }
+.paper-sheet .guide-actions > button:focus-visible { outline-color: var(--pt-focus); }
 
 /* ── Attendance ──────────────────────────────────────────────────────── */
 .attendance-sheet { width: min(420px, 100%); }

@@ -413,7 +413,7 @@ describe("Press Insights production experience", () => {
     await renderInsights(null, { range: "30d", loading: true, onViewChange: change });
     await renderInsights({ ...data, range: "30d" }, { range: "30d", onViewChange: change });
     expect(document.activeElement).toBe(buttonByText(host, "30 days"));
-    expect(buttonByText(host, "Session time").getAttribute("aria-pressed")).toBe("true");
+    expect(buttonByText(host, "Session time").getAttribute("aria-checked")).toBe("true");
     expect(host.querySelector(".ip-pick b")?.textContent).toBe("Saturday, Sep 12");
   });
 
@@ -462,7 +462,7 @@ describe("Press Insights production experience", () => {
 
     const single = (date: string) => pressFixture({ range: "day", from: date, through: date, days: [pressDay({ date })], comparison: undefined });
     await renderInsights(single("2026-09-13"), { range: "day", through: "2026-09-13", ...nav });
-    const pressed = () => host.querySelector('.ip-range [aria-pressed="true"]')?.textContent;
+    const pressed = () => host.querySelector('[aria-label="Insight range"] [aria-checked="true"]')?.textContent;
     expect(pressed()).toBe("Day");
     onThrough.mockClear();
     await act(async () => buttonByText(host, "Go to today").click());

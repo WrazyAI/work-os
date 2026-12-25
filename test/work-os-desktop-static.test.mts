@@ -403,14 +403,15 @@ assert.match(app, /AdminWorkspace/);
 // one administration-only changelog item in the workspace menu. The employee
 // rail keeps reaching the changelog from Settings and never receives it.
 const adminWorkspace = read("src/admin/AdminWorkspace.tsx");
-assert.match(adminWorkspace, /import \{ ProfileAvatar \} from "\.\.\/ProfileSettings"/);
-assert.match(adminWorkspace, /aria-label=\{`Profile for \$\{profile\.name\}`\}/);
-assert.match(adminWorkspace, /title="Open profile settings"/);
+const pageHeader = read("src/ui/PageFrame.tsx");
+assert.match(adminWorkspace, /profile=\{profile \?\? undefined\}/);
+assert.match(pageHeader, /import \{ ProfileAvatar \} from "\.\.\/ProfileSettings"/);
+assert.match(pageHeader, /aria-label=\{`Profile for \$\{profile\.name\}`\}/);
+assert.match(pageHeader, /title="Open profile settings"/);
 assert.match(adminWorkspace, /onOpenWhatsNew/);
-assert.match(adminWorkspace, /className="admin-switch admin-ask-otto"/);
 assert.match(adminWorkspace, /const openOtto = onOpenOtto \?\? onNewChat;/);
-assert.match(adminWorkspace, /onClick=\{openOtto\}/);
-assert.match(adminWorkspace, /Ask Otto/);
+assert.match(adminWorkspace, /otto=\{openOtto \? \{ onOpen: openOtto \} : undefined\}/);
+assert.match(pageHeader, /Ask Otto/);
 assert.match(app, /const openAdminOtto = \(\) => openAdminOttoSurface\(\{ newChat: true \}\);/);
 assert.match(app, /const resumeAdminOtto = \(\) => openAdminOttoSurface\(\);/);
 assert.match(app, /onNewChat=\{openAdminOtto\}/);
@@ -492,7 +493,7 @@ assert.doesNotMatch(app, /To recover, quit Work OS/);
 // The timer looks every minute; the clock decides whether a check is due.
 assert.match(app, /setInterval\(\(\) => \{\s*if \(!isUpdateCheckDue\(lastCheckAtRef\.current, Date\.now\(\)\)\) return;[\s\S]{0,200}\}, UPDATE_DUE_TICK_MS\);/);
 assert.match(updateNotice, /primary: \{ label: "Restart and update", action: "install" \}/);
-assert.match(updateStrip, /update-strip-later/);
+assert.match(updateStrip, /strip\.canSnooze && <Button kind="quiet" onClick=\{later\}>Later</);
 assert.match(app, /locked: true/);
 assert.match(app, /updateRowCopy\(updateRowSummary, installedVersion\)/);
 const updateInstallOrder: number[] = [/update\.download\(\(event\)/, /arm_update_exit_watchdog/, /update\.install\(\)/].map((expression) => (app as string).search(expression));

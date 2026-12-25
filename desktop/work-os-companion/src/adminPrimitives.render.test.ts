@@ -5,7 +5,7 @@ import { describe, expect, it } from "vitest";
 import { seedAdminFixtures } from "./admin/adminFixtures";
 import { GroupedBars, ShareBars, StackedTimeBars, chartReadoutPlacement } from "./admin/charts";
 import { adminKeys, isoDaysAgo, todayIso } from "./admin/data";
-import { AdminCard, AdminControls, AdminControlsGroup, Avatar, Drawer, Pill, Segmented } from "./admin/ui";
+import { AdminCard, AdminControls, AdminControlsGroup, Avatar, Drawer, Pill } from "./admin/ui";
 
 describe("administration primitives", () => {
   it("gives a card's controls their own band under the title", () => {
@@ -51,18 +51,6 @@ describe("administration primitives", () => {
     expect(markup).toContain("admin-pill ok");
     expect(markup).toContain("On shift");
     expect(markup).toContain(">AO<");
-  });
-
-  it("marks the segmented filter's current option with aria-pressed", () => {
-    const markup = renderToStaticMarkup(createElement(Segmented<"open" | "all">, {
-      value: "open",
-      onChange: () => undefined,
-      ariaLabel: "Task filter",
-      options: [{ value: "open", label: "Open", count: 43 }, { value: "all", label: "All" }],
-    }));
-    expect(markup).toContain('aria-label="Task filter"');
-    expect(markup).toContain('aria-pressed="true"');
-    expect(markup).toContain(">43<");
   });
 
   it("renders a drawer as a labelled modal only while open", () => {

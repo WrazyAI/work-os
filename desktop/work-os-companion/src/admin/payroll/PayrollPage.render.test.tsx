@@ -44,16 +44,16 @@ describe("native payroll audit history", () => {
     const markup = render();
     expect(markup).toContain('aria-label="Search employees"');
     expect(markup).toContain('aria-label="Audit period: any dates"');
-    expect(markup).toContain('aria-pressed="true">All <span>4</span>');
-    expect(markup).toContain("Needs review <span>2</span>");
-    expect(markup).toContain("Approved <span>1</span>");
-    expect(markup).toContain("Failed <span>1</span>");
+    expect(markup).toContain('aria-pressed="true">All <em>4</em>');
+    expect(markup).toContain("Needs review <em>2</em>");
+    expect(markup).toContain("Approved <em>1</em>");
+    expect(markup).toContain("Failed <em>1</em>");
     expect(markup).not.toContain("Clear filters");
   });
 
   it("totals approved hours only, and says what the total covers", () => {
     const markup = render();
-    const ticket = markup.slice(markup.indexOf('class="pr-ticket"'), markup.indexOf('class="pr-states"'));
+    const ticket = markup.slice(markup.indexOf('class="pr-ticket"'), markup.indexOf('class="ui-filters"'));
     // Three of the four audits carry an estimate. None of it is approved time:
     // 3,596 recorded - 5 outside - 270 break - 17 inactivity = 3,304 minutes.
     expect(ticket).toContain("<strong>55h 4m</strong>");

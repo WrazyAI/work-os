@@ -218,9 +218,6 @@
   margin-bottom: 16px;
 }.card-title > span {
   font-size: var(--type-small);
-}.card-title button {
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
 }.pre-shift-pulse {
   position: relative;
   min-height: 232px;
@@ -1665,7 +1662,6 @@
 .icon,
 .avatar,
 .provider,
-.card-title button,
 .range-switch button {
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }button:not(:disabled):active {

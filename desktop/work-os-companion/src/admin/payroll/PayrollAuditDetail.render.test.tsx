@@ -8,7 +8,6 @@ import { desktopPayrollKey } from "./api";
 import { PayrollAuditDetail } from "./PayrollAuditDetail";
 import { findingResolutions } from "./PayrollFindingReview";
 import { firstWorkedDay, reportDays } from "./PayrollHours";
-import { PayrollReportTabs } from "./PayrollReportTabs";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
 import { seedPayrollPreview } from "./preview";
 import { formatMinutes } from "../data";
@@ -131,23 +130,6 @@ describe("native payroll report chrome", () => {
     expect(markup).not.toContain("Needs a decision");
     expect(markup).not.toContain("Excluded by rule");
     expect(markup).not.toContain("Daily breakdown");
-  });
-
-  it("renders the report tabs as a controlled tablist, not anchor links", () => {
-    const markup = renderToStaticMarkup(createElement(PayrollReportTabs, {
-      items: [
-        { id: "payroll-hours", label: "Hours" },
-        { id: "payroll-findings", label: "Findings", count: 21 },
-      ],
-      active: "payroll-findings",
-      onChange: () => undefined,
-    }));
-    expect(markup).toContain('role="tablist"');
-    expect(markup.match(/role="tab"/g)).toHaveLength(2);
-    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
-    expect(markup).toContain('aria-controls="payroll-findings"');
-    expect(markup).not.toContain('href="#');
-    expect(markup).toContain("Findings");
   });
 
   it("turns each finding into explicit, bounded resolutions", () => {

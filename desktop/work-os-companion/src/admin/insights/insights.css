@@ -135,7 +135,7 @@
 .sg-walk > div { flex: 1; min-width: 0; }
 .sg-walk b { display: block; font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.03em; }
 .sg-walk small { font-size: var(--type-small); }
-:is(.sg, .sg-panel-drawer) button:disabled { opacity: 0.38; }
+:is(.sg, .sg-panel-drawer) button:not(.ui-button, .ui-icon-button):disabled { opacity: 0.38; }
 
 /* People beside the chart: the chart sets the height, the list scrolls. */
 .sg-people { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 24px 8px 8px 20px; }

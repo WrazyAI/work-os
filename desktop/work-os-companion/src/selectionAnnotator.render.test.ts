@@ -34,7 +34,7 @@ describe("selection annotator", () => {
       onSave: () => undefined,
       onCancel: () => undefined,
     }));
-    expect(markup).toMatch(/aria-label="Add feedback"[^>]*disabled=""/);
+    expect(markup).toMatch(/<button[^>]*disabled=""[^>]*aria-label="Add feedback"/);
   });
 
   it("reviews saved annotations with edit and delete", () => {

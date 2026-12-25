@@ -27,7 +27,7 @@
 
 /* from styles/workspace-shell.css */
 body {
-  font-size: 14px;
+  font-size: var(--type-body);
 }
 
 /* tokens from styles/dashboard.css (light defaults; theme.css sets the dark ones) */

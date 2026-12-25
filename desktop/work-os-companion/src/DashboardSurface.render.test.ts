@@ -232,7 +232,7 @@ describe("dashboard surfaces", () => {
     expect(markup).toContain("3h 14m");
     // The tabs are the panel's title; there is no second heading restating the
     // selected view.
-    expect(markup).toContain("work-queue-tabs");
+    expect(markup).toContain('class="ui-tabs"');
     expect(markup).toContain('aria-selected="true"');
     expect(markup).not.toContain("Today’s queue");
     expect(markup).toContain("Yesterday");

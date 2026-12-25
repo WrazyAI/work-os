@@ -130,8 +130,8 @@
   color: inherit;
 }
 
-:where(.press-insights .insights-page) button:disabled,
-.press-insights button[aria-disabled="true"] {
+:where(.press-insights .insights-page) button:not(.ui-button, .ui-icon-button):disabled,
+.press-insights button:not(.ui-button, .ui-icon-button)[aria-disabled="true"] {
   opacity: 0.34;
   cursor: default;
 }

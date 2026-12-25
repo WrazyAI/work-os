@@ -76,7 +76,7 @@ it("moves the headline, chart, reading and people together", async () => {
   const day = done("", "2026-12-18", "2026-12-18");
   expect(one(".sg-walk small").textContent).toContain(String(day));
   expect(all(".sg-person b").reduce((sum, node) => sum + Number(node.textContent), 0)).toBe(day);
-  await press(button("Check-ins", ".sg-metrics button"));
+  await press(button("Check-ins", ".sg-signal .ui-switch button"));
   expect(one(".sg-headline h2").textContent).toBe("Check-ins");
   expect(one(".sg-people header p").textContent).toBe("Check-ins by person");
   expect(all(".sg-plot button")[1]!.getAttribute("aria-pressed")).toBe("true");
@@ -116,7 +116,7 @@ it("opens a person's records on the figure's own days and returns to it", async 
   expect(one("#sg-source-title").textContent).toContain(`${count} in Insights`);
   const read = new URL(asked.at(-1)!, "https://fixture.invalid").searchParams;
   expect(Object.fromEntries(read)).toMatchObject({ personIds: "p-2", from: "2026-12-17", through: today, source: "task" });
-  await press(one(".sg-back"));
+  await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:tasks");
 });
 
@@ -135,7 +135,7 @@ it("comes back from another page to the same record, days and control", async ()
   await show({ memory });
   expect(one(".sg-sources header").textContent).toContain("Ben Sato");
   expect(returnKey()).toBe("source:owner");
-  await press(one(".sg-back"));
+  await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:reports");
   expect(one('[role="dialog"]').textContent).toContain("Nov 24 – Dec 23, 2026");
 });
@@ -197,7 +197,7 @@ it("returns to app records inside a folded part of the employee record", async (
   await settle();
   await press(one('[data-return="record:apps"]'));
   expect(one("#sg-source-title").textContent).toContain("Apps & sites");
-  await press(one(".sg-back"));
+  await press(button("Back to Insights"));
   expect(returnKey()).toBe("record:apps");
 });
 

@@ -223,16 +223,6 @@ summary {
   flex: none;
   align-items: center;
   gap: 8px;
-}.setting-action > button {
-  min-height: 34px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--paper) 86%, #fff 14%);
-  padding: 0 10px;
-}.setting-action > button:not(:disabled):hover {
-  border-color: #b8b9af;
-  background: #fffef8;
-  transform: translateY(-1px);
 }/* Status chips state a fact; they are never shaped like a control. */.status-chip {
   display: inline-flex;
   align-items: center;
@@ -1429,11 +1419,6 @@ summary {
   .pulse-visual { grid-template-columns: 1fr; justify-items: center; }
   .pulse-timeline { width: 100%; }
   .pulse-stats { grid-template-columns: 1fr; }
-}.card-title button.primary {
-  border: 1px solid #a6e852;
-  background: var(--signal);
-  color: #141611;
-  padding: 0 12px;
 }.task-record {
   cursor: pointer;
   transition:

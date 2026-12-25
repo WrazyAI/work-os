@@ -118,7 +118,7 @@ describe("EodComposer review surface", () => {
     expect(markup).not.toContain("eod-screenshot-context");
   });
 
-  const submitButton = (markup: string) => markup.match(/<button class="primary"[^>]*>Submit EOD<\/button>/)?.[0] ?? "";
+  const submitButton = (markup: string) => markup.match(/<button[^>]*data-kind="confirm"[^>]*><span>Submit EOD<\/span><\/button>/)?.[0] ?? "";
 
   it("submits a drafted report immediately without a bottleneck step", () => {
     const markup = renderToStaticMarkup(createElement(EodComposer, baseProps));
@@ -183,9 +183,8 @@ describe("EodComposer review surface", () => {
       onDelete: () => undefined,
     }));
     expect(markup).toContain("Delete draft");
-    expect(markup).toContain("eod-delete-draft");
     // The trash glyph rides the label, so the action reads without color.
-    expect(markup).toMatch(/eod-delete-draft[^>]*>[\s\S]*?<svg/);
+    expect(markup).toMatch(/data-kind="danger"[^>]*><svg[\s\S]*?<\/svg><span>Delete draft/);
     // The draft-building action stays in place next to it.
     expect(markup).toContain("Rebuild from record");
   });

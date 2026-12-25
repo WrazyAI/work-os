@@ -78,7 +78,7 @@ describe("PeopleConcerns", () => {
     expect(markup).toContain("Resolve Amara Okafor: 22 minutes without activity");
     expect(markup).toContain('aria-label="Choose a concern"');
     expect(markup.match(/data-concern-id=/g)).toHaveLength(3);
-    expect(markup.match(/pc-resolve/g)).toHaveLength(1);
+    expect(markup.match(/data-kind="confirm"/g)).toHaveLength(1);
   });
 
   it("renders the resolved history with the resolver and the original concern", () => {
@@ -87,7 +87,7 @@ describe("PeopleConcerns", () => {
     expect(markup).toContain("Resolved by Hugo Berg");
     expect(markup).toContain("Open Ben Sato&#x27;s record");
     expect(markup).toContain("No recaps reviewed");
-    expect(markup).not.toContain("pc-resolve");
+    expect(markup).not.toContain('data-kind="confirm"');
   });
 
   it("filters the ledger to one person and names the reversible filter", () => {
@@ -115,7 +115,7 @@ describe("PeopleConcerns", () => {
           }))),
     );
     expect(markup).toContain("Preview only: resolving concerns is disabled.");
-    expect(markup).toMatch(/pc-resolve"[^>]*disabled/);
+    expect(markup).toMatch(/disabled=""[^>]*data-kind="confirm"/);
     expect(markup).toContain("Resolving concerns is disabled in this preview");
   });
 

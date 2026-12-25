@@ -8,14 +8,15 @@
 
 **Implementation starting points:** [look.css](../../../desktop/work-os-companion/src/ui/look.css), [Button.tsx](../../../desktop/work-os-companion/src/ui/Button.tsx), [PageFrame.tsx](../../../desktop/work-os-companion/src/ui/PageFrame.tsx), [Choice.tsx](../../../desktop/work-os-companion/src/ui/Choice.tsx).
 
-Employee Tasks is the only page fully on it so far; every employee page uses
-`Notice`. The others keep their own styles
-until each one moves; remove a page's old styles in the change that moves it.
+Every employee page, every Administration page, and their dialogs use it.
+Otto's chat, menus, the sidebar, the guide window, and the sign-in screens keep
+their own controls. Tests stop a page from setting its own pixel type size or
+from repainting a shared button.
 `?preview-look` in development shows every piece in every state.
 
 ## Type
 
-Nine sizes and four weights. Each size already follows the text-size setting,
+Nine sizes and four weights, defined in `tokens-base.css`. Each size already follows the text-size setting,
 so never multiply by `--text-scale` again. Nothing people need to read is
 smaller than 12px. Initials beside a full name are decoration.
 
@@ -30,6 +31,9 @@ smaller than 12px. Initials beside a full name are decoration.
 | `--type-body` | 14px | Buttons, tabs, fields |
 | `--type-small` | 13px | Descriptions, details, counts in tabs |
 | `--type-note` | 12px | Column labels, dates, status |
+
+`--type-figure` is for the one large printed number on a coloured sheet. It grows
+with the sheet, from 56px to 100px.
 
 `--weight-regular` 400 is reading text, `--weight-medium` 500 labels and tabs,
 `--weight-semibold` 600 buttons and row titles, `--weight-bold` 700 page titles.
@@ -82,5 +86,8 @@ work is running it shows the spinner instead of the icon.
 - **Tabs** (underlined) change what the page shows.
 - **Filters** (a filled ink pill with a count) narrow one list.
 - **ViewSwitch** (a filled segment) draws the same data another way.
+
+A count sits beside the name; give `countLabel` when the number alone would not
+make sense read aloud. Filters report `aria-pressed`, the switch `aria-checked`.
 
 Tabs and the switch are one tab stop: arrow keys, Home, and End move and choose.

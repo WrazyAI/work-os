@@ -367,10 +367,10 @@ describe("Tasks workspace ordering contract", () => {
 
   it("states every view chip count from the rows that view renders", () => {
     const markup = renderToStaticMarkup(createElement(TasksWorkspace, props));
-    expect(markup).toContain("Unfinished<em>2</em>");
-    expect(markup).toContain("Completed<em>1</em>");
-    expect(markup).toContain("All tasks<em>3</em>");
-    expect(markup).not.toContain("All tasks<em>3</em><em>");
+    expect(markup).toContain("Unfinished <em>2</em>");
+    expect(markup).toContain("Completed <em>1</em>");
+    expect(markup).toContain("All tasks <em>3</em>");
+    expect(markup).not.toContain("All tasks <em>3</em><em>");
   });
 
   it("keeps shared history intact while Completed renders its dedicated page", () => {
@@ -382,8 +382,8 @@ describe("Tasks workspace ordering contract", () => {
     expect(markup).toContain("Finished work");
     expect(markup).not.toContain(">Late work</h3>");
     expect(markup).not.toContain(">Soon work</h3>");
-    expect(markup).toContain("Unfinished<em>2</em>");
-    expect(markup).toContain("All tasks<em>3</em>");
+    expect(markup).toContain("Unfinished <em>2</em>");
+    expect(markup).toContain("All tasks <em>3</em>");
   });
 
   it("sorts local preview history by Name before rendering", () => {
@@ -482,7 +482,7 @@ describe("Tasks workspace backlog reconciliation", () => {
       },
     }));
     expect(markup).toContain("Beyond the loaded window");
-    expect(markup).toContain("Unfinished<em>2</em>");
+    expect(markup).toContain("Unfinished <em>2</em>");
     expect(markup).toContain('role="toolbar"');
   });
 
@@ -528,8 +528,8 @@ it("keeps paged Unfinished rows visible if the dashboard summary is unavailable"
       ...props,
       backlog: { tasks: [], counts: { total: 12, open: 2, completed: 10 } },
     }));
-    expect(markup).toContain("All tasks<em>12</em>");
-    expect(markup).toContain("Completed<em>10</em>");
+    expect(markup).toContain("All tasks <em>12</em>");
+    expect(markup).toContain("Completed <em>10</em>");
     expect(markup).toContain("Showing 3 of 12");
   });
 });

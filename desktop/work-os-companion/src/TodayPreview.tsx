@@ -154,7 +154,7 @@ function PreviewMetricPanel({ title, tasks, onClose, onReopen }: {
       document.removeEventListener("keydown", onKey);
       const target = restoreFocus.current?.isConnected
         ? restoreFocus.current
-        : document.querySelector<HTMLElement>(".work-queue-tabs .active, .work-queue-header button");
+        : document.querySelector<HTMLElement>(".work-queue-header [aria-selected='true'], .work-queue-header button");
       target?.focus();
     };
   }, []);

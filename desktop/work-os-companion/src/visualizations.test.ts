@@ -42,6 +42,7 @@ const memoryPanel = readText(resolve(root, "src/MemorySettings.tsx"));
 const profileSettings = readText(resolve(root, "src/ProfileSettings.tsx"));
 const personalSettings = readText(resolve(root, "src/PersonalSettings.tsx"));
 const memoryStyles = workspaceStyles;
+const pageFrame = readText(resolve(root, "src/ui/PageFrame.tsx"));
 const listShift = readText(resolve(root, "src/listShift.ts"));
 const appMenuBar = readText(resolve(root, "src/AppMenuBar.tsx"));
 const windowChrome = readText(resolve(root, "src/windowChrome.ts"));
@@ -170,7 +171,7 @@ describe("operational visualizations", () => {
   });
 
   it("keeps profile settings on its one Settings page, with no second dialog", () => {
-    expect(app).toContain('title="Open profile settings"');
+    expect(pageFrame).toContain('title="Open profile settings"');
     expect(app).not.toMatch(/profileOpen|profile-modal/i);
     expect(settingsSections).not.toContain("Open profile settings");
     expect(profileSettings).not.toContain('"modal"');
@@ -378,7 +379,7 @@ describe("operational visualizations", () => {
     expect(workspaceStyles).toContain(".pending-retry");
     expect(workspaceStyles).toContain(".goal-retry");
     expect(planningSession).toContain("Here is the day, shaped.");
-    expect(planningSession).toContain('className="paper-sheet-close planning-back"');
+    expect(planningSession).toContain('label="Back to plan input"');
     expect(planningSession).toContain("Review draft");
     expect(planningSession).toContain("Remove the Loom source");
     expect(planningSession).toContain('className="planning-document-line"');
@@ -602,7 +603,7 @@ describe("operational visualizations", () => {
     expect(settingsWorkspaceStyles).toContain(".settings-sidebar-nav");
     expect(settingsWorkspaceStyles).toContain(".settings-content-page");
     expect(styles).toMatch(/\.settings-group \{[\s\S]*?grid-template-columns: minmax\(128px, 164px\) minmax\(0, 1fr\);/);
-    expect(styles).toMatch(/\.settings-group-head h3 \{[\s\S]*?font: 750 13px\/1\.25/);
+    expect(styles).toMatch(/\.settings-group-head h3 \{[^}]*var\(--type-/);
     expect(styles).toMatch(/\.settings-panel \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\);/);
     expect(styles).toMatch(/\.setting \{[\s\S]*?grid-template-columns: minmax\(0, 1fr\) auto;[\s\S]*?min-height: 64px;[\s\S]*?border-top: 1px solid/);
     expect(styles).toContain(".setting:first-child { border-top: 0; }");
@@ -636,13 +637,11 @@ describe("operational visualizations", () => {
     expect(memoryPanel).toContain('className="memory-section review"');
     expect(memoryPanel).toContain('className="memory-section facts"');
     expect(memoryPanel).toContain('className="memory-section activity"');
-    expect(memoryPanel).toContain('role="tablist"');
+    expect(memoryPanel).toContain('<Tabs label="Memory views"');
     expect(memoryPanel).toContain("memoryDateLabel");
     expect(memoryPanel).toContain("formatWorkOsDate");
     expect(memoryStyles).toContain(".memory-summary {");
-    expect(memoryStyles).toContain(".memory-summary-view");
     expect(memoryStyles).toContain(".memory-modal-panel");
-    expect(memoryStyles).toContain(".memory-tabs");
     expect(memoryStyles).toContain(".memory-cards");
     expect(memoryStyles).toContain(".memory-rows.feed");
     expect(memoryStyles).toContain(".memory-provenance");
@@ -834,7 +833,7 @@ describe("operational visualizations", () => {
     expect(adminWorkspace).toContain('import { NotificationsBell } from "../NotificationsBell"');
     expect(adminWorkspace).toContain("<NotificationsBell {...notifications} placement={placement} />");
     expect(adminWorkspace).toContain('notifications={notificationsBell("rail")}');
-    expect(adminWorkspace).toContain('{railReplaced ? notificationsBell("masthead") : null}');
+    expect(adminWorkspace).toContain('{railReplaced ? notificationsBell("header") : null}');
     expect(adminWorkspace).toContain("notifications?: AdminNotifications");
     expect(app).toContain("openRecapInEmployeeView");
     expect(app).toContain("openEodDayInEmployeeView");
@@ -846,10 +845,10 @@ describe("operational visualizations", () => {
   it("ports the changelog and profile entry points into the administration shell", () => {
     // Profile: the admin masthead's avatar is the employee control's exact
     // contract — same label, same title, same globally rendered modal.
-    expect(adminWorkspace).toContain('import { ProfileAvatar } from "../ProfileSettings"');
-    expect(adminWorkspace).toContain('aria-label={`Profile for ${profile.name}`}');
-    expect(adminWorkspace).toContain('title="Open profile settings"');
-    expect(adminWorkspace).toContain("<ProfileAvatar name={profile.name} avatarUrl={profile.avatarUrl} />");
+    expect(adminWorkspace).toContain("profile={profile ?? undefined}");
+    expect(pageFrame).toContain('import { ProfileAvatar } from "../ProfileSettings"');
+    expect(pageFrame).toContain("aria-label={`Profile for ${profile.name}`}");
+    expect(pageFrame).toContain("<ProfileAvatar name={profile.name} avatarUrl={profile.avatarUrl} />");
     expect(app).toMatch(/profile=\{visibleOnboarding\s+\? \{ name: visibleOnboarding\.profile\.displayName, avatarUrl: visibleOnboarding\.profile\.avatarUrl, onOpen: openProfileFromAdmin \}\s+: adminOttoContextQuery\.data\?\.displayName/);
     // Changelog: one administration-only workspace-menu item. The employee
     // rail reaches the changelog from Settings and never receives this.

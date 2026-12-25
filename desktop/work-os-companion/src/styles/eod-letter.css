@@ -1673,20 +1673,6 @@
 .paper-eod .eod-composer-header .otto-eod {
   display: none;
 }
-.paper-eod .eod-composer > footer button,
-.paper-eod .eod-composer .today-actions button {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--pe-rule-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-small)/1.2 var(--pe-face);
-  letter-spacing: -.01em;
-}
-.paper-eod .eod-composer > footer button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pe-ink) 6%, transparent);
-}
 .paper-eod .eod-composer .eod-letter-feedback {
   margin: 14px 0 0;
 }
@@ -1778,14 +1764,6 @@
 .paper-eod .eod-composer > footer small {
   color: var(--pe-soft);
   font: var(--weight-medium) var(--type-note)/1.45 var(--pe-face);
-}
-.paper-eod .eod-composer > footer button.primary {
-  border-color: transparent;
-  background: var(--pe-ink);
-  color: var(--pe-sheet);
-}
-.paper-eod .eod-composer > footer button.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pe-ink) 86%, var(--pe-sheet));
 }
 
 /* ---------- Responsive extras ---------- */

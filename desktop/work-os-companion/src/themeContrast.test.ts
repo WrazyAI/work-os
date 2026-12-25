@@ -161,8 +161,6 @@ describe("screenshots panel and suggestion review", () => {
     [".suggestion-status.waiting", ".suggestion-status.waiting"],
     [".suggestion-status.failed", ".suggestion-status.failed"],
     [".suggestion-status.stale", ".suggestion-status.stale"],
-    [".suggestion-card-actions button", ".suggestion-card-actions button"],
-    [".suggestion-card-actions button.primary", ".suggestion-card-actions button.primary"],
   ];
 
   it("wears the overhaul's sheet in both themes, wherever it opens", () => {
@@ -219,8 +217,8 @@ describe("administration status labels", () => {
     for (const theme of [light, dark]) expect(contrast(theme.get("observed")!, theme.get("observed-soft")!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("prints the clear Concerns button in ink and keeps green for its icon", () => {
-    expect(rule(".admin-concerns-button.is-clear")).toMatch(/\n\s*color: var\(--ink\);/);
-    expect(rule(".admin-concerns-button.is-clear svg")).toContain("color: var(--signal-deep);");
+  it("keeps green for the clear Concerns button's icon, never its words", () => {
+    expect(rule(".admin-concerns-button.is-clear")).toBe("");
+    expect(rule(".admin-concerns-button.is-clear > svg")).toContain("color: var(--signal-deep);");
   });
 });

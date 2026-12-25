@@ -69,7 +69,7 @@ describe("MemorySummary", () => {
     expect(html).toContain("Only facts you keep are remembered across days");
     expect(html).toContain('class="memory-summary-figure"');
     expect(html).toContain('aria-label="1 remembered, 2 waiting for review"');
-    expect(html).toContain(">View</button>");
+    expect(html).toContain("><span>View</span></button>");
     expect(html).not.toContain("settings-panel");
   });
 
@@ -78,7 +78,7 @@ describe("MemorySummary", () => {
       createElement(MemorySummary, { facts: [], loading: true, error: null, onOpen: noop, onRetry: noop }),
     );
     expect(loading).toContain("Loading memory…");
-    expect(loading).toContain(">View</button>");
+    expect(loading).toContain("><span>View</span></button>");
     const failed = renderToStaticMarkup(
       createElement(MemorySummary, { facts: [], loading: false, error: "Load failed", onOpen: noop, onRetry: noop }),
     );
@@ -95,7 +95,7 @@ describe("MemoryModal", () => {
     );
     expect(html).toContain('role="dialog"');
     expect(html).toContain('role="tablist"');
-    expect(html).toContain('id="memory-tab-review"');
+    expect(html).toContain('id="memory-panel-review-tab"');
     expect(html).toContain('aria-selected="true"');
     expect(html).toContain("Needs review");
     expect(html).toContain("Remembered");

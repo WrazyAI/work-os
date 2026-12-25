@@ -293,13 +293,6 @@ select:focus-visible {
 }.card-title small {
   color: var(--muted);
   font-size: var(--type-note);
-}.card-title button {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
 }.pulse-time {
   font: var(--weight-semibold) var(--type-title)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
   letter-spacing: -0.06em;
