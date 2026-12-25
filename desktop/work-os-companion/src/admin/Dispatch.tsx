@@ -173,6 +173,7 @@ export default function Dispatch(props: DispatchProps) {
   const coverage = queueCoverage(readiness, failed, concerns);
 
   const choose = (next: number) => {
+    window.clearTimeout(resting.current);
     const issue = decisions[next]!;
     setSelection({ code: issue.code, index: next });
     setMoved({ code: issue.code, text: `Issue ${next + 1} of ${decisions.length}: ${issue.title}, ${issue.countLabel}.` });

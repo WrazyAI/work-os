@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import { AdminButton, Drawer } from "./ui";
 
@@ -19,6 +19,7 @@ export function useCompactAdmin() {
   return compact;
 }
 
+const FOCUSABLE = "button:not(:disabled), input:not(:disabled), select:not(:disabled)";
 const InSheet = createContext(false);
 
 /** A page's filters. With room they sit in its toolbar as they are; below 900px
@@ -31,9 +32,17 @@ export function FilterSheet({ compact, count, onClear, children }: {
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
-  // Widening the window puts the controls back in the toolbar.
-  useEffect(() => { if (!compact) setOpen(false); }, [compact]);
-  if (!compact) return <>{children}</>;
+  const inline = useRef<HTMLSpanElement>(null);
+  const done = useRef<HTMLSpanElement>(null);
+  // Widening the window puts the controls back in the toolbar. The sheet and its
+  // button are both gone by then, so focus goes to the first control.
+  useEffect(() => {
+    if (compact) return;
+    const first = inline.current?.nextElementSibling;
+    (first?.matches(FOCUSABLE) ? first as HTMLElement : first?.querySelector<HTMLElement>(FOCUSABLE))?.focus();
+    setOpen(false);
+  }, [compact]);
+  if (!compact) return <>{open ? <span ref={inline} hidden /> : null}{children}</>;
   return (
     <>
       <button type="button" className={`dk-picker dk-filter-button${count ? " is-set" : ""}`} aria-haspopup="dialog" aria-expanded={open}
@@ -47,8 +56,12 @@ export function FilterSheet({ compact, count, onClear, children }: {
         width={400}
         backdropClassName="dk-panel"
         footer={<>
-          {count ? <AdminButton variant="ghost" onClick={onClear}>Clear filters</AdminButton> : null}
-          <AdminButton variant="primary" onClick={() => setOpen(false)}>Done</AdminButton>
+          {count ? <AdminButton variant="ghost" onClick={() => {
+            // This button leaves with the last filter; focus stays in the sheet.
+            done.current?.querySelector("button")?.focus();
+            onClear();
+          }}>Clear filters</AdminButton> : null}
+          <span ref={done}><AdminButton variant="primary" onClick={() => setOpen(false)}>Done</AdminButton></span>
         </>}
       >
         <InSheet.Provider value><div className="dk-filters">{children}</div></InSheet.Provider>

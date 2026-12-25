@@ -99,6 +99,16 @@ it("previews a queue row on focus and on hover, and leaves the page where it is"
   expect(dialog()).toBeNull();
 });
 
+it("keeps the issue the pager chose while the pointer was still resting on a row", async () => {
+  await open("dense");
+  await hover("Overdue tasks");
+  await click("Next issue");
+  const chosen = current();
+  expect(chosen).not.toBe("Overdue tasks");
+  await act(async () => { await new Promise((done) => setTimeout(done, 200)); });
+  expect(current()).toBe(chosen);
+});
+
 it("opens the filtered page from a queue row, or the details when there is no page", async () => {
   await open("dense");
   await click("Overdue tasks", host.querySelector(".dp-queue")!);

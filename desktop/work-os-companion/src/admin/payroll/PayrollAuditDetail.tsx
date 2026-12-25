@@ -613,7 +613,7 @@ function ExcludedGroup({ title, detail, findings, onFrame, formatTime, empty, co
         <span>{finding.span ? `${formatTime(finding.span.startMs)}–${formatTime(finding.span.endMs)}` : "—"}</span>
         <b>{finding.minutes === 0 && finding.durationMs > 0 ? "Under 1 min" : formatMinutes(finding.minutes)}</b>
         {finding.kind === "inactivity" && frames.length
-          ? <button type="button" className="pr-link" aria-label={`Open ${frames.length} ${frames.length === 1 ? "screenshot" : "screenshots"} for ${payrollFullDate(finding.date)}`} onClick={() => onFrame(finding)}>{frames.length} frame{frames.length === 1 ? "" : "s"}</button>
+          ? <button type="button" className="pr-link" aria-label={`Open ${frames.length} ${frames.length === 1 ? "screenshot" : "screenshots"} for ${payrollFullDate(finding.date)}`} onClick={() => onFrame(finding)}>{frames.length} screenshot{frames.length === 1 ? "" : "s"}</button>
           : <small>{finding.kind === "break" ? "No screenshots for breaks" : finding.kind === "inactivity" ? "No linked screenshots" : "Not reviewable by policy"}</small>}
       </div>;
     })}</div> : <p className="pr-note">{empty}</p>;

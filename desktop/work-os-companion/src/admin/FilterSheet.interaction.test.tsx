@@ -57,6 +57,8 @@ describe("filters in a narrow window", () => {
     expect(button.getAttribute("aria-label")).toBe("Filters, 1 applied");
     await click(Array.from(sheet()!.querySelectorAll("button")).find((entry) => entry.textContent === "Clear filters") ?? null);
     expect(button.getAttribute("aria-label")).toBe("Filters");
+    // Clear goes away with the last filter; focus must not go with it.
+    expect(document.activeElement?.textContent).toBe("Done");
     await escape();
     expect(sheet()).toBeNull();
     expect(document.activeElement).toBe(button);
@@ -79,6 +81,7 @@ describe("filters in a narrow window", () => {
     expect(sheet()).toBeNull();
     expect($(".dk-filter-button")).toBeNull();
     expect(host.querySelector("[data-person]")).not.toBeNull();
+    expect(document.activeElement).toBe(host.querySelector("[data-person]"));
     expect(host.textContent).not.toContain("Person");
   });
 });
