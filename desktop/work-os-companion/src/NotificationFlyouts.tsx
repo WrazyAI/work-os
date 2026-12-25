@@ -206,10 +206,13 @@ function centredDialogOpen(): boolean {
   return [...document.querySelectorAll('[aria-modal="true"], dialog[open]')].some((dialog) => !dialog.matches(SIDE_PANELS));
 }
 
+/** Setup or a welcome is over the whole page. A card under it can't be seen. */
+const covered = () => document.querySelector("[data-welcome]") !== null;
+
 /** While a centred dialog is up, the cards that were already waiting when it
- * opened; null while there is none. Only watches when there is a card to place. */
-function useCardsBehindDialog(notifications: AppNotification[]): ReadonlySet<string> | null {
-  const [behind, setBehind] = useState<ReadonlySet<string> | null>(null);
+ * opened; null while there is none. "all" while the page is covered. Only watches when there is a card to place. */
+function useCardsBehindDialog(notifications: AppNotification[]): ReadonlySet<string> | "all" | null {
+  const [behind, setBehind] = useState<ReadonlySet<string> | "all" | null>(null);
   const before = useRef<ReadonlySet<string>>(new Set());
   useLayoutEffect(() => {
     if (!notifications.length) {
@@ -218,13 +221,14 @@ function useCardsBehindDialog(notifications: AppNotification[]): ReadonlySet<str
       return;
     }
     const check = () => {
+      if (covered()) { setBehind("all"); return; }
       if (centredDialogOpen()) { setBehind(before.current); return; }
       before.current = new Set(notifications.map((notification) => notification.id));
       setBehind(null);
     };
     check();
     const observer = new MutationObserver(check);
-    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-modal", "open"] });
+    observer.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["aria-modal", "open", "data-welcome"] });
     return () => observer.disconnect();
   }, [notifications]);
   return behind;
@@ -239,7 +243,7 @@ export function NotificationFlyouts({ notifications, onDismiss, onClear }: {
   /** A dialog's buttons are never covered: cards wait until it closes. A new
    * failure is most likely the dialog's own, so it shows, away from them. */
   const isHeld = (notification: AppNotification) => behindDialog !== null
-    && (notification.tone !== "error" || behindDialog.has(notification.id));
+    && (behindDialog === "all" || notification.tone !== "error" || behindDialog.has(notification.id));
   const everyCard = useMemo(() => orderNotifications(notifications), [notifications]);
   const ordered = everyCard.filter((notification) => !isHeld(notification));
   const [hovered, setHovered] = useState(false);

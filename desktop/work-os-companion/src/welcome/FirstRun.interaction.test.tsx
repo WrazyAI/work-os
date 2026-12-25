@@ -17,6 +17,12 @@ vi.mock("./assembly2/stage", async (real) => {
     cue(...args: Parameters<InstanceType<typeof actual.Stage>["cue"]>) { if (trouble.when === "cue" && args[0].step === "work") throw new Error("bad pose"); super.cue(...args); }
   } };
 });
+/** A page of Administration's setup that can't be drawn, however often it is tried. */
+const broken = vi.hoisted(() => ({ teams: false }));
+vi.mock("./desk/setup", async (real) => {
+  const actual = await real<typeof import("./desk/setup")>();
+  return { ...actual, teamsOf: (...args: Parameters<typeof actual.teamsOf>) => { if (broken.teams) throw new Error("bad team"); return actual.teamsOf(...args); } };
+});
 import FirstRun from "./FirstRun";
 
 let root: Root, box: HTMLElement, page = createRef<HTMLDivElement>(), saves: Record<string, unknown>[] = [], ended = 0;
@@ -40,7 +46,7 @@ beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
   vi.spyOn(console, "error").mockImplementation(() => {});
-  trouble.when = ""; saves = []; ended = 0;
+  trouble.when = ""; broken.teams = false; saves = []; ended = 0;
   box = document.body.appendChild(document.createElement("div")); root = createRoot(box);
 });
 afterEach(async () => { await act(async () => root.unmount()); box.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
@@ -108,4 +114,31 @@ it("sets up Administration for someone new to it, and keeps their place", async 
 it("lets an administrator who isn't new straight through", async () => {
   await show(administrator({ fresh: false })); await wait(20);
   expect(box.querySelector(".wd")).toBeNull();
+});
+
+const stopped = () => box.querySelector("h1")?.textContent === "Setup stopped.";
+const choose = (text: string) => act(async () => { [...box.querySelectorAll<HTMLButtonElement>("button")].find((each) => each.textContent === text)!.click(); });
+const choices = () => [...box.querySelectorAll(".f-actions button")].map((each) => each.textContent);
+
+it("lets an administrator go on to Overview when a page keeps breaking", async () => {
+  localStorage.clear(); finished = 0;
+  await show(administrator()); await wait(20);
+  await vi.waitFor(() => { if (!box.querySelector(".wd-choice")) throw new Error("still arriving"); }, 4000);
+  await tap(/Get started/); broken.teams = true; await tap(/^Next/);
+  expect(stopped()).toBe(true); expect(choices()).toEqual(["Try again", "Go to Overview", "Sign out"]); expect(page.current!.inert).toBe(true);
+  await choose("Go to Overview");
+  expect(localStorage.getItem("work-os.desk.v1")).toBeNull(); expect([finished, ended]).toEqual([1, 1]); expect(page.current!.inert).toBe(false);
+});
+
+it("isn't trapped by a page that breaks every time the app opens on it", async () => {
+  localStorage.setItem("work-os.desk.v1", JSON.stringify({ account: "org:me", step: "teams" })); finished = 0; broken.teams = true;
+  await show(administrator()); await vi.waitFor(() => expect(stopped()).toBe(true), 4000);
+  await choose("Try again"); await vi.waitFor(() => expect(stopped()).toBe(true), 4000);
+  await choose("Go to Overview");
+  expect(localStorage.getItem("work-os.desk.v1")).toBeNull(); expect([finished, ended]).toEqual([1, 1]);
+});
+
+it("offers an employee no way past setup, and nothing behind it, when it stops", async () => {
+  await show({ data: { ...person, get draft(): never { throw new Error("bad draft"); } } as OnboardingData });
+  expect(stopped()).toBe(true); expect(choices()).toEqual(["Try again", "Sign out"]); expect(page.current!.inert).toBe(true);
 });

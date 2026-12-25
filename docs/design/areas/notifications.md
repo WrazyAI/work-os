@@ -204,6 +204,8 @@ dark, from `styles/notifications.css`. Do not restyle them per page.
   stopped, and return when it closes. Only a failure raised while it is open
   shows, at the top centre, so no card covers a dialog's buttons. Side panels
   keep the bottom-left rule above.
+- **Setup and welcomes** — every card waits, failures too, until the scene has
+  gone. It covers the whole page, so a card under it could be reached but not seen.
 - **Settings** — while cards are up, a settings page can scroll its last row
   clear of them.
 - **Focus** — closing a card from the keyboard moves to its neighbour.

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type RefObject } from "react";
-import { isReduced } from "./behind";
+import { isReduced, type Behind } from "./behind";
 import { usePageBehind } from "./usePageBehind";
 import ErrorBoundary from "../ErrorBoundary";
 import Assembly2 from "./assembly2/Assembly2";
@@ -8,7 +8,7 @@ import { Stopped } from "./assembly2/pages";
 import { useFirstRun, type FirstRunHost } from "./useFirstRun";
 import Desk from "./desk/Desk";
 import { StillDesk } from "./desk/StillDesk";
-import { useDeskSetup } from "./desk/useDeskSetup";
+import { leaveDesk, useDeskSetup } from "./desk/useDeskSetup";
 
 /** My Day has had this long to draw before it is opened as it is. */
 const DRAWN_BY = 4000;
@@ -21,10 +21,14 @@ interface Props { host: FirstRunHost; page: RefObject<HTMLElement | null>; onEnd
  * The only setup there is, so nothing may stop it. It ships inside the app, not
  * beside it. If the board or its motion breaks, the same pages carry on standing
  * still. If a page itself breaks, it says so and starts over from what was saved.
+ * Administration's setup asks for nothing, so there it can also be left.
  */
-export default function FirstRun(props: Props) {
+export default function FirstRun({ host, page, onEnd }: Props) {
   const [tries, setTries] = useState(0);
-  return <ErrorBoundary key={tries} fallback={() => <Stopped signedIn={props.host.surface !== "connect"} again={() => (tries ? window.location.reload() : setTries(1))} signOut={props.host.signOut} />}><Setup {...props} /></ErrorBoundary>;
+  // Held out here, so the page behind stays closed when setup itself has stopped.
+  const [behind, end] = usePageBehind(page, onEnd);
+  const leave = host.surface === "admin" ? () => { if (host.desk.fresh) leaveDesk(host.desk); end(); } : undefined;
+  return <ErrorBoundary key={tries} fallback={() => <Stopped signedIn={host.surface !== "connect"} again={() => (tries ? window.location.reload() : setTries(1))} leave={leave} signOut={host.signOut} />}><Setup host={host} behind={behind} end={end} /></ErrorBoundary>;
 }
 
 /**
@@ -34,8 +38,7 @@ export default function FirstRun(props: Props) {
  * For someone whose app opens on Administration, the table gives way to the desk
  * and it ends on Overview. Their own workday is set up when they first open My Day.
  */
-function Setup({ host, page, onEnd }: Props) {
-  const [behind, end] = usePageBehind(page, onEnd);
+function Setup({ host, behind, end }: { host: FirstRunHost; behind: Behind; end: () => void }) {
   const { surface } = host, there = surface === "workspace" || surface === "admin";
   const [drawn, setDrawn] = useState(false);
   useEffect(() => {

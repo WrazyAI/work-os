@@ -85,3 +85,17 @@ it.each(["work-os-side-panel", "admin-drawer"])("leaves cards showing beside a %
   expect(titles()).toEqual(["First"]);
   await close();
 });
+
+it("keeps every card back while setup or a welcome covers the page, then shows it in full", async () => {
+  const stage = document.body.appendChild(document.createElement("div"));
+  const cover = (on: boolean) => act(async () => { if (on) stage.dataset.welcome = "setup"; else delete stage.dataset.welcome; await vi.advanceTimersByTimeAsync(0); });
+  await cover(true);
+  await act(async () => { api.info("One.", "Otto", { label: "Review", onClick: () => {} }); api.error("Two.", "Failed"); });
+  await wait(30_000);
+  expect(titles()).toEqual([]); expect(host.querySelectorAll(".notification-flyouts button")).toHaveLength(0);
+  await cover(false);
+  expect(titles()).toEqual(["Otto", "Failed"]);
+  await wait(9_900); expect(titles()).toEqual(["Otto", "Failed"]);
+  await wait(200); expect(titles()).toEqual(["Failed"]);
+  stage.remove();
+});

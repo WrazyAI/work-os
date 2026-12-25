@@ -106,6 +106,11 @@ date unseen, and nobody checks them.
   step, with everything typed still there. This is also how a window with no
   title bar of its own works.
 - **A page that breaks** says so in the scene, with `Try again` and `Sign out`.
+  Nothing in Administration's setup is required, so there it also offers
+  `Go to Overview`, which counts as leaving it: the kept page is forgotten and it
+  doesn't come back.
+- **Nothing behind it can be reached,** stopped or not. The page is inert, and
+  notification cards wait until the scene has gone, with their full time left.
 - **Motion runs outside React,** so every frame, timer and pointer handler reports
   its own errors (`broken`, `guarded`). A new one must too.
 - **Offline, refused and not loaded** are said on the page they concern, and what

@@ -45,6 +45,9 @@ export interface DeskSetup {
 
 const shelf = () => { try { return typeof window === "undefined" ? null : window.localStorage; } catch { return null; } };
 
+/** Done with it, finished or not: no place is kept, and it isn't shown again. */
+export function leaveDesk({ account, simulated, finish }: DeskHost) { if (account && !simulated) keepAt(shelf(), account, null); finish(); }
+
 /**
  * An administrator's first pages. Each change is sent as it is made, so leaving
  * at any point loses nothing but a half-typed line, and a page can always be
@@ -89,7 +92,7 @@ export function useDeskSetup(host: DeskHost, open: boolean): DeskSetup {
 
   const move = useCallback((to: DeskStep) => {
     setProblem(null); setSaid(""); setSave("saved"); setStep(to);
-    if (to === "myday") { if (latest.current.account && !latest.current.simulated) keepAt(shelf(), latest.current.account, null); latest.current.finish(); }
+    if (to === "myday") leaveDesk(latest.current);
   }, [setStep]);
 
   /** One change at a time: what is on the page is always what the workspace said last. */
