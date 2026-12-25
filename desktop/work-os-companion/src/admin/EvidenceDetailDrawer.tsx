@@ -173,12 +173,12 @@ function ScreenshotFrame({ row, viewerPersonId }: { row: EvidenceRow; viewerPers
         <p className="admin-quiet">Your own screenshot. Each time it is opened is recorded.</p>
         {showOwn
           ? <ScreenshotImage summaryId={shot.id} size="preview" alt="Your Worktivity screenshot for this record" className="cf-shot" unavailableLabel="This screenshot is no longer available" />
-          : <AdminButton icon={Camera} onClick={() => setShowOwn(true)}>View frame</AdminButton>}
+          : <AdminButton icon={Camera} onClick={() => setShowOwn(true)}>View screenshot</AdminButton>}
       </> : state === "reviewable" ? <>
         <p className="admin-quiet">Screenshots open only for flagged or disputed records. Every view is recorded with the reason you give.</p>
         <form className="cf-reason" onSubmit={(event) => { event.preventDefault(); if (reason.trim() && !access.isPending) access.mutate({ summaryId: shot.id, reason: reason.trim() }); }}>
           <TextField label="Reason" value={reason} onChange={setReason} ariaLabel="Reason for viewing this retained screenshot" placeholder="Why this screenshot is being reviewed" />
-          <AdminButton type="submit" icon={Camera} disabled={!reason.trim() || access.isPending}>{access.isPending ? "Preparing…" : "View frame"}</AdminButton>
+          <AdminButton type="submit" icon={Camera} disabled={!reason.trim() || access.isPending}>{access.isPending ? "Preparing…" : "View screenshot"}</AdminButton>
         </form>
         {access.error ? <Notice tone="err">{(access.error as Error).message}</Notice> : null}
         {access.data ? <img className="cf-shot" src={access.data.url} alt="Screenshot for this record" /> : null}

@@ -552,7 +552,7 @@ export default function PeoplePage({ initialPersonId, initialPersonName, initial
                   Open GoHighLevel evidence
                 </button>
               ) : null}
-              <p className="admin-quiet">Observed activity is neutral context. Your own retained frames preview in Evidence; teammates&apos; raw frames stay behind the flagged/disputed review rule.</p>
+              <p className="admin-quiet">Observed activity is neutral context. Your own screenshots open in Evidence. A teammate&apos;s screenshots open only for flagged or disputed records.</p>
             </section>
           </div>
         )}

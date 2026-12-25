@@ -332,7 +332,7 @@ function EvidencePreviewDialog({ preview, onClose }: { preview: { summaryId: str
           <strong>{preview.title}</strong>
           <button ref={closeRef} type="button" className="admin-shot-close" aria-label="Close evidence image" onClick={onClose}><X size={16} aria-hidden /></button>
         </header>
-        <ScreenshotImage summaryId={preview.summaryId} size="preview" alt={`Evidence frame: ${preview.title}`} unavailableLabel="This frame is not available to your account" />
+        <ScreenshotImage summaryId={preview.summaryId} size="preview" alt={`Screenshot: ${preview.title}`} unavailableLabel="This screenshot is not available to your account" />
       </div>
       <ExitMotion layer=".db-frame" />
     </div>

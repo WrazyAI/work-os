@@ -39,6 +39,11 @@ actions; the web masthead keeps the title, meta line, and utilities. The old
 deliberate revision of the earlier horizontal-in-masthead nav: the sidebar
 already lists those destinations, and a second nav only duplicated them.
 
+Below 900px the companion's page name and its actions share one line. The way back to
+the employee view shows only its icon and keeps its name for hover and assistive
+technology. The actions drop under the name at 480px. The header scrolls away with
+the page at every width; nothing in it is pinned.
+
 The People destination carries a separate concern count badge when an
 administrator has unresolved employee concerns. The row still opens the
 roster; the badge is its own control and opens the concern queue. It is amber
@@ -92,7 +97,8 @@ Every section keeps one header rhythm: the section's name (and, in the
 companion, its guide mark) owns the first row, and its filters and toolbar
 controls sit in grouped rows beneath it (`.admin-controls`, [inputs, search, and filters](../patterns/controls.md#inputs-search-and-filters)). The task record keeps
 segmented views, search, selects, and the primary Add task on one compact
-controls row that wraps deliberately at narrow widths. Overview stays quiet meta
+controls row; below 900px its filters move into the shared
+[Filters sheet](../patterns/controls.md#narrow-filters). Overview stays quiet meta
 only; Settings gives each field group its own gutter section instead of a
 header. Insights is the deliberate exception to the card title row: its range
 and person controls sit in one toolbar above the instrument, and the matrix

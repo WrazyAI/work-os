@@ -211,7 +211,7 @@ describe("evidence screenshots", () => {
     await open();
     await until(() => all(".cf-queue .cf-row").length, "queue loads");
     await inspect("Long browsing block");
-    const view = () => button("View frame", dialog())!;
+    const view = () => button("View screenshot", dialog())!;
     const reason = dialog().querySelector<HTMLInputElement>("input")!;
     expect(view().disabled).toBe(true);
     await type(reason, "   ");
@@ -228,15 +228,15 @@ describe("evidence screenshots", () => {
   it("offers no frame for a restricted or deleted one, and waits to be asked for your own", async () => {
     await open();
     await until(() => all(".cf-queue .cf-row").length, "queue loads");
-    for (const [title, text] of [["Editor and terminal", "only its summary is shown"], ["Design canvas", "the image was deleted"]] as const) {
+    for (const [title, text] of [["Editor and terminal", "only its summary is shown"], ["Design canvas", "flagged as sensitive and deleted"]] as const) {
       await inspect(title);
       expect(dialog().textContent).toContain(text);
-      expect(button("View frame", dialog())).toBeUndefined();
+      expect(button("View screenshot", dialog())).toBeUndefined();
       await click(dialog().querySelector<HTMLElement>('[aria-label="Close"], [aria-label^="Close"]'));
       await until(() => !dialog(), "record closes");
     }
     await inspect("Planning board");
-    expect(button("View frame", dialog())).toBeDefined();
+    expect(button("View screenshot", dialog())).toBeDefined();
     expect(log("/screenshots/")).toHaveLength(0);
   });
 });

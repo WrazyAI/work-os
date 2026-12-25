@@ -57,7 +57,7 @@ function MappingQueue({ accounts, people, pending, onChoose }: { accounts: Accou
           <span><b>{account.name}</b><small>{account.detail}</small></span>
           <div>
             <Picker ariaLabel={account.mapLabel} searchLabel="Find a person" value={account.value} options={options} onChange={(personId) => onChoose(account.key, personId)} />
-            <AdminButton variant="primary" disabled={!account.value || !account.ready || pending} onClick={() => account.map(account.value)}>Map &amp; backfill</AdminButton>
+            <AdminButton variant="primary" disabled={!account.value || !account.ready || pending} onClick={() => account.map(account.value)}>Map account</AdminButton>
           </div>
           {account.suggested ? <small className="cf-suggested">Suggested from the employee’s GitHub username</small> : null}
         </li>

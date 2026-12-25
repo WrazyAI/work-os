@@ -85,4 +85,6 @@ ahead of the person filter. Its popup holds the shared From and To calendars, a
 **Last 30 days** reset while another range is applied, and Done. It closes on
 Escape, an outside press or Done, returns focus to the button, and is clamped to
 the viewport. The button names the applied range to assistive technology and wears
-a small dot while a range other than the 30-day default is applied.
+a small dot while a range other than the 30-day default is applied. Below 900px the
+dates and the person open from one [Filters button](../patterns/controls.md#narrow-filters),
+where the dates are written out, and Draft report keeps only its icon.

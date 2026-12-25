@@ -1,0 +1,11 @@
+{
+  "id": "admin-queue-and-shift-counts",
+  "type": "fix",
+  "summary": "Decision queue rows open their record, and people on a break are counted as paused, not on shift, everywhere.",
+  "verification": "Ledger 84abeaa0-3972-4d7d-b408-4058b9f2e509. Dispatch.interaction.test.tsx, dispatchModel.test.ts and adminNotificationModel.test.ts; checked in Chromium light, dark and 720x600 with sample data. Not yet run in an installed Windows or Mac build.",
+  "macosSpecific": false,
+  "notes": [
+    "Admins: choosing a row in the Overview decision queue now opens it. Point at a row to preview it.",
+    "Admins: people on a break now count as paused, not on shift, in Overview, People and notifications."
+  ]
+}

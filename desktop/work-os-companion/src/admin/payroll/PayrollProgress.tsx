@@ -5,7 +5,7 @@ const PHASES: { phase: NonNullable<PayrollReview["run"]>["progress"]["phase"]; l
   { phase: "recaps", label: "Recaps" },
   { phase: "activity", label: "Activity" },
   { phase: "evidence", label: "Evidence" },
-  { phase: "classify", label: "Frames" },
+  { phase: "classify", label: "Screenshots" },
   { phase: "days", label: "Days" },
   { phase: "briefs", label: "Briefs" },
 ];
@@ -34,7 +34,7 @@ export function PayrollProgress({ record }: { record: PayrollReview }) {
       </ol>
       <p className="pr-progress-counts">
         {progress.days > 0 ? <span><b>{progress.daysDone}/{progress.days}</b> days</span> : null}
-        {progress.framesClassified > 0 ? <span><b>{progress.framesClassified}</b> frames classified</span> : null}
+        {progress.framesClassified > 0 ? <span><b>{progress.framesClassified}</b> screenshots analyzed</span> : null}
         {progress.framesReused > 0 ? <span><b>{progress.framesReused}</b> reused</span> : null}
         {progress.findings > 0 ? <span><b>{progress.findings}</b> flags</span> : null}
         {progress.remaining > 0 ? <span><b>{progress.remaining}</b> recaps pending</span> : null}

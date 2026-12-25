@@ -79,7 +79,7 @@ it("opens Connections, loads GHL names, and maps an unmapped GHL actor", async (
     await act(async () => { option!.click(); });
     const row = [...document.querySelectorAll("li")].find((entry) => entry.textContent?.includes("Marcus Reed"));
     expect(row).toBeDefined();
-    const mapButton = [...row!.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Map & backfill");
+    const mapButton = [...row!.querySelectorAll("button")].find((entry) => entry.textContent?.trim() === "Map account");
     expect(mapButton).toBeDefined();
     await act(async () => { mapButton!.click(); });
     await settleUntil(() => connectionsCalls.length > 0);

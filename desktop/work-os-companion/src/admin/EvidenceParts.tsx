@@ -41,9 +41,9 @@ export function EvidenceWho({ row, role }: { row: EvidenceRow; role?: string | n
 
 const FRAME_NOTES: Record<Exclude<ScreenshotState, "none">, string> = {
   deleted: "The image was deleted. Its summary stays on the record.",
-  own: "This is your own frame. Open the record to view it.",
-  reviewable: "The frame can be opened with a recorded reason.",
-  restricted: "The frame is restricted. Only flagged or disputed records can be reviewed.",
+  own: "This is your own screenshot. Open the record to view it.",
+  reviewable: "The screenshot can be opened with a recorded reason.",
+  restricted: "The screenshot is restricted. Only flagged or disputed records can be reviewed.",
 };
 
 export function FrameNote({ row, viewerPersonId }: { row: EvidenceRow; viewerPersonId: string }) {

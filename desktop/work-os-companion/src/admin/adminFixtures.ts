@@ -1154,7 +1154,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     {
       id: "i-3", person: "p-2", label: "9:00–10:00", reviewStatus: "amended", reviewSource: "employee" as const,
       headline: "Matched the billing contact fields with the CRM export.",
-      detail: "Frames show the CRM export, a mapping spreadsheet, and a short Slack thread.",
+      detail: "Screenshots show the CRM export, a mapping spreadsheet, and a short Slack thread.",
       activities: ["9:08 AM Compared CRM columns with the mapping sheet", "9:42 AM Posted the mapping question in Slack"],
       workflow: ["Compare export", "Note mapping gaps"], uncertainties: [], evidenceCount: 1,
       evidence: [{ summaryId: "s-4", capturedAt: `${reportDate}T09:08:00.000Z`, visibleApp: "Chrome", frameSummary: "Mapping spreadsheet with three highlighted fields.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
@@ -1164,7 +1164,7 @@ export function seedAdminFixtures(queryClient: QueryClient, state: "dense" | "em
     },
     {
       id: "i-4", person: "p-1", label: "9:00–10:00", reviewStatus: "confirmed", reviewSource: "payroll_auto" as const,
-      headline: "Prepared the payout runbook updates.", detail: "Frames show the payout runbook and the incident checklist.",
+      headline: "Prepared the payout runbook updates.", detail: "Screenshots show the payout runbook and the incident checklist.",
       activities: ["9:12 AM Reviewed the payout retry section"], workflow: [], uncertainties: [], evidenceCount: 1,
       evidence: [{ summaryId: "s-5", capturedAt: `${reportDate}T09:12:00.000Z`, visibleApp: "Chrome", frameSummary: "Payout runbook with the retry section highlighted.", usedInModel: true, rawImageShown: false, selectionReason: null, retained: true }],
       coverage: { framesRecorded: 4, framesAnalyzed: 2 }, recordedActivity: [],
