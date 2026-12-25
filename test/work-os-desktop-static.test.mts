@@ -111,7 +111,7 @@ assert.doesNotMatch(read("src/scenarios.ts") + read("src/DebugWindow.tsx"), /pla
 assert.match(boot, /<PaperTrail/);
 // Recovery uses the shared stop surface, with the main window's crash screen.
 assert.match(app, /<StopScreen/);
-assert.match(read("src/entries/appEntry.tsx"), /<ErrorBoundary fallback=\{\(error\) => <RestartScreen error=\{error\} \/>\}>/);
+assert.match(read("src/entries/appEntry.tsx"), /<ErrorBoundary onCrash=\{forgetLastPosition\} fallback=\{\(error\) => <RestartScreen error=\{error\} \/>\}>/);
 assert.match(boot, /Opening this device’s saved session/);
 assert.match(read("src/PaperTrail.tsx"), /Wrazy HQ/);
 // The boot seam: one persistent overlay over the landing surface, the hold

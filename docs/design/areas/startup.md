@@ -93,6 +93,22 @@ most switches go straight across. A launch that opens into administration keeps
 the launch cards and changes only the stage line. Never put a Suspense fallback
 here: React holds one on screen after the code has arrived.
 
+### Where it opens
+
+After a refresh the splash lifts onto the page and mode that were on screen,
+never My Day or Overview first. Quitting and reopening starts on My Day or
+Overview, in the mode last chosen, and so does closing the window to the tray
+and opening it again. Closing keeps the page only when leaving it could lose
+something: a setup or welcome still playing, an open panel or dialog, a changed
+field, an unsent review note, work in progress, a pending approval, or audio in
+use
+([closeToHome.ts](../../../desktop/work-os-companion/src/closeToHome.ts)). Only a deliberate switch changes that saved
+mode: a reminder that opens the other workspace does not. A refresh restores
+the page and its tab, not the record, date, filter or draft. Signing out or a
+crash of the main window returns to home. [lastPosition.ts](../../../desktop/work-os-companion/src/lastPosition.ts)
+owns this memory; role, setup and the administration context still decide what
+may open.
+
 ### When the window appears
 
 The main window starts hidden because Windows caches its taskbar icon on first

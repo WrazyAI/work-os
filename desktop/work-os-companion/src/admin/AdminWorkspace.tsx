@@ -23,6 +23,7 @@ import type { PersonalSettingsProps } from "../PersonalSettings";
 import { AdminCard, Notice } from "./ui";
 import { forget, isLinked, KeepPlace, newAdminMemory, type AdminMemory } from "./sectionMemory";
 import { TaskRecordViewProvider, type TaskRecordView } from "./TaskRecordView";
+import { keepPageWhile } from "../closeToHome";
 import type { GuideView } from "../guideState";
 import type { AdminConcernSummary, AdminSection, AdminSectionFocus, SessionResponse } from "./types";
 import "../insight-dashboard.css";
@@ -81,7 +82,7 @@ export type AdminProfileEntry = {
  * the section for real, so both need one source of truth for where the
  * workspace is. The guide itself is the same modal the employee workspace
  * uses; administration never owns a second copy of its state. */
-export default function AdminWorkspace({ overviewPreview, taskPreview, writesDisabled, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, settingsCounts, requestNavigation }: {
+export default function AdminWorkspace({ overviewPreview, taskPreview, writesDisabled, session, notifications, profile, concernSummary, onOpenWhatsNew, section, focus, onNavigate, onPageChange, onSwitchToEmployee, onNewChat, onOpenOtto, onOpenRecaps, ottoNotice, onSignOut, guideView, onOpenGuide, personalSettings, personalSettingsProps, settingsCounts, requestNavigation }: {
   overviewPreview?: { content: ReactNode; refresh: () => void; busy: boolean };
   taskPreview?: { page: ReactNode; refresh: () => void };
   /** The development preview keeps people records read-only. */
@@ -102,6 +103,8 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   section: AdminSection;
   focus: AdminSectionFocus;
   onNavigate: (section: AdminSection, focus?: AdminSectionFocus) => void;
+  /** Reports the page and the tab on screen, so the shell can reopen there. */
+  onPageChange?: ((section: AdminSection, tab: AdminSectionFocus) => void) | undefined;
   /** Absent when this administrator has no mapped personal workday. */
   onSwitchToEmployee?: (() => void) | undefined;
   /** The administration New chat entry. It starts the shared admin Otto
@@ -131,7 +134,7 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
    * its draft before an administrator leaves it. */
   requestNavigation?: ((run: () => void) => void) | undefined;
 }) {
-  const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>("workspace-status");
+  const [settingsPage, setSettingsPage] = useState<AdminSettingsPageId>((focus.settingsPage as AdminSettingsPageId | undefined) ?? "workspace-status");
   // Where the reader left each section, and their unsent review notes. Another
   // account, organization or role starts with nothing remembered.
   const account = `${session.organizationId}:${session.userId}:${session.role}`;
@@ -140,6 +143,8 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   // Otto's View in App cannot inherit a locally switched tab or another
   // selected recap, and a filtered link always applies its filters.
   const [visit, setVisit] = useState(() => { startOver(memory, section, focus); return { focus, memory, revision: 0 }; });
+  // Closing the window can change workspace, which would drop these with it.
+  useEffect(() => keepPageWhile(() => [...memory.notes.values()].some((note) => note.text.trim() !== "" || (note.edited && note.version.trim() !== ""))), [memory]);
   const [insightsTrip, setInsightsTrip] = useState<AdminSectionFocus | null>(null);
   const [taskRecordView, setTaskRecordView] = useState<TaskRecordView>(() => taskRecordViewFromFocus(focus));
   const linked = isLinked(focus);
@@ -151,6 +156,9 @@ export default function AdminWorkspace({ overviewPreview, taskPreview, writesDis
   // Without a link, People opens on whichever of its two pages was left.
   const peopleView = focus.peopleView ?? (linked ? "roster" : memory.peopleView);
   useEffect(() => { if (section === "people") memory.peopleView = peopleView; }, [memory, peopleView, section]);
+  useEffect(() => {
+    onPageChange?.(section, { peopleView, taskRecordView, settingsPage });
+  }, [onPageChange, section, peopleView, taskRecordView, settingsPage]);
   const visitKey = linked ? `link-${visit.revision}` : "kept";
   const place = section === "settings" ? null
     : section === "people" && peopleView === "concerns" ? memory.concerns

@@ -78,7 +78,9 @@ macOS) on the last line. Every action is one press away, so nothing waits behind
 a hover submenu. Below 580px the leaf stacks under the places. The menu opens on
 the current page; choosing that page only closes it. ↑/↓ walk every row, ←/→
 cross between the panes, Home/End jump to the ends, and Escape or Tab returns
-focus to the menu's button. Close hides the window to the tray; Quit exits.
+focus to the menu's button. Close hides the window to the tray, where it
+returns to its first page (see [Where it opens](startup.md#where-it-opens)); Quit
+exits.
 
 `appMenu.ts` builds the Workspace, Go, View, and Help groups once. macOS also
 gets them in the system menu bar in that order, with the standard app and Edit

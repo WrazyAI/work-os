@@ -6,8 +6,9 @@ type CrashFallback = (error: Error) => ReactNode;
 
 /** The last boundary in a window. The screen it draws carries the news itself: a
  * pop-up would only cover it. `fallback` replaces the small reload note the
- * companion and the debugger use. */
-export default class ErrorBoundary extends Component<{ children: ReactNode; fallback?: CrashFallback }, { error: Error | null }> {
+ * companion and the debugger use. `onCrash` lets a window avoid coming back to
+ * whatever just failed. */
+export default class ErrorBoundary extends Component<{ children: ReactNode; fallback?: CrashFallback; onCrash?: () => void }, { error: Error | null }> {
   state: { error: Error | null } = { error: null };
 
   static getDerivedStateFromError(value: unknown) {
@@ -17,6 +18,7 @@ export default class ErrorBoundary extends Component<{ children: ReactNode; fall
   componentDidCatch(value: unknown, info: ErrorInfo) {
     const message = value instanceof Error ? value.message : String(value);
     diagnostics.error("react.error_boundary", message, { componentStack: info.componentStack ?? "" });
+    this.props.onCrash?.();
   }
 
   render() {

@@ -83,6 +83,8 @@ import { useSettingsNavigation } from "./settingsNavigation";
 import PageGuide from "./PageGuide";
 import GuideTour, { ADMIN_TOUR_PAGES } from "./GuideTour";
 import { usePageGuides } from "./usePageGuides";
+import { hasUnfinishedWork, MAIN_WINDOW_CLOSED_EVENT, trackEdits } from "./closeToHome";
+import { forgetLastPosition, readChosenMode, readLastPosition, readWorkspaceMode, rememberAdminPage, rememberEmployeePage, rememberWorkspaceChoice, rememberWorkspaceOnScreen } from "./lastPosition";
 import { adminSectionForGuideView, guideViewForAdminSection, guideViewForSidebar, isAdminGuideView, type GuideView } from "./guideState";
 import { DEFAULT_RECAP_VOICE, normalizeRecapVoice, RECAP_VOICE_EVENT } from "./recapSpeech";
 import { SnowToggle, WinterSnow } from "./winter/WinterSnow";
@@ -191,7 +193,6 @@ import {
   readSeenIds,
   remainingShiftLabel,
   views,
-  WORKSPACE_MODE_KEY,
   worktivityControlTransport,
   writeAdminAttentionSeen,
   writeOverdueDigestState,
@@ -273,15 +274,17 @@ export default function App() {
   /** One silent structured-EOD prepare attempt per day; the timer normally did it. */
   const preparedReviewDates = useRef(new Set<string>());
   const [onboarding, setOnboarding] = useState<OnboardingData | null>(null);
-  const [view, setView] = useState<View>("day");
+  // The page before a refresh; home on a fresh launch (lastPosition.ts).
+  const [launchPosition] = useState(readLastPosition);
+  const [view, setView] = useState<View>(launchPosition.view);
   // The settings rail replaces the app rail while Settings is on screen; Back
   // to app returns to whichever workspace page opened it.
-  const lastNonSettingsView = useRef<View>("day");
+  const lastNonSettingsView = useRef<View>(launchPosition.view === "settings" ? "day" : launchPosition.view);
   function navigateToView(nextView: View) {
     if (nextView !== "settings") lastNonSettingsView.current = nextView;
     setView(nextView);
   }
-  const [workspace, setWorkspace] = useState<"employee" | "admin">(() => (ADMIN_SHELL_BOOT || localStorage.getItem(WORKSPACE_MODE_KEY) === "admin" ? "admin" : "employee"));
+  const [workspace, setWorkspace] = useState<"employee" | "admin">(() => (ADMIN_SHELL_BOOT || readWorkspaceMode() === "admin" ? "admin" : "employee"));
   const [input, setInput] = useState("");
   const [progressComposerOpen, setProgressComposerOpen] = useState(false);
   const [progressPanel, setProgressPanel] = useState<ProgressPanel>("update");
@@ -456,7 +459,7 @@ export default function App() {
   const taskDatePinnedRef = useRef(false);
   const [historicalPlan, setHistoricalPlan] = useState<DailyPlan | null>(null);
   const [historicalTasks, setHistoricalTasks] = useState<Array<Record<string, any>>>([]);
-  const [taskView, setTaskView] = useState<TaskView>("today");
+  const [taskView, setTaskView] = useState<TaskView>(launchPosition.taskView);
   const [taskViewFocusRequest, setTaskViewFocusRequest] = useState(0);
   const [taskWorkspaceSort, setTaskWorkspaceSort] = useState<TaskSort>(() => readTaskSort(TASKS_SORT_STORAGE_KEY));
   const [taskSearch, setTaskSearch] = useState("");
@@ -577,8 +580,8 @@ export default function App() {
   /** Where the administration workspace is. The app owns it because the
    * page-guide seam keys first-visit flags by section and the tour drives the
    * section for real; the workspace renders it and never keeps a second copy. */
-  const [adminSection, setAdminSection] = useState<AdminSection>("overview");
-  const [adminFocus, setAdminFocus] = useState<AdminSectionFocus>({});
+  const [adminSection, setAdminSection] = useState<AdminSection>(launchPosition.adminSection);
+  const [adminFocus, setAdminFocus] = useState<AdminSectionFocus>(launchPosition.adminFocus);
   const [connecting, setConnecting] = useState(false);
   /** True after the browser is opened, until the deep-link callback lands or
    *  the employee starts over. The connect screen keeps asking for the browser
@@ -863,14 +866,14 @@ export default function App() {
   useEffect(() => {
     if (workspaceDefaultApplied.current || !workSessionQuery.data) return;
     workspaceDefaultApplied.current = true;
-    if (!localStorage.getItem(WORKSPACE_MODE_KEY) && workSessionQuery.data.role === "admin") setWorkspace("admin");
+    if (!readWorkspaceMode() && workSessionQuery.data.role === "admin") setWorkspace("admin");
   }, [workSessionQuery.data]);
   useEffect(() => {
     // A saved employee workspace cannot strand an admin with no person record.
     if (workSessionQuery.data?.role !== "admin" || workspace !== "employee") return;
     if (adminContextState?.status === "ready" && adminContextState.personId === null) {
       setWorkspace("admin");
-      try { localStorage.setItem(WORKSPACE_MODE_KEY, "admin"); } catch { /* best effort */ }
+      rememberWorkspaceChoice("admin");
     }
   }, [workSessionQuery.data?.role, workspace, adminContextState?.status, adminContextState?.personId]);
 
@@ -903,6 +906,10 @@ export default function App() {
   const adminWorkspaceBranch = landing === "admin" && (!!session || ADMIN_SHELL_BOOT);
   const adminWorkspaceReady = useAdminWorkspaceReady(landing === "admin");
   const employeeWorkspaceBranch = landing === "workspace";
+  // Administration reports its own page, because it owns that page's tabs.
+  useEffect(() => {
+    if (employeeWorkspaceBranch) rememberEmployeePage(view, taskView);
+  }, [employeeWorkspaceBranch, view, taskView]);
   // One task panel everywhere: My Day, Tasks and Evidence open the same panel,
   // dialogs, menus and date pickers, and a task opened over any other employee
   // page brings the same material with it. Administration stays untouched.
@@ -1759,7 +1766,9 @@ export default function App() {
       },
       commit: (next) => {
         setWorkspace(next);
-        try { localStorage.setItem(WORKSPACE_MODE_KEY, next); } catch { /* best effort */ }
+        // Reminders and record links switch through here too, so only the
+        // person's own switch (chooseWorkspaceMode) becomes the saved mode.
+        rememberWorkspaceOnScreen(next);
         setAdminOttoEntryOpen(false);
         if (next === "admin") {
           setAdminSection("overview");
@@ -1803,7 +1812,10 @@ export default function App() {
       }
       const result = request.action === "retry-context"
         ? requestContextRetry()
-        : requestWorkspaceMode(request.mode);
+        : requestWorkspaceMode(request.mode).then((outcome) => {
+          if (outcome.ok) rememberWorkspaceChoice(request.mode);
+          return outcome;
+        });
       void result.then((outcome) => emit(OTTO_VIEW_RESULT_EVENT, {
         requestId: request.requestId,
         scope: request.scope,
@@ -1932,6 +1944,36 @@ export default function App() {
     }
     return result;
   });
+  /** The person's own switch, as opposed to a reminder that opens the other
+   * workspace: later launches open in this mode. */
+  const chooseWorkspaceMode = (next: "employee" | "admin") => setWorkspaceMode(next).then((result) => {
+    if (result.ok) rememberWorkspaceChoice(next);
+    return result;
+  });
+
+  /** Closing the window counts as closing the app: it reopens on home, in the
+   * mode the person chose. Anything unfinished keeps the page as it is. */
+  const ottoAudioInUseRef = useRef<() => boolean>(() => false);
+  const returnHomeRef = useRef<() => void>(() => undefined);
+  returnHomeRef.current = () => {
+    if (!employeeWorkspaceBranch && !adminWorkspaceBranch) return;
+    if (appWorking || operationsAwaitAnswer || profileDirty || ottoAudioInUseRef.current() || hasUnfinishedWork()) return;
+    navigateToView("day");
+    setTaskView("today");
+    navigateAdmin("overview");
+    // The same default a launch uses when no mode was ever chosen. Out of
+    // sight, so a switch that is not available stays silent.
+    void requestWorkspaceMode(readChosenMode() ?? (workSessionQuery.data?.role === "admin" ? "admin" : "employee"));
+  };
+  useEffect(() => {
+    const stopTracking = trackEdits();
+    let cancelled = false;
+    let off: (() => void) | undefined;
+    void listen(MAIN_WINDOW_CLOSED_EVENT, () => returnHomeRef.current()).then((cleanup) => {
+      if (cancelled) cleanup(); else off = cleanup;
+    }).catch(() => undefined);
+    return () => { cancelled = true; off?.(); stopTracking(); };
+  }, []);
   // A scene from the debugger starts over the page it ends on.
   stageScene.current = () => {
     const { enabled, authState, onboardingState, welcome: which } = debugScenario;
@@ -2258,6 +2300,7 @@ export default function App() {
   useEffect(() => {
     const local = createLocalAudioBus();
     const broker = createOttoAudioBroker({ local, remote: tauriAudioBus() });
+    ottoAudioInUseRef.current = () => broker.snapshot().owner !== null;
     const requester = createOttoAudioRequester({ windowId: "main", bus: local });
     void broker.start();
     const uninstall = installOttoAudioRequester(requester);
@@ -4066,7 +4109,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setAdminSection("overview"); setAdminFocus({}); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setAdminSection("overview"); setAdminFocus({}); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setTaskView("today"); forgetLastPosition(); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -4363,17 +4406,19 @@ export default function App() {
   }, [debugScenario.enabled, visibleDay?.plan]);
   const workSession = visibleDay?.session;
   const gate = sessionGate(visibleDay);
+  const appWorking = !!composerThinking || interpretation?.status === "loading" || busy || eodRedrafting || !!eodPreparing
+    || !!interpretation?.results?.some((result) => result.status === "processing")
+    || completingTaskIds.size > 0 || pendingTasks.some((task) => task.status === "syncing");
+  const operationsAwaitAnswer = interpretation?.status === "ready" && hasPendingMascotApproval(interpretation.operations, interpretation.results);
   useMascotRuntime({
     window: "main",
     scope: debugScenario.enabled ? "debug:scenario" : visibleSession && visibleDay?.access?.personId
       ? `${visibleSession.organizationId}/${visibleDay.access.personId}/${visibleDay.shiftDate}` : "",
     facts: mascotFactsFromDay(visibleDay, !!visibleSession), scenario: debugScenario,
-    working: !!composerThinking || interpretation?.status === "loading" || busy || eodRedrafting || !!eodPreparing
-      || !!interpretation?.results?.some((result) => result.status === "processing")
-      || completingTaskIds.size > 0 || pendingTasks.some((task) => task.status === "syncing"),
+    working: appWorking,
     failed: !!error || (!!aiUnavailable && !syncBypass) || pendingTasks.some((task) => task.status === "failed")
       || !!interpretation?.results?.some((result) => result.status === "failed"),
-    needsInput: interpretation?.status === "ready" && hasPendingMascotApproval(interpretation.operations, interpretation.results),
+    needsInput: operationsAwaitAnswer,
     receipt: mascotReceipt,
   });
   const active = gate.active;
@@ -6268,7 +6313,7 @@ export default function App() {
     employeeReason={viewState.employeeAvailable ? null : viewState.adminStatus === "loading" ? "Loading your workspace…" : viewState.adminStatus === "failed" ? "Your workspace is unavailable until Administration connects." : "No personal workday is mapped."}
     adminReason={viewState.adminAvailable ? null : viewState.adminStatus === "loading" ? "Loading Administration…" : "Administration is unavailable."}
     switchable={viewState.role === "admin"}
-    onSwitch={(next) => requestProfileLeave(() => { void setWorkspaceMode(next); })}
+    onSwitch={(next) => requestProfileLeave(() => { void chooseWorkspaceMode(next); })}
   /> : undefined;
   const renderAdmin = () => {
     // The administration branch only renders with a session; the seam's string
@@ -6331,6 +6376,7 @@ export default function App() {
         section={adminSection}
         focus={adminFocus}
         onNavigate={navigateAdmin}
+        onPageChange={rememberAdminPage}
         guideView={pageGuideView}
         onOpenGuide={openGuide}
         onNewChat={openAdminOtto}
@@ -6350,7 +6396,7 @@ export default function App() {
             ? { name: adminOttoContextQuery.data.displayName, avatarUrl: adminOttoContextQuery.data.avatarUrl, onOpen: openProfileFromAdmin }
             : null}
         onOpenWhatsNew={openChangelogFromAdmin}
-        onSwitchToEmployee={adminOttoBootstrap.switchToEmployeeAvailable ? () => setWorkspaceMode("employee") : undefined}
+        onSwitchToEmployee={adminOttoBootstrap.switchToEmployeeAvailable ? () => chooseWorkspaceMode("employee") : undefined}
         onSignOut={() => { void logout(); }}
       /></Suspense>
       {adminOttoEntryOpen && (adminOttoContextQuery.data || ADMIN_SHELL_BOOT) ? (
@@ -6426,7 +6472,7 @@ export default function App() {
   // renders with a session and a loaded onboarding record.
   if (!visibleSession || !visibleOnboarding) return null;
   const dockVisible = view === "day" || (view === "tasks" && !!visibleDay && !viewingHistorical);
-  const openAdministration = () => requestProfileLeave(() => setWorkspaceMode("admin"));
+  const openAdministration = () => requestProfileLeave(() => chooseWorkspaceMode("admin"));
   const openProfile = () => { navigateToView("settings"); settingsNav.selectPage("profile"); };
   const startNewChat = () => {
     clearComposerChat();
@@ -6489,7 +6535,7 @@ export default function App() {
       onNavigate={navigateToView}
       onNewChat={startNewChat}
       onSignOut={() => { void logout(); }}
-      onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => setWorkspaceMode("admin")) : undefined}
+      onSwitchWorkspace={workSessionQuery.data?.role === "admin" ? () => requestProfileLeave(() => chooseWorkspaceMode("admin")) : undefined}
       switchLabel="Switch to admin view"
       counts={employeeSidebarCounts}
       notifications={notificationsBell("rail")}
@@ -6950,7 +6996,7 @@ export default function App() {
     destinations: adminWorkspaceBranch ? ADMIN_MENU_SECTIONS : views.filter((item) => item.id !== "evidence" || FEATURES.evidence),
     current: adminWorkspaceBranch ? adminSection : view,
     onNavigate: (id) => requestProfileLeave(() => { if (adminWorkspaceBranch) navigateAdmin(id as AdminSection); else setView(id as View); }),
-    onSwitchWorkspace: canSwitchWorkspace ? () => requestProfileLeave(() => { void setWorkspaceMode(adminWorkspaceBranch ? "employee" : "admin"); }) : undefined,
+    onSwitchWorkspace: canSwitchWorkspace ? () => requestProfileLeave(() => { void chooseWorkspaceMode(adminWorkspaceBranch ? "employee" : "admin"); }) : undefined,
     // The browser preview has no floating companion window or debugger, so it
     // must not offer a command that could only fail there.
     otto: isTauri() ? { visible: avatarWindowVisible, onToggle: () => void toggleOtto() } : undefined,

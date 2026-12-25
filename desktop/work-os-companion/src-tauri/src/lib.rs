@@ -989,6 +989,8 @@ pub fn run() {
                         if let Some(window) = handle.get_webview_window("main") {
                             let _ = window.hide();
                         }
+                        // The app returns to its first page while it is out of sight.
+                        let _ = handle.emit_to("main", "work-os://main-window-closed", ());
                     }
                 });
                 diagnostics::host_event(app.handle(), "window.main.ready", "Main window ready", diagnostics::DiagnosticLevel::Info);
