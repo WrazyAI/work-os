@@ -12,6 +12,7 @@ import { EodComposer, EodLoadingState, TaskRemovalConfirmation } from "./taskSur
 import { formatWorkOsDate } from "./dateFormat";
 import { cleanEodLines, eodCompositionSignature, normalizeEodStructuredReport, type EodCompositionInput, type EodStructuredReport } from "./eodStructured";
 import type { EodReportHistoryRow, EodScreenshotGallery, EodScreenshotHour, OutstandingEodDay } from "./types";
+import { Button } from "./ui/Button";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 const TODAY = "2026-09-14";
@@ -362,7 +363,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
       }}
     />
     <PageFrame>
-      <PageHeader title="EOD review" note={formatWorkOsDate(date)} refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} />
+      <PageHeader title="EOD Review" note={formatWorkOsDate(date)} refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} />
       <main className="page">{content}</main>
     </PageFrame>
   </div>;
@@ -456,7 +457,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
     return shell(<EodLoadingState title="Loading that day…" detail="Fetching the recorded work for December 22." notes={dayLoadNotes(viewState === "loading-day-retry")} />);
   }
   if (viewState === "day-error") {
-    return shell(<section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: null })} /><div className="today-actions"><button type="button">Try again</button></div></section>);
+    return shell(<section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: null })} /><div className="today-actions"><Button>Try again</Button></div></section>);
   }
   if (viewState === "waiting") {
     return shell(<EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="3 of 9 frames analyzed. Reading the last 6." meter={{ value: 3, max: 9 }} notes={ANALYSIS_NOTES} onDraftAnyway={() => undefined} />);
@@ -464,7 +465,7 @@ export default function EodLetterPreview({ state, guide, theme }: { state: strin
   if (viewState === "gate") {
     return shell(<section className="panel eod-letter-state">
       <Empty title="No work activity recorded" body="Worktivity and the task record have no activity for this day yet. When there is work to describe, this report will be prepared here." />
-      <div className="today-actions"><button type="button">Open Tasks</button><button type="button">Try again</button></div>
+      <div className="today-actions"><Button>Open Tasks</Button><Button>Try again</Button></div>
     </section>);
   }
   if (viewState === "queued") {

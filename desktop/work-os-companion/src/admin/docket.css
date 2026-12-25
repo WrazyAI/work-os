@@ -76,9 +76,6 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 
 /* Shell ------------------------------------------------------------------ */
 .admin-workspace .admin-stage:has(.dk) { background: var(--ground); color: var(--ink); }
-.admin-stage:has(.dk) .admin-record-views { height: 46px; padding: 2px; border-color: var(--line); border-radius: 30px; background: transparent; }
-.admin-stage:has(.dk) .admin-record-views button { height: 40px; padding: 0 16px; border-radius: 30px; font: var(--weight-semibold) var(--type-body) var(--dk-face); letter-spacing: -0.015em; }
-.admin-stage:has(.dk) .admin-record-views button.is-active { background: var(--ink); box-shadow: none; color: var(--paper); }
 
 /* Base ------------------------------------------------------------------- */
 .dk { min-width: 0; container: docket / inline-size; }
@@ -86,67 +83,17 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 .dk-panel,
 .dk-pop { color: var(--ink); font: var(--weight-medium) var(--type-body)/1.4 var(--dk-face); letter-spacing: 0; }
 :is(.dk, .dk-panel, .dk-pop) :is(h2, h3, p, ul, dl, dd, dt) { margin: 0; padding: 0; list-style: none; }
-:is(.dk, .dk-panel, .dk-pop) :is(button, input, textarea) { font-family: inherit; letter-spacing: inherit; }
-:is(.dk, .dk-panel, .dk-pop) :is(button, input, textarea, summary, a):focus-visible { outline: 2px solid var(--dk-focus); outline-offset: 2px; box-shadow: none; }
-:is(.dk, .dk-panel) .lucide { flex: none; }
+:where(:is(.dk, .dk-panel, .dk-pop)) :is(button, input, textarea) { font-family: inherit; letter-spacing: inherit; }
+:where(:is(.dk, .dk-panel, .dk-pop)) :is(button, input, textarea, summary, a):focus-visible { outline: 2px solid var(--dk-focus); outline-offset: 2px; box-shadow: none; }
+:where(:is(.dk, .dk-panel)) .lucide { flex: none; }
 .dk .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-:is(.dk, .dk-panel) .admin-button {
-  justify-content: center;
-  min-height: 40px;
-  padding: 0 16px;
-  border-color: var(--line-strong);
-  border-radius: 24px;
-  background: transparent;
-  font: var(--weight-semibold) var(--type-body)/1.2 var(--dk-face);
-}
-:is(.dk, .dk-panel) .admin-button.ghost { border-color: transparent; color: var(--ink); }
-:is(.dk, .dk-panel) .admin-button.primary { border-color: transparent; background: var(--ink); color: var(--paper); }
-:is(.dk, .dk-panel) .admin-button.danger { border-color: color-mix(in srgb, var(--danger) 45%, transparent); color: var(--danger); }
-:is(.dk, .dk-panel) .admin-button:disabled { opacity: 0.5; }
-:is(.dk, .dk-panel) :is(.admin-button, .ellipsis-button, .dk-switch button) { box-shadow: none; }
+:is(.dk, .dk-panel) .ellipsis-button { box-shadow: none; }
 :is(.dk, .dk-panel) .admin-notice { margin: 0 0 14px; padding: 10px 14px; border-radius: 14px; background: var(--paper); font-size: var(--type-body); }
 :is(.dk, .dk-panel) .admin-notice.err { border-color: color-mix(in srgb, var(--danger) 45%, transparent); background: color-mix(in srgb, var(--dk-overdue) 32%, var(--paper)); }
 :is(.dk, .dk-panel) .admin-notice.warn { border-color: color-mix(in srgb, var(--danger) 30%, transparent); background: var(--paper); }
 .dk-panel .admin-quiet { color: var(--muted); font-size: var(--type-small); line-height: 1.5; }
 
-.dk-switch { display: inline-flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 30px; }
-.dk-switch button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 15px;
-  border: 0;
-  border-radius: 26px;
-  background: none;
-  color: var(--muted);
-  font-size: var(--type-body);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-.dk-switch button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-:is(.dk, .dk-panel) .dk-switch button:disabled { opacity: 1; cursor: default; }
-:is(.dk, .dk-panel) .dk-switch button:disabled:not([aria-pressed="true"]) { opacity: 0.5; }
-
 .dk-tools { display: flex; align-items: center; gap: 10px; padding: 12px 0 16px; border-top: 1px solid var(--line); }
-.dk-tools > .dk-switch { margin-left: auto; }
-.dk-add {
-  white-space: nowrap;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 0 19px 0 15px;
-  border: 0;
-  border-radius: 28px;
-  background: var(--ink);
-  color: var(--paper);
-  font-size: var(--type-body);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
 
 /* Summary ---------------------------------------------------------------- */
 .dk-hero {
@@ -205,22 +152,7 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 .dk-week-title p { font-size: var(--type-small); font-weight: var(--weight-semibold); }
 .dk-week-title h2 { margin: 4px 0 10px; font-size: var(--type-feature); font-weight: var(--weight-semibold); letter-spacing: -0.052em; line-height: 1.1; }
 .dk-week-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.dk-week-nav button {
-  display: inline-grid;
-  place-items: center;
-  min-width: 40px;
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid #ffffff70;
-  border-radius: 24px;
-  background: none;
-  color: inherit;
-  font-size: var(--type-small);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-.dk-week-nav button:has(.lucide) { padding: 0; }
-.dk-week-nav span { margin-left: 5px; font-size: var(--type-small); font-variant-numeric: tabular-nums; }
+.dk-week-nav > span { margin-left: 5px; font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 .dk-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; width: 56%; }
 .dk-days button {
   display: flex;
@@ -255,39 +187,21 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 /* Below 900px (FilterSheet.tsx): the views, then search beside one Filters
  * button. Everything else is in the sheet. */
 .dk .dk-toolbar.is-compact { display: flex; flex-wrap: wrap; }
-.dk-toolbar.is-compact .dk-views { flex: 1 0 100%; margin: 0; }
+.dk-toolbar.is-compact .ui-filters { flex: 1 0 100%; }
 .dk-toolbar.is-compact .dk-search { flex: 1; }
+.dk-tools > .ui-switch { margin-left: auto; }
+.dk-tabs { position: sticky; top: -2px; z-index: 1; margin-bottom: 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
 .dk-filter-button { box-sizing: border-box; flex: none; width: auto; }
 .dk-filter-button b { min-width: 20px; padding: 2px 6px; box-sizing: border-box; border-radius: 12px; background: var(--ink); color: var(--paper); font-size: var(--type-note); font-weight: var(--weight-semibold); line-height: 16px; text-align: center; font-variant-numeric: tabular-nums; }
 .dk-filters { display: grid; gap: 16px; padding-top: 4px; }
 .dk-filter-field { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
 .dk-filter-field > span { font-size: var(--type-small); font-weight: var(--weight-semibold); }
-.dk-filters :is(.dk-picker, .cf-disputed) { box-sizing: border-box; width: 100%; max-width: none; height: 44px; }
+.dk-filters .dk-picker { box-sizing: border-box; width: 100%; max-width: none; height: 44px; }
 .dk-panel .dk-filters .admin-range-popup { position: static; width: 100%; margin-top: 8px; padding: 14px; box-shadow: none; }
 .dk-panel:has(.dk-filters) .admin-drawer-foot { display: flex; justify-content: flex-end; }
 /* The sheet already has a Done; the dates fold away from their own row. */
 .dk-panel .dk-filters .db-range-foot .primary,
 .dk-panel .dk-filters .db-range-foot:not(:has(.ghost)) { display: none; }
-
-.dk-views { display: flex; gap: 2px; margin-right: 6px; }
-.dk-views button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 42px;
-  padding: 0 13px;
-  border: 0;
-  border-radius: 24px;
-  background: none;
-  color: inherit;
-  font-size: var(--type-body);
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-.dk-views button { line-height: 1.2; }
-.dk-views button span { color: var(--muted); font-size: var(--type-small); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
-.dk-views button[aria-pressed="true"] { background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--ink); }
 
 .dk-search,
 .dk-picker {
@@ -380,7 +294,6 @@ body:has(.dk) :is(.anchored-menu, .paper-datepicker) {
 .dk-empty { display: grid; justify-items: center; gap: 6px; padding: 52px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--paper); text-align: center; }
 .dk-empty h3 { font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.04em; }
 .dk-empty p { max-width: 46ch; color: var(--muted); font-size: var(--type-body); text-wrap: balance; }
-.dk-empty .admin-button { margin-top: 12px; }
 .dk-clear-print { width: 124px; height: auto; margin-bottom: 4px; color: #191b15; }
 .dk-more { display: flex; justify-content: center; margin-top: 16px; }
 .dk-note { margin: 14px 4px 0; color: var(--muted); font-size: var(--type-small); text-align: right; }
@@ -450,11 +363,6 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
 .dk-confirm .admin-drawer { height: auto; max-height: 100%; }
 .dk-confirm .admin-drawer-body > p { color: var(--ink-soft); font-size: var(--type-body); line-height: 1.5; overflow-wrap: anywhere; }
 .dk-confirm .admin-notice { margin: 14px 0 0; }
-
-.dk-tabs { position: sticky; top: -2px; z-index: 1; display: flex; gap: 20px; margin-bottom: 18px; border-bottom: 1px solid var(--line); background: var(--paper); }
-.dk-tabs button { display: inline-flex; align-items: center; gap: 7px; min-height: 44px; margin-bottom: -1px; padding: 0 2px; border: 0; border-bottom: 2.5px solid transparent; background: none; color: var(--muted); font-size: var(--type-body); font-weight: var(--weight-semibold); cursor: pointer; }
-.dk-tabs button span { font-size: var(--type-small); font-weight: var(--weight-medium); font-variant-numeric: tabular-nums; }
-.dk-tabs button[aria-selected="true"] { border-color: var(--ink); color: var(--ink); }
 .dk-tabpanel[hidden] { display: none; }
 .dk-description { max-width: 68ch; color: var(--ink-soft); font-size: var(--type-body); line-height: 1.55; overflow-wrap: anywhere; white-space: pre-line; }
 .dk-panel .dk-facts { display: grid; margin-top: -8px; }
@@ -469,9 +377,7 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
 .dk-labels i { padding: 3px 9px; border: 1px solid var(--line-strong); border-radius: 20px; font-size: var(--type-small); font-style: normal; }
 .dk-section { display: grid; gap: 10px; margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--line); }
 .dk-section > header { display: flex; align-items: center; justify-content: space-between; min-height: 24px; }
-.dk-section > header .admin-button { margin: -8px -10px -8px 0; }
 .dk-section h3 { display: flex; align-items: center; gap: 7px; font-size: var(--type-body); font-weight: var(--weight-semibold); letter-spacing: -0.025em; }
-.dk-section .dk-switch { justify-self: start; }
 .dk-removal { display: flex; flex-wrap: wrap; }
 .dk-people-list { display: grid; gap: 8px; }
 .dk-none { padding: 26px 0; color: var(--muted); }
@@ -524,30 +430,20 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
   .dk-open:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
   .dk-mark:enabled:hover { background: var(--inset); }
   .dk-mark:enabled:hover i { border-color: var(--ink); border-style: solid; }
-  .dk-switch button:enabled:not([aria-pressed="true"]):hover,
-  .dk-views button:not([aria-pressed="true"]):hover,
   .dk-result button:hover,
-  .dk .ellipsis-button:hover,
-  .dk-panel .admin-drawer-head .icon:hover { background: var(--inset); color: var(--ink); }
+.dk .ellipsis-button:hover,
+.dk-panel .admin-drawer-head .icon:hover { background: var(--inset); color: var(--ink); }
   :is(.dk-picker, .dk-search):hover { border-color: var(--line-strong); }
-  .dk-add:hover,
-  :is(.dk, .dk-panel) .admin-button.primary:hover:not(:disabled) { background: #324ce0; color: #fff; }
-  :is(.dk, .dk-panel) .admin-button:not(.primary):hover:not(:disabled) { border-color: var(--ink); background: var(--inset); color: inherit; }
-  :is(.dk, .dk-panel) .admin-button.ghost:hover:not(:disabled) { border-color: transparent; }
   .dk-hero-action:not([aria-pressed="true"]):hover { background: #191b1510; }
-  .dk-week-nav button:hover { background: #ffffff24; }
   .dk-days button:not([aria-pressed="true"], [aria-current="date"]):hover { background: #ffffff2e; }
   body:has(.dk) .anchored-menu > button:enabled:hover { background: var(--inset); }
 }
 @media (prefers-reduced-motion: no-preference) {
-  :is(.dk, .dk-panel) :is(button, .dk-picker) { transition: background-color 0.13s ease-out, border-color 0.13s ease-out, color 0.13s ease-out; }
+  :where(:is(.dk, .dk-panel)) :is(button, .dk-picker) { transition: background-color 0.13s ease-out, border-color 0.13s ease-out, color 0.13s ease-out; }
   :is(.dk-print, .dk-calendar-print) { animation: dk-print-in 0.24s var(--dk-ease); }
   .dk-pop { animation: dk-pop-in 0.13s var(--dk-ease); }
   .dk-panel .admin-drawer { animation: dk-panel-in 0.24s var(--dk-ease); }
   .dk-confirm .admin-drawer { animation-name: dk-pop-in; animation-duration: 0.16s; }
-}
-@container docket (max-width: 360px) {
-  .dk-tools .admin-record-views .lucide { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   .dk-panel .admin-drawer { animation: none; }
@@ -560,7 +456,7 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
 @container docket (max-width: 1090px) {
   /* Two even lines: the views and their order, then the filters. */
   .dk-toolbar:not(.is-recaps) { grid-template-columns: minmax(0, 1fr) auto auto; }
-  .dk-toolbar:not(.is-recaps) .dk-views { grid-column: 1 / 3; }
+  .dk-toolbar:not(.is-recaps) .ui-filters { grid-column: 1 / 3; }
   .dk-toolbar:not(.is-recaps) .is-sort { grid-area: 1 / 3; justify-self: end; }
 }
 @container docket (max-width: 860px) {
@@ -587,8 +483,6 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
   .dk-hero-action > span { display: flex; flex-wrap: wrap; align-items: baseline; gap: 1px 10px; }
   .dk-hero-action b { font-size: var(--type-lead); }
 
-  .dk-views button { flex: 1; gap: 5px; padding: 0 6px; }
-
   /* Touch has no hover to reveal a long title, so it takes a second line. */
   .dk-sheet .overflow-pan.is-overflowing { -webkit-mask-image: none !important; mask-image: none !important; }
   .dk-sheet .overflow-pan .overflow-pan-line { display: -webkit-box; overflow: hidden; white-space: normal; transform: none !important; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -612,22 +506,12 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
   .dk-sheet .dk-people > span:last-child { -webkit-line-clamp: 1; }
   .dk-note { text-align: left; }
 }
-@container docket (max-width: 600px) {
-  .dk-tools .dk-switch button { padding-inline: 11px; }
-  .dk-tools .dk-add { padding: 0 15px 0 12px; }
-}
 @container docket (max-width: 460px) {
   .dk-hero { grid-template-columns: 30% 1fr; }
   .dk-hero-count small { max-width: 22ch; }
-  .dk-switch button { padding: 0 12px; }
-  .dk-add { padding: 0 15px 0 12px; }
   /* Which record is open keeps its words; how it is laid out and adding to it
    * are clear from their icons, so the three still share one line. */
   .dk-tools { gap: 8px; }
-  .admin-stage:has(.dk) .dk-tools .admin-record-views button { padding: 0 12px; }
-  .dk-tools .dk-switch button { width: 40px; padding: 0; }
-  .dk-tools .dk-add { flex: none; justify-content: center; width: 44px; padding: 0; }
-  .dk-tools :is(.dk-switch, .dk-add) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .dk-week { padding: 12px 10px; }
   .dk-calendar-print { width: 62px; }
   .dk-week-title { gap: 10px; }
@@ -637,8 +521,6 @@ body:has(.dk) .anchored-menu > button:enabled:focus-visible { outline: none; bac
   .dk-days { gap: 3px; }
   .dk-days button { border-radius: 11px; font-size: var(--type-note); }
   .dk-days b { font-size: var(--type-section); }
-  .dk-views button { gap: 4px; padding: 0 3px; font-size: var(--type-small); }
-  .dk-views button span { font-size: var(--type-note); }
   .dk-sheet tbody tr { grid-template-columns: minmax(0, 1fr) auto; }
   .dk-sheet td:nth-child(1) { grid-area: 1 / 1; }
   .dk-sheet td:nth-child(5) { grid-area: 1 / 2; }

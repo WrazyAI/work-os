@@ -6,13 +6,15 @@ import { Skeleton } from "../../LoadingUi";
 import { formatMinutes, statusLabel, todayIso } from "../data";
 import { PersonPrint } from "../DispatchArt";
 import { FilterField, FilterSheet, useCompactAdmin } from "../FilterSheet";
-import { AdminButton, Notice } from "../ui";
+import { Notice } from "../ui";
 import { AUDIT_PAGE_SIZE } from "./api";
 import { RegisterPrint } from "./PayrollArt";
 import { PayrollCalendar } from "./PayrollCalendar";
 import { PayrollDeleteControl, type PayrollDeleteStage } from "./PayrollDeleteControl";
 import type { AuditView } from "./PayrollPage";
 import { PayrollPanel, periodText, ReviewState } from "./parts";
+import { Button } from "../../ui/Button";
+import { Filters } from "../../ui/Choice";
 
 type Period = { from: string; through: string };
 
@@ -62,12 +64,7 @@ export function PayrollRegister({
   const scope = [query ? `“${query}”` : "", dates || "All pay periods"].filter(Boolean).join(" · ");
   const waiting = counts ? count("needs_review") : null;
   const shown = [...EVERYDAY, ...OCCASIONAL.filter((key) => key === status || count(key) > 0)];
-  const states = <div className="pr-states" role="group" aria-label="Filter audits by review status">
-    <button type="button" aria-pressed={status === ""} onClick={() => onStatus("")}>All <span>{all ?? "–"}</span></button>
-    {shown.map((key) => <button type="button" key={key} aria-pressed={status === key} onClick={() => onStatus(key)}>
-      {statusLabel(key)} <span>{counts ? count(key) : "–"}</span>
-    </button>)}
-  </div>;
+  const states = <Filters label="Filter audits by review status" items={[{ id: "" as const, label: "All", count: all ?? "–" }, ...shown.map((key) => ({ id: key, label: statusLabel(key), count: counts ? count(key) : "–" }))]} value={status} onChange={onStatus} />;
   const first = pageIndex * AUDIT_PAGE_SIZE + 1;
   const total = page && !page.figures ? page.total : null;
 
@@ -85,7 +82,7 @@ export function PayrollRegister({
         </button></FilterField>
         {compact ? <FilterField label="Status">{states}</FilterField> : null}
       </FilterSheet>
-      <button type="button" className="pr-new" onClick={onNewAudit}><Plus size={17} aria-hidden />New audit</button>
+      <Button kind="primary" icon={Plus} className="pr-new" onClick={onNewAudit}>New audit</Button>
     </div>
 
     <section className="pr-ticket" aria-label="Payroll summary">
@@ -102,9 +99,7 @@ export function PayrollRegister({
         <h2>Needs review</h2>
         <strong>{waiting ?? "—"}</strong>
         {waiting || status === "needs_review"
-          ? <button type="button" onClick={() => onStatus(status === "needs_review" ? "" : "needs_review")}>
-            {status === "needs_review" ? "Show all" : "Review audits"}<ArrowUpRight size={16} aria-hidden />
-          </button>
+          ? <Button trailingIcon={ArrowUpRight} onClick={() => onStatus(status === "needs_review" ? "" : "needs_review")}>{status === "needs_review" ? "Show all" : "Review audits"}</Button>
           : <p>{counts ? "Nothing is waiting." : error ? "Unavailable" : "Loading…"}</p>}
       </div>
     </section>
@@ -115,11 +110,11 @@ export function PayrollRegister({
       <span role="status">{pending ? "Loading payroll audits" : error && !page ? "Audits unavailable"
         : settling ? "Updating audits…"
           : `${total}${filtered ? " matching" : ""} audit${total === 1 ? "" : "s"}`}</span>
-      {filtered ? <button type="button" onClick={onClear}>Clear filters</button> : null}
+      {filtered ? <Button onClick={onClear}>Clear filters</Button> : null}
     </div>
 
-    {error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={onRetry}>Retry</AdminButton>}>{error.message}</Notice> : null}
-    {!error && approvedError ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={onRetry}>Retry</AdminButton>}>Approved hours could not be loaded. The audits below are complete.</Notice> : null}
+    {error ? <Notice tone="err" action={<Button kind="quiet" onClick={onRetry}>Retry</Button>}>{error.message}</Notice> : null}
+    {!error && approvedError ? <Notice tone="err" action={<Button kind="quiet" onClick={onRetry}>Retry</Button>}>Approved hours could not be loaded. The audits below are complete.</Notice> : null}
     {deleteError ? <Notice tone="err">{deleteError}</Notice> : null}
     <span className="sr-only" role="status">{announcement}</span>
 
@@ -130,7 +125,7 @@ export function PayrollRegister({
     {page && rows.length === 0 && !settling ? <div className="dk-empty">
       <h3>{filtered ? "No audits match these filters" : "No audits yet"}</h3>
       <p>{filtered ? "Clear the filters or start a new audit." : "Start an audit to review one person’s hours for a pay period."}</p>
-      {filtered ? <AdminButton onClick={onClear}>Clear filters</AdminButton> : <AdminButton variant="primary" onClick={onNewAudit}>New audit</AdminButton>}
+      {filtered ? <Button onClick={onClear}>Clear filters</Button> : <Button kind="primary" onClick={onNewAudit}>New audit</Button>}
     </div> : null}
 
     {rows.length ? <div className="pr-sheet" aria-busy={settling || undefined}>
@@ -171,8 +166,8 @@ export function PayrollRegister({
 
     {page && (pageIndex > 0 || page.nextCursor) ? <nav className="pr-pages" aria-label="Audit pages">
       <span role="status">{total !== null && rows.length ? `${first}–${first + rows.length - 1} of ${total}` : ""}</span>
-      <button type="button" disabled={pageIndex === 0 || settling} onClick={() => onPage(-1)}><ChevronLeft size={16} aria-hidden />Previous</button>
-      <button type="button" disabled={!page.nextCursor || settling} onClick={() => onPage(1)}>Next<ChevronRight size={16} aria-hidden /></button>
+      <Button icon={ChevronLeft} disabled={pageIndex === 0 || settling} onClick={() => onPage(-1)}>Previous</Button>
+      <Button trailingIcon={ChevronRight} disabled={!page.nextCursor || settling} onClick={() => onPage(1)}>Next</Button>
     </nav> : null}
 
     {choosing ? <PeriodPanel period={period} onClose={() => setChoosing(false)} onApply={(value) => { onPeriod(value); setChoosing(false); }} /> : null}
@@ -184,8 +179,8 @@ function PeriodPanel({ period, onApply, onClose }: { period: Period; onApply: (v
   const same = draft.from === period.from && draft.through === period.through;
   return <PayrollPanel open width={450} onClose={onClose} title="Audit period" subtitle="Show audits that overlap these dates."
     footer={<div className="dk-foot">
-      <AdminButton disabled={!draft.from && !draft.through && same} onClick={() => onApply({ from: "", through: "" })}>Clear period</AdminButton>
-      <AdminButton variant="primary" disabled={same} onClick={() => onApply(draft)}>Apply dates</AdminButton>
+      <Button disabled={!draft.from && !draft.through && same} onClick={() => onApply({ from: "", through: "" })}>Clear period</Button>
+      <Button kind="primary" disabled={same} onClick={() => onApply(draft)}>Apply dates</Button>
     </div>}>
     <PayrollCalendar today={todayIso()} from={draft.from} through={draft.through} update={(from, through) => setDraft({ from, through })} />
   </PayrollPanel>;

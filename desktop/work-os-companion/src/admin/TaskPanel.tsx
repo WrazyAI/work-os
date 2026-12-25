@@ -7,9 +7,10 @@ import { TaskEvidenceList } from "../CompletionEvidence";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskActions";
 import { adminKeys, normalizeAdminTaskDetails, statusLabel, type AdminTaskRow } from "./data";
-import { AdminButton, AssigneeNames, Drawer } from "./ui";
+import { AssigneeNames, Drawer } from "./ui";
 import { adminTaskStatusRecord, taskCreatedDate, taskEffectiveDueDate } from "./TasksPage";
 import type { Roster } from "./taskPreviewModel";
+import { Button } from "../ui/Button";
 
 type Mode = "Details" | "Add task" | "Edit task" | "Assign" | "Archive task" | "Delete permanently"
   | "Pending" | "In progress" | "Mark complete" | "Reopen task";
@@ -93,9 +94,9 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
     subtitle={card ? "Otto · Read-only snapshot" : details ? task?.project?.name ?? "No project" : creating ? "TASKS · Local draft" : title}
     backdropClassName={pointer ? "tq-panel tq-pointer" : "tq-panel"} width={568} onClose={close}
     footer={!details ? <div className="tq-foot">
-      <AdminButton onClick={back}>{review ? "Back to draft" : "Cancel"}</AdminButton>
-      {draft && !review ? <AdminButton variant="primary" disabled={!name.trim()} onClick={() => setReview(true)}>Review draft</AdminButton>
-        : <AdminButton onClick={close}>Close preview</AdminButton>}
+      <Button onClick={back}>{review ? "Back to draft" : "Cancel"}</Button>
+      {draft && !review ? <Button kind="primary" disabled={!name.trim()} onClick={() => setReview(true)}>Review draft</Button>
+        : <Button onClick={close}>Close preview</Button>}
     </div> : undefined}>
     <div className="tq-body" ref={body}>
       {card ? <>
@@ -128,15 +129,15 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
             <small>Preview only. Changes won’t be saved.</small>
             {caps.statusLocked && !task.completed && <small>Update the due date before changing status.</small>}
             <div className="tq-buttons">
-              {caps.canEdit && <AdminButton onClick={() => setMode("Edit task")}>Edit task</AdminButton>}
-              {caps.canAssign && <AdminButton onClick={() => setMode("Assign")}>Assign</AdminButton>}
-              {taskStatusOptions(record, today).filter(o => !o.disabled).map(o => <AdminButton key={o.value} onClick={() => setMode(o.value === "pending" ? "Pending" : "In progress")}>Set {o.label.toLowerCase()}</AdminButton>)}
-              {caps.canComplete && <AdminButton onClick={() => setMode("Mark complete")}>Mark complete</AdminButton>}
-              {caps.canReopen && <AdminButton onClick={() => setMode("Reopen task")}>Reopen task</AdminButton>}
+              {caps.canEdit && <Button onClick={() => setMode("Edit task")}>Edit task</Button>}
+              {caps.canAssign && <Button onClick={() => setMode("Assign")}>Assign</Button>}
+              {taskStatusOptions(record, today).filter(o => !o.disabled).map(o => <Button key={o.value} onClick={() => setMode(o.value === "pending" ? "Pending" : "In progress")}>Set {o.label.toLowerCase()}</Button>)}
+              {caps.canComplete && <Button onClick={() => setMode("Mark complete")}>Mark complete</Button>}
+              {caps.canReopen && <Button onClick={() => setMode("Reopen task")}>Reopen task</Button>}
             </div>
             {(caps.canArchive || caps.canDelete) && <details><summary>More actions</summary><div className="tq-buttons">
-              {caps.canArchive && <AdminButton onClick={() => setMode("Archive task")}>Archive task</AdminButton>}
-              {caps.canDelete && <AdminButton variant="danger" onClick={() => setMode("Delete permanently")}>Delete permanently</AdminButton>}
+              {caps.canArchive && <Button onClick={() => setMode("Archive task")}>Archive task</Button>}
+              {caps.canDelete && <Button kind="danger" onClick={() => setMode("Delete permanently")}>Delete permanently</Button>}
             </div></details>}
           </>}
         </> : tab === "Subtasks" ? <>
@@ -146,7 +147,7 @@ export function TaskPanel({ pointer, panel, task, today, roster, close, openEvid
           <TaskEvidenceList evidence={files} readOnly completed={!!task.completed} loadEvidence={loadFile} onDownload={download}/>
           {activity.length > 0 && <h3>GoHighLevel activity · 7 days</h3>}
           {activity.map(entry => <div key={entry.personId} className="tq-sub">{entry.displayName} · {entry.performed} actions
-            <AdminButton onClick={() => openEvidence(entry.personId)}>Open evidence</AdminButton></div>)}
+            <Button onClick={() => openEvidence(entry.personId)}>Open evidence</Button></div>)}
         </>}
       </> : details ? <p>Task unavailable in this preview.</p> : <>
         <small>Preview only. Nothing will be saved or sent.</small>

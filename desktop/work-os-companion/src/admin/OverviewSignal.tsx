@@ -3,9 +3,10 @@ import { ArrowDownRight, ArrowRight, ArrowUpRight, CheckCircle2, ChevronDown, Mi
 import { StackedTimeBars } from "./charts";
 import { attendanceLabel, attendanceTone, formatMinutes, relativeTime, shortDate } from "./data";
 import { onShiftNow } from "./dispatchModel";
-import { AdminButton, Avatar, Pill } from "./ui";
+import { Avatar, Pill } from "./ui";
 import { Skeleton } from "../LoadingUi";
 import type { AdminOverview, AdminSection, AdminSectionFocus } from "./types";
+import { Button } from "../ui/Button";
 import "./overview-signal.css";
 
 /** The administration overview as one instrument.
@@ -712,7 +713,7 @@ function SignalBoard({ header, secondary, model, attention, readiness, onOpenSec
           {readiness.error ? (
             <p className="ovp-note">
               Setup checks could not be refreshed.
-              <AdminButton variant="ghost" onClick={readiness.onRetry}>Retry setup checks</AdminButton>
+              <Button kind="quiet" onClick={readiness.onRetry}>Retry setup checks</Button>
             </p>
           ) : null}
           <Decisions items={attention} onOpenSection={onOpenSection} compact />

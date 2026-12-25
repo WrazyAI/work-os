@@ -2,6 +2,7 @@ import { ArrowLeft, CloudUpload } from "lucide-react";
 import { CheckedMoment } from "./CheckedMoment";
 import { formatWorkOsLetterDate } from "./dateFormat";
 import { EodLetterStamp } from "./EodLetterArt";
+import { Button } from "./ui/Button";
 import "./styles/eod-letter.css";
 
 /** The receipt after a submit. A queued write has not reached the server, so it
@@ -28,7 +29,7 @@ export function EodSubmitReceipt({ queued, date, onAllEods }: { queued: boolean;
         </div>
       </div>
       <nav className="eod-letter-receipt-nav" aria-label="Receipt navigation">
-        <button type="button" className="quiet-action" onClick={onAllEods}><ArrowLeft size={14} aria-hidden="true" /> All EODs</button>
+        <Button kind="quiet" icon={ArrowLeft} onClick={onAllEods}>All EODs</Button>
       </nav>
     </article>
   </section>;

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { payrollFullDateTime } from "@wrazy/work-os-shared/payroll/dates";
 import { payrollUsageView } from "@wrazy/work-os-shared/payroll/usage";
 import type { PayrollReview, PayrollUsageStatus } from "@wrazy/work-os-shared/payroll/contracts";
-import { AdminButton } from "../ui";
+import { Button } from "../../ui/Button";
 
 export function PayrollUseControl({ record, onAttest, busy }: {
   record: PayrollReview;
@@ -29,7 +29,7 @@ export function PayrollUseControl({ record, onAttest, busy }: {
           : `Confirmed ${payrollFullDateTime(usage.attestedAt, record.period.timezone)}`}
     </p>
     {usage?.note ? <p>Note: {usage.note}</p> : null}
-    <div className="pr-use-actions" role="group" aria-label="Payroll use confirmation">
+    <div className="ui-switch" role="group" aria-label="Payroll use confirmation">
       <button type="button" aria-pressed={view.status === "used"} disabled={busy} onClick={ask("used")}>Used for payroll</button>
       <button type="button" aria-pressed={view.status === "not_used"} disabled={busy} onClick={ask("not_used")}>Not used</button>
     </div>
@@ -39,8 +39,8 @@ export function PayrollUseControl({ record, onAttest, busy }: {
       <p><b>{asking === "used" ? "Mark this report as used for payroll?" : "Mark this report as not used for payroll?"}</b></p>
       <p>This records your confirmation and does not change payable hours, findings, or an approval receipt.</p>
       <div>
-        <AdminButton variant="primary" disabled={busy} onClick={() => { onAttest(asking); close(); }}>{asking === "used" ? "Confirm used" : "Confirm not used"}</AdminButton>
-        <AdminButton disabled={busy} onClick={close}>Cancel</AdminButton>
+        <Button kind="primary" disabled={busy} onClick={() => { onAttest(asking); close(); }}>{asking === "used" ? "Confirm used" : "Confirm not used"}</Button>
+        <Button disabled={busy} onClick={close}>Cancel</Button>
       </div>
     </div> : null}
   </section>;

@@ -1,5 +1,6 @@
 import { Sparkles } from "lucide-react";
 import { ChatMarkdown } from "./ChatMarkdown";
+import { Button } from "./ui/Button";
 
 /** The Insights synthesis card. Kept presentational and exported so the
  * assistant contract (validated prose vs the exact fact record) can be rendered
@@ -19,7 +20,7 @@ export function InsightSynthesisCard({ state, onSynthesize }: { state: InsightSy
           <span><Sparkles size={14} /> AI synthesis</span>
           <h3>{state?.status === "ready" ? "A grounded read of this range." : "Add a grounded read."}</h3>
         </div>
-        <button disabled={busy} onClick={onSynthesize}>{busy ? "Synthesizing…" : state?.status === "ready" ? "Re-synthesize" : "Synthesize with AI"}</button>
+        <Button disabled={busy} onClick={onSynthesize}>{busy ? "Synthesizing…" : state?.status === "ready" ? "Re-synthesize" : "Synthesize with AI"}</Button>
       </header>
       {state?.status === "ready"
         ? <div className="synthesis-text"><ChatMarkdown text={state.text} /></div>

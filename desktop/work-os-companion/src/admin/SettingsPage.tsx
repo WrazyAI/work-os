@@ -30,7 +30,8 @@ import type { OrganizationMembershipRow } from "./types";
 import { portraitSubjectKey } from "@wrazy/work-os-shared/portrait";
 import { usePortraitEditor } from "../portraits";
 import { memberSubject, portraitMembers, PortraitStudio } from "./PortraitStudio";
-import { AdminButton, AdminCard, AdminRowsSkeleton, Notice, Pill, SelectField, TextField } from "./ui";
+import { AdminCard, AdminRowsSkeleton, Notice, Pill, SelectField, TextField } from "./ui";
+import { Button } from "../ui/Button";
 
 const FEATURES: Array<{ key: string; label: string; detail: string }> = [
   { key: "employee_companion", label: "Employee workspace", detail: "Plans, updates, EOD reports, and the employee companion login." },
@@ -365,14 +366,14 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
             onChange={setMemberRole}
             options={[{ value: "employee", label: "Employee" }, { value: "manager", label: "Manager" }, { value: "admin", label: "Administrator" }]}
           />
-          <AdminButton
-            variant="primary"
+          <Button
+            kind="primary"
             icon={Users}
             disabled={!memberEmail.trim() || action.isPending}
             onClick={() => action.mutate({ type: "membership", email: memberEmail.trim(), role: memberRole }, { onSuccess: () => setMemberEmail("") })}
           >
             Add member
-          </AdminButton>
+          </Button>
         </div>
         {organization.isLoading ? <AdminRowsSkeleton label="Loading workspace members" leading /> : <div className="admin-table-wrap" tabIndex={0} role="region" aria-label="Workspace members">
           <table className="admin-table">
@@ -396,13 +397,10 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                         </button>
                         <b>{displayName}</b>
                         <small>{loginEmail ?? member.user_id}</small>
-                        <button
-                          type="button" className="admin-member-edit" data-portrait-trigger={portraitSubjectKey(memberSubject(member))}
-                          onClick={() => setPortraitKey(portraitSubjectKey(memberSubject(member)))}
-                        >
+                        <Button kind="quiet" className="admin-member-edit" data-portrait-trigger={portraitSubjectKey(memberSubject(member))} onClick={() => setPortraitKey(portraitSubjectKey(memberSubject(member)))}>
                           Edit portrait<span className="sr-only"> for {displayName}</span>
                           {portraits?.edit(memberSubject(member)) ? <em> · Unsaved</em> : null}
-                        </button>
+                        </Button>
                       </span>
                     </td>
                     <td data-label="Person" className="admin-quiet">{member.person_id ? "Mapped" : "No person mapping"}</td>
@@ -428,46 +426,41 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
                     </td>
                     <td data-label="Password" className="admin-member-reset-cell">
                       {!member.active ? (
-                        <AdminButton
-                          variant="secondary"
+                        <Button
+                         
                           disabled
                           title="Activate this member before sending a password reset email"
-                          ariaLabel={`Password reset unavailable for inactive member ${displayName}`}
+                          aria-label={`Password reset unavailable for inactive member ${displayName}`}
                         >
                           Inactive
-                        </AdminButton>
+                        </Button>
                       ) : isSendingThis ? (
-                        <AdminButton variant="secondary" disabled icon={KeyRound}>
+                        <Button disabled icon={KeyRound}>
                           Sending…
-                        </AdminButton>
+                        </Button>
                       ) : sentRecord ? (
                         <span className="admin-member-reset-sent">
                           <span className="admin-member-reset-receipt">Sent {formatResetSentTime(sentRecord.sentAt)}</span>
-                          <button
-                            type="button"
-                            className="admin-member-reset-resend"
+                          <Button kind="quiet"
                             disabled={passwordReset.isPending}
                             onClick={() => {
                               passwordReset.reset();
                               setConfirmResetMember(member);
-                            }}
-                          >
-                            Resend
-                          </button>
+                            }}>Resend</Button>
                         </span>
                       ) : (
-                        <AdminButton
-                          variant="secondary"
+                        <Button
+                         
                           icon={KeyRound}
                           disabled={passwordReset.isPending}
-                          ariaLabel={`Send password reset email to ${displayName}`}
+                          aria-label={`Send password reset email to ${displayName}`}
                           onClick={() => {
                             passwordReset.reset();
                             setConfirmResetMember(member);
                           }}
                         >
                           Send reset
-                        </AdminButton>
+                        </Button>
                       )}
                     </td>
                   </tr>
@@ -529,12 +522,8 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
               </div>
             </dl>
             <form method="dialog" className="admin-confirm-dialog-actions">
-              <button type="submit" value="cancel" className="admin-button secondary" autoFocus>
-                Cancel
-              </button>
-              <button type="submit" value="confirm" className="admin-button primary">
-                Send reset email
-              </button>
+              <Button type="submit" value="cancel" autoFocus>Cancel</Button>
+              <Button kind="primary" type="submit" value="confirm">Send reset email</Button>
             </form>
           </div>
         </dialog>
@@ -543,14 +532,14 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
       <AdminCard className="admin-card-teams" icon={UsersRound} title={own ? "Team directory" : "Teams"} detail={own ? undefined : "Teams scope what managers can review and what the planning surfaces group"}>
         <div className="admin-inline-fields">
           <TextField label="New team" value={teamName} onChange={setTeamName} ariaLabel="New team name" placeholder="Team name" />
-          <AdminButton
-            variant="secondary"
+          <Button
+           
             icon={UsersRound}
             disabled={!teamName.trim() || action.isPending}
             onClick={() => action.mutate({ type: "team", name: teamName.trim() }, { onSuccess: () => setTeamName("") })}
           >
             Create team
-          </AdminButton>
+          </Button>
         </div>
         {organization.isLoading ? <AdminRowsSkeleton label="Loading workspace teams" rows={2} /> : teams.length ? (
           <ul className="admin-rows spaced">
@@ -571,13 +560,13 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
             <input type="checkbox" checked={teamManager} onChange={(event) => setTeamManager(event.target.checked)} />
             Team manager
           </label>
-          <AdminButton
-            variant="secondary"
+          <Button
+           
             disabled={!teamId || !teamPersonId || action.isPending}
             onClick={() => action.mutate({ type: "team_member", team_id: teamId, person_id: teamPersonId, is_manager: teamManager })}
           >
             Add to team
-          </AdminButton>
+          </Button>
         </div>
         <SettingsErrorNotices errors={[actionCard === "teams" ? action.error : null]} />
       </AdminCard>
@@ -606,18 +595,7 @@ export default function SettingsPage({ personalSettings, activeCard }: { persona
         title={own ? "Starter templates" : "Blueprints"}
         detail={own ? "One starter is included" : "Reusable task templates. One starter is included."}
         padded={false}
-        action={<button
-          type="button"
-          className="admin-card-help"
-          aria-label="What Blueprints are for"
-          title="What Blueprints are for"
-          aria-expanded={blueprintHelpOpen}
-          aria-controls={blueprintHelpOpen ? blueprintHelpId : undefined}
-          onClick={() => setBlueprintHelpOpen((open) => !open)}
-        >
-          <CircleHelp size={15} aria-hidden />
-          <span>What this is</span>
-        </button>}
+        action={<Button kind="quiet" icon={CircleHelp} aria-label="What Blueprints are for" aria-expanded={blueprintHelpOpen} aria-controls={blueprintHelpOpen ? blueprintHelpId : undefined} onClick={() => setBlueprintHelpOpen((open) => !open)}>What this is</Button>}
       >
         {blueprints.isLoading ? <AdminRowsSkeleton label="Loading blueprints" rows={3} /> : (blueprints.data?.blueprints ?? []).length ? (
           <div className="admin-table-wrap">

@@ -2,6 +2,7 @@ import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent, type Reac
 import { ChevronRight, ExternalLink, FolderOpen, Paperclip, X } from "lucide-react";
 import type { EodEvidenceGroup } from "./eodStructured";
 import { useModalScrollLock } from "./modalScrollLock";
+import { IconButton } from "./ui/Button";
 
 export type EodScreenshotContent = (portalTarget: HTMLElement) => ReactNode;
 
@@ -113,7 +114,7 @@ export function EodEvidenceDrawer({ groups, screenshots, loomEditor, loomAttache
     >
       <header className="eod-evidence-head">
         <div><h2 id={`${id}-title`}>Evidence</h2><p>{dayLabel === "today" ? "Today’s report" : dayLabel}</p></div>
-        <button type="button" className="quiet-action" aria-label="Close evidence" title="Close evidence" onClick={() => drawer.current?.close()}><X size={18} aria-hidden /></button>
+        <IconButton icon={X} label="Close evidence" onClick={() => drawer.current?.close()} />
       </header>
       {openDrawer ? <>
         {sources.length ? <>

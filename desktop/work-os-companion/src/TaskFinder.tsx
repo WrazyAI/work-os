@@ -1,3 +1,4 @@
+import { Filters } from "./ui/Choice";
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
 import { createPortal } from "react-dom";
 import { ArrowDown, ArrowUp, CalendarDays, Check, ChevronDown, Search, X } from "lucide-react";
@@ -9,6 +10,7 @@ import type { TaskRow } from "./taskWorkspace";
 import { taskFinderDatePreset, taskFinderRangeError } from "./taskFinderFilters";
 import { TaskFinderResults } from "./TaskFinderResults";
 import { useTaskFinderQuery, type TaskFinderSource } from "./workOsQueries";
+import { Button, IconButton } from "./ui/Button";
 import "./task-finder.css";
 
 const EMPTY: TaskFinderFilters = { search: "", status: "all", from: "", to: "" };
@@ -84,10 +86,10 @@ export function TaskFinder({ entry, currentDate, scope, source, onClose, onOpenT
     onClick={event => { if (event.target === event.currentTarget) dismiss(); }}
     onKeyDown={event => { if (event.key === "Escape" && !event.nativeEvent.isComposing) { event.preventDefault(); event.stopPropagation(); dismiss(); } }}>
     <section className="task-finder-panel">
-      <header className="task-finder-heading"><div><h2 id={`${id}-title`}>Find a task</h2></div><button type="button" className="task-finder-close" aria-label="Close task search" title="Close task search" onClick={dismiss}><X size={18} /></button></header>
+      <header className="task-finder-heading"><div><h2 id={`${id}-title`}>Find a task</h2></div><IconButton icon={X} label="Close task search" onClick={dismiss} /></header>
       <div className="task-finder-controls">
-        <label className="task-finder-search"><Search size={21} aria-hidden="true" /><span className="sr-only">Search all your tasks</span><input ref={inputRef} value={filters.search} maxLength={200} placeholder="What are you looking for?" autoComplete="off" onChange={event => setFilters(value => ({ ...value, search: event.target.value }))} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} onKeyDown={searchKeys} />{filters.search && <button type="button" aria-label="Clear search" title="Clear search" onClick={() => { setFilters(value => ({ ...value, search: "" })); inputRef.current?.focus(); }}><X size={16} /></button>}</label>
-        <div className="task-finder-statuses" role="group" aria-label="Task status">{TASK_FINDER_STATUSES.map(item => <button type="button" key={item.value} aria-pressed={filters.status === item.value} onClick={() => setFilters(value => ({ ...value, status: item.value }))}>{filters.status === item.value && <Check size={12} aria-hidden="true" />}{item.label}</button>)}</div>
+        <label className="task-finder-search"><Search size={21} aria-hidden="true" /><span className="sr-only">Search all your tasks</span><input ref={inputRef} value={filters.search} maxLength={200} placeholder="What are you looking for?" autoComplete="off" onChange={event => setFilters(value => ({ ...value, search: event.target.value }))} onCompositionStart={() => setComposing(true)} onCompositionEnd={() => setComposing(false)} onKeyDown={searchKeys} />{filters.search && <IconButton icon={X} label="Clear search" onClick={() => { setFilters(value => ({ ...value, search: "" })); inputRef.current?.focus(); }} />}</label>
+        <Filters label="Task status" items={TASK_FINDER_STATUSES.map(item => ({ id: item.value, label: item.label }))} value={filters.status} onChange={status => setFilters(value => ({ ...value, status }))} />
         <div className="task-finder-date-row">
           <button type="button" className="task-finder-date-toggle" aria-expanded={datesOpen} aria-controls={`${id}-dates`} onClick={() => setDatesOpen(value => !value)}>
             <span className="task-finder-date-toggle-icon" aria-hidden="true"><CalendarDays size={15} /></span>
@@ -100,12 +102,13 @@ export function TaskFinder({ entry, currentDate, scope, source, onClose, onOpenT
             <X size={12} aria-hidden="true" />
           </button>}
         </div>
-        {filtered && <button type="button" className="finder-clear-all" onClick={() => {
+        {filtered && <Button kind="quiet"
+                       onClick={() => {
           setFilters(EMPTY);
           setDebounced("");
           setDatesOpen(false);
           inputRef.current?.focus();
-        }}>Clear all filters</button>}
+        }}>Clear all filters</Button>}
         <div id={`${id}-dates`} className="task-finder-dates" hidden={!datesOpen}>
           <div className="task-finder-presets-row">
             <span className="task-finder-date-kicker">Quick range</span>

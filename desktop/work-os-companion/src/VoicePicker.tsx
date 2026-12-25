@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, Play, Square } from "lucide-react";
 import { RECAP_VOICE_OPTIONS } from "./recapSpeech";
+import { IconButton } from "./ui/Button";
 
 /** Loudness measured from each shipped clip in /public/voices, 23 even slices
  * scaled to the loudest, so the print on a card is that voice. */
@@ -71,13 +72,7 @@ export function VoicePicker({ value, onChange, disabled = false }: {
         const selected = option.id === value;
         const isPlaying = playing === option.id;
         return <li key={option.id} className={`voice-picker-row${selected ? " is-selected" : ""}`} data-voice={option.id} data-playing={isPlaying || undefined}>
-          <button
-            type="button"
-            className="voice-picker-play"
-            aria-label={isPlaying ? `Stop the ${option.label} sample` : `Play the ${option.label} sample`}
-            title={isPlaying ? "Stop sample" : "Play sample"}
-            onClick={() => toggleSample(option.id, option.sample)}
-          >{isPlaying ? <Square size={15} aria-hidden="true" /> : <Play size={17} aria-hidden="true" />}</button>
+          <IconButton icon={isPlaying ? Square : Play} label={isPlaying ? `Stop the ${option.label} sample` : `Play the ${option.label} sample`} title={isPlaying ? "Stop sample" : "Play sample"} onClick={() => toggleSample(option.id, option.sample)} />
           <span className="voice-picker-wave" aria-hidden="true">
             {(WAVEFORMS[option.id] ?? []).map((level, index) => <i key={index} style={{ height: `${level}%` }} />)}
           </span>

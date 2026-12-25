@@ -5,6 +5,7 @@ import { payrollFullDate } from "@wrazy/work-os-shared/payroll/dates";
 import { addPayrollDays, payrollWindowDayCount } from "@wrazy/work-os-shared/payroll/window";
 import { formatMinutes } from "../data";
 import { periodText } from "./parts";
+import { Button } from "../../ui/Button";
 
 /** Where recorded time went. `fill` names the ink shared by the bars and the
  * table, so a colour is never the only thing that says what a minute is. */
@@ -111,7 +112,7 @@ export function PayrollHours({ record, days, selected, onSelect, onOpenDay }: {
           </tr>)}
         </tbody>
       </table>
-      {entry.day ? <button type="button" className="pr-link" onClick={onOpenDay}>Open this day<ArrowRight size={15} aria-hidden /></button> : null}
+      {entry.day ? <Button kind="quiet" trailingIcon={ArrowRight} onClick={onOpenDay}>Open this day</Button> : null}
     </div>
     <p className="pr-note">{periodText(record.period.from, record.period.through)}. Days follow {record.period.timezone.replaceAll("_", " ")} time.</p>
   </>;

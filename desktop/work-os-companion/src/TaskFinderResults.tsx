@@ -4,6 +4,7 @@ import { taskDisplayState } from "@wrazy/work-os-shared/task-permissions";
 import { formatWorkOsFullDate } from "./dateFormat";
 import { TaskListSkeleton } from "./LoadingUi";
 import { safeTaskText, type TaskRow } from "./taskWorkspace";
+import { Button } from "./ui/Button";
 
 export type TaskFinderResultProps = {
   tasks: TaskRow[]; currentDate: string; loading: boolean; error: boolean; filtered: boolean; total: number;
@@ -31,8 +32,8 @@ export function TaskFinderResults(props: TaskFinderResultProps) {
     </div>
     <div className="task-finder-results">
       {props.loading ? <TaskListSkeleton rows={4} /> : <>
-        {props.error && <div className="task-finder-notice" role="alert"><p>Tasks couldn’t be loaded. Your search is kept.</p><button type="button" onClick={props.onRetry}>Try again</button></div>}
-        {!props.error && !tasks.length && <div className="task-finder-empty"><Search size={24} aria-hidden="true" /><h3>{props.filtered ? "No matching tasks" : "No tasks yet"}</h3><p>{props.filtered ? "Try another phrase, status or date range." : "Your tasks will appear here when they’re added."}</p>{props.filtered && <button type="button" onClick={props.onReset}>Reset filters</button>}</div>}
+        {props.error && <div className="task-finder-notice" role="alert"><p>Tasks couldn’t be loaded. Your search is kept.</p><Button onClick={props.onRetry}>Try again</Button></div>}
+        {!props.error && !tasks.length && <div className="task-finder-empty"><Search size={24} aria-hidden="true" /><h3>{props.filtered ? "No matching tasks" : "No tasks yet"}</h3><p>{props.filtered ? "Try another phrase, status or date range." : "Your tasks will appear here when they’re added."}</p>{props.filtered && <Button onClick={props.onReset}>Reset filters</Button>}</div>}
         <ul className="task-finder-list" aria-label="Task search results" onKeyDown={moveResult}>
           {tasks.map(task => {
             const state = taskDisplayState(task, currentDate);
@@ -46,7 +47,7 @@ export function TaskFinderResults(props: TaskFinderResultProps) {
             </button></li>;
           })}
         </ul>
-        {props.hasMore && <button type="button" className="task-finder-more" disabled={props.loadingMore} onClick={props.onLoadMore}>{props.loadingMore ? "Loading tasks…" : props.loadMoreError ? "Retry load more" : "Load more"}</button>}
+        {props.hasMore && <Button disabled={props.loadingMore} onClick={props.onLoadMore}>{props.loadingMore ? "Loading tasks…" : props.loadMoreError ? "Retry load more" : "Load more"}</Button>}
       </>}
     </div>
   </>;

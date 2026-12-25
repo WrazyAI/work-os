@@ -13,7 +13,7 @@ import { displayUpdateVersion, shouldAutoCheckUpdate, updateRowCopy } from "./up
 import { changelogBulletsFor, changelogHistory } from "./whatsNew";
 import { WhatsNewModal } from "./WhatsNewModal";
 import CHANGELOG_RAW from "../CHANGELOG.md?raw";
-import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CircleHelp, CirclePlay, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
+import { AlertTriangle, BriefcaseBusiness, Bug, ChevronRight, CirclePlay, LayoutDashboard, Plus, RefreshCw, X } from "lucide-react";
 import { ApiRequestError, apiRequest, apiRequestBlob, discardReadyInterpretation, flushQueue, isQueuedResult, readyInterpretations, sendOrQueue, setDebugSession, setSyncBypass, updateTaskCompletion, uploadTaskCompletionEvidence } from "./api";
 import { TaskEvidenceDialog, type TaskEvidenceAttachResult } from "./CompletionEvidence";
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
@@ -101,7 +101,7 @@ import FirstRun from "./welcome/FirstRun";
 import { liveStore } from "./welcome/desk/store";
 import { useFirstRunGate } from "./welcome/useFirstRunGate";
 import type { FirstRunHost } from "./welcome/useFirstRun";
-import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
+import { ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
 // is ready), so the day view does not wait on their code.
 const PersonalInsights = lazy(() => import("./InsightsView").then((module) => ({ default: module.PersonalInsights })));
@@ -150,7 +150,7 @@ import { buildWorkdayDashboardModel } from "./dashboardModel";
 import SidebarNav from "./SidebarNav";
 import { isSettingsHotkey } from "./settingsHotkey";
 import { TaskDateNavigator } from "./TaskDateNavigator";
-import { Button } from "./ui/Button";
+import { Button, IconButton } from "./ui/Button";
 import { Notice } from "./ui/Notice";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
 import { resolveDashboardShift } from "./dashboardModel";
@@ -6909,7 +6909,7 @@ export default function App() {
       />
     )}
     {lateClockIn && <LateClockInNotice late={{ ...lateClockIn, clockedInAt: workSession?.clocked_in_at ?? lateClockIn.clockedInAt }} timezone={dashboardTimezone ?? undefined} onClose={() => setLateClockIn(null)} />}
-    {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDate(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><button aria-label="Close correction" onClick={() => setMissedClockOut(null)}><X size={18} /></button></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><button onClick={() => setMissedClockOut(null)}>Cancel</button><button className="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</button></footer></section></div>}
+    {missedClockOut && <div className="task-modal-backdrop"><section className="task-modal" role="dialog" aria-modal="true" aria-labelledby="missed-clockout-title"><header><div><span>Session correction · {formatWorkOsDate(missedClockOut.date)}</span><h2 id="missed-clockout-title">Enter the exact clock-out time</h2></div><IconButton icon={X} label="Close correction" onClick={() => setMissedClockOut(null)} /></header><div className="task-modal-body"><p>Work OS will not infer this timestamp. Enter the time you actually stopped working.</p>{missedClockOut.clockedInAt && <small>Clocked in {formatWorkOsDateTime(missedClockOut.clockedInAt)}</small>}<label><span>Clock-out timestamp</span><input type="datetime-local" value={missedClockOutAt} onChange={(event) => setMissedClockOutAt(event.target.value)} /></label><label><span>Correction note <em>optional</em></span><textarea value={missedClockOutReason} onChange={(event) => setMissedClockOutReason(event.target.value)} /></label></div><footer><Button onClick={() => setMissedClockOut(null)}>Cancel</Button><Button kind="primary" disabled={busy || !missedClockOutAt} onClick={correctMissedClockOut}>Save correction</Button></footer></section></div>}
     {clockOutConfirmation && (
       <AttendanceConfirmation
         title={extendedClockOut || clockOutExtendedPrompt ? "Confirm extended shift" : "Confirm clock-out"}

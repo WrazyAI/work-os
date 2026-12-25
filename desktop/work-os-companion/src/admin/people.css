@@ -16,13 +16,7 @@
 .pi-tools .dk-search { flex: 1; height: 44px; }
 .pi-tools .dk-picker { box-sizing: border-box; width: 176px; height: 44px; }
 .pi-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; min-height: 42px; margin: 10px 0 14px; }
-.pi-filters .dk-views { flex-wrap: wrap; margin: 0; }
-.pi-filters .dk-views { flex-wrap: wrap; }
-.pi-filters .dk-views button { flex: none; white-space: nowrap; }
-.pi-filters .dk-views button[aria-pressed="true"] { background: var(--ink); box-shadow: none; color: var(--paper); }
-.pi-filters .dk-views button[aria-pressed="true"] span { color: inherit; }
 .pi-shown { margin-left: auto; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
-.pi-clear { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 24px; background: none; color: var(--ink); font-size: var(--type-small); font-weight: var(--weight-semibold); }
 
 /* Index ------------------------------------------------------------------- */
 .pi-index { display: grid; grid-template-columns: minmax(0, 39fr) minmax(0, 61fr); gap: 16px; align-items: start; }
@@ -57,8 +51,6 @@
 .pi-file { display: flex; flex-direction: column; min-height: calc(8 * var(--pi-row) + 18px); padding: 0 24px 22px; }
 .pi-file > header { display: flex; align-items: center; gap: 9px; min-height: 60px; color: var(--muted); font-size: var(--type-small); font-variant-numeric: tabular-nums; }
 .pi-file > header b { margin-right: auto; color: var(--ink); font-size: var(--type-section); font-weight: var(--weight-semibold); letter-spacing: -0.05em; }
-.pi-file > header button { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: none; color: var(--ink); }
-.pi-file > header button:disabled { opacity: 0.4; }
 .pi-cover { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 12px; box-sizing: border-box; min-height: 196px; padding: 0 22px; border-radius: 15px; color: #191b15; overflow: hidden; isolation: isolate; }
 .pi-rings { position: absolute; inset: 0 auto 0 40%; z-index: -1; width: 75%; height: 100%; fill: none; stroke: #191b15; stroke-width: 0.8; opacity: 0.5; -webkit-mask-image: linear-gradient(90deg, transparent, #000 38%); mask-image: linear-gradient(90deg, transparent, #000 38%); }
 .pi-title { flex: 1; min-width: 0; padding: 16px 0; }
@@ -79,7 +71,6 @@
 .pi-facts > div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 0; border-top: 1px solid var(--line); font-size: var(--type-body); }
 .pi-facts dt { flex: none; color: var(--muted); }
 .pi-facts dd { font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; text-align: right; overflow-wrap: anywhere; }
-.pi-open { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 46px; margin-top: auto; border: 0; border-radius: 24px; background: var(--ink); color: var(--paper); font-size: var(--type-body); font-weight: var(--weight-semibold); }
 
 .pi-empty { display: grid; justify-items: center; align-content: center; gap: 14px; min-height: 340px; padding: 32px 24px; border: 1px solid var(--line); border-radius: 21px; background: var(--paper); text-align: center; }
 .pi-empty .admin-empty { justify-items: center; padding: 0; text-align: center; }
@@ -95,8 +86,6 @@
 .pi-record .admin-person-record { gap: 0; }
 .pi-record .admin-person-record > [hidden] { display: none; }
 .pi-nav { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; gap: 2px; padding: 8px 0 12px; border-bottom: 1px solid var(--line); background: var(--paper); }
-.pi-nav button { min-height: 40px; padding: 0 14px; border: 0; border-radius: 24px; background: none; color: var(--ink); font-size: var(--type-body); font-weight: var(--weight-semibold); cursor: pointer; }
-.pi-nav button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 .pi-record .admin-person-record > .admin-notice { margin-top: 16px; }
 .pi-record .admin-person-record > .admin-block { gap: 14px; padding: 22px 0; border: 0; }
 .pi-record .admin-person-record > .admin-block:not([hidden]) ~ .admin-block { border-top: 1px solid var(--line); }
@@ -108,18 +97,13 @@
 .pi-record .admin-kv b.is-mono { font: var(--weight-semibold) var(--type-small)/1.4 ui-monospace, "Cascadia Mono", Consolas, monospace; }
 .pi-record :is(.admin-empty-note, .admin-recap-items p, .admin-rows, .admin-rows small, .admin-report-list) { font-size: var(--type-small); line-height: 1.5; }
 .pi-record :is(.admin-pill, .admin-recap-head b, .admin-table :is(th, td), .admin-report-row :is(b, small, span), .admin-rows span, .admin-field, select) { font-family: var(--dk-face); }
-.pi-record .admin-block-action { min-height: 40px; font: var(--weight-semibold) var(--type-body)/1.3 var(--dk-face); }
 
 .pi-record [aria-label="Work arrangement review"] button { border: 1px solid var(--line); border-radius: 999px; background: transparent; color: var(--ink); font: var(--weight-semibold) var(--type-body) var(--dk-face); cursor: pointer; }
 .pi-record [aria-label="Work arrangement review"] button:first-child { border-color: var(--ink); background: var(--ink); color: var(--paper); }
 .pi-record [aria-label="Work arrangement review"] button:disabled { opacity: 0.5; cursor: default; }
 
 @media (hover: hover) {
-  .pi-roster button:not([aria-pressed="true"]):hover,
-  .pi-filters .dk-views button:not([aria-pressed="true"]):hover,
-  .pi-nav button:not([aria-pressed="true"]):hover,
-  :is(.pi-clear, .pi-file > header button:not(:disabled)):hover { background: var(--inset); }
-  .pi-open:hover { background: #324ce0; color: #fff; }
+  .pi-roster button:not([aria-pressed="true"]):hover { background: var(--inset); }
 }
 @media (prefers-reduced-motion: no-preference) {
   .pi-cover > .pi-face { animation: pi-rise 0.2s ease-out; }
@@ -144,7 +128,6 @@
 @container docket (max-width: 600px) {
   .pi-tools .dk-picker { width: 132px; }
   .pi .pi-title h2[data-length="long"] { font-size: var(--type-item); }
-  .pi-filters .dk-views button { min-height: 40px; padding: 0 10px; font-size: var(--type-small); }
   .pi-shown { margin-left: 4px; }
   .pi-index { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .pi-roster { display: flex; height: auto; padding: 6px; overflow: auto hidden; }
@@ -158,5 +141,4 @@
 }
 @media (max-width: 600px) {
   .pi-nav { justify-content: space-between; gap: 0; }
-  .pi-nav button { padding: 0 9px; font-size: var(--type-small); }
 }

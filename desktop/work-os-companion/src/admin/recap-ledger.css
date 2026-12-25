@@ -93,9 +93,6 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
 .dk[data-layout="calendar"] .admin-recap-folio-head,
 .dk-folio-layer[data-layout="calendar"] .admin-recap-folio-head { background: #324ce0; color: #fff; }
 .admin-recap-folio-head > div { display: flex; }
-.admin-recap-icon-button { display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; cursor: pointer; }
-.admin-recap-icon-button:disabled { opacity: 0.35; cursor: default; }
-:is(.dk, .dk-panel) .admin-recap-icon-button:focus-visible { outline-color: currentColor; outline-offset: -3px; }
 .admin-recap-folio-body { padding: 20px 24px 14px; }
 .admin-recap-folio-person { display: flex; align-items: center; gap: 11px; }
 .admin-recap-folio-person .dp-person { width: 40px; }
@@ -154,7 +151,6 @@ section + section > .admin-recap-day { border-top: 1px solid var(--line); }
 
 @media (hover: hover) {
   .admin-recap-row:not([aria-current="true"]):hover { background: var(--dk-hover); }
-  .admin-recap-icon-button:enabled:hover { background: #7f7f7f33; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .admin-recap-loading i { animation: admin-recap-pulse 1.3s ease-in-out infinite; }

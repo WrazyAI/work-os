@@ -7,6 +7,8 @@ import { Picker } from "./Picker";
 import { Empty } from "./ui";
 import { revealRow, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminOverviewPerson, PeopleResponse } from "./types";
+import { Button, IconButton } from "../ui/Button";
+import { Filters } from "../ui/Choice";
 
 type Person = PeopleResponse["people"][number];
 type Status = AdminOverviewPerson;
@@ -153,14 +155,8 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, memor
         ]} />
       </div>
       <div className="pi-filters">
-        <div className="dk-views" role="group" aria-label="Filter by attendance">
-          {ATTENDANCE.map((filter) => (
-            <button key={filter} type="button" aria-pressed={attendance === filter} onClick={() => setAttendance(filter)}>
-              {filter === "all" ? "Everyone" : attendanceLabel(filter)} <span>{inState(filter).length}</span>
-            </button>
-          ))}
-        </div>
-        {filtered ? <button type="button" className="pi-clear" onClick={clear}><X size={15} aria-hidden /> Clear filters</button> : null}
+        <Filters label="Filter by attendance" items={ATTENDANCE.map((id) => ({ id, label: id === "all" ? "Everyone" : attendanceLabel(id), count: inState(id).length }))} value={attendance} onChange={setAttendance} />
+        {filtered ? <Button kind="quiet" icon={X} onClick={clear}>Clear filters</Button> : null}
         <span className={filtered ? "pi-shown" : "sr-only"} role="status">{rows.length} of {roster.people.length} people</span>
       </div>
 
@@ -179,9 +175,9 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, memor
           <article className="pi-file" aria-label={`${person.display_name}, today`}>
             <header>
               <b>Today</b>
-              <button type="button" disabled={rows.length === 1} aria-label="Previous teammate" onClick={() => choose((current + rows.length - 1) % rows.length, false)}><ChevronLeft size={17} aria-hidden /></button>
+              <IconButton icon={ChevronLeft} label="Previous teammate" disabled={rows.length === 1} onClick={() => choose((current + rows.length - 1) % rows.length, false)} />
               <span role="status"><span className="sr-only">{person.display_name}, </span>{current + 1} / {rows.length}</span>
-              <button type="button" disabled={rows.length === 1} aria-label="Next teammate" onClick={() => choose((current + 1) % rows.length, false)}><ChevronRight size={17} aria-hidden /></button>
+              <IconButton icon={ChevronRight} label="Next teammate" disabled={rows.length === 1} onClick={() => choose((current + 1) % rows.length, false)} />
             </header>
             <Paper key={person.id} personId={person.id} paper={PAPERS[paper]!} as="div" className="pi-cover">
               <Rings turn={paper} />
@@ -203,7 +199,7 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, memor
               <div><dt>EOD report</dt><dd>{status?.eodToday ? statusLabel(status.eodToday) : "—"}</dd></div>
               <div><dt>Email</dt><dd>{person.email || "No email"}</dd></div>
             </dl>
-            <button type="button" className="pi-open" aria-label={`Open ${person.display_name} record`} onClick={() => onOpen(person.id)}>Open record <ArrowUpRight size={18} aria-hidden /></button>
+            <Button kind="primary" trailingIcon={ArrowUpRight} className="pi-open" aria-label={`Open ${person.display_name} record`} onClick={() => onOpen(person.id)}>Open record</Button>
           </article>
         </div>
       ) : (
@@ -212,7 +208,7 @@ export default function PeopleIndex({ roster, statusById, initialPersonId, memor
             title={roster.people.length ? "No people match these filters" : "No people yet"}
             body={roster.people.length ? "Clear the search or filters to see everyone." : "People are created through onboarding or membership mapping in Settings."}
           />
-          {filtered ? <button type="button" className="admin-button" onClick={clear}>Clear filters</button> : null}
+          {filtered ? <Button onClick={clear}>Clear filters</Button> : null}
         </div>
       )}
     </section>

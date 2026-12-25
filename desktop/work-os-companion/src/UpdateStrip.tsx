@@ -3,6 +3,7 @@ import { AlertTriangle, ArrowDownToLine } from "lucide-react";
 import { UPDATE_TAB_ID } from "./AppMenuBar";
 import { FadeArc } from "./LoadingUi";
 import type { UpdateNotice } from "./updateNotice";
+import { Button } from "./ui/Button";
 
 const STRIP_HEIGHT_VAR = "--update-strip-height";
 
@@ -75,8 +76,8 @@ export function UpdateStrip({ notice, reopened, onInstall, onDownload, onLater }
         aria-valuetext={strip.progress.valueText}
       ><i style={{ width: `${strip.progress.percent}%` }} /></div>}
       {(strip.primary || strip.canSnooze) && <div className="update-strip-actions">
-        {strip.canSnooze && <button type="button" className="update-strip-later" onClick={later}>Later</button>}
-        {strip.primary && <button type="button" className="update-strip-primary" onClick={strip.primary.action === "install" ? onInstall : onDownload}>{strip.primary.label}</button>}
+        {strip.canSnooze && <Button kind="quiet" onClick={later}>Later</Button>}
+        {strip.primary && <Button kind="primary" onClick={strip.primary.action === "install" ? onInstall : onDownload}>{strip.primary.label}</Button>}
       </div>}
     </section>}
   </div>;

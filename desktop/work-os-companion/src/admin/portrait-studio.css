@@ -58,8 +58,6 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 .mp-list button[aria-pressed="true"] { background: #324ce0; color: #fff; }
 .mp-list button[aria-pressed="true"]:focus-visible { outline-color: #fff; outline-offset: -5px; }
 .mp-list button > svg { flex: none; margin-left: auto; }
-.mp-list .mp-clear { justify-content: center; font-size: var(--type-small); }
-.mp-list .mp-clear > svg { margin-left: 0; }
 .mp-row-copy, .mp-who > div { min-width: 0; }
 .mp :is(.mp-row-copy, .mp-who > div) :is(b, small) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mp-row-copy b { font-weight: inherit; }
@@ -124,17 +122,16 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
 [data-theme="dark"] .mp-color span { box-shadow: inset 0 0 0 1px #ffffff59; }
 .mp .mp-color[aria-pressed="true"] { border-color: var(--print); }
 .mp .mp-chip { border: 1px solid var(--rule); font-size: var(--type-small); }
-.mp :is(.mp-chip[aria-pressed="true"], .mp-save, .mp-empty button) { background: var(--print); color: var(--leaf); }
+.mp :is(.mp-chip[aria-pressed="true"], .mp-empty button) { background: var(--print); color: var(--leaf); }
 
 .mp footer { flex-wrap: wrap; margin-top: 15px; padding-top: 14px; border-top: 1px solid var(--rule); font-size: var(--type-small); }
 .mp footer > button:first-child { margin-left: -13px; }
 .mp-status { flex: 1; min-width: 0; color: var(--soft); text-align: right; font-size: var(--type-small); }
 .mp-status.is-saved { color: var(--print); font-weight: var(--weight-semibold); }
-.mp .mp-save { min-height: 44px; padding: 0 18px; font-weight: var(--weight-semibold); }
 
 @media (hover: hover) {
   .mp button:not(:disabled, [aria-disabled="true"], [aria-pressed="true"], .mp-save, .mp-empty button):hover { background: var(--tint); color: var(--print); }
-  .mp :is(.mp-save, .mp-empty button):not(:disabled, [aria-disabled="true"]):hover { background: #324ce0; color: #fff; }
+  .mp :is(.mp-empty button):not(:disabled, [aria-disabled="true"]):hover { background: #324ce0; color: #fff; }
 }
 @media (prefers-reduced-motion: no-preference) {
   .mp button, .mp-cover { transition: background-color 160ms ease-out, border-color 160ms ease-out, transform 150ms ease-out; }
@@ -152,7 +149,6 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
   .mp-list { display: flex; max-height: none; overflow: auto hidden; }
   .mp-list button { flex: none; width: auto; max-width: 230px; height: 61px; }
   .mp-list button > svg { display: none; }
-  .mp-list .mp-clear { max-width: none; width: 100%; }
   /* The live avatar stays in view while the pass scrolls away. */
   .mp-who { position: sticky; top: 0; z-index: 1; margin-inline: -2px; padding-inline: 2px; background: var(--leaf); }
 }
@@ -174,5 +170,4 @@ body.folio-settings-open .settings-content-page .settings-content-body:has(> .mp
   .mp footer button { padding: 0 8px; }
   .mp-status { flex: 1 0 100%; order: -1; min-height: 18px; text-align: left; }
   .mp footer > button:first-child { margin-right: auto; }
-  .mp .mp-save { padding: 0 14px; }
 }

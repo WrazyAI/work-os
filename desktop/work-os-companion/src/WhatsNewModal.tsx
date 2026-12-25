@@ -3,6 +3,7 @@ import { ArrowLeft, Clock, X } from "lucide-react";
 import { displayUpdateVersion } from "./updater";
 import { useModalScrollLock } from "./modalScrollLock";
 import { formatReleaseDate, type ChangelogHistoryEntry } from "./whatsNew";
+import { Button, IconButton } from "./ui/Button";
 
 const HISTORY_PAGE_SIZE = 20;
 
@@ -32,7 +33,7 @@ export const ChangelogHistory = memo(function ChangelogHistory({ entries, visibl
         </section>
       ))}
       {hidden > 0 && (
-        <button type="button" className="whats-new-show-all" onClick={onShowMore}>Show more</button>
+        <Button kind="quiet" onClick={onShowMore}>Show more</Button>
       )}
     </div>
   );
@@ -78,7 +79,7 @@ export function WhatsNewModal({ displayVersion, bullets, history = [], onClose }
             ? <p>{history.length} logged update{history.length === 1 ? "" : "s"}</p>
             : shipped ? <p>What changed on <time dateTime={shipped}>{formatReleaseDate(shipped)}</time></p> : <p>What changed</p>}
         </div>
-        <button type="button" className="paper-sheet-close" aria-label="Close changelog" onClick={onClose}><X size={18} /></button>
+        <IconButton icon={X} label="Close changelog" onClick={onClose} />
       </header>
       <div className="paper-sheet-body" key={view}>
         {view === "history"
@@ -89,11 +90,11 @@ export function WhatsNewModal({ displayVersion, bullets, history = [], onClose }
       </div>
       <footer>
         {view === "history"
-          ? <button type="button" className="whats-new-older" onClick={() => setView("latest")}><ArrowLeft size={14} aria-hidden="true" /> Back to {displayVersion}</button>
+          ? <Button kind="quiet" icon={ArrowLeft} onClick={() => setView("latest")}>Back to {displayVersion}</Button>
           : olderCount > 0
-            ? <button type="button" className="whats-new-older" onClick={() => setView("history")}><Clock size={14} aria-hidden="true" /> Check older updates</button>
+            ? <Button kind="quiet" icon={Clock} onClick={() => setView("history")}>Check older updates</Button>
             : null}
-        <button type="button" className="whats-new-done" onClick={onClose}>Close</button>
+        <Button kind="primary" onClick={onClose}>Close</Button>
       </footer>
     </section>
   </div>;

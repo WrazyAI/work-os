@@ -5,7 +5,6 @@ import { DateRangePopup } from "./ReportRange";
 import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet } from "./FilterSheet";
 import { Picker } from "./Picker";
-import { AdminButton } from "./ui";
 import {
   EVIDENCE_KIND_OPTIONS,
   EVIDENCE_SOURCES,
@@ -17,6 +16,8 @@ import {
   type EvidenceKindFilter,
   type EvidencePerson,
 } from "./evidenceModel";
+import { Button } from "../ui/Button";
+import { Filters } from "../ui/Choice";
 
 export const defaultEvidenceRange = () => ({ from: isoDaysAgo(13), to: todayIso() });
 
@@ -91,7 +92,7 @@ export function EvidenceToolbar({ filters, people, active, compact, applied, pla
       /></FilterField>
       {children}
       </FilterSheet>
-      {active && !compact ? <AdminButton variant="ghost" icon={X} onClick={onClear}>Clear</AdminButton> : null}
+      {active && !compact ? <Button kind="quiet" icon={X} onClick={onClear}>Clear</Button> : null}
     </div>
   );
 }
@@ -109,15 +110,9 @@ export function EvidenceKinds({ kind, counts, capped, disputed, children, onKind
 }) {
   return (
     <div className="cf-kinds">
-      <div role="group" aria-label="Evidence kind">
-        {EVIDENCE_KIND_OPTIONS.map((option) => (
-          <button key={option.value} type="button" aria-pressed={kind === option.value} onClick={() => onKind(option.value)}>
-            {option.label} <span>{counts?.[option.value] != null ? `${counts[option.value]!.toLocaleString("en-US")}${capped ? "+" : ""}` : "–"}</span>
-          </button>
-        ))}
-      </div>
+      <Filters label="Evidence kind" items={EVIDENCE_KIND_OPTIONS.map((option) => ({ id: option.value, label: option.label, count: counts?.[option.value] != null ? `${counts[option.value]!.toLocaleString("en-US")}${capped ? "+" : ""}` : "–" }))} value={kind} onChange={onKind} />
       {children}
-      <button type="button" className="cf-disputed" aria-pressed={disputed} onClick={() => onDisputed(!disputed)}><Flag size={14} aria-hidden /> Disputed only</button>
+      <Button icon={Flag} aria-pressed={disputed} onClick={() => onDisputed(!disputed)}>Disputed only</Button>
     </div>
   );
 }

@@ -21,6 +21,7 @@ import {
   type PlanDraftEdit,
 } from "./planningAnnotations";
 import { PLAN_SAVE_FALLBACK, type PlanningConfirmResult } from "./planningSave";
+import { Button, IconButton } from "./ui/Button";
 
 /** Work OS dates are calendar dates, so a stored shift date is formatted in UTC
  * and never shifts with the viewer's timezone; a missing date is the local day. */
@@ -238,7 +239,7 @@ export function PlanningConfirmation({ title, body, onClose }: { title: string; 
       <h2 id="planning-confirmation-title">{title}</h2>
       <p>{body}</p>
       <div className="paper-sheet-actions">
-        <button type="button" className="primary" autoFocus onClick={onClose}>OK</button>
+        <Button kind="primary" autoFocus onClick={onClose}>OK</Button>
       </div>
     </section>
   </div>;
@@ -661,12 +662,12 @@ export function PlanningSession({
   return <div className="paper-sheet-backdrop planning-backdrop" role="presentation">
     <section className="paper-sheet planning-session" role="dialog" aria-modal="true" aria-labelledby="planning-session-title">
       <header>
-        {view === "review" && <button type="button" className="paper-sheet-close planning-back" aria-label="Back to plan input" title="Back" onClick={goToCompose} disabled={busy || state === "saving"}><ArrowLeft size={18} /></button>}
+        {view === "review" && <IconButton icon={ArrowLeft} label="Back to plan input" title="Back" onClick={goToCompose} disabled={busy || state === "saving"} />}
         <div>
           <h2 id="planning-session-title">Plan your day</h2>
           <p>{view === "review" ? `Draft for ${dateLabel}` : dateLabel}</p>
         </div>
-        <button type="button" className="paper-sheet-close" aria-label="Close planning session" onClick={onClose} disabled={busy || state === "saving"}><X size={18} /></button>
+        <IconButton icon={X} label="Close planning session" onClick={onClose} disabled={busy || state === "saving"} />
       </header>
       <div className={`paper-sheet-body planning-session-body is-${view}`} ref={bodyRef}>
         {view === "compose" ? <>
@@ -682,7 +683,7 @@ export function PlanningSession({
             {loomOpen ? <div className="planning-loom-panel">
               <div className="planning-loom-row">
                 <input value={loomUrl} onChange={(event) => { setLoomUrl(event.target.value); setLoomReadback(null); setLoomError(""); }} placeholder="https://www.loom.com/share/…" maxLength={500} aria-label="Loom share link" />
-                <button type="button" disabled={!loomUrl.trim() || loomReading || working} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</button>
+                <Button disabled={!loomUrl.trim() || loomReading || working} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</Button>
               </div>
               {loomError ? <p className="planning-loom-message is-error" role="alert"><AlertTriangle size={14} />{loomError}</p> : null}
               {loomReadback ? <div className={`planning-loom-readback${loomReadback.usableForDay ? "" : " is-warning"}`} role="status"><CheckCircle2 size={15} /><span><strong>{loomReadback.title ?? "Loom recording"}</strong><small>Recorded {loomReadback.createdLocalDate ? formatWorkOsDate(loomReadback.createdLocalDate) : "on an unverified date"}{loomReadback.durationSeconds ? ` - ${Math.round(loomReadback.durationSeconds / 60)} min` : ""}</small>{loomReadback.usableForDay ? <em>Ready for today's plan</em> : <em>Not usable for today's plan</em>}</span></div> : null}
@@ -697,8 +698,10 @@ export function PlanningSession({
             <div className="planning-review-head">
               <h3>Here is the day, shaped.</h3>
               <div className="planning-review-actions">
-                <button type="button" className={`planning-icon-button${feedbackMode ? " is-active" : ""}`} aria-pressed={feedbackMode} aria-label={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} title={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} onClick={toggleFeedback} disabled={working}>{feedbackMode ? <Check size={15} /> : <Pencil size={15} />}</button>
-                <button type="button" className={`planning-icon-button${deleteArmed ? " is-armed has-label" : ""}`} aria-label={deleteArmed ? "Confirm deletion of this draft" : "Delete this draft and start over"} title={deleteArmed ? "Click again to delete this draft" : "Delete this draft and start over"} onClick={() => { if (deleteArmed) discardDraft(); else setDeleteArmed(true); }} disabled={working}><Trash2 size={15} />{deleteArmed && <span>Delete?</span>}</button>
+                <IconButton icon={feedbackMode ? Check : Pencil} label={feedbackMode ? "Finish feedback and edits" : "Give feedback or edit the draft"} aria-pressed={feedbackMode} onClick={toggleFeedback} disabled={working} />
+                {deleteArmed
+                  ? <Button kind="danger" icon={Trash2} aria-label="Confirm deletion of this draft" title="Click again to delete this draft" onClick={discardDraft} disabled={working}>Delete?</Button>
+                  : <IconButton icon={Trash2} label="Delete this draft and start over" onClick={() => setDeleteArmed(true)} disabled={working} />}
               </div>
             </div>
             {deleteArmed && <p className="planning-notice planning-delete-notice" role="status"><Trash2 size={15} /><span>Delete this draft and start over? Click the trash button again to confirm.</span></p>}
@@ -738,14 +741,14 @@ export function PlanningSession({
       </div>
       <footer className="paper-sheet-actions">
         {footerHint && <p className="planning-brief-hint">{footerHint}</p>}
-        {annotations.length > 0 && <span className="planning-annotation-pill">{annotations.length} Annotation{annotations.length === 1 ? "" : "s"}<button type="button" aria-label="Clear all annotations" title="Clear all annotations" onClick={() => { setAnnotations([]); setPendingSelection(null); setPendingComment(""); }}><X size={12} /></button></span>}
-        <button onClick={onClose} disabled={busy || state === "saving"}>Close</button>
-        {view === "review" && <button className="planning-refine-button" onClick={() => void refine()} aria-busy={state === "refining"} disabled={!hasDraft || working || !refineReady} title={!hasDraft ? "Build your plan first" : !refineReady ? "Add feedback, edits, or answers to refine" : "Refine the draft with your feedback"}>{state === "refining" && <FadeArc size={14} aria-hidden="true" />}Refine plan{annotations.length > 0 && <span className="planning-refine-count" aria-label={`${annotations.length} annotations`}>{annotations.length}</span>}</button>}
+        {annotations.length > 0 && <span className="planning-annotation-pill">{annotations.length} Annotation{annotations.length === 1 ? "" : "s"}<IconButton icon={X} label="Clear all annotations" onClick={() => { setAnnotations([]); setPendingSelection(null); setPendingComment(""); }} /></span>}
+        <Button onClick={onClose} disabled={busy || state === "saving"}>Close</Button>
+        {view === "review" && <Button onClick={() => void refine()} busy={state === "refining"} disabled={!hasDraft || working || !refineReady} title={!hasDraft ? "Build your plan first" : !refineReady ? "Add feedback, edits, or answers to refine" : "Refine the draft with your feedback"}>Refine plan{annotations.length > 0 && <span className="planning-refine-count" aria-label={`${annotations.length} annotations`}>{annotations.length}</span>}</Button>}
         {(() => {
           const primary = planningPrimaryAction(view, hasDraft, fallbackSave);
-          if (primary === "build") return <button className="primary" onClick={() => void build()} aria-busy={state === "interpreting"} disabled={!canBuild || working || loomReading}>{state === "interpreting" && <FadeArc size={14} aria-hidden="true" />}{loomReading ? "Reading Loom…" : input.trim() || !hasLoomSource ? "Build my plan" : "Build from Loom"}</button>;
-          if (primary === "review") return <button className="primary" onClick={() => setView("review")} disabled={working}>Review draft</button>;
-          return <button className="primary" onClick={() => void save()} disabled={confirmDisabled}>{active ? "Confirm my day" : "Save plan"}</button>;
+          if (primary === "build") return <Button kind="primary" onClick={() => void build()} busy={state === "interpreting"} disabled={!canBuild || working || loomReading}>{loomReading ? "Reading Loom…" : input.trim() || !hasLoomSource ? "Build my plan" : "Build from Loom"}</Button>;
+          if (primary === "review") return <Button kind="primary" onClick={() => setView("review")} disabled={working}>Review draft</Button>;
+          return <Button kind="confirm" onClick={() => void save()} disabled={confirmDisabled}>{active ? "Confirm my day" : "Save plan"}</Button>;
         })()}
       </footer>
     </section>

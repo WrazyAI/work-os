@@ -4,6 +4,7 @@ import { formatWorkOsFullDate } from "../dateFormat";
 import { PersonPrint } from "./DispatchArt";
 import { buildCoverageRows, coverageCell, coverageLevel, evidenceRangeLabel, evidenceShortDate, UNATTRIBUTED } from "./evidenceModel";
 import type { EvidenceSummary } from "./types";
+import { IconButton } from "../ui/Button";
 
 const LEVELS = ["None", "1–9", "10–49", "50–99", "100+"];
 
@@ -36,9 +37,9 @@ export default function EvidenceCoverageView({ summary, people, dates, today, li
           <p>Every kind is counted. Choose a number to read that day’s records.</p>
         </div>
         <div className="cf-shift">
-          <button type="button" aria-label="Earlier days" onClick={() => onShift(-1)}><ChevronLeft size={17} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Earlier days" onClick={() => onShift(-1)} />
           <span role="status">{evidenceRangeLabel(first, last, today)}</span>
-          <button type="button" aria-label="Later days" disabled={last >= today} onClick={() => onShift(1)}><ChevronRight size={17} aria-hidden /></button>
+          <IconButton icon={ChevronRight} label="Later days" disabled={last >= today} onClick={() => onShift(1)} />
         </div>
       </header>
       {limited ? <p className="cf-partial">The sheet holds {dates.length} days, so it shows the latest part of your range.</p> : null}

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import type { LateClockIn } from "./clockInTiming";
+import { Button } from "./ui/Button";
 
 /** One decision about attendance: what will happen, a reason only when policy
  * needs one, and one signal action. */
@@ -24,8 +25,8 @@ export function AttendanceConfirmation({ title, description, confirmLabel, busy,
         </label>}
       </div>
       <footer className="paper-sheet-actions">
-        <button type="button" disabled={busy} onClick={onCancel}>Cancel</button>
-        <button type="button" className="primary" disabled={busy || (reason && !reason.value.trim())} onClick={onConfirm} autoFocus={!reason}>{confirmLabel}</button>
+        <Button disabled={busy} onClick={onCancel}>Cancel</Button>
+        <Button kind="primary" disabled={busy || (reason && !reason.value.trim())} onClick={onConfirm} autoFocus={!reason}>{confirmLabel}</Button>
       </footer>
     </section>
   </div>;
@@ -57,7 +58,7 @@ export function LateClockInNotice({ late, timezone, onClose }: { late: LateClock
         </div>
       </div>
       <footer className="paper-sheet-actions">
-        <button type="button" className="primary" autoFocus onClick={onClose}>Got it</button>
+        <Button kind="primary" autoFocus onClick={onClose}>Got it</Button>
       </footer>
     </section>
   </div>;

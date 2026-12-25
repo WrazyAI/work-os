@@ -149,7 +149,6 @@
 }
 .tq-body .task-detail-evidence-copy p { margin: 6px 0; }
 .tq-body .task-detail-evidence-copy small { font-size: var(--type-note); }
-.tq-body .task-detail-evidence-download { color: var(--ink); }
 @container (max-width: 790px) {
   .tq-state > div { justify-content: flex-end; }
 }

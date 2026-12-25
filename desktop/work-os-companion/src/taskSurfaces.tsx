@@ -25,6 +25,8 @@ import type { EodScreenshotGallery, EodScreenshotHour } from "./types";
 import { PersonMark } from "@wrazy/work-os-shared/ui/Portrait";
 import { displayTaskState, taskActionItems, taskCheckboxA11y, taskStatusLabel, taskStatusOptions } from "./taskActions";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
+import { Button, IconButton } from "./ui/Button";
+import { ViewSwitch } from "./ui/Choice";
 
 /** Keeps a status label aligned with its checked peer when it has no mark. */
 const MenuMark = () => <span className="menu-item-mark" aria-hidden="true" />;
@@ -318,7 +320,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, d
     }}>
       <header>
         <h2 id="task-modal-title">New task</h2>
-        <button type="button" aria-label="Close task composer" disabled={busy} onClick={requestClose}><X size={18} /></button>
+        <IconButton icon={X} label="Close task composer" disabled={busy} onClick={requestClose} />
       </header>
       <div className="task-modal-body task-draft-body">
         <div className="task-draft-card">
@@ -339,12 +341,10 @@ export function TaskComposerModal({ busy, closing = false, title, description, d
                 {chosen.map((person) => <span className="task-draft-chip" key={person.id}>
                   <PersonMark as="i" personId={person.id} name={person.displayName} />
                   <span title={person.email ?? undefined}>{person.displayName}</span>
-                  <button type="button" aria-label={`Remove ${person.displayName}`} disabled={busy} onClick={() => { onToggleAssignee(person.id); peopleButtonRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>
+                  <IconButton icon={X} label={`Remove ${person.displayName}`} disabled={busy} onClick={() => { onToggleAssignee(person.id); peopleButtonRef.current?.focus(); }} />
                 </span>)}
                 {!chosen.length && <span className="task-draft-unassigned">No one yet</span>}
-                {options.length > 0 && <button type="button" ref={peopleButtonRef} className="task-draft-add" aria-expanded={peopleOpen} aria-controls={peopleOpen ? peopleId : undefined} disabled={busy} onClick={() => (peopleOpen ? closePeople() : setPeopleOpen(true))}>
-                  {peopleOpen ? "Done" : <><Plus size={14} aria-hidden="true" /> Add people</>}
-                </button>}
+                {options.length > 0 && <Button kind={peopleOpen ? "secondary" : "quiet"} icon={peopleOpen ? undefined : Plus} ref={peopleButtonRef} aria-expanded={peopleOpen} aria-controls={peopleOpen ? peopleId : undefined} disabled={busy} onClick={() => (peopleOpen ? closePeople() : setPeopleOpen(true))}>{peopleOpen ? "Done" : "Add people"}</Button>}
               </>}
           </div>
           {!optionsLoading && !options.length && <p className="task-draft-empty">No active organization members were found. You can still create this task unassigned.</p>}
@@ -352,7 +352,7 @@ export function TaskComposerModal({ busy, closing = false, title, description, d
             {searchPeople && <div className="task-draft-search">
               <Search size={15} aria-hidden="true" />
               <input ref={searchRef} type="search" aria-label="Find a person" placeholder="Find by name or email" value={query} onChange={(event) => setQuery(event.target.value)} />
-              {query && <button type="button" aria-label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }}><X size={13} aria-hidden="true" /></button>}
+              {query && <IconButton icon={X} label="Clear search" onClick={() => { setQuery(""); searchRef.current?.focus(); }} />}
             </div>}
             <div className="task-draft-options">
               {!matches.length && <p role="status" className="task-draft-empty">No one matches “{query.trim()}”.</p>}
@@ -367,11 +367,11 @@ export function TaskComposerModal({ busy, closing = false, title, description, d
       </div>
       <footer>{confirmDiscard ? <>
         <span className="task-discard-note" role="status">Discard this task draft?</span>
-        <button type="button" disabled={busy} onClick={() => setConfirmDiscard(false)}>Keep editing</button>
-        <button type="button" className="primary is-discard" disabled={busy} onClick={onClose}>Discard draft</button>
+        <Button disabled={busy} onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+        <Button kind="danger" disabled={busy} onClick={onClose}>Discard draft</Button>
       </> : <>
-        <button type="button" disabled={busy} onClick={requestClose}>Cancel</button>
-        <button type="button" className="primary" disabled={!canSubmit} onClick={onSubmit}>{busy ? <><FadeArc size={14} /> Creating…</> : "Create task"}</button>
+        <Button disabled={busy} onClick={requestClose}>Cancel</Button>
+        <Button kind="primary" busy={busy} disabled={!canSubmit && !busy} onClick={onSubmit}>{busy ? "Creating…" : "Create task"}</Button>
       </>}</footer>
     </section>
   </div>;
@@ -595,7 +595,7 @@ function TaskDetailProperties({ task, currentDate, readOnly, assignablePeople = 
             {checked ? <Check size={14} aria-hidden="true" /> : <span className="task-detail-menu-mark" aria-hidden="true" />}{person.displayName}
           </button>;
         }) : <p>No one else is available to assign.</p>}
-        <button role="menuitem" className="primary" disabled={busy || !changed || assigneeLocked || !assignablePeople.length} onClick={() => { onAssign?.(selected); close(); }}>Assign</button>
+        <Button kind="primary" role="menuitem" disabled={busy || !changed || assigneeLocked || !assignablePeople.length} onClick={() => { onAssign?.(selected); close(); }}>Assign</Button>
       </DetailMenu> : <span className="task-detail-property-value">{assigneeText}</span>}
       {assigneeLocked && <small className="task-detail-property-note" id={assigneeNoteId}>This task has an assignee outside your assignment scope.</small>}
     </dd></div>
@@ -644,12 +644,12 @@ function InlineSubtaskForm({ title, description, busy, onTitle, onDescription, o
     restoreFocus.current = false;
     triggerRef.current?.focus();
   }, [expanded]);
-  if (!expanded) return <button type="button" className="inline-subtask-open" ref={triggerRef} disabled={busy} onClick={() => setOpen(true)}><Plus size={14} aria-hidden="true" /> Add subtask</button>;
+  if (!expanded) return <Button kind="quiet" icon={Plus} ref={triggerRef} disabled={busy} onClick={() => setOpen(true)}>Add subtask</Button>;
   const cancel = () => { restoreFocus.current = true; onTitle(""); onDescription(""); setOpen(false); };
   return <form className="inline-subtask" aria-label="Add subtask" onSubmit={(event) => { event.preventDefault(); if (busy || !title.trim()) return; setOpen(true); onCreate(); }}>
     <input autoFocus={open} aria-label="Subtask title" value={title} maxLength={240} onChange={(event) => onTitle(event.target.value)} placeholder="What is the next concrete step?" />
     <textarea aria-label="Subtask description (optional)" value={description} maxLength={20000} onChange={(event) => onDescription(event.target.value)} placeholder="Description (optional)" />
-    <div className="inline-subtask-actions"><button type="button" disabled={busy} onClick={cancel}>Cancel</button><button type="submit" className="primary" disabled={busy || !title.trim()}>Add subtask</button></div>
+    <div className="inline-subtask-actions"><Button disabled={busy} onClick={cancel}>Cancel</Button><Button type="submit" kind="primary" disabled={busy || !title.trim()}>Add subtask</Button></div>
   </form>;
 }
 
@@ -713,7 +713,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
         </div>
         <div className="task-detail-header-actions">
           {!readOnly && !loading && <TaskDetailLifecycleMenu task={task} currentDate={currentDate} busy={busy} initialOpen={initialMenu === "actions"} onArchive={() => onArchive?.()} onDelete={() => onDelete?.()} />}
-          <button aria-label="Close task details" disabled={busy} onClick={onClose}><X size={18} /></button>
+          <IconButton icon={X} label="Close task details" disabled={busy} onClick={onClose} />
         </div>
       </header>
       <div className="task-modal-body">
@@ -726,9 +726,7 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
           <section className="subtask-section task-detail-subtasks" aria-labelledby="task-detail-subtasks-title">
             <header><h3 id="task-detail-subtasks-title">Subtasks</h3>
               {subtasks.length > 0 && <small>{completedSubtasks} of {subtasks.length} done</small>}
-              {completedSubtasks > 0 && <button type="button" className="task-sub-filter" onClick={() => setHideCompleted(!hideCompleted)}>
-                {hideCompleted ? "Show completed" : "Hide completed"}
-              </button>}
+              {completedSubtasks > 0 && <Button kind="quiet" onClick={() => setHideCompleted(!hideCompleted)}>{hideCompleted ? "Show completed" : "Hide completed"}</Button>}
             </header>
             {subtasks.length > 0 && <div className="paper-subtask-progress" style={{ "--subtask-count": subtasks.length } as CSSProperties}><progress aria-label="Subtasks completed" value={completedSubtasks} max={subtasks.length} /><i aria-hidden="true" /></div>}
             {subtasks.length > 0 && !visibleSubtasks.length && <p role="status" className="empty-subtasks">All subtasks are done.</p>}
@@ -760,9 +758,9 @@ export function TaskDetailsModal({ details, loading, readOnly, currentDate, busy
       </div>
       <footer className="task-detail-footer"><div className="task-detail-footer-actions">
         {canEdit && <button disabled={busy} onClick={() => onEditTask(task)}>Edit task</button>}
-        {canComplete && <button className="primary" disabled={busy} onClick={() => onCompleteTask?.(true)}><Check size={15} /> Mark complete</button>}
-        {canReopen && <button className="primary" disabled={busy} onClick={() => onCompleteTask?.(false)}><RotateCcw size={15} /> Reopen</button>}
-        {!canEdit && !canComplete && !canReopen && <button onClick={onClose}>Close</button>}
+        {canComplete && <Button kind="confirm" icon={Check} disabled={busy} onClick={() => onCompleteTask?.(true)}>Mark complete</Button>}
+        {canReopen && <Button kind="primary" icon={RotateCcw} disabled={busy} onClick={() => onCompleteTask?.(false)}>Reopen</Button>}
+        {!canEdit && !canComplete && !canReopen && <Button onClick={onClose}>Close</Button>}
       </div></footer>
     </section>
   </AppWideSidePanel>;
@@ -780,7 +778,7 @@ export function TaskRemovalConfirmation({ mode, scope, title, subtaskCount, busy
     <span className={permanent ? "danger-icon" : "reversible-icon"}>{permanent ? <Trash2 size={18} /> : <Archive size={18} />}</span>
     <h2 id="delete-confirmation-title">{permanent ? "Permanently delete" : "Archive"} this {scope}?</h2>
     <p id="delete-confirmation-description">{permanent ? <>“{title}” will be permanently removed from {source} and cannot be restored.</> : <>“{title}” will be hidden from active work but retained in Work OS history.</>}{scope === "task" && subtaskCount > 0 ? ` Its ${subtaskCount} remaining subtask${subtaskCount === 1 ? "" : "s"} will also be ${permanent ? "permanently deleted" : "archived"}.` : ""}</p>
-    <div><button disabled={busy} onClick={onCancel}>Cancel</button><button className={permanent ? "confirm-delete" : "confirm-archive"} disabled={busy} onClick={onConfirm}>{busy ? (permanent ? "Deleting…" : "Archiving…") : permanent ? (draft ? "Delete draft" : "Delete permanently") : "Archive task"}</button></div>
+    <div><Button disabled={busy} onClick={onCancel}>Cancel</Button><Button kind={permanent ? "danger" : "primary"} disabled={busy} onClick={onConfirm}>{busy ? (permanent ? "Deleting…" : "Archiving…") : permanent ? (draft ? "Delete draft" : "Delete permanently") : "Archive task"}</Button></div>
   </section></div>);
 }
 
@@ -824,7 +822,7 @@ export function TaskEditModalForm({ title, description, dueDate = "", busy, onTi
       <div className="task-edit-due docket-schedule">
         <div className="docket-schedule-head">
           <span className="docket-label">Due date</span>
-          {dueDate ? <button type="button" className="due-clear" disabled={busy} onClick={() => onDueDate("")}>Clear</button> : null}
+          {dueDate ? <Button kind="quiet" disabled={busy} onClick={() => onDueDate("")}>Clear</Button> : null}
         </div>
         <PaperDatePicker value={dueDate} onChange={onDueDate} label="Due date" placeholder="No due date" clearable clearLabel="Clear due date" disabled={busy} triggerClassName="task-edit-date-trigger" triggerContent={<DateLeaf value={dueDate} />} />
         <small className="docket-note">Open work reads as overdue after this date.</small>
@@ -875,7 +873,7 @@ export function TaskEditModal({ kind, title, description, dueDate = "", busy, on
       </div>
       <div className="docket-head-actions">
         <span className="docket-barcode" aria-hidden="true" />
-        <button type="button" aria-label="Close editor" disabled={busy} onClick={requestClose}><X size={18} /></button>
+        <IconButton icon={X} label="Close editor" disabled={busy} onClick={requestClose} />
       </div>
     </header>
     <div className="task-modal-body docket-body">
@@ -883,11 +881,11 @@ export function TaskEditModal({ kind, title, description, dueDate = "", busy, on
     </div>
     <footer>{confirmDiscard ? <>
       <span className="task-discard-note" role="status">Discard unsaved changes?</span>
-      <button type="button" disabled={busy} onClick={() => setConfirmDiscard(false)}>Keep editing</button>
-      <button type="button" className="primary is-discard" disabled={busy} onClick={onClose}>Discard changes</button>
+      <Button disabled={busy} onClick={() => setConfirmDiscard(false)}>Keep editing</Button>
+      <Button kind="danger" disabled={busy} onClick={onClose}>Discard changes</Button>
     </> : <>
-      <button type="button" disabled={busy} onClick={requestClose}>Cancel</button>
-      <button type="button" className="primary" disabled={busy || !title.trim()} onClick={onSubmit}>Save changes</button>
+      <Button disabled={busy} onClick={requestClose}>Cancel</Button>
+      <Button kind="primary" disabled={busy || !title.trim()} onClick={onSubmit}>Save changes</Button>
     </>}</footer>
   </section></div>);
 }
@@ -904,15 +902,15 @@ export function TaskCarryOverFlyout({ groups, busy, onClose, onSurfaceTask, onTa
   const closeMenu = useCallback(() => setMenuId(null), []);
   return <AppWideSidePanel className="carry-over-layer carry-flyout-backdrop" closeLabel="Close unfinished work" onClose={onClose} busy={busy}>
     <aside className="carry-flyout work-os-side-panel" role="dialog" aria-modal="true" aria-labelledby="unfinished-work-title">
-      <header><div><h2 id="unfinished-work-title">Unfinished work</h2>{total > 0 && <small>{total} task{total === 1 ? "" : "s"} from {groups.length === 1 ? "one earlier day" : `${groups.length} earlier days`}</small>}</div><button aria-label="Close unfinished work" onClick={onClose}><X size={18} /></button></header>
+      <header data-sheet="lime"><div><h2 id="unfinished-work-title">Unfinished work</h2>{total > 0 && <small>{total} task{total === 1 ? "" : "s"} from {groups.length === 1 ? "one earlier day" : `${groups.length} earlier days`}</small>}</div><IconButton icon={X} label="Close unfinished work" onClick={onClose} /></header>
       <div>{groups.length ? groups.map((group) => <section key={group.date}><h3>{group.label}</h3>{group.items.map(({ task, attribution }) => {
         const taskId = String(task.provider_task_id || task.id);
         const title = safeTaskText(task.title, `Untitled ${taskSourceLabel(task)} task`);
         return <article key={task.id}>
           <div className="carry-row-copy"><strong>{title}</strong><small>{attribution.reason === "due" ? "Due on that day" : attribution.reason === "created" ? "Created on that day" : "Previously surfaced"}</small></div>
           <div className="carry-row-actions">
-            <button disabled={busy} onClick={() => onSurfaceTask(task)}><Plus size={13} aria-hidden="true" /> Add to today</button>
-            <button disabled={busy || taskFlight?.has(taskId)} onClick={() => onTaskCompletion(task, true)}>{taskFlight?.get(taskId) === "completing" ? <FadeArc size={13} /> : <Check size={13} aria-hidden="true" />} Complete</button>
+            <Button icon={Plus} disabled={busy} onClick={() => onSurfaceTask(task)}>Add to today</Button>
+            <Button icon={Check} busy={taskFlight?.get(taskId) === "completing"} disabled={busy || (taskFlight?.has(taskId) && taskFlight.get(taskId) !== "completing")} onClick={() => onTaskCompletion(task, true)}>Complete</Button>
             <DetailMenu
               open={menuId === taskId}
               label={`More actions for ${title}`}
@@ -928,7 +926,7 @@ export function TaskCarryOverFlyout({ groups, busy, onClose, onSurfaceTask, onTa
           </div>
         </article>;
       })}</section>) : <div className="carry-empty"><Check size={20} /><strong>Nothing left behind</strong><span>Earlier work is complete or carried forward.</span></div>}</div>
-      <footer><button onClick={onClose}>Close</button></footer>
+      <footer><Button onClick={onClose}>Close</Button></footer>
     </aside>
   </AppWideSidePanel>;
 }
@@ -987,7 +985,7 @@ export function EodLoadingState({ title, detail, progress = null, meter = null, 
     </div>
     {onDraftAnyway ? <footer className="eod-loading-footer">
       <small>Drafting starts when the analysis finishes; you can draft with the frames that are ready.</small>
-      <button type="button" className="quiet-action" onClick={onDraftAnyway}>Draft Anyway</button>
+      <Button onClick={onDraftAnyway}>Draft Anyway</Button>
     </footer> : null}
   </section>;
 }
@@ -1166,7 +1164,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
       <div className="eod-title-with-pet"><Otto pose="focus" className="otto-eod" /><div><h2>End-of-day report</h2>
       <small>{dayLabel === "today" ? "Today" : dayLabel} · built from the recorded day.</small>
       {clockedOut && <small className="eod-clocked-out-note">Your shift was clocked out automatically when this draft was created.</small>}</div></div>
-      <div className="eod-composer-actions">{!shiftOpen ? <button disabled={reportLocked} onClick={onRedraft}>{redrafting ? <><FadeArc size={14} /> Rebuilding…</> : "Rebuild from record"}</button> : null}{onDelete ? <button className="eod-delete-draft" disabled={reportLocked} onClick={onDelete}><Trash2 size={13} /> Delete draft</button> : null}</div>
+      <div className="eod-composer-actions">{!shiftOpen ? <Button busy={redrafting} disabled={reportLocked && !redrafting} onClick={onRedraft}>{redrafting ? "Rebuilding…" : "Rebuild from record"}</Button> : null}{onDelete ? <Button kind="danger" icon={Trash2} disabled={reportLocked} onClick={onDelete}>Delete draft</Button> : null}</div>
     </header>
     {returnedFeedback ? <aside className="eod-letter-feedback" aria-label="Manager feedback">
       <AlertCircle size={17} aria-hidden />
@@ -1185,21 +1183,19 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
           ? `Checking ${dayReference} screenshots.`
           : `${preparing.analyzed} of ${preparing.total} frames analyzed${preparing.pending > 0 ? ` — ${preparing.pending} still analyzing` : ""}.`}</small>
       </span>
-      {onDraftAnyway && <button type="button" className="quiet-action" onClick={onDraftAnyway}>Draft Anyway</button>}
+      {onDraftAnyway && <Button onClick={onDraftAnyway}>Draft Anyway</Button>}
     </div>}
     {screenshotNotice && !preparing && <p className="eod-screenshot-unavailable" role="status">Screenshot context: {screenshotNotice}</p>}
     {(hasGalleryFrames || pendingFrames > 0 || (source === "ai" && screenshotContext)) && <details className="eod-screenshot-context" open={false}><summary>{(screenshotGallery?.processed ?? screenshotContext?.processed ?? 0)} screenshot sample{(screenshotGallery?.processed ?? screenshotContext?.processed ?? 0) === 1 ? "" : "s"} analyzed for this day{pendingFrames > 0 ? ` · ${pendingFrames} still analyzing` : ""}</summary><div className="eod-screenshot-body"><p>Sampled activity context only. It does not prove task completion, effort, or output quality.</p><EodScreenshotPanel context={source === "ai" ? screenshotContext : null} gallery={screenshotGallery} resolveSrc={screenshotResolveSrc} /></div></details>}
     {source === "ai" && screenshotSyncUnavailable && <p className="eod-screenshot-unavailable" role="status">Screenshot context was unavailable for this draft. It uses {dayReference} recorded work only.</p>}
     {loomEnabled && <div className="eod-loom">
-      <button type="button" className={`eod-loom-toggle ${loomOpen ? "active" : ""}`} aria-expanded={loomOpen} onClick={() => { setLoomOpen((current) => !current); setLoomError(null); }}>
-        <Video size={14} /> {loomOpen ? "Cancel Loom analysis" : "Recorded a Loom instead?"}
-      </button>
+      <Button icon={Video} aria-expanded={loomOpen} onClick={() => { setLoomOpen((current) => !current); setLoomError(null); }}>{loomOpen ? "Cancel Loom analysis" : "Recorded a Loom instead?"}</Button>
       {loomAttached ? <p className="eod-loom-readback" role="status">In this draft: {loomAttached.title ?? "Loom recording"}{formatLoomLength(loomAttached.durationSeconds)} · recorded {loomAttached.createdLocalDate ? formatWorkOsDate(loomAttached.createdLocalDate) : "an unverified date"}{loomAttached.verdict === "unknown" ? " (unverified)" : ""}.</p> : null}
       {loomOpen ? <div className="eod-loom-panel" role="group" aria-label="Loom analysis">
         <p className="eod-loom-hint">Paste your Loom link and Work OS rebuilds the draft from what you said — the recording never has to be a second EOD, and no video is stored.</p>
         <div className="eod-loom-row">
           <input value={loomUrl} onChange={(event) => { setLoomUrl(event.target.value); setLoomReadback(null); setLoomError(null); }} placeholder="https://www.loom.com/share/…" maxLength={500} aria-label="Loom share link" />
-          <button type="button" disabled={!loomUrl.trim() || loomReading} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</button>
+          <Button disabled={!loomUrl.trim() || loomReading} onClick={() => void readLoom()}>{loomReading ? "Reading…" : "Read Loom"}</Button>
         </div>
         {loomReadback?.metadataAvailable ? <p className={`eod-loom-readback ${loomReadback.usableForDay ? "" : "is-warning"}`} role="status">
           {loomReadback.title ?? "Loom recording"}{formatLoomLength(loomReadback.durationSeconds)} · recorded {loomReadback.createdLocalDate ? formatWorkOsDate(loomReadback.createdLocalDate) : "an unverified date"}{loomReadback.usableForDay ? "" : ` — it can't be used for ${dayReference} report`}.
@@ -1211,7 +1207,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
         </details>
         <div className="eod-loom-actions">
           <small>Analysis only shapes this draft. It never files an update, task, or evidence row.</small>
-          <button type="button" className="primary" disabled={!loomUrl.trim() || loomDrafting || redrafting || loomReadback?.usableForDay === false} onClick={() => void applyLoomToDraft()}>{loomDrafting || redrafting ? "Analyzing…" : "Analyze and rebuild draft"}</button>
+          <Button kind="primary" disabled={!loomUrl.trim() || loomDrafting || redrafting || loomReadback?.usableForDay === false} onClick={() => void applyLoomToDraft()}>{loomDrafting || redrafting ? "Analyzing…" : "Analyze and rebuild draft"}</Button>
         </div>
         {loomError ? <p className="eod-loom-error" role="alert">{loomError}</p> : null}
       </div> : null}
@@ -1220,10 +1216,7 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
       <div className="eod-report-head">
         <span>Report</span>
         {annotations.length > 0 && <small className="eod-note-count">{annotations.length} note{annotations.length === 1 ? "" : "s"}</small>}
-        <div className="eod-view-toggle" role="group" aria-label="Report view">
-          <button type="button" aria-pressed={view === "preview"} className={view === "preview" ? "active" : ""} onClick={() => setView("preview")}>Preview</button>
-          <button type="button" aria-pressed={view === "raw"} className={view === "raw" ? "active" : ""} onClick={() => setView("raw")}>Raw</button>
-        </div>
+        <ViewSwitch label="Report view" items={[{ id: "preview", label: "Preview" }, { id: "raw", label: "Raw" }]} value={view} onChange={setView} />
       </div>
       {view === "preview"
         ? <div className="eod-preview" ref={previewRef} onMouseUp={captureSelection} onKeyUp={captureSelection} aria-label="Report preview" aria-live="polite"><EodReportDocument markdown={markdown} /></div>
@@ -1234,16 +1227,16 @@ export function EodComposer({ initialMarkdown, source, dayLabel = "today", retur
       <ul>{annotations.map((annotation, index) => <li key={`${annotation.quote.slice(0, 24)}:${index}`}>
         <button type="button" className="eod-note-quote" title="Show this text in the draft" onClick={() => flashQuote(annotation.quote)}>“{annotation.quote.length > 90 ? `${annotation.quote.slice(0, 90)}…` : annotation.quote}”</button>
         <span className="eod-note-comment">{annotation.comment}</span>
-        <button type="button" className="eod-note-remove" aria-label="Remove this note" onClick={() => setAnnotations((current) => current.filter((_, itemIndex) => itemIndex !== index))}><X size={12} /></button>
+        <IconButton icon={X} label="Remove this note" onClick={() => setAnnotations((current) => current.filter((_, itemIndex) => itemIndex !== index))} />
       </li>)}</ul>
     </section>}
     <section className="eod-refine" aria-label="Draft feedback">
       <span>Refine this draft</span>
       <small>Select text in the preview to add a note, or describe the change.</small>
       <textarea value={feedback} rows={2} maxLength={2000} placeholder="For example: make the summary shorter and mention the client handoff." onChange={(event) => setFeedback(event.target.value)} aria-label="Feedback for refining this draft" />
-      <div className="eod-refine-actions"><button disabled={!refineReady} onClick={() => void refine()}>{refining ? <><FadeArc size={14} /> Refining…</> : "Refine draft"}</button></div>
+      <div className="eod-refine-actions"><Button busy={refining} disabled={!refineReady && !refining} onClick={() => void refine()}>{refining ? "Refining…" : "Refine draft"}</Button></div>
     </section>
-    <footer><small>{submitHint ?? "Nothing is filed until you submit."}</small><button className="primary" disabled={!canSubmit} onClick={submit}>{busy ? "Submitting…" : "Submit EOD"}</button></footer>
+    <footer><small>{submitHint ?? "Nothing is filed until you submit."}</small><Button kind="confirm" disabled={!canSubmit} onClick={submit}>{busy ? "Submitting…" : "Submit EOD"}</Button></footer>
     {pending && <SelectionAnnotator quote={pending.quote} anchor={pending.rect} value={pendingComment} canSave={isAnnotationCommentValid(pendingComment)} disabled={busy || redrafting || refining} onChange={setPendingComment} onSave={addAnnotation} onCancel={() => { setPending(null); setPendingComment(""); }} />}
   </section>;
 }

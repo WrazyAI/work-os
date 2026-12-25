@@ -13,6 +13,7 @@ import {
 import { ChatMarkdown } from "./ChatMarkdown";
 import { FadeArc } from "./LoadingUi";
 import { formatWorkOsDateTime } from "./dateFormat";
+import { Button, IconButton } from "./ui/Button";
 import { renderViewportSurface } from "./viewportSurface";
 import {
   completionEvidencePreviewKind,
@@ -328,7 +329,7 @@ export function EvidencePreviewDialog({ evidence, loadEvidence, onDownload, onCl
               <h2 id={titleId}>{evidence.fileName}</h2>
             </div>
           </div>
-          <button type="button" data-evidence-preview-close aria-label="Close evidence preview" onClick={onClose}><X size={18} /></button>
+          <IconButton quiet icon={X} label="Close evidence preview" data-evidence-preview-close onClick={onClose} />
         </header>
         <p id={descriptionId} className="evidence-preview-provenance">The file is employee-attached completion evidence. It is not a provider confirmation and does not prove completion by itself.</p>
         <div className="evidence-preview-body">
@@ -340,7 +341,7 @@ export function EvidencePreviewDialog({ evidence, loadEvidence, onDownload, onCl
             <span>{evidence.createdAt ? formatWorkOsDateTime(evidence.createdAt, undefined, "Time unavailable") : "Time unavailable"}</span>
             {evidence.note ? <span className="evidence-preview-note">{evidence.note}</span> : null}
           </div>
-          {onDownload ? <button type="button" className="primary" onClick={() => onDownload(evidence)}><Download size={14} /> Download</button> : null}
+          {onDownload ? <Button kind="primary" icon={Download} onClick={() => onDownload(evidence)}>Download</Button> : null}
         </footer>
       </section>
     </div>,

@@ -191,9 +191,6 @@ details[open] > summary > .eod-reading-chevron { transform: rotate(180deg); }
   padding: 8px var(--eod-receipt-inset);
   border-bottom: 1px solid var(--line);
 }
-
-.eod-submitted-nav .quiet-action { display: inline-flex; align-items: center; gap: 6px; min-height: 40px; }
-.eod-submitted-nav .quiet-action:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .eod-submitted-outcome {
   display: flex;
   align-items: center;

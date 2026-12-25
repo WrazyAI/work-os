@@ -93,13 +93,13 @@
   letter-spacing: -.015em;
   -webkit-font-smoothing: antialiased;
 }
-.eod-letter :is(h1, h2, h3, h4, p, small, ul, ol) {
+:where(.eod-letter) :is(h1, h2, h3, h4, p, small, ul, ol) {
   margin: 0;
   color: inherit;
   line-height: 1.15;
   text-wrap: pretty;
 }
-.eod-letter button {
+:where(.eod-letter) button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -114,21 +114,21 @@
   letter-spacing: -.015em;
   cursor: pointer;
 }
-.eod-letter button:hover:not(:disabled) {
+:where(.eod-letter) button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--pe-ink) 7%, transparent);
 }
-.eod-letter button:disabled {
+:where(.eod-letter) button:disabled {
   cursor: default;
   opacity: .5;
 }
-.eod-letter button:focus-visible,
+:where(.eod-letter) button:focus-visible,
 .eod-letter textarea:focus-visible,
 .eod-letter input:focus-visible,
 .eod-letter summary:focus-visible {
   outline: 2px solid var(--pe-focus);
   outline-offset: 2px;
 }
-.eod-letter .lucide {
+:where(.eod-letter) .lucide {
   flex: none;
   width: 17px;
   height: 17px;
@@ -298,14 +298,6 @@
   background: color-mix(in srgb, var(--pe-ink) 3%, var(--pe-sheet));
   color: var(--pe-soft);
 }
-.eod-letter-notice button {
-  min-height: 32px !important;
-  padding: 0 9px !important;
-  border: 1px solid var(--pe-rule-strong) !important;
-  border-radius: 8px !important;
-  color: var(--pe-ink) !important;
-  font-size: var(--type-small) !important;
-}
 
 /* ---------- Status ticket and day record ---------- */
 
@@ -323,6 +315,7 @@
   color: var(--pe-lime-ink);
   --pe-focus: #191b16;
 }
+.eod-letter-ticket-count + .ui-button { margin-top: 18px; }
 .eod-letter-ticket h2 {
   margin: 10px 0 20px;
   color: #191b16;
@@ -330,36 +323,10 @@
   letter-spacing: -.045em;
 }
 .eod-letter-ticket-note {
-  margin: 8px 0 0 !important;
+  margin: 8px 0 18px !important;
   color: #373d27;
-  font: var(--weight-medium) var(--type-note)/1.45 var(--pe-face);
+  font: var(--weight-medium) var(--type-small)/1.5 var(--pe-face);
   letter-spacing: -.005em;
-}
-.eod-letter-cta {
-  width: 100%;
-  min-height: 46px !important;
-  margin-top: 22px;
-  padding: 0 17px !important;
-  justify-content: space-between !important;
-  border-radius: 30px !important;
-  background: #191b16 !important;
-  color: #ffffff !important;
-  font-weight: var(--weight-semibold) !important;
-  letter-spacing: -.015em !important;
-}
-.eod-letter-cta:hover:not(:disabled) {
-  background: #2a2e25 !important;
-}
-.eod-letter-cta:active:not(:disabled) {
-  transform: scale(.985);
-}
-.eod-letter-ticket .eod-letter-cta:focus-visible {
-  outline-color: #191b16;
-  outline-offset: 3px;
-}
-.eod-letter-cta .lucide {
-  width: 17px;
-  height: 17px;
 }
 
 .eod-letter-record {
@@ -470,14 +437,6 @@
   color: var(--pe-soft);
   font: var(--weight-medium) var(--type-note)/1.35 var(--pe-face);
   letter-spacing: -.005em;
-}
-.paper-eod .eod-evidence-head button {
-  justify-content: center;
-  width: 40px;
-  min-height: 40px;
-  padding: 0;
-  border-radius: 50%;
-  color: var(--pe-soft);
 }
 .paper-eod .eod-evidence-tabs {
   display: flex;
@@ -630,15 +589,6 @@
 .paper-eod .eod-evidence-loom input:focus {
   outline: 2px solid var(--pe-focus);
   outline-offset: 1px;
-}
-.paper-eod .eod-evidence-loom button.quiet-action {
-  min-height: 40px;
-  padding: 0 11px;
-  border: 1px solid var(--pe-rule-strong);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-small)/1.2 var(--pe-face);
 }
 .paper-eod .eod-evidence-loom a {
   color: var(--pe-ink);
@@ -802,23 +752,6 @@
   font-size: var(--type-small);
   line-height: 1.45;
 }
-.paper-eod .eod-loading-footer button,
-.paper-eod .today-actions button,
-.paper-eod .quiet-action {
-  min-height: 40px;
-  padding: 0 12px;
-  border: 1px solid var(--pe-rule-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-small)/1.2 var(--pe-face);
-  letter-spacing: -.01em;
-}
-.paper-eod .eod-loading-footer button:hover,
-.paper-eod .today-actions button:hover,
-.paper-eod .quiet-action:hover {
-  background: color-mix(in srgb, var(--pe-ink) 6%, transparent);
-}
 .paper-eod .eod-composer .eod-shift-open-notice,
 .paper-eod .eod-shift-open-notice {
   margin: 0 0 16px;
@@ -920,9 +853,6 @@
   .eod-letter-ticket {
     padding: 18px;
   }
-  .eod-letter-cta {
-    min-height: 46px !important;
-  }
   .paper-eod .eod-evidence-head,
   .paper-eod .eod-evidence-tabs,
   .paper-eod .eod-evidence-body {
@@ -975,21 +905,6 @@
   flex-wrap: wrap;
   gap: 4px 12px;
   margin: -6px 0 14px;
-}
-.paper-eod .eod-letter-reading-nav .quiet-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 40px;
-  padding: 0 9px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--pe-soft);
-  font-weight: var(--weight-semibold);
-}
-.paper-eod .eod-letter-reading-nav .quiet-action:hover {
-  background: color-mix(in srgb, var(--pe-ink) 6%, transparent);
-  color: var(--pe-ink);
 }
 .eod-letter-reading-sheet {
   padding-bottom: 26px;
@@ -1159,20 +1074,6 @@
   display: flex;
   padding-top: 14px;
   border-top: 1px solid var(--pe-rule);
-}
-.paper-eod .eod-letter-receipt-nav .quiet-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 38px;
-  padding: 0 10px;
-  border-color: transparent;
-  background: transparent;
-  color: var(--pe-soft);
-}
-.paper-eod .eod-letter-receipt-nav .quiet-action:hover {
-  background: color-mix(in srgb, var(--pe-ink) 6%, transparent);
-  color: var(--pe-ink);
 }
 
 /* ---------- Archive ---------- */
@@ -1642,33 +1543,6 @@
   margin: 0 !important;
   color: var(--pe-soft);
 }
-.eod-letter-archive-more,
-.eod-letter-archive-back {
-  width: 100%;
-  min-height: 40px !important;
-  justify-content: space-between !important;
-  padding: 0 4px !important;
-  border-top: 1px solid var(--pe-rule) !important;
-  border-radius: 0 !important;
-  background: transparent !important;
-  color: var(--pe-soft) !important;
-  font-size: var(--type-note) !important;
-  font-weight: var(--weight-semibold) !important;
-}
-.eod-letter-archive-more:hover,
-.eod-letter-archive-back:hover {
-  color: var(--pe-ink) !important;
-  background: transparent !important;
-}
-.eod-letter-archive-back {
-  justify-content: flex-start !important;
-  width: auto;
-  margin-top: 8px;
-  border-top: 0 !important;
-  color: #191b16 !important;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .eod-letter-ticket-shift .eod-shift-open-notice,
 .eod-letter-ticket .eod-shift-open-notice {
   margin: 14px 0 0 !important;
@@ -1682,8 +1556,6 @@
 .eod-letter-ticket .eod-shift-open-notice .eod-inline-action {
   color: #191b16 !important;
 }
-.eod-letter-archive-more { justify-content: space-between !important; margin-top: 4px; }
-.eod-letter-archive-more:disabled { opacity: .7; }
 .eod-letter-archive-side-state {
   display: flex;
   flex-wrap: wrap;
@@ -1694,15 +1566,6 @@
   color: var(--pe-soft);
   font-size: var(--type-small);
   line-height: 1.45;
-}
-.eod-letter-archive-side-state button {
-  min-height: 36px !important;
-  padding: 0 9px !important;
-  border: 1px solid var(--pe-rule-strong) !important;
-  border-radius: 8px !important;
-  color: var(--pe-ink) !important;
-  font-size: var(--type-note) !important;
-  gap: 5px !important;
 }
 
 /* State cards */
@@ -1810,9 +1673,6 @@
 .paper-eod .eod-composer-header .otto-eod {
   display: none;
 }
-.paper-eod .eod-composer-header button,
-.paper-eod .eod-loom-toggle,
-.paper-eod .eod-refine-actions button,
 .paper-eod .eod-composer > footer button,
 .paper-eod .eod-composer .today-actions button {
   min-height: 40px;
@@ -1824,23 +1684,8 @@
   font: var(--weight-semibold) var(--type-small)/1.2 var(--pe-face);
   letter-spacing: -.01em;
 }
-.paper-eod .eod-composer-header button:hover:not(:disabled),
-.paper-eod .eod-loom-toggle:hover,
-.paper-eod .eod-refine-actions button:hover:not(:disabled),
 .paper-eod .eod-composer > footer button:hover:not(:disabled) {
   background: color-mix(in srgb, var(--pe-ink) 6%, transparent);
-}
-.paper-eod .eod-refine-actions button:disabled {
-  border-color: var(--pe-rule);
-  color: var(--pe-soft);
-  opacity: 1;
-}
-.paper-eod .eod-composer-header button.eod-delete-draft {
-  color: var(--pe-danger);
-  border-color: color-mix(in srgb, var(--pe-danger) 35%, var(--pe-rule));
-}
-.paper-eod .eod-composer-header button.eod-delete-draft:hover:not(:disabled) {
-  background: var(--pe-danger-soft);
 }
 .paper-eod .eod-composer .eod-letter-feedback {
   margin: 14px 0 0;
@@ -1854,24 +1699,6 @@
   font: var(--weight-semibold) var(--type-body)/1.3 var(--pe-face);
   letter-spacing: -.02em;
   text-transform: none;
-}
-.paper-eod .eod-view-toggle {
-  padding: 3px;
-  border: 1px solid var(--pe-rule);
-  border-radius: 999px;
-  background: transparent;
-}
-.paper-eod .eod-view-toggle button {
-  min-height: 40px;
-  padding: 0 13px;
-  border-radius: 999px;
-  color: var(--pe-soft);
-  font: var(--weight-semibold) var(--type-note)/1.2 var(--pe-face);
-}
-.paper-eod .eod-view-toggle button.active {
-  background: var(--pe-ink);
-  color: var(--pe-sheet);
-  box-shadow: none;
 }
 .paper-eod .eod-preview {
   color: var(--pe-ink);
@@ -2176,34 +2003,6 @@
   justify-content: flex-end;
   gap: 8px;
   margin-top: 8px;
-}
-.paper-eod .delete-confirmation.is-draft button {
-  min-height: 42px;
-  padding: 0 16px;
-  border: 1px solid var(--pe-rule-strong);
-  border-radius: 999px;
-  background: transparent;
-  color: var(--pe-ink);
-  font: var(--weight-semibold) var(--type-small)/1.2 var(--pe-face);
-  cursor: pointer;
-}
-.paper-eod .delete-confirmation.is-draft button:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--pe-ink) 6%, transparent);
-}
-.paper-eod .delete-confirmation.is-draft .confirm-delete {
-  border-color: transparent;
-  background: #a9342a;
-  color: #fffdf8;
-}
-.paper-eod .delete-confirmation.is-draft .confirm-delete:hover:not(:disabled) {
-  background: #8f2a22;
-}
-:root[data-theme="dark"] .paper-eod .delete-confirmation.is-draft .confirm-delete {
-  background: #b84035;
-}
-.paper-eod .delete-confirmation.is-draft button:focus-visible {
-  outline: 2px solid var(--pe-focus);
-  outline-offset: 2px;
 }
 
 @media (prefers-reduced-motion: reduce) {

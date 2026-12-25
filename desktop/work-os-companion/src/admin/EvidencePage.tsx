@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ChartNoAxesColumn, Files, Flag, FolderOpen, Grid2X2, NotebookText, Plug, Rows3 } from "lucide-react";
+import { ArrowLeft, ChartNoAxesColumn, Files, Flag, Grid2X2, NotebookText, Plug } from "lucide-react";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { Skeleton } from "../LoadingUi";
 import type { AdminRecapStatusFilter } from "@wrazy/work-os-shared/admin-recap-ledger";
@@ -13,10 +13,10 @@ import EvidenceCoverageView from "./EvidenceCoverageView";
 import { defaultEvidenceRange, EvidenceKinds, EvidenceToolbar } from "./EvidenceFilters";
 import EvidenceRecaps, { RECAP_STATUS_OPTIONS } from "./EvidenceRecaps";
 import { shiftDay } from "./docketDates";
-import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
+import { FilterField, useCompactAdmin, FilterSheet } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { newSectionMemory, pageScroller, useKept, useKeptRef, useSection, type SectionMemory } from "./sectionMemory";
-import { AdminButton, Notice } from "./ui";
+import { Notice } from "./ui";
 import {
   buildDateRange,
   buildEvidenceFolders,
@@ -32,9 +32,11 @@ import {
   type EvidenceKindFilter,
 } from "./evidenceModel";
 import type { EvidenceSummary } from "./types";
+import { Button } from "../ui/Button";
 import "./docket.css";
 import "./daybook.css";
 import "./evidence.css";
+import { Tabs, ViewSwitch } from "../ui/Choice";
 
 type Section = "records" | "coverage" | "recaps" | "connections";
 type Browse = "records" | "employees";
@@ -252,9 +254,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     section === "records" && filters.kind !== "all",
   ].filter(Boolean).length;
   const activityToggle = section === "records" && reading ? (
-    <button type="button" className={compact ? "dk-picker cf-activity-toggle" : undefined} aria-expanded={activity} aria-controls="evidence-activity" title={compact ? "Activity" : undefined} onClick={() => setActivity((open) => !open)}>
-      <ChartNoAxesColumn size={15} aria-hidden /> {compact ? <span className="sr-only">Activity</span> : "Activity"}
-    </button>
+    <Button icon={ChartNoAxesColumn} collapse aria-pressed={activity} aria-expanded={activity} aria-controls="evidence-activity" title={compact ? "Activity" : undefined} onClick={() => setActivity((open) => !open)}>Activity</Button>
   ) : null;
   const kinds = section === "records" ? (
     <EvidenceKinds
@@ -272,11 +272,11 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
     <div className="cf-empty" role="alert">
       <h2>Couldn’t load the evidence</h2>
       <p>{(query.error as Error).message}</p>
-      <AdminButton onClick={() => void query.refetch()}>Retry</AdminButton>
+      <Button onClick={() => void query.refetch()}>Retry</Button>
     </div>
   );
   const paused = (query: typeof evidence) => query.isPending && query.fetchStatus === "paused" ? <div className="cf-empty" role="status"><h2>You’re offline</h2><p>The record will load when the connection returns.</p></div> : null;
-  const stale = (query: typeof evidence) => query.isRefetchError ? <Notice tone="warn" action={<AdminButton onClick={() => void query.refetch()}>Refresh</AdminButton>}>Couldn’t refresh the record. You’re seeing the last one that loaded.</Notice> : null;
+  const stale = (query: typeof evidence) => query.isRefetchError ? <Notice tone="warn" action={<Button onClick={() => void query.refetch()}>Refresh</Button>}>Couldn’t refresh the record. You’re seeing the last one that loaded.</Notice> : null;
   const empty = <EvidenceEmpty
     title={filtered || scope ? "No matching records" : "No evidence in this range"}
     body={filtered || scope ? "Nothing in these dates matches the filters." : "Choose earlier dates, or check that a source is connected."}
@@ -289,22 +289,13 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
   return (
     <div className="dk cf" ref={root}>
       <div className="cf-top">
-        <nav className="cf-nav" aria-label="Evidence sections">
-          {SECTIONS.map(({ value, label, icon: Icon }) => (
-            <button key={value} type="button" aria-current={section === value ? "page" : undefined} onClick={() => go(value)}>
-              <Icon size={15} aria-hidden /> {label}
-              {value === "connections" && unmapped.waiting ? <span title={`${unmapped.waiting} unmapped accounts`}>{unmapped.waiting}<span className="sr-only"> unmapped accounts</span></span> : null}
-            </button>
-          ))}
-        </nav>
+        <Tabs label="Evidence sections" panelId="evidence-section" items={SECTIONS.map(({ value, label }) => ({ id: value, label, ...(value === "connections" && unmapped.waiting ? { count: unmapped.waiting, countLabel: "unmapped accounts" } : {}) }))} value={section} onChange={go} />
         {section === "records" ? (
-          <div className="dk-switch cf-browse" role="group" aria-label="Show records as">
-            <button type="button" aria-pressed={browse === "records"} onClick={() => { setBrowse("records"); setScope(null); }}><Rows3 size={14} aria-hidden /> List</button>
-            <button type="button" aria-pressed={browse === "employees"} onClick={() => { setBrowse("employees"); setScope(null); }}><FolderOpen size={14} aria-hidden /> By person</button>
-          </div>
+          <ViewSwitch label="Show records as" items={[{ id: "records", label: "List" }, { id: "employees", label: "By person" }]} value={browse} onChange={(next) => { setBrowse(next); setScope(null); }} />
         ) : null}
       </div>
 
+      <div id="evidence-section" role="tabpanel" aria-labelledby={`evidence-section-tab-${section}`}>
       {section === "connections" ? <EvidenceConnections people={directory} /> : (
         <EvidenceToolbar
           filters={view}
@@ -320,7 +311,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
           onClear={clear}
         >
           {section === "recaps" ? <FilterField label="Status"><Picker ariaLabel="Recap status" value={recapStatus} className={recapStatus === "all" ? "is-default" : undefined} options={RECAP_STATUS_OPTIONS} onChange={setRecapStatus} /></FilterField> : null}
-          {section === "coverage" ? <button type="button" className="dk-picker cf-disputed" aria-pressed={filters.disputed} onClick={() => patch({ disputed: !filters.disputed })}><Flag size={14} aria-hidden /> Disputed only</button> : null}
+          {section === "coverage" ? <Button icon={Flag} aria-pressed={filters.disputed} onClick={() => patch({ disputed: !filters.disputed })}>Disputed only</Button> : null}
           {compact && kinds ? <FilterField label="Kind">{kinds}</FilterField> : null}
         </EvidenceToolbar>
       )}
@@ -330,7 +321,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
 
       {scope && reading ? (
         <div className="cf-scope" data-paper={scopeFolder?.paper}>
-          <button ref={back} type="button" onClick={leave}><ArrowLeft size={16} aria-hidden /> {scope.from === "employees" ? "All folders" : scope.from === "coverage" ? "Back to Coverage" : "Back to Recaps"}</button>
+          <Button kind="quiet" icon={ArrowLeft} ref={back} onClick={leave}>{scope.from === "employees" ? "All folders" : scope.from === "coverage" ? "Back to Coverage" : "Back to Recaps"}</Button>
           <FolderFace folder={{ personId: scope.personId === UNATTRIBUTED ? null : scope.personId, name: scope.name }} />
           <h2>{scope.name}<small>{scope.date ? formatWorkOsFullDate(scope.date) : scope.personId === UNATTRIBUTED ? "Automation, shared accounts and unknown actors" : roles.get(scope.personId) ?? "No role recorded"}</small></h2>
           {counts ? <span>{folderCount({ count: total }, capped)}</span> : null}
@@ -391,6 +382,7 @@ export default function EvidencePage({ initialTab = "evidence", initialPersonId 
         onClear={() => { if (recapStatus === "awaiting" && !search) setRecapStatus("all"); else clear(); }}
         onOpenRecords={(recap) => { setRecapId(recap.id); enter({ from: "recaps", personId: recap.personId, name: recap.personName ?? "Unmapped person", date: adminRecapDayKey(recap) || today, search: "" }, `[data-key="${CSS.escape(recap.id)}"]`); }}
       /> : null}
+      </div>
     </div>
   );
 }

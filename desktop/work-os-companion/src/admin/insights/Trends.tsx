@@ -8,7 +8,8 @@ import {
 } from "./model";
 import { Meter, SourceLink } from "./parts";
 import type { OpenSection } from "./records";
-import { MetricTabs, Rosette, barsFor, type OpenSource } from "./Signal";
+import { MetricTabs, Rosette, type OpenSource, barsFor } from "./Signal";
+import { Button } from "../../ui/Button";
 
 /** This period beside the one before it, on one scale. */
 export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEarlier, openSource, onOpenSection }: {
@@ -64,7 +65,7 @@ export function Trends({ data, team, solo, metric, onMetric, earlier, onRetryEar
       <header>
         <div>
           <h2>{title}</h2>
-          <p>{comparisonLine()}{earlier.failed ? <> <button type="button" className="sg-link" onClick={onRetryEarlier}>Try again</button></> : null}</p>
+          <p>{comparisonLine()}{earlier.failed ? <> <Button kind="quiet" onClick={onRetryEarlier}>Try again</Button></> : null}</p>
         </div>
         <MetricTabs value={metric} onChange={onMetric} />
       </header>

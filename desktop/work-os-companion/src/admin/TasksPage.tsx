@@ -43,7 +43,7 @@ import {
   type AdminTaskRow,
 } from "./data";
 import { ClearPrint, LedgerPrint } from "./DocketArt";
-import { formatDay, shiftDay, weekDays, weekLabel, weekStart } from "./docketDates";
+import { formatDay, shiftDay, weekLabel, weekStart, weekDays } from "./docketDates";
 import { LayoutSwitch, WeekCalendar, type DayCount, type DocketLayout } from "./DocketWeek";
 import { PersonPrint } from "./DispatchArt";
 import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
@@ -55,8 +55,10 @@ import { taskPeople, taskRoster } from "./TaskPeople";
 import { recordState, useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
 import { TaskRow, TaskTableHead, type TaskRowActions } from "./TaskRow";
-import { AdminButton, Notice } from "./ui";
+import { Notice } from "./ui";
+import { Button } from "../ui/Button";
 import "./docket.css";
+import { Filters } from "../ui/Choice";
 
 export * from "./adminTaskModel";
 export { AdminTaskMenuItems, TaskTableHead } from "./TaskRow";
@@ -116,11 +118,13 @@ export default function TasksPage({ initialRecapId, initialRecapView = false, vi
       <div className="dk-tools">
         <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />
         <LayoutSwitch layout={layout} onChange={setLayout} />
-        {recaps ? null : <button type="button" className="dk-add" onClick={() => setCreating(true)}><Plus size={18} aria-hidden /><span>Add task</span></button>}
+        {recaps ? null : <Button kind="primary" icon={Plus} collapse className="dk-add" onClick={() => setCreating(true)}>Add task</Button>}
       </div>
+      <div id="task-records" role="tabpanel" aria-labelledby={`task-records-tab-${recordView.view}`}>
       {recaps
         ? <RecapLedger viewerPersonId={viewerPersonId} layout={layout} initialRecapId={initialRecapId} initialPersonId={tasks.initialPersonId} memory={recapSlot} returning={recapsReturning} />
         : <Tasks {...tasks} slot={slot} returning={returning} layout={layout} creating={creating} onCreating={setCreating} draft={draft} onDraft={setDraft} />}
+      </div>
     </div>
   );
 }
@@ -512,13 +516,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
     )}
 
     <div className={`dk-toolbar${compact ? " is-compact" : ""}`}>
-      <div className="dk-views" role="group" aria-label="Task views">
-        {TASK_VIEWS.map((view) => (
-          <button key={view.value} type="button" aria-pressed={filter === view.value} onClick={() => setFilter(view.value)}>
-            {view.label}{totals[view.value] === undefined ? null : <span>{totals[view.value]!.toLocaleString("en-US")}</span>}
-          </button>
-        ))}
-      </div>
+      <Filters label="Task views" items={TASK_VIEWS.map((view) => ({ id: view.value, label: view.label, count: totals[view.value]?.toLocaleString("en-US") }))} value={filter} onChange={setFilter} />
       <label className="dk-search">
         <Search size={16} aria-hidden />
         <input type="search" value={search} placeholder="Search tasks" aria-label="Search tasks" autoComplete="off" onChange={(event) => setSearch(event.target.value)} />
@@ -541,7 +539,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
     </div>
 
     {calendar && counts.isError ? (
-      <Notice tone="warn" action={<AdminButton onClick={() => void counts.refetch()}>Retry</AdminButton>}>The daily counts couldn’t be loaded. The tasks below are still correct.</Notice>
+      <Notice tone="warn" action={<Button onClick={() => void counts.refetch()}>Retry</Button>}>The daily counts couldn’t be loaded. The tasks below are still correct.</Notice>
     ) : null}
 
     {tasks.data ? (
@@ -555,13 +553,13 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
             </>
           )}
         </span>
-        {day ? <button type="button" onClick={() => setDay("")}>Whole week <X size={14} aria-hidden /></button> : null}
-        {scoped ? <button type="button" onClick={clearFilters}>Clear filters <X size={14} aria-hidden /></button> : null}
+        {day ? <Button kind="quiet" trailingIcon={X} onClick={() => setDay("")}>Whole week</Button> : null}
+        {scoped ? <Button kind="quiet" trailingIcon={X} onClick={clearFilters}>Clear filters</Button> : null}
       </div>
     ) : null}
 
     {tasks.isRefetchError && !tasks.isFetchNextPageError ? (
-      <Notice tone="warn" action={<AdminButton disabled={tasks.isFetching} onClick={() => void tasks.refetch()}>Refresh</AdminButton>}>
+      <Notice tone="warn" action={<Button disabled={tasks.isFetching} onClick={() => void tasks.refetch()}>Refresh</Button>}>
         Couldn’t refresh the loaded tasks. You’re seeing them as of {new Date(tasks.dataUpdatedAt).toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit" })}.
       </Notice>
     ) : null}
@@ -570,7 +568,7 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
       <div className="dk-empty" role="alert">
         <h3>{offline ? "You’re offline." : "Couldn’t load tasks."}</h3>
         <p>{offline ? "Tasks will load when the connection returns." : messageOf(tasks.error, "The task list didn’t respond.")}</p>
-        <AdminButton onClick={() => void tasks.refetch()}>Retry</AdminButton>
+        <Button onClick={() => void tasks.refetch()}>Retry</Button>
       </div>
     ) : tasks.isPending || (tasks.isPlaceholderData && !rows.length) ? (
       <div className="dk-sheet is-loading"><TaskListSkeleton /></div>
@@ -590,18 +588,18 @@ function Tasks({ slot, returning, layout, creating, onCreating, draft, onDraft: 
         <ClearPrint />
         <h3>{emptyCopy().title}</h3>
         <p>{emptyCopy().body}</p>
-        {scoped ? <AdminButton onClick={clearFilters}>Clear filters</AdminButton>
-          : day ? <AdminButton onClick={() => setDay("")}>Show the whole week</AdminButton>
-            : filter === "open" && !calendar ? <AdminButton variant="primary" onClick={() => onCreating(true)}>Add task</AdminButton> : null}
+        {scoped ? <Button onClick={clearFilters}>Clear filters</Button>
+          : day ? <Button onClick={() => setDay("")}>Show the whole week</Button>
+            : filter === "open" && !calendar ? <Button kind="primary" onClick={() => onCreating(true)}>Add task</Button> : null}
       </div>
     )}
 
     {tasks.isFetchNextPageError ? <Notice tone="err">Couldn’t load more tasks.</Notice> : null}
     {tasks.hasNextPage && !tasks.isPlaceholderData ? (
       <div className="dk-more">
-        <AdminButton disabled={tasks.isFetching} onClick={() => void tasks.fetchNextPage({ cancelRefetch: false })}>
+        <Button disabled={tasks.isFetching} onClick={() => void tasks.fetchNextPage({ cancelRefetch: false })}>
           {tasks.isFetchingNextPage ? "Loading…" : tasks.isFetchNextPageError ? "Retry" : "Show more"}
-        </AdminButton>
+        </Button>
       </div>
     ) : null}
     {rows.length ? <p className="dk-note">A task with no recorded due date counts as due the day after it was created.</p> : null}

@@ -5,12 +5,9 @@
  * groups, and the shift strip that shows where the time went. */
 
 .pc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 14px 0; border-top: 1px solid var(--line); }
-.pc-back { display: grid; flex: none; place-items: center; width: 42px; height: 42px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--paper); color: var(--ink); }
 .pc .pc-head h2 { font-size: var(--type-feature); font-weight: var(--weight-semibold); letter-spacing: -0.055em; line-height: 1.2; }
+.pc-head .ui-filters { margin-left: auto; }
 .pc-head > span { color: var(--muted); font-size: var(--type-body); font-variant-numeric: tabular-nums; }
-.pc-head .dk-views { margin: 0 0 0 auto; }
-.pc-head .dk-views button[aria-pressed="true"] { background: var(--ink); box-shadow: none; color: var(--paper); }
-.pc-head .dk-views button[aria-pressed="true"] span { color: inherit; }
 .pc .pi-tools { margin-bottom: 14px; padding-top: 0; border-top: 0; }
 .pc .pi-tools .dk-picker { width: 210px; }
 .pc-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; min-height: 40px; margin: -4px 0 10px; font-size: var(--type-body); }
@@ -52,14 +49,12 @@
 .pc-shift li b { color: var(--ink); font-weight: var(--weight-semibold); font-variant-numeric: tabular-nums; }
 
 .pc-actions { display: flex; gap: 8px; margin-top: auto; }
-.pc-actions .pc-resolve { flex: 1; width: auto; margin: 0; }
+.pc-actions .pi-open { flex: 1; width: auto; margin: 0; }
 .pc .pc-resolve:disabled { opacity: 0.55; }
-.pc-person { display: inline-flex; flex: none; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border: 1px solid var(--line-strong); border-radius: 24px; background: none; color: var(--ink); font-size: var(--type-body); font-weight: var(--weight-semibold); }
 .pc-receipt { display: flex; flex: 1; align-items: center; gap: 10px; min-width: 0; padding: 0 4px; font-size: var(--type-body); }
 .pc-receipt small { display: block; color: var(--muted); font-size: var(--type-small); }
 
 @media (hover: hover) {
-  :is(.pc-back, .pc-person):hover { background: var(--inset); }
   .pc .pc-resolve:disabled:hover { background: var(--ink); color: var(--paper); }
 }
 
@@ -70,7 +65,6 @@
   .pc .pc-queue .pi-badge { grid-row: span 2; }
 }
 @container docket (max-width: 600px) {
-  .pc-head .dk-views { width: 100%; margin: 0; }
   .pc .pi-tools { flex-wrap: wrap; }
   .pc .pi-tools .dk-search { flex: 1 0 100%; }
   .pc .pi-tools .dk-picker { flex: 1; width: auto; max-width: none; }
@@ -81,5 +75,4 @@
   .pc .pc-queue button { width: 280px; max-width: none; }
   .pc-day { display: inline; }
   .pc .pi-title h2 { font-size: var(--type-feature); }
-  .pc-person { padding: 0 14px; }
 }

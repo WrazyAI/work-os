@@ -11,6 +11,8 @@ import { lastActivity, sessionText } from "./People";
 import { isPastDue, useOverdueTasks, type OpenSection, type SourceKind } from "./records";
 import { Engraved, type OpenSource } from "./Signal";
 import type { RecordScope } from "./view";
+import { Button, IconButton } from "../../ui/Button";
+import { ViewSwitch } from "../../ui/Choice";
 
 const DAYS = 10;
 
@@ -59,14 +61,11 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
   return <Drawer open onClose={onClose} title={member.name} subtitle={member.role} width={640} backdropClassName="dk-panel sg-panel-drawer" lead={<Engraved member={member} />}>
     <div className="sg-record">
       <div className="sg-scope">
-        <div className="dk-switch" role="group" aria-label="Dates shown">
-          <button type="button" aria-pressed={!!bucket} onClick={() => onScope({ ...scope, whole: false, interval: index < 0 ? buckets.at(-1)?.key ?? null : scope.interval })} disabled={!buckets.length}>One {kind}</button>
-          <button type="button" aria-pressed={!bucket} onClick={() => onScope({ ...scope, whole: true })}>Full range</button>
-        </div>
+        <ViewSwitch label="Dates shown" items={[{ id: "one", label: `One ${kind}`, disabled: !buckets.length }, { id: "whole", label: "Full range" }]} value={bucket ? "one" : "whole"} onChange={(next) => onScope(next === "whole" ? { ...scope, whole: true } : { ...scope, whole: false, interval: index < 0 ? buckets.at(-1)?.key ?? null : scope.interval })} />
         <span aria-live="polite">{dates}</span>
         {bucket ? <span className="sg-steps">
-          <button type="button" aria-label={`Previous ${kind}`} disabled={index === 0} onClick={() => onScope({ ...scope, interval: buckets[index - 1]!.key })}><ChevronLeft size={16} aria-hidden /></button>
-          <button type="button" aria-label={`Next ${kind}`} disabled={index === buckets.length - 1} onClick={() => onScope({ ...scope, interval: buckets[index + 1]!.key })}><ChevronRight size={16} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label={`Previous ${kind}`} disabled={index === 0} onClick={() => onScope({ ...scope, interval: buckets[index - 1]!.key })} />
+          <IconButton icon={ChevronRight} label={`Next ${kind}`} disabled={index === buckets.length - 1} onClick={() => onScope({ ...scope, interval: buckets[index + 1]!.key })} />
         </span> : null}
       </div>
 
@@ -76,11 +75,11 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
         <Fact label="Check-ins">{count(checkIns, "checkins", "Check-ins")}</Fact>
         <Fact label="Reports submitted" note={bucket ? undefined : `${row.eodApproved} approved · ${row.eodRejected} returned`}>{count(reports, "reports", "Reports submitted")}</Fact>
         <Fact label="Evidence">{count(evidence, "evidence", "Evidence")}</Fact>
-        <Fact label="Overdue now">{overdue.isPending ? "Checking…" : lateCount === undefined ? <button type="button" className="sg-link" onClick={() => void overdue.refetch()}>Try again</button>
+        <Fact label="Overdue now">{overdue.isPending ? "Checking…" : lateCount === undefined ? <Button kind="quiet" onClick={() => void overdue.refetch()}>Try again</Button>
           : <SourceLink returnKey="record:overdue" label={`${plural(lateCount, "overdue task")}, ${member.name}. Open Tasks & Recaps`} onOpen={lateCount ? () => onOpenSection("tasks", { personId: member.id, taskSort: "overdue" }) : undefined}>{lateCount}</SourceLink>}</Fact>
       </dl>
 
-      {bucket ? <p className="sg-quiet">Late tasks, plans, approvals and app totals are kept for the full range. <button type="button" className="sg-link" onClick={() => onScope({ ...scope, whole: true })}>Show the full range</button></p>
+      {bucket ? <p className="sg-quiet">Late tasks, plans, approvals and app totals are kept for the full range. <Button kind="quiet" onClick={() => onScope({ ...scope, whole: true })}>Show the full range</Button></p>
         : <section className="sg-plan is-small"><h3>Planned items completed</h3><strong>{plan === null ? "No plan" : `${plan}%`}</strong><p>{row.planned ? `${row.plannedCompleted} of ${row.planned} planned` : "Nothing was planned in this period"}</p><Meter value={plan} label="Planned items completed" /></section>}
 
       <details className="sg-item" open={!!scope.apps} onToggle={(event) => { if (event.currentTarget.open !== !!scope.apps) onScope({ ...scope, apps: event.currentTarget.open }); }}>
@@ -110,9 +109,9 @@ export function RecordPanel({ data, member, scope, onScope, onClose, openSource,
             </dl>
           </details>;
         })}
-        {shown.length < daily.length ? <button type="button" className="sg-more" onClick={() => setAllDays(true)}>Show {daily.length - shown.length} earlier days</button> : null}
+        {shown.length < daily.length ? <Button onClick={() => setAllDays(true)}>Show {daily.length - shown.length} earlier days</Button> : null}
       </section>
-      <p className="sg-foot">Last activity {lastActivity(member).toLowerCase()}. <button type="button" className="sg-link" data-return="record:person" onClick={() => onOpenSection("people", { personId: member.id })}>Open in People <ArrowUpRight size={14} aria-hidden /></button></p>
+      <p className="sg-foot">Last activity {lastActivity(member).toLowerCase()}. <Button kind="quiet" trailingIcon={ArrowUpRight} data-return="record:person" onClick={() => onOpenSection("people", { personId: member.id })}>Open in People</Button></p>
     </div>
   </Drawer>;
 }

@@ -24,8 +24,9 @@ import { FilterField, FilterSheet, useCompactAdmin } from "./FilterSheet";
 import { Picker } from "./Picker";
 import { useCloseIfGone, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ActivityIntervalView } from "./types";
-import { AdminButton, cycleFocus, Notice } from "./ui";
+import { cycleFocus, Notice } from "./ui";
 import { ScreenshotReel } from "../ScreenshotViewer";
+import { Button, IconButton } from "../ui/Button";
 import "./docket.css";
 import "./recap-ledger.css";
 
@@ -241,7 +242,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
       ) : <>
         <header className="admin-recap-folio-head">
           <span />
-          <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+          <IconButton icon={X} label="Close recap details" onClick={onClose} />
         </header>
         {selectedLoading ? (
           <div className="admin-recap-loading" role="status" aria-label="Loading recap"><i /><i /><i /></div>
@@ -283,18 +284,18 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
     {loading || error ? null : (
       <div className="dk-result">
         <span role="status">{visible.length.toLocaleString("en-US")} {visible.length === 1 ? "recap" : "recaps"}{period ? ` · ${period}` : ""}</span>
-        {day && onDay ? <button type="button" onClick={() => onDay("")}>Whole week <X size={14} aria-hidden /></button> : null}
-        {filtersActive ? <button type="button" onClick={clearFilters}>Clear filters <X size={14} aria-hidden /></button> : null}
+        {day && onDay ? <Button kind="quiet" trailingIcon={X} onClick={() => onDay("")}>Whole week</Button> : null}
+        {filtersActive ? <Button kind="quiet" trailingIcon={X} onClick={clearFilters}>Clear filters</Button> : null}
       </div>
     )}
-    {stale ? <Notice tone="warn" action={<AdminButton onClick={onRetry}>Refresh</AdminButton>}>{stale}</Notice> : null}
+    {stale ? <Notice tone="warn" action={<Button onClick={onRetry}>Refresh</Button>}>{stale}</Notice> : null}
 
     <div className="admin-recap-split">
       {error ? (
         <div className="dk-empty" role="alert">
           <h3>Couldn’t load recaps.</h3>
           <p>{error}</p>
-          <AdminButton onClick={onRetry}>Retry</AdminButton>
+          <Button onClick={onRetry}>Retry</Button>
         </div>
       ) : loading ? (
         <div className="admin-recap-ledger"><div className="admin-recap-loading" role="status" aria-label="Loading recaps">{Array.from({ length: 6 }, (_, index) => <i key={index} />)}</div></div>
@@ -303,7 +304,7 @@ export function RecapLedgerView({ viewerPersonId = "", rows, selected, today, fi
           <ClearPrint />
           <h3>{filtersActive ? "No recaps match these filters." : day ? `No recaps on ${formatDay(day, { weekday: "long", month: "long", day: "numeric" })}.` : hideRange ? "No recaps this week." : "No recaps in this range."}</h3>
           <p>{filtersActive ? "Try another person, status, or period." : "A recap appears here after a work interval is summarized."}</p>
-          {filtersActive ? <AdminButton onClick={clearFilters}>Clear filters</AdminButton> : null}
+          {filtersActive ? <Button onClick={clearFilters}>Clear filters</Button> : null}
         </div>
       ) : (
         <div className="admin-recap-ledger">
@@ -376,11 +377,11 @@ function RecapFolio({ recap, viewerPersonId, today, onClose, onPrev, onNext }: {
     <>
       <header className="admin-recap-folio-head">
         <div>
-          <button type="button" className="admin-recap-icon-button" aria-label="Previous recap" title="Previous recap" disabled={!onPrev} onClick={onPrev}><ChevronLeft size={17} aria-hidden /></button>
-          <button type="button" className="admin-recap-icon-button" aria-label="Next recap" title="Next recap" disabled={!onNext} onClick={onNext}><ChevronRight size={17} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Previous recap" disabled={!onPrev} onClick={onPrev} />
+          <IconButton icon={ChevronRight} label="Next recap" disabled={!onNext} onClick={onNext} />
         </div>
         <span>{adminRecapDayLabel(adminRecapDayKey(recap), today)}</span>
-        <button type="button" className="admin-recap-icon-button" aria-label="Close recap details" title="Close recap details" onClick={onClose}><X size={17} aria-hidden /></button>
+        <IconButton icon={X} label="Close recap details" onClick={onClose} />
       </header>
       <RecapReading key={recap.id} recap={recap} pictures={viewerPersonId && recap.personId === viewerPersonId ? "own" : "withheld"} />
     </>

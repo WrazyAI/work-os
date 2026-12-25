@@ -8,6 +8,7 @@ import { evidenceTimeLabel, formatEvidenceMinutes, type EvidenceRecord } from ".
 import { formatWorkOsDateTime, formatWorkOsLetterDate } from "./dateFormat";
 import { useModalScrollLock } from "./modalScrollLock";
 import { renderViewportSurface } from "./viewportSurface";
+import { IconButton } from "./ui/Button";
 
 const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), summary, [tabindex]:not([tabindex="-1"])';
 
@@ -114,7 +115,7 @@ export function EvidenceRecordDialog({ record, day, timezone, index, total, onSt
         <section ref={dialogRef} className="evidence-folio" role="dialog" aria-modal="true" aria-labelledby={titleId} tabIndex={-1}>
           <header className="evidence-record-head">
             <p aria-live="polite">Record {index + 1} of {total}<span> · {formatWorkOsLetterDate(day)}</span></p>
-            <button type="button" className="evidence-round" aria-label="Close record" title="Close" onClick={onClose}><X size={18} aria-hidden="true" /></button>
+            <IconButton icon={X} label="Close record" title="Close" onClick={onClose} />
           </header>
           <div ref={scrollRef} className="evidence-record-scroll" role="region" aria-label="Record details" tabIndex={0}>
             <EvidenceArt record={record} day={day} />
@@ -134,7 +135,7 @@ export function EvidenceRecordDialog({ record, day, timezone, index, total, onSt
                 <span className="evidence-record-file-copy"><strong>{attachment.fileName}</strong><small>{completionEvidenceTypeLabel(attachment.contentType)} · {formatEvidenceFileSize(attachment.sizeBytes)}</small></span>
                 <span className="evidence-record-file-actions">
                   <EvidenceRecordAction record={record} only="file" onPreview={setPreview} />
-                  <button type="button" className="evidence-round" aria-label={`Download ${attachment.fileName}`} title="Download" onClick={() => onDownloadFile(attachment)}><Download size={16} aria-hidden="true" /></button>
+                  <IconButton icon={Download} label={`Download ${attachment.fileName}`} title="Download" onClick={() => onDownloadFile(attachment)} />
                 </span>
               </section>}
 

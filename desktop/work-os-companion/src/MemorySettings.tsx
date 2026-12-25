@@ -1,11 +1,13 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
-import { Check, LoaderCircle, Trash2, X } from "lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Check, Trash2, X } from "lucide-react";
 import { MASCOT } from "./mascot";
 import { MascotMark } from "./chat/MascotMark";
 import { useModalScrollLock } from "./modalScrollLock";
 import { renderViewportSurface } from "./viewportSurface";
 import { formatWorkOsDate } from "./dateFormat";
 import type { MemoryFact, MemoryRecent } from "./types";
+import { Button, IconButton } from "./ui/Button";
+import { Tabs } from "./ui/Choice";
 
 export type { MemoryFact, MemoryRecent, MemoryView } from "./types";
 
@@ -22,9 +24,7 @@ function MemoryPageEdge({ loaded, paging, label, busy }: { loaded: number; pagin
   return <div className="memory-page-edge">
     <p className="memory-provenance" role="status">Showing {loaded} of {paging.total}</p>
     {paging.error && <p className="memory-error" role="alert">{paging.error}</p>}
-    {(paging.hasMore || paging.error) && <button type="button" className="memory-show-all" disabled={busy || paging.loading} onClick={paging.onLoadMore}>
-      {paging.loading ? "Loading memories…" : label}
-    </button>}
+    {(paging.hasMore || paging.error) && <Button disabled={busy || paging.loading} onClick={paging.onLoadMore}>{paging.loading ? "Loading memories…" : label}</Button>}
   </div>;
 }
 
@@ -76,13 +76,13 @@ export function MemorySummary({ facts, factTotals, loading, error, onOpen, onRet
       </div>
     </div>
     <div className="memory-summary-side">
-      {error ? <p className="memory-summary-error" role="alert"><span>{error}</span><button type="button" onClick={onRetry}>Retry</button></p>
+      {error ? <p className="memory-summary-error" role="alert"><span>{error}</span><Button onClick={onRetry}>Retry</Button></p>
         : loading ? <span className="memory-summary-loading" role="status">Loading memory…</span>
           : <div className="memory-summary-stats" aria-label={`${remembered} remembered, ${candidates} waiting for review`}>
             <span><b>{remembered}</b><small>remembered</small></span>
             <span className={candidates > 0 ? "attention" : ""}><b>{candidates}</b><small>need review</small></span>
           </div>}
-      <button type="button" className="memory-summary-view" onClick={onOpen}>View</button>
+      <Button onClick={onOpen}>View</Button>
     </div>
   </section>;
 }
@@ -114,7 +114,7 @@ export function MemoryReviewSection({ facts, busy, onReview, paging }: {
       restoreFailedFocus.current = null;
       if (document.activeElement === document.body) {
         const row = Array.from(listRef.current?.querySelectorAll<HTMLElement>("[data-memory-id]") ?? []).find((node) => node.dataset.memoryId === target.id);
-        row?.querySelector<HTMLButtonElement>(target.status === "confirmed" ? ".memory-keep" : ".memory-reject")?.focus();
+        row?.querySelector<HTMLButtonElement>(target.status === "confirmed" ? ".memory-actions > :first-child" : ".memory-actions > :last-child")?.focus();
       }
     }
     const nodes = listRef.current?.querySelectorAll<HTMLElement>("[data-memory-id]") ?? [];
@@ -172,8 +172,8 @@ export function MemoryReviewSection({ facts, busy, onReview, paging }: {
               <small>Proposed {memoryDateLabel(fact)}</small>
             </div>
             <div className="memory-actions">
-              <button type="button" className="memory-keep" aria-busy={decision?.fact.id === fact.id && decision.status === "confirmed" && decision.phase === "saving"} disabled={busy || !!decision} onClick={() => void review(fact, "confirmed")}>{decision?.fact.id === fact.id && decision.status === "confirmed" && decision.phase === "saving" ? <><LoaderCircle size={14} className="memory-spinner" aria-hidden="true" /> Saving…</> : <><Check size={14} aria-hidden="true" /> {decision?.fact.id === fact.id && decision.status === "confirmed" && decision.phase === "exiting" ? "Kept" : "Keep"}</>}</button>
-              <button type="button" className="memory-reject" disabled={busy || !!decision} onClick={() => void review(fact, "rejected")}><X size={14} aria-hidden="true" /> {decision?.fact.id === fact.id && decision.status === "rejected" ? (decision.phase === "saving" ? "Discarding…" : "Discarded") : "Discard"}</button>
+              <Button kind="primary" icon={Check} busy={decision?.fact.id === fact.id && decision.status === "confirmed" && decision.phase === "saving"} disabled={!(decision?.fact.id === fact.id && decision.status === "confirmed") && (busy || !!decision)} onClick={() => { if (!busy && !decision) void review(fact, "confirmed"); }}>{decision?.fact.id === fact.id && decision.status === "confirmed" ? (decision.phase === "saving" ? "Saving…" : "Kept") : "Keep"}</Button>
+              <Button icon={X} disabled={busy || !!decision} onClick={() => void review(fact, "rejected")}>{decision?.fact.id === fact.id && decision.status === "rejected" ? (decision.phase === "saving" ? "Discarding…" : "Discarded") : "Discard"}</Button>
             </div>
           </article>
         ))}
@@ -205,7 +205,7 @@ export function MemoryFactsSection({ facts, busy, onForget, paging }: {
               <strong>{fact.content}</strong>
               <small>Kept {memoryDateLabel(fact)}</small>
             </div>
-            <button type="button" className="memory-forget" disabled={busy} aria-label={`Forget: ${fact.content}`} title="Forget" onClick={() => onForget(fact.id)}><Trash2 size={14} aria-hidden="true" /><span>Forget</span></button>
+            <Button kind="quiet" icon={Trash2} disabled={busy} aria-label={`Forget: ${fact.content}`} title="Forget" onClick={() => onForget(fact.id)}>Forget</Button>
           </li>
         ))}
       </ul>
@@ -236,14 +236,12 @@ export function MemoryActivitySection({ recent, busy, onForget }: {
                 <p>{entry.summary || entry.content}</p>
                 <small>{memoryDateLabel(entry)}</small>
               </div>
-              <button type="button" className="memory-forget" disabled={busy} aria-label={`Forget memory from ${memoryDateLabel(entry)}`} title="Forget" onClick={() => onForget(entry.id)}><Trash2 size={14} aria-hidden="true" /><span>Forget</span></button>
+              <Button kind="quiet" icon={Trash2} disabled={busy} aria-label={`Forget memory from ${memoryDateLabel(entry)}`} title="Forget" onClick={() => onForget(entry.id)}>Forget</Button>
             </li>
           ))}
         </ul>
         {recent.length > ACTIVITY_PAGE_SIZE && (
-          <button type="button" className="memory-show-all" aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>
-            {showAll ? "Show less" : `Show all ${recent.length}`}
-          </button>
+          <Button aria-expanded={showAll} onClick={() => setShowAll((value) => !value)}>{showAll ? "Show less" : `Show all ${recent.length}`}</Button>
         )}
         <p className="memory-provenance">Context {MASCOT.name} drew on while working — dated history only, never proof that work was completed.</p>
       </>
@@ -268,7 +266,6 @@ export function MemoryModal({ facts, recent, busy, error, onReview, onForget, on
 }) {
   const [tab, setTab] = useState<"review" | "remembered">("review");
   const dialogRef = useRef<HTMLElement | null>(null);
-  const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   // The parent recreates onClose every render; the focus lifecycle must still
   // run once per mount, or busy-state re-renders would steal focus back to the
   // tab and lose the element that opened the modal.
@@ -303,14 +300,6 @@ export function MemoryModal({ facts, recent, busy, error, onReview, onForget, on
   }, []);
   const candidates = factPaging?.candidate.total ?? facts.filter((fact) => fact.review_status === "candidate").length;
   const confirmed = factPaging?.confirmed.total ?? facts.filter((fact) => fact.review_status === "confirmed").length;
-  const selectTab = (next: "review" | "remembered") => setTab(next);
-  const onTabKey = (event: ReactKeyboardEvent, index: number) => {
-    if (!["ArrowRight", "ArrowLeft", "Home", "End"].includes(event.key)) return;
-    event.preventDefault();
-    const nextIndex = event.key === "Home" ? 0 : event.key === "End" ? 1 : event.key === "ArrowRight" ? (index + 1) % 2 : (index - 1 + 2) % 2;
-    setTab(nextIndex === 0 ? "review" : "remembered");
-    tabRefs.current[nextIndex]?.focus();
-  };
   return renderViewportSurface(
     <div className="memory-modal" role="presentation" onPointerDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section ref={dialogRef} className="memory-modal-panel" role="dialog" aria-modal="true" aria-labelledby="memory-modal-title" tabIndex={-1}>
@@ -319,35 +308,10 @@ export function MemoryModal({ facts, recent, busy, error, onReview, onForget, on
             <h2 id="memory-modal-title">What {MASCOT.name} remembers</h2>
             <p>{MASCOT.name} may use today's proposals as temporary context. Only facts you keep are remembered across days, and you can forget them at any time.</p>
           </div>
-          <button type="button" className="memory-modal-close" aria-label="Close memory" onClick={onClose}><X size={16} /></button>
+          <IconButton icon={X} label="Close memory" onClick={onClose} />
         </header>
-        <div className="memory-tabs" role="tablist" aria-label="Memory views">
-          <button
-            type="button"
-            role="tab"
-            id="memory-tab-review"
-            aria-selected={tab === "review"}
-            aria-controls="memory-panel-review"
-            tabIndex={tab === "review" ? 0 : -1}
-            className={`memory-tab${tab === "review" ? " active" : ""}`}
-            ref={(node) => { tabRefs.current[0] = node; }}
-            onClick={() => selectTab("review")}
-            onKeyDown={(event) => onTabKey(event, 0)}
-          >Needs review<span className={`memory-tab-count${candidates > 0 ? " attention" : ""}`}>{candidates}</span></button>
-          <button
-            type="button"
-            role="tab"
-            id="memory-tab-remembered"
-            aria-selected={tab === "remembered"}
-            aria-controls="memory-panel-remembered"
-            tabIndex={tab === "remembered" ? 0 : -1}
-            className={`memory-tab${tab === "remembered" ? " active" : ""}`}
-            ref={(node) => { tabRefs.current[1] = node; }}
-            onClick={() => selectTab("remembered")}
-            onKeyDown={(event) => onTabKey(event, 1)}
-          >Remembered<span className="memory-tab-count">{confirmed}</span></button>
-        </div>
-        <div className="memory-modal-body" id={`memory-panel-${tab}`} role="tabpanel" aria-labelledby={`memory-tab-${tab}`}>
+        <Tabs label="Memory views" items={[{ id: "review", label: "Needs review", count: candidates }, { id: "remembered", label: "Remembered", count: confirmed }]} value={tab} onChange={setTab} panelPrefix="memory-panel" />
+        <div className="memory-modal-body" id={`memory-panel-${tab}`} role="tabpanel" aria-labelledby={`memory-panel-${tab}-tab`}>
           {error && <p className="memory-error" role="alert">{error}</p>}
           {tab === "review"
             ? <MemoryReviewSection facts={facts} busy={busy} onReview={onReview} paging={factPaging?.candidate} />

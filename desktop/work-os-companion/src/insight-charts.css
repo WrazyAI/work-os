@@ -1803,25 +1803,13 @@
   box-shadow: none !important;
 }
 
-.insight-synthesis > header span {
+.insight-synthesis > header > div > span {
   color: var(--muted);
   font-size: var(--type-note);
 }
 
 .insight-synthesis > header h3 {
   font-size: var(--type-body);
-}
-
-.insight-synthesis > header button {
-  border-color: var(--line);
-  background: var(--paper);
-  color: var(--ink);
-  font-size: var(--type-note);
-}
-
-.insight-synthesis > header button:not(:disabled):hover {
-  border-color: var(--line-strong, #c5cec1);
-  background: var(--inset, #f0f3ed);
 }
 
 .synthesis-hint,

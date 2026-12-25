@@ -11,6 +11,7 @@ import { EodSubmittedReport } from "./EodSubmittedReport";
 import { EodScreenshotPanel } from "./ScreenshotGallery";
 import { EOD_SHIFT_OPEN_PREFIX, EOD_SHIFT_OPEN_SUFFIX } from "@wrazy/work-os-shared/shift-gate";
 import type { EodScreenshotGallery } from "./types";
+import { Button } from "./ui/Button";
 import { PageFrame, PageHeader } from "./ui/PageFrame";
 
 const draft = [
@@ -338,7 +339,7 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
         else if (next === "settings") window.location.search = "?preview-settings-workspace";
       }}
     />
-    <div className="stage"><PageHeader title="EOD review" note="September 14" refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} /><main className="page">
+    <PageFrame><PageHeader title="EOD Review" note="September 14" refresh={{ busy: false, onRefresh: () => undefined }} profile={{ name: "Preview Employee", onOpen: () => undefined }} /><main className="page">
     {submitted ? <EodSubmittedReport
       status="submitted"
       date="2026-09-14"
@@ -399,7 +400,7 @@ function StructuredEodPreview({ initialSubmitted, fresh, blank, failSummary, the
       onReload={() => new Promise((resolve) => window.setTimeout(resolve, 400))}
       onShowAllEods={() => undefined}
     />}
-  </main></div></div>;
+  </main></PageFrame></div>;
 }
 
 export default function EodPreview() {
@@ -437,21 +438,21 @@ function LegacyEodPreview({ params }: { params: URLSearchParams }) {
   const [recordedOpen, setRecordedOpen] = useState(Boolean(recordedStatus));
   const [markdown, setMarkdown] = useState(draft);
   const [submitted, setSubmitted] = useState(false);
-  if (recordedStatus && recordedOpen) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD review" note="September 14" /><main className="page">
+  if (recordedStatus && recordedOpen) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 14" /><main className="page">
     <EodSubmittedReport status={recordedStatus} markdown={params.has("no-content") ? null : markdown} date="2026-09-14" onAllEods={() => setRecordedOpen(false)} onToday={() => setRecordedOpen(false)} />
   </main></PageFrame></div>;
-  if (recordedStatus) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD review" note="September 14" /><main className="page">
+  if (recordedStatus) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 14" /><main className="page">
     <section className="panel eod-start">
       <header className="eod-start-head"><FileCheck2 size={20} /><div><h2>Your EODs</h2><p>Read your submitted report or finish an earlier day’s EOD.</p></div></header>
       <div className="eod-start-earlier"><ul><li><button type="button" onClick={() => setRecordedOpen(true)}><span className="eod-start-earlier-main"><strong>September 14</strong><small>Read submitted report</small></span><span className={`eod-pill ${recordedStatus}`}>{recordedStatus === "approved" ? "Approved" : "Submitted"}</span></button></li></ul></div>
     </section>
   </main></PageFrame></div>;
-  if (loadingPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD review" note="September 2" /><main className="page">
+  if (loadingPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     <EodLoadingState title="Preparing Worktivity analysis…" detail="Checking today’s screenshots." progress="23 of 117 frames analyzed — 40 still analyzing." onDraftAnyway={() => undefined} />
   </main></PageFrame></div>;
   // The pending fixture keeps the preparing state visible until the employee
   // takes the Draft Anyway escape hatch, matching the live flow.
-  if (waitingPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD review" note="September 2" /><main className="page">
+  if (waitingPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     <EodLoadingState
       title="Preparing Worktivity analysis…"
       detail="Checking today’s screenshots."
@@ -461,7 +462,7 @@ function LegacyEodPreview({ params }: { params: URLSearchParams }) {
   </main></PageFrame></div>;
   // The landing state with an open shift: no draft can be written yet, so the
   // page offers the clock-out on the dashboard instead.
-  if (startPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD review" note="September 2" /><main className="page">
+  if (startPreview) return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     <section className="panel eod-start">
       <header className="eod-start-head">
         <FileCheck2 size={20} />
@@ -474,9 +475,9 @@ function LegacyEodPreview({ params }: { params: URLSearchParams }) {
       <div className="eod-start-actions" />
     </section>
   </main></PageFrame></div>;
-  return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD review" note="September 2" /><main className="page">
+  return <div className="workspace preview-workspace"><PageFrame><PageHeader title="EOD Review" note="September 2" /><main className="page">
     {submitted ? <section className="panel eod-submitted" role="status">
-      <div className="eod-submitted-head"><button type="button" className="quiet-action" onClick={() => setSubmitted(false)}><ArrowLeft size={14} aria-hidden="true" /> All EODs</button></div>
+      <div className="eod-submitted-head"><Button kind="quiet" icon={ArrowLeft} onClick={() => setSubmitted(false)}>All EODs</Button></div>
       <CheckedMoment />
       <strong>EOD submitted</strong>
       <p>Your report is with your manager. You are done for today.</p>

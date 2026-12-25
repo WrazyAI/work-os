@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { SlidersHorizontal } from "lucide-react";
-import { AdminButton, Drawer } from "./ui";
+import { Drawer } from "./ui";
+import { Button } from "../ui/Button";
 
 /** Windows too narrow for a page's filters in one line. The styles that go
  * with it use the same width (docket.css, admin.css). */
@@ -56,12 +57,12 @@ export function FilterSheet({ compact, count, onClear, children }: {
         width={400}
         backdropClassName="dk-panel"
         footer={<>
-          {count ? <AdminButton variant="ghost" onClick={() => {
+          {count ? <Button kind="quiet" onClick={() => {
             // This button leaves with the last filter; focus stays in the sheet.
             done.current?.querySelector("button")?.focus();
             onClear();
-          }}>Clear filters</AdminButton> : null}
-          <span ref={done}><AdminButton variant="primary" onClick={() => setOpen(false)}>Done</AdminButton></span>
+          }}>Clear filters</Button> : null}
+          <span ref={done}><Button kind="primary" onClick={() => setOpen(false)}>Done</Button></span>
         </>}
       >
         <InSheet.Provider value><div className="dk-filters">{children}</div></InSheet.Provider>

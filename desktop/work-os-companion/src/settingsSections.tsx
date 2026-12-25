@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Activity, AudioLines, BookOpen, Bot, Bug, ChevronRight, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
+import { Activity, AudioLines, BookOpen, Bot, Bug, Download, Info, KeyRound, Layers, Mic, Palette, Power, RefreshCw, RotateCcw, SlidersHorizontal, UserRound, Volume2 } from "lucide-react";
 import { SessionSettings } from "./SessionSettings";
 import { AppearanceSettings } from "./AppearanceSettings";
 import { MemorySummary } from "./MemorySettings";
@@ -11,6 +11,7 @@ import { SettingsSwitch } from "./SettingsSwitch";
 import { SuggestionReview } from "./SuggestionReview";
 import { UPDATE_CHECK_CADENCE_COPY, type UpdateChannel } from "./updater";
 import type { PersonalSettingsProps } from "./PersonalSettings";
+import { Button } from "./ui/Button";
 
 /** One page in the settings workspace. `blocks` are the existing settings
  * groups rendered inside that page, in order. */
@@ -116,7 +117,7 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
           <Setting title="Sound feedback" icon={<Volume2 />} detail="Play a quiet tone after confirmed tasks and approvals, and when a new assistant reply arrives.">
             <span className="setting-controls">
               <SettingsSwitch label="Sound feedback" checked={props.soundFeedbackEnabled} onChange={props.onSoundFeedback} />
-              <button type="button" className="quiet-action" aria-label="Preview sound feedback" disabled={!props.soundFeedbackEnabled} onClick={props.onPreviewSoundFeedback}>Preview</button>
+              <Button aria-label="Preview sound feedback" disabled={!props.soundFeedbackEnabled} onClick={props.onPreviewSoundFeedback}>Preview</Button>
             </span>
           </Setting>
           <Setting title="Hold-to-talk (Ctrl + M)" icon={<Mic />} detail={props.voiceHotkeyError ?? "Hold Ctrl + M anywhere to record a voice update. Release to transcribe it."}>
@@ -150,13 +151,13 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
           </Setting>
           <Setting title="Desktop updates" icon={<Download />} detail={props.updateDetail}>
             <span className="setting-controls">
-              {props.updateStatus === "idle" && <button type="button" className="quiet-action" onClick={props.onCheckForUpdates}>Check</button>}
-              {(props.updateStatus === "available" || props.updateStatus === "failed") && <button type="button" className="quiet-action" onClick={props.onDownloadUpdate}>{props.updateStatus === "failed" ? "Retry" : "Download"}</button>}
-              {props.updateStatus === "downloaded" && <button type="button" className="quiet-action" onClick={props.onInstallUpdate}>Install</button>}
+              {props.updateStatus === "idle" && <Button onClick={props.onCheckForUpdates}>Check</Button>}
+              {(props.updateStatus === "available" || props.updateStatus === "failed") && <Button onClick={props.onDownloadUpdate}>{props.updateStatus === "failed" ? "Retry" : "Download"}</Button>}
+              {props.updateStatus === "downloaded" && <Button kind="primary" onClick={props.onInstallUpdate}>Install</Button>}
               {props.updateStatus === "checking" && <span className="status-chip">Checking</span>}
               {props.updateStatus === "downloading" && <span className="status-chip">Downloading</span>}
               {props.updateStatus === "installing" && <span className="status-chip">Installing</span>}
-              {props.installedVersion && <button type="button" className="quiet-action" onClick={() => props.onOpenWhatsNew(props.installedVersion!)}>What's new</button>}
+              {props.installedVersion && <Button onClick={() => props.onOpenWhatsNew(props.installedVersion!)}>What's new</Button>}
             </span>
           </Setting>
         </section>
@@ -183,7 +184,7 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
           <Setting title="Walk through the workspace again" detail={props.tourScope === "admin"
             ? "Plays every section's film in order — the same pass the administration guides offer. It moves the workspace to each section as it goes, and leaves you on the last one."
             : "Plays every page's film in order — the same pass a new workspace starts with. It moves the app to each page as it goes, and leaves you on the last one."}>
-            <button type="button" className="quiet-action" onClick={props.onReplayTour}>Replay the full tour</button>
+            <Button onClick={props.onReplayTour}>Replay the full tour</Button>
           </Setting>
         </section>
       </section>;
@@ -228,8 +229,8 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
       return <section className="settings-group" aria-labelledby="settings-diagnostics-title">
         <header className="settings-group-head"><h3 id="settings-diagnostics-title">Troubleshooting</h3></header>
         <section className="settings-panel">
-          <Setting title="Diagnostics window" detail="Open the troubleshooting tools. Ctrl+Shift+D"><button type="button" className="quiet-action" onClick={props.onOpenDebugger}><Bug size={15} /> Open</button></Setting>
-          <Setting title="Export diagnostics" detail="Save a ZIP of recent app events with private details removed. Access tokens and the text of waiting updates are left out."><button type="button" className="quiet-action" onClick={props.onExportDiagnostics}>Export</button></Setting>
+          <Setting title="Diagnostics window" detail="Open the troubleshooting tools. Ctrl+Shift+D"><Button icon={Bug} onClick={props.onOpenDebugger}>Open</Button></Setting>
+          <Setting title="Export diagnostics" detail="Save a ZIP of recent app events with private details removed. Access tokens and the text of waiting updates are left out."><Button onClick={props.onExportDiagnostics}>Export</Button></Setting>
         </section>
       </section>;
 
@@ -261,7 +262,7 @@ export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & 
           >
             <span className="status-chip">{props.updateChannel === "nightly" ? "Nightly" : "Stable"}</span>
           </Setting>
-          <Setting title="What's new" detail="Read the release notes for the installed build."><button type="button" className="quiet-action" disabled={!props.installedVersion} onClick={() => { if (props.installedVersion) props.onOpenWhatsNew(props.installedVersion); }}>Open</button></Setting>
+          <Setting title="What's new" detail="Read the release notes for the installed build."><Button disabled={!props.installedVersion} onClick={() => { if (props.installedVersion) props.onOpenWhatsNew(props.installedVersion); }}>Open</Button></Setting>
         </section>
       </section>;
   }

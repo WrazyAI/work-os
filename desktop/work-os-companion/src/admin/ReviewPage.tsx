@@ -44,10 +44,12 @@ import {
 } from "./reviewModel";
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { ReportsResponse, WorkOsReportRow } from "./types";
-import { AdminButton, Notice } from "./ui";
+import { Notice } from "./ui";
+import { Button } from "../ui/Button";
 import "./dispatch.css";
 import "./docket.css";
 import "./daybook.css";
+import { Filters } from "../ui/Choice";
 
 const VIEWS: Array<{ value: StatusFilter; label: string; count: keyof ReportsResponse["counts"] }> = [
   { value: "pending_review", label: "Awaiting review", count: "pending_review" },
@@ -293,19 +295,13 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
   return (
     <div className="dk db" data-reading={reading} ref={root}>
       <div className="db-tools">
-        <div className="dk-views" role="group" aria-label="Report status">
-          {VIEWS.map((view) => (
-            <button key={view.value} type="button" aria-pressed={status === view.value} onClick={() => { if (view.value !== status) { setStatus(view.value); unpin(); } }}>
-              {view.label}<span>{counts?.[view.count] ?? ""}</span>
-            </button>
-          ))}
-        </div>
+        <Filters label="Report status" items={VIEWS.map((view) => ({ id: view.value, label: view.label, count: counts?.[view.count] }))} value={status} onChange={(next) => { if (next !== status) { setStatus(next); unpin(); } }} />
         <div className="db-filters">
           <FilterSheet compact={compact} count={[!standardRange, personId].filter(Boolean).length} onClear={clearFilters}>
           <FilterField label="Dates"><ReportRangeControl named={compact} from={range.from} to={range.to} onChange={(next) => { setRange(next); unpin(); }} /></FilterField>
           <FilterField label="Person"><Picker ariaLabel="Filter by person" value={personId} align="right" placeholder="All people" searchLabel="Search people" options={[{ value: "", label: "All people" }, ...personOptions]} onChange={(next) => { setPersonId(next); unpin(); }} /></FilterField>
           </FilterSheet>
-          <button type="button" className="dk-add" aria-label="Draft report" onClick={() => { if (!draft.isPending) draft.reset(); setDialog({ kind: "draft" }); }}><FilePlus2 size={16} aria-hidden /><b>Draft<span> report</span></b></button>
+          <Button kind="primary" icon={FilePlus2} collapse className="dk-add" onClick={() => { if (!draft.isPending) draft.reset(); setDialog({ kind: "draft" }); }}>Draft report</Button>
         </div>
       </div>
       <ReportDays
@@ -320,7 +316,7 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
         }}
       />
       {reports.isError && reports.data ? (
-        <Notice tone="warn" action={<AdminButton onClick={() => void reports.refetch()}>Try again</AdminButton>}>The latest reports did not load. You are reading the last copy.</Notice>
+        <Notice tone="warn" action={<Button onClick={() => void reports.refetch()}>Try again</Button>}>The latest reports did not load. You are reading the last copy.</Notice>
       ) : capped ? <Notice>Showing the newest {list.length} of {total} reports. Choose a person or a shorter range to reach the rest.</Notice> : null}
 
       <div className="db-book" aria-busy={loading || undefined}>
@@ -364,13 +360,13 @@ export default function ReviewPage({ initialReportId, initialPersonId, initialFr
               onOpenRecaps={onOpenRecaps}
             />
           ) : loading ? <ReaderSkeleton />
-            : failed ? <Message title="The reports did not load" body={(reports.error as Error).message}><AdminButton variant="primary" onClick={() => void reports.refetch()}>Try again</AdminButton></Message>
+            : failed ? <Message title="The reports did not load" body={(reports.error as Error).message}><Button kind="primary" onClick={() => void reports.refetch()}>Try again</Button></Message>
               : missing ? <Message title="This report is not in this view" body="It may have been decided, fall outside these filters, or no longer exist.">
-                {status === "all" ? null : <AdminButton onClick={() => setStatus("all")}>Look in All</AdminButton>}
-                <AdminButton variant="primary" onClick={backToQueue}>Back to the queue</AdminButton>
+                {status === "all" ? null : <Button onClick={() => setStatus("all")}>Look in All</Button>}
+                <Button kind="primary" onClick={backToQueue}>Back to the queue</Button>
               </Message>
-                : status === "pending_review" && !narrowed ? <Message title="Nothing is waiting for review" body="New reports appear here as soon as they are submitted.">{counts?.total ? <AdminButton onClick={() => setStatus("all")}>See all reports</AdminButton> : null}</Message>
-                  : <Message title="No reports here" body="Nothing matches this view and its filters.">{narrowed ? <AdminButton onClick={clearFilters}>Clear filters</AdminButton> : null}</Message>}
+                : status === "pending_review" && !narrowed ? <Message title="Nothing is waiting for review" body="New reports appear here as soon as they are submitted.">{counts?.total ? <Button onClick={() => setStatus("all")}>See all reports</Button> : null}</Message>
+                  : <Message title="No reports here" body="Nothing matches this view and its filters.">{narrowed ? <Button onClick={clearFilters}>Clear filters</Button> : null}</Message>}
         </div>
       </div>
 

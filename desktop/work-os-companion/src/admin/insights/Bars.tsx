@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { stepIndex, swatch, useWidth } from "./parts";
+import { stepIndex, useWidth, swatch } from "./parts";
+import { IconButton } from "../../ui/Button";
 
 export interface BarPart { id: string; tint: number; value: number }
 export interface Bar {
@@ -59,9 +60,9 @@ export function Bars({ bars, selected, onSelect, label, minWidth, paged = false 
   const page = (by: number) => { if (track.current) track.current.scrollLeft = Math.max(0, start + by) * step; };
   return <>
   {paged && fits < bars.length ? <div className="sg-paging">
-    <button type="button" aria-label="Earlier dates" disabled={start === 0} onClick={() => page(-fits)}><ChevronLeft size={16} aria-hidden /></button>
+    <IconButton icon={ChevronLeft} label="Earlier dates" disabled={start === 0} onClick={() => page(-fits)} />
     <span aria-live="polite">{bars[start]!.tick} – {bars[start + fits - 1]!.tick}</span>
-    <button type="button" aria-label="Later dates" disabled={start + fits >= bars.length} onClick={() => page(fits)}><ChevronRight size={16} aria-hidden /></button>
+    <IconButton icon={ChevronRight} label="Later dates" disabled={start + fits >= bars.length} onClick={() => page(fits)} />
   </div> : null}
   <div className="sg-track" ref={track} onScroll={paged ? (event) => setFirst(Math.round(event.currentTarget.scrollLeft / step)) : undefined}>
     <div className="sg-plot" ref={plot} role="group" aria-label={label} style={{ width: bars.length * step || undefined }} onKeyDown={onKeyDown}>

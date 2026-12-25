@@ -7,6 +7,7 @@ import { kindLabel, otherAttention, plural, type Member } from "./model";
 import { Face, ShareList, StaleNote } from "./parts";
 import { isPastDue, useOverdueTasks, type OpenSection } from "./records";
 import type { OpenSource } from "./Signal";
+import { Button } from "../../ui/Button";
 
 /** One thing to follow up. It unfolds into the people or tasks behind it. */
 function Item({ id, label, count, children }: { id: string; label: string; count: number | null; children: (open: boolean) => ReactNode }) {
@@ -28,7 +29,7 @@ function Overdue({ personId, names, open, onOpenSection }: { personId: string; n
   const rows = (tasks.data?.tasks ?? []).filter((task) => isPastDue(task, today));
   const undated = Math.max(0, (tasks.data?.summary?.overdue ?? 0) - (tasks.data?.summary?.overdueRecorded ?? tasks.data?.summary?.overdue ?? 0));
   if (tasks.isPending) return <p className="sg-quiet" role="status">Loading tasks…</p>;
-  if (tasks.isError && !tasks.data) return <p className="sg-quiet" role="alert">The tasks couldn’t load. <button type="button" className="sg-link" onClick={() => void tasks.refetch()}>Try again</button></p>;
+  if (tasks.isError && !tasks.data) return <p className="sg-quiet" role="alert">The tasks couldn’t load. <Button kind="quiet" onClick={() => void tasks.refetch()}>Try again</Button></p>;
   return <>
     <StaleNote query={tasks} />
     {rows.slice(0, 8).map((task) => {
@@ -37,7 +38,7 @@ function Overdue({ personId, names, open, onOpenSection }: { personId: string; n
         <span>{task.title}{people ? <em>{people}</em> : null}</span><small>Due {formatDay(String(task.due_date).slice(0, 10))}</small><ArrowUpRight size={15} aria-hidden />
       </button>;
     })}
-    <button type="button" className="sg-link" onClick={() => onOpenSection("tasks", { taskSort: "overdue", ...(personId ? { personId } : {}) })}>Open overdue tasks</button>
+    <Button kind="quiet" onClick={() => onOpenSection("tasks", { taskSort: "overdue", ...(personId ? { personId } : {}) })}>Open overdue tasks</Button>
     {undated ? <p className="sg-quiet">Tasks also lists {plural(undated, "task")} with no due date set, counted from the day after it was created.</p> : null}
   </>;
 }
@@ -65,7 +66,7 @@ export function FollowUp({ data, team, personId, openSource, onOpenSection }: {
       <Item id="overdue" label="Overdue tasks" count={data.overdueOpen}>{(open) => <Overdue personId={personId} names={names} open={open} onOpenSection={onOpenSection} />}</Item>
       <Item id="returned" label="Returned reports" count={data.totals.eodRejected}>{() => returned.map((member) => <PersonLine key={member.id} member={member} note={plural(member.row.eodRejected, "report")}
         onOpen={() => openSource("reports", member.id, whole, "follow:returned")} />)}</Item>
-      {other.map((line) => <p className="sg-item is-line" key={line}><span>{line}{/EOD report/.test(line) ? <> <button type="button" className="sg-link" data-return="follow:eod" onClick={() => onOpenSection("review", personId ? { personId } : { fresh: true })}>Open EOD Review</button></> : null}</span></p>)}
+      {other.map((line) => <p className="sg-item is-line" key={line}><span>{line}{/EOD report/.test(line) ? <> <Button kind="quiet" data-return="follow:eod" onClick={() => onOpenSection("review", personId ? { personId } : { fresh: true })}>Open EOD Review</Button></> : null}</span></p>)}
       {data.notes.nextFocus.length ? <div className="sg-next"><h3>Next</h3><ul>{data.notes.nextFocus.map((line) => <li key={line}>{line}</li>)}</ul></div> : null}
     </section>
     <section className="sg-panel" aria-labelledby="sg-kinds-title">

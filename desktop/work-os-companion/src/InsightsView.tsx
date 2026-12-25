@@ -52,7 +52,9 @@ import {
   type InsightMetricKey,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
+import { ViewSwitch } from "./ui/Choice";
 import { Notice } from "./ui/Notice";
+import { Button, IconButton } from "./ui/Button";
 import "./insight-dashboard.css";
 import "./insight-press.css";
 
@@ -72,8 +74,6 @@ const defaultSynthesizeRequest: SynthesisRequest = ({ range, through }) =>
     method: "POST",
     body: JSON.stringify({ range, through }),
   });
-
-const METRIC_ICONS = { tasks: Check, session: Clock3, checkins: MessagesSquare } as const;
 
 function PressInsightsSkeleton() {
   return <section className="ip-loading ip-skeleton" aria-busy="true" aria-label="Loading Insights">
@@ -306,15 +306,7 @@ export function PersonalInsights({
     <div className="ip-controls">
       <div className="ip-period-nav" role="group" aria-label="Period">
         {periodNavigation ? (
-          <button
-            type="button"
-            className="ip-round-button"
-            aria-label={range === "day" ? "Previous day" : "Previous period"}
-            aria-disabled={!previousThrough || undefined}
-            onClick={() => previousThrough && onThrough?.(previousThrough)}
-          >
-            <ChevronLeft size={17} aria-hidden="true" />
-          </button>
+          <IconButton icon={ChevronLeft} label={range === "day" ? "Previous day" : "Previous period"} aria-disabled={!previousThrough || undefined} onClick={() => previousThrough && onThrough?.(previousThrough)} />
         ) : null}
         {periodNavigation && onThrough ? (
           <InsightDatePicker
@@ -327,26 +319,16 @@ export function PersonalInsights({
           <b className="ip-period-static">{periodLabel}</b>
         )}
         {periodNavigation ? (
-          <button
-            type="button"
-            className="ip-round-button"
-            aria-label={range === "day" ? "Next day" : "Next period"}
-            aria-disabled={!nextThrough || undefined}
-            onClick={() => nextThrough && onThrough?.(nextThrough)}
-          >
-            <ChevronRight size={17} aria-hidden="true" />
-          </button>
+          <IconButton icon={ChevronRight} label={range === "day" ? "Next day" : "Next period"} aria-disabled={!nextThrough || undefined} onClick={() => nextThrough && onThrough?.(nextThrough)} />
         ) : null}
-        {range === "day" && viewingPast ? <button type="button" className="ip-link-button ip-go-today" onClick={() => onThrough?.(currentDate!)}>Go to today</button> : null}
+        {range === "day" && viewingPast ? <Button kind="quiet" onClick={() => onThrough?.(currentDate!)}>Go to today</Button> : null}
         {refreshing ? <span className="ip-refreshing" role="status"><RefreshCw size={13} aria-hidden="true" /> Refreshing…</span> : null}
       </div>
-      <nav className="ip-range" aria-label="Insight range">
-        {(["day", "7d", "30d"] as const).map((value) => (
-          <button key={value} type="button" aria-pressed={range === value} onClick={() => selectRange(value)}>
-            {value === "day" ? (range === "day" && viewingPast ? "Day" : "Today") : value === "7d" ? "7 days" : "30 days"}
-          </button>
-        ))}
-      </nav>
+      <ViewSwitch label="Insight range" value={range} onChange={selectRange} items={[
+        { id: "day", label: range === "day" && viewingPast ? "Day" : "Today" },
+        { id: "7d", label: "7 days" },
+        { id: "30d", label: "30 days" },
+      ]} />
     </div>
 
     {loading && !data ? (
@@ -364,23 +346,13 @@ export function PersonalInsights({
               <h2 id="insights-empty-title">No work recorded in this range</h2>
               <p>Your focus, check-ins, completed tasks, evidence, and observed time will appear here as you record them. Activity alone doesn’t prove task completion.</p>
             </div>
-            <button type="button" className="ip-primary-button" onClick={onOpenToday}>Open My Day</button>
+            <Button kind="primary" onClick={onOpenToday}>Open My Day</Button>
           </section>
         ) : (
           <>
             <section className="ip-ticket" aria-label="Period summary">
-              <div className="ip-graph">
-                <nav className="ip-metrics" aria-label="Chart metric">
-                  {INSIGHT_METRICS.map((item) => {
-                    const Icon = METRIC_ICONS[item.key];
-                    return (
-                      <button key={item.key} type="button" aria-pressed={metric === item.key} onClick={() => setMetric(item.key)}>
-                        <Icon size={17} strokeWidth={1.9} aria-hidden="true" />
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </nav>
+              <div className="ip-graph" data-sheet="lime">
+                <ViewSwitch label="Measure" value={metric} onChange={setMetric} items={INSIGHT_METRICS.map(({ key, label }) => ({ id: key, label }))} />
                 <div className="ip-total" aria-live="polite" data-metric={metric}>
                   <strong>{formatInsightMetricValue(currentTotal, metric)}</strong>
                   <div>
@@ -403,27 +375,11 @@ export function PersonalInsights({
                         {selectedDay.tasksCompleted} {selectedDay.tasksCompleted === 1 ? "task" : "tasks"} completed · {formatInsightDuration(selectedDay.observedSeconds)} in sessions · {selectedDay.updates} {selectedDay.updates === 1 ? "check-in" : "check-ins"}
                       </p>
                     </div>
-                    {data.days.length > 1 ? <><button
-                      type="button"
-                      className="ip-round-button ip-day-step"
-                      aria-label="Previous day"
-                      aria-disabled={selectedIndex <= 0 || undefined}
-                      onClick={() => data.days[selectedIndex - 1] && selectDay(data.days[selectedIndex - 1]!.date)}
-                    >
-                      <ChevronLeft size={17} aria-hidden="true" />
-                    </button>
-                    <button
-                      type="button"
-                      className="ip-round-button ip-day-step"
-                      aria-label="Next day"
+                    {data.days.length > 1 ? <><IconButton icon={ChevronLeft} label="Previous day" aria-disabled={selectedIndex <= 0 || undefined} onClick={() => data.days[selectedIndex - 1] && selectDay(data.days[selectedIndex - 1]!.date)} />
+                    <IconButton icon={ChevronRight} label="Next day"
                       aria-disabled={selectedIndex >= data.days.length - 1 || undefined}
-                      onClick={() => data.days[selectedIndex + 1] && selectDay(data.days[selectedIndex + 1]!.date)}
-                    >
-                      <ChevronRight size={17} aria-hidden="true" />
-                    </button></> : null}
-                    <button type="button" className="ip-open" onClick={() => openDay()}>
-                      View day <ArrowUpRight size={16} aria-hidden="true" />
-                    </button>
+                      onClick={() => data.days[selectedIndex + 1] && selectDay(data.days[selectedIndex + 1]!.date)} /></> : null}
+                    <Button kind="primary" trailingIcon={ArrowUpRight} className="ip-open" onClick={() => openDay()}>View day</Button>
                   </div>
                 ) : null}
               </div>
@@ -437,14 +393,7 @@ export function PersonalInsights({
                       {selectedPlan && selectedPlan.planStatus !== "none" && selectedPlan.planStatus !== "confirmed" ? ` · ${planStatusLabel(selectedPlan.planStatus)}` : ""}
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    className="ip-icon-button ip-plan-open"
-                    aria-label={selectedDay ? `Open day record for ${formatWeekdayShortMonth(selectedDay.date)}` : "Open day record"}
-                    onClick={() => openDay()}
-                  >
-                    <ArrowUpRight size={17} aria-hidden="true" />
-                  </button>
+                  <IconButton icon={ArrowUpRight} label={selectedDay ? `Open day record for ${formatWeekdayShortMonth(selectedDay.date)}` : "Open day record"} onClick={() => openDay()} />
                 </div>
                 {selectedDay && selectedPlan ? (
                   <>
@@ -505,9 +454,7 @@ export function PersonalInsights({
                   <span>Next focus</span>
                   <p>{data.brief.nextFocus[0]}</p>
                 </div>
-                <button type="button" className="ip-secondary-button" onClick={onOpenToday}>
-                  Open My Day <ChevronRight size={16} aria-hidden="true" />
-                </button>
+                <Button trailingIcon={ChevronRight} onClick={onOpenToday}>Open My Day</Button>
               </div>
             ) : null}
 
@@ -702,7 +649,7 @@ export function PersonalInsights({
           <h2 id="insights-unavailable-title">Insights couldn’t load</h2>
           <p>Check your connection.</p>
         </div>
-        {onRetry ? <button type="button" className="ip-primary-button" onClick={onRetry}>Try again</button> : null}
+        {onRetry ? <Button kind="primary" onClick={onRetry}>Try again</Button> : null}
       </section>
     )}
   </main>;

@@ -20,6 +20,7 @@
   --ui-off: #e1ded3;
   --ui-on-off: #5b6054;
   --ui-rule: rgba(25, 27, 22, .2);
+  --ui-danger: #a93226;
 }
 :root[data-theme="dark"] {
   --ui-text: #f6f4ec;
@@ -31,6 +32,7 @@
   --ui-off: #373836;
   --ui-on-off: #b6b5a9;
   --ui-rule: rgba(246, 244, 236, .2);
+  --ui-danger: #ffb0a3;
 }
 /* A coloured sheet keeps its material in both themes, and its main button stays
  * ink. Lime on lime would vanish, so finishing work is ink there too. */
@@ -125,14 +127,17 @@
   color: var(--ui-text);
   font: var(--weight-semibold) var(--type-body)/1.2 var(--ui-face);
   letter-spacing: -.01em;
+  text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
 }
-.ui-button > svg, .ui-icon-button > svg { flex: none; }
+.ui-button > svg { flex: none; width: 16px; height: 16px; }
+.ui-icon-button > svg { flex: none; width: 17px; height: 17px; }
 .ui-button[data-kind="primary"] { background: var(--ui-fill); color: var(--ui-on-fill); }
 .ui-button[data-kind="confirm"] { background: var(--ui-confirm); color: var(--ui-on-confirm); }
 .ui-button[data-kind="secondary"] { border-color: var(--ui-rule); }
+.ui-button[data-kind="danger"] { border-color: color-mix(in srgb, var(--ui-danger) 45%, transparent); color: var(--ui-danger); }
 .ui-button[data-kind="quiet"] { padding: 0 12px; }
 .ui-icon-button {
   display: inline-grid;
@@ -148,20 +153,25 @@
   cursor: pointer;
   transition: background-color 140ms ease-out, border-color 140ms ease-out;
 }
+.ui-icon-button[data-quiet] { border-color: transparent; color: var(--ui-muted); }
 .ui-icon-button.is-avatar { overflow: hidden; border: 0; background: #ff643a; color: #181912; font: var(--weight-bold) var(--type-small)/1 var(--ui-face); }
 @media (hover: hover) {
   .ui-button[data-kind="primary"]:hover { background: color-mix(in srgb, var(--ui-fill) 84%, var(--ui-on-fill)); }
   .ui-button[data-kind="confirm"]:hover { background: color-mix(in srgb, var(--ui-confirm) 86%, var(--ui-on-confirm)); }
   .ui-button[data-kind="secondary"]:hover, .ui-icon-button:not(.is-avatar):hover { border-color: color-mix(in srgb, var(--ui-text) 45%, transparent); background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
+  .ui-icon-button[data-quiet]:hover { border-color: transparent; color: var(--ui-text); }
+  .ui-button[data-kind="danger"]:hover { background: color-mix(in srgb, var(--ui-danger) 9%, transparent); }
   .ui-button[data-kind="quiet"]:hover { background: color-mix(in srgb, var(--ui-text) 9%, transparent); }
   .ui-icon-button.is-avatar:hover { background: #ff7c58; }
 }
+.ui-button[data-kind="secondary"][aria-pressed="true"] { border-color: var(--ui-fill); background: var(--ui-fill); color: var(--ui-on-fill); }
 .ui-button[data-kind="quiet"][aria-pressed="true"] { background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
 /* The app fades every disabled button; these carry readable colours instead. */
 :is(.ui-button, .ui-icon-button):disabled { opacity: 1; }
 .ui-button:disabled { border-color: transparent; background: var(--ui-off); color: var(--ui-on-off); cursor: not-allowed; }
 .ui-button[data-kind="quiet"]:disabled { background: transparent; color: var(--ui-muted); }
-.ui-icon-button:disabled { background: var(--ui-off); color: var(--ui-on-off); cursor: not-allowed; }
+/* A dimmed ring, so a stepper at its end still reads as the pair of the other one. */
+.ui-icon-button:is(:disabled, [aria-disabled="true"]:not([aria-busy])) { background: transparent; color: color-mix(in srgb, var(--ui-muted) 60%, transparent); cursor: not-allowed; }
 :is(.ui-button, .ui-icon-button)[aria-busy="true"] { cursor: progress; }
 :is(.ui-button, .ui-icon-button, .page-header-help, .ui-tabs > button, .ui-filters > button, .ui-switch > button):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
 @container page-frame (max-width: 830px) {
@@ -216,11 +226,12 @@
 .ui-filters > button[aria-pressed="true"] { border-color: var(--ui-fill); background: var(--ui-fill); color: var(--ui-on-fill); font-weight: var(--weight-semibold); }
 .ui-switch { flex: none; width: fit-content; gap: 2px; padding: 2px; border: 1px solid var(--ui-rule); border-radius: 999px; }
 .ui-switch > button { min-width: 34px; min-height: 34px; padding: 0 13px; border-radius: 999px; }
-.ui-switch > button[aria-label] { padding: 0; }
-.ui-switch > button[aria-checked="true"] { background: var(--ui-fill); color: var(--ui-on-fill); font-weight: var(--weight-semibold); }
+.ui-switch > button:has(> svg) { padding: 0; }
+.ui-switch > button:disabled { opacity: 1; cursor: default; }
+.ui-switch > button:is([aria-checked="true"], [aria-pressed="true"]) { background: var(--ui-fill); color: var(--ui-on-fill); font-weight: var(--weight-semibold); }
 
 @media (prefers-reduced-motion: reduce) { .ui-button, .ui-icon-button { transition: none; } }
 @media (forced-colors: active) {
   .ui-tabs > button[aria-selected="true"]::after { background: Highlight; }
-  :is(.ui-filters > button[aria-pressed="true"], .ui-switch > button[aria-checked="true"]) { outline: 2px solid Highlight; }
+  :is(.ui-filters > button[aria-pressed="true"], .ui-switch > button:is([aria-checked="true"], [aria-pressed="true"])) { outline: 2px solid Highlight; }
 }

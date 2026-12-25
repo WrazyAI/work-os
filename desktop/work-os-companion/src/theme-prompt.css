@@ -41,28 +41,6 @@
   background: linear-gradient(90deg, #e9ede5 50%, #191a1c 50%);
 }
 
-.theme-prompt-close {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-}
-
-.theme-prompt-close:hover {
-  background: var(--inset);
-  color: var(--ink);
-}
-
-.theme-prompt-close:focus-visible {
-  outline: 2px solid var(--focus, #4a7d22);
-  outline-offset: 1px;
-}
-
 .theme-prompt h2 {
   margin: 0 0 8px;
   font-size: var(--type-feature);
@@ -256,29 +234,6 @@
   border-top: 1px solid var(--line);
 }
 
-.theme-prompt-use {
-  padding: 10px 20px;
-  border: 0;
-  border-radius: 9px;
-  background: var(--ink);
-  color: var(--white);
-  font-size: var(--type-note);
-  font-weight: var(--weight-semibold);
-}
-
-.theme-prompt-use:hover:not(:disabled) {
-  background: var(--ink-soft);
-}
-
-.theme-prompt-use:disabled {
-  opacity: 0.6;
-}
-
-.theme-prompt-use:focus-visible {
-  outline: 2px solid var(--focus, #4a7d22);
-  outline-offset: 2px;
-}
-
 @keyframes theme-prompt-in {
   from { opacity: 0; transform: translateY(8px) scale(0.992); }
   to { opacity: 1; transform: none; }
@@ -338,9 +293,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .theme-prompt,
-  .theme-prompt-choice,
-  .theme-prompt-close,
-  .theme-prompt-use {
+.theme-prompt-choice {
     animation: none;
     transition: none;
   }

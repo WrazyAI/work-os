@@ -134,7 +134,6 @@
   --tool-success-soft: var(--pt-inset);
 }
 .suggestion-modal-panel :is(h2, h4) { font-family: var(--pt-face); }
-.suggestion-modal-panel .suggestion-card-actions button.primary { box-shadow: none; }
 :is(.memory-modal-panel, .suggestion-modal-panel, .eod-shot-modal-panel) button:focus-visible { outline: 2px solid var(--pt-focus); outline-offset: 2px; box-shadow: none; }
 @keyframes paper-sheet-fade { from { opacity: 0; } }
 @keyframes paper-sheet-fade-out { to { opacity: 0; } }
@@ -204,27 +203,6 @@
   padding: 12px 20px 14px 18px;
   border-top: 1px solid var(--pt-rule);
 }
-.whats-new-modal :is(.whats-new-older, .whats-new-done, .whats-new-show-all) {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-  min-height: 40px;
-  padding: 0 14px;
-  border: 0;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--pt-ink);
-  font: var(--weight-semibold) var(--type-small)/1 var(--pt-face);
-  letter-spacing: -.005em;
-  cursor: pointer;
-}
-.whats-new-modal .whats-new-older { margin-right: auto; padding: 0 9px; }
-.whats-new-modal .whats-new-show-all { width: 100%; margin: 0; border: 1px solid var(--pt-rule-strong); }
-.whats-new-modal :is(.whats-new-older, .whats-new-show-all):hover { background: color-mix(in srgb, var(--pt-ink) 7%, transparent); }
-.whats-new-modal .whats-new-done { padding: 0 18px; background: var(--pt-ink); color: var(--pt-sheet); }
-.whats-new-modal .whats-new-done:hover { background: color-mix(in srgb, var(--pt-ink) 86%, var(--pt-sheet)); }
-.whats-new-modal .whats-new-done:focus-visible { outline-color: var(--pt-focus); }
 
 /* ── Your workday ────────────────────────────────────────────────────── */
 /* My Day's three identity colors keep their meaning here: orange is confirmed

@@ -4,7 +4,7 @@ import { isTauri } from "@tauri-apps/api/core";
 import { openUrl } from "@tauri-apps/plugin-opener";
 import { Check, ChevronDown, Copy, ExternalLink, KeyRound, Plus, ShieldCheck, Trash2 } from "lucide-react";
 import { apiRequest } from "./api";
-import { Setting } from "./Setting";
+import { Button } from "./ui/Button";
 
 export type AgentAccessSurface = "employee" | "admin";
 
@@ -154,9 +154,7 @@ export function AgentAccessSummary({ surface, apiBase, adminEnabled = true, onMa
                 <span className="agent-access-count">
                   <strong>{countsKnown ? active.length : "—"}</strong> active · <strong>{countsKnown ? inactive.length : "—"}</strong> inactive
                 </span>
-                <button type="button" className="quiet-action" onClick={onManage}>
-                  <KeyRound size={15} aria-hidden /> Manage tokens
-                </button>
+                <Button icon={KeyRound} onClick={onManage}>Manage tokens</Button>
               </span>
             </div>
           </div>
@@ -177,9 +175,7 @@ export function AgentAccessSummary({ surface, apiBase, adminEnabled = true, onMa
               : "Authentication, endpoints, scopes, retry rules, and MCP setup for employee tokens."}</small>
           </div>
           <div className="setting-action">
-            <button type="button" className="agent-access-guide" data-guide-url={guideUrl} onClick={() => void openGuide(guideUrl, setGuideError)}>
-              {copy.docsLabel} <ExternalLink size={13} aria-hidden />
-            </button>
+            <Button kind="quiet" trailingIcon={ExternalLink} data-guide-url={guideUrl} onClick={() => void openGuide(guideUrl, setGuideError)}>{copy.docsLabel}</Button>
           </div>
         </div>
         {guideError ? <p className="agent-access-inline-error" role="alert">{guideError}</p> : null}
@@ -280,9 +276,7 @@ export function AgentAccessSettings({ surface, apiBase, adminEnabled = true }: {
       <p className="agent-access-disabled">Admin agent access is off for this workspace. An owner can enable <strong>Admin agent API</strong> in Administration → Features.</p>
       <div className="agent-access-view-foot">
         <small>{copy.footer}</small>
-        <button type="button" className="agent-access-guide" data-guide-url={guideUrl} onClick={() => void openGuide(guideUrl, setGuideError)}>
-          {copy.docsLabel} <ExternalLink size={13} aria-hidden />
-        </button>
+        <Button kind="quiet" trailingIcon={ExternalLink} data-guide-url={guideUrl} onClick={() => void openGuide(guideUrl, setGuideError)}>{copy.docsLabel}</Button>
       </div>
       {guideError ? <p className="agent-access-inline-error" role="alert">{guideError}</p> : null}
     </div>;
@@ -298,10 +292,8 @@ export function AgentAccessSettings({ surface, apiBase, adminEnabled = true }: {
           <strong>This is the only time you will see it. Store the secret now.</strong>
           <div className="agent-access-secret-row">
             <code>{secret}</code>
-            <button type="button" className="quiet-action" onClick={() => void copySecret()}>
-              {copied ? <Check size={14} aria-hidden /> : <Copy size={14} aria-hidden />} {copied ? "Copied" : "Copy"}
-            </button>
-            <button type="button" className="quiet-action" onClick={() => { setSecret(null); setCopied(false); create.reset(); }}>Done</button>
+            <Button icon={copied ? Check : Copy} onClick={() => void copySecret()}>{copied ? "Copied" : "Copy"}</Button>
+            <Button onClick={() => { setSecret(null); setCopied(false); create.reset(); }}>Done</Button>
           </div>
           <p>Secrets start with <code>{surface === "admin" ? "wos_admin_" : "wos_agent_"}</code>; treat the value like a password.</p>
         </div>
@@ -326,14 +318,7 @@ export function AgentAccessSettings({ surface, apiBase, adminEnabled = true }: {
               {EXPIRY_OPTIONS.map((days) => <option key={days} value={days}>{days} days</option>)}
             </select>
           </label>
-          <button
-            type="button"
-            className="primary"
-            disabled={!name.trim() || scopes.length === 0 || create.isPending}
-            onClick={() => create.mutate()}
-          >
-            <Plus size={14} aria-hidden /> {create.isPending ? "Creating…" : "Create token"}
-          </button>
+          <Button kind="primary" icon={Plus} disabled={!name.trim() || scopes.length === 0 || create.isPending} onClick={() => create.mutate()}>{create.isPending ? "Creating…" : "Create token"}</Button>
         </div>
 
         <fieldset className="agent-access-scopes">
@@ -374,13 +359,11 @@ export function AgentAccessSettings({ surface, apiBase, adminEnabled = true }: {
                   {confirmRevoke === token.id ? (
                     <>
                       <span className="agent-access-confirm">Revoke {token.name}?</span>
-                      <button type="button" className="quiet-action danger" disabled={revoke.isPending} onClick={() => revoke.mutate(token.id)}>Confirm</button>
-                      <button type="button" className="quiet-action" onClick={cancelRevoke}>Cancel</button>
+                      <Button kind="danger" disabled={revoke.isPending} onClick={() => revoke.mutate(token.id)}>Confirm</Button>
+                      <Button onClick={cancelRevoke}>Cancel</Button>
                     </>
                   ) : (
-                    <button type="button" className="quiet-action" onClick={() => setConfirmRevoke(token.id)}>
-                      <Trash2 size={14} aria-hidden /> Revoke
-                    </button>
+                    <Button icon={Trash2} onClick={() => setConfirmRevoke(token.id)}>Revoke</Button>
                   )}
                 </div>
               </li>
@@ -411,9 +394,7 @@ export function AgentAccessSettings({ surface, apiBase, adminEnabled = true }: {
 
       <footer className="agent-access-view-foot">
         <small>{copy.footer}</small>
-        <button type="button" className="agent-access-guide" data-guide-url={guideUrl} onClick={() => void openGuide(guideUrl, setGuideError)}>
-          {copy.docsLabel} <ExternalLink size={13} aria-hidden />
-        </button>
+        <Button kind="quiet" trailingIcon={ExternalLink} data-guide-url={guideUrl} onClick={() => void openGuide(guideUrl, setGuideError)}>{copy.docsLabel}</Button>
       </footer>
       {guideError ? <p className="agent-access-inline-error" role="alert">{guideError}</p> : null}
     </div>

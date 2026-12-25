@@ -5,13 +5,15 @@ import { formatWorkOsDateTime, formatWorkOsTime } from "../dateFormat";
 import { attendanceLabel, relativeTime } from "./data";
 import type { DispatchProps } from "./Dispatch";
 import { Engraving, PersonPrint } from "./DispatchArt";
-import { METRIC_ICON, Pager, sourceName, useNow, type DecisionRecords } from "./dispatchParts";
+import { Pager, sourceName, useNow, type DecisionRecords } from "./dispatchParts";
 import {
   METRICS, TEAM_FILTERS, changeLabel, concernKinds, dayClose, duration, eodLabel, inTeamFilter, missingReportPeople, observedByPerson, oneDecimal,
   plural, reportsFrom, scheduleLabel, sourceRows, teamNow, waitingFor, workday,
   type Decision, type MetricKey, type TeamFilter, type Workday, type WorkdayTrends,
 } from "./dispatchModel";
 import type { AdminOverviewPerson } from "./types";
+import { Button } from "../ui/Button";
+import { Filters } from "../ui/Choice";
 
 export type DispatchPanel =
   | { kind: "decision" }
@@ -91,7 +93,7 @@ function DecisionPanel(props: PanelProps) {
         open: () => onOpenSection("review", { reportId: row.id, ...(row.person_id ? { personId: row.person_id } : {}) }),
       }));
     list = query.isPending ? <p className="dp-none" role="status">Loading the records…</p>
-      : query.isError ? <p className="dp-none" role="status">These records didn’t load. <button type="button" className="dp-link" onClick={() => void query.refetch()}>Try again</button></p>
+      : query.isError ? <p className="dp-none" role="status">These records didn’t load. <Button kind="quiet" className="dp-link" onClick={() => void query.refetch()}>Try again</Button></p>
         : rows.length ? <>
           <ul className="dp-rows">{rows.slice(0, 8).map((row) => <RecordRow key={row.id} title={row.person} note={<>{row.title}<br />{row.note}</>} onOpen={row.open} />)}</ul>
           {rows.length > 8 ? <p className="dp-foot dp-quiet">Showing 8 of {rows.length}. Open the page for the rest.</p> : null}
@@ -123,7 +125,7 @@ function DecisionPanel(props: PanelProps) {
       <Fact label="Why act">{decision.reason}</Fact>
     </Facts>
     {list}
-    {target ? <button type="button" className="dp-action" onClick={() => onOpenSection(target.section, target.focus)}>{decision.action}<ArrowRight aria-hidden /></button> : null}
+    {target ? <Button kind="primary" trailingIcon={ArrowRight} className="dp-action" onClick={() => onOpenSection(target.section, target.focus)}>{decision.action}</Button> : null}
   </>;
 }
 
@@ -156,11 +158,7 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
   const matches = team.people.filter((person) => inTeamFilter(person.attendance.state, filter)
     && (!needle || `${person.displayName} ${person.roleProfile ?? ""}`.toLocaleLowerCase().includes(needle)));
   return <>
-    <div className="dp-filters" role="group" aria-label="Attendance">
-      {TEAM_FILTERS.map((item) => (
-        <button key={item.id} type="button" aria-pressed={filter === item.id} onClick={() => onPanel({ kind: "team", filter: item.id })}>{item.label} <b>{team.counts[item.id]}</b></button>
-      ))}
-    </div>
+    <Filters label="Attendance" items={TEAM_FILTERS.map((item) => ({ ...item, count: team.counts[item.id] }))} value={filter} onChange={(next) => onPanel({ kind: "team", filter: next })} />
     {team.total > 12 || query ? <label className="dp-search"><Search aria-hidden /><input type="search" value={query} placeholder="Find by name or role" aria-label="Find a teammate" onChange={(event) => setQuery(event.target.value)} /></label> : null}
     <p className="dp-quiet dp-note" role="status">{plural(matches.length, "person", "people")}. Attendance comes from Worktivity{data.freshness.worktivityObservedAt ? `, last heard ${relativeTime(data.freshness.worktivityObservedAt, now)}` : ", which hasn’t reported yet"}.</p>
     {matches.length ? <ul className="dp-passes">
@@ -180,7 +178,7 @@ function TeamPanel({ data, team, panel, onPanel, onOpenPerson, photoFor }: Panel
         </li>
       ))}
     </ul> : <p className="dp-none">{needle ? "No one matches that search." : "No one is in this group right now."}</p>}
-    {matches.length > limit ? <button type="button" className="dp-link dp-more-rows" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, matches.length - limit)} more</button> : null}
+    {matches.length > limit ? <Button kind="quiet" className="dp-link" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, matches.length - limit)} more</Button> : null}
   </>;
 }
 
@@ -280,14 +278,9 @@ function TrendPanel({ panel, onPanel, trends, onOpenSection, onOpenRecaps }: Pan
     return onOpenSection(metric === "evidence" ? "evidence" : "people", { fresh: true });
   };
   return <>
-    <div className="dp-filters" role="group" aria-label="Measure">
-      {METRICS.map((item) => {
-        const Icon = METRIC_ICON[item.id];
-        return <button key={item.id} type="button" aria-pressed={metric === item.id} onClick={() => onPanel({ kind: "trend", metric: item.id })}><Icon aria-hidden />{item.label}</button>;
-      })}
-    </div>
+    <Filters label="Measure" items={METRICS.map(({ id, label }) => ({ id, label }))} value={metric} onChange={(next) => onPanel({ kind: "trend", metric: next })} />
     <WorkdayChart trends={trends} metric={metric} />
-    <button type="button" className="dp-action" onClick={go}>{info.action}<ArrowRight aria-hidden /></button>
+    <Button kind="primary" trailingIcon={ArrowRight} className="dp-action" onClick={go}>{info.action}</Button>
     <details className="dp-exact">
       <summary>Every workday in numbers<ChevronRight aria-hidden /></summary>
       <div className="dp-table">
@@ -384,7 +377,7 @@ function ClosePanel({ data, onOpenPerson, onOpenSection, onOpenRecaps, photoFor 
       <RecordRow key={person.personId} title={person.displayName} lead={<PersonPrint personId={person.personId} name={person.displayName} photo={photoFor(person.personId)} />}
         note={`${person.recapsReviewedToday} of ${plural(person.recapsToday, "recap")} reviewed`} end={<small>{eodLabel(person.eodToday)}</small>} onOpen={() => onOpenPerson(person.personId)} />
     ))}</ul>
-    {close.rows.length > limit ? <button type="button" className="dp-link dp-more-rows" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, close.rows.length - limit)} more</button> : null}
+    {close.rows.length > limit ? <Button kind="quiet" className="dp-link" onClick={() => setLimit(limit + PAGE)}>Show {Math.min(PAGE, close.rows.length - limit)} more</Button> : null}
   </>;
 }
 
@@ -397,7 +390,7 @@ function SourcesPanel({ data, readiness, failed, refreshing, onRefresh, onOpenSe
     <div className="dp-panel-lead">
       <h3>Numbers from {formatWorkOsTime(data.generatedAt)}</h3>
       <p>{failed ? "The latest refresh failed, so these are the last numbers that loaded." : `Updated ${relativeTime(data.generatedAt, now)}. It refreshes every minute while this window is in front.`}</p>
-      <button type="button" className="dp-link" disabled={refreshing} onClick={onRefresh}><RefreshCw aria-hidden />{refreshing ? "Refreshing" : "Refresh now"}</button>
+      <Button kind="quiet" icon={RefreshCw} className="dp-link" disabled={refreshing} onClick={onRefresh}>{refreshing ? "Refreshing" : "Refresh now"}</Button>
     </div>
     <h3 className="dp-sub">Last record received</h3>
     <ul className="dp-rows">{sourceRows(data).map((row) => (
@@ -407,13 +400,13 @@ function SourcesPanel({ data, readiness, failed, refreshing, onRefresh, onOpenSe
     <p className="dp-note dp-quiet">A quiet source isn’t always a broken one: GitHub only reports when something happens. Connection health is in Settings.</p>
     <h3 className="dp-sub">Workspace setup</h3>
     {readiness.pending ? <p className="dp-none" role="status">Checking setup…</p>
-      : readiness.error ? <p className="dp-none" role="status">The setup check didn’t load. <button type="button" className="dp-link" onClick={readiness.onRetry}>Try again</button></p>
+      : readiness.error ? <p className="dp-none" role="status">The setup check didn’t load. <Button kind="quiet" className="dp-link" onClick={readiness.onRetry}>Try again</Button></p>
         : issues.length ? <ul className="dp-rows">{issues.map((issue) => (
           <li key={issue.code} className="dp-row"><span className="dp-row-main">{issue.message}</span><small>{issue.severity === "blocked" ? "Blocks work" : "To finish"}</small></li>
         ))}</ul> : <p className="dp-none">Every setup check passed.</p>}
     <div className="dp-actions">
-      <button type="button" className="dp-action" onClick={() => onOpenSection("settings", { settingsPage: "connections" })}>Open connections<ArrowRight aria-hidden /></button>
-      <button type="button" className="dp-link" onClick={() => onOpenSection("settings", { settingsPage: "workspace-status" })}>Workspace status</button>
+      <Button kind="primary" trailingIcon={ArrowRight} className="dp-action" onClick={() => onOpenSection("settings", { settingsPage: "connections" })}>Open connections</Button>
+      <Button kind="quiet" className="dp-link" onClick={() => onOpenSection("settings", { settingsPage: "workspace-status" })}>Workspace status</Button>
     </div>
     <p className="dp-note dp-quiet">“Today” is the workspace day, {workday(data.date, "long")}, which turns over at midnight UTC. Times are shown in your time zone.</p>
   </>;

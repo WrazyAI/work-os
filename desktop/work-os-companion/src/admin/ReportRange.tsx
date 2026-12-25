@@ -4,7 +4,7 @@ import { formatWorkOsFullDate } from "../dateFormat";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { isoDaysAgo, todayIso } from "./data";
 import { ExitMotion } from "./ExitMotion";
-import { AdminButton } from "./ui";
+import { Button } from "../ui/Button";
 
 const lastThirtyDays = () => ({ from: isoDaysAgo(30), to: todayIso() });
 
@@ -119,7 +119,7 @@ export function DateRangePopup({ from, to, onChange, className, label, title, co
           </div>
           <div className="db-range-foot">
             {foot?.(focusFirst)}
-            <AdminButton variant="primary" onClick={() => setOpen(false)}>Done</AdminButton>
+            <Button kind="primary" onClick={() => setOpen(false)}>Done</Button>
           </div>
           <ExitMotion layer=".admin-range-popup" duration={120} />
         </div>
@@ -158,7 +158,7 @@ export function ReportRangeControl({ from, to, onChange, named = false, initialO
       dialogLabel="Report date range"
       fromLabel="Reports from date"
       toLabel="Reports to date"
-      foot={(focusFirst) => isStandard ? null : <AdminButton variant="ghost" onClick={() => { focusFirst(); const fresh = lastThirtyDays(); setStandard(fresh); onChange(fresh); }}>Last 30 days</AdminButton>}
+      foot={(focusFirst) => isStandard ? null : <Button kind="quiet" onClick={() => { focusFirst(); const fresh = lastThirtyDays(); setStandard(fresh); onChange(fresh); }}>Last 30 days</Button>}
     />
   );
 }

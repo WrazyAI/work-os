@@ -5,7 +5,8 @@ import { useNotifications } from "../NotificationFlyouts";
 import { PaperDatePicker } from "../PaperDatePicker";
 import { adminKeys, ADMIN_STALE_MS, createHoliday, deleteHoliday, fetchHolidays, normalizeHolidays, updateHoliday, type HolidayDraft, type HolidayFlagChange } from "./data";
 import { WAITING_FOR_CONNECTION } from "./SettingsPage";
-import { AdminButton, AdminCard, AdminRowsSkeleton, Notice, Pill } from "./ui";
+import { AdminCard, AdminRowsSkeleton, Notice, Pill } from "./ui";
+import { Button } from "../ui/Button";
 
 const EMPTY: HolidayDraft = { name: "", startsOn: "", endsOn: "" };
 
@@ -95,8 +96,8 @@ function HolidayForm({ initial, submitLabel, busyLabel, busy, error, autoFocus =
       {problem ? <p className="holiday-problem" id={`${id}-problem`} role="alert">{problem.error}</p> : null}
       {error && !problem ? <Notice tone="err">{(error as Error).message}</Notice> : null}
       <div className="holiday-form-actions">
-        <AdminButton type="submit" variant="primary" disabled={busy}>{busy ? busyLabel : submitLabel}</AdminButton>
-        {onCancel ? <AdminButton disabled={busy} onClick={onCancel}>Cancel</AdminButton> : null}
+        <Button type="submit" kind="primary" disabled={busy}>{busy ? busyLabel : submitLabel}</Button>
+        {onCancel ? <Button disabled={busy} onClick={onCancel}>Cancel</Button> : null}
       </div>
     </form>
   );
@@ -121,8 +122,8 @@ function RemoveDialog({ holiday, onClose }: { holiday: CompanyHoliday; onClose: 
           {holidayRangeLabel(holiday)} {holiday.endsOn < localToday() ? "becomes an ordinary day again. Any flags this holiday cleared come back." : "goes back to normal. Reminders start again, and any flags this holiday cleared come back."}
         </p>
         <form method="dialog" className="admin-confirm-dialog-actions">
-          <button type="submit" value="cancel" className="admin-button secondary" autoFocus>Cancel</button>
-          <button type="submit" value="confirm" className="admin-button primary">Remove holiday</button>
+          <Button type="submit" value="cancel" autoFocus>Cancel</Button>
+          <Button kind="danger" type="submit" value="confirm">Remove holiday</Button>
         </form>
       </div>
     </dialog>
@@ -204,15 +205,8 @@ export function HolidaysSettings() {
               </span>
               {holiday.startsOn <= today && holiday.endsOn >= today ? <Pill tone="ok">Today</Pill> : null}
               <div className="holiday-row-actions">
-                <button
-                  type="button" className="admin-button secondary" data-holiday-edit={holiday.id}
-                  disabled={edit.isPending || remove.isPending}
-                  onClick={() => { edit.reset(); setEditing(holiday.id); }}
-                >Edit<span className="sr-only"> {holiday.name}</span></button>
-                <button
-                  type="button" className="admin-button secondary" disabled={remove.isPending}
-                  onClick={() => { remove.reset(); setRemoving(holiday); }}
-                >{remove.isPending && remove.variables?.id === holiday.id ? "Removing…" : "Remove"}<span className="sr-only"> {holiday.name}</span></button>
+                <Button data-holiday-edit={holiday.id} disabled={edit.isPending || remove.isPending} onClick={() => { edit.reset(); setEditing(holiday.id); }}>Edit<span className="sr-only"> {holiday.name}</span></Button>
+                <Button kind="danger" disabled={remove.isPending} onClick={() => { remove.reset(); setRemoving(holiday); }}>{remove.isPending && remove.variables?.id === holiday.id ? "Removing…" : "Remove"}<span className="sr-only"> {holiday.name}</span></Button>
               </div>
             </>}
           </li>
@@ -225,7 +219,7 @@ export function HolidaysSettings() {
     <div className="admin-grid admin-settings-page holiday-page" ref={page}>
       {waiting ? <Notice tone="warn">{WAITING_FOR_CONNECTION}</Notice> : null}
       {list.error && !list.data ? (
-        <Notice tone="err" action={<AdminButton disabled={list.isFetching} onClick={() => void list.refetch()}>{list.isFetching ? "Trying…" : "Try again"}</AdminButton>}>
+        <Notice tone="err" action={<Button disabled={list.isFetching} onClick={() => void list.refetch()}>{list.isFetching ? "Trying…" : "Try again"}</Button>}>
           Holidays couldn’t be loaded. {(list.error as Error).message}
         </Notice>
       ) : null}

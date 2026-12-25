@@ -2,7 +2,6 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { useMutation, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { Activity, ArrowLeft, ArrowUpRight, CalendarClock, Check, ChevronLeft, ChevronRight, Clock, FileWarning, MessageSquareOff, RefreshCw, Search, UserX, X } from "lucide-react";
 import {
-  CONCERN_KINDS,
   CONCERN_LABELS,
   concernResolutionLabel,
   formatConcernDate,
@@ -10,19 +9,20 @@ import {
   formatConcernWindow,
   normalizeConcernEvidence,
   type ConcernKind,
-  type ConcernStatus,
-} from "@wrazy/work-os-shared/admin-concerns";
+  type ConcernStatus, CONCERN_KINDS } from "@wrazy/work-os-shared/admin-concerns";
 import { useNotifications } from "../NotificationFlyouts";
 import { formatWorkOsDateTime, formatWorkOsFullDate, formatWorkOsTime } from "../dateFormat";
 import { ADMIN_STALE_MS, adminKeys, fetchAdminConcerns, fetchPeople, isoDaysAgo, relativeTime, resolveAdminConcern, todayIso } from "./data";
 import { Face, PAPERS, Paper, PeopleIndexSkeleton, Rings, rovingTarget } from "./PeopleIndex";
 import { Picker } from "./Picker";
-import { AdminButton, Empty, Notice } from "./ui";
+import { Empty, Notice } from "./ui";
 import { revealRow, useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { AdminConcernList, AdminConcernRow, AdminConcernSummary } from "./types";
+import { Button, IconButton } from "../ui/Button";
 import "./docket.css";
 import "./people.css";
 import "./concerns.css";
+import { Filters } from "../ui/Choice";
 
 const RANGES = ["30", "90", "180"] as const;
 type Range = typeof RANGES[number];
@@ -274,7 +274,7 @@ export default function PeopleConcerns({
     // Leave focus alone if the administrator has already moved it elsewhere.
     const active = document.activeElement;
     if (active && active !== document.body && !active.classList.contains("pc-resolve")) return;
-    (rootRef.current?.querySelector<HTMLElement>(".pc-resolve:not(:disabled)") ?? rootRef.current?.querySelector<HTMLElement>('.dk-views [aria-pressed="true"]'))?.focus();
+    (rootRef.current?.querySelector<HTMLElement>(".pi-open:not(:disabled)") ?? rootRef.current?.querySelector<HTMLElement>('.ui-filters [aria-pressed="true"]'))?.focus();
   }, [data, resolve.isPending]);
 
   const queueShown = useRef(false);
@@ -321,7 +321,7 @@ export default function PeopleConcerns({
     : filtered ? plural(matching, "match", "matches")
     : status === "resolved" ? `${data.counts.resolved} resolved in the last ${range} days`
     : pending ? `${pending} unresolved · ${plural(data.counts.pendingPeople, "teammate")}` : "";
-  const retry = <AdminButton variant="ghost" icon={RefreshCw} disabled={list.isFetching} onClick={() => void list.refetch()}>Retry</AdminButton>;
+  const retry = <Button kind="quiet" icon={RefreshCw} disabled={list.isFetching} onClick={() => void list.refetch()}>Retry</Button>;
 
   const shift = row ? concernShift(row) : null;
   const facts = row ? concernFacts(row, shift) : [];
@@ -332,16 +332,10 @@ export default function PeopleConcerns({
     <div className="dk pi pc">
       <section ref={rootRef} aria-labelledby="pc-title">
         <header className="pc-head">
-          <button type="button" className="pc-back" aria-label="Back to People" title="Back to People" onClick={onBack}><ArrowLeft size={18} aria-hidden /></button>
+          <IconButton icon={ArrowLeft} label="Back to People" onClick={onBack} />
           <h2 id="pc-title">Concerns</h2>
           <span role="status">{summary}</span>
-          <div className="dk-views" role="group" aria-label="Concern status">
-            {(["pending", "resolved"] as const).map((value) => (
-              <button key={value} type="button" aria-pressed={status === value} onClick={() => setStatus(value)}>
-                {value === "pending" ? "Pending" : "Resolved"} {data ? <span>{value === "pending" ? pending : data.counts.resolved}</span> : null}
-              </button>
-            ))}
-          </div>
+          <Filters label="Concern status" items={[{ id: "pending", label: "Pending", count: data ? pending : undefined }, { id: "resolved", label: "Resolved", count: data?.counts.resolved }]} value={status} onChange={setStatus} />
         </header>
         <div className="pi-tools">
           <label className="dk-search">
@@ -356,8 +350,8 @@ export default function PeopleConcerns({
         {filtered ? (
           <div className="pc-filters">
             {personName ? <span>Showing concerns for <b>{personName}</b></span> : null}
-            {personName ? <button type="button" className="pi-clear" aria-label={`Clear the ${personName} concern filter`} onClick={() => setPersonId("")}><X size={15} aria-hidden /> Show everyone</button> : null}
-            {kind || needle ? <button type="button" className="pi-clear" onClick={clear}><X size={15} aria-hidden /> Clear filters</button> : null}
+            {personName ? <Button kind="quiet" icon={X} aria-label={`Clear the ${personName} concern filter`} onClick={() => setPersonId("")}>Show everyone</Button> : null}
+            {kind || needle ? <Button kind="quiet" icon={X} onClick={clear}>Clear filters</Button> : null}
           </div>
         ) : null}
 
@@ -387,9 +381,9 @@ export default function PeopleConcerns({
             <article className="pi-file" aria-label={`${row.personName}: ${row.label || row.kindLabel}`}>
               <header>
                 <b>{formatWorkOsFullDate(row.concernDate)}</b>
-                <button type="button" disabled={rows.length === 1} aria-label="Previous concern" onClick={() => choose((current + rows.length - 1) % rows.length, false)}><ChevronLeft size={17} aria-hidden /></button>
+                <IconButton icon={ChevronLeft} label="Previous concern" disabled={rows.length === 1} onClick={() => choose((current + rows.length - 1) % rows.length, false)} />
                 <span role="status"><span className="sr-only">{row.personName}, {row.label || row.kindLabel}, </span>{current + 1} / {rows.length}</span>
-                <button type="button" disabled={rows.length === 1} aria-label="Next concern" onClick={() => choose((current + 1) % rows.length, false)}><ChevronRight size={17} aria-hidden /></button>
+                <IconButton icon={ChevronRight} label="Next concern" disabled={rows.length === 1} onClick={() => choose((current + 1) % rows.length, false)} />
               </header>
               <Paper key={row.id} personId={row.personId} paper={paperOf(row.personId)} as="div" className="pi-cover">
                 <Rings turn={PAPERS.indexOf(paperOf(row.personId))} />
@@ -404,19 +398,22 @@ export default function PeopleConcerns({
               <dl className="pi-facts">{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
               {row.status === "pending" ? (
                 <div className="pc-actions">
-                  <button type="button" className="pi-open pc-resolve" disabled={writesDisabled || saving} title={writesDisabled ? "Resolving concerns is disabled in this preview" : undefined} aria-label={`Resolve ${row.personName}: ${row.label || row.kindLabel}`} onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }} onClick={(event) => {
+                  <Button kind="confirm" icon={Check} className="pi-open"
+                    disabled={writesDisabled || saving}
+                    title={writesDisabled ? "Resolving concerns is disabled in this preview" : undefined}
+                    aria-label={`Resolve ${row.personName}: ${row.label || row.kindLabel}`}
+                    onKeyDown={(event) => { if (event.repeat) event.preventDefault(); }}
+                    onClick={(event) => {
                     // The next concern opens under this same button, so a
                     // double-click or a held key must settle only one.
                     if (!writesDisabled && !saving && event.detail < 2) resolve.mutate(row);
-                  }}>
-                    <Check size={18} aria-hidden /> {saving ? "Resolving…" : "Resolve"}
-                  </button>
-                  <button type="button" className="pc-person" aria-label={`Open ${row.personName}'s record`} onClick={() => onOpenPerson(row.personId)}>Open record <ArrowUpRight size={18} aria-hidden /></button>
+                  }}>{saving ? "Resolving…" : "Resolve"}</Button>
+                  <Button trailingIcon={ArrowUpRight} aria-label={`Open ${row.personName}'s record`} onClick={() => onOpenPerson(row.personId)}>Open record</Button>
                 </div>
               ) : (
                 <div className="pc-actions">
                   <p className="pc-receipt"><Check size={18} aria-hidden /><span><b>{concernResolutionLabel(row.resolution, row.resolvedByName)}</b>{row.resolvedAt ? ` ${relativeTime(row.resolvedAt)}` : ""}{row.resolutionNote ? <small>{row.resolutionNote}</small> : null}</span></p>
-                  <button type="button" className="pc-person" aria-label={`Open ${row.personName}'s record`} onClick={() => onOpenPerson(row.personId)}>Open record <ArrowUpRight size={18} aria-hidden /></button>
+                  <Button trailingIcon={ArrowUpRight} aria-label={`Open ${row.personName}'s record`} onClick={() => onOpenPerson(row.personId)}>Open record</Button>
                 </div>
               )}
             </article>
@@ -430,8 +427,8 @@ export default function PeopleConcerns({
                 : "Concerns resolved in this range appear here, with who resolved them and when."}
             />
             {filtered
-              ? <button type="button" className="admin-button" onClick={clear}>Clear filters</button>
-              : <button type="button" className="admin-button" onClick={onBack}>Back to People</button>}
+              ? <Button onClick={clear}>Clear filters</Button>
+              : <Button onClick={onBack}>Back to People</Button>}
           </div>
         )}
       </section>

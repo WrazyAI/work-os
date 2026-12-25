@@ -519,31 +519,8 @@
   font-weight: var(--weight-semibold);
   font-variant-numeric: tabular-nums;
 }
-
-.agent-access-guide {
-  display: inline-flex;
-  min-height: 34px;
-  align-items: center;
-  gap: 6px;
-  padding: 0 2px;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  cursor: pointer;
-}
-
-.agent-access-guide:hover { color: var(--ink); }
-.agent-access-guide:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 /* The shared settings row gives every direct button a control border. The
    guide is a quiet reading path, not a second action, so it stays text. */
-.setting-action > .agent-access-guide {
-  min-height: 34px;
-  padding: 0 2px;
-  border: 0;
-  background: transparent;
-}
 
 .agent-access-inline-error {
   margin: 0 0 4px;
@@ -551,24 +528,6 @@
   font-size: var(--type-note);
   line-height: 1.5;
 }
-
-.settings-view-back {
-  display: inline-flex;
-  min-height: 30px;
-  align-items: center;
-  gap: 6px;
-  margin: 0 0 3px;
-  padding: 0 7px 0 0;
-  border: 0;
-  border-radius: 7px;
-  background: transparent;
-  color: var(--muted);
-  font: var(--weight-semibold) var(--type-note)/1.2 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  cursor: pointer;
-}
-
-.settings-view-back:hover { color: var(--ink); }
-.settings-view-back:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 .settings-view-enter {
   animation: settingsViewIn 180ms ease both;

@@ -6,7 +6,7 @@ import { displayTaskState, hasTaskMenu, taskStatusLabel } from "../taskActions";
 import { TaskListSkeleton } from "../LoadingUi";
 import { formatWorkOsFullDate } from "../dateFormat";
 import { OverflowPanText } from "../OverflowPan";
-import { AdminButton, AssigneeNames, Empty } from "./ui";
+import { AssigneeNames, Empty } from "./ui";
 import { adminKeys, normalizePeople, normalizeProjects, todayIso, type AdminTaskRow } from "./data";
 import { previewTaskKey } from "./adminFixtures";
 import { AdminTaskMenuItems, adminTaskStatusRecord, nextTaskSort, TASK_SORT_COLUMNS, TaskTableHead, taskCreatedDate, type TaskSortState } from "./TasksPage";
@@ -15,6 +15,7 @@ import { previewRows, queueRows, views, type TaskView } from "./taskPreviewModel
 import { TaskPanel, type Panel } from "./TaskPanel";
 import RecapLedger from "./RecapLedger";
 import { TaskRecordViewSwitch, useTaskRecordView } from "./TaskRecordView";
+import { Button } from "../ui/Button";
 import "./task-preview.css";
 
 type Props = {
@@ -51,7 +52,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
   const records = <TaskRecordViewSwitch view={recordView.view} onChange={recordView.setView} />;
   if (recordView.view === "recaps") return <div className="tq tq-recaps">{records}<RecapLedger initialRecapId={initialRecapId} initialPersonId={initialPerson} /></div>;
   if (state === "loading") return <div className="tq">{records}<TaskListSkeleton /></div>;
-  if (state === "error") return <div className="tq">{records}<div className="tq-notice" role="alert">Tasks couldn’t load. <AdminButton onClick={retry}>Retry</AdminButton></div></div>;
+  if (state === "error") return <div className="tq">{records}<div className="tq-notice" role="alert">Tasks couldn’t load. <Button onClick={retry}>Retry</Button></div></div>;
   return <div className="tq" onPointerDownCapture={() => { pointer.current = true; }} onKeyDownCapture={() => { pointer.current = false; }}>
     {records}
     <div className="tq-header">
@@ -59,7 +60,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
         <strong>{recorded} overdue</strong> with a recorded due date
         {defaults > 0 && <small>{defaults} more by default · one day after creation</small>}
       </div>
-      <AdminButton icon={Plus} variant="primary" onClick={() => setPanel({ mode: "Add task", pointer: pointer.current })}>Add task</AdminButton>
+      <Button icon={Plus} kind="primary" onClick={() => setPanel({ mode: "Add task", pointer: pointer.current })}>Add task</Button>
     </div>
     <div className="tq-sheet">
       <div className="tq-toolbar">
@@ -126,7 +127,7 @@ export function TaskPreview({ state, initialId, initialView, initialPerson, init
           </tr>;
         })}</tbody>
       </table> : <Empty title={filtering ? "No matching tasks" : "No tasks here"} body={filtering ? "Try another search or clear the filters." : "Choose another view or draft a task."}/>}
-      {more && <div className="tq-more"><AdminButton onClick={() => setLimit(limit + 100)}>Show more</AdminButton></div>}
+      {more && <div className="tq-more"><Button onClick={() => setLimit(limit + 100)}>Show more</Button></div>}
     </div>
     {panel && <TaskPanel pointer={!!panel.pointer} panel={panel} task={tasks.find(t => t.id === panel.id)} today={today} roster={roster}
       close={() => setPanel(null)} openEvidence={openEvidence}/>}

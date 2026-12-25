@@ -5,8 +5,9 @@ import type {
   PayrollCitation, PayrollCitationSummary, PayrollEvidenceCard, PayrollRecapEvidence,
 } from "@wrazy/work-os-shared/payroll/contracts";
 import { desktopPayroll } from "./api";
-import { AdminButton, Notice } from "../ui";
+import { Notice } from "../ui";
 import { PayrollPanel } from "./parts";
+import { Button } from "../../ui/Button";
 
 const FINDING_LABELS: Record<string, string> = {
   inactivity: "Inactivity", break: "Unpaid break", outside_window: "Outside schedule",
@@ -59,9 +60,7 @@ export function PayrollSources({ organizationId, reviewId, citations, labels }: 
       <ul className="pr-list">{citations.map((citation) => {
         const summary = labels?.[`${citation.type}:${citation.id}`];
         return <li key={`${citation.type}:${citation.id}:${citation.revision}`}>
-          <button type="button" className="pr-source-link" onClick={() => setOpen(citation)}>
-            {summary?.label ?? fallbackLabel(citation)}
-          </button>
+          <Button kind="quiet" onClick={() => setOpen(citation)}>{summary?.label ?? fallbackLabel(citation)}</Button>
           {summary?.title ? <span className="pr-source-title">{summary.title}</span> : null}
           {summary?.status ? <span className="pr-source-state" data-tone={statusTone(summary.status)}>{summary.status}</span> : null}
         </li>;
@@ -85,7 +84,7 @@ export function PayrollEvidenceDrawer({ organizationId, reviewId, citation, onCl
   }, [organizationId, reviewId, citation]);
   const summary = card?.summary;
   return <PayrollPanel open width={540} onClose={onClose} title={summary?.label ?? fallbackLabel(citation)}
-    footer={<div className="dk-foot"><AdminButton onClick={onClose}>Close</AdminButton></div>}>
+    footer={<div className="dk-foot"><Button onClick={onClose}>Close</Button></div>}>
     <div className="pr-stack">
       {!card && !error ? <p className="pr-note" role="status">Loading source…</p> : null}
       {error ? <Notice tone="err">{error}</Notice> : null}

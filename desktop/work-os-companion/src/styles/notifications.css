@@ -80,21 +80,13 @@
   white-space: nowrap;
   cursor: pointer;
 }
-.update-strip-primary { background: var(--nc-ticket-ink); color: #f8ffe6; }
-.update-strip-primary:hover { background: #33372b; }
-.update-strip-actions .update-strip-later { border-color: transparent; background: transparent; color: inherit; }
-.update-strip-later:hover { background: rgba(23, 25, 20, .1); }
 .update-strip-actions button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-.update-strip-actions .update-strip-primary:focus-visible { outline-color: var(--nc-ticket-ink); }
 .update-strip-progress { position: absolute; right: 0; bottom: 0; left: 0; height: 4px; background: rgba(23, 25, 20, .16); }
 .update-strip-progress > i { display: block; height: 100%; background: var(--nc-ticket-ink); transition: width 160ms linear; }
 
 /* A failure is not an invitation, so it gives up the lime. */
 .update-strip.is-troubled { border-bottom-color: var(--nc-danger-rule); background: var(--nc-danger-soft); color: var(--nc-ink); }
 .update-strip.is-troubled .update-strip-mark { color: var(--nc-danger-text); }
-.update-strip.is-troubled .update-strip-primary { border-color: var(--nc-ink); background: var(--nc-ink); color: var(--nc-sheet); }
-.update-strip.is-troubled .update-strip-primary:focus-visible { outline-color: var(--nc-ink); }
-.update-strip.is-troubled .update-strip-later:hover { background: color-mix(in srgb, var(--nc-ink) 9%, transparent); }
 
 @keyframes update-strip-in { from { opacity: 0; transform: translateY(-6px); } }
 

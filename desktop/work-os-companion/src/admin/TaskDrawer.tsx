@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { Activity, Archive, ArrowLeft, Check, ChevronRight, Pencil, RotateCcw, Trash2 } from "lucide-react";
 import { taskRequiresCompletionEvidence, type TaskEvidenceRecord } from "@wrazy/work-os-shared/completion-evidence";
 import type { TaskCapabilities } from "@wrazy/work-os-shared/task-permissions";
@@ -9,7 +9,9 @@ import { displayTaskState, taskStatusLabel, taskStatusOptions } from "../taskAct
 import { adminTaskStatusRecord, currentWorkflowStatus, taskAssigneeIds, taskCreatedDate, taskEffectiveDueDate, taskTitle, trimmedText } from "./adminTaskModel";
 import { relativeTime, statusLabel, type AdminTaskAssigneeGhl, type AdminTaskRow } from "./data";
 import { AssigneeChecklist, People, taskPeople, type TaskRoster } from "./TaskPeople";
-import { AdminButton, Drawer, Notice } from "./ui";
+import { Drawer, Notice } from "./ui";
+import { Button, IconButton } from "../ui/Button";
+import { Tabs } from "../ui/Choice";
 
 type Tab = "details" | "subtasks" | "evidence";
 
@@ -66,12 +68,12 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
       subtitle={task ? (task.project?.name ? String(task.project.name) : "No project") : undefined}
       width={560}
       backdropClassName="dk-panel"
-      actions={onBack ? <button type="button" className="icon" aria-label="Back to parent task" title="Back to parent task" onClick={onBack}><ArrowLeft size={16} aria-hidden /></button> : undefined}
+      actions={onBack ? <IconButton icon={ArrowLeft} label="Back to parent task" onClick={onBack} /> : undefined}
       footer={footer}
     >{body}</Drawer>
   );
   if (loading) return frame(<TaskDetailSkeleton />);
-  if (error || !detail || !task) return frame(<div role="alert"><Notice tone="err" action={<AdminButton onClick={onRetry}>Retry</AdminButton>}>{error ?? "The task could not be loaded."}</Notice></div>);
+  if (error || !detail || !task) return frame(<div role="alert"><Notice tone="err" action={<Button onClick={onRetry}>Retry</Button>}>{error ?? "The task could not be loaded."}</Notice></div>);
 
   const caps = (task.capabilities ?? {}) as Partial<TaskCapabilities>;
   const evidence = task.completion_evidence ?? [];
@@ -94,29 +96,15 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
   const needsEvidence = task.completed !== true && !evidence.length && taskRequiresCompletionEvidence(task);
   const texts = [["Expected outcome", task.expected_outcome], ["Definition of done", task.definition_of_done], ["Blocked by", task.blocked_reason]] as const;
 
-  const tabs: Array<{ value: Tab; label: string; count?: string }> = [
-    { value: "details", label: "Details" },
-    { value: "subtasks", label: "Subtasks", count: subtasks.length ? `${done}/${subtasks.length}` : "0" },
-    { value: "evidence", label: "Evidence", count: String(evidence.length) },
+  const tabs: Array<{ id: Tab; label: string; count?: string }> = [
+    { id: "details", label: "Details" },
+    { id: "subtasks", label: "Subtasks", count: subtasks.length ? `${done}/${subtasks.length}` : "0" },
+    { id: "evidence", label: "Evidence", count: String(evidence.length) },
   ];
-  const onTabKey = (event: KeyboardEvent) => {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (!step) return;
-    event.preventDefault();
-    const index = (tabs.findIndex((entry) => entry.value === tab) + step + tabs.length) % tabs.length;
-    setTab(tabs[index]!.value);
-    tabsRef.current?.querySelectorAll<HTMLElement>("[role=tab]")[index]?.focus();
-  };
-  const panel = (value: Tab) => ({ role: "tabpanel", id: `${id}-${value}`, "aria-labelledby": `${id}-tab-${value}`, hidden: tab !== value, className: "dk-tabpanel" });
+  const panel = (value: Tab) => ({ role: "tabpanel", id: `${id}-${value}`, "aria-labelledby": `${id}-${value}-tab`, hidden: tab !== value, className: "dk-tabpanel" });
 
   return frame(<>
-    <div className="dk-tabs" role="tablist" aria-label="Task sections" ref={tabsRef} onKeyDown={onTabKey}>
-      {tabs.map((entry) => (
-        <button key={entry.value} type="button" role="tab" id={`${id}-tab-${entry.value}`} aria-controls={`${id}-${entry.value}`} aria-selected={tab === entry.value} tabIndex={tab === entry.value ? 0 : -1} onClick={() => setTab(entry.value)}>
-          {entry.label}{entry.count ? <span>{entry.count}</span> : null}
-        </button>
-      ))}
-    </div>
+    <div className="dk-tabs"><Tabs label="Task sections" panelPrefix={id} items={tabs} value={tab} onChange={setTab} /></div>
     {actionError ? <div role="alert"><Notice tone="err">{actionError}</Notice></div> : null}
 
     <div {...panel("details")}>
@@ -141,7 +129,7 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
       {showStatus ? (
         <section className="dk-section">
           <h3>Task status</h3>
-          <div className="dk-switch" role="group" aria-label="Task status">
+          <div className="ui-switch" role="group" aria-label="Task status">
             {statusOptions.map((option) => (
               <button key={option.value} type="button" aria-pressed={option.value === workflow} disabled={option.disabled || busy} onClick={() => { if (option.value !== workflow) onStatus(option.value); }}>{option.label}</button>
             ))}
@@ -153,15 +141,15 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
       <section className="dk-section">
         <header>
           <h3>{people.length > 1 ? "Assignees" : "Assignee"}</h3>
-          {caps.canAssign === true && !assigning ? <AdminButton variant="ghost" onClick={() => onAssigning(true)}>{people.length ? "Change" : "Assign"}</AdminButton> : null}
+          {caps.canAssign === true && !assigning ? <Button kind="quiet" onClick={() => onAssigning(true)}>{people.length ? "Change" : "Assign"}</Button> : null}
         </header>
         {caps.canAssign === true && assigning ? (
           // Shown even with no one to add: unavailable people can still be removed.
           <>
             <AssigneeChecklist roster={roster} ids={ids} disabled={busy} onToggle={onToggleAssignee} />
             <div className="dk-foot">
-              <AdminButton disabled={busy} onClick={() => onAssigning(false)}>Cancel</AdminButton>
-              <AdminButton variant="primary" disabled={!changed || busy || unavailable} onClick={() => onAssign(ids)}>{busy ? "Saving…" : "Save assignees"}</AdminButton>
+              <Button disabled={busy} onClick={() => onAssigning(false)}>Cancel</Button>
+              <Button kind="primary" disabled={!changed || busy || unavailable} onClick={() => onAssign(ids)}>{busy ? "Saving…" : "Save assignees"}</Button>
             </div>
           </>
         ) : people.length
@@ -171,8 +159,8 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
 
       {caps.canArchive === true || caps.canDelete === true ? (
         <section className="dk-section dk-removal">
-          {caps.canArchive === true ? <AdminButton icon={Archive} disabled={busy} onClick={() => onRemove("archive")}>Archive task</AdminButton> : null}
-          {caps.canDelete === true ? <AdminButton variant="danger" icon={Trash2} disabled={busy} onClick={() => onRemove("delete")}>Delete task</AdminButton> : null}
+          {caps.canArchive === true ? <Button icon={Archive} disabled={busy} onClick={() => onRemove("archive")}>Archive task</Button> : null}
+          {caps.canDelete === true ? <Button kind="danger" icon={Trash2} disabled={busy} onClick={() => onRemove("delete")}>Delete task</Button> : null}
         </section>
       ) : null}
     </div>
@@ -205,7 +193,7 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
               <li key={entry.personId}>
                 <span>{entry.displayName}</span>
                 <b>{entry.performed} <small>{entry.performed === 1 ? "action" : "actions"}</small></b>
-                {onOpenEvidence ? <AdminButton variant="ghost" onClick={() => onOpenEvidence(entry.personId)}>Open evidence</AdminButton> : null}
+                {onOpenEvidence ? <Button kind="quiet" onClick={() => onOpenEvidence(entry.personId)}>Open evidence</Button> : null}
               </li>
             ))}
           </ul>
@@ -215,10 +203,10 @@ export function TaskDrawer({ detail, loading, refreshing, error, roster, today, 
     </div>
   </>, (
     <div className="dk-foot">
-      {caps.canEdit === true ? <AdminButton icon={Pencil} disabled={busy} onClick={onEdit}>Edit task</AdminButton> : null}
+      {caps.canEdit === true ? <Button icon={Pencil} disabled={busy} onClick={onEdit}>Edit task</Button> : null}
       {task.completed === true
-        ? <AdminButton icon={RotateCcw} disabled={busy || caps.canReopen === false} onClick={() => onComplete(false)}>Reopen task</AdminButton>
-        : <AdminButton variant="primary" icon={Check} disabled={busy || caps.canComplete === false} onClick={() => onComplete(true)}>Mark complete</AdminButton>}
+        ? <Button icon={RotateCcw} disabled={busy || caps.canReopen === false} onClick={() => onComplete(false)}>Reopen task</Button>
+        : <Button kind="confirm" icon={Check} disabled={busy || caps.canComplete === false} onClick={() => onComplete(true)}>Mark complete</Button>}
     </div>
   ));
 }

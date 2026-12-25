@@ -11,6 +11,7 @@ import { ANALYSIS_NOTES, DRAFT_NOTES, analysisProgress, dayLoadNotes, reportDayF
 import { eodStructuredFromReport, type EodCompositionInput } from "../../eodStructured";
 import type { DayData, EodHistoryStatus, EodReportsData, EodScreenshotGallery, OutstandingEodDay } from "../../types";
 import type { EodScreenshotContext, View } from "../types";
+import { Button } from "../../ui/Button";
 
 export interface EodDraftState {
   markdown: string;
@@ -206,7 +207,7 @@ export function EodReviewView({
 
   return <main className="page">
     {eodDate && !submission && !reviewSubmittedStatus && !eodLanding && <div className="eod-day-context">
-      <button type="button" onClick={onClearEodDate}><ArrowLeft size={14} /> Back to today</button>
+      <Button icon={ArrowLeft} onClick={onClearEodDate}>Back to today</Button>
       <span>EOD for {formatWorkOsDate(eodDate)}.</span>
     </div>}
     {filedStatus ? <EodSubmittedReport
@@ -221,12 +222,12 @@ export function EodReviewView({
     />
       : submission ? <EodSubmitReceipt queued={submission.queued} date={submission.date} onAllEods={onResetSubmitted} />
         : eodDate && reportDayLoading ? <EodLoadingState key={eodDate} title="Loading that day…" detail={`Fetching the recorded work for ${formatWorkOsDate(eodDate)}.`} notes={dayLoadNotes(reportDayRetrying)} stage={reportDayRetrying ? "retry" : "first"} />
-          : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: reportDayFailureStatus })} /><div className="today-actions"><button onClick={onRetryReportDay}>Try again</button></div></section>
+          : eodDate && reportDayError ? <section className="panel"><Empty title="That day could not be loaded" body={reportDayFailure({ status: reportDayFailureStatus })} /><div className="today-actions"><Button onClick={onRetryReportDay}>Try again</Button></div></section>
             : reviewDay?.report && !detailsReady ? <EodLoadingState title="Loading your report…" detail={`Fetching the ${eodDate ? "recorded" : "structured"} draft${eodDate ? "" : " and today’s recorded work"}.`} notes={dayLoadNotes(false)} />
               : eodGate ? <section className="panel eod-letter-state"><div className="eod-letter-state-mark"><FileCheck2 size={20} aria-hidden /></div><Empty
                 title={eodGate.gate === "no_tasks" ? "No tasks submitted for this day" : "No work activity recorded"}
                 body={eodGate.detail}
-              /><div className="today-actions"><button onClick={() => onOpenView("tasks")}>Open Tasks</button><button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</button></div></section>
+              /><div className="today-actions"><Button onClick={() => onOpenView("tasks")}>Open Tasks</Button><Button onClick={onRetryEodGate}>{eodRedrafting ? "Checking…" : "Try again"}</Button></div></section>
                 : eodPreparing && !eodDraft ? <EodLoadingState
                   title="Preparing Worktivity analysis…"
                   detail={`Step 1 of 2. Checking ${eodDate ? "that day’s" : "today’s"} screenshots.`}

@@ -5,7 +5,7 @@ import type { PayrollFinding, PayrollReview, PayrollUsageStatus } from "@wrazy/w
 import { groupBreakFindings } from "@wrazy/work-os-shared/payroll/break-groups";
 import { payrollFullDate, payrollFullDateTime, payrollTimeLabel } from "@wrazy/work-os-shared/payroll/dates";
 import { ADMIN_DETAIL_STALE_MS, formatMinutes, statusLabel } from "../data";
-import { AdminButton, Notice } from "../ui";
+import { Notice } from "../ui";
 import { desktopPayroll, desktopPayrollKey } from "./api";
 import { pageScroller, recordState, useCloseIfGone } from "../sectionMemory";
 import { PayrollPanel, periodText, useSendOnce } from "./parts";
@@ -13,9 +13,10 @@ import { CoverPicture } from "./PayrollArt";
 import { FINDING_LABELS, PayrollFindingDrawer, PayrollFrameDialog, type FindingAction } from "./PayrollFindingReview";
 import { describeDay, firstWorkedDay, PayrollHours, reportDays } from "./PayrollHours";
 import { PayrollAuditSkeleton, PayrollProgress } from "./PayrollProgress";
-import { PayrollReportTabs } from "./PayrollReportTabs";
 import { PayrollUseControl } from "./PayrollUseControl";
 import { PayrollWeekBriefCard } from "./PayrollWeekBriefCard";
+import { Button, IconButton } from "../../ui/Button";
+import { Tabs } from "../../ui/Choice";
 
 type Intent = { kind: "approve" } | { kind: "reopen" };
 /** This audit's place in the list it was opened from. */
@@ -103,7 +104,7 @@ export function PayrollAuditDetail({ organizationId, userId, reviewId, personId,
   const dates = shown?.period ?? opened;
   const paid = shown?.period.payDate ?? payDate;
   return <div className="dk pr" ref={page}>
-    <button type="button" className="pr-back" data-arrive="back" onClick={onBack}><ArrowLeft size={17} aria-hidden />All audits</button>
+    <Button kind="quiet" icon={ArrowLeft} data-arrive="back" onClick={onBack}>All audits</Button>
     <span className="sr-only" role="status">{review.isPending ? "Loading payroll audit" : ""}</span>
     <article className="pr-card" aria-label={`Payroll audit for ${name}`}>
       <header className="pr-cover">
@@ -121,14 +122,14 @@ export function PayrollAuditDetail({ organizationId, userId, reviewId, personId,
       <div className="pr-walk">
         <b>Pay date · {payrollFullDate(paid)}</b>
         {walk ? <div role="group" aria-label="Audits in this list">
-          <button type="button" data-arrive="previous" aria-label="Previous audit" disabled={!walk.previous} onClick={() => walk.step(-1)}><ChevronLeft size={17} aria-hidden /></button>
+          <IconButton icon={ChevronLeft} label="Previous audit" data-arrive="previous" disabled={!walk.previous} onClick={() => walk.step(-1)} />
           <span aria-live="polite">{walk.position ? <><span className="sr-only">Audit </span>{walk.position} / {walk.total}</> : `${walk.total} in this list`}</span>
-          <button type="button" data-arrive="next" aria-label="Next audit" disabled={!walk.next} onClick={() => walk.step(1)}><ChevronRight size={17} aria-hidden /></button>
+          <IconButton icon={ChevronRight} label="Next audit" data-arrive="next" disabled={!walk.next} onClick={() => walk.step(1)} />
         </div> : null}
       </div>
       {walk?.error ? <Notice tone="err">{walk.error}</Notice> : null}
       {review.isPending ? <PayrollAuditSkeleton label="Loading payroll audit" /> : null}
-      {review.error ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void review.refetch()}>Retry</AdminButton>}>{review.error.message}</Notice> : null}
+      {review.error ? <Notice tone="err" action={<Button kind="quiet" onClick={() => void review.refetch()}>Retry</Button>}>{review.error.message}</Notice> : null}
       {shown ? <AuditRecord key={`${shown.id}:${revision}`} record={shown} userId={userId}
         section={section} onSection={onSection}
         writesDisabled={Boolean(review.error) || restart.isPending} onRestart={() => sendRestart()} restarting={restart.isPending} restartError={restart.error?.message} />
@@ -373,10 +374,10 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
   const payableLabel = record.approval ? "Approved payable" : "Estimated payable";
   const panel = (id: string) => ({ id, role: "tabpanel", "aria-labelledby": `${id}-tab`, tabIndex: 0 as const, className: "pr-panel-body" });
   const loadFailed = (query: { error: Error | null; refetch: () => unknown }, what: string) => query.error
-    ? <Notice tone="err" action={<AdminButton variant="ghost" onClick={() => void query.refetch()}>Retry</AdminButton>}>{what} could not be loaded. {query.error.message}</Notice> : null;
-  const rebuild = record.approval ? null : <AdminButton variant={stale || failed || revision < 1 ? "primary" : "secondary"} disabled={writesDisabled} onClick={onRestart}>
+    ? <Notice tone="err" action={<Button kind="quiet" onClick={() => void query.refetch()}>Retry</Button>}>{what} could not be loaded. {query.error.message}</Notice> : null;
+  const rebuild = record.approval ? null : <Button kind={stale || failed || revision < 1 ? "primary" : "secondary"} disabled={writesDisabled} onClick={onRestart}>
     {restarting ? "Starting…" : revision > 0 ? "Re-analyze" : "Run audit"}
-  </AdminButton>;
+  </Button>;
 
   return <>
     <div className="pr-notices">
@@ -395,19 +396,19 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
           <h3 id="payroll-review-title">Review</h3>
           {running ? <>
             <p>Nothing to decide until the analysis finishes.</p>
-            {record.run ? <AdminButton disabled={writesDisabled || cancel.isPending} onClick={() => sendCancel()}>{cancel.isPending ? "Canceling…" : "Cancel analysis"}</AdminButton> : null}
+            {record.run ? <Button disabled={writesDisabled || cancel.isPending} onClick={() => sendCancel()}>{cancel.isPending ? "Canceling…" : "Cancel analysis"}</Button> : null}
           </> : revision < 1 ? <>
             <p>{failed ? "Nothing was published for this window." : "This window has not been analyzed yet."}</p>
             {rebuild}
           </> : record.approval ? <>
             <p className="pr-receipt"><b>Approved {payrollFullDateTime(record.approval.approvedAt, record.period.timezone)}</b>
               Receipt {record.approval.snapshotHash.slice(0, 12)}. Reopening does not change this receipt.</p>
-            <AdminButton disabled={writesDisabled} onClick={() => setIntent({ kind: "reopen" })}>Reopen with reason</AdminButton>
+            <Button disabled={writesDisabled} onClick={() => setIntent({ kind: "reopen" })}>Reopen with reason</Button>
           </> : <>
             {record.blockers.length ? <ul className="pr-blockers">{record.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
             <p>{canApprove ? "Approving saves a receipt for this revision that cannot be changed." : approvalHint ?? "Finish the review before approving."}</p>
-            {!canApprove && !stale && attention.length ? <AdminButton variant="primary" onClick={() => focusView("payroll-findings")}>Review {attention.length} finding{attention.length === 1 ? "" : "s"}</AdminButton> : null}
-            <AdminButton variant={canApprove ? "primary" : "secondary"} disabled={!canApprove || writesDisabled} onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</AdminButton>
+            {!canApprove && !stale && attention.length ? <Button kind="primary" onClick={() => focusView("payroll-findings")}>Review {attention.length} finding{attention.length === 1 ? "" : "s"}</Button> : null}
+            <Button kind={canApprove ? "confirm" : "secondary"} disabled={!canApprove || writesDisabled} onClick={() => setIntent({ kind: "approve" })}>Approve payable hours</Button>
             {rebuild}
           </>}
         </section>
@@ -434,7 +435,7 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
           <PayrollProgress record={record} />
           <PayrollAuditSkeleton />
         </> : revision > 0 ? <>
-          <PayrollReportTabs items={reportSections} active={activeView} onChange={selectView} />
+          <div id="payroll-report-tabs" className="pr-tabs"><Tabs label="Payroll report views" panelPrefix="payroll" items={reportSections.map((item) => ({ ...item, id: item.id.replace("payroll-", "") }))} value={activeView.replace("payroll-", "")} onChange={(id) => selectView(`payroll-${id}`)} /></div>
 
           {activeView === "payroll-hours" ? <section {...panel("payroll-hours")}>
             <div className="pr-total">
@@ -466,13 +467,13 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
                   <small>{payrollFullDate(finding.date)} · {range(finding)}</small>
                   <p>{finding.reason}</p>
                 </div>
-                <AdminButton ariaLabel={`Review ${FINDING_LABELS[finding.kind]} on ${payrollFullDate(finding.date)}`} onClick={() => openReview(finding)}>Review</AdminButton>
+                <Button aria-label={`Review ${FINDING_LABELS[finding.kind]} on ${payrollFullDate(finding.date)}`} onClick={() => openReview(finding)}>Review</Button>
               </li>)}
             </ul> : findings.isSuccess ? <p className="pr-empty">Nothing needs a decision.</p> : null}
             {attention.length > pageSize ? <div className="pr-pages">
               <span role="status">{firstAttention + 1}–{lastAttention} of {attention.length} findings</span>
-              <button type="button" disabled={firstAttention === 0} onClick={() => setAttentionPage(firstAttention / pageSize - 1)}><ChevronLeft size={16} aria-hidden />Previous</button>
-              <button type="button" disabled={lastAttention === attention.length} onClick={() => setAttentionPage(firstAttention / pageSize + 1)}>Next<ChevronRight size={16} aria-hidden /></button>
+              <Button icon={ChevronLeft} disabled={firstAttention === 0} onClick={() => setAttentionPage(firstAttention / pageSize - 1)}>Previous</Button>
+              <Button trailingIcon={ChevronRight} disabled={lastAttention === attention.length} onClick={() => setAttentionPage(firstAttention / pageSize + 1)}>Next</Button>
             </div> : null}
             {lowEvidence.length ? <p className="pr-note">Low evidence on {lowEvidence.length} {lowEvidence.length === 1 ? "day" : "days"}: {lowEvidence.map((finding) => payrollFullDate(finding.date)).join(", ")}. Review the individual gaps to change payable time.</p> : null}
           </section> : null}
@@ -548,7 +549,7 @@ function AuditRecord({ record, userId, section, onSection, writesDisabled, onRes
                       <li key={index}>Session {index + 1}: {session.recorded ? `${time(session.recorded.startMs)} to ${time(session.recorded.endMs)}` : "Recorded time unavailable"}</li>
                     ))}</ul> : null}
                     {item.blockers.length ? <ul className="pr-blockers">{item.blockers.map((blocker) => <li key={blocker}>{blocker}</li>)}</ul> : null}
-                    {flags.map((finding) => <button type="button" className="pr-link" key={finding.id} onClick={() => openReview(finding)}>Review {FINDING_LABELS[finding.kind].toLowerCase()}<ArrowRight size={15} aria-hidden /></button>)}
+                    {flags.map((finding) => <Button kind="quiet" trailingIcon={ArrowRight} key={finding.id} onClick={() => openReview(finding)}>Review {FINDING_LABELS[finding.kind].toLowerCase()}</Button>)}
                   </div>
                 </div>;
               })}
@@ -613,7 +614,7 @@ function ExcludedGroup({ title, detail, findings, onFrame, formatTime, empty, co
         <span>{finding.span ? `${formatTime(finding.span.startMs)}–${formatTime(finding.span.endMs)}` : "—"}</span>
         <b>{finding.minutes === 0 && finding.durationMs > 0 ? "Under 1 min" : formatMinutes(finding.minutes)}</b>
         {finding.kind === "inactivity" && frames.length
-          ? <button type="button" className="pr-link" aria-label={`Open ${frames.length} ${frames.length === 1 ? "screenshot" : "screenshots"} for ${payrollFullDate(finding.date)}`} onClick={() => onFrame(finding)}>{frames.length} screenshot{frames.length === 1 ? "" : "s"}</button>
+          ? <Button kind="quiet" aria-label={`Open ${frames.length} ${frames.length === 1 ? "screenshot" : "screenshots"} for ${payrollFullDate(finding.date)}`} onClick={() => onFrame(finding)}>{frames.length} screenshot{frames.length === 1 ? "" : "s"}</Button>
           : <small>{finding.kind === "break" ? "No screenshots for breaks" : finding.kind === "inactivity" ? "No linked screenshots" : "Not reviewable by policy"}</small>}
       </div>;
     })}</div> : <p className="pr-note">{empty}</p>;
@@ -648,8 +649,8 @@ function PayrollDecision({ record, userId, intent, token, onClose }: { record: P
   const send = useSendOnce(decision.mutateAsync);
   return <PayrollPanel confirm open onClose={() => { if (!decision.isPending) onClose(); }} title={title}
     footer={<div className="dk-foot">
-      <AdminButton disabled={decision.isPending} onClick={onClose}>Cancel</AdminButton>
-      <AdminButton variant="primary" disabled={decision.isPending || changed || (needsReason && !note.trim())} onClick={() => send(needsReason ? note.trim() : "")}>{decision.isPending ? "Saving…" : title}</AdminButton>
+      <Button disabled={decision.isPending} onClick={onClose}>Cancel</Button>
+      <Button kind="primary" disabled={decision.isPending || changed || (needsReason && !note.trim())} onClick={() => send(needsReason ? note.trim() : "")}>{decision.isPending ? "Saving…" : title}</Button>
     </div>}>
     <div className="pr-stack">
       <p>{intent.kind === "approve" ? `Approve ${formatMinutes(record.totals.recommended)} and create an immutable receipt.`

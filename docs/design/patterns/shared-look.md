@@ -61,8 +61,11 @@ or less, where the sidebar already shows it.
   Submit, Approve. On a lime sheet it turns ink, because lime on lime vanishes.
 - **Secondary:** outlined. Any other action.
 - **Quiet:** words only. Minor actions, or beside another button.
+- **Danger:** outlined in red. Deleting, discarding, disconnecting.
 
-`IconButton` is always an outlined 40px circle with a plain-language name. Put
+`IconButton` is a 40px circle with a plain-language name: outlined, or `quiet`
+(no outline) when it repeats down a list. `ButtonLink` is the same button for a
+link that opens outside the app. Put
 `data-sheet="lime"` or `data-sheet="cobalt"` on a coloured card and every button
 inside takes readable colours. A busy button keeps its focus and ignores
 presses; a disabled one keeps readable words instead of fading.

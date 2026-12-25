@@ -411,7 +411,7 @@ select:focus-visible {
   display: flex;
   gap: 5px;
 }.plan-controls button,
-.settings-panel button {
+:where(.settings-panel) button {
   min-height: 32px;
   border: 1px solid var(--line);
   border-radius: 8px;

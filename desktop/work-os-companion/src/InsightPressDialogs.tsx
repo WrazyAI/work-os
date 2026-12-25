@@ -15,6 +15,7 @@ import {
   planStatusLabel,
 } from "./insights";
 import type { InsightDay, InsightsData } from "./types";
+import { Button, IconButton } from "./ui/Button";
 
 type RecordReference = InsightDay["references"][number];
 type RecordAction = (reference: RecordReference) => void;
@@ -124,13 +125,9 @@ export function DayRecordPanel({
   return (
     <div className="ip-record-panel">
       <div className="ip-record-nav">
-        <button type="button" className="ip-round-button" aria-label="Previous day" aria-disabled={!previous || undefined} onClick={() => previous && onSelectDate(previous.date)}>
-          <ArrowLeft size={18} aria-hidden="true" />
-        </button>
+        <IconButton icon={ArrowLeft} label="Previous day" aria-disabled={!previous || undefined} onClick={() => previous && onSelectDate(previous.date)} />
         <strong className="ip-record-date">{formatRecordDate(day.date)}</strong>
-        <button type="button" className="ip-round-button" aria-label="Next day" aria-disabled={!next || undefined} onClick={() => next && onSelectDate(next.date)}>
-          <ArrowRight size={18} aria-hidden="true" />
-        </button>
+        <IconButton icon={ArrowRight} label="Next day" aria-disabled={!next || undefined} onClick={() => next && onSelectDate(next.date)} />
       </div>
 
       <section className="ip-record-section">
@@ -185,7 +182,7 @@ export function DayRecordPanel({
           <div className="ip-correction" role="status">
             <strong>Needs correction</strong>
             <p>{quality.message || "Check the recorded session times before duration can be reported."}</p>
-            {quality.sessionId ? <button type="button" className="ip-primary-button" onClick={() => onCorrect(quality, day.date)}>Correct session</button> : null}
+            {quality.sessionId ? <Button kind="primary" onClick={() => onCorrect(quality, day.date)}>Correct session</Button> : null}
           </div>
         ) : null}
         <p>Recorded app time is separate from clocked sessions.</p>
@@ -203,7 +200,7 @@ export function DayRecordPanel({
             )}
           </>
         )}
-        <button type="button" className="ip-link-button" onClick={onOpenAppTime}>Open app time <ArrowUpRight size={15} aria-hidden="true" /></button>
+        <Button trailingIcon={ArrowUpRight} onClick={onOpenAppTime}>Open app time</Button>
       </section>
 
       <section className="ip-record-section">
@@ -240,7 +237,7 @@ export function DayRecordPanel({
           <RecordLinks refs={otherRefs} onReference={onReference} />
         </section>
       ) : null}
-      <button type="button" className="ip-more" onClick={onOpenDailyBreakdown}>All days <ArrowRight size={16} aria-hidden="true" /></button>
+      <Button trailingIcon={ArrowRight} onClick={onOpenDailyBreakdown}>All days</Button>
     </div>
   );
 }

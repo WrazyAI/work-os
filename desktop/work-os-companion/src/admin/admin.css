@@ -145,30 +145,6 @@
   gap: 8px 10px;
   min-width: 0;
   margin-left: auto;
-}
-
-.admin-card-title .admin-card-help {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 34px;
-  padding: 0 10px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 9px;
-  background: transparent;
-  color: var(--muted);
-  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  cursor: pointer;
-}.admin-card-title .admin-card-help:hover {
-  background: var(--inset);
-  color: var(--ink);
-}.admin-card-title .admin-card-help[aria-expanded="true"] {
-  border-color: var(--signal-strong);
-  background: var(--inset);
-  color: var(--ink);
-}.admin-card-title .admin-card-help:focus-visible {
-  outline: 2px solid var(--signal);
-  outline-offset: 2px;
 }.admin-blueprint-help {
   display: grid;
   gap: 14px;
@@ -290,57 +266,6 @@
 
 /* --- Buttons, fields, segmented ---------------------------------------- */
 
-.admin-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 10px;
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
-  cursor: pointer;
-  transition: border-color 160ms var(--ease-product), background-color 160ms var(--ease-product), color 160ms var(--ease-product);
-}
-
-.admin-button:hover:not(:disabled) {
-  border-color: var(--line-strong, #c5cec1);
-  background: var(--inset);
-}
-
-.admin-button:disabled {
-  opacity: 0.55;
-  cursor: default;
-}
-
-.admin-button.primary {
-  border-color: transparent;
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.admin-button.primary:hover:not(:disabled) {
-  background: color-mix(in srgb, var(--ink) 88%, var(--paper));
-}
-
-.admin-button.ghost {
-  border-color: transparent;
-  background: transparent;
-  color: var(--muted);
-}
-
-.admin-button.ghost:hover:not(:disabled) {
-  color: var(--ink);
-  background: rgba(24, 32, 24, 0.05);
-}
-
-.admin-button.danger {
-  color: var(--danger);
-  border-color: rgba(200, 78, 66, 0.35);
-}
-
 .admin-field {
   display: grid;
   gap: 4px;
@@ -369,8 +294,6 @@
 
 .admin-field select:focus-visible,
 .admin-field input:focus-visible,
-.admin-button:focus-visible,
-.admin-seg button:focus-visible,
 .admin-toolbar button:focus-visible {
   outline: 2px solid var(--signal);
   outline-offset: 2px;
@@ -417,65 +340,8 @@
   gap: 2px;
 }
 
-.admin-seg {
-  display: inline-flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border: 1px solid color-mix(in srgb, var(--line) 92%, transparent);
-  border-radius: 999px;
-  background: var(--inset);
-}
-
-.admin-seg button {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 28px;
-  padding: 0 11px;
-  border: 0;
-  border-radius: 999px;
-  background: transparent;
-  color: var(--muted);
-  font: var(--weight-semibold) var(--type-note)/1 Manrope, Inter, sans-serif;
-  cursor: pointer;
-}
-
 /* On a narrow record the five views stay one readable row and scroll
    horizontally instead of wrapping into stacked grey blocks. */
-@media (max-width: 560px) {
-  .admin-seg,
-  .admin-card-controls .admin-seg {
-    display: flex;
-    width: 100%;
-    max-width: 100%;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .admin-seg::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-seg button,
-  .admin-card-controls .admin-seg button {
-    flex: 0 0 auto;
-    min-height: 34px;
-  }
-}
-
-.admin-seg button small {
-  color: inherit;
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
-}
-
-.admin-seg button.active {
-  background: var(--surface-raised, #fbfcf8);
-  color: var(--ink);
-  box-shadow: 0 1px 2px rgba(20, 30, 18, 0.08);
-}
 
 .admin-toolbar {
   display: flex;
@@ -559,24 +425,6 @@
   .admin-card-controls .admin-field,
   .admin-card-controls .admin-search {
     flex: 1 1 160px;
-  }
-
-  .admin-card-controls .admin-seg {
-    flex-wrap: wrap;
-    width: 100%;
-    border-radius: 14px;
-  }
-
-  .admin-card-controls .admin-seg button {
-    flex: 1 1 auto;
-    justify-content: center;
-    min-height: 40px;
-  }
-
-  .admin-card-controls .admin-button {
-    width: 100%;
-    justify-content: center;
-    min-height: 40px;
   }
 
   .admin-card-controls .admin-field select,
@@ -1593,29 +1441,6 @@
   -webkit-line-clamp: 2;
 }
 
-.admin-block-action {
-  justify-self: start;
-  min-height: 32px;
-  padding: 6px 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  font: var(--weight-semibold) var(--type-note)/1.4 Manrope, Inter, sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.admin-block-action:hover {
-  text-decoration-color: var(--signal-deep);
-}
-
-.admin-block-action:focus-visible {
-  border-radius: 4px;
-  outline: 2px solid var(--signal);
-  outline-offset: 3px;
-}
-
 .admin-report-summary {
   margin: -2px 0 6px;
 }
@@ -2173,8 +1998,7 @@
   text-transform: uppercase;
 }
 
-.admin-evidence-thumb:focus-visible,
-.admin-shot-close:focus-visible {
+.admin-evidence-thumb:focus-visible {
   outline: 2px solid var(--focus, #4a7d22);
   outline-offset: 2px;
 }
@@ -2262,18 +2086,6 @@
 
 .admin-shot-dialog header strong {
   font-size: var(--type-note);
-}
-
-.admin-shot-close {
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 1px solid var(--line);
-  border-radius: 8px;
-  background: var(--surface);
-  color: var(--ink);
-  cursor: pointer;
 }
 
 .admin-shot-dialog img {
@@ -2628,7 +2440,6 @@
 
   .admin-toggle > span,
 .admin-toggle > span::after,
-.admin-button,
 .admin-activity > li > button,
 .admin-rows > li > button {
     transition: none;
@@ -2846,28 +2657,6 @@
 /* The small class keeps the record views on one line and lets the strip
    scroll; the later compact rule above wraps only when the view actually has
    room to stack. This override sits last so it wins inside the small class. */
-@media (max-width: 560px) {
-  .admin-card-controls .admin-seg {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    border-radius: 999px;
-    scrollbar-width: none;
-  }
-
-  .admin-card-controls .admin-seg::-webkit-scrollbar {
-    display: none;
-  }
-
-  .admin-card-controls .admin-seg button {
-    flex: 0 0 auto;
-    min-height: 34px;
-    padding: 0 8px;
-  }
-
-  .admin-card-controls .admin-seg button:last-child {
-    flex: 0 0 auto;
-  }
-}
 
 @media (max-width: 560px) {
   .admin-kpi-strip > :last-child {
@@ -2894,28 +2683,7 @@
   transition: transform 160ms ease-out;
 }
 
-.admin-member-edit {
-  align-self: flex-start;
-  /* A 34px target that keeps the 24px line, so rows stay the same height. */
-  min-height: 34px;
-  margin-block: -5px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--ink);
-  text-align: left;
-  white-space: nowrap;
-  font: inherit;
-  font-size: var(--type-note);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 35%, transparent);
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
 .admin-member-edit em { font-style: normal; color: var(--muted); }
-
-.admin-member-edit:hover { text-decoration-color: currentColor; }
 
 @media (prefers-reduced-motion: no-preference) {
   .admin-member-portrait:active { transform: scale(.97); }
@@ -2954,33 +2722,6 @@
   font-size: var(--type-note);
   font-weight: var(--weight-semibold);
   color: var(--status-ok, #3a7318);
-}
-
-.admin-member-reset-resend {
-  padding: 4px 2px;
-  min-height: 34px;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: var(--weight-semibold) var(--type-note)/1.2 Inter, sans-serif;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
-}
-
-.admin-member-reset-resend:hover {
-  color: var(--ink);
-}
-
-.admin-member-reset-resend:focus-visible {
-  outline: 2px solid var(--signal-strong, #7cc936);
-  outline-offset: 2px;
-  border-radius: 4px;
-}
-
-.admin-member-reset-resend:disabled {
-  opacity: 0.5;
-  cursor: default;
 }
 
 /* Native confirmation dialog: never set display unconditionally on <dialog>;

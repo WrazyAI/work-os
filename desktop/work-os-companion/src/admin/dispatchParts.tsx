@@ -4,6 +4,7 @@ import { Cable, ChevronLeft, ChevronRight, CircleAlert, CircleCheck, ClipboardLi
 import { ADMIN_STALE_MS, adminKeys, fetchAdminEvidence, fetchAdminReports, isoDaysAgo, normalizeEvidence, normalizeReports, statusLabel } from "./data";
 import { reportsFrom, type Decision, type DecisionKind, type MetricKey } from "./dispatchModel";
 import type { AdminOverview } from "./types";
+import { IconButton } from "../ui/Button";
 
 export const DECISION_ICON: Record<DecisionKind, LucideIcon> = {
   evidence: ShieldAlert,
@@ -68,9 +69,9 @@ export function Pager({ index, total, onStep }: { index: number; total: number; 
   if (total < 2) return null;
   return (
     <div className="dp-pager">
-      <button type="button" className="dp-round" aria-label="Previous issue" onClick={() => onStep(-1)}><ChevronLeft aria-hidden /></button>
+      <IconButton icon={ChevronLeft} label="Previous issue" className="dp-round" onClick={() => onStep(-1)} />
       <span aria-hidden>{index + 1} / {total}</span><span className="dp-sr">Issue {index + 1} of {total}</span>
-      <button type="button" className="dp-round" aria-label="Next issue" onClick={() => onStep(1)}><ChevronRight aria-hidden /></button>
+      <IconButton icon={ChevronRight} label="Next issue" className="dp-round" onClick={() => onStep(1)} />
     </div>
   );
 }

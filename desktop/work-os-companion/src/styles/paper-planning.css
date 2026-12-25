@@ -5,7 +5,6 @@
 .planning-session > header { justify-content: flex-start; gap: 10px; padding: 24px 22px 0 26px; }
 .planning-session > header > div { margin-right: auto; }
 .planning-session > header p { color: var(--pt-muted); font-size: var(--type-body); }
-.planning-back { margin: -4px 0 0 -10px; }
 .planning-session-body { padding: 20px 26px 12px; }
 .planning-session-body.is-compose { animation: planning-compose-enter 210ms var(--ease-product, cubic-bezier(.2, .8, .2, 1)) both; }
 .planning-session-body.is-review { animation: planning-review-enter 210ms var(--ease-product, cubic-bezier(.2, .8, .2, 1)) both; }

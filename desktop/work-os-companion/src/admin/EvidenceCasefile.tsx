@@ -5,7 +5,6 @@ import { Skeleton } from "../LoadingUi";
 import EvidenceDetailDrawer from "./EvidenceDetailDrawer";
 import { EvidencePrint } from "./EvidenceArt";
 import { EvidenceGlyph, EvidenceWho, FrameNote, useQueueSelection } from "./EvidenceParts";
-import { AdminButton } from "./ui";
 import {
   evidenceAttribution,
   evidenceCorrection,
@@ -25,6 +24,7 @@ import {
 } from "./evidenceModel";
 import { useKept, useSection, type SectionMemory } from "./sectionMemory";
 import type { EvidenceRow } from "./types";
+import { Button, IconButton } from "../ui/Button";
 
 const PAGE = 80;
 /** Below this width the queue is the page and a record opens over it. */
@@ -166,18 +166,18 @@ export default function EvidenceCasefile({ rows, total, partial, capped, dayCoun
               </div>
             );
           })}
-          {entries.length > limit ? <button type="button" className="cf-more" onClick={() => setLimit((now) => now + PAGE)}>Show more</button> : null}
+          {entries.length > limit ? <Button onClick={() => setLimit((now) => now + PAGE)}>Show more</Button> : null}
           {partial ? <p className="cf-partial">Showing the most recent {rows.length.toLocaleString("en-US")} records. Narrow the dates or pick a kind to see the rest.</p> : null}
         </div>
         <section className="cf-file" aria-label="Selected record">
           <header>
             <b>Record</b>
             <span role="status">{(index + 1).toLocaleString("en-US")} / {total.toLocaleString("en-US")}{capped ? "+" : ""}</span>
-            <button type="button" aria-label="Previous record" disabled={!step(-1)} onClick={step(-1)}><ChevronLeft size={17} aria-hidden /></button>
-            <button type="button" aria-label="Next record" disabled={!step(1)} onClick={step(1)}><ChevronRight size={17} aria-hidden /></button>
+            <IconButton icon={ChevronLeft} label="Previous record" disabled={!step(-1)} onClick={step(-1)} />
+            <IconButton icon={ChevronRight} label="Next record" disabled={!step(1)} onClick={step(1)} />
           </header>
           <Reading row={current} role={current.person?.id ? roles.get(current.person.id) : null} viewerPersonId={viewerPersonId} />
-          <button type="button" className="cf-inspect" onClick={() => { setPicked(current.id); setDetail(current); }}>Inspect record <ArrowUpRight size={16} aria-hidden /></button>
+          <Button kind="primary" trailingIcon={ArrowUpRight} onClick={() => { setPicked(current.id); setDetail(current); }}>Inspect record</Button>
         </section>
       </div>
       <p className="cf-foot"><span>{partial ? "Partial view · " : ""}{rows.length.toLocaleString("en-US")} of {total.toLocaleString("en-US")}{capped ? "+" : ""} records loaded</span><span>{note}</span></p>
@@ -276,7 +276,7 @@ export function EvidenceEmpty({ title, body, action, onAction }: { title: string
       <EvidencePrint />
       <h2>{title}</h2>
       <p>{body}</p>
-      {action && onAction ? <AdminButton onClick={onAction}>{action}</AdminButton> : null}
+      {action && onAction ? <Button onClick={onAction}>{action}</Button> : null}
     </div>
   );
 }
