@@ -44,7 +44,7 @@ export interface Nodes {
   scene: HTMLElement; board: HTMLElement; otto: HTMLElement; ottoShadow: HTMLElement; bits: HTMLElement; tab: HTMLElement; light: HTMLElement; lamp: HTMLElement; ribbon: SVGSVGElement; day: HTMLElement;
   parts: Record<PartId, HTMLElement>; shadows: Record<PartId, HTMLElement>; strokes: SVGPathElement[];
 }
-export interface Hooks { land: (id: PartId) => void; mood: (pose: MascotPose | MascotMoment, ms?: number) => void; near: (id: PartId | null) => void; settle: (stage: "live" | "home" | "done" | "unveiled" | "built") => void; say?: (id: PartId) => void }
+export interface Hooks { land: (id: PartId) => void; mood: (pose: MascotPose | MascotMoment, ms?: number) => void; near: (id: PartId | null) => void; settle: (stage: "live" | "home" | "done" | "unveiled" | "built") => void; say?: (id: PartId) => void; /** The motion threw, and has stopped. */ broken: (error: unknown) => void }
 
 export class Stage {
   cam = { cx: new Spring(0, 62, 15), cy: new Spring(0, 62, 15), k: new Spring(1, 62, 15, 0.0005), tilt: new Spring(54, 62, 15), spin: new Spring(45, 62, 15), dip: new Spring(0, 420, 15) };
@@ -73,7 +73,10 @@ export class Stage {
 
   /* Clock */
   wake() { if (!this.frame && this.nodes) { delete this.nodes.scene.dataset.still; this.last = performance.now(); this.frame = requestAnimationFrame(this.tick); } }
-  private tick = (at: number) => {
+  private tick = (at: number) => { try { this.step(at); } catch (error) { this.fail(error); } };
+  /** Nothing outside React may stop setup, so it is told instead. */
+  fail(error: unknown) { this.detach(); this.hooks.broken(error); }
+  private step(at: number) {
     const span = Math.min(90, Math.max(0, at - this.last)); this.last = at;
     for (const tween of [...this.tweens]) {
       tween.t = Math.min(1, tween.t + span / tween.ms); tween.fn(tween.t);
@@ -86,7 +89,7 @@ export class Stage {
     this.frame = 0;
     if (moving && this.nodes) this.frame = requestAnimationFrame(this.tick);
     else { this.springs.forEach((spring) => spring.rest()); if (this.nodes) this.nodes.scene.dataset.still = ""; }
-  };
+  }
   private tween(ms: number, fn: (t: number) => void) { return new Promise<void>((end) => { this.tweens.push({ t: 0, ms, fn, end }); this.wake(); }); }
   private sleep(ms: number) { return this.tween(ms, () => {}); }
   /** Abandons whatever was being performed. Its promises simply never resolve. */
@@ -94,7 +97,7 @@ export class Stage {
   private play(scene: () => Promise<void>) {
     this.stop();
     const id = this.run; this.busy = true;
-    void scene().then(() => { if (id === this.run) this.busy = false; });
+    scene().then(() => { if (id === this.run) this.busy = false; }, (error) => this.fail(error));
     this.wake();
   }
 
@@ -645,3 +648,12 @@ export class Stage {
     if (trail.length < 2 && this.landedAt) { this.trail = null; [...svg.children].forEach((path) => path.setAttribute("d", "")); }
   }
 }
+
+/** The stage, for calling from clicks and drags, where React can't catch what goes wrong. */
+export const guarded = (stage: Stage) => new Proxy(stage, {
+  get(target, key) {
+    const it = Reflect.get(target, key, target) as unknown;
+    return typeof it !== "function" ? it : (...args: unknown[]) => { try { return it.apply(target, args); } catch (error) { target.fail(error); } };
+  },
+  set: (target, key, value) => Reflect.set(target, key, value, target),
+});

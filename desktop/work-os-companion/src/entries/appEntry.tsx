@@ -8,7 +8,6 @@ import { NotificationProvider } from "../NotificationFlyouts";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { startWorkOsQueryPersistence, workOsQueryClient } from "../queryClient";
 import { withDevFrame } from "./devFrame";
-const ConnectPreview = lazy(() => import("../ConnectPreview"));
 const AvatarPreview = lazy(() => import("../AvatarPreview"));
 const ChatPreview = lazy(() => import("../ChatPreview"));
 const EodPreview = lazy(() => import("../EodPreview"));
@@ -49,7 +48,6 @@ import "../sidebar.css";
 import "../styles/notification-center.css";
 import "../task-design-gallery.css";
 import "../loading.css";
-import "../styles/connect-sheet.css";
 import "../otto.css";
 import "../signal-spirit.css";
 import "../work-os-chat.css";
@@ -80,7 +78,6 @@ export function mountApp(container: HTMLElement): void {
   const params = new URLSearchParams(window.location.search);
   const Root = import.meta.env.DEV && params.has("preview-rail") ? RailPreview
     : import.meta.env.DEV && params.has("preview-chrome") ? ChromePreview
-    : import.meta.env.DEV && params.has("preview-connect") ? ConnectPreview
     : import.meta.env.DEV && params.has("preview-avatar") ? AvatarPreview
     : import.meta.env.DEV && params.has("preview-chat") ? ChatPreview
     : import.meta.env.DEV && params.has("preview-task-options") ? TaskDesignGallery

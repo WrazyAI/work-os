@@ -47,6 +47,8 @@ export function layout(width: number, height: number, onShift: boolean, medium =
   const focus = { x: rightX, y: top + across(width, at[onShift ? "on" : "off"]), w: rightW, h: across(width, at.h) };
   // --launcher-inset, and the window sizes that change it, in chat/conversation.css.
   const corner = width < 900 || height < 760 ? 12 : 24;
+  // The last sheet starts under the focus card, or in a short window over it: it always covers its own part.
+  const foot = Math.min(focus.y + focus.h + 20, height - 74 - corner);
   return {
     width, height, top, mainX, mainW, rightX, rightW, focus, onShift, rail: height <= 785 ? TIGHT : ROOMY,
     title: { x: mainX, y: 26 + (head - line) * 0.4, size: type },
@@ -64,8 +66,8 @@ export function layout(width: number, height: number, onShift: boolean, medium =
     sheets: {
       you: { x: RAIL.w, y: 0, w: page, h: top - 14 },
       work: { x: RAIL.w, y: top - 14, w: rightX - 11 - RAIL.w, h: height - top + 14 },
-      week: { x: rightX - 11, y: top - 14, w: width - rightX + 11, h: focus.y + focus.h + 20 - top + 14 },
-      privacy: { x: rightX - 11, y: focus.y + focus.h + 20, w: width - rightX + 11, h: height - focus.y - focus.h - 20 },
+      week: { x: rightX - 11, y: top - 14, w: width - rightX + 11, h: foot - top + 14 },
+      privacy: { x: rightX - 11, y: foot, w: width - rightX + 11, h: height - foot },
     } as Record<PartId, Rect>,
   };
 }

@@ -1,0 +1,82 @@
+// @vitest-environment happy-dom
+import { act, createRef } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { PREVIEW_DATA } from "../onboardingFixture";
+import type { OnboardingData } from "../types";
+import type { FirstRunHost } from "./useFirstRun";
+
+/** What goes wrong with the drawing or its motion, and when. */
+const trouble = vi.hoisted(() => ({ when: "" as "" | "drawing" | "cue" | "motion", report: (_: unknown) => {} }));
+vi.mock("./assembly2/stage", async (real) => {
+  const actual = await real<typeof import("./assembly2/stage")>();
+  return { ...actual, Stage: class extends actual.Stage {
+    constructor(...args: ConstructorParameters<typeof actual.Stage>) { super(...args); trouble.report = args[0].broken; }
+    attach(...args: Parameters<InstanceType<typeof actual.Stage>["attach"]>) { if (trouble.when === "drawing") throw new Error("no canvas"); super.attach(...args); }
+    cue(...args: Parameters<InstanceType<typeof actual.Stage>["cue"]>) { if (trouble.when === "cue" && args[0].step === "work") throw new Error("bad pose"); super.cue(...args); }
+  } };
+});
+import FirstRun from "./FirstRun";
+
+let root: Root, box: HTMLElement, page = createRef<HTMLDivElement>(), saves: Record<string, unknown>[] = [], ended = 0;
+const person: OnboardingData = { ...PREVIEW_DATA, onboardingRequired: true, draft: { ...PREVIEW_DATA.draft, step: "seen", answers: {}, updatedAt: "2026-12-01T10:00:00Z" } } as OnboardingData;
+const host = (over: Partial<FirstRunHost> = {}): FirstRunHost => ({
+  surface: "onboarding", data: person, workspaceName: "Wrazy", onShift: false, known: false, simulated: false,
+  auth: { opening: false, awaiting: false, failure: null, notice: null, address: "https://app.wrazyhq.com" },
+  connect: () => {}, reopen: () => {}, stop: () => {}, signInLink: async () => "", saveServer: async () => "", signOut: () => {},
+  saveDraft: async (body) => { saves.push(body); return { ...person, draft: { ...person.draft, revision: person.draft.revision + saves.length } }; },
+  reload: async () => person, submit: async () => undefined, refresh: async () => undefined, ...over,
+});
+const show = (over: Partial<FirstRunHost> = {}) => act(async () => { root.render(<><div ref={page} /><FirstRun host={host(over)} page={page} onEnd={() => { ended += 1; }} /></>); });
+const heading = () => box.querySelector("[data-step-heading]")?.textContent ?? "";
+const still = () => box.querySelector(".a2.is-still") !== null;
+const name = () => box.querySelector<HTMLInputElement>('[data-field="name"]')!;
+const type = (node: HTMLInputElement, value: string) => act(async () => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(node, value); node.dispatchEvent(new Event("input", { bubbles: true })); });
+const press = (text: RegExp) => act(async () => { [...box.querySelectorAll<HTMLButtonElement>(".a2-sheet:not(.is-leaving) button, .a2-start button, .a2-built button")].find((each) => text.test(each.textContent ?? ""))!.click(); });
+
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} });
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  trouble.when = ""; saves = []; ended = 0;
+  box = document.body.appendChild(document.createElement("div")); root = createRoot(box);
+});
+afterEach(async () => { await act(async () => root.unmount()); box.remove(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+it("draws the board when it can", async () => {
+  await show(); expect(still()).toBe(false); expect(heading()).toBe("What should we call you?");
+});
+
+it("asks the same questions standing still when the board can't be drawn", async () => {
+  trouble.when = "drawing"; await show();
+  expect(still()).toBe(true); expect(heading()).toBe("What should we call you?"); expect(name()).toBeTruthy();
+});
+
+it("keeps what was typed when a move between pages breaks", async () => {
+  trouble.when = "cue"; await show();
+  await type(name(), "Sam Rivera"); await press(/Place it|Next|Continue|Hand/i);
+  expect(still()).toBe(true); expect(heading()).toBe("What’s your line of work?");
+  await press(/You/); expect(name().value).toBe("Sam Rivera");
+});
+
+it("carries on standing still when the motion stops halfway", async () => {
+  await show(); await type(name(), "Sam Rivera");
+  await act(async () => trouble.report(new Error("lost the frame")));
+  expect(still()).toBe(true); expect(name().value).toBe("Sam Rivera");
+});
+
+it("signs in without the board", async () => {
+  trouble.when = "drawing"; const connect = vi.fn();
+  await show({ surface: "connect", data: null, connect });
+  expect(still()).toBe(true); await press(/Connect workspace/); expect(connect).toHaveBeenCalledOnce();
+});
+
+it("opens the page at the end without the board", async () => {
+  vi.useFakeTimers(); trouble.when = "drawing";
+  try {
+    await show(); await show({ surface: "workspace", data: { ...person, onboardingRequired: false } });
+    await act(async () => { await vi.advanceTimersByTimeAsync(4_200); });
+    await press(/Open My Day/); await act(async () => { await vi.advanceTimersByTimeAsync(2_000); });
+    expect(ended).toBe(1);
+  } finally { vi.useRealTimers(); }
+});

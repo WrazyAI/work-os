@@ -410,10 +410,7 @@ describe("floating companion integration", () => {
     expect(app).toContain("secureState.sessionState()");
     expect(app).toContain("setConnectNotice(sessionNotice(stored.reason))");
     expect(app).toContain('listen("work-os://desktop-session-rejected"');
-    expect(app).toContain('notice={connectNotice}');
-    expect(app).toContain("connect-sheet-notice");
-    const preview = readFileSync(resolve(root, "src/LoadingPreview.tsx"), "utf8");
-    expect(preview).toContain("connect-signed-out");
+    expect(app).toContain("notice: connectNotice");
   });
 });
 

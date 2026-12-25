@@ -147,6 +147,8 @@
 .a2-sheet.is-leaving { width: auto; left: auto; min-width: min(100cqw, 400px); transform-origin: 100% 0; animation: a2-toss 440ms cubic-bezier(0.5, 0, 0.9, 0.5) both; pointer-events: none; box-shadow: -1.5px 0 0 #191b16, 0 24px 60px #14163c40; }
 @keyframes a2-toss { 18% { transform: translate(-10px, 6px) rotate(-1deg); } to { transform: translate(74%, -46%) rotate(19deg); } }
 .a2-sheet[data-part="privacy"]:not(.is-leaving) { animation: a2-unfold 520ms var(--out) backwards; } @keyframes a2-unfold { from { transform: translateX(38%); } }
+/* Standing still, the page has the window to itself. */
+.a2.is-still .a2-sheet { inset: 0; width: min(100%, 640px); margin-inline: auto; border: 0 solid #191b16; border-inline-width: 1.5px; box-shadow: none !important; } .a2.is-still .a2-sheet[data-part="privacy"] { width: min(100%, 900px); }
 .a2-page { display: flex; flex-direction: column; height: 100%; container-type: inline-size; background: var(--sheet); }
 .a2-page nav { flex: none; padding: 16px clamp(24px, 7cqi, 60px) 0; } .a2-page nav ol { display: flex; gap: 4px; margin-left: -10px; }
 .a2-page nav button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ink-2); font-size: 13px; font-weight: 580; transition: background-color 160ms; }

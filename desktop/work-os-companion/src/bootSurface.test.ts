@@ -119,7 +119,9 @@ describe("boot gate wiring", () => {
 
   it("renders every content surface through the one boot overlay", () => {
     expect(app).toMatch(/<BootOverlay/);
-    for (const surface of ["connect", "onboarding", "admin", "workspace"]) {
+    // Signing in and setting up are first run's, laid over it (welcome/FirstRun.tsx).
+    expect(app).toMatch(/\{firstRun\.up && <FirstRun /);
+    for (const surface of ["admin", "workspace"]) {
       expect(app).toMatch(new RegExp(`case "${surface}": bootContent = render`));
     }
   });

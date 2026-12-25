@@ -49,6 +49,12 @@ html.window-chrome-active body {
   isolation: isolate;
 }
 
+/* Without the app's own title bar there is no frame to fill, so it covers the window. */
+.window-chrome-stage[data-bare] {
+  position: fixed;
+  inset: 0;
+}
+
 .window-chrome-stage[data-welcome] .task-modal-backdrop {
   visibility: hidden;
 }

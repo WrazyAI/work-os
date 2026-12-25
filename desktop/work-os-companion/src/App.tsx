@@ -27,7 +27,6 @@ import { openDebuggerWindow } from "./openDebugger";
 import { FEATURES } from "./features";
 import { formatWorkOsDate, formatWorkOsDateTime, formatWorkOsTime as formatTime } from "./dateFormat";
 import { useNotifications, type NotificationAction } from "./NotificationFlyouts";
-import { SetupUnavailable } from "./app/views/SetupUnavailable";
 import { applyDayScenario, DEFAULT_DEBUG_SCENARIO, insightsFixture, scenarioAttendance } from "./scenarios";
 import { alignOfflineClock } from "./offlineClock";
 import { sessionGate } from "./sessionGate";
@@ -98,7 +97,8 @@ import type { SetupPatch } from "./welcome/useSetupCheck";
 import { useWelcome } from "./welcome/useWelcome";
 import { useRehearsal } from "./welcome/useRehearsal";
 import { authFailure, type AuthFailure } from "./welcome/authFailure";
-import { firstRunScene, useFirstRunGate } from "./welcome/useFirstRunGate";
+import FirstRun from "./welcome/FirstRun";
+import { useFirstRunGate } from "./welcome/useFirstRunGate";
 import type { FirstRunHost } from "./welcome/useFirstRun";
 import { ProfileAvatar, ProfileSettings, type ProfileSettingsPatch } from "./ProfileSettings";
 // Secondary views load when first opened (and are warmed once the workspace
@@ -117,7 +117,6 @@ import type { AdminArrivalView } from "./adminOtto/AdminOttoChat";
 import { CompanionViewSwitch } from "./adminOtto/CompanionViewSwitch";
 // Loaded ahead by useWelcome, for the one launch that needs it.
 const RedesignWelcome = lazy(() => import("./welcome/RedesignWelcome"));
-const FirstRun = lazy(firstRunScene);
 const AdminOttoChat = lazy(() => import("./adminOtto/AdminOttoChat").then((module) => ({ default: module.AdminOttoChat })));
 const AdminOttoSettings = lazy(() => import("./adminOtto/AdminOttoSettings").then((module) => ({ default: module.AdminOttoSettings })));
 import { adminOttoFollowChangedAppliesTo, listenAdminOttoFollowChanged } from "./adminOtto/followSignal";
@@ -202,7 +201,6 @@ import { UpdateStrip } from "./UpdateStrip";
 import { updateFixtureFor } from "./updateNoticeFixture";
 import { useVisibleNow } from "./app/hooks/visibleTicker";
 import { ActiveDayWorkspace, DashboardTaskCard, KpiStrip } from "./app/views/ActiveDayWorkspace";
-import { ConnectScreen } from "./app/views/ConnectScreen";
 import { eodStructuredFromReport, shouldPrepareStructuredEod, type EodCompositionInput } from "./eodStructured";
 import { markEodReportsStale, refreshStaleEodReports } from "./eodReportsFreshness";
 import { prepareStructuredEod, saveStructuredEod, streamEodSummary, submitStructuredEod, type EodStructuredWriteResult } from "./eodStructuredApi";
@@ -214,7 +212,6 @@ import { TasksWorkspace } from "./app/views/TasksWorkspace";
 
 export {
   ActiveDayWorkspace,
-  ConnectScreen,
   DashboardTaskCard,
   KpiStrip,
   LoadingScreen,
@@ -1220,7 +1217,7 @@ export default function App() {
    * this launch opened. A reminder or a refresh is never interrupted. */
   const surfaceNow = landing === "admin" && !adminWorkspaceReady ? "data_loading" : landing;
   /** Signing in and setting up, drawn as one scene that ends on the page itself. */
-  const firstRun = useFirstRunGate({ surface: surfaceNow, available: customWindowChrome && !ADMIN_SHELL_BOOT, take: rehearsal.take });
+  const firstRun = useFirstRunGate({ surface: surfaceNow, available: !ADMIN_SHELL_BOOT, take: rehearsal.take });
   const firstRunRef = useRef(firstRun.up); firstRunRef.current = firstRun.up;
   const welcome = useWelcome({
     surface: surfaceNow,
@@ -1927,8 +1924,8 @@ export default function App() {
   /** What the debugger needs to know before it offers a scene. */
   const debugStage = useMemo(() => ({
     admin: ADMIN_SHELL_BOOT || workSessionQuery.data?.role === "admin", scenes: customWindowChrome,
-    playing: firstRun.playing ? "setup" : welcome.playing,
-  }), [customWindowChrome, firstRun.playing, welcome.playing, workSessionQuery.data?.role]);
+    playing: firstRun.up ? "setup" : welcome.playing,
+  }), [customWindowChrome, firstRun.up, welcome.playing, workSessionQuery.data?.role]);
   const debugStageRef = useRef(debugStage); debugStageRef.current = debugStage;
   useEffect(() => { void emit("work-os://debug-stage", debugStage).catch(() => undefined); }, [debugStage]);
 
@@ -6187,6 +6184,17 @@ export default function App() {
     }),
   };
 
+  /** The page, and what plays over it. Without the app's own title bar the page
+   * keeps the browser's scrolling, and fills the window only while something plays. */
+  const stage = (content: ReactNode) => {
+    const over = welcome.playing ?? (firstRun.up ? "setup" : undefined), framed = customWindowChrome || !!over;
+    return <div className={framed ? "window-chrome-stage" : undefined} data-bare={customWindowChrome ? undefined : ""} data-welcome={over}>
+      <div className={framed ? "window-chrome-page" : undefined} ref={pageRef}><div className={framed ? "window-chrome-content" : undefined}>{content}</div></div>
+      {/* If it can't be drawn, the page is simply there. */}
+      {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
+      {firstRun.up && <FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} />}
+    </div>;
+  };
   const frameWindow = (content: ReactNode, groups: AppMenuGroup[], page: string, status: string | null = null) => customWindowChrome
     ? <div className="window-chrome-frame">
       <AppMenuBar
@@ -6204,15 +6212,9 @@ export default function App() {
       />
       <NativeAppMenu groups={groups} />
       {updateStrip}
-      <div className="window-chrome-stage" data-welcome={welcome.playing ?? (firstRun.playing ? "setup" : undefined)}>
-        <div className="window-chrome-page" ref={pageRef}><div className="window-chrome-content">{content}</div></div>
-        {/* If it can't be drawn, the page is simply there. */}
-        {welcome.playing && <ErrorBoundary fallback={() => <WelcomeGone end={welcome.end} />}><Suspense fallback={null}><RedesignWelcome key={rehearsal.take} which={welcome.playing} page={pageRef} employee={setupCheck} onSeen={welcome.seen} onEnd={welcome.end} /></Suspense></ErrorBoundary>}
-        {/* If this can't be drawn, the page below says so and offers another try. */}
-        {firstRun.playing && <ErrorBoundary fallback={() => <WelcomeGone end={firstRun.fail} />}><Suspense fallback={null}><FirstRun key={rehearsal.take} host={firstRunHost} page={pageRef} onEnd={firstRun.end} /></Suspense></ErrorBoundary>}
-      </div>
+      {stage(content)}
     </div>
-    : <>{updateStrip}{content}</>;
+    : <>{updateStrip}{stage(content)}</>;
 
   if (landing === "vault_failed") {
     // The seam decides the surface; the gate's own state carries the failure.
@@ -6226,15 +6228,6 @@ export default function App() {
       onDebug={() => void openDebugger()}
     />, [], "Recovery");
   }
-  const renderConnect = () => debugScenario.enabled ? <ConnectScreen
-    notice={rehearsal.auth.failure && `Scenario: sign-in stopped (${rehearsal.auth.failure}). Try again.`}
-    apiBase={apiBase} setApiBase={() => undefined}
-    connecting={rehearsal.auth.opening} awaiting={rehearsal.auth.awaiting}
-    onConnect={rehearsal.auth.awaiting ? rehearsal.reopen : rehearsal.connect}
-    onSave={async () => { notifications.info("This is a scenario, so the address stays as it was.", "Not saved"); }}
-  /> : <ConnectScreen notice={connectNotice} apiBase={apiBase} setApiBase={setApiBase} connecting={connecting} awaiting={awaitingApproval} onConnect={() => void connectWorkspace(awaitingApproval)} onSave={async () => { try { await saveServerAddress(apiBase); notifications.success("The server address was saved.", "Settings saved"); } catch (value) { showError(value, "The server address could not be saved.", "Settings not saved"); } }} />;
-  const renderOnboarding = () => <SetupUnavailable onRetry={() => window.location.reload()} onLogout={() => { if (debugScenario.enabled) rehearsal.signOut(); else void logout(); }} />;
-
   /*
    * Administration sits below setup, and that order is the contract: see
    * bootSurface. Until this moved, an administrator on a fresh device landed
@@ -6892,10 +6885,8 @@ export default function App() {
   };
 
   let bootContent: ReactNode = null;
-  if (firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" : landing === "connect" || landing === "onboarding" || landing === "admin" || landing === "workspace") {
+  if (!firstRun.up || surfaceNow === landing) {
     switch (landing) {
-      case "connect": bootContent = renderConnect(); break;
-      case "onboarding": bootContent = renderOnboarding(); break;
       case "admin": bootContent = renderAdmin(); break;
       case "workspace": bootContent = renderWorkspace(); break;
     }
@@ -6910,7 +6901,7 @@ export default function App() {
     : landing === "workspace" && visibleSession ? (active ? "On shift" : "Off shift") : null;
   const canSwitchWorkspace = adminWorkspaceBranch ? adminOttoBootstrap.switchToEmployeeAvailable : workSessionQuery.data?.role === "admin";
   // During setup there is nowhere to go yet, but help has to be in reach when it won't finish.
-  const menuGroups: AppMenuGroup[] = firstRun.up || landing === "onboarding" ? isTauri() ? [{ label: "Help", items: [{ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() }] }] : [] : landing === "workspace" || landing === "admin" ? buildAppMenu({
+  const menuGroups: AppMenuGroup[] = firstRun.up ? isTauri() ? [{ label: "Help", items: [{ id: "help:diagnostics", label: "Diagnostics", onSelect: () => void openDebugger() }] }] : [] : landing === "workspace" || landing === "admin" ? buildAppMenu({
     admin: adminWorkspaceBranch,
     mac: chromeUsesMacShortcuts,
     organizationName: workSessionQuery.data?.organizationName,
@@ -6926,7 +6917,7 @@ export default function App() {
     onDiagnostics: isTauri() ? () => void openDebugger() : undefined,
   }) : [];
   return <WorkOsPortraits scope={portraitScope} transport={ADMIN_SHELL_BOOT ? portraitFixtureTransport : undefined}>
-    {frameWindow(<BootOverlay hold={welcome.holding || firstRun.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
+    {frameWindow(<BootOverlay hold={welcome.holding} surface={firstRun.up ? surfaceNow === "admin" || surfaceNow === "workspace" ? surfaceNow : "onboarding" : landing === "admin" && !adminWorkspaceReady ? "admin_loading" : landing}>{bootContent}</BootOverlay>, menuGroups, firstRun.up && !visibleOnboarding ? "Connect" : pageLabel, firstRun.up && landing !== "workspace" ? null : statusLabel)}
   </WorkOsPortraits>;
 }
 

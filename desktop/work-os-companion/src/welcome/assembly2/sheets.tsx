@@ -17,7 +17,7 @@ const HEAD: Record<PartId, { title: string; short: string }> = {
 
 /** One page of the instructions. The page is an ordinary form; everything on the
  *  table beside it is another way to do the same thing. */
-export function Sheet({ j, ideas, at, place, noisy, setNoisy, leave }: { j: Journey; ideas: Suggestions; at: PartId; place: () => void; noisy: boolean; setNoisy: () => void; /** Someone checking a finished setup can put a part back unchanged. */ leave?: () => void }) {
+export function Sheet({ j, ideas, at, place, noisy, setNoisy, leave }: { j: Journey; ideas: Suggestions; at: PartId; place: () => void; noisy?: boolean; /** Only the board makes sounds, and only on it is an answer placed. */ setNoisy?: () => void; /** Someone checking a finished setup can put a part back unchanged. */ leave?: () => void }) {
   const left = SETUP_STEPS.filter((step) => step !== at && !j.done.includes(step)).length;
   const says: Record<PartId, ReactNode> = {
     you: `Everything else came from ${j.workspace.name.length > 28 ? "your workspace" : j.workspace.name}.`,
@@ -38,9 +38,9 @@ export function Sheet({ j, ideas, at, place, noisy, setNoisy, leave }: { j: Jour
         <Body j={j} ideas={ideas} agreed={Boolean(leave)} />
         {j.submitError && <p className="f-problem" role="alert">{j.submitError}</p>}
         <div className="a2-row">{!leave && <button type="button" className="b-text a2-out" onClick={() => j.restart()}><LogOut size={14} aria-hidden="true" /> Sign out of {j.workspace.name.length > 24 ? "this workspace" : j.workspace.name}</button>}
-          <button type="button" className="b-text a2-out" aria-pressed={noisy} onClick={setNoisy}>{noisy ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />} Sound effects <span aria-hidden="true">{noisy ? "on" : "off"}</span></button></div>
+          {setNoisy && <button type="button" className="b-text a2-out" aria-pressed={noisy} onClick={setNoisy}>{noisy ? <Volume2 size={15} aria-hidden="true" /> : <VolumeX size={15} aria-hidden="true" />} Sound effects <span aria-hidden="true">{noisy ? "on" : "off"}</span></button>}</div>
       </div>
-      <footer>{leave ? <button type="button" className="b-text" onClick={leave}>Leave it as it was</button> : <SaveNote j={j} />}<button type="submit" className="b-main" disabled={j.submitting || j.save === "conflict"}>{j.submitting && <i className="f-busy" aria-hidden="true" />}{leave ? "Put it back" : j.submitting ? "Saving your setup" : at === "privacy" ? (left ? "Agree and place" : "Agree and finish") : left ? "Place it" : "Place it and finish"}</button></footer>
+      <footer>{leave ? <button type="button" className="b-text" onClick={leave}>Leave it as it was</button> : <SaveNote j={j} />}<button type="submit" className="b-main" disabled={j.submitting || j.save === "conflict"}>{j.submitting && <i className="f-busy" aria-hidden="true" />}{leave ? "Put it back" : j.submitting ? "Saving your setup" : at === "privacy" ? (left ? setNoisy ? "Agree and place" : "Agree and continue" : "Agree and finish") : setNoisy ? left ? "Place it" : "Place it and finish" : left ? "Continue" : "Finish"}</button></footer>
     </form>
   </main>;
 }

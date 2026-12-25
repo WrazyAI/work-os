@@ -2,15 +2,16 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { flushSync } from "react-dom";
 import { ArrowUp } from "lucide-react";
 import { isReduced, type Behind } from "../behind";
-import { AdvancedConnection, ConnectActions, SignInSteps, useDeparting, useSize, useStepFocus } from "../fields";
+import { useDeparting, useSize, useStepFocus } from "../fields";
 import "./assembly2.css";
-import { FAILURE_COPY, firstName, minutes, type Journey, type SetupStep } from "../setup";
+import { minutes, type Journey } from "../setup";
 import type { MascotMoment, MascotPose } from "../../mascotTypes";
 import { Otto } from "../otto";
 import { PART_IDS, clamp, hole, mediumText, plan, type PartId, type Rect } from "./geometry";
 import { Drawing, PART_NAME, PartFace, Printed, Rail } from "./parts";
+import { Built, Start } from "./pages";
 import { Sheet } from "./sheets";
-import { Stage, type Nodes } from "./stage";
+import { Stage, guarded, type Nodes } from "./stage";
 import { InHand } from "./tools";
 import { useSuggestions } from "./useSuggestions";
 import { setSound, sound } from "./sound";
@@ -73,7 +74,10 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
   // Otto's place in the corner is empty until he jumps into it.
   const seat = (taken: boolean) => { const art = behind.find<SVGElement>(".conversation-launcher .chat-mascot-art"); if (taken) art?.style.removeProperty("opacity"); else art?.style.setProperty("opacity", "0.14"); };
   const finish = useRef(() => {}), built = useRef(() => {});
-  const [stage] = useState(() => new Stage({
+  // The motion runs outside React. If it stops, the pages carry on without it.
+  const [broken, setBroken] = useState<{ error: unknown } | null>(null);
+  if (broken) throw broken.error;
+  const [stage] = useState(() => guarded(new Stage({
     land: (id) => setLanded((now) => (now.includes(id) ? now : [...now, id])),
     near: setNear,
     mood: (pose, ms = 700) => { window.clearTimeout(moodTimer.current); setMood(pose); moodTimer.current = window.setTimeout(() => setMood(null), ms); },
@@ -85,7 +89,8 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
       if (at === "built") built.current();
     },
     say: setSaid,
-  }, reduced, returning));
+    broken: (error) => setBroken({ error }),
+  }, reduced, returning)));
   stage.reduced = reduced;
 
   /* Everything the director moves */
@@ -290,30 +295,3 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
     </>}</div>
   </div>;
 }
-
-function Start({ j }: { j: Journey }) {
-  const { phase, failure } = j.auth, waiting = phase === "waiting" || phase === "finishing", who = firstName(j.form.name);
-  const copy = phase === "failed" ? FAILURE_COPY[failure!]
-    : phase === "connected" ? { title: `All here${who ? `, ${who}` : ""}.`, body: "This computer is connected. Your parts are on the table." }
-    : waiting ? { title: "Fetching your parts.", body: "Sign in and approve this computer in your browser." }
-    : j.notice ? { title: "Came loose.", body: j.notice }
-    : j.known ? { title: "Welcome back.", body: "Connect this computer to your workspace to pick up where you left off." }
-    : { title: "", body: "Your workday is still a drawing. Connect your workspace, and Otto will help you build it in four parts. Most of them arrive filled in." };
-  return <main className="a2-start">
-    <h1 data-step-heading tabIndex={-1} key={copy.title}>{copy.title || <>Some <em>assembly</em> required.</>}</h1>
-    <p role={phase === "idle" ? undefined : "status"}>{copy.body}</p>
-    {waiting && <SignInSteps j={j} />}
-    <ConnectActions j={j} />
-    {(phase === "idle" || phase === "failed") && <AdvancedConnection j={j} />}
-  </main>;
-}
-
-function Built({ j, open, asked, away }: { j: Journey; open: () => void; asked: boolean; away: boolean }) {
-  return <main className="a2-built" inert={away} data-away={away || undefined}>
-    <h1 data-step-heading tabIndex={-1}>That’s your day, built.</h1>
-    <div role="status"><b>{j.attendance.title}</b><p>{j.attendance.body}</p></div>
-    {j.submitError && <p role="alert">{j.submitError}</p>}
-    <button type="button" className="b-main" disabled={j.entering || asked} onClick={open}>{(j.entering || asked) && <i className="f-busy" aria-hidden="true" />}{j.entering || asked ? "Opening your workspace" : "Open My Day"}</button>
-  </main>;
-}
-export type { SetupStep };
