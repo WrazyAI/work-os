@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ARCHETYPES, PERSONAS } from "../../onboarding-studio/journey";
+import { SAMPLE_FORM as form } from "../sampleForm";
+import { ARCHETYPES } from "../setup";
 import { changed, summary } from "./screens";
 
-const { form } = PERSONAS.new, engineering = ARCHETYPES.find((entry) => entry.id === "engineering")!;
+const engineering = ARCHETYPES.find((entry) => entry.id === "engineering")!;
 
 describe("checking a finished setup", () => {
   it("names the specialties, whether they came from the catalogue or a described role", () => {

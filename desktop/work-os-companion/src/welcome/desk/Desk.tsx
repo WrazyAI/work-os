@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { isReduced, type Behind } from "../behind";
 import { useSize, useStepFocus } from "../fields";
 import "./desk.css";
@@ -29,7 +29,7 @@ type Scene = "arriving" | "setup" | "old" | "choice" | "opening" | "laying" | "m
 const FLAP_PATH = `polygon(${FLAP.map(([x, y]) => `${(x / PRINT.w) * 100}% ${(y / PRINT.h) * 100}%`).join(",")})`;
 
 type Steps = { step: string; problem: Journey["problem"]; move: (to: "ready" | "myday") => void };
-export default function Desk({ j: welcome, setup, behind, page, onSeen, onArrived, onEnd }: { /** The redesign's own two steps. */ j?: Steps; setup?: DeskSetup; behind: Behind; page?: (seen: boolean) => ReactNode; onSeen?: () => void; /** The desk covers whatever was there. */ onArrived?: () => void; onEnd?: () => void }) {
+export default function Desk({ j: welcome, setup, behind, onSeen, onArrived, onEnd }: { /** The redesign's own two steps. */ j?: Steps; setup?: DeskSetup; behind: Behind; onSeen?: () => void; /** The desk covers whatever was there. */ onArrived?: () => void; onEnd?: () => void }) {
   const j: Steps = welcome ?? { step: setup!.step, problem: setup!.problem, move: (to) => setup!.move(to === "myday" ? "myday" : "done") };
   const sheet = setup ? DESK_PAGES.find((each) => each === setup.step) : undefined, ending = setup?.step === "done";
   const [top, { width: w, height: h }] = useSize<HTMLDivElement>();
@@ -242,7 +242,6 @@ export default function Desk({ j: welcome, setup, behind, page, onSeen, onArrive
         <button type="button" className="b-main" onClick={open}>Open Overview</button>
       </main>}
     </>}</div>
-    {page?.(scene === "over")}
     <div className="wd wl-top" ref={top} {...layer}>{scene !== "over" && <>
       <div className="wd-scene" aria-hidden="true">
         {print("back")}

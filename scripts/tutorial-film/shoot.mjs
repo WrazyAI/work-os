@@ -39,11 +39,22 @@ try{
   const Actual=Date,base=Actual.parse(start),now=()=>{let ms=0;try{ms=window.top.__filmMs||0;}catch{}return base+ms;};
   window.Date=class extends Actual{constructor(...args){super(...(args.length?args:[now()]));}static now(){return now();}};
  },filmNow);
+ // Setup is drawn frame by frame from the page's own clock, so for that film the
+ // clock, frames and timers all follow the film too, once it has started.
+ if(story.filmClock)await context.addInitScript(()=>{
+  const perf=performance.now.bind(performance),frame=requestAnimationFrame.bind(window),set=setTimeout.bind(window),clear=clearTimeout.bind(window),due=new Map();let began=null,id=1e6;
+  const now=()=>{const film=window.__filmMs;if(film===undefined)return perf();began??=perf();return began+film;};
+  performance.now=now;window.requestAnimationFrame=then=>frame(()=>then(now()));
+  window.setTimeout=(then,ms=0,...args)=>{if(typeof then!=='function')return set(then,ms,...args);const key=++id;due.set(key,{at:now()+(Number(ms)||0),run:()=>then(...args)});return key;};
+  window.clearTimeout=key=>{if(!due.delete(key))clear(key);};
+  const pass=()=>{const t=now();for(const [key,each] of [...due].sort((a,b)=>a[1].at-b[1].at))if(each.at<=t&&due.delete(key))each.run();};
+  setInterval(pass,4);
+ });
  let app=page;
  if(story.floating){
   // Give the capture stage the same secure localhost origin as its real app
   // window (an opaque about:blank parent disables crypto in child frames).
-  await page.goto(base+'/?preview-connect',{waitUntil:'domcontentloaded'});
+  await page.goto(base+'/?offline',{waitUntil:'domcontentloaded'});
   await page.setContent(`<body style="margin:0;overflow:hidden"><div id="film-desk" style="position:fixed;inset:0">${landscape(story.moment)}</div><iframe title="Actual companion window" src="${base+story.url}" style="position:absolute;left:760px;top:70px;width:540px;height:760px;border:0;background:transparent"></iframe></body>`);
   app=await (await page.locator('iframe').elementHandle()).contentFrame();
  }else await page.goto(base+story.url,{waitUntil:'domcontentloaded'});
@@ -53,7 +64,7 @@ try{
  // Clear arrival notices with their own buttons before the take.
  for(const dismiss of await app.locator('.notification-dismiss').all())await dismiss.click();
  const look=lookData(story);
- await page.addStyleTag({content:`*{cursor:none!important}html{scroll-behavior:auto!important}.debug-notice,.notice.debug{display:none!important}${lookStyles(story.moment)}`});
+ await page.addStyleTag({content:`*{cursor:none!important}html{scroll-behavior:auto!important}.debug-notice,.notice.debug{display:none!important}${story.hide?`${story.hide}{display:none!important}`:''}${lookStyles(story.moment)}`});
  if(story.floating)await page.evaluate(({x,y})=>document.querySelector('#film-desk .film-light').setAttribute('transform',`translate(${x} ${y})`),DESK_LIGHT);
  // The app asks for Inter first. Windows and macOS builds find it or a system
  // face; this worker may have neither, so hand it the same file the site uses.
@@ -114,6 +125,7 @@ try{
    if(action.type==='assertSelector'){await app.locator(action.selector).waitFor();continue;}
    if(action.type==='assert'){await app.locator('#root').getByText(action.text,{exact:false}).first().waitFor();continue;}
    if(action.type==='scrollWithin'){await scrollWithin(action);continue;}
+   if(action.type==='until'||action.type==='gone'){const there=action.type==='until';let waited=0;while((await app.locator(action.selector).count()>0)!==there){assert(waited<20,`${action.selector} never ${there?'came':'left'}`);await render(.2);waited+=.2;}continue;}
    if(action.type==='look'){await render(action.seconds);continue;}
    if(action.type==='key'){await render(.3);await page.keyboard.press(action.key);evidence.actions.push({type:'key',key:action.key,at:frames/fps});await render(.5);continue;}
    if(action.type==='typeFocused'){for(const char of action.value){await page.keyboard.type(char);await render(.045);}evidence.actions.push({type:'fill',at:frames/fps,value:action.value});continue;}

@@ -5,6 +5,8 @@ const look=seconds=>({type:'look',seconds});
 const nav=name=>({selector:`.sidebar-row[aria-label^="${name}"]`,label:name});
 const type=(selector,value)=>({type:'fill',selector,value});
 const see=text=>({type:'assert',text});
+/** Films until setup has turned to this page. */
+const upTo=step=>({type:'until',selector:`.a2[data-step="${step}"]`});
 const settings=name=>({selector:`.settings-nav-item:has-text("${name}")`,label:name});
 const option=(group,index)=>({selector:`[role="radiogroup"][aria-label="${group}"] [role="radio"]:nth-child(${index})`,label:group});
 
@@ -14,15 +16,14 @@ const option=(group,index)=>({selector:`[role="radiogroup"][aria-label="${group}
  * something that is no longer true.
  */
 export const stories={
-// Needs new scenes before it can be filmed again: these steps are the setup that was removed.
- 'getting-set-up':{moment:'setup',label:'Getting set up',title:'Meet Otto.<br>Make it yours.',promise:'From your name to your privacy choices, before your first day.',url:'/?preview-onboarding',preview:true,ready:'.guided-onboarding',end:'You’re set up.',next:'In the connected app, your own My Day opens next.',scenes:[
-  {title:'Start your setup',copy:'You see this once, after you connect your workspace.',position:'bottom-right',actions:[look(1.4),click('Start setup',{hold:.2})],hold:.1},
-  {title:'Check that it’s you',copy:'Your name and work email come from your workspace.',position:'top-left',actions:[look(3),click('Continue',{hold:.2})],hold:.1},
-  {title:'Say what you work on',copy:'This gives Otto context. It doesn’t change your official role.',position:'top-left',actions:[look(1.6),click('Engineering',{exact:false}),click('Frontend',{hold:1}),click('Continue',{hold:.2})],hold:.1},
-  {title:'Review what Otto listens for',copy:'Keep or remove responsibilities, outputs and signals.',position:'top-left',actions:[look(3.4),click('Continue',{hold:.2})],hold:.1},
-  {title:'Check your working hours',copy:'Look over your days, hours and timezone.',position:'top-left',actions:[look(3.4),click('Continue',{hold:.2})],hold:.1},
-  {title:'Read how your screen is used',copy:'What is analyzed, how long it is kept and what is left out.',position:'top-left',hold:6},
-  {title:'Accept when you’re ready',copy:'Nothing connects until you tick the box yourself.',position:'top-left',actions:[press('.onboarding-workspace input[type="checkbox"]'),click('Connect Work OS')],hold:3.4},
+ 'getting-set-up':{moment:'setup',label:'Getting set up',title:'Four parts.<br>One workday.',promise:'From connecting your workspace to opening My Day.',url:'/?scenario=first_launch',preview:true,filmClock:true,ready:'.a2-start .b-main',hide:'.a2-resumed',end:'You’re set up.',next:'From here on, Work OS opens on My Day.',scenes:[
+  {title:'Connect your workspace',copy:'Your browser opens so you can sign in. The film skips that part.',position:'bottom-left',actions:[look(2.6),click('Connect workspace',{hold:.4}),upTo('you')],hold:.1},
+  {title:'Check that it’s you',copy:'Your name, email and role come from your workspace.',position:'top-left',actions:[look(3),click('Place it',{hold:.2}),upTo('work')],hold:.1},
+  {title:'Say what you work on',copy:'Choose what you mostly do. Your official role stays the same.',position:'top-left',actions:[look(1.8),click('Frontend',{hold:1.2}),click('Place it',{hold:.2}),upTo('week')],hold:.1},
+  {title:'Check your working hours',copy:'They go to an administrator as a proposal.',position:'top-left',actions:[look(3.4),click('Place it',{hold:.2}),upTo('privacy')],hold:.1},
+  {title:'Read how your screen is used',copy:'What is collected, how long it is kept and what is left out.',position:'top-left',hold:5},
+  {title:'Agree when you’re ready',copy:'Nothing is accepted until you tick the box yourself.',position:'bottom-left',actions:[{selector:'.a2-consent i',label:'I agree'},{selector:'.a2-sheet:not(.is-leaving) footer .b-main',label:'Finish'},upTo('ready')],hold:1.6},
+  {title:'Open My Day',copy:'What you put together becomes the real page.',position:'bottom-right',actions:[click('Open My Day',{hold:.4}),{type:'gone',selector:'.a2'}],hold:2.6},
  ]},
  settings:{moment:'setup',label:'Making Work OS yours',title:'Small changes.<br>A better fit.',promise:'Check your details, then set the text and Otto to a size you like.',url:'/?offline&guides=seen',end:'Comfortable already.',next:'Appearance choices apply straight away and stay on this device.',scenes:[
   {title:'Open Settings',copy:'It sits at the bottom of the sidebar.',position:'bottom-right',actions:[nav('Settings')]},

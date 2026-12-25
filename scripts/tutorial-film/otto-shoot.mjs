@@ -97,7 +97,7 @@ try{
      if(event.event==='playing'){activeSpeech={at:((event.at-recordingStart)/1000/slow),source:'voices/warm.mp3',duration:0,mediaDuration:event.duration};}
      else if(activeSpeech){activeSpeech.duration=event.currentTime;sceneEvidence.speech.push(activeSpeech);activeSpeech=null;}
     });
-    await page.goto('http://127.0.0.1:1455/?preview-connect');
+    await page.goto('http://127.0.0.1:1455/?offline');
     const index=ottoParts.indexOf(part),last=index===ottoParts.length-1&&scene.surface==='app';
     await page.setContent(`<html><head><style>*{box-sizing:border-box}body{margin:0;overflow:hidden}#film-desk{position:fixed;inset:0}iframe{position:absolute;border:0;background:transparent}#mainapp{inset:0;width:1440px;height:900px;transition:transform .5s cubic-bezier(.2,.8,.2,1),opacity .3s}#avatar{left:820px;top:85px;width:540px;height:760px}iframe.away{visibility:hidden;opacity:0}#mainapp.away{transform:translateY(40px) scale(.97)}</style></head><body><div id="film-desk">${landscape(part.moment)}</div><iframe id="mainapp" title="Actual Work OS desktop workspace" src="/?token=demonstration-only&guides=seen"></iframe><iframe id="avatar" title="Actual floating Otto" src="/?window=avatar&token=demonstration-only"></iframe></body></html>`);
     const show=surface=>page.evaluate(surface=>{document.querySelector('#mainapp').classList.toggle('away',surface!=='app');document.querySelector('#avatar').classList.toggle('away',surface!=='floating');},surface);

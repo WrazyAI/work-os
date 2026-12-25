@@ -1,5 +1,6 @@
 import { workProfileCatalog } from "@wrazy/work-os-shared/onboarding";
 import type { DayData, DebugOnboardingDetail, DebugScenario, OnboardingData } from "./types";
+import { POLICY } from "./welcome/setup";
 
 export const ALL_ONBOARDING_DETAILS: Array<{ key: DebugOnboardingDetail; label: string; owner: "employee" | "manager" }> = [
   { key: "consentProvided", label: "Consent not accepted", owner: "employee" },
@@ -128,7 +129,7 @@ export const DEBUG_PRESETS: DebugPreset[] = [
 
 function onboardingFixture(): OnboardingData {
   return {
-    policy: { version: "debug-v1", purpose: "Local scenario preview", assurance: "No server data is changed.", dataCategories: [] },
+    policy: { version: "debug-v1", purpose: POLICY.purpose, assurance: POLICY.assurance, dataCategories: [] },
     onboardingRequired: false,
     employeeComplete: true,
     employeeRequirements: {
@@ -177,7 +178,7 @@ function onboardingFixture(): OnboardingData {
     status: "complete", submittedAt: new Date().toISOString(),
     draft: { step: "connected", updatedAt: new Date().toISOString(), revision: 1 },
     breakPolicy: { worktivityAuthoritative: false },
-    screenshotPolicy: { retention: "30 day encrypted retention", limitation: "Not a productivity signal", sensitiveCapture: "Sensitive captures are deleted" },
+    screenshotPolicy: { retention: POLICY.retention, limitation: POLICY.limitation, sensitiveCapture: POLICY.sensitive },
     catalog: workProfileCatalog(),
   };
 }

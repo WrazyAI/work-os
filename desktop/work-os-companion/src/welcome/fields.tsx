@@ -6,10 +6,6 @@ import { isReduced } from "./behind";
 import type { Journey } from "./setup";
 import { FAILURE_COPY, firstName } from "./setup";
 
-export function useReduced() {
-  return isReduced();
-}
-
 /** Tracks an element's box so artwork can be laid out in real pixels. */
 export function useSize<T extends HTMLElement>(): [RefObject<T | null>, { width: number; height: number }] {
   const ref = useRef<T>(null);
@@ -118,32 +114,6 @@ export function TimezonePicker({ value, onChange, j, label = "Timezone", inline 
     </ul>}
     <Problem j={j} field="timezone" />
   </div>;
-}
-
-/** A disclosure that opens over the page and gives focus back when it closes. */
-export function Slip({ label, trigger, children, className = "", wide = false, ...rest }: { label: string; trigger: ReactNode; children: (close: () => void) => ReactNode; className?: string; wide?: boolean } & Record<string, unknown>) {
-  const [open, setOpen] = useState(false);
-  const [shift, setShift] = useState(0);
-  const root = useRef<HTMLSpanElement>(null);
-  const button = useRef<HTMLSpanElement>(null);
-  const panel = useRef<HTMLDivElement>(null);
-  const close = () => { setOpen(false); button.current?.focus(); };
-  useEffect(() => {
-    if (!open) return;
-    const box = panel.current!.getBoundingClientRect();
-    const over = box.right - (document.documentElement.clientWidth - 16);
-    setShift(over > 0 ? -over : box.left < 16 ? 16 - box.left : 0);
-    (panel.current!.querySelector<HTMLElement>('[aria-checked="true"], [aria-pressed="true"]') ?? panel.current!.querySelector<HTMLElement>("button, input"))?.focus();
-    const away = (event: PointerEvent) => { if (!root.current?.contains(event.target as Node)) setOpen(false); };
-    document.addEventListener("pointerdown", away);
-    return () => { document.removeEventListener("pointerdown", away); setShift(0); };
-  }, [open]);
-  return <span className={`slip ${className}`} ref={root} onKeyDown={(event) => { if (event.key === "Escape" && open) { event.stopPropagation(); close(); } }}
-    onBlur={(event) => { if (open && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) setOpen(false); }}>
-    {/* A real button cannot wrap across lines, and these sit inside a sentence. */}
-    <span role="button" tabIndex={0} ref={button} className="slip-trigger" aria-expanded={open} aria-haspopup="dialog" aria-label={label} onClick={() => setOpen(!open)} onKeyDown={(event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); setOpen(!open); } }} {...rest}>{trigger}</span>
-    {open && <div ref={panel} className="slip-panel" data-wide={wide || undefined} role="dialog" aria-label={label} style={{ marginLeft: shift }}>{children(close)}</div>}
-  </span>;
 }
 
 /** Says it copied only once it has. */

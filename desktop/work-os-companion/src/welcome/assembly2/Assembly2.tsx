@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { flushSync } from "react-dom";
 import { ArrowUp } from "lucide-react";
 import { isReduced, type Behind } from "../behind";
@@ -39,7 +39,7 @@ function markAt(behind: Behind): Rect | null {
 const isPart = (step: string): step is PartId => PART_IDS.includes(step as PartId);
 
 /** My Day is `behind` it, between two layers: the table, and Otto with what he throws. */
-export default function Assembly2({ j, behind, page: myDay, returning = false, leaving: going = false, onSeen, onEnd }: { j: Journey; behind: Behind; page?: (seen: boolean) => ReactNode; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; onSeen?: () => void; onEnd?: () => void }) {
+export default function Assembly2({ j, behind, returning = false, leaving: going = false, onSeen, onEnd }: { j: Journey; behind: Behind; returning?: boolean; /** Someone who needed only to sign in: their page is ready, so this goes. */ leaving?: boolean; onSeen?: () => void; onEnd?: () => void }) {
   const [root, { width: w, height: h }] = useSize<HTMLDivElement>();
   useStepFocus(j, root);
   const reduced = isReduced();
@@ -285,7 +285,6 @@ export default function Assembly2({ j, behind, page: myDay, returning = false, l
       {(active || (returning && ready && !playing)) && <div className="a2-sheet" key={active ?? "review"} data-part={active ?? "review"} data-left={returning ? 0 : 4 - j.done.length}>{page}</div>}
       {ready && !returning && <Built j={j} open={open} asked={asked} away={ending !== ""} />}
     </>}</div>
-    {myDay?.(over)}
     <div className="a2 wl-top" {...layer}>{!over && <>
       <svg className="a2-ribbon" aria-hidden="true" ref={keep("ribbon")}><path stroke="#ff643a" /><path stroke="#ffc94d" /><path stroke="#344fe4" /></svg>
       {playing && actor}
