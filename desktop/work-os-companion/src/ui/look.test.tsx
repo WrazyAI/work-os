@@ -1,0 +1,170 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { Plus, Search } from "lucide-react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it } from "vitest";
+import { Button, IconButton } from "./Button";
+import { Filters, Tabs, ViewSwitch } from "./Choice";
+import { PageFrame, PageHeader } from "./PageFrame";
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (name: string) => readFileSync(resolve(root, name), "utf8").replace(/\r\n/g, "\n").replace(/\/\*[\s\S]*?\*\//g, "");
+const css = read("ui/look.css");
+const block = (selector: string) => {
+  const start = css.indexOf(`${selector} {`);
+  expect(start, `${selector} is missing`).toBeGreaterThanOrEqual(0);
+  return css.slice(start, css.indexOf("}", start));
+};
+const token = (source: string, name: string) => new RegExp(`--${name}:\\s*(#[0-9a-f]{6})`).exec(source)?.[1] ?? "";
+const luminance = (hex: string) => [1, 3, 5]
+  .map((at) => Number.parseInt(hex.slice(at, at + 2), 16) / 255)
+  .map((part) => part <= 0.03928 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4)
+  .reduce((sum, part, index) => sum + part * [0.2126, 0.7152, 0.0722][index]!, 0);
+const contrast = (first: string, second: string) => {
+  const [a, b] = [luminance(first), luminance(second)];
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+describe("type scale", () => {
+  it("has nine sizes, none under 12px, each following the text-size setting once", () => {
+    const sizes = [...css.matchAll(/--type-[a-z-]+: calc\((\d+)px \* var\(--text-scale, 1\)\)/g)].map((match) => Number(match[1]));
+    expect(sizes).toEqual([12, 13, 14, 16, 18, 22, 28, 36, 46]);
+    expect(css.match(/--type-[a-z-]+:/g)).toHaveLength(9);
+  });
+
+  it("has four weights", () => {
+    expect([...css.matchAll(/--weight-[a-z]+: (\d+);/g)].map((match) => Number(match[1]))).toEqual([400, 500, 600, 700]);
+  });
+
+  it("is the only source of sizes and weights in the shared components", () => {
+    const declarations = [...css.matchAll(/[\n;{]\s*font(?:-size|-weight)?: ([^;]+);/g)].map((match) => match[1]!);
+    expect(declarations.length).toBeGreaterThan(3);
+    for (const value of declarations) expect(value).toMatch(/var\(--(type|weight)-|^inherit$/);
+  });
+
+  it("covers the Tasks page: no size or weight of its own outside its dialogs", () => {
+    const page = read("styles/paper-tasks.css");
+    const own = [...page.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter(([, selector]) => /\.paper-tasks |\.paper-ticket|\.paper-tally/.test(selector!));
+    expect(own.length).toBeGreaterThan(40);
+    for (const [, selector, body] of own) {
+      for (const [, value] of body!.matchAll(/(?:^|;|\n)\s*font(?:-size|-weight)?:\s*([^;]+)/g)) {
+        // Initials inside a 16px face sit beside the full name, so nobody reads them.
+        if (selector!.includes(".task-assignee-tags i")) continue;
+        expect(value, selector!.trim()).toMatch(/var\(--(type|weight)-|^inherit$/);
+      }
+    }
+  });
+});
+
+describe("Button", () => {
+  it("draws the four kinds and defaults to the outlined one", () => {
+    expect(renderToStaticMarkup(<Button>Cancel</Button>)).toContain('data-kind="secondary"');
+    for (const kind of ["primary", "confirm", "quiet"] as const) expect(renderToStaticMarkup(<Button kind={kind}>Go</Button>)).toContain(`data-kind="${kind}"`);
+    expect(renderToStaticMarkup(<Button>Cancel</Button>)).toContain('type="button"');
+  });
+
+  it("stays focusable and says so while busy", () => {
+    const markup = renderToStaticMarkup(<Button busy icon={Plus}>Adding…</Button>);
+    expect(markup).toContain('aria-busy="true"');
+    expect(markup).toContain('aria-disabled="true"');
+    expect(markup).not.toMatch(/ disabled=""/);
+    expect(markup).not.toContain("lucide-plus");
+  });
+
+  it("names an icon-only button in words", () => {
+    const markup = renderToStaticMarkup(<IconButton icon={Search} label="Search tasks" />);
+    expect(markup).toContain('aria-label="Search tasks"');
+    expect(markup).toContain('title="Search tasks"');
+  });
+
+  it("is 40px high and fully round, at 14px and 600", () => {
+    const button = block(".ui-button");
+    expect(button).toContain("min-height: 40px");
+    expect(button).toContain("border-radius: 999px");
+    expect(button).toContain("var(--weight-semibold) var(--type-body)");
+    expect(block(".ui-icon-button")).toMatch(/width: 40px;[\s\S]*height: 40px;[\s\S]*border-radius: 50%/);
+  });
+
+  it("keeps every label readable in both themes and on both sheets", () => {
+    const light = block(":root");
+    const dark = block(':root[data-theme="dark"]');
+    const lime = block('[data-sheet="lime"]');
+    const cobalt = block('[data-sheet="cobalt"]');
+    for (const [theme, page] of [[light, "#f3f1e9"], [dark, "#232422"]] as const) {
+      expect(contrast(token(theme, "ui-fill"), token(theme, "ui-on-fill"))).toBeGreaterThanOrEqual(7);
+      expect(contrast(token(theme, "ui-confirm"), token(theme, "ui-on-confirm"))).toBeGreaterThanOrEqual(7);
+      expect(contrast(token(theme, "ui-text"), page)).toBeGreaterThanOrEqual(7);
+      expect(contrast(token(theme, "ui-off"), token(theme, "ui-on-off"))).toBeGreaterThanOrEqual(4.5);
+      expect(contrast(token(theme, "ui-muted"), page)).toBeGreaterThanOrEqual(4.5);
+    }
+    // On a lime or cobalt sheet the main button is still ink, in either theme.
+    for (const sheet of [lime, cobalt]) expect(token(sheet, "ui-fill")).toBe("#171914");
+    expect(contrast(token(lime, "ui-text"), "#c3ef58")).toBeGreaterThanOrEqual(7);
+    expect(contrast(token(cobalt, "ui-text"), "#344fe4")).toBeGreaterThanOrEqual(4.5);
+    for (const sheet of [lime, cobalt]) expect(contrast(token(sheet, "ui-off"), token(sheet, "ui-on-off"))).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("PageHeader", () => {
+  const markup = renderToStaticMarkup(<PageHeader
+    title="Tasks"
+    help={{ label: "How Tasks works", onOpen: () => undefined }}
+    action={<Button kind="primary">Add task</Button>}
+    otto={{ onOpen: () => undefined }}
+    refresh={{ busy: false, onRefresh: () => undefined }}
+    profile={{ name: "Dana Whitfield", onOpen: () => undefined }}
+  ><button>Date</button></PageHeader>);
+
+  it("keeps one order: page controls, page action, Ask Otto, refresh, avatar", () => {
+    const order = ["How Tasks works", ">Date<", ">Add task<", 'aria-label="Ask Otto"', 'aria-label="Refresh this page"', 'aria-label="Profile for Dana Whitfield"'].map((needle) => markup.indexOf(needle));
+    for (const at of order) expect(at).toBeGreaterThan(-1);
+    expect(order).toEqual([...order].sort((a, b) => a - b));
+  });
+
+  it("says when a refresh is running and leaves out what a page does not have", () => {
+    expect(renderToStaticMarkup(<PageHeader title="Tasks" refresh={{ busy: true, onRefresh: () => undefined }} />)).toContain('aria-busy="true"');
+    expect(renderToStaticMarkup(<PageHeader title="Tasks" />)).not.toContain("Ask Otto");
+  });
+});
+
+describe("PageFrame", () => {
+  it("has two widths and leaves pages that have not moved yet alone", () => {
+    expect(renderToStaticMarkup(<PageFrame width="standard" />)).toContain('class="stage page-frame" data-width="standard"');
+    expect(renderToStaticMarkup(<PageFrame className="has-dock" />)).toBe('<div class="stage has-dock"></div>');
+    expect(css).toContain("--frame-width: 1260px");
+    expect(css).toContain("--frame-reading: 880px");
+  });
+
+  it("owns the Tasks gutters, width and title, so the page's own sheet sets none", () => {
+    const page = read("styles/paper-tasks.css");
+    expect(page).not.toMatch(/\.masthead|\.mast-actions/);
+    expect(page).not.toMatch(/\.paper-tasks \.stage \{[^}]*padding/);
+    expect(read("task-studio.css")).not.toContain(".masthead");
+  });
+});
+
+describe("Tabs, Filters and ViewSwitch", () => {
+  const options = [{ id: "day", label: "My Day", count: 2 }, { id: "all", label: "All tasks", count: 0 }] as const;
+
+  it("gives tabs one tab stop and ties them to their panel", () => {
+    const markup = renderToStaticMarkup(<Tabs label="Task views" panelId="panel" items={options} value="day" onChange={() => undefined} />);
+    expect(markup).toContain('role="tablist"');
+    expect(markup.match(/aria-controls="panel"/g)).toHaveLength(2);
+    expect(markup).toContain('id="panel-tab-day"');
+    expect(markup.match(/tabindex="0"/g)).toHaveLength(1);
+    expect(markup.match(/aria-selected="true"/g)).toHaveLength(1);
+  });
+
+  it("marks a filter as pressed and shows its count, zero included", () => {
+    const markup = renderToStaticMarkup(<Filters label="Status" items={options} value="all" onChange={() => undefined} />);
+    expect(markup.match(/aria-pressed="true"/g)).toHaveLength(1);
+    expect(markup).toContain(">0<");
+  });
+
+  it("makes the view switch a radio group", () => {
+    const markup = renderToStaticMarkup(<ViewSwitch label="Layout" items={options} value="day" onChange={() => undefined} />);
+    expect(markup).toContain('role="radiogroup"');
+    expect(markup.match(/aria-checked="true"/g)).toHaveLength(1);
+  });
+});

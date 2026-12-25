@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, CirclePause, Plus, RefreshCw, Search } from "lucide-react";
 import { formatWorkOsDate } from "../../dateFormat";
 import { buildFocusPlan } from "../../focusPlan";
@@ -13,9 +13,10 @@ import { displayTaskState, hasTaskMenu, taskCheckboxA11y, taskCheckboxEnabled, t
 import { TaskFinder } from "../../TaskFinder";
 import { TaskFocusDetails } from "../../TaskFocusDetails";
 import { AssigneeTags, EllipsisMenu, TaskActionMenuItems, TaskCarryOverFlyout } from "../../taskSurfaces";
-import { taskViewTabIndex } from "../../taskViewTabs";
 import { dayScopedTasks, dayTaskGroups, DEFAULT_TASK_SORT, filterWorkspaceTasks, parentTasks, safeTaskText, sortTaskList, subtaskProgress, suggestDailyGoal, taskDateAttribution, tasksForDate, TASKS_WORKSPACE_SORT_COLUMNS, taskState, unfinishedBefore, uniqueTasks, type TaskRow, type TaskSort } from "../../taskWorkspace";
 import type { DailyPlan } from "../../types";
+import { Button, IconButton } from "../../ui/Button";
+import { Tabs } from "../../ui/Choice";
 import type { TaskBacklog, TaskFinderSource } from "../../workOsQueries";
 import { moveDate, sentence } from "../constants";
 import type { TaskView } from "../types";
@@ -50,7 +51,6 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
   const [finderEntry, setFinderEntry] = useState<"search" | "date" | null>(initialFiltersOpen ? "date" : null);
   useEffect(() => { onFinderOpenChange?.(finderEntry !== null); }, [finderEntry, onFinderOpenChange]);
   useEffect(() => () => onFinderOpenChange?.(false), [onFinderOpenChange]);
-  const taskTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const selectedDate = historyDate || currentDate;
   const historical = taskView !== "overdue" && selectedDate !== currentDate;
   const shownPlan = historical ? historicalPlan : currentPlan;
@@ -168,20 +168,10 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
   // destination is announced instead of leaving focus on the closed bell.
   useEffect(() => {
     if (!focusViewRequest || taskView !== "overdue") return;
-    const index = chipCounts.findIndex((chip) => chip.id === "overdue");
-    const frame = requestAnimationFrame(() => taskTabRefs.current[index]?.focus());
+    const frame = requestAnimationFrame(() => document.getElementById("task-list-panel-tab-overdue")?.focus());
     return () => cancelAnimationFrame(frame);
-  }, [focusViewRequest, taskView]); // eslint-disable-line react-hooks/exhaustive-deps -- the overdue tab index is fixed by the chip order
+  }, [focusViewRequest, taskView]);
 
-  // Peer views keep one tab stop and move between views with the shared
-  // ←/→/Home/End contract (design §8.13).
-  const onTaskTabKeyDown = (event: ReactKeyboardEvent<HTMLButtonElement>, index: number) => {
-    const next = taskViewTabIndex(index, event.key, chipCounts.length);
-    if (next === null) return;
-    event.preventDefault();
-    onTaskView(chipCounts[next].id);
-    requestAnimationFrame(() => taskTabRefs.current[next]?.focus());
-  };
   // Paginated views say how much of the server total is on screen so a chip
   // can never look like it disagrees with its own list.
   const viewTotal = pageTotal ?? (historical ? null : taskView === "all" ? serverCounts?.total ?? null : taskView === "completed" ? serverCounts?.completed ?? null : null);
@@ -332,21 +322,18 @@ export function TasksWorkspace({ upNext, finderScope, finderSource, onFinderOpen
           {saveNote && <span className={`agenda-strip-save${saveState === "saving" ? "" : " is-problem"}`} role="status">{saveNote}{saveState === "saving" ? <FadeArc size={11} /> : <button type="button" className="goal-retry" title={saveState === "conflict" ? "Focus not saved — refresh the day, then retry." : "Focus not saved — click to retry."} aria-label="Retry saving today’s focus" onClick={() => onRetryGoalSave?.()}><RefreshCw size={11} /></button>}</span>}
         </div>}
       </div>
-      {!historical && carryOver.length > 0 && <button type="button" className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}><span className="carry-long">{carryOver.length} unfinished from earlier days</span><span className="carry-short" aria-hidden="true">{carryOver.length} unfinished</span><ChevronRight size={14} aria-hidden="true" /></button>}
+      {!historical && carryOver.length > 0 && <Button kind="quiet" trailingIcon={ChevronRight} className="agenda-strip-carry" aria-haspopup="dialog" onClick={() => onCarryOverOpen(true)}><span className="carry-long">{carryOver.length} unfinished from earlier days</span><span className="carry-short" aria-hidden="true">{carryOver.length} unfinished</span></Button>}
     </TaskFocusDetails>
     <section className="panel task-list-panel" aria-label="Task list"><h2 className="sr-only">{historical ? `Tasks from ${formatWorkOsDate(selectedDate)}` : viewLabel}</h2>
       <header className="task-list-header">
         {historical && <div className="task-history-label"><strong>Workday history</strong><span>Read only</span></div>}
-        {!historical && <nav className="task-list-tabs" role="tablist" aria-label="Task views">{chipCounts.map(({ id, label, count }, index) => <button key={id} ref={(node) => { taskTabRefs.current[index] = node; }} id={`task-list-tab-${id}`} role="tab" aria-controls="task-list-panel" aria-selected={taskView === id} tabIndex={taskView === id ? 0 : -1} className={`task-list-tab ${taskView === id ? "active" : ""}`} onClick={() => onTaskView(id)} onKeyDown={(event) => onTaskTabKeyDown(event, index)}>{label}<em>{count}</em></button>)}</nav>}
-        <section className="task-list-controls" aria-label="Task actions">
-          <button type="button" className="task-toolbar-icon" aria-label="Search tasks" title="Search tasks" aria-haspopup="dialog" onClick={() => setFinderEntry("search")}><Search size={17} aria-hidden="true" /></button>
-          {!historical && <button type="button" className="task-toolbar-icon is-primary" aria-label="Add task" title="Add task" onClick={onAddTask}><Plus size={18} aria-hidden="true" /></button>}
-        </section>
+        {!historical && <Tabs label="Task views" panelId="task-list-panel" items={chipCounts} value={taskView} onChange={onTaskView} />}
+        <IconButton icon={Search} label="Search tasks" aria-haspopup="dialog" onClick={() => setFinderEntry("search")} />
       </header>
       {(hasFilters || overflowNote) && <p className="task-filter-summary" role="status">{overflowNote ?? `${displayedTasks.length} result${displayedTasks.length === 1 ? "" : "s"}`}</p>}
-      <div className="evidence-list task-records" id="task-list-panel" ref={listRef} role={historical ? undefined : "tabpanel"} aria-labelledby={historical ? undefined : `task-list-tab-${taskView}`}>{historyError && <div className="task-history-error" role="alert"><span>{historyHasData ? "Task history could not be refreshed. Showing saved results." : "Task history could not be loaded."}</span>{onRetryHistory && <button type="button" onClick={onRetryHistory}>Try again</button>}</div>}<SortHeaderRow hideDefault={taskView === "today" && !historical} columns={TASKS_WORKSPACE_SORT_COLUMNS} sort={taskSort} fallback={DEFAULT_TASK_SORT} onChange={onTaskSort} label={historical ? "Sort recorded tasks" : `Sort ${viewLabel.toLowerCase()} tasks`} className="tasks-column-sort" />{loading && !displayed.length ? <TaskListSkeleton rows={6} /> : displayedTasks.length ? <>{taskView === "today" && !historical
+      <div className="evidence-list task-records" id="task-list-panel" ref={listRef} role={historical ? undefined : "tabpanel"} aria-labelledby={historical ? undefined : `task-list-panel-tab-${taskView}`}>{historyError && <div className="task-history-error" role="alert"><span>{historyHasData ? "Task history could not be refreshed. Showing saved results." : "Task history could not be loaded."}</span>{onRetryHistory && <Button onClick={onRetryHistory}>Try again</Button>}</div>}<SortHeaderRow hideDefault={taskView === "today" && !historical} columns={TASKS_WORKSPACE_SORT_COLUMNS} sort={taskSort} fallback={DEFAULT_TASK_SORT} onChange={onTaskSort} label={historical ? "Sort recorded tasks" : `Sort ${viewLabel.toLowerCase()} tasks`} className="tasks-column-sort" />{loading && !displayed.length ? <TaskListSkeleton rows={6} /> : displayedTasks.length ? <>{taskView === "today" && !historical
         ? dayGroupsForDisplay.flatMap((group) => group.tasks).map(renderTaskRow)
-        : displayedTasks.map(renderTaskRow)}</> : historyError && !historyHasData ? null : <div className="task-empty"><div className="paper-empty"><span className="paper-empty-mark" aria-hidden="true">{hasFilters ? <Search size={18} /> : taskView === "overdue" ? <AlertTriangle size={18} /> : <Check size={18} />}</span><strong>{emptyCopy.title}</strong><p>{emptyCopy.body}</p></div>{taskView === "today" && !hasFilters && carryOver.length > 0 && <button className="task-empty-action" onClick={() => onCarryOverOpen(true)}><AlertTriangle size={14} aria-hidden="true" /> Review unfinished work</button>}</div>}</div>{loadingMore && <TaskListSkeleton rows={2} />}{hasMore && <button className="task-load-more" disabled={loadingMore} onClick={onLoadMore}>{loadingMore ? <><FadeArc size={13} /> Loading tasks…</> : loadMoreError ? "Retry load more" : "Load more"}</button>}</section>
+        : displayedTasks.map(renderTaskRow)}</> : historyError && !historyHasData ? null : <div className="task-empty"><div className="paper-empty"><span className="paper-empty-mark" aria-hidden="true">{hasFilters ? <Search size={18} /> : taskView === "overdue" ? <AlertTriangle size={18} /> : <Check size={18} />}</span><strong>{emptyCopy.title}</strong><p>{emptyCopy.body}</p></div>{taskView === "today" && !hasFilters && carryOver.length > 0 && <Button icon={AlertTriangle} onClick={() => onCarryOverOpen(true)}>Review unfinished work</Button>}</div>}</div>{loadingMore && <TaskListSkeleton rows={2} />}{hasMore && <Button busy={loadingMore} onClick={onLoadMore}>{loadingMore ? "Loading tasks…" : loadMoreError ? "Retry load more" : "Load more"}</Button>}</section>
     {finderEntry && <TaskFinder entry={finderEntry} currentDate={currentDate} scope={finderScope} source={finderSource} onClose={() => setFinderEntry(null)} onOpenTask={task => onOpenTask(task, false)} />}
     {carryOverOpen && <TaskCarryOverFlyout groups={carryGroups} busy={busy} onClose={() => onCarryOverOpen(false)} onSurfaceTask={onSurfaceTask} onTaskCompletion={onTaskCompletion} taskFlight={taskFlight} onOpenDay={(date) => { onCarryOverOpen(false); void onDate(date); }} />}
   </main>;

@@ -334,17 +334,10 @@ body {
   margin: 0 auto;
 }
 
-.date-navigator { border-color: var(--dash-line); background: var(--dash-card); border-radius: 12px; }
-.date-navigator button { border-color: var(--dash-line); color: var(--dash-muted); }
-.formatted-date-picker { color: var(--dash-ink); }
-
 /* The focus strip is page text, not a card: the task panel below is the page's
    one framed surface. Pressing anywhere on it opens the focus panel. */
 .task-agenda-strip { position: relative; display: grid; align-items: center; border: 0; border-radius: 12px; background: transparent; box-shadow: none; cursor: pointer; transition: background .18s ease; }
 .task-agenda-strip:hover { background: color-mix(in srgb, var(--dash-inset) 55%, transparent); }
-.task-focus-details-trigger { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 34px; min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--dash-muted); font: inherit; font-size: 12px; font-weight: 650; white-space: nowrap; cursor: pointer; transition: background .16s ease, color .16s ease; }
-.task-focus-details-trigger:hover { background: var(--dash-inset); color: var(--dash-ink); }
-.task-focus-details-trigger:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .task-focus-dialog { inset: calc(var(--app-frame-top, 0px) + 16px) 16px 16px; box-sizing: border-box; width: min(680px, calc(100% - 32px)); max-height: min(86dvh, 800px, calc(100% - var(--app-frame-top, 0px) - 32px)); padding: 0; overflow: hidden; border: 1px solid var(--dash-line); border-radius: 16px; background: var(--dash-card-solid); color: var(--dash-ink); box-shadow: 0 24px 80px rgba(15,25,17,.25); }
 .task-focus-dialog:focus, .task-focus-dialog:focus-visible { outline: none; }
 .task-focus-dialog[open] { display: flex; flex-direction: column; animation: task-focus-arrive 220ms var(--motion-ease-out) both; }
@@ -416,9 +409,6 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .agenda-strip-save .goal-retry:hover { background: var(--warning-soft); }
 /* The unfinished count is the action's own words, so there is no badge to
    expand and nothing that only a pointer can read. */
-.agenda-strip-carry { min-height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: transparent; color: var(--warning-ink); font: inherit; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; cursor: pointer; transition: background .16s ease; }
-.agenda-strip-carry:hover { background: var(--warning-soft); }
-.agenda-strip-carry:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 
 /* The Tasks panel borrows the dashboard queue's header outline: the views are
    the panel title, and the compact search, date range, and Add task controls
@@ -433,51 +423,15 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 /* The narrow workspace rule in styles.css re-pads every .panel; the task list
    owns its header's edge-to-edge treatment, so keep that one panel flush. */
 .tasks-workspace .task-list-panel { padding: 0; }
-.task-list-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px 14px;
-  padding: 9px 16px;
-  border-bottom: 1px solid var(--dash-line);
-  border-radius: 16px 16px 0 0;
-}
-.task-list-tabs { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; min-width: 0; margin: 0; }
-.task-list-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 0 9px;
-  border: 0;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--dash-muted);
-  font: inherit;
-  font-size: 11px;
-  font-weight: 750;
-  white-space: nowrap;
-  cursor: pointer;
-}
-.task-list-tab:hover { background: var(--dash-inset); color: var(--dash-ink); }
-.task-list-tab.active { background: var(--dash-inset); color: var(--dash-ink); }
-.task-list-tab:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
 /* The count is a plain number beside its view; the selected tab already carries
    the one inset this row needs. */
-.task-list-tab em { color: var(--dash-muted); font-size: 11px; font-style: normal; font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Views lead; icon-only Search and Add task share the trailing edge.
    The column header below is labels only. */
-.task-list-controls { display: flex; flex: 1 1 auto; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
 .task-list-panel > .task-filter-summary { margin: 9px var(--task-list-inset) 0; }
 .task-list-panel > .skeleton-task-list { padding: 0 var(--task-list-inset); }
-.task-list-panel > .task-load-more { width: calc(100% - var(--task-list-inset) - var(--task-list-inset)); margin: 10px var(--task-list-inset) 16px; }
 /* The smaller controls allow a single row until the tab labels need the width. */
 @media (max-width: 720px) {
   .task-list-panel { --task-list-inset: 12px; }
-  .task-list-header { padding: 9px 12px; }
-  .task-list-tabs { width: 100%; flex-wrap: wrap; }
-  .task-list-tab { min-height: 40px; }
 }
 .task-records { padding: 0 16px 18px; box-shadow: none; background: transparent; }
 .task-records.evidence-list { padding: 0 16px 18px; }
@@ -567,10 +521,7 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 .workspace-task-menu.open .ellipsis-button,
 .work-os-side-panel .ellipsis-button[aria-expanded="true"] { border-color: transparent; background: var(--dash-inset); color: var(--dash-ink); }
 .workspace-task-menu .menu { min-width: 190px; border-color: var(--dash-line); border-radius: 13px; box-shadow: var(--dash-shadow); }
-.task-load-more { border-color: var(--dash-line); border-radius: 10px; background: var(--dash-inset); color: var(--dash-muted); }
 .task-history-error { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 10px 2px; padding: 12px 14px; border: 1px solid color-mix(in srgb, var(--danger) 40%, transparent); border-radius: 10px; background: var(--danger-soft); color: var(--dash-ink); font-size: 12px; }
-.task-history-error button { min-height: 30px; padding: 0 10px; border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); border-radius: 8px; background: var(--dash-card-solid); color: var(--dash-ink); font-weight: 700; }
-.task-history-error button:focus-visible { outline: 2px solid var(--dash-danger); outline-offset: 2px; }
 
 @media (max-width: 780px) {
   .task-record.workspace-task { grid-template-columns: 29px minmax(0, 1fr) 30px !important; gap: 9px; min-height: 67px; }
@@ -634,11 +585,9 @@ button.task-focus-plan-row:hover { background: var(--dash-inset); }
 @media (max-width: 780px) {
   .task-agenda-strip { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "focus focus" "carry trigger"; gap: 4px; padding: 8px 12px; }
   .agenda-strip-focus { grid-area: focus; }
-  .task-focus-details-trigger { grid-area: trigger; min-height: 40px; }
-  .agenda-strip-carry { grid-area: carry; justify-self: start; min-height: 40px; padding-left: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .task-agenda-strip, .task-focus-details-trigger, .agenda-strip-carry, .task-focus-plan-chevron, .task-focus-subtasks { transition: none; }
+  .task-agenda-strip, .task-focus-plan-chevron, .task-focus-subtasks { transition: none; }
   .task-focus-dialog[open], .task-focus-dialog.is-closing, .task-focus-dialog[open]::backdrop, .task-focus-dialog.is-closing::backdrop { animation: none; }
 }
 

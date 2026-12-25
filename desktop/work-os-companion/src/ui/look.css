@@ -1,0 +1,218 @@
+/* The shared look: type sizes, page frame, buttons, tabs, filters and switch.
+ * Pages use these and set no size, weight, gutter or button of their own.
+ * docs/design/patterns/shared-look.md says which to use where. */
+
+:root {
+  /* Nine sizes. Each follows the text-size setting here, so never multiply again. */
+  --type-note: calc(12px * var(--text-scale, 1));
+  --type-small: calc(13px * var(--text-scale, 1));
+  --type-body: calc(14px * var(--text-scale, 1));
+  --type-item: calc(16px * var(--text-scale, 1));
+  --type-lead: calc(18px * var(--text-scale, 1));
+  --type-section: calc(22px * var(--text-scale, 1));
+  --type-feature: calc(28px * var(--text-scale, 1));
+  --type-title-small: calc(36px * var(--text-scale, 1));
+  --type-title: calc(46px * var(--text-scale, 1));
+  /* Four weights. */
+  --weight-regular: 400;
+  --weight-medium: 500;
+  --weight-semibold: 600;
+  --weight-bold: 700;
+  --ui-face: TrailInter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+
+  --frame-width: 1260px;
+  --frame-reading: 880px;
+  --frame-gutter: 56px;
+  --frame-top: 28px;
+
+  --ui-text: #191b16;
+  --ui-muted: #5b6054;
+  --ui-fill: #191b16;
+  --ui-on-fill: #f3f1e9;
+  --ui-confirm: #d2fc64;
+  --ui-on-confirm: #171914;
+  --ui-off: #e1ded3;
+  --ui-on-off: #5b6054;
+  --ui-rule: rgba(25, 27, 22, .2);
+}
+:root[data-theme="dark"] {
+  --ui-text: #f6f4ec;
+  --ui-muted: #b6b5a9;
+  --ui-fill: #f6f4ec;
+  --ui-on-fill: #232422;
+  --ui-confirm: #c3ef58;
+  --ui-on-confirm: #171914;
+  --ui-off: #373836;
+  --ui-on-off: #b6b5a9;
+  --ui-rule: rgba(246, 244, 236, .2);
+}
+/* A coloured sheet keeps its material in both themes, and its main button stays
+ * ink. Lime on lime would vanish, so finishing work is ink there too. */
+[data-sheet="lime"] {
+  --ui-text: #171914;
+  --ui-muted: #3b4428;
+  --ui-fill: #171914;
+  --ui-on-fill: #f3f1e9;
+  --ui-confirm: #171914;
+  --ui-on-confirm: #f3f1e9;
+  --ui-off: #b3d755;
+  --ui-on-off: #3b4428;
+  --ui-rule: rgba(23, 25, 20, .32);
+}
+[data-sheet="cobalt"] {
+  --ui-text: #ffffff;
+  --ui-muted: #e6eaff;
+  --ui-fill: #171914;
+  --ui-on-fill: #f3f1e9;
+  --ui-off: #2a3fb4;
+  --ui-on-off: #e6eaff;
+  --ui-rule: rgba(255, 255, 255, .5);
+}
+@media (max-width: 1199px) { :root { --frame-gutter: 32px; } }
+@media (max-width: 899px) { :root { --frame-gutter: 16px; --frame-top: 20px; } }
+
+/* ── Page frame ── */
+.stage.page-frame {
+  container: page-frame / inline-size;
+  padding-top: var(--frame-top);
+  padding-inline: max(var(--frame-gutter), calc((100% - var(--frame-width)) / 2));
+  font-family: var(--ui-face);
+}
+.page-frame > main { width: 100%; max-width: none; margin-inline: 0; }
+/* Reading keeps the title and buttons where they are and narrows only the text. */
+.page-frame[data-width="reading"] > main { max-width: var(--frame-reading); }
+.page-header {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  min-height: 48px;
+  margin-bottom: 24px;
+}
+.page-header-title { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.page-header h1 {
+  margin: 0;
+  color: var(--ui-text);
+  font: var(--weight-bold) var(--type-title)/1.05 var(--ui-face);
+  letter-spacing: -.06em;
+}
+.page-header-help {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-muted);
+  cursor: pointer;
+}
+.page-header-help::after { content: ""; position: absolute; inset: -7px; border-radius: 50%; }
+.page-header-help:hover { background: color-mix(in srgb, var(--ui-text) 8%, transparent); color: var(--ui-text); }
+.page-header-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
+@container page-frame (max-width: 830px) {
+  .page-header { min-height: 40px; margin-bottom: 18px; }
+  .page-header h1 { font-size: var(--type-title-small); }
+  /* The sidebar already shows the same face. */
+  .page-header .is-avatar { display: none; }
+}
+
+/* ── Buttons ── */
+.ui-button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0 18px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ui-text);
+  font: var(--weight-semibold) var(--type-body)/1.2 var(--ui-face);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out, color 140ms ease-out;
+}
+.ui-button > svg, .ui-icon-button > svg { flex: none; }
+.ui-button[data-kind="primary"] { background: var(--ui-fill); color: var(--ui-on-fill); }
+.ui-button[data-kind="confirm"] { background: var(--ui-confirm); color: var(--ui-on-confirm); }
+.ui-button[data-kind="secondary"] { border-color: var(--ui-rule); }
+.ui-button[data-kind="quiet"] { padding: 0 12px; }
+.ui-icon-button {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 1px solid var(--ui-rule);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--ui-text);
+  cursor: pointer;
+  transition: background-color 140ms ease-out, border-color 140ms ease-out;
+}
+.ui-icon-button.is-avatar { overflow: hidden; border: 0; background: #ff643a; color: #181912; font: var(--weight-bold) var(--type-small)/1 var(--ui-face); }
+@media (hover: hover) {
+  .ui-button[data-kind="primary"]:hover { background: color-mix(in srgb, var(--ui-fill) 84%, var(--ui-on-fill)); }
+  .ui-button[data-kind="confirm"]:hover { background: color-mix(in srgb, var(--ui-confirm) 86%, var(--ui-on-confirm)); }
+  .ui-button[data-kind="secondary"]:hover, .ui-icon-button:not(.is-avatar):hover { border-color: color-mix(in srgb, var(--ui-text) 45%, transparent); background: color-mix(in srgb, var(--ui-text) 7%, transparent); }
+  .ui-button[data-kind="quiet"]:hover { background: color-mix(in srgb, var(--ui-text) 9%, transparent); }
+  .ui-icon-button.is-avatar:hover { background: #ff7c58; }
+}
+.ui-button[data-kind="quiet"][aria-pressed="true"] { background: color-mix(in srgb, var(--ui-text) 12%, transparent); }
+.ui-button:disabled { border-color: transparent; background: var(--ui-off); color: var(--ui-on-off); cursor: not-allowed; }
+.ui-button[data-kind="quiet"]:disabled { background: transparent; color: var(--ui-muted); }
+.ui-icon-button:disabled { background: var(--ui-off); color: var(--ui-on-off); cursor: not-allowed; }
+:is(.ui-button, .ui-icon-button)[aria-busy="true"] { cursor: progress; }
+:is(.ui-button, .ui-icon-button, .page-header-help, .ui-tabs > button, .ui-filters > button, .ui-switch > button):focus-visible { outline: 2px solid var(--ui-text); outline-offset: 2px; }
+@container page-frame (max-width: 830px) {
+  .ui-button[data-collapse] { width: 40px; padding: 0; border-color: var(--ui-rule); }
+  .ui-button[data-collapse] > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* ── Tabs, filters, switch ── */
+.ui-tabs, .ui-filters, .ui-switch { display: flex; align-items: center; min-width: 0; }
+:is(.ui-tabs, .ui-filters, .ui-switch) > button {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--ui-muted);
+  font: var(--weight-medium) var(--type-body)/1.2 var(--ui-face);
+  letter-spacing: -.01em;
+  white-space: nowrap;
+  cursor: pointer;
+}
+:is(.ui-tabs, .ui-filters, .ui-switch) > button:hover { color: var(--ui-text); }
+:is(.ui-tabs, .ui-filters) em { color: inherit; font: var(--weight-medium) var(--type-small)/1 var(--ui-face); font-variant-numeric: tabular-nums; }
+.ui-tabs { flex-wrap: wrap; gap: 0 20px; }
+.ui-tabs > button { position: relative; }
+.ui-tabs > button[aria-selected="true"] { color: var(--ui-text); font-weight: var(--weight-semibold); }
+.ui-tabs > button[aria-selected="true"]::after { content: ""; position: absolute; inset: auto 0 0; height: 2px; border-radius: 2px; background: var(--ui-text); }
+.ui-filters { flex-wrap: wrap; gap: 6px; }
+.ui-filters > button { padding: 0 14px; border: 1px solid var(--ui-rule); border-radius: 999px; }
+.ui-filters > button[aria-pressed="true"] { border-color: var(--ui-fill); background: var(--ui-fill); color: var(--ui-on-fill); font-weight: var(--weight-semibold); }
+.ui-switch { flex: none; width: fit-content; gap: 2px; padding: 2px; border: 1px solid var(--ui-rule); border-radius: 999px; }
+.ui-switch > button { min-width: 34px; min-height: 34px; padding: 0 13px; border-radius: 999px; }
+.ui-switch > button[aria-label] { padding: 0; }
+.ui-switch > button[aria-checked="true"] { background: var(--ui-fill); color: var(--ui-on-fill); font-weight: var(--weight-semibold); }
+
+@media (prefers-reduced-motion: reduce) { .ui-button, .ui-icon-button { transition: none; } }
+@media (forced-colors: active) {
+  .ui-tabs > button[aria-selected="true"]::after { background: Highlight; }
+  :is(.ui-filters > button[aria-pressed="true"], .ui-switch > button[aria-checked="true"]) { outline: 2px solid Highlight; }
+}

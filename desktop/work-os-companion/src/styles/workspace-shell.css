@@ -1607,8 +1607,7 @@
 }.tasks-heading,
 .insights-heading {
   align-items: end;
-}.date-navigator,
-.range-switch {
+}.range-switch {
   margin-bottom: 22px;
 }.daily-goal-card {
   display: grid;
@@ -1651,12 +1650,6 @@
   flex: 1 1 320px;
   flex-direction: column;
   text-align: left;
-}.agenda-strip-carry {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 4px;
-  white-space: nowrap;
 }/* Compact task rows: dot | body | actions | chevron. Grid anatomy lives in
    styles.css so the !important responsive overrides stay in one place. */.task-state-dot {
   width: 9px;
@@ -1769,20 +1762,6 @@
   justify-items: center;
   gap: 10px;
   padding: 18px 0 8px;
-}.task-empty-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 36px;
-  padding: 0 14px;
-  border: 1px solid var(--warning);
-  border-radius: 10px;
-  background: transparent;
-  color: var(--warning-ink);
-  font-size: 12px;
-  font-weight: 650;
-}.task-empty-action:hover {
-  background: var(--warning-soft);
 }.carry-alert {
   min-height: 54px;
   margin-bottom: 14px;
@@ -1805,7 +1784,6 @@
 .avatar,
 .provider,
 .card-title button,
-.date-navigator button,
 .range-switch button {
   transition: background 150ms ease, border-color 150ms ease, color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
 }button:not(:disabled):active {

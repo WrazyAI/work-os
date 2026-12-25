@@ -1,8 +1,5 @@
 /* Employee Tasks: let the date, current view and task titles lead. */
 body:has(.tasks-workspace) { min-width: 0; }
-.stage:has(.tasks-workspace) .masthead { align-items: center; padding-bottom: 16px; }
-.stage:has(.tasks-workspace) .date-navigator { margin: 0; gap: 4px; }
-.date-navigator .task-return { width: auto; padding-inline: 12px; font-weight: 650; }
 .page.tasks-workspace {
   min-width: 0;
   grid-template-columns: minmax(0,1fr);
@@ -24,35 +21,15 @@ body:has(.tasks-workspace) { min-width: 0; }
   letter-spacing: -.032em;
   line-height: 1.35;
 }
-.tasks-workspace :is(.agenda-strip-meta,.task-focus-details-trigger,.agenda-strip-carry) { font-size: 13px; }
-.tasks-workspace :is(.task-focus-details-trigger,.agenda-strip-carry) { min-height: 40px; padding-inline: 10px; }
 .tasks-workspace .task-list-panel {
   box-shadow: none;
   border-radius: 16px;
   min-width: 0;
   container-type: inline-size;
 }
-.task-list-panel .task-list-header { gap: 12px; padding: 14px 18px; }
-.task-list-panel .task-list-tabs { gap: 4px; }
-.task-list-panel .task-list-tab {
-  font-size: 14px;
-  font-weight: 570;
-  min-height: 40px;
-  padding: 0 12px;
-  gap: 8px;
-  border-radius: 10px;
-}
-.task-list-panel .task-list-tab em { font-size: 12px; font-weight: 520; }
 .carry-short { display: none; }
-.task-list-panel .task-list-tab.active {
-  background: color-mix(in srgb, var(--chart-1) 15%, transparent);
-  font-weight: 700;
-  color: var(--ink);
-}
-.task-list-panel .task-list-tab.active em { color: inherit; }
 .task-history-label { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; }
 .task-history-label span { font-size: 13px; color: var(--muted); }
-.task-list-header .task-toolbar-icon { width: 40px; height: 40px; border-radius: 11px; }
 .tasks-workspace .tasks-column-sort .sort-header-cell button { font-size: 12px; font-weight: 580; }
 .tasks-workspace .task-record.workspace-task {
   min-height: 72px;
@@ -90,21 +67,9 @@ body:has(.tasks-workspace) { min-width: 0; }
 
 /* A single line of views scrolls independently of the list on compact screens. */
 @container (max-width: 830px) {
-  .task-list-panel .task-list-header { padding: 10px 12px; flex-wrap: nowrap; gap: 8px; }
-  .task-list-panel .task-list-tabs {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    overscroll-behavior-x: contain;
-    scrollbar-width: thin;
-    flex: 1 1 auto;
-    width: auto;
-  }
-  .task-list-panel .task-list-tab { padding-inline: 10px; font-size: 13px; }
-  .task-list-panel .task-list-controls { flex: 0 0 auto; gap: 6px; }
 }
 @media (max-width: 780px) {
   .tasks-workspace .task-agenda-strip { padding: 8px 0 0; gap: 8px 2px; }
-  .tasks-workspace :is(.agenda-strip-carry,.task-focus-details-trigger) { padding-inline: 4px; font-size: 12px; }
   .tasks-workspace .task-records.evidence-list { padding-inline: 8px; }
   .tasks-workspace .task-record.workspace-task { padding-inline: 6px; gap: 6px; }
   .tasks-workspace .workspace-task .primary-line :is(h3,.task-open) { font-size: 14px; }
@@ -113,19 +78,6 @@ body:has(.tasks-workspace) { min-width: 0; }
   .tasks-workspace .task-focus-details-label { display: inline; }
 }
 @media (max-width: 560px) {
-  .stage:has(.tasks-workspace) .masthead { display: flex; flex-wrap: wrap; gap: 8px; }
-  .stage:has(.tasks-workspace) .masthead h1 { font-size: 26px; }
-  .stage:has(.tasks-workspace) .mast-actions { width: auto; margin-left: auto; gap: 8px; }
-  .stage:has(.tasks-workspace) .formatted-date-picker { min-width: 0; width: auto; padding-inline: 8px; }
-  .stage:has(.tasks-workspace) .date-navigator button { min-width: 32px; }
-  .tasks-workspace .task-list-header { display: grid; grid-template-columns: minmax(0,1fr) auto; padding: 8px; }
-  .task-list-panel .task-list-tabs { grid-area: 1/1/2/-1; flex-wrap: wrap; overflow: visible; gap: 2px; }
-  .task-list-panel .task-list-tab { padding: 0 7px; font-size: 12px; gap: 4px; }
-  .task-list-panel .task-list-controls { grid-area: 1/2; align-self: end; }
-  .task-list-panel .task-list-tabs::after { content: ""; flex: 0 0 88px; height: 40px; }
-  .tasks-workspace .task-list-header:has(.task-list-tabs) { display: block; position: relative; }
-  .tasks-workspace .task-list-tabs + .task-list-controls { position: absolute; bottom: 8px; right: 8px; }
-  .tasks-workspace .agenda-strip-carry { min-width: 0; white-space: normal; text-align: left; }
   .tasks-workspace .task-agenda-strip { padding-inline: 0; }
   .tasks-workspace .agenda-strip-text { font-size: 17px; }
   .task-detail-modal .task-detail-subtask-row { display: grid; grid-template-columns: 24px minmax(0,1fr) 32px; gap: 6px 8px; }
@@ -134,7 +86,6 @@ body:has(.tasks-workspace) { min-width: 0; }
 }
 @media (max-width: 370px) {
   .tasks-workspace .task-focus-details-label { display: none; }
-  .tasks-workspace .task-focus-details-trigger { width: 40px; background: var(--inset); }
 }
 
 /* Task drawers, form sheets and history. */
@@ -233,8 +184,8 @@ body:has(.tasks-workspace) .anchored-menu button.danger { color: var(--danger); 
 .task-focus-dialog .task-focus-plan-copy strong { font-size: 14px; font-weight: 620; }
 .task-focus-dialog :is(.task-focus-plan-copy small,.task-focus-plan-state,.task-focus-subtask) { font-size: 12px; }
 @media (prefers-reduced-motion: no-preference) {
-  .tasks-workspace .task-list-tab, .tasks-workspace .task-toolbar-icon, .task-detail-modal .task-detail-property-trigger { transition: color 140ms ease-out, background-color 160ms ease-out, transform 140ms var(--ease-product); }
-  .tasks-workspace .task-list-tab:active, .task-detail-modal .task-detail-property-trigger:enabled:active { transform: scale(.97); }
+  .task-detail-modal .task-detail-property-trigger { transition: color 140ms ease-out, background-color 160ms ease-out, transform 140ms var(--ease-product); }
+  .task-detail-modal .task-detail-property-trigger:enabled:active { transform: scale(.97); }
   .task-detail-subtasks progress::-webkit-progress-value { transition: width 200ms var(--ease-product); }
   .task-detail-modal .inline-subtask, .task-finder-dialog .task-finder-dates:not([hidden]) { animation: task-unfold 180ms var(--ease-product) backwards; }
   @keyframes task-unfold { from { opacity: 0; transform: translateY(-5px); } }

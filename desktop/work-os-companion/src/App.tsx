@@ -150,6 +150,8 @@ import { buildWorkdayDashboardModel } from "./dashboardModel";
 import SidebarNav from "./SidebarNav";
 import { isSettingsHotkey } from "./settingsHotkey";
 import { TaskDateNavigator } from "./TaskDateNavigator";
+import { Button } from "./ui/Button";
+import { PageFrame, PageHeader } from "./ui/PageFrame";
 import { resolveDashboardShift } from "./dashboardModel";
 import { AttendanceConfirmation, LateClockInNotice } from "./AttendanceConfirmation";
 import { clockInTiming, confirmedLate, sendClockIn, type LateClockIn } from "./clockInTiming";
@@ -6421,7 +6423,15 @@ export default function App() {
   // The seam's string cannot narrow the data for TypeScript; this branch only
   // renders with a session and a loaded onboarding record.
   if (!visibleSession || !visibleOnboarding) return null;
-  const dockVisible = view === "day" || (view === "tasks" && planHistoryDate === visibleDay?.shiftDate);
+  const dockVisible = view === "day" || (view === "tasks" && !!visibleDay && !viewingHistorical);
+  const openAdministration = () => requestProfileLeave(() => setWorkspaceMode("admin"));
+  const openProfile = () => { navigateToView("settings"); settingsNav.selectPage("profile"); };
+  // Opens the chat as it stands; only New chat clears it. A past day has no chat.
+  const askOtto = () => {
+    if (!dockVisible) setView("day");
+    setProgressPanel("update");
+    setProgressComposerOpen(true);
+  };
   const startNewChat = () => {
     clearComposerChat();
     setView("day");
@@ -6493,9 +6503,20 @@ export default function App() {
         status: !visibleDay ? null : active ? { label: "On shift", tone: "on" } : { label: "Off shift", tone: "off" },
       }}
     />}
-    <div className={`stage${dockVisible ? " has-dock" : ""}`}>
+    <PageFrame width={view === "tasks" ? "standard" : undefined} className={dockVisible ? "has-dock" : undefined}>
       <WinterSnow view={view} />
-      <header className="masthead"><div>{view !== "tasks" && view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{view === "tasks" && taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={() => requestProfileLeave(() => setWorkspaceMode("admin"))}><LayoutDashboard size={15} aria-hidden />Administration</button>}<SnowToggle />{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={() => { navigateToView("settings"); settingsNav.selectPage("profile"); }}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>
+      {view === "tasks" ? <PageHeader
+        title="Tasks"
+        help={pageGuideView ? { label: `How ${pageGuideLabel} works`, onOpen: () => openGuide(pageGuideView) } : undefined}
+        action={!viewingHistorical || taskView === "overdue" ? <Button kind="primary" icon={Plus} onClick={() => void openTaskComposer()}>Add task</Button> : null}
+        otto={{ onOpen: askOtto }}
+        refresh={{ busy: refreshing, onRefresh: () => void refreshActiveView() }}
+        profile={{ name: visibleOnboarding.profile.displayName, avatarUrl: visibleOnboarding.profile.avatarUrl, onOpen: openProfile }}
+      >
+        {taskView !== "overdue" && visibleDay?.shiftDate && <TaskDateNavigator currentDate={visibleDay.shiftDate} selectedDate={planHistoryDate || visibleDay.shiftDate} onDate={loadPlanHistory} />}
+        {workSessionQuery.data?.role === "admin" && <Button kind="quiet" icon={LayoutDashboard} collapse title="Open the administration workspace" onClick={openAdministration}>Administration</Button>}
+        <SnowToggle shared />
+      </PageHeader> : <header className="masthead"><div>{view !== "evidence" && <p>{formatWorkOsDate(visibleDay?.shiftDate)}</p>}<div className="masthead-title-row"><h1>{views.find((item) => item.id === view)?.label}</h1>{pageGuideView && <button type="button" className="icon guide-launch" title={`How ${pageGuideLabel} works`} aria-label={`How ${pageGuideLabel} works`} onClick={() => openGuide(pageGuideView)}><CircleHelp size={14} aria-hidden /></button>}{view === "review" && outstandingDays.length > 0 && <button type="button" className="eod-attention-pill" onClick={() => setNotificationsOpen(true)} aria-label={`${outstandingDays.length} prior EOD${outstandingDays.length === 1 ? "" : "s"} need attention. Open the outstanding list.`}><AlertTriangle size={12} />{outstandingDays.length} prior EOD{outstandingDays.length === 1 ? "" : "s"} need{outstandingDays.length === 1 ? "s" : ""} attention</button>}</div></div><div className="mast-actions">{view === "day" && visibleDay && <button className="dashboard-primary-action day-add" onClick={() => void openTaskComposer()}><Plus size={15} />Add task</button>}{workSessionQuery.data?.role === "admin" && <button type="button" className="admin-switch-ghost" title="Open the administration workspace" onClick={openAdministration}><LayoutDashboard size={15} aria-hidden />Administration</button>}<SnowToggle />{view === "settings" ? notificationsBell("masthead") : null}<button className="icon" title="Refresh this page" disabled={refreshing} onClick={() => void refreshActiveView()}>{refreshing ? <FadeArc size={17} /> : <RefreshCw size={17} />}</button><button className="avatar" aria-label={`Profile for ${visibleOnboarding.profile.displayName}`} title="Open profile settings" onClick={openProfile}><ProfileAvatar name={visibleOnboarding.profile.displayName} avatarUrl={visibleOnboarding.profile.avatarUrl} /></button></div></header>}
       <div id="work-os-main" className="skip-target" tabIndex={-1} />
       {debugScenario.enabled && <div className="notice debug"><Bug size={15} /> {syncBypass ? "Offline playground — the backend is never contacted and changes stay on this device." : debugScenario.liveWrites ? "Scenario mode — filing real updates against the connected server." : "Scenario mode is active. Writes are disabled."}<button onClick={() => setScenario(DEFAULT_DEBUG_SCENARIO)}>Reset</button></div>}
       {worktivityPending && <WorktivityControlNotice state={{ status: "pending", message: worktivityPending.message }} busy={busy} onCheckStatus={retryWorktivityStatus} />}
@@ -6851,7 +6872,7 @@ export default function App() {
         onApplyGoal={applyGoal}
         onRetryGoalSave={() => setPlanDirty(true)}
       />}
-    </div>
+    </PageFrame>
     {taskComposerOpen && <TaskComposerModal closing={taskComposerClosing} busy={busy} title={taskComposerTitle} description={taskComposerDescription} dueDate={taskComposerDueDate} today={visibleDay?.shiftDate} onDueDate={setTaskComposerDueDate} assignees={taskComposerAssignees} options={taskAssigneeOptions} optionsLoading={taskOptionsLoading} onTitle={setTaskComposerTitle} onDescription={setTaskComposerDescription} onToggleAssignee={(id) => setTaskComposerAssignees((current) => current.includes(id) ? current.filter((item) => item !== id) : [...current, id])} onClose={closeTaskComposer} onSubmit={submitTaskFromDesktop} />}
         {taskDetails && <TaskDetailsModal details={taskDetails} loading={taskDetailsLoading} readOnly={taskDetailsReadOnly} currentDate={visibleDay?.shiftDate ?? ""} busy={busy} subtaskTitle={subtaskTitle} subtaskDescription={subtaskDescription} subtaskMenuId={subtaskMenuId} moveMenuId={moveMenuId} onSubtaskTitle={setSubtaskTitle} onSubtaskDescription={setSubtaskDescription} onSubtaskMenu={setSubtaskMenuId} onMoveMenu={setMoveMenuId} onSubtaskCreate={submitInlineSubtask} onEditTask={editTask} onCompleteTask={(completed) => requestTaskCompletion(taskDetails.task as TaskRow, completed, true)} onAttachEvidence={() => requestTaskEvidence(taskDetails.task as TaskRow)} onDownloadEvidence={(evidence) => void downloadTaskEvidence(evidence)} completionEvidence={taskDetails.completionEvidence ?? []} loadEvidence={loadTaskEvidence} onMoveSubtask={moveSubtask} onToggleSubtask={(subtask) => setTaskCompletion(subtask, !subtask.completed, true)} onArchiveSubtask={(subtask) => requestTaskRemoval(subtask, false, "archive")} onDeleteSubtask={(subtask) => requestTaskRemoval(subtask, false, "delete")} currentPersonId={visibleDay?.access?.personId ?? null} assignablePeople={drawerAssigneeQuery.data?.people ?? taskAssigneeOptions} onStatus={(status) => setTaskStatus(taskDetails.task as TaskRow, status)} onAssign={(personIds) => assignTask(taskDetails.task as TaskRow, personIds)} onArchive={() => requestTaskRemoval(taskDetails.task, true, "archive")} onDelete={() => requestTaskRemoval(taskDetails.task, true, "delete")} onClose={() => setTaskDetails(null)} />}
         {taskEvidenceRequest && <TaskEvidenceDialog

@@ -20,7 +20,6 @@ summary {
 }.primary:not(:disabled):hover {
   transform: translateY(-1px);
 }.icon:not(:disabled):hover,
-.date-navigator button:not(:disabled):hover,
 .ellipsis-button:not(:disabled):hover,
 .task-modal > header button:not(:disabled):hover {
   border-color: var(--line-strong);
@@ -1262,7 +1261,7 @@ summary {
   .evidence-list article:before { left: 0; }
 }.preview-workspace .stage {
   grid-column: 2;
-}/* Unified Tasks daily workspace */.tasks-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }.date-navigator { display: flex; align-items: center; gap: 5px; margin-bottom: 30px; }.mast-actions .date-navigator { margin: 0; }.date-navigator button, .formatted-date-picker { height: 38px; border: 1px solid var(--line); border-radius: 9px; background: var(--paper); color: var(--ink); }.date-navigator button { width: 38px; display: grid; place-items: center; }.formatted-date-picker { min-width: 132px; position: relative; display: grid; place-items: center; padding: 0 12px; overflow: hidden; font: 600 11px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.formatted-date-picker input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }.goal-card-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }.goal-card-head > div { display: grid; gap: 3px; }.goal-card-head > div > span { font: 600 10px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .08em; }.goal-card-head small, .goal-independence { font-size: 9px; color: var(--muted); }.daily-goal-card > textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 10px; font: 600 16px/1.45 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--ink); }.daily-goal-card > p { font: 600 18px/1.45 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.goal-suggestion { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border: 1px solid #cfdabf; border-radius: 10px; background: rgba(184,255,90,.08); }.goal-suggestion svg { color: #668c38; }.goal-suggestion div { display: grid; gap: 3px; }.goal-suggestion strong { font-size: 10px; }.goal-suggestion p { margin: 0; font-size: 10px; color: var(--muted); }.goal-suggestion button, .carry-flyout article button { border: 1px solid var(--line); border-radius: 7px; background: var(--paper); padding: 6px 8px; font-size: 8px; }.goal-independence { display: block; }.carry-alert { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; margin: 0 0 12px; border: 1px solid #e2ca95; border-radius: 11px; text-align: left; color: var(--ink); }.carry-alert > svg:first-child { color: #9c6815; }.carry-alert span { display: grid; gap: 3px; }.carry-alert strong { font-size: 10px; }.carry-alert small { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #786b4d; font-size: 9px; }.carry-alert em { font-style: normal; font-size: 9px; font-weight: 600; }.workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px max-content auto 30px !important; overflow: visible; }.workspace-task-menu { position: relative; z-index: 2; }.workspace-task-menu.open { z-index: 64; }.workspace-task-menu.open .subtask-menu { z-index: 65; }.task-records:has(.workspace-task-menu.open) .workspace-task-menu:not(.open) .ellipsis-button {
+}/* Unified Tasks daily workspace */.tasks-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 22px; }.goal-card-head { display: flex; justify-content: space-between; gap: 16px; margin-bottom: 12px; }.goal-card-head > div { display: grid; gap: 3px; }.goal-card-head > div > span { font: 600 10px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; text-transform: uppercase; letter-spacing: .08em; }.goal-card-head small, .goal-independence { font-size: 9px; color: var(--muted); }.daily-goal-card > textarea { width: 100%; resize: vertical; border: 1px solid var(--line); border-radius: 10px; font: 600 16px/1.45 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; color: var(--ink); }.daily-goal-card > p { font: 600 18px/1.45 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.goal-suggestion { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; border: 1px solid #cfdabf; border-radius: 10px; background: rgba(184,255,90,.08); }.goal-suggestion svg { color: #668c38; }.goal-suggestion div { display: grid; gap: 3px; }.goal-suggestion strong { font-size: 10px; }.goal-suggestion p { margin: 0; font-size: 10px; color: var(--muted); }.goal-suggestion button, .carry-flyout article button { border: 1px solid var(--line); border-radius: 7px; background: var(--paper); padding: 6px 8px; font-size: 8px; }.goal-independence { display: block; }.carry-alert { width: 100%; display: grid; grid-template-columns: auto 1fr auto auto; align-items: center; gap: 12px; margin: 0 0 12px; border: 1px solid #e2ca95; border-radius: 11px; text-align: left; color: var(--ink); }.carry-alert > svg:first-child { color: #9c6815; }.carry-alert span { display: grid; gap: 3px; }.carry-alert strong { font-size: 10px; }.carry-alert small { max-width: 560px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #786b4d; font-size: 9px; }.carry-alert em { font-style: normal; font-size: 9px; font-weight: 600; }.workspace-task { grid-template-columns: 24px minmax(0, 1fr) 56px max-content auto 30px !important; overflow: visible; }.workspace-task-menu { position: relative; z-index: 2; }.workspace-task-menu.open { z-index: 64; }.workspace-task-menu.open .subtask-menu { z-index: 65; }.task-records:has(.workspace-task-menu.open) .workspace-task-menu:not(.open) .ellipsis-button {
   opacity: 0;
   pointer-events: none;
 }.workspace-task:has(.ellipsis-button[aria-expanded="true"]) { position: relative; z-index: 10; }/* Functional sort row (design §27.3): real column headers with aria-sort, not
@@ -1321,16 +1320,8 @@ summary {
   background: color-mix(in srgb, var(--status-warn) 8%, var(--paper));
   color: var(--ink);
   font-size: 10px;
-}.task-load-more {
-  width: 100%;
-  min-height: 42px;
-  margin-top: 10px;
-  border: 1px solid var(--line);
-  font-size: 10px;
-  font-weight: 650;
 }.today-goal { display: grid; gap: 4px; margin: 12px 0 15px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: rgba(184,255,90,.07); }.today-goal small, .today-goal span { font-size: 8px; text-transform: uppercase; letter-spacing: .07em; color: var(--muted); }.today-goal strong { font: 600 13px/1.4 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.today-progress { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-size: 9px; }.today-progress > span { color: #a15d1d; }.carry-flyout-backdrop { position: fixed; inset: 0; z-index: 80; display: flex; justify-content: flex-end; }.carry-flyout { width: min(520px,94vw); height: 100%; overflow: auto; }.carry-flyout > header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding-bottom: 18px; }.carry-flyout h2 { margin: 5px 0 0; font: 600 20px Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif; }.carry-flyout > div > section { border-bottom: 1px solid var(--line); }.carry-flyout article { margin-top: 7px; }.carry-flyout article > div:first-child { display: grid; gap: 3px; }.carry-flyout article strong { font-size: 10px; }.carry-flyout article small { font-size: 8px; color: var(--muted); }.carry-flyout article > div:last-child { display: flex; gap: 5px; flex-wrap: wrap; }@media (max-width: 780px) {
   .tasks-heading { display: block; }
-  .date-navigator { margin-top: -16px; }
   .goal-suggestion { grid-template-columns: auto 1fr; }
   .goal-suggestion button { grid-column: 2; }
   .carry-alert { grid-template-columns: auto 1fr auto; }
@@ -1897,7 +1888,6 @@ summary {
   }
 }@media (max-width: 900px), (max-height: 720px) {
   .masthead { height: 78px; }
-  .tasks-workspace .date-navigator { margin-bottom: 18px; }
   .tasks-workspace .panel { padding: 18px 20px; }
   .daily-goal-card > textarea { min-height: 62px; }
 }@media (max-width: 620px) {
@@ -1986,7 +1976,6 @@ body.modal-open {
 .task-modal-backdrop > .delete-confirmation { touch-action: auto; }.task-modal,
 .delete-confirmation,
 .carry-flyout { outline: none; }.ellipsis-button,
-.date-navigator button,
 .task-modal > header button { min-width: 36px; min-height: 36px; }.workspace-task small,
 .subtask-list p,
 .evidence-list p,

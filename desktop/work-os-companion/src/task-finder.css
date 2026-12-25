@@ -1,10 +1,5 @@
 /* A task finder, not a second task workspace: one reading surface, one result
    rhythm. Only the outside feather softens; content and focus stay crisp. */
-.task-list-controls .task-toolbar-icon { display: inline-grid; place-items: center; flex: 0 0 38px; width: 38px; height: 38px; padding: 0; border: 1px solid var(--dash-line, var(--line)); border-radius: 10px; background: var(--dash-card-solid, var(--white)); color: var(--dash-muted, var(--muted)); }
-.task-list-controls .task-toolbar-icon:hover { background: var(--surface); color: var(--ink); }
-.task-list-controls .task-toolbar-icon.is-primary { border-color: transparent; background: var(--ink); color: var(--white); }
-.task-list-controls .task-toolbar-icon.is-primary:hover { background: var(--ink-soft, #304033); }
-.task-list-controls .task-toolbar-icon:focus-visible { outline: 2px solid #4a7d22; outline-offset: 2px; }
 .task-finder-dialog {
   position: fixed;
   inset: var(--app-frame-top, 0px) 0 0;
@@ -116,7 +111,6 @@
 @keyframes task-finder-backdrop-in { from { opacity: 0; } to { opacity: 1; } }
 @keyframes task-finder-backdrop-out { to { opacity: 0; } }
 @media (max-width: 560px) {
-  .task-list-controls .task-toolbar-icon { flex-basis: 44px; width: 44px; height: 44px; }
   .task-finder-dialog { padding: 12px; }
   .task-finder-heading { padding: 18px 16px 14px; }
   .task-finder-controls { padding: 0 16px 12px; }

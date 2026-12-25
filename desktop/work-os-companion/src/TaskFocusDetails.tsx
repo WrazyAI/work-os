@@ -4,6 +4,7 @@ import type { DailyPlan } from "./types";
 import { buildFocusPlan, type FocusPlanGroup } from "./focusPlan";
 import { useModalScrollLock } from "./modalScrollLock";
 import type { TaskRow } from "./taskWorkspace";
+import { Button } from "./ui/Button";
 
 /** The plan's parent rows stay closed by default; each one owns its subtasks. */
 export function FocusPlanList({ groups, expandedIds, onToggle }: {
@@ -128,11 +129,11 @@ export function TaskFocusDetails({ text, provenance, date, historical, plan, tas
   });
 
   return <>
-    <section className={`panel task-agenda-strip ${historical ? "historical" : ""}`} aria-label="Agenda" onClick={(event) => {
+    <section className={`panel task-agenda-strip ${historical ? "historical" : ""}`} data-sheet="cobalt" aria-label="Agenda" onClick={(event) => {
       if (!(event.target as Element).closest("button, a, input, select, textarea")) openDialog();
     }}>
       {children}
-      <button ref={trigger} className="task-focus-details-trigger" type="button" aria-haspopup="dialog" aria-label="Open focus details" title="Open focus details" onClick={openDialog}><span className="task-focus-details-label">Open focus</span><ChevronRight size={16} aria-hidden="true" /></button>
+      <Button ref={trigger} kind="quiet" trailingIcon={ChevronRight} className="task-focus-details-trigger" aria-haspopup="dialog" aria-label="Open focus details" title="Open focus details" onClick={openDialog}>Open focus</Button>
     </section>
     {open && <dialog ref={dialog} tabIndex={-1} className={`task-focus-dialog${closing ? " is-closing" : ""}`} aria-labelledby="task-focus-dialog-title" onCancel={(event) => { event.preventDefault(); dismiss(); }} onClick={(event) => {
       if (event.target !== event.currentTarget) return;
