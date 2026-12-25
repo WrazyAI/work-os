@@ -44,7 +44,7 @@ const EDITS: Record<string, [from: RegExp, to: string][]> = {
     // An eight-hour shift: early in the morning clips, nearly done in the last one.
     [/now\.getTime\(\) - 30 \* 60_000/, 'now.getTime() - (kind === "eod_due" ? 475 : 102) * 60_000'],
     [/: 7 \* 60\) \* 60_000/, ": 378) * 60_000"],
-    [/report: \{\n\s*id: "debug-report-eod",/, `tasks: result.tasks.map((task, index) => ({ ...task, completed: index < 3 })), report: { id: "debug-report-eod", structured_report: ${JSON.stringify(REPORT)},`],
+    [/report: \{\n\s*id: "debug-report-eod",/, `tasks: result.tasks.map((task, index) => ({ ...task, completed: index < 3 })), report: { id: "debug-report-eod", structured_report: __GUIDE_REPORT__,`],
     [/worktivityObservedAt: null, stale: true, staleAt: new Date\(\)\.toISOString\(\), error: "[^"]*"/, "worktivityObservedAt: null, stale: false, staleAt: null, error: null"],
     [/task_id: "debug-task-1"/g, 'task_id: "film-1"'],
     [/task_id: "debug-task-2"/g, 'task_id: "film-2"'],
@@ -79,6 +79,7 @@ const EDITS: Record<string, [from: RegExp, to: string][]> = {
 /** The guide films' build: the filming build with one short, friendly day. */
 export default mergeConfig(film, defineConfig({
   build: { outDir: "dist-guides" },
+  define: { __GUIDE_REPORT__: REPORT },
   plugins: [{
     name: "guide-sample-day",
     enforce: "pre",

@@ -131,7 +131,7 @@ describe("ProgressComposer simplified chrome", () => {
   it("calls Otto's first tab Chat on and off shift, as every other window does", () => {
     for (const mode of ["progress", "agenda"] as const) {
       const markup = renderToStaticMarkup(createElement(ProgressComposer, { ...base, mode }));
-      const tabs = [...markup.matchAll(/role="tab"[^>]*>(.*?)<\/button>/gs)].map(([, inner]) => inner!.replace(/<[^>]*>/g, ""));
+      const tabs = [...markup.matchAll(/role="tab"[^>]*>(.*?)<\/button>/gs)].map(([, inner]) => inner!.split(/<[^>]*>/).join(""));
       expect(tabs).toEqual(["Chat", "Recaps"]);
     }
   });
