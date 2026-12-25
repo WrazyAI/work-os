@@ -210,7 +210,7 @@
   border-radius: 50%;
   background: var(--ui-paper);
   box-shadow: inset 0 0 0 3px var(--ui-white), inset 0 0 0 4px currentColor;
-  color: var(--ui-accent);
+  color: var(--ui-cobalt);
   /* A print, not reading text: it keeps its size when text is enlarged. */
   font-family: var(--ev-mono);
   font-size: var(--type-note);

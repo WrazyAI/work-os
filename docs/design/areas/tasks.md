@@ -139,10 +139,9 @@ material without changing Settings, Insights, or Administration.
   focus ring, while Tab and Shift+Tab stay inside the panel; the task finder
   and the docket/evidence modals open from the same sheet language. On narrow
   viewports the drawer is a bottom sheet with the same rail.
-- **Material and type.** Warm stationery (`#f3f1e9`, Soft ash `#232422` in
-  dark), near-black ink, lime task identity (`#d2fc64` / `#c3ef58`), cobalt
-  focus (`#344fe4` / `#344fd4`) and restrained orange for the avatar; the
-  bundled TrailInter face supplies all type. Fluid type multiplies the complete
+- **Material and type.** Warm stationery, near-black ink, lime task identity,
+  cobalt focus, and restrained orange for the avatar, all from the
+  [shared set](../tokens.md#companion); the bundled TrailInter face supplies all type. Fluid type multiplies the complete
   fluid expression by `var(--text-scale, 1)` so appearance text scaling remains
   exact; dark mode keeps the lime ticket with its own ink.
 - **Motion.** Short, interruptible opacity/transform transitions only: ticket

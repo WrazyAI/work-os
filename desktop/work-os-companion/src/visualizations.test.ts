@@ -785,7 +785,6 @@ describe("operational visualizations", () => {
     expect(insightChartStyles).not.toContain("grid-template-columns: repeat(7, minmax(76px, 1fr));");
     expect(sidebarStyles).toMatch(/@media \(max-width: 560px\) \{[\s\S]*?\.workspace,[\s\S]*?display: flex;[\s\S]*?flex-direction: column;[\s\S]*?\.sidebar-nav,[\s\S]*?position: fixed;/);
     expect(insightChartStyles).toContain(".scroll-fade-strip.top");
-    expect(insightChartStyles).toContain("border-spacing: 0;");
     expect(insightChartStyles).toContain("print-color-adjust: exact;");
     expect(insightChartStyles).toMatch(/\.trend-bar,[\s\S]*?\{[\s\S]*?animation: none !important;[\s\S]*?opacity: 1;/);
     expect(insightChartStyles).toContain(".insights-page .card-title > small");

@@ -52,7 +52,7 @@ actions (sync, notifications, refresh, identity) stay compact and aligned to
 the title baseline.
 
 Windows and macOS share one 40px title bar cut from the page's own paper
-(`--wc-bar`), with no rule under it and no blur. On every page, that same
+(`--ui-ground`), with no rule under it and no blur. On every page, that same
 colour runs 12px below the bar and fades out, so content dissolves into it
 (`.window-chrome-content::before`). A control pinned to the top of a page starts
 at least 12px down, clear of that edge. The Work OS menu leads, the

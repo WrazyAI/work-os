@@ -38,6 +38,11 @@ with the sheet, from 56px to 100px.
 `--weight-regular` 400 is reading text, `--weight-medium` 500 labels and tabs,
 `--weight-semibold` 600 buttons and row titles, `--weight-bold` 700 page titles.
 
+## Colour
+
+Every colour is a `--ui-…` name from `colors.css`; a page writes none of its own.
+The names, and what each is for, are in [color tokens](../tokens.md#companion).
+
 ## Page frame
 
 `PageFrame` owns the gutters, the maximum width, and where the title sits; a
@@ -70,8 +75,9 @@ or less, where the sidebar already shows it.
 `IconButton` is a 40px circle with a plain-language name: outlined, or `quiet`
 (no outline) when it repeats down a list. `ButtonLink` is the same button for a
 link that opens outside the app. Put
-`data-sheet="lime"` or `data-sheet="cobalt"` on a coloured card and every button
-inside takes readable colours. A busy button keeps its focus and ignores
+`data-sheet="lime"`, `"cobalt"`, or `"tint"` (any other pale print) on a coloured
+card and every word, rule, and button inside takes
+[colours that read there](../tokens.md#companion). A busy button keeps its focus and ignores
 presses; a disabled one keeps readable words instead of fading.
 
 ## Notice
