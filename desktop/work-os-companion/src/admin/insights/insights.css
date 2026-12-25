@@ -53,8 +53,8 @@
 :is(.sg-part, .sg-swatch) { background: var(--tint) center / 6px 6px; }
 [data-texture="1"] { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--ui-ink) 50%, transparent) 0 1px, transparent 1px 4px); background-size: auto; }
 [data-texture="2"] { background-image: radial-gradient(color-mix(in srgb, var(--ui-ink) 66%, transparent) 1px, transparent 1.4px); }
-:is(.sg-part, .sg-swatch).is-unlisted { background: var(--ui-rule); }
-:is(.sg-part, .sg-swatch).is-earlier { background: var(--ui-rule) repeating-linear-gradient(135deg, color-mix(in srgb, var(--ui-ink) 27%, transparent) 0 1px, transparent 1px 5px); }
+:is(.sg-part, .sg-swatch).is-unlisted { background: var(--ui-faint); }
+:is(.sg-part, .sg-swatch).is-earlier { background: var(--ui-faint) repeating-linear-gradient(135deg, color-mix(in srgb, var(--ui-ink) 27%, transparent) 0 1px, transparent 1px 5px); }
 .sg-swatch { display: inline-block; flex: none; box-sizing: border-box; width: 13px; height: 13px; border: 1.5px solid var(--ui-ink); border-radius: 4px; }
 .sg-swatch.is-now { background: var(--ui-lime); }
 :root[data-theme="dark"] :is(.sg-people, .sg-averages) .sg-swatch { border-color: var(--ui-ink); }

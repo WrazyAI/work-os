@@ -151,7 +151,7 @@
 }
 .ui-notice > p { flex: 1; min-width: 0; margin: 0; text-wrap: pretty; }
 .ui-notice-mark { display: grid; flex: none; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--ui-cobalt); color: var(--ui-white); }
-.ui-notice[data-tone="warning"] > .ui-notice-mark { background: var(--ui-mac-minimize); color: var(--ui-ink); }
+.ui-notice[data-tone="warning"] > .ui-notice-mark { background: var(--ui-amber); color: var(--ui-ink); }
 
 /* ── Tabs, filters, switch ── */
 .ui-tabs, .ui-filters, .ui-switch { display: flex; align-items: center; min-width: 0; }

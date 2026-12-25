@@ -42,7 +42,7 @@
 
 .pi-presence { display: inline-flex; flex: none; align-items: center; gap: 6px; font-size: var(--type-small); font-weight: var(--weight-semibold); letter-spacing: -0.012em; }
 .pi-presence::before { content: ""; box-sizing: border-box; flex: none; width: 9px; height: 9px; border: 1.5px solid currentColor; border-radius: 50%; }
-.pi-presence[data-state="active"]::before { border-color: var(--ui-ok); background: var(--ui-mac-zoom); }
+.pi-presence[data-state="active"]::before { border-color: var(--ui-ok); background: var(--ui-live); }
 .pi-presence[data-state="paused"]::before { border-color: var(--ui-warning); background: var(--ui-amber); }
 .pi-presence[data-state="off_shift"]::before { border-color: var(--ui-muted); background: var(--ui-faint); }
 .pi-roster button[aria-pressed="true"] .pi-presence::before { border-color: var(--ui-white); }

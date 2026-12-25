@@ -43,6 +43,7 @@ words and background below reads at 4.5:1 or better in both themes.
 | `observed`, `observed-soft` | What a provider saw, which is not proof of work |
 | `live`, `amber` | The small round dot for on shift, and for waiting |
 | `chart-1` … `chart-8`, `series-1` … `series-8`, `level-1` … `level-5` | Lines on paper, solid colours stacked on a lime poster, and a five-step grid |
+| `theme-light`, `theme-dark`, `mac-…` | The theme choice in Settings, and the Mac window buttons. Nowhere else |
 | `ink`, `paper`, `white` | The three that never change with the theme, for printed cards and shadows |
 
 - **Coloured cards.** Put `data-sheet="lime"`, `"cobalt"`, or `"tint"` (any other

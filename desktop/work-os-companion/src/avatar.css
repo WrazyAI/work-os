@@ -390,7 +390,7 @@ body.avatar-window {
   height: 100%;
 }
 .avatar-pet .signal-spirit {
-  --spirit-signal: var(--ui-mac-zoom);
+  --spirit-signal: var(--ui-live);
   --spirit-signal-rgb: 143, 214, 72;
 }
 .avatar-pet .signal-spirit-shadow { fill: color-mix(in srgb, var(--ui-ink) 14%, transparent); }

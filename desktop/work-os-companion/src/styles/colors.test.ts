@@ -56,6 +56,18 @@ describe("one set of colours", () => {
     expect(found).toEqual([]);
   });
 
+  it("keeps the Mac window colours on the window buttons", () => {
+    const found = styles.filter(([file, css]) => !["styles/colors.css", "window-chrome.css", "debug.css"].includes(file) && css.includes("--ui-mac-")).map(([file]) => file);
+    expect(found, "Use --ui-live or --ui-amber for a status dot").toEqual([]);
+  });
+
+  it("shows each theme's real page colour in the theme choice", () => {
+    expect(colours("light").get("theme-light")!).toBe(colours("light").get("ground")!);
+    expect(colours("light").get("theme-light")).toBeDefined();
+    expect(colours("dark").get("theme-dark")!).toBe(colours("dark").get("ground")!);
+    expect(colours("dark").get("theme-dark")).toBeDefined();
+  });
+
   it("gives every colour that changes in the dark a light value too", () => {
     const css = plain(readFileSync(join(src, "styles/colors.css"), "utf8"));
     const names = (block: string) => [...block.matchAll(/(--ui-[\w-]+)\s*:/g)].map((match) => match[1]);

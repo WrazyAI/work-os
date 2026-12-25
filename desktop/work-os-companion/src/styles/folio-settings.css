@@ -656,11 +656,11 @@ body.folio-settings-open .settings-choice-name svg:last-child:not(:first-child) 
   display: block;
   padding: 15px;
   border-radius: 8px;
-  background: var(--ui-paper);
+  background: var(--ui-theme-light);
 }
-.theme-preview[data-theme-preview="dark"] { background: var(--ui-ink); }
-.theme-preview[data-theme-preview="system"] { background: linear-gradient(120deg, var(--ui-paper) 50%, var(--ui-ink) 50%); }
-.theme-preview i { display: block; width: 80%; height: 6px; margin: 7px; border-radius: 10px; background: var(--ui-rule); }
+.theme-preview[data-theme-preview="dark"] { background: var(--ui-theme-dark); }
+.theme-preview[data-theme-preview="system"] { background: linear-gradient(120deg, var(--ui-theme-light) 50%, var(--ui-theme-dark) 50%); }
+.theme-preview i { display: block; width: 80%; height: 6px; margin: 7px; border-radius: 10px; background: var(--ui-faint); }
 .theme-preview i:first-child { width: 30%; height: 18px; background: var(--ui-chart-1); }
 .theme-preview i:last-child { width: 60%; }
 
