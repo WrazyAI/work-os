@@ -468,78 +468,10 @@ summary {
   .settings-panel .settings-follow-save { width: 100%; }
 }/* Profile settings use the same restrained hierarchy as the main Settings
    surface: one section heading, flat controls, subtle separators, and no
-   card-within-card chrome. Modal-specific selectors intentionally outrank the
-   shared task modal rules declared later in this file. */.profile-editor-page {
+   card-within-card chrome. */.profile-editor-page {
   display: grid;
   gap: 0;
   margin: 0 0 28px;
-}.profile-editor-modal {
-  min-height: 0;
-  display: grid;
-  grid-template-rows: minmax(0, 1fr) auto;
-  overflow: hidden;
-}.task-modal.profile-modal {
-  width: min(800px, 100%);
-  max-height: min(840px, 100%);
-  border: 1px solid var(--line);
-  border-radius: 24px;
-  background: var(--paper);
-  box-shadow: 0 34px 110px rgba(0, 0, 0, 0.34);
-  grid-template-rows: auto minmax(0, 1fr);
-}.task-modal-backdrop.profile-backdrop {
-  z-index: 1300;
-}.task-modal.profile-modal > header {
-  align-items: flex-start;
-  padding: 20px 24px 17px;
-  border-bottom: 1px solid color-mix(in srgb, var(--line) 76%, transparent);
-  background: var(--paper);
-}.task-modal.profile-modal > header > div {
-  min-width: 0;
-}.task-modal.profile-modal > header span {
-  color: var(--muted);
-  font-size: 8.5px;
-  font-weight: 700;
-  letter-spacing: 0.13em;
-}.task-modal.profile-modal > header h2 {
-  margin: 5px 0 0;
-  max-width: 560px;
-  font: 650 23px/1.15 Manrope, Inter, "Segoe UI Variable Text", "Segoe UI", sans-serif;
-  letter-spacing: -0.035em;
-}.task-modal.profile-modal > header p {
-  max-width: 560px;
-  margin: 7px 0 0;
-  color: var(--muted);
-  font-size: 11.5px;
-  line-height: 1.5;
-}.task-modal.profile-modal > header button {
-  width: 32px;
-  height: 32px;
-  border-color: transparent;
-  border-radius: 10px;
-  background: transparent;
-  color: var(--muted);
-}.task-modal.profile-modal > header button:not(:disabled):hover {
-  border-color: var(--line);
-  background: var(--inset);
-  box-shadow: none;
-  transform: none;
-}.profile-modal .profile-editor-body {
-  min-height: 0;
-  gap: 0;
-  padding: 0 24px 8px;
-  overflow-y: auto;
-  scrollbar-gutter: auto;
-  background: var(--paper);
-}.profile-modal .profile-editor-body::-webkit-scrollbar {
-  width: 8px;
-}.profile-modal .profile-editor-body::-webkit-scrollbar-track {
-  background: transparent;
-}.profile-modal .profile-editor-body::-webkit-scrollbar-thumb {
-  border: 2px solid var(--paper);
-  border-radius: 999px;
-  background: var(--line-strong);
-}.profile-modal .profile-editor-body::-webkit-scrollbar-thumb:hover {
-  background: var(--muted);
 }.profile-editor-section {
   display: grid;
   grid-template-columns: minmax(132px, 164px) minmax(0, 1fr);
@@ -1008,23 +940,6 @@ summary {
   gap: 14px;
   padding: 14px 0 0;
   border-top: 1px solid var(--line);
-}.profile-editor-modal > .profile-editor-actions {
-  padding: 13px 24px 15px;
-  border-top: 1px solid color-mix(in srgb, var(--line) 78%, transparent);
-  background: var(--paper);
-  box-shadow: 0 -10px 24px rgba(24, 28, 22, 0.035);
-  backdrop-filter: blur(10px);
-}.profile-editor-modal > .profile-editor-actions .primary {
-  min-width: 128px;
-  min-height: 38px;
-  border-color: #93d642;
-  background: var(--signal);
-  color: #172014;
-  box-shadow: 0 7px 18px rgba(112, 164, 48, 0.16);
-}.profile-editor-modal > .profile-editor-actions .primary:hover:not(:disabled) {
-  border-color: #86cb35;
-  background: #c1ff70;
-  box-shadow: 0 9px 22px rgba(112, 164, 48, 0.2);
 }.profile-save-state {
   display: inline-flex;
   align-items: center;
@@ -2609,16 +2524,6 @@ body.modal-open {
     max-width: 520px;
   }
 }@media (max-width: 640px) {
-  .task-modal.profile-modal {
-    width: 100%;
-    border-radius: 16px;
-  }
-  .task-modal.profile-modal > header {
-    padding: 18px 18px 15px;
-  }
-  .profile-modal .profile-editor-body {
-    padding: 0 18px 6px;
-  }
   .profile-identity,
   .profile-identity-fields,
   .profile-field-grid {
@@ -2634,9 +2539,6 @@ body.modal-open {
   }
   .profile-photo-actions {
     align-items: center;
-  }
-  .profile-editor-modal > .profile-editor-actions {
-    padding: 12px 18px 15px;
   }
 }@media (max-width: 500px) {
   .profile-editor-actions {

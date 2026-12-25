@@ -1,14 +1,10 @@
-import { useMemo } from "react";
-import { X } from "lucide-react";
-import { ProfileSettings } from "./ProfileSettings";
 import { PREVIEW_DATA } from "./OnboardingPreview";
 import type { OnboardingData } from "./types";
 import { workProfileCatalog } from "@wrazy/work-os-shared/onboarding";
 
-/** Dev-only fixture for the Profile settings modal: the real modal against the
- * shared preview person, with the reviewed catalog and mapped evidence
- * accounts, so the pill groups and the connected-account group can be reviewed
- * without a signed-in workspace. */
+/** Dev-only fixture for the Profile settings page: the shared preview person,
+ * with the reviewed catalog and mapped evidence accounts, so the pill groups and
+ * the connected-account group can be reviewed without a signed-in workspace. */
 export function profilePreviewData(): OnboardingData {
   const catalog = workProfileCatalog();
   const engineering = catalog.archetypes.find((entry) => entry.id === "engineering") ?? catalog.archetypes[0];
@@ -50,21 +46,4 @@ export function profilePreviewData(): OnboardingData {
       },
     },
   };
-}
-
-export default function ProfilePreview() {
-  const data = useMemo(() => profilePreviewData(), []);
-  return <div className="task-modal-backdrop profile-backdrop">
-    <section className="task-modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-settings-title" aria-describedby="profile-settings-description">
-      <header>
-        <div>
-          <span>Workspace settings</span>
-          <h2 id="profile-settings-title">Profile settings</h2>
-          <p id="profile-settings-description">Identity, schedule, privacy, notifications, and work context.</p>
-        </div>
-        <button type="button" aria-label="Close profile settings"><X size={18} /></button>
-      </header>
-      <ProfileSettings data={data} mode="modal" busy={false} onSave={async () => undefined} onNotify={() => undefined} />
-    </section>
-  </div>;
 }

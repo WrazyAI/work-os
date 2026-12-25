@@ -103,16 +103,7 @@ export const FLAT_SETTINGS_BLOCKS: SettingsBlockId[] = [
 export function SettingsBlock({ block, ...props }: { block: SettingsBlockId } & PersonalSettingsProps): ReactNode {
   switch (block) {
     case "profile":
-      if (!props.hasPersonalRecord) return null;
-      if (props.profileSettings) return props.profileSettings;
-      return <section className="settings-group" aria-labelledby="settings-profile-title">
-        <header className="settings-group-head"><h3 id="settings-profile-title">Profile settings</h3></header>
-        <section className="settings-panel">
-          <Setting title="Workspace settings" detail="Name, photo, workday preferences, notifications, privacy, and work profile.">
-            <button type="button" className="quiet-action" onClick={props.onOpenProfile}>Open profile settings <ChevronRight size={14} /></button>
-          </Setting>
-        </section>
-      </section>;
+      return props.hasPersonalRecord ? props.profileSettings ?? null : null;
 
     case "general":
       return <><section className="settings-group" aria-labelledby="settings-device-title">

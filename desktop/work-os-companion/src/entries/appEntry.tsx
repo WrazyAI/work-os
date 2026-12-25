@@ -37,7 +37,6 @@ const OttoPreview = lazy(() => import("../OttoPreview"));
 const MemoryPreview = lazy(() => import("../MemoryPreview"));
 const SettingsPreview = lazy(() => import("../SettingsPreview"));
 const SettingsWorkspacePreview = lazy(() => import("../SettingsWorkspacePreview"));
-const ProfilePreview = lazy(() => import("../ProfilePreview"));
 const WinterPreview = import.meta.env.DEV ? lazy(() => import("../winter/WinterPreview")) : null;
 import "../styles/tokens-base.css";
 import "../styles/notifications.css";
@@ -98,7 +97,6 @@ export function mountApp(container: HTMLElement): void {
     : import.meta.env.DEV && params.has("preview-settings-paper") ? SettingsPaper
     : import.meta.env.DEV && params.has("preview-settings-workspace") ? SettingsWorkspacePreview
     : import.meta.env.DEV && params.has("preview-settings") ? SettingsPreview
-    : import.meta.env.DEV && params.has("preview-profile") ? ProfilePreview
     : import.meta.env.DEV && params.has("preview-plan") ? PlanningPreview
     : import.meta.env.DEV && params.has("preview-eod") ? EodPreview
     : import.meta.env.DEV && params.has("preview-evidence") ? (params.has("paper") ? EvidencePaper : EvidencePreviewPage)

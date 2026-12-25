@@ -30,7 +30,7 @@ const show = async ({ portrait = false, photo = false, picture = "portrait" as P
   };
   const data = { ...profileSettingsFixture, profile: { ...profileSettingsFixture.profile, avatarUrl: photo ? "/api/work-os/me/profile/avatar?v=1" : null } };
   await act(async () => root.render(
-    <PortraitProvider directory={directory}><ProfileSettings data={data} mode="page" onSave={onSave} onNotify={vi.fn()} onDirtyChange={onDirtyChange} /></PortraitProvider>,
+    <PortraitProvider directory={directory}><ProfileSettings data={data} onSave={onSave} onNotify={vi.fn()} onDirtyChange={onDirtyChange} /></PortraitProvider>,
   ));
 };
 beforeEach(() => {
@@ -140,7 +140,7 @@ it("lets someone design their own portrait without losing what they typed", asyn
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () => root.render(<QueryClientProvider client={client}><NotificationProvider>
     <WorkOsPortraits scope={scope} transport={transport}>
-      <ProfileSettings data={profileSettingsFixture} mode="page" onSave={onSave} onNotify={vi.fn()} onDirtyChange={onDirtyChange} />
+      <ProfileSettings data={profileSettingsFixture} onSave={onSave} onNotify={vi.fn()} onDirtyChange={onDirtyChange} />
     </WorkOsPortraits></NotificationProvider></QueryClientProvider>));
   const until = (done: () => unknown) => vi.waitFor(async () => { await act(async () => { await new Promise((next) => setTimeout(next, 5)); }); expect(done()).toBeTruthy(); }, 4000);
   await until(() => host.textContent!.includes("Design portrait"));

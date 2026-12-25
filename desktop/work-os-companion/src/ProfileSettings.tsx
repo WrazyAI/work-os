@@ -93,12 +93,11 @@ export type ProfileSettingsPatch = {
 
 type ProfileSettingsProps = {
   data: OnboardingData;
-  mode: "page" | "modal";
   busy?: boolean;
   /** `picture` is sent only when the person changed which one Work OS shows. */
   onSave: (patch: ProfileSettingsPatch, avatar: File | null, removeAvatar: boolean, picture?: PictureChoice) => Promise<void>;
   onNotify: (tone: "success" | "error" | "info", message: string, title?: string) => void;
-  /** Page mode reports its dirty state so the shell can guard navigation. */
+  /** Reports the form's dirty state so the shell can guard navigation. */
   onDirtyChange?: (dirty: boolean) => void;
   /** A monotonically increasing token: each blocked navigation opens the
    * save-first dialog once, without reusing a function as React state. */
@@ -209,10 +208,9 @@ function ProfileSectionTabs({ active, onSelect }: { active: ProfileSectionId; on
   </div>;
 }
 
-function Section({ id, active, title, description, children }: { id: ProfileSectionId; active: ProfileSectionId | null; title: string; description?: string; children: React.ReactNode }) {
-  const panel = active === null ? {} : { id: `profile-panel-${id}`, role: "tabpanel", "aria-labelledby": `profile-tab-${id}`, hidden: active !== id };
+function Section({ id, active, title, description, children }: { id: ProfileSectionId; active: ProfileSectionId; title: string; description?: string; children: React.ReactNode }) {
   return (
-    <section className="profile-editor-section" {...panel}>
+    <section className="profile-editor-section" id={`profile-panel-${id}`} role="tabpanel" aria-labelledby={`profile-tab-${id}`} hidden={active !== id}>
       <header>
         <h3>{title}</h3>
         {description ? <p>{description}</p> : null}
@@ -273,7 +271,7 @@ function UnsavedProfileChangesDialog({ saving, busy, error, onKeepEditing, onDis
   </dialog>;
 }
 
-export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, onDirtyChange, leaveRequestToken = 0, onLeaveResolved }: ProfileSettingsProps) {
+export function ProfileSettings({ data, busy = false, onSave, onNotify, onDirtyChange, leaveRequestToken = 0, onLeaveResolved }: ProfileSettingsProps) {
   const initialForm = useMemo(
     () => profileFormFromData(data),
     [data.draft.revision, data.profile.displayName, data.profile.avatarUrl],
@@ -369,22 +367,20 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   }, [initialForm]);
 
   useEffect(() => {
-    if (mode !== "page") return;
     dirtyChangeRef.current?.(dirty);
-  }, [dirty, mode]);
+  }, [dirty]);
 
   useEffect(() => {
-    if (mode !== "page") return;
     return () => dirtyChangeRef.current?.(false);
-  }, [mode]);
+  }, []);
 
   useEffect(() => {
-    if (mode !== "page" || !leaveRequestToken || leaveRequestToken === leaveTokenRef.current) return;
+    if (!leaveRequestToken || leaveRequestToken === leaveTokenRef.current) return;
     leaveTokenRef.current = leaveRequestToken;
     setDrawing(false);
     setSaveError(null);
     setLeaveOpen(true);
-  }, [leaveRequestToken, mode]);
+  }, [leaveRequestToken]);
 
   useEffect(() => {
     if (!avatar) {
@@ -452,7 +448,6 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
 
   /** A blocked save opens the section that needs the fix, on the field itself. */
   function revealSection(id: ProfileSectionId, field: string | HTMLElement) {
-    if (mode !== "page") return;
     setSection(id);
     window.setTimeout(() => {
       if (document.querySelector("dialog[open]")) return;
@@ -582,12 +577,11 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     window.setTimeout(() => drawButtonRef.current?.focus({ preventScroll: true }), 0);
   }
 
-  const visibleSection = mode === "page" ? section : null;
   const photoImage = previewSource ? <img src={previewSource} alt="" /> : null;
   const face = (option: PictureChoice) => option === "portrait" && portrait ? <PortraitBadge value={portrait} />
     : option === "photo" && photoImage ? photoImage : initials(form.displayName);
   const content = <>
-    <Section id="identity" active={visibleSection} title="Identity" description="The details Work OS uses across your workspace.">
+    <Section id="identity" active={section} title="Identity" description="The details Work OS uses across your workspace.">
       <div className="profile-identity">
         <div className="profile-photo-stack">
           <span className={`profile-photo-preview${shown === "portrait" ? " has-portrait" : ""}`}>{face(shown)}</span>
@@ -620,7 +614,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
       </div>
     </Section>
 
-    <Section id="region" active={visibleSection} title="Region &amp; time" description="Set local time, language, and calendar defaults.">
+    <Section id="region" active={section} title="Region &amp; time" description="Set local time, language, and calendar defaults.">
       <div className="profile-field-grid">
         <Field label="Timezone"><select value={form.timezone} onChange={(event) => patchForm({ timezone: event.target.value })}>{timezones.map((timezone) => <option key={timezone} value={timezone}>{timezoneLabel(timezone)}</option>)}</select></Field>
         <Field label="Language"><select value={form.language} onChange={(event) => patchForm({ language: event.target.value })}>{!LANGUAGE_OPTIONS.some(([value]) => value === form.language) && <option value={form.language}>{form.language}</option>}{LANGUAGE_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></Field>
@@ -629,7 +623,7 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
       </div>
     </Section>
 
-    <Section id="workday" active={visibleSection} title="Workday" description="Choose your work arrangement and expected workdays.">
+    <Section id="workday" active={section} title="Workday" description="Choose your work arrangement and expected workdays.">
       <div className="profile-schedule">
         <div className="profile-schedule-note">Flexible arrangements and changes to them are proposals for administrator review.</div>
         <WorkArrangementFields value={form.schedule} onChange={(next) => updateSchedule(next)} disabled={busy || saving} authoritativeBreaks={data.breakPolicy.worktivityAuthoritative} TimeInput={TimeField} />
@@ -637,12 +631,12 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
       <div className="profile-preference-row"><div><strong>Desktop check-ins</strong><small>Show scheduled check-ins from the desktop companion. Snooze one from Otto when it’s due.</small></div><SettingsSwitch label="Desktop check-ins" checked={form.desktopEnabled} onChange={(value) => patchForm({ desktopEnabled: value })} /></div>
     </Section>
 
-    <Section id="privacy" active={visibleSection} title="Privacy" description="Keep sensitive apps and domains outside activity context.">
+    <Section id="privacy" active={section} title="Privacy" description="Keep sensitive apps and domains outside activity context.">
       <Field label="Sensitive app or domain exclusions" hint="Separate entries with commas."><input value={form.sensitiveAppExclusions} onChange={(event) => patchForm({ sensitiveAppExclusions: event.target.value })} placeholder="password manager, private.example" /></Field>
       <div className="profile-readonly-row"><div><strong>Screenshot analysis consent</strong><small>Managed through the onboarding safety step.</small></div><span className={`status-chip${data.profile.privacy.screenshotAnalysisConsent ? " is-positive" : ""}`}>{data.profile.privacy.screenshotAnalysisConsent ? "Accepted" : "Not accepted"}</span></div>
     </Section>
 
-    <Section id="work" active={visibleSection} title="Work profile" description="Give Otto enough context to understand the work you do.">
+    <Section id="work" active={section} title="Work profile" description="Give Otto enough context to understand the work you do.">
       <div className="profile-field-grid"><Field label="Work scope"><select value={form.archetypeId} onChange={(event) => selectArchetype(event.target.value)}>{data.catalog.archetypes.map((entry) => <option key={entry.id} value={entry.id}>{entry.name}</option>)}</select></Field><Field label="Custom role title"><input value={form.customRoleTitle} onChange={(event) => patchForm({ customRoleTitle: event.target.value })} placeholder={selectedArchetype?.id === "custom" ? "e.g. Customer operations" : "Optional"} /></Field></div>
       {selectedArchetype?.specialties.length ? <fieldset className="profile-specialties"><legend>Specialties</legend><div>{selectedArchetype.specialties.map((specialty) => <label key={specialty.id}><input type="checkbox" checked={form.specialtyIds.includes(specialty.id)} onChange={() => patchForm({ specialtyIds: form.specialtyIds.includes(specialty.id) ? form.specialtyIds.filter((id) => id !== specialty.id) : [...form.specialtyIds, specialty.id] })} /><span>{specialty.name}</span></label>)}</div></fieldset> : null}
       <div className="profile-field-grid">
@@ -655,13 +649,13 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
     </Section>
   </>;
 
-  const actions = <div className={`profile-editor-actions${mode === "page" ? " is-page" : ""}`}>
+  const actions = <div className="profile-editor-actions is-page">
     <span className={`profile-save-state${saveError && !saving ? " is-error" : ""}`} role="status">{saving ? "Saving…" : saveError ? saveError : dirty ? "You have unsaved changes." : saved ? <><Check size={14} /> Saved to your account</> : "Changes sync when you save."}</span>
-    {mode === "page" ? <button type="button" className="profile-discard" disabled={busy || saving} onClick={() => discardForm()}>Discard</button> : null}
+    <button type="button" className="profile-discard" disabled={busy || saving} onClick={() => discardForm()}>Discard</button>
     <button ref={saveButtonRef} type="submit" className="primary" disabled={busy || saving}>{saving ? "Saving…" : "Save changes"}</button>
   </div>;
-  const showActions = mode === "modal" || dirty || saving;
-  const leaveDialog = mode === "page" && leaveOpen ? <UnsavedProfileChangesDialog
+  const showActions = dirty || saving;
+  const leaveDialog = leaveOpen ? <UnsavedProfileChangesDialog
     saving={saving}
     busy={busy}
     error={saveError}
@@ -673,13 +667,10 @@ export function ProfileSettings({ data, mode, busy = false, onSave, onNotify, on
   if (drawing && directory?.selfSubject) {
     const key = portraitSubjectKey(directory.selfSubject);
     const name = form.displayName.trim() || data.profile.email;
-    const studio = <Suspense fallback={<p className="profile-picture-note" role="status">Loading portrait editor…</p>}>
+    return <Suspense fallback={<p className="profile-picture-note" role="status">Loading portrait editor…</p>}>
       <PortraitStudio solo members={[{ key, subject: directory.selfSubject, name, detail: "Your portrait", search: "" }]} initialKey={key} onClose={closeDrawing} />
     </Suspense>;
-    return mode === "modal" ? <div className="profile-editor profile-editor-modal"><div className="task-modal-body profile-editor-body">{studio}</div></div> : studio;
   }
 
-  return mode === "modal"
-    ? <form className="profile-editor profile-editor-modal" onSubmit={submit}><div className="task-modal-body profile-editor-body">{content}</div>{actions}</form>
-    : <form ref={formElementRef} noValidate className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
+  return <form ref={formElementRef} noValidate className="profile-editor profile-editor-page" onSubmit={submit}><ProfileSectionTabs active={section} onSelect={setSection} />{content}{showActions ? actions : null}{leaveDialog}</form>;
 }

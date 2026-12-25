@@ -570,7 +570,6 @@ export default function App() {
   const confirmedThemeRef = useRef<ThemePreference>(APPEARANCE_DEFAULTS.theme);
   const appearanceRef = useRef({ textSize, mascotSize, theme });
   const [recapVoice, setRecapVoice] = useState<string>(DEFAULT_RECAP_VOICE);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [debugPageGuide, setDebugPageGuide] = useState<GuideView | null>(null);
   /** The whole-workspace walk-through: which workspace's pages it walks, so
    * its step list and navigation follow. Null while closed. */
@@ -1183,18 +1182,15 @@ export default function App() {
    * Employee-only flags are ignored, not closed, so a half-finished draft or
    * confirmation survives a visit to administration (design §9). */
   const employeeOnlyOverlaysOpen = taskFinderOpen || taskComposerOpen || !!taskDetails || !!taskEvidenceRequest || !!deleteRequest || !!editRequest || !!clockInConfirmation || !!lateClockIn || !!missedClockOut || !!clockOutConfirmation || !!eodDeleteConfirmation || carryOverOpen || planningSessionOpen || tourScope === "employee";
-  /** The profile modal needs the onboarding record it edits; without it the
-   * flag renders nothing and must therefore count for nothing. */
-  const profileModalOpen = profileOpen && !!visibleOnboarding;
   /** Any overlay but the page guide itself; the guide's auto-open waits for a
    * free screen, so counting an open guide here would be circular. The admin
    * tour renders only in the administration branch, so it blocks the admin
    * guide's auto-open without counting against the employee one. */
-  const baseModalOpen = !!whatsNew || profileModalOpen || !!debugPageGuide || memoryOpen || employeeOnlyOverlaysOpen || tourScope === "admin";
+  const baseModalOpen = !!whatsNew || !!debugPageGuide || memoryOpen || employeeOnlyOverlaysOpen || tourScope === "admin";
   /** Only the overlays the active branch actually renders may block the prompt,
    * the guide, or the lock. */
   const activeOverlaysOpen = adminWorkspaceBranch
-    ? !!whatsNew || profileModalOpen || !!debugPageGuide || memoryOpen || tourScope === "admin"
+    ? !!whatsNew || !!debugPageGuide || memoryOpen || tourScope === "admin"
     : baseModalOpen;
   /** The guide that answers for the page on screen: the administration
    * sections have their own guides, keyed and worded for that surface. */
@@ -1473,9 +1469,8 @@ export default function App() {
     if (taskComposerOpen) { closeTaskComposer(); return; }
     if (planningSessionOpen) { setPlanningSessionOpen(false); return; }
     if (carryOverOpen) { setCarryOverOpen(false); return; }
-    if (profileOpen) { setProfileOpen(false); return; }
     if (whatsNew) setWhatsNew(null);
-  }, [busy, carryOverOpen, clockInConfirmation, clockOutConfirmation, closeGuide, debugPageGuide, deleteRequest, dismissThemePrompt, editRequest, eodDeleteConfirmation, lateClockIn, missedClockOut, moveMenuId, openPageGuide, planningSessionOpen, profileOpen, subtaskMenuId, taskComposerOpen, taskDetails, taskEvidenceRequest, themePromptOpen, themePromptSaving, tourScope, whatsNew]);
+  }, [busy, carryOverOpen, clockInConfirmation, clockOutConfirmation, closeGuide, debugPageGuide, deleteRequest, dismissThemePrompt, editRequest, eodDeleteConfirmation, lateClockIn, missedClockOut, moveMenuId, openPageGuide, planningSessionOpen, subtaskMenuId, taskComposerOpen, taskDetails, taskEvidenceRequest, themePromptOpen, themePromptSaving, tourScope, whatsNew]);
 
   // A compact refresh returns empty history/evidence/proposals arrays; the
   // details payload owns those records. Merge so a cheap poll never wipes
@@ -1543,7 +1538,6 @@ export default function App() {
   useEffect(() => {
     if (!ADMIN_SHELL_BOOT || !ADMIN_SHELL_OVERLAY) return;
     if (ADMIN_SHELL_OVERLAY === "whats-new") setWhatsNew({ version: changelogHistory(CHANGELOG_RAW)[0]?.version ?? "0.0.0" });
-    else if (ADMIN_SHELL_OVERLAY === "profile") setProfileOpen(true);
     else if (ADMIN_SHELL_OVERLAY === "guide") setDebugPageGuide(guideViewForSidebar("day"));
     else if (ADMIN_SHELL_OVERLAY === "memory") setMemoryOpen(true);
     else setTaskComposerOpen(true);
@@ -1709,7 +1703,7 @@ export default function App() {
   const detailsDayQuery = useDayQuery({ enabled: employeePageEnabled && detailsViews, variant: "details" });
   // Share the scoped options cache between the drawer and the composer.
   const drawerAssigneeQuery = useTaskOptionsQuery({ enabled: employeePageEnabled && !!taskDetails && !taskDetailsReadOnly });
-  const onboardingQuery = useOnboardingQuery({ enabled: bootstrapEnabled.personal && (!adminShellActive || adminSection === "settings" || profileOpen) });
+  const onboardingQuery = useOnboardingQuery({ enabled: bootstrapEnabled.personal && (!adminShellActive || adminSection === "settings") });
   if (!workspaceOwnerRef.current) {
     workspaceOwnerRef.current = createWorkspaceOwner({
       read: () => {
@@ -4055,7 +4049,7 @@ export default function App() {
       requestOttoAudioStop();
       void adminOttoDeliveryRef.current?.stop();
       await clearWorkOsAccountCache(queryClient, session?.token ?? null);
-      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setProfileOpen(false); setEvidenceDate(""); setEvidenceFocusId(null);
+      setSession(null); setDay(null); setDayLive(false); planningAutoOpenedRef.current = false; setLateClockIn(null); setOnboarding(null); setQueueCount(0); setQueueAttentionCount(0); setView("day"); setEvidenceDate(""); setEvidenceFocusId(null);
       setScenario(DEFAULT_DEBUG_SCENARIO); setBusy(false);
     }
   }
@@ -5995,7 +5989,6 @@ export default function App() {
       onForget={(id) => void forgetMemory(id)}
       onClose={() => { setMemoryOpen(false); setMemoryError(null); }}
     />}
-    {profileModalOpen && visibleOnboarding && <div className="task-modal-backdrop profile-backdrop" onMouseDown={(event) => { if (event.currentTarget === event.target) setProfileOpen(false); }}><section className="task-modal profile-modal" role="dialog" aria-modal="true" aria-labelledby="profile-settings-title" aria-describedby="profile-settings-description"><header><div><span>Workspace settings</span><h2 id="profile-settings-title">Profile settings</h2><p id="profile-settings-description">Identity, schedule, privacy, notifications, and work context.</p></div><button type="button" aria-label="Close profile settings" onClick={() => setProfileOpen(false)}><X size={18} /></button></header><ProfileSettings data={visibleOnboarding} mode="modal" busy={busy} onSave={saveProfileSettings} onNotify={notifications.notify} /></section></div>}
   </>;
 
   /* The administration masthead and its workspace menu reach the same global
@@ -6017,10 +6010,9 @@ export default function App() {
 
   /* The account's own settings, rendered by one shared component on both
    * surfaces: the employee Settings page and the administration shell's
-   * Settings section. Only the surface-specific openers differ — whose profile
-   * modal the row opens, whose tour the replay launches, and whether the
-   * changelog action goes through the administration menu's fallback-aware
-   * opener. */
+   * Settings section. Only the surface-specific openers differ — whose tour the
+   * replay launches, and whether the changelog action goes through the
+   * administration menu's fallback-aware opener. */
   const settingsPropsFor = (surface: "employee" | "admin") => {
     const settingsProps = {
       hasPersonalRecord: !!visibleOnboarding,
@@ -6034,7 +6026,6 @@ export default function App() {
       profileSettings: visibleOnboarding
         ? <ProfileSettings
             data={visibleOnboarding}
-            mode="page"
             busy={busy}
             onSave={saveProfileSettings}
             onNotify={notifications.notify}
@@ -6045,7 +6036,6 @@ export default function App() {
         : undefined,
       tourScope: surface,
       onReplayTour: () => setTourScope(surface),
-      onOpenProfile: surface === "admin" ? openProfileFromAdmin : () => setProfileOpen(true),
       autoStart,
       onAutoStart: (value: boolean) => void toggleAutoStart(value),
       soundFeedbackEnabled,

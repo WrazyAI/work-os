@@ -56,7 +56,6 @@ function personalProps(overrides: Partial<PersonalSettingsProps> = {}): Personal
     hasPersonalRecord: false,
     tourScope: "admin",
     onReplayTour: noop,
-    onOpenProfile: noop,
     autoStart: false,
     onAutoStart: noop,
     soundFeedbackEnabled: false,

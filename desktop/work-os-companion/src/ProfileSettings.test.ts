@@ -7,7 +7,7 @@ import { ProfileSettings, profileFormFromData, profileFormIsDirty } from "./Prof
 import { profileSettingsFixture as data } from "./ProfileSettings.fixture";
 
 describe("ProfileSettings work profile", () => {
-  const markup = renderToStaticMarkup(createElement(ProfileSettings, { data, mode: "modal", onSave: async () => undefined, onNotify: () => undefined }));
+  const markup = renderToStaticMarkup(createElement(ProfileSettings, { data, onSave: async () => undefined, onNotify: () => undefined }));
 
   it("edits the profile signals as picked pills with remove controls", () => {
     expect(markup).toContain('aria-label="Remove Design and implement software"');
@@ -79,7 +79,6 @@ describe("ProfileSettings dirty fence", () => {
   it("hides the page save bar until the form is dirty", () => {
     const markup = renderToStaticMarkup(createElement(ProfileSettings, {
       data,
-      mode: "page",
       onSave: async () => undefined,
       onNotify: () => undefined,
     }));
@@ -108,7 +107,7 @@ describe("ProfileSettings source guards", () => {
     expect(source).toContain('onLeaveResolved?.("stay")');
     expect(source).toContain('onLeaveResolved?.("discard")');
     expect(source).toContain('onLeaveResolved?.("saved")');
-    expect(source).toContain('`profile-editor-actions${mode === "page" ? " is-page" : ""}`');
+    expect(source).toContain('"profile-editor-actions is-page"');
   });
 
   it("preserves edits made while a save is in flight and ignores Escape during it", () => {

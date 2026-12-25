@@ -169,14 +169,11 @@ describe("operational visualizations", () => {
     expect(sidebarStyles).toMatch(/\.sidebar-footer \{[^}]*flex: none;[^}]*margin-top: auto;/);
   });
 
-  it("keeps profile settings reachable, calm, and consistent with the main Settings surface", () => {
+  it("keeps profile settings on its one Settings page, with no second dialog", () => {
     expect(app).toContain('title="Open profile settings"');
-    expect(app).toContain('setProfileOpen(true)');
-    expect(app).toContain('mode="modal"');
-    expect(app).toContain('mode="page"');
-    expect(app).toContain('<span>Workspace settings</span>');
-    expect(app).toContain('Identity, schedule, privacy, notifications, and work context.');
-    expect(settingsSections).toContain('Open profile settings');
+    expect(app).not.toMatch(/profileOpen|profile-modal/i);
+    expect(settingsSections).not.toContain("Open profile settings");
+    expect(profileSettings).not.toContain('"modal"');
     expect(profileSettings).toContain('title="Identity"');
     expect(profileSettings).toContain('title="Region &amp; time"');
     expect(profileSettings).toContain('title="Workday"');
@@ -191,15 +188,11 @@ describe("operational visualizations", () => {
     expect(profileSettings).toContain("Changes sync when you save.");
     expect(profileSettings).not.toContain('eyebrow="Profile"');
     expect(app).toContain("new FormData()");
-    expect(styles).toContain(".task-modal.profile-modal");
-    expect(styles).toContain(".task-modal-backdrop.profile-backdrop");
+    expect(styles).not.toMatch(/profile-modal|profile-backdrop|profile-editor-modal/);
     expect(styles).toContain(".profile-section-content");
     expect(styles).toMatch(/\.profile-editor-section \{[\s\S]*?grid-template-columns: minmax\(132px, 164px\) minmax\(0, 1fr\);/);
     expect(styles).toMatch(/\.profile-schedule \{[\s\S]*?border: 0;[\s\S]*?background: transparent;/);
-    expect(styles).toContain(".profile-modal .profile-editor-body::-webkit-scrollbar");
-    expect(styles).toContain(".profile-editor-modal > .profile-editor-actions .primary");
     expect(app).toContain("!!clockOutConfirmation");
-    expect(app).toContain('aria-describedby="profile-settings-description"');
   });
 
   it("keeps agenda planning available independently of attendance", () => {
@@ -900,9 +893,8 @@ describe("operational visualizations", () => {
     expect(adminWorkspace).toContain("<SettingsPage personalSettings={personalSettings} />");
     // The tour replay follows the surface it was rendered on.
     expect(app).toContain("onReplayTour: () => setTourScope(surface)");
-    // The profile row and the changelog action use the administration openers
-    // while that surface is on screen.
-    expect(app).toContain('onOpenProfile: surface === "admin" ? openProfileFromAdmin : () => setProfileOpen(true)');
+    // The changelog action uses the administration opener while that surface is
+    // on screen.
     expect(app).toContain('onOpenWhatsNew: surface === "admin" ? openChangelogFromAdmin : (version: string) => setWhatsNew({ version })');
   });
 

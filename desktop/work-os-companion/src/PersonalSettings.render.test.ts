@@ -14,7 +14,6 @@ function props(overrides: Partial<PersonalSettingsProps> = {}): PersonalSettings
     hasPersonalRecord: true,
     tourScope: "employee",
     onReplayTour: noop,
-    onOpenProfile: noop,
     autoStart: false,
     onAutoStart: noop,
     soundFeedbackEnabled: false,
@@ -67,10 +66,10 @@ function render(overrides: Partial<PersonalSettingsProps> = {}) {
 
 describe("personal settings", () => {
   it("carries every personal group in the employee order", () => {
-    const markup = render();
+    const markup = render({ profileSettings: createElement("p", null, "Profile form") });
     // The groups read in one order on every surface that renders them.
     const order = [
-      "Profile settings",
+      "Profile form",
       "This device",
       "Updates",
       "Getting started",
@@ -89,7 +88,6 @@ describe("personal settings", () => {
       previous = at;
     }
     // The rows the groups own.
-    expect(markup).toContain("Open profile settings");
     expect(markup).toContain("Start with Windows");
     expect(markup).toContain("Hold-to-talk (Ctrl + M)");
     expect(markup).toContain("Automatic update checks");
@@ -108,12 +106,12 @@ describe("personal settings", () => {
   });
 
   it("keeps the record-dependent groups for accounts with a personal workday, and drops them without one", () => {
-    const withRecord = render({ hasPersonalRecord: true });
-    for (const heading of ["Profile settings", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
+    const withRecord = render({ hasPersonalRecord: true, profileSettings: createElement("p", null, "Profile form") });
+    for (const heading of ["Profile form", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
       expect(withRecord, heading).toContain(heading);
     }
-    const withoutRecord = render({ hasPersonalRecord: false });
-    for (const heading of ["Profile settings", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
+    const withoutRecord = render({ hasPersonalRecord: false, profileSettings: createElement("p", null, "Profile form") });
+    for (const heading of ["Profile form", `What ${MASCOT.name} remembers`, "Suggestions waiting for review", "Personal setup"]) {
       expect(withoutRecord, heading).not.toContain(heading);
     }
     // The device-level half never depends on the record.
