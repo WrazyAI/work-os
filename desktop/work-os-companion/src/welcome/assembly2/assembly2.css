@@ -4,7 +4,7 @@
   --film: var(--ui-accent); --stock: var(--ui-paper); --pane: var(--ui-warning-soft);
   position: absolute; inset: 0; overflow: clip; container-type: size; background: var(--l0); --on-table: var(--ui-text); color: var(--on-table);
 }
-:root[data-theme="dark"] .a2 { --l0: color-mix(in srgb, var(--ui-cobalt) 50%, var(--ui-ink)); --l3: var(--ui-late-soft); --l4: var(--ui-on-butter); --l5: var(--ui-done-soft); --film: color-mix(in srgb, var(--ui-cobalt) 68%, var(--ui-ink)); --pane: var(--ui-butter); }
+:root[data-theme="dark"] .a2 { --l0: color-mix(in srgb, var(--ui-cobalt) 50%, var(--ui-ink)); --l2: color-mix(in srgb, var(--ui-late-soft) 60%, var(--ui-accent-soft)); --l3: var(--ui-late-soft); --l4: var(--ui-on-butter); --l5: var(--ui-done-soft); --film: color-mix(in srgb, var(--ui-cobalt) 68%, var(--ui-ink)); --pane: var(--ui-butter); }
 .a2[data-level="0"] { --on-table: var(--ui-paper); }
 .a2 :focus-visible { outline-color: var(--ui-text); }
 .a2[data-dragging], .a2[data-dragging] * { cursor: grabbing !important; user-select: none; }
@@ -137,18 +137,18 @@
 .a2-start .f-advanced input { border: 0; } .a2-start .f-advanced small { opacity: 1; }
 
 /* The page being answered */
-.a2-sheet { position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: var(--sheet-w); background: var(--sheet); color: var(--ui-text); box-shadow: -1.5px 0 0 var(--ui-ink); }
+.a2-sheet { position: absolute; z-index: 5; top: 0; right: 0; bottom: 0; width: var(--sheet-w); background: var(--ui-sheet); color: var(--ui-text); box-shadow: -1.5px 0 0 var(--ui-ink); }
 .a2-sheet:not(.is-leaving) { z-index: 4; }
-.a2-sheet::before, .a2-sheet::after { content: ""; position: absolute; z-index: -1; inset: 10px 0 -10px -8px; border: 1.5px solid var(--ui-ink); background: var(--sheet); } .a2-sheet::after { inset: 20px 0 -20px -15px; z-index: -2; }
+.a2-sheet::before, .a2-sheet::after { content: ""; position: absolute; z-index: -1; inset: 10px 0 -10px -8px; border: 1.5px solid var(--ui-ink); background: var(--ui-sheet); } .a2-sheet::after { inset: 20px 0 -20px -15px; z-index: -2; }
 .a2-sheet { isolation: isolate; } .a2-sheet::before, .a2-sheet::after { display: none; }
-.a2-sheet:not(.is-leaving) { box-shadow: -1.5px 0 0 var(--ui-ink), -8px 10px 0 -1.5px var(--sheet), -8px 10px 0 0 var(--ui-ink), -16px 20px 0 -1.5px var(--sheet), -16px 20px 0 0 var(--ui-ink); }
-.a2-sheet[data-left="2"] { box-shadow: -1.5px 0 0 var(--ui-ink), -8px 10px 0 -1.5px var(--sheet), -8px 10px 0 0 var(--ui-ink) !important; } .a2-sheet:is([data-left="1"], [data-left="0"]) { box-shadow: -1.5px 0 0 var(--ui-ink) !important; }
+.a2-sheet:not(.is-leaving) { box-shadow: -1.5px 0 0 var(--ui-ink), -8px 10px 0 -1.5px var(--ui-sheet), -8px 10px 0 0 var(--ui-ink), -16px 20px 0 -1.5px var(--ui-sheet), -16px 20px 0 0 var(--ui-ink); }
+.a2-sheet[data-left="2"] { box-shadow: -1.5px 0 0 var(--ui-ink), -8px 10px 0 -1.5px var(--ui-sheet), -8px 10px 0 0 var(--ui-ink) !important; } .a2-sheet:is([data-left="1"], [data-left="0"]) { box-shadow: -1.5px 0 0 var(--ui-ink) !important; }
 .a2-sheet.is-leaving { width: auto; left: auto; min-width: min(100cqw, 400px); transform-origin: 100% 0; animation: a2-toss 440ms cubic-bezier(0.5, 0, 0.9, 0.5) both; pointer-events: none; box-shadow: -1.5px 0 0 var(--ui-ink), 0 24px 60px color-mix(in srgb, var(--ui-ink) 25%, transparent); }
 @keyframes a2-toss { 18% { transform: translate(-10px, 6px) rotate(-1deg); } to { transform: translate(74%, -46%) rotate(19deg); } }
 .a2-sheet[data-part="privacy"]:not(.is-leaving) { animation: a2-unfold 520ms var(--out) backwards; } @keyframes a2-unfold { from { transform: translateX(38%); } }
 /* Standing still, the page has the window to itself. */
 .a2.is-still .a2-sheet { inset: 0; width: min(100%, 640px); margin-inline: auto; border: 0 solid var(--ui-ink); border-inline-width: 1.5px; box-shadow: none !important; } .a2.is-still .a2-sheet[data-part="privacy"] { width: min(100%, 900px); }
-.a2-page { display: flex; flex-direction: column; height: 100%; container-type: inline-size; background: var(--sheet); }
+.a2-page { display: flex; flex-direction: column; height: 100%; container-type: inline-size; background: var(--ui-sheet); }
 .a2-page nav { flex: none; padding: 16px clamp(24px, 7cqi, 60px) 0; } .a2-page nav ol { display: flex; gap: 4px; margin-left: -10px; }
 .a2-page nav button { display: flex; align-items: center; gap: 8px; min-height: 40px; padding: 0 10px; border: 0; border-radius: 10px; background: none; color: var(--ui-text-soft); font-size: 13px; font-weight: 580; transition: background-color 160ms; }
 .a2-page nav i { display: grid; place-items: center; height: 18px; border: 2px dashed var(--ui-text-soft); border-radius: 4px; } .a2-page nav [data-part="you"] { width: 26px; height: 16px; border-radius: 9px; } .a2-page nav [data-part="work"] { width: 26px; height: 15px; } .a2-page nav [data-part="week"] { width: 16px; height: 20px; } .a2-page nav [data-part="privacy"] { width: 26px; height: 13px; border-radius: 6px; }
@@ -209,7 +209,7 @@
 .a2-tab { position: absolute; z-index: 5; top: 0; left: 0; } .a2-tab i { position: absolute; top: 3px; left: -31px; display: grid; justify-items: center; gap: 1px; width: 62px; padding: 15px 0 9px; border: 1.5px solid var(--ui-ink); border-radius: 4px 4px 13px 13px; background: var(--ui-orange); color: var(--ui-ink); font-size: 13px; font-style: normal; font-weight: 720; cursor: ns-resize; touch-action: none; user-select: none; animation: a2-tug 2.6s 1.6s ease-in-out 3; }
 @keyframes a2-tug { 0%, 60%, 100% { transform: none; } 72% { transform: translateY(-9px); } 84% { transform: translateY(2px); } }
 .a2-skip { position: absolute; z-index: 14; border: 1.5px solid currentColor; background: none; color: inherit; }
-.a2-skip { bottom: 18px; left: 18px; min-height: 40px; padding: 0 16px; border-radius: 10px; background: var(--sheet); color: var(--ui-text); font-size: 14px; font-weight: 620; } .a2[data-ending="live"] .a2-skip { opacity: 0; }
+.a2-skip { bottom: 18px; left: 18px; min-height: 40px; padding: 0 16px; border-radius: 10px; background: var(--ui-sheet); color: var(--ui-text); font-size: 14px; font-weight: 620; } .a2[data-ending="live"] .a2-skip { opacity: 0; }
 
 @container (max-width: 759px) {
   .a2-sheet { top: var(--mat-h); left: 0; width: 100% !important; border-top: 1.5px solid var(--ui-ink); box-shadow: none !important; } .a2-sheet.is-leaving { left: 0; }
