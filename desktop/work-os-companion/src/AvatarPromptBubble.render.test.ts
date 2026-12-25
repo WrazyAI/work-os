@@ -30,7 +30,7 @@ describe("AvatarPromptBubble", () => {
     }));
     expect(markup).toContain("What are you working on today?");
     expect(markup).toContain("Set today");
-    expect(markup).toContain("goal");
+    expect(markup).toContain("Set today&#x27;s focus");
     expect(markup).toContain("avatar-prompt-action");
   });
 

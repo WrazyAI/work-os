@@ -2,7 +2,7 @@
   "id": "workday-settings-page-removed",
   "type": "fix",
   "summary": "The Workday settings page, which had nothing to change, is gone; check-ins are explained in Profile.",
-  "verification": "Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836. Focused companion tests passed (closedLauncher, motionTokens, myDay, dashboard, tasks, settings, Insights, Connect). Checked on screen in light and dark at 1440x900 and 720x600. Not yet run in an installed Windows or Mac build.",
+  "verification": "In desktop/work-os-companion: npx vitest run src/closedLauncher.test.ts src/motionTokens.test.ts src/myDay.test.ts src/DashboardSurface.render.test.ts src/tasksWorkspace.render.test.ts src/settingsNavigation.test.ts src/InsightPress.interaction.test.tsx src/ConnectScreen.render.test.ts src/avatarLogic.test.ts (171 passed). Checked in Chromium, light and dark, 1440x900 and 720x600. Not yet run in an installed Windows or Mac build. Ledger 2a64f64d-6aab-4973-a4ce-8dfb3ab0c836.",
   "macosSpecific": false,
   "notes": [
     "The Workday page has left Settings because it had nothing to change. Check-ins are explained in Profile."

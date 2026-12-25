@@ -256,7 +256,6 @@ body:has(.notification-flyouts) .notifications-card { z-index: 5100; }
 
 @media (max-width: 1024px) {
   .notification-flyouts { --nc-right: 12px; --nc-bottom: 12px; }
-  body:has(.progress-dock) .notification-flyouts { --nc-bottom: 88px; }
   body:has(.progress-dock.open) .notification-flyouts { --nc-right: 504px; --nc-bottom: 12px; }
 }
 @media (max-width: 900px) {

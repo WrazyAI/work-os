@@ -48,7 +48,9 @@ describe("administration notifications", () => {
     expect(admin).not.toContain("notification-flyouts");
     const css = readFileSync(new URL("../styles/notifications.css", import.meta.url), "utf8");
     // Above the closed launcher, beside either open chat, across from a panel.
-    expect(css).toContain("body:has(.progress-dock) .notification-flyouts { --nc-bottom: 100px; }");
+    expect(css).toContain("body:has(.progress-dock) .notification-flyouts { --nc-bottom: calc(var(--launcher-size, 62px) + var(--launcher-inset, 24px) + 14px); }");
+    // No window size may type that offset again, or cards sit on the launcher.
+    expect(css.match(/body:has\(\.progress-dock\) \.notification-flyouts/g)).toHaveLength(1);
     expect(css).toContain("body:has(.progress-dock.open, .admin-otto-surface) .notification-flyouts { --nc-right: 516px;");
     expect(css).toMatch(/body:has\(\.work-os-side-panel, \.admin-drawer\) \.notification-flyouts \{[^}]*left: 0;/);
   });
